@@ -4,7 +4,21 @@ Each section is one issue, mirrored in ``website_menu_locator_test.dart``;
 the golden ``website.json`` pins the port to Dart on top.
 """
 
-from app.website.locator import menu_text
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.website.html import DartUri
+from app.website.locator import MenuLinkFound, NoMenuLink, locate, menu_text
+
+_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
+_ENTRIES: dict[str, dict[str, Any]] = {
+    entry["name"]: entry for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
+}
+_HOME = DartUri.parse("https://cafe-noir.example/")
 
 # --- #718: a price after a // separator ---------------------------------------
 
@@ -26,3 +40,100 @@ def test_two_prices_with_a_slash_are_still_not_a_name_and_a_price() -> None:
     )
 
     assert text is None
+
+
+# --- #717: never another document; a column of names, then their prices ------
+
+
+def test_an_accessibility_statement_pdf_is_no_menu_even_the_only_one() -> None:
+    html = _ENTRIES["dish_column_with_accessibility_pdf.html"]["html"]
+
+    assert locate(html, DartUri.parse("https://grill-house.example/")) == NoMenuLink()
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        '<a href="/files/doc-12.pdf">הצהרת נגישות</a>',
+        '<a href="/files/%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf">PDF</a>',
+        '<a href="/files/Accessibility-Statement.pdf">Read</a>',
+        '<a href="/files/site.pdf">תקנון האתר</a>',
+        '<a href="/files/terms-of-use.pdf">Download</a>',
+        '<a href="/files/policy.pdf">מדיניות פרטיות</a>',
+        '<a href="/files/privacy.pdf">Privacy</a>',
+        # An accessibility toolbar's "menu" is no menu page either.
+        '<a href="/accessibility/">תפריט נגישות</a>',
+    ],
+)
+def test_a_link_naming_another_document_is_never_the_menu(link: str) -> None:
+    assert locate(link, _HOME) == NoMenuLink()
+
+
+def test_a_menu_pdf_beside_them_is_still_the_menu() -> None:
+    location = locate(
+        '<a href="/files/accessibility.pdf">הצהרת נגישות</a>'
+        '<a href="/files/today.pdf">Today</a>',
+        _HOME,
+    )
+
+    assert isinstance(location, MenuLinkFound)
+    assert location.uri.path == "/files/today.pdf"
+
+
+def test_a_column_of_names_then_a_column_of_their_prices_reads_as_pairs() -> None:
+    text = menu_text(_ENTRIES["dish_column_with_accessibility_pdf.html"]["html"])
+
+    assert text == (
+        "The restaurant menu:\nחומוס עם גרגרים\nחציל קלוי עם טחינה\n"
+        "סלט ירקות קצוץ\nכבד עוף על הפלנצ'ה\nשיפוד פרגית"
+    )
+
+
+def test_two_columns_each_under_its_own_header() -> None:
+    text = menu_text(
+        "<p>סלטים</p><p>סלט ירוק</p><p>סלט טאבולה</p><p>סלט חצילים</p>"
+        "<p>28 ₪</p><p>32 ₪</p><p>30 ₪</p>"
+        "<p>עיקריות</p><p>שניצל</p><p>אנטריקוט</p><p>קבב</p><p>פרגיות</p>"
+        "<p>62 ₪</p><p>118 ₪</p><p>64 ₪</p><p>72 ₪</p>"
+    )
+
+    assert text == (
+        "סלטים:\nסלט ירוק\nסלט טאבולה\nסלט חצילים\n"
+        "עיקריות:\nשניצל\nאנטריקוט\nקבב\nפרגיות"
+    )
+
+
+def test_sizes_on_their_own_lines_are_no_column() -> None:
+    text = menu_text(
+        "<p>Pizza</p><p>Tomato, mozzarella</p><p>45</p><p>60</p>"
+        "<p>Focaccia</p><p>Rosemary, sea salt</p><p>30</p><p>38</p>"
+        "<p>Calzone</p><p>Ricotta, ham</p><p>48</p><p>58</p><p>66</p>"
+    )
+
+    assert text == (
+        "Pizza\n- Tomato, mozzarella\nFocaccia\n- Rosemary, sea salt\n"
+        "Calzone\n- Ricotta, ham"
+    )
+
+
+def test_a_typographic_shekel_and_sizes_with_a_currency_are_price_lines() -> None:
+    text = menu_text(
+        "<p>Salad</p><p>42 ש”ח</p><p>Soup</p><p>30/24 ש”ח</p>"
+        "<p>Steak</p><p>₪ 98/120</p>"
+    )
+    dates = menu_text(
+        "<p>Jazz night</p><p>16/12</p><p>Wine tasting</p><p>20/12</p>"
+        "<p>Brunch</p><p>27/12</p>"
+    )
+
+    assert text == "Salad\nSoup\nSteak"
+    assert dates is None
+
+
+def test_a_long_run_of_prices_after_one_name_is_read_in_linear_time() -> None:
+    html = "<p>Steak</p>" + "<p>45 ₪</p>" * 40000
+
+    started = time.perf_counter()
+    menu_text(html)
+
+    assert time.perf_counter() - started < 2.0

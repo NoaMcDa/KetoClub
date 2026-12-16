@@ -464,6 +464,8 @@ Map<String, Object?> _vocabulary() {
       'languageNames': _pairs(WebsiteMenuLocator.languageNames),
       'languageParameters': WebsiteMenuLocator.languageParameters,
       'imageExtensions': WebsiteMenuLocator.imageExtensions,
+      // The documents a link may name that are never a menu (#717).
+      'nonMenuDocumentWords': WebsiteMenuLocator.nonMenuDocumentWords,
       'minPricedLines': WebsiteMenuLocator.minPricedLines,
       'dishNameMaxWords': WebsiteMenuLocator.dishNameMaxWords,
       'dishDescriptionMaxChars': WebsiteMenuLocator.dishDescriptionMaxChars,

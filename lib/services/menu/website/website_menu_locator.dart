@@ -68,7 +68,10 @@ final class NoMenuLink extends MenuLocation {
 ///    #603): their terms forbid copying their menus, so such a link is
 ///    treated as absent and never fetched. A link to an image
 ///    ([imageExtensions]) is never a menu page either: the reader cannot
-///    read one (#716).
+///    read one (#716). Nor is a link whose text or address names another
+///    kind of document ([nonMenuDocumentWords]: an accessibility
+///    statement, terms, a privacy policy; #717), which Israeli sites
+///    publish as a PDF on every page.
 ///
 ///    On a Hebrew page ([pageLanguage]), a link marked as another language
 ///    ([linkLanguages]) ranks below every menu-named link that is Hebrew
@@ -105,7 +108,8 @@ abstract final class WebsiteMenuLocator {
     for (final (index, link) in links.indexed) {
       if (_samePage(link.uri, pageUrl) ||
           isPlatformLink(link.uri) ||
-          _isImage(link.uri)) {
+          _isImage(link.uri) ||
+          _namesNonMenuDocument(link)) {
         continue;
       }
       final isPdf = link.uri.path.toLowerCase().endsWith('.pdf');
@@ -134,8 +138,8 @@ abstract final class WebsiteMenuLocator {
   }
 
   /// What a menu-named link adds to its score in [locate]'s ranking: any
-  /// of them, in either language, beats a PDF nothing names (an
-  /// accessibility statement).
+  /// of them, in either language, beats a PDF nothing names (`today.pdf`;
+  /// an accessibility statement is no candidate at all, #717).
   static const int _namedRank = 20;
 
   /// What a link adds to its score in [locate]'s ranking unless it is
@@ -163,6 +167,29 @@ abstract final class WebsiteMenuLocator {
   static bool _isImage(Uri uri) {
     final path = uri.path.toLowerCase();
     return imageExtensions.any(path.endsWith);
+  }
+
+  /// Words that name a document other than a menu, in a link's text or
+  /// its address (#717): an accessibility statement (`הצהרת נגישות`, which
+  /// Israeli law has every site publish, often as a PDF), terms of use
+  /// (`תקנון`) and a privacy policy (`מדיניות פרטיות`). Such a link is
+  /// never a menu candidate, even when it is the page's only PDF, nor is
+  /// an accessibility toolbar's `תפריט נגישות`.
+  static const List<String> nonMenuDocumentWords = <String>[
+    'נגישות',
+    'accessibility',
+    'תקנון',
+    'terms',
+    'פרטיות',
+    'privacy',
+  ];
+
+  static bool _namesNonMenuDocument(PageLink link) {
+    final text = link.text.toLowerCase();
+    final address = _decodePath(link.uri.path).toLowerCase();
+    return nonMenuDocumentWords.any(
+      (word) => text.contains(word) || address.contains(word),
+    );
   }
 
   /// The language codes a link can be marked with (#716): an `hreflang`,
@@ -405,14 +432,32 @@ abstract final class WebsiteMenuLocator {
   /// A line that is only a price: an optional `מחיר:`/`price:` label, an
   /// optional currency, the number, an optional currency (one source with
   /// a paste's, [priceCurrencySource]: `₪`, `ש"ח`, `שקלים`, `shkalim`).
+  /// Two sizes' prices with a slash (`35/30 ש"ח`, #717) are one price
+  /// line too, but only with a currency: a bare `16/12` is as likely a
+  /// date.
   static final RegExp _priceOnly = RegExp(
     r'^(?:(?:מחיר|price)\s*:?\s*)?(?:'
-    '$priceCurrencySource'
-    r'\s*)?\d{1,4}(?:[.,]\d{1,2})?\s*(?:'
-    '$priceCurrencySource'
-    r')?$',
+    '(?:$priceCurrencySource'
+    r'\s*)?'
+    '$_amount'
+    r'\s*(?:'
+    '$priceCurrencySource)?'
+    '|$priceCurrencySource'
+    r'\s*'
+    '$_sizes'
+    r'\s*(?:'
+    '$priceCurrencySource)?'
+    '|$_sizes'
+    r'\s*'
+    '$priceCurrencySource)\$',
     caseSensitive: false,
   );
+
+  /// A price's number: `45`, `45.90`, `45,90`.
+  static const String _amount = r'\d{1,4}(?:[.,]\d{1,2})?';
+
+  /// Two sizes' prices or more with a slash: `35/30` (#717).
+  static const String _sizes = '$_amount(?:\\s*/\\s*$_amount)+';
 
   /// A price ending a dish line, after a separator: whitespace, or a run of
   /// the marks `-`, `–`, `—`, `:`, `.`, `…`, `|` and `/` with optional
@@ -501,7 +546,9 @@ abstract final class WebsiteMenuLocator {
   /// page whose prices sit on their own lines ("Caesar salad" /
   /// "romaine, parmesan" / "52") reads each price as closing a dish:
   /// the line before it is the description when there are two, and a
-  /// third line before those is a section header. A page whose prices end
+  /// third line before those is a section header; a run of names followed
+  /// by a run of as many prices is read pair by pair (#717). A page whose
+  /// prices end
   /// the dish line ("Caesar salad 52") reads each priced line as a dish,
   /// and the lines after it as its description, except a short last line
   /// (three words, no comma) right before the next dish, which is a
@@ -625,19 +672,53 @@ abstract final class WebsiteMenuLocator {
     return (out, evidence);
   }
 
+  /// A page read as `name / description / price`: each price closes the
+  /// line before it as a dish name, or the two lines before it as a name
+  /// and its description, with a third line before those as a section
+  /// header. A run of at least [minPricedLines] prices on their own lines
+  /// right after as many lines with none is a column (#717): the page
+  /// lists its dishes' names, then their prices in the same order, so the
+  /// run's prices close that many names, one each, and a short line before
+  /// the names is their header. Two sizes' prices on lines of their own
+  /// are no column (the run is too short), and nor are three after just a
+  /// name and its description (the run is longer than the lines before
+  /// it); three after a header, a name and a description would read as
+  /// one, the price of reading a column at all.
   static (List<String>, _Evidence) _fromSeparatePrices(List<String> lines) {
     final out = <String>[];
     final evidence = _Evidence(_pricesOnly(lines));
+    final isPrice = <bool>[for (final line in lines) _priceOnly.hasMatch(line)];
     var price = -1;
     var pending = <String>[];
-    for (final line in lines) {
-      if (!_priceOnly.hasMatch(line)) {
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (!isPrice[i]) {
         pending.add(line);
         continue;
       }
-      price += 1;
       final block = pending;
       pending = <String>[];
+      // The run is counted only as far as one past the lines before it,
+      // so every line is looked at a bounded number of times (#268).
+      var run = 1;
+      while (run <= block.length &&
+          i + run < lines.length &&
+          isPrice[i + run]) {
+        run += 1;
+      }
+      if (run >= minPricedLines && run <= block.length) {
+        final names = block.length - run;
+        if (names > 0 && _looksLikeHeader(block[names - 1])) {
+          _emitHeader(out, block[names - 1]);
+        }
+        for (final name in block.sublist(names)) {
+          price += 1;
+          _emitDish(out, name, const <String>[], evidence, price);
+        }
+        i += run - 1;
+        continue;
+      }
+      price += 1;
       if (block.isEmpty) continue;
       if (block.length == 1) {
         _emitDish(out, block[0], const <String>[], evidence, price);

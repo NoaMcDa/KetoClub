@@ -324,6 +324,9 @@ class WebsiteConstants:
     """The query parameters naming a page's language (#716)."""
     image_extensions: tuple[str, ...]
     """The endings of an image's address, never a menu page (#716)."""
+    non_menu_document_words: tuple[str, ...]
+    """Words naming a document that is never a menu, in a link's text or
+    address: an accessibility statement, terms, a privacy policy (#717)."""
     min_priced_lines: int
     dish_name_max_words: int
     dish_description_max_chars: int
@@ -700,6 +703,9 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 website["languageParameters"], "languageParameters"
             ),
             image_extensions=_strs(website["imageExtensions"], "imageExtensions"),
+            non_menu_document_words=_strs(
+                website["nonMenuDocumentWords"], "nonMenuDocumentWords"
+            ),
             min_priced_lines=_int(website["minPricedLines"], "minPricedLines"),
             dish_name_max_words=_int(website["dishNameMaxWords"], "dishNameMaxWords"),
             dish_description_max_chars=_int(

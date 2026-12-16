@@ -1636,6 +1636,8 @@ const List<String> pastedTexts = <String>[
   'Starters:\nMains:',
   'Starters:\nHummus\nwith tahini\nMains:\nSteak',
   'ראשונות:\nחומוס 32 ₪\nמרק היום\n\nעיקריות:\nסטייק 120',
+  // The shekel written with a typographic quote (#717).
+  'חומוס 32 ש”ח\nסלט 28 ש“ח\nשניצל 30/24 ש”ח',
   // Regex edges.
   'Steak \u0664\u0665\nSalmon \u0663\u0662',
   'Steak\u00A045\nSalmon\u202F45',
@@ -2589,6 +2591,9 @@ const Map<String, String> websiteFixtureBases = <String, String>{
   // A price after a double slash, "name // 28 ₪" (#718).
   'menu_page_double_slash_prices.html':
       'https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  // A column of names then their prices, beside an accessibility
+  // statement PDF that is never the menu (#717).
+  'dish_column_with_accessibility_pdf.html': 'https://grill-house.example/',
 };
 
 /// Inline website cases lifted from `website_menu_locator_test.dart` and

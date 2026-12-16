@@ -352,6 +352,51 @@ void main() {
     });
   });
 
+  group('WebsiteMenuLocator.locate never takes another document (#717)', () {
+    test('an accessibility statement PDF is no menu, even the only one', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        _fixture('dish_column_with_accessibility_pdf.html'),
+        Uri.parse('https://grill-house.example/'),
+      );
+
+      // Assert: the page's own text is all there is to read.
+      expect(location, isA<NoMenuLink>());
+    });
+
+    test('by its link text or its file name, in Hebrew or English', () {
+      for (final link in const <String>[
+        '<a href="/files/doc-12.pdf">הצהרת נגישות</a>',
+        '<a href="/files/%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf">PDF</a>',
+        '<a href="/files/Accessibility-Statement.pdf">Read</a>',
+        '<a href="/files/site.pdf">תקנון האתר</a>',
+        '<a href="/files/terms-of-use.pdf">Download</a>',
+        '<a href="/files/policy.pdf">מדיניות פרטיות</a>',
+        '<a href="/files/privacy.pdf">Privacy</a>',
+        // An accessibility toolbar's "menu" is no menu page either.
+        '<a href="/accessibility/">תפריט נגישות</a>',
+      ]) {
+        expect(
+          WebsiteMenuLocator.locate(link, _home),
+          isA<NoMenuLink>(),
+          reason: link,
+        );
+      }
+    });
+
+    test('a menu PDF beside them is still the menu', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        '<a href="/files/accessibility.pdf">הצהרת נגישות</a>'
+        '<a href="/files/today.pdf">Today</a>',
+        _home,
+      );
+
+      // Assert
+      expect((location as MenuLinkFound).uri.path, '/files/today.pdf');
+    });
+  });
+
   group('WebsiteMenuLocator.linkLanguages (#716)', () {
     List<String?> languagesOf(String html) =>
         WebsiteMenuLocator.linkLanguages(WebsiteHtml.links(html, _home));
@@ -627,6 +672,90 @@ Tiramisu'''
 
       // Assert
       expect(text, isNull);
+    });
+
+    test('a column of names, then a column of their prices, reads as '
+        'pairs (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        _fixture('dish_column_with_accessibility_pdf.html'),
+      );
+
+      // Assert
+      expect(
+        text,
+        '''
+The restaurant menu:
+חומוס עם גרגרים
+חציל קלוי עם טחינה
+סלט ירקות קצוץ
+כבד עוף על הפלנצ'ה
+שיפוד פרגית'''
+            .trim(),
+      );
+    });
+
+    test('two columns, each under its own header (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>סלטים</p><p>סלט ירוק</p><p>סלט טאבולה</p><p>סלט חצילים</p>'
+        '<p>28 ₪</p><p>32 ₪</p><p>30 ₪</p>'
+        '<p>עיקריות</p><p>שניצל</p><p>אנטריקוט</p><p>קבב</p><p>פרגיות</p>'
+        '<p>62 ₪</p><p>118 ₪</p><p>64 ₪</p><p>72 ₪</p>',
+      );
+
+      // Assert
+      expect(
+        text,
+        'סלטים:\nסלט ירוק\nסלט טאבולה\nסלט חצילים\n'
+        'עיקריות:\nשניצל\nאנטריקוט\nקבב\nפרגיות',
+      );
+    });
+
+    test('a long run of prices after one name is read in linear time '
+        '(#717, #268)', () {
+      // Arrange
+      final html = '<p>Steak</p>${'<p>45 ₪</p>' * 40000}';
+      final watch = Stopwatch()..start();
+
+      // Act
+      WebsiteMenuLocator.menuText(html);
+
+      // Assert
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('sizes on their own lines are no column (#717)', () {
+      // Act: two sizes each, and three after just a name and description.
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Pizza</p><p>Tomato, mozzarella</p><p>45</p><p>60</p>'
+        '<p>Focaccia</p><p>Rosemary, sea salt</p><p>30</p><p>38</p>'
+        '<p>Calzone</p><p>Ricotta, ham</p><p>48</p><p>58</p><p>66</p>',
+      );
+
+      // Assert
+      expect(
+        text,
+        'Pizza\n- Tomato, mozzarella\nFocaccia\n- Rosemary, sea salt\n'
+        'Calzone\n- Ricotta, ham',
+      );
+    });
+
+    test('a price written ש”ח, or as two sizes with a currency, is a price '
+        'line; bare sizes are not (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Salad</p><p>42 ש”ח</p><p>Soup</p><p>30/24 ש”ח</p>'
+        '<p>Steak</p><p>₪ 98/120</p>',
+      );
+      final dates = WebsiteMenuLocator.menuText(
+        '<p>Jazz night</p><p>16/12</p><p>Wine tasting</p><p>20/12</p>'
+        '<p>Brunch</p><p>27/12</p>',
+      );
+
+      // Assert
+      expect(text, 'Salad\nSoup\nSteak');
+      expect(dates, isNull);
     });
 
     test('separate: a single-line block is a dish with no description', () {

@@ -3324,6 +3324,19 @@ often appear on neither.
   price is a separator, as `-`, `|` and `:` are (`קבב טלה // 62 ₪`). A name
   left ending in a digit is still no dish, so `Coffee 12/15` and `35/30` are
   not split into a name and a price.
+- **Amended by #717 (2026-12).** A link whose text or address names another
+  kind of document (`נגישות`, `accessibility`, `תקנון`, `terms`, `פרטיות`,
+  `privacy`: an accessibility statement, terms of use, a privacy policy) is
+  never a menu candidate, even when it is the page's only PDF, nor is an
+  accessibility toolbar's `תפריט נגישות`. A page that lists its dishes'
+  names and then their prices in the same order (two columns) is read pair
+  by pair: a run of at least three prices on lines of their own right after
+  as many lines with none closes those names one each, and a short line
+  before them is their header. Two sizes' prices on lines of their own are
+  no column; three after a header, a name and a description would read as
+  one. A price line may be two sizes' prices with a slash when it carries a
+  currency (`35/30 ש"ח`; a bare `16/12` may be a date), and the shekel may be
+  written `ש”ח` with a typographic quote, in a paste too.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in

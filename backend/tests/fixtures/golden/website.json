@@ -1566,6 +1566,104 @@
   },
   {
     "anyCharacterReversed": false,
+    "baseUrl": "https://grill-house.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #717): an English homepage with no menu link whose only PDF is its accessibility statement (link text and Hebrew file name both say so), and whose Hebrew dish list is set as two columns: the dishes' names, then their prices in the same order, written ש”ח with a typographic quote, one of them two sizes' prices with a slash. -->\n<html lang=\"en-US\"><head><title>Grill House Example</title></head>\n<body>\n<main>\n<h2>About the restaurant</h2>\n<p>A family grill by the old port, serving the dishes of the north since 1990.</p>\n<h2>The restaurant menu</h2>\n<div class=\"names\">\n<p>חומוס עם גרגרים</p>\n<p>חציל קלוי עם טחינה</p>\n<p>סלט ירקות קצוץ</p>\n<p>כבד עוף על הפלנצ'ה</p>\n<p>שיפוד פרגית</p>\n</div>\n<div class=\"prices\">\n<p>32 ש”ח</p>\n<p>38 ש”ח</p>\n<p>34/28 ש”ח</p>\n<p>58 ש”ח</p>\n<p>72 ש”ח</p>\n</div>\n<h2>Reviews</h2>\n<p>Great service, fresh salads, we will come again.</p>\n</main>\n<footer><a href=\"https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf\">Accessibility statement</a></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "About the restaurant",
+      "A family grill by the old port, serving the dishes of the north since 1990.",
+      "The restaurant menu",
+      "חומוס עם גרגרים",
+      "חציל קלוי עם טחינה",
+      "סלט ירקות קצוץ",
+      "כבד עוף על הפלנצ'ה",
+      "שיפוד פרגית",
+      "32 ש”ח",
+      "38 ש”ח",
+      "34/28 ש”ח",
+      "58 ש”ח",
+      "72 ש”ח",
+      "Reviews",
+      "Great service, fresh salads, we will come again."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Accessibility statement",
+        "uri": "https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "The restaurant menu:\nחומוס עם גרגרים\nחציל קלוי עם טחינה\nסלט ירקות קצוץ\nכבד עוף על הפלנצ'ה\nשיפוד פרגית",
+    "name": "dish_column_with_accessibility_pdf.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס עם גרגרים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל קלוי עם טחינה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט ירקות קצוץ",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "כבד עוף על הפלנצ'ה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפוד פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "The restaurant menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9a4164cc",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
     "baseUrl": "https://cafe-noir.example/",
     "html": "<p>Salad 42 shekels</p><p>Soup 30 shkalim</p><p>Steak 98 NIS</p><p>Cola price: 12</p>",
     "isJavaScriptOnly": false,

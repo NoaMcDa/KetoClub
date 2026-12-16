@@ -14,7 +14,9 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    JSON-LD or on the page (:func:`is_platform_link`: Wolt, 10bis, Tabit,
    Ontopo; #603): their terms forbid copying their menus, so such a link is
    treated as absent and never fetched. A link to an image is never a menu
-   page either: the reader cannot read one (#716).
+   page either: the reader cannot read one (#716). Nor is a link whose text
+   or address names another kind of document (an accessibility statement,
+   terms, a privacy policy; #717).
 
    On a Hebrew page (:func:`page_language`), a link marked as another
    language (:func:`link_languages`) ranks below every menu-named link that
@@ -126,6 +128,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
             _same_page(link.uri, page_url)
             or is_platform_link(link.uri)
             or _is_image(link.uri)
+            or _names_non_menu_document(link)
         ):
             continue
         is_pdf = _is_pdf(link.uri)
@@ -326,11 +329,18 @@ def _is_language_parameter(parameter: str) -> bool:
     )
 
 
+_NUMBER: Final = r"[0-9]{1,4}(?:[.,][0-9]{1,2})?"
+_SIZES: Final = rf"{_NUMBER}(?:{WS}*/{WS}*{_NUMBER})+"
+"""Two sizes' prices or more with a slash (``35/30``, #717)."""
 _PRICE_ONLY: Final = re.compile(
-    rf"^(?:(?:מחיר|price){WS}*:?{WS}*)?(?:{CURRENCY_SOURCE}{WS}*)?"
-    rf"[0-9]{{1,4}}(?:[.,][0-9]{{1,2}})?{WS}*(?:{CURRENCY_SOURCE})?\Z",
+    rf"^(?:(?:מחיר|price){WS}*:?{WS}*)?(?:"
+    rf"(?:{CURRENCY_SOURCE}{WS}*)?{_NUMBER}{WS}*(?:{CURRENCY_SOURCE})?"
+    rf"|{CURRENCY_SOURCE}{WS}*{_SIZES}{WS}*(?:{CURRENCY_SOURCE})?"
+    rf"|{_SIZES}{WS}*{CURRENCY_SOURCE})\Z",
     re.IGNORECASE | re.ASCII,
 )
+"""``WebsiteMenuLocator._priceOnly``: a line that is only a price; sizes'
+prices with a slash only with a currency (a bare ``16/12`` may be a date)."""
 # The separator is atomic, and tries the marks first: nothing after it can
 # start with whitespace or a mark, so giving any of it back never finds a
 # match (Dart's ``_trailingPrice`` answers the same), and a long run is
@@ -586,16 +596,50 @@ def _from_name_then_price(page_lines: list[str]) -> tuple[list[str], _Evidence]:
 
 
 def _from_separate_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
+    """Dart ``_fromSeparatePrices``: ``name / description / price``, and a
+    run of at least ``minPricedLines`` prices right after as many lines
+    with none read as a column of names and a column of their prices
+    (#717)."""
     out: list[str] = []
-    evidence = _Evidence([line for line in page_lines if _PRICE_ONLY.search(line)])
+    is_price = [_PRICE_ONLY.search(line) is not None for line in page_lines]
+    evidence = _Evidence(
+        [
+            line
+            for line, price_only in zip(page_lines, is_price, strict=True)
+            if price_only
+        ]
+    )
+    min_column = vocabulary().website.min_priced_lines
     price = -1
     pending: list[str] = []
-    for line in page_lines:
-        if not _PRICE_ONLY.search(line):
+    index = 0
+    while index < len(page_lines):
+        line = page_lines[index]
+        if not is_price[index]:
             pending.append(line)
+            index += 1
             continue
-        price += 1
         block, pending = pending, []
+        # The run is counted only as far as one past the lines before it,
+        # so every line is looked at a bounded number of times (#268).
+        run = 1
+        while (
+            run <= len(block)
+            and index + run < len(page_lines)
+            and is_price[index + run]
+        ):
+            run += 1
+        if min_column <= run <= len(block):
+            names = len(block) - run
+            if names > 0 and _looks_like_header(block[names - 1]):
+                _emit_header(out, block[names - 1])
+            for name in block[names:]:
+                price += 1
+                _emit_dish(out, name, [], evidence, price)
+            index += run
+            continue
+        index += 1
+        price += 1
         if not block:
             continue
         if len(block) == 1:
@@ -739,6 +783,17 @@ def _is_image(uri: DartUri) -> bool:
     page (#716)."""
     path = _lower(uri.path)
     return any(path.endswith(end) for end in vocabulary().website.image_extensions)
+
+
+def _names_non_menu_document(link: PageLink) -> bool:
+    """``WebsiteMenuLocator._namesNonMenuDocument``: whether ``link``'s text
+    or address names a document that is never a menu (#717)."""
+    text = _lower(link.text)
+    address = _lower(_decode_path(link.uri.path))
+    return any(
+        word in text or word in address
+        for word in vocabulary().website.non_menu_document_words
+    )
 
 
 def _lower(text: str) -> str:
