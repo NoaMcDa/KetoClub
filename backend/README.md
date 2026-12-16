@@ -302,10 +302,10 @@ cache, Keton, then the rule engine.
 | 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
-thread; a second waits its turn. A photographed page costs about 3 s of one
-desktop core with the `tessdata_fast` models (the default) and about 5 s
-with `tessdata_best`, and a dense page up to 8 s and 19 s (#571, "Which
-models"). Reading spends no bucket; Keton's is spent only by a
+thread; a second waits its turn. A photographed page costs about 5 s of one
+desktop core with the `tessdata_best` models (the default since
+2026-12-16), and a dense page up to 19 s (#571, "Which models";
+`tessdata_fast` took about 3 s and 8 s). Reading spends no bucket; Keton's is spent only by a
 Keton inference, as for a paste. The route never writes `stored_menus`.
 Pages are dropped: nothing stores them, and the one log line,
 `scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
@@ -373,41 +373,58 @@ that meets 10 minutes a page). The owner accepted Surya's licence on
 
 Tesseract is a system program, not a Python package, and it is optional:
 with none, `/v1/scan` still reads PDFs that carry text, and answers 503 to
-photographs. It needs the `heb` and `eng` models.
+photographs. It reads with the `tessdata_best` models for `heb` and `eng`
+(below), which are fetched separately.
 
-- **Windows:** install Tesseract 5 (the UB Mannheim installer, with the
-  Hebrew language data ticked), then in `.env`:
+- **Windows:** install Tesseract 5 (the UB Mannheim installer), then in
+  `.env`:
   ```
   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
   ```
-- **Debian or Ubuntu** (the container image installs it this way, #171):
+- **Debian or Ubuntu:**
   ```bash
-  apt install tesseract-ocr tesseract-ocr-heb
+  apt install tesseract-ocr
   ```
   then `TESSERACT_CMD=tesseract`.
-- **macOS:** `brew install tesseract tesseract-lang`, then
-  `TESSERACT_CMD=tesseract`.
+- **macOS:** `brew install tesseract`, then `TESSERACT_CMD=tesseract`.
 
-`TESSDATA_DIR` is needed only when the models live somewhere other than
-Tesseract's own folder.
-
-#### Which models: `tessdata_fast`, with `tessdata_best` as an option (#571)
-
-The documented default stays Tesseract's `tessdata_fast` models for `heb`
-and `eng` (5 MB), which Debian's `tesseract-ocr-heb` installs. The
-`tessdata_best` pair (19 MB, Apache-2.0) is an option, and the choice is
-the owner's to make. To use it, put the two files in a folder of their own
-(nothing else is needed there, and no code changes):
+Then fetch the models, once:
 
 ```bash
-mkdir tessdata_best
-curl -L -o tessdata_best/heb.traineddata \
-  https://github.com/tesseract-ocr/tessdata_best/raw/main/heb.traineddata
-curl -L -o tessdata_best/eng.traineddata \
-  https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
+cd backend
+uv run python tools/fetch_tessdata.py
 ```
 
-then `TESSDATA_DIR=<the full path of that folder>`.
+It downloads `heb.traineddata` and `eng.traineddata` (18 MiB) from a pinned
+commit of github.com/tesseract-ocr/tessdata_best (Apache-2.0), checks each
+against its sha256 in `app/reading/tessdata.py`, writes only what matches,
+and keeps what is already in place. They land in `backend/tessdata_best/`
+(git-ignored), the folder the server reads when `TESSDATA_DIR` is empty, so
+`.env` needs nothing more. `--dest <folder>` puts them elsewhere; then set
+`TESSDATA_DIR` to that folder. The container image holds them already
+("The container image").
+
+If `TESSDATA_DIR` is empty and `backend/tessdata_best/` lacks either file,
+the server logs `tesseract models=installed` once at startup and reads with
+the models Tesseract was installed with (`tessdata_fast` on Debian), so a
+setup from before #571 keeps reading photographs until the models are
+fetched.
+
+#### Which models: `tessdata_best` (#571, the owner's decision of 2026-12-16)
+
+Photographs are read with Tesseract's `tessdata_best` models for `heb` and
+`eng`, and with no others: "the photo reader is Tesseract best only"
+(`docs/SURYA_HOSTING.md`, `architecture.md` D36). The pins:
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `heb.traineddata` | 3,704,077 | `dbaa827aea6bc21215638447f17783a1004987c2d0bf5573d111fee397abdae5` |
+| `eng.traineddata` | 15,400,601 | `8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba` |
+
+both at commit `e2aad9b983032bb1beff9133104a67cdbb87ca4d` (tagged 4.1.0;
+neither file has changed since 2017), the same bytes #571 measured.
+`tessdata_fast` (5 MB, what Debian's `tesseract-ocr-heb` installs) was the
+default until then.
 
 **What was measured.** Inside this reader, on 2026-12-07 and 2026-12-08,
 Keton agreed with the clean transcription on 43.5% of the dishes of the
@@ -416,28 +433,22 @@ owner's 23 photos with `tessdata_best` against 41.3% with `tessdata_fast`
 table is in `docs/OCR_RESEARCH.md`, "`tessdata_best` inside the served
 reader".
 
-**Why `tessdata_fast` stays the default.** #571's rule was "at least 2
-points better on the photos and not worse on #505".
+**What it costs, and what is not established.** #571's own rule ("at least
+2 points better on the photos and not worse on #505") was met by one dish
+on the photos as given and not met at 1280 px (+1.5 points); the gain is
+within the noise of 23 photos (between -2.1 and +6.7 points when they are
+resampled), and `tessdata_best` shows about a tenth more lines that are not
+dishes (289 against 261). It keeps more green dishes green (14 lost against
+22). It takes 1.8 to 2 times as long: about 5.3 s a photographed page
+against 2.9 s on one desktop core.
 
-- On the photos as given the rule was met by one dish: 12 of 547, where it
-  needed 11. With the photos shrunk to 1280 px, the size the app shrinks an
-  oversize photograph to before sending it, the gain is +1.5 points and the
-  rule is not met.
-- The gain is not established: better on 9 photos and worse on 8; between
-  -2.1 and +6.7 points when the photos are resampled; gone below 2 points
-  without any one of 8 photos. `tessdata_best` also shows about a tenth
-  more lines that are not dishes on the photos (289 against 261).
-- It takes 1.8 to 2 times as long: about 5.3 s a photographed page against
-  2.9 s on one desktop core.
-- `OCR_PAGE_TIMEOUT_SECONDS` (30) holds for it on a quiet desktop core: the
-  slowest page measured took 19 s (7 s with `tessdata_fast`). On the same
-  machine under heavy load, 7 of 232 page reads with `tessdata_best` passed
-  30 s, against 1 with `tessdata_fast`, and a page past the timeout adds
-  nothing to the scan.
-
-**If you choose `tessdata_best`:** on a host whose cores are slower than a
-desktop's or shared (a free tier), also set `OCR_PAGE_TIMEOUT_SECONDS=60`.
-The app waits 120 s for a whole scan of up to six pages.
+**The page timeout.** `OCR_PAGE_TIMEOUT_SECONDS` (30) holds on a quiet
+desktop core: the slowest page measured took 19 s (7 s with
+`tessdata_fast`). On the same machine under heavy load, 7 of 232 page reads
+passed 30 s (1 with `tessdata_fast`), and a page past the timeout adds
+nothing to the scan. On a host whose cores are slower than a desktop's or
+shared (a free tier), set `OCR_PAGE_TIMEOUT_SECONDS=60`. The app waits
+120 s for a whole scan of up to six pages.
 
 The server logs `tesseract not found` once at startup when `TESSERACT_CMD`
 names nothing runnable, and reads as if it were empty. Check a setup with
@@ -998,11 +1009,17 @@ on this machine. The settings it gives (reasons in full in
   43.5 s against 24.2 s). On two cores, one slot of two threads beats two
   slots of one thread (more menus a minute, lower p95), so a bigger host
   raises `MODEL_THREADS` first.
-- **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
+- **`KETON_MAX_DISHES=100`**, **110 since D59** (the owner's decision of
+  2026-12-16 to raise it; measured again with `model_bench.py first-pass`
+  in `docs/DEPLOY_CLOUD_RUN.md`, section 14: a 110-dish menu took at most
+  20.1 s quiet, 40.1 s doubled, and 120 up to 28.3 s, past the deadline
+  doubled; 86% of the Wolt menus have no more than 110). #552's numbers:
+  alone on one logical processor a 100-dish menu
   took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
   of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
   dishes; past the cap goes 9% of all dishes, to the rule engine first and
-  to Keton in the background second pass (D38).
+  to Keton in the background second pass (D38; off on Cloud Run, where
+  they keep the rule engine's verdict).
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
@@ -1734,11 +1751,24 @@ docs pages included), carries `X-Content-Type-Options: nosniff`,
 outermost middleware). That policy also stops a browser from running
 FastAPI's `/docs` page; read `/openapi.json` instead.
 
-Every request also spends one hit of its network address's bucket,
-`IP_RATE_LIMIT_PER_MINUTE` (120) in any 60 s, beside the per-install
-buckets: over it, `429 {"reason":"rateLimited"}` with CORS headers, before
-any route runs (`app/services/ip_rate_limit.py`). A preflight spends
-nothing. The address is read by `app/services/client_ip.py`: the
+Every request also spends one hit of one of its network address's two
+buckets (D59), beside the per-install buckets: a light read
+`IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600) in any 60 s, every other request
+`IP_RATE_LIMIT_PER_MINUTE` (120). Over either, `429
+{"reason":"rateLimited"}` with CORS headers, before any route runs
+(`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
+reads are the map's tiles and clusters, `GET /v1/restaurants` and a
+restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
+/v1/me`, `GET /v1/suggestions` and `/mine`, the health check and the
+schema and docs pages; the heavy ones are the analyses (`/v1/classify`,
+`/v1/text-menu`), `/v1/scan`, the website routes, the street search,
+every write (`POST /v1/menus`, `POST /v1/reports`, `POST
+/v1/suggestions`, `PUT` and `DELETE /v1/me`), every operator route under
+`/v1/admin` (reads too: each is a try at `ADMIN_TOKEN`), and any request
+no route answers. Each route's bucket is
+written down once, in `ROUTE_BUCKETS`; `tests/test_security_hardening.py`
+fails when a route is missing from it, so **a new route needs an entry
+there**, light only if it is a cheap `GET`. The address is read by `app/services/client_ip.py`: the
 `X-Forwarded-For` entry at `FORWARDED_FOR_CLIENT_POSITION` from the right
 (a client may write entries in front; each proxy appends what it saw), else
 the socket peer; an IPv6 address counts by its /64. It is kept only as a
@@ -1746,9 +1776,10 @@ digest under a key made at startup, in memory, for at most a minute, and is
 never logged or stored (uvicorn's own access line shows `-` in its place). **Unverified on a real Cloud Run service:** that
 Cloud Run's front end appends the client's address as the last entry is
 what others report, not a documented contract. On the first deployment,
-send `curl -H 'X-Forwarded-For: 192.0.2.1' …` 121 times and check that a
-request without the header is then refused too (your own address was
-counted, not `192.0.2.1`).
+send `curl -H 'X-Forwarded-For: 192.0.2.1' <url>/v1/nowhere` 121 times (an
+unknown path spends the heavy bucket, 120) and check that a request
+without the header to `/v1/nowhere` is then refused too (your own address
+was counted, not `192.0.2.1`).
 
 `/v1/admin/*` takes an `ADMIN_TOKEN` of at least 32 characters (the server
 refuses to start with a shorter one, without quoting it). Five wrong tokens
@@ -1782,7 +1813,12 @@ from `python:3.12-slim-bookworm` pinned by digest (`uv` itself is installed
 with its hashes checked):
 the locked runtime dependencies (`uv sync --locked --no-dev`; no dev group,
 no `uv`, and the build fails if `torch` or `transformers` is there),
-Tesseract 5 with Hebrew and English (`TESSERACT_CMD=tesseract`, D33), and
+Tesseract 5 (`TESSERACT_CMD=tesseract`, D33) with the `tessdata_best`
+models for Hebrew and English and no others (#571: each added with `ADD
+--checksum` from the pinned commit, refused unless its sha256 is the pin in
+`app/reading/tessdata.py`, into `/srv/tessdata_best`, the folder the server
+reads when `TESSDATA_DIR` is empty; a dpkg filter keeps Debian's
+`tessdata_fast` and `osd` files out), and
 `app/`, run by one uvicorn worker on `$PORT` (8080 by default) as uid 10001,
 not root. The context is `backend/`, and `backend/.dockerignore` is an
 allow-list: only `pyproject.toml`, `uv.lock`, `app/` and
@@ -1881,8 +1917,10 @@ no bundle; then a wrong pin, a cut-short graph, no token and an unreachable
 host, each of which must fail naming the digests; then the right pin; then an
 application change, which must reuse every layer but `app/`'s and download
 nothing. Both images run with no network at all, and must answer
-`/v1/health` with Keton off and on. It also checks the user, Tesseract's two
-languages, that neither `torch`, `transformers` nor `uv` is in the image,
+`/v1/health` with Keton off and on. It also checks the user, the models
+(with `TESSDATA_DIR` empty the server reads `/srv/tessdata_best`, whose two
+files match the pins, Tesseract reads Hebrew and English from it, and no
+other `.traineddata` is in the image), that neither `torch`, `transformers` nor `uv` is in the image,
 that the token is in no file, history or setting, and the size budget. It
 needs Docker, `uv`, `openssl` and `python3`; CI runs it on every pull request
 as "Backend image (Docker)".
@@ -1891,8 +1929,15 @@ as "Backend image (Docker)".
 
 | Image | Uncompressed | Compressed | Ceiling the check enforces |
 |---|---|---|---|
-| No bundle, measured | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
-| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,121 MiB | about 683 MiB | none: no build here holds the real bundle |
+| No bundle, measured | 555 MiB (581,980,160 bytes) | 190 MiB (199,491,854 bytes) | 600 MiB, 210 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
+| No bundle, before #571 (Debian's `tessdata_fast` and `osd` in place of `tessdata_best`) | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB |
+| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,125 MiB | about 692 MiB | none: no build here holds the real bundle |
+
+The `tessdata_best` pair adds 18.2 MiB (15.2 MiB gzipped); leaving out
+Debian's own model files takes back about 15 MiB, so #571 cost 3.5 MiB
+uncompressed and 8.7 MiB compressed (the best models compress less). The
+compressed ceiling moved from 200 to 210 MiB to keep about a tenth for
+growth.
 
 Uncompressed is every file of the image's file system; compressed is the
 saved image through gzip, about what a registry stores. #537's budget (at
@@ -1947,8 +1992,8 @@ the full list with defaults and descriptions.
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
 | `KETON_SOURCES` | `wolt,tenbis,scan,website` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. The default is every source with a converter, the owner's decision on #504 (2026-12-03: "Keton answers everything for now; we will make more model versions"); `tabit` and `ontopo` have none, so listing them changes nothing until they do. `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
-| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
-| `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with a 110-dish menu on the 1-vCPU estimate (40 s) and a 15 s cold start, about 100 s, under the app's 120 s (#552, D59) |
+| `KETON_MAX_DISHES` | `110` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 110-dish menu runs about 40 s on the 1-vCPU estimate, inside the deadline; 86% of 728 Wolt menus have no more (#552; raised from 100 by D59, measured on a desktop: measure it again on Cloud Run, `docs/DEPLOY_CLOUD_RUN.md` step 11) |
 | `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
 | `KETON_TAIL_MAX_QUEUE` | `20` | At least 0. Most second-pass jobs waiting at once; past it the answer carries no ticket and keeps its rules verdicts. Two opens of one menu share one job. Each job holds one menu, so 20 hold at most about 15 MiB |
 | `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
@@ -1963,13 +2008,14 @@ the full list with defaults and descriptions.
 | `FIRESTORE_DATABASE` | `(default)` | The Firestore database id |
 | `FIRESTORE_TIMEOUT_SECONDS` | `10` | Bound on each Firestore call, a transaction's retries included |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
-| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Requests per network address in any 60 s, on every route, beside the per-install buckets (D52); over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_LIGHT_RATE_LIMIT_PER_MINUTE` | `600` | Light reads per network address in any 60 s (D59): the map's tiles and clusters, restaurants, stored menus, a scan's status, `GET /v1/me`, the health check and the other cheap `GET`s (`ROUTE_BUCKETS` in `app/services/ip_rate_limit.py`), beside the per-install buckets; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Every other request per network address in any 60 s (D52, D59): analyses, scans, website reads, the street search, every write, the operator's `/v1/admin` routes, and any request no route answers; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
 | `FORWARDED_FOR_CLIENT_POSITION` | `1` | Which `X-Forwarded-For` entry, from the right, is the client's address: `1` Cloud Run, `2` behind an external load balancer, `0` never read the header (no proxy in front). Unverified on real Cloud Run; see "Security headers and the per-address limit" |
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
-| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
-| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
+| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the `tessdata_best` pair (#571, the owner's decision of 2026-12-16) in `backend/tessdata_best/`, which `tools/fetch_tessdata.py` fills and the image holds as `/srv/tessdata_best`; if that folder lacks either file, the models Tesseract was installed with, logged once at startup. See "Which models" |
+| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_best` the slowest page measured took 19 s on a quiet desktop core, so on a slower or shared core use `60` (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
 | `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |

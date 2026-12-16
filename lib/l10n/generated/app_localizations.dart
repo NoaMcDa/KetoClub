@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// **'The link could not be copied here.'**
   String get linkCopyFailed;
 
-  /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598).
+  /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598), and the empty Recent list's second action (issue #733).
   ///
   /// In en, this message translates to:
   /// **'Paste or scan a menu'**
@@ -208,12 +208,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get actionCancel;
-
-  /// No description provided for @venueSearchLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Find a restaurant'**
-  String get venueSearchLabel;
 
   /// The Explore field's label, on every device: it opens a restaurant's own website and searches nothing (issue #574; on a phone too since D61). The Web in the key is its history.
   ///
@@ -977,17 +971,17 @@ abstract class AppLocalizations {
   /// **'Go to Explore'**
   String get notFoundAction;
 
-  /// No description provided for @savedPlaceholderBody.
+  /// The empty Recent list, the same on a phone and in a browser (issue #733). Names no platform: menus are opened from the map, pasted, scanned or read from a website.
   ///
   /// In en, this message translates to:
   /// **'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBody;
 
-  /// The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607).
+  /// The empty Recent list's first action, on every device (issue #733): opens the Map tab, where restaurants are found. Paste or scan a menu (actionOpenScan) comes second.
   ///
   /// In en, this message translates to:
-  /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
-  String get savedPlaceholderBodyWeb;
+  /// **'Find a restaurant on the map'**
+  String get savedEmptyFindOnMap;
 
   /// The My places tab's title (issue #655): the tab that was Recent.
   ///

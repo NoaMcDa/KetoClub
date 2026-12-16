@@ -24,7 +24,7 @@
   "linkCopyFailed": "The link could not be copied here.",
   "actionOpenScan": "Paste or scan a menu",
   "@actionOpenScan": {
-    "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598)."
+    "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598), and the empty Recent list's second action (issue #733)."
   },
   "offlineBannerMessage": "No internet connection.",
   "actionShareMenu": "Share menu",
@@ -33,7 +33,6 @@
   "actionMoreMenuOptions": "More options",
   "actionCancel": "Cancel",
 
-  "venueSearchLabel": "Find a restaurant",
   "venueSearchLabelWeb": "Restaurant's website",
   "@venueSearchLabelWeb": {
     "description": "The Explore field's label, on every device: it opens a restaurant's own website and searches nothing (issue #574; on a phone too since D61). The Web in the key is its history."
@@ -286,9 +285,12 @@
   "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
   "notFoundAction": "Go to Explore",
   "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
-  "savedPlaceholderBodyWeb": "Every menu you paste, scan or read from a restaurant's website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
-  "@savedPlaceholderBodyWeb": {
-    "description": "The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607)."
+  "@savedPlaceholderBody": {
+    "description": "The empty Recent list, the same on a phone and in a browser (issue #733). Names no platform: menus are opened from the map, pasted, scanned or read from a website."
+  },
+  "savedEmptyFindOnMap": "Find a restaurant on the map",
+  "@savedEmptyFindOnMap": {
+    "description": "The empty Recent list's first action, on every device (issue #733): opens the Map tab, where restaurants are found. Paste or scan a menu (actionOpenScan) comes second."
   },
   "myPlacesTitle": "My places",
   "@myPlacesTitle": {

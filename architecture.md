@@ -604,7 +604,8 @@ ketoclub/
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
-    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
     │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
     │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
@@ -620,7 +621,7 @@ ketoclub/
     │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
     │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
     │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
-    │                                     # D33: ocr_read, ocr_eval (#505)
+    │                                     # D33: ocr_read, ocr_eval (#505); fetch_tessdata (#571)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
     └── README.md                         # setup, routes, the manual end-to-end check
 ```
@@ -1115,7 +1116,7 @@ value fails at startup), and one function decides the path for each menu,
   fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
-  Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
+  Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
   engine the rest, and since D38 a background second pass judges the rest
   with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
   change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
@@ -1616,7 +1617,7 @@ Screens:
 | `WaiterCardSheet` | modal | Large-type script with copy |
 | `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
 | `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
-| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
+| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Empty, it is the same on a phone and in a browser (#733, after D61): one line, then "Find a restaurant on the map" (filled, the Map tab) and "Paste or scan a menu" (outlined, the Scan tab), naming no platform. Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
 **The keto score badge's tone** *(issue #241)* follows the score's band, not a fixed green, so a low score never reads as a positive claim: 7 and above is `green.ink`, 4 up to 7 is `amber.ink`, below 4 is the muted `ink3` (`scoreTone`, judged on the score as printed to one decimal), in the menu header and on the venue card alike; `contrast_test.dart` pins each tone against the page background in both themes.
 
@@ -2429,7 +2430,8 @@ should not reach a log or a widget, even with no bearer token left to leak.
 
 ## 11. Security and privacy
 
-**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit,
+**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit
+(two buckets since D59),
 App Check, the admin token's length and lock-out, revoked sign-ins,
 Firestore backups, alerts, CI scanning, a security record); the audit
 behind them, what is still open and how to report a vulnerability are in
@@ -4539,7 +4541,7 @@ or not, on the device and on the server. It did not change the system prompt.
   memory were measured there (#532, `docs/KETON_BUDGET.md`; #552 added the
   concurrency figures), so the defaults are measured on that desktop, not on a
   host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
-  1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
+  1, `KETON_MAX_DISHES` 100 (110 since D59), `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
   3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
   not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
   to one logical processor and doubled, an estimate; nothing ran on a cloud
@@ -5218,7 +5220,9 @@ The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
 `docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
 #571 merged on `claude/keton-epic` and the pieces were joined on
-`claude/keton-photo-pipeline`.)*
+`claude/keton-photo-pipeline`. Amended again on 2026-12-16 by the owner's
+decision that Surya stays off and Tesseract reads with `tessdata_best` only;
+see the end of this entry.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -5352,6 +5356,50 @@ keep right; a result that changes after the user has seen it (the notes under
 the first reading's address and the Keep pin are not carried over, and an old
 address does not load); a job queue the backend did not have; a licence with
 conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
+
+**Amended 2026-12-16: Surya stays off, and Tesseract reads with
+`tessdata_best` only (#571, #562).** The owner, after `docs/SURYA_HOSTING.md`
+found no free host that reads a page within 10 minutes: "Surya stays off; the
+photo reader is Tesseract best only; revisit only if a free host becomes fast
+enough." Nothing in the Surya lane changed: it stays built and off behind
+`SCAN_PHOTO_READER=tesseract`. What changed is the instant reader's models:
+
+- **The default is Tesseract's `tessdata_best` pair for `heb` and `eng`**
+  (19 MB, Apache-2.0), no longer `tessdata_fast` (5 MB, what Debian's
+  `tesseract-ocr-heb` installs). `backend/app/reading/tessdata.py` pins both
+  files by sha256 at one commit of `tesseract-ocr/tessdata_best` (the 4.1.0
+  tag; the bytes #571 measured). With `TESSDATA_DIR` empty (still its
+  default) the server reads them from `backend/tessdata_best`, beside `app/`,
+  which `backend/tools/fetch_tessdata.py` fills and checks; a set
+  `TESSDATA_DIR` wins as before. If that folder lacks either file, the server
+  logs `tesseract models=installed` once at startup and reads with the
+  models Tesseract was installed with, so a setup from before this keeps
+  reading photographs (`app/reading/tesseract.py`, `models_folder`).
+- **The image holds `tessdata_best` and nothing else.** `backend/Dockerfile`
+  adds each file with `ADD --checksum` (the build fails on any other bytes)
+  to `/srv/tessdata_best`, which is that default folder in the image, and a
+  dpkg filter keeps out Debian's own `eng` and `osd` files, which
+  `tesseract-ocr` depends on; `tesseract-ocr-heb` is no longer installed.
+  `tests/test_image_files.py` keeps the Dockerfile's pins equal to the
+  module's, and `tools/check_image_build.sh` checks, in the built image,
+  that the server picks that folder, the files match the pins, Tesseract
+  lists both languages from it, and no other `.traineddata` exists. The
+  image with no bundle went from 551 to 555 MiB, and from 181 to 190 MiB
+  compressed (CI, 2026-12-16); the compressed ceiling moved from 200 to
+  210 MiB to keep about a tenth for growth.
+- **What it buys and costs** (#571, inside the served reader,
+  `docs/OCR_RESEARCH.md`): Keton agreement 43.5% against 41.3% on the
+  owner's 23 photos and 71.1% against 70.2% on #505's units, a gain within
+  the noise of 23 photos (#571's own rule was met by one dish, and not met
+  at the app's 1280 px); about a tenth more lines that are not dishes; fewer
+  green dishes lost (14 against 22); 1.8 to 2 times the time, about 5 s a
+  photographed page on one desktop core, a dense one up to 19 s. The 46% of
+  the bake-off was the research reader's, with a price-row repair the served
+  reader does not have. `OCR_PAGE_TIMEOUT_SECONDS` stays 30, which held on a
+  quiet desktop core; 60 is advised on a slower or shared one.
+
+**Not verified** for this amendment: no hosted core has read a page with
+`tessdata_best`, so the timeout's margin on Cloud Run's vCPU is unmeasured.
 
 ### D37 — The net-carb limit and the dietary toggles leave Settings
 
@@ -6539,7 +6587,8 @@ monthly cost.
    `default-src 'none'; frame-ancestors 'none'`), one middleware in
    `main.py`, a test over every route.
 2. **A per-IP rate limit**, about 120 requests a minute (a setting), beside
-   the install-id bucket, the same for everyone (no Premium tier). The IP
+   the install-id bucket, the same for everyone (no Premium tier).
+   *(D59: two buckets, light reads 600 a minute and the rest 120.)* The IP
    is the `X-Forwarded-For` entry Cloud Run's front end appends, not one a
    client wrote (which entry is a setting, unverified on real Cloud Run),
    held in memory for the window only. Over it: `429 rateLimited`.
@@ -6822,6 +6871,106 @@ name (it does not), whether waiter lines should also show on the menu
 screen beside the dish (they show on the restaurant page only), and
 whether trusted contributors may skip the queue (they may not).
 
+### D59 — Two limits for the cloud: the per-IP limit in two buckets, and Keton's first pass reads more dishes
+
+*(Amends D52's control 2, and D31's and D38's `KETON_MAX_DISHES`. The
+owner's two decisions of 2026-12-16; branch
+`feature/rate-limit-split-and-keton-limit`, off `claude/keton-epic`.)*
+
+#### A. The per-IP limit is two buckets: light reads 600, the rest 120
+
+**Why.** D52 gave every request one per-address bucket of 120 a minute. A
+person panning the map asks for up to 12 tiles a screen, and the people
+behind one carrier NAT or office address share the bucket, so cheap reads
+would empty it long before anyone could run up a bill, while the routes
+that do cost CPU (Keton, Tesseract, a website fetch) or write to the
+store need the tighter number.
+
+**What was decided.**
+
+1. **Two buckets per address**, beside the per-install ones, which are
+   unchanged: **light** reads get `IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600)
+   in any minute; **every other request** keeps `IP_RATE_LIMIT_PER_MINUTE`
+   (120, D52's setting and name). A request spends one bucket, never both.
+   Over either: `429 {"reason": "rateLimited"}`, as before. Both are held
+   the D52 way (a keyed digest, in memory, for at most a minute) and
+   swept by the same timer.
+2. **Light** is the cheap `GET`s: the map's tiles and clusters,
+   `GET /v1/restaurants` and a restaurant, a stored menu, a scan's
+   status, `GET /v1/me`, a restaurant's shown suggestions and one's own
+   (`GET /v1/suggestions`, `/mine`), the health check and the schema and
+   docs pages. **Heavy** is the analyses (`/v1/classify`,
+   `/v1/text-menu`), `/v1/scan`, the website routes, the street search
+   (each one a request to Photon), every write (`POST /v1/menus`,
+   `POST /v1/reports`, `POST /v1/suggestions`, `PUT` and `DELETE
+   /v1/me`) and every operator route under `/v1/admin`, reads
+   included: one person uses them and each request is a try at
+   `ADMIN_TOKEN`, so a guess spends the tighter bucket.
+3. **Every route is classified by name**, in one table,
+   `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
+   and path template. `tests/test_security_hardening.py` fails when a
+   mounted route (or a documented operation) is not in it, or an entry
+   names a route that is gone, so a new route is put in a bucket on
+   purpose. A request no route answers (an unknown path, a wrong method)
+   spends the heavy bucket, so probing costs the tighter number.
+
+**Cost.** One more limiter in memory; its size is bounded by the
+requests in the last minute, as before. One address can now make up to
+720 requests a minute in all. Nothing has run on Cloud Run (D52's
+`X-Forwarded-For` caveat stands), and the 600 is the owner's number, not a
+measurement of how many tiles a session asks for.
+
+#### B. Keton's first pass reads 110 dishes; measured again on Cloud Run
+
+**Why.** `KETON_MAX_DISHES` (D31, #552) is how many dishes of one menu
+Keton reads inside the request; the rest take the rule engine's verdict.
+On Cloud Run the second pass that would judge them later (D38) is off
+(`KETON_BACKGROUND_TAIL=false`: request-based billing gives an instance no
+CPU after the answer), so there the cap is what a long menu gets from
+Keton at all. At 100, 125 of the 728 Wolt menus (17%) and 9% of all their
+dishes were past it. The owner chose to raise it and to check later how
+long an answer takes on Cloud Run.
+
+**What was decided.**
+
+1. **`KETON_MAX_DISHES` is 110** (it was 100), still a setting. It was
+   measured on the #532 desktop, not on Cloud Run, by a new
+   `model_bench.py first-pass`: one menu at a time, a fresh backend per
+   size with the real 0.5.1 bundle, one thread, pinned from its start to
+   one logical processor, the second pass off, generated Hebrew menus of
+   the real dishes' shape (fixture dishes too, as the light case), with
+   other agents' load on the machine logged. The rule is #552's, on #532's
+   guess that a cloud vCPU takes up to twice as long: **a capped menu,
+   doubled, ends inside the 45 s deadline** (so a request queued behind
+   one still gets Keton), and **the latest answer stays inside the app's
+   120 s** (cold start, guessed at 15 s, + 45 + a capped run beside other
+   requests, doubled; since D39 `/v1/classify` has no fetch before Keton).
+   The slowest quiet 110-dish menu took 20.05 s (40.1 s doubled, about
+   5 s inside the deadline, the margin #552 left for 100); a five-at-once
+   burst gives about 104 s. The slowest quiet 120-dish menu took 28.31 s
+   (56.6 s doubled, past the deadline), so 120 and above were not taken.
+   At 110, 103 menus (14%) and 6.8% of dishes are past the cap.
+2. **It is measured again on Cloud Run after the first deploy**, and after
+   any change to the vCPU count, the bundle or the cap:
+   `docs/DEPLOY_CLOUD_RUN.md` step 11 (`first-pass --url`, every dish id
+   tagged per run so nothing is a cache hit) with the rule to keep, lower
+   or raise it, and a `docs/RELEASE.md` checklist item. Lowering it at once
+   is `gcloud run services update --update-env-vars`, which lasts until the
+   next `deploy_service.sh`, so the default changes in a reviewed commit
+   too.
+
+**Cost.** A menu of more than 100 dishes (17% of them) uses up to 10%
+more instance time, a rounding error in `docs/DEPLOY_CLOUD_RUN.md`'s
+section 3 at the expected use. It also holds the one inference slot that
+much longer, so in a burst a queued request reaches the deadline (and the
+rule engine's `timeout`) a little sooner. The measurements share a
+desktop with other agents; the loaded runs are reported and not used for
+the rule. **Not verified:** no number is from Cloud Run, the doubling and
+the 15 s cold start are guesses, and `/v1/website-menu`'s worst case
+(its fetch + cold start + 45 + a capped run) can pass 120 s at 110 as it
+already could at 100, when the app answers on the device. Every table is
+in `docs/DEPLOY_CLOUD_RUN.md`, section 14.
+
 ### D61 — A phone reads Wolt and 10bis no more: it does what the browser does
 
 *(Amends D17 and D39, and D13, D26, D28 and D44 where they speak of
@@ -6893,6 +7042,13 @@ already did.
 - Explore lists nothing on any platform; the map (D44, D48) is the list of
   restaurants, unchanged, with its own location picker, street search and
   `AppSettings.discoveryPlaceId` and `discoveryStreet`.
+- The empty Recent list is the same on every device too (#733, after this
+  decision merged): the phone's line ("Every menu you open is listed
+  here…"), then "Find a restaurant on the map" first and filled, and "Paste
+  or scan a menu" beside it. `SavedScreen` lost its `runsInBrowser`
+  switch, the browser's own line (`savedPlaceholderBodyWeb`) and the
+  phone's "Find a restaurant" (`venueSearchLabel`, which nothing else used)
+  went with it.
 
 **What was removed, as dead code.** `WoltMenuAdapter` and `TenBisAdapter`
 and their tests; `WoltVenueSearchService`, the Dart `WoltVenueMapper` and

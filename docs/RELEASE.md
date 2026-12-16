@@ -27,8 +27,9 @@ release runbook (`docs/MODEL_RELEASE.md`).
 
 - [ ] `cd backend && cp .env.example .env` (if not already done). No key is
       needed. For Keton set `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH`;
-      for photographed pages install Tesseract and set `TESSERACT_CMD`
-      (`backend/README.md`).
+      for photographed pages install Tesseract, set `TESSERACT_CMD` and run
+      `uv run python tools/fetch_tessdata.py` for the `tessdata_best`
+      models (`backend/README.md`, "Installing Tesseract").
 - [ ] Start it: `uv sync && uv run uvicorn app.main:app --reload --port 8000`.
 - [ ] `curl -sS localhost:8000/v1/health` answers. (It no longer reports
       `llm_configured`, removed by D34.)
@@ -41,6 +42,12 @@ release runbook (`docs/MODEL_RELEASE.md`).
       (`backend/tools/check_image_build.sh`, #540). A hosted backend runs
       that image built with the pinned bundle (`docs/DEPLOY_CLOUD_RUN.md`,
       step 4).
+- [ ] Against a hosted backend: Keton's first pass has been measured on
+      it (`docs/DEPLOY_CLOUD_RUN.md`, step 11, D59) after its first deploy
+      and after any change to its vCPU count, the bundle or
+      `KETON_MAX_DISHES`, and the numbers kept the cap (the slowest
+      110-dish request at most 40 s, cold start + 45 + that at most 110 s)
+      or the cap was lowered. The cap was chosen on a desktop, not on Cloud Run.
 - [ ] A Keton bundle is not part of an app release: a new bundle changes
       verdicts with no app build, and is released by its own runbook,
       [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,

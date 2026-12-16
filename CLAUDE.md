@@ -162,7 +162,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `docs/KETON_0_5_1.md` for 0.5.1 (90.9%, 92.3%, 2). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
-> slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
+> slot, 110 dishes a request (D59; the rest in a background pass, D38), a 45 s
 > deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
@@ -279,6 +279,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
 > uid or email in a log line or record. Nothing has run on real Google
 > Cloud.
+> **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
+> tiles and clusters, restaurants, stored menus, a scan's status, health,
+> the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),
+> everything else 120 (`IP_RATE_LIMIT_PER_MINUTE`), the operator's
+> `/v1/admin` routes included. **A new backend route needs an entry in
+> `ROUTE_BUCKETS`** (`app/services/ip_rate_limit.py`) or
+> `test_security_hardening.py` fails; light only for a cheap public `GET`.
+> D59 also raises `KETON_MAX_DISHES` from 100 to **110**, measured on the
+> desktop only (`docs/DEPLOY_CLOUD_RUN.md` section 14); **measure it again
+> on Cloud Run after the first deploy** (step 11, `model_bench.py
+> first-pass --url`).
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
@@ -373,7 +384,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > both kept the first reading. Still open: #562 (can a free host read a page
 > fast enough; the gate for turning it on; `docs/SURYA_HOSTING.md` finds no
 > free place within 10 minutes a page). The owner accepted the licence on
-> 2026-12-08 (#563); nothing has run against a hosted Surya.
+> 2026-12-08 (#563); nothing has run against a hosted Surya. **Amended
+> 2026-12-16:** the owner decided Surya stays off and the photo reader is
+> Tesseract with the `tessdata_best` models only (#571). With `TESSDATA_DIR`
+> empty the server reads the pair from `backend/tessdata_best`
+> (`tools/fetch_tessdata.py` fills it; pinned by sha256 in
+> `app/reading/tessdata.py`), falling back to Tesseract's own models with a
+> startup warning when the folder is not there; the image adds the pair with
+> `ADD --checksum` as `/srv/tessdata_best` and keeps Debian's
+> `tessdata_fast` files out.
 >
 > **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
@@ -719,7 +738,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
 │   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
 │   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
-│   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader; D36 (off by
+│   │                          # Lanczos upscale), tesseract (subprocess, TSV), tessdata (the
+│   │                          # tessdata_best pins and folder, #571), reader; D36 (off by
 │   │                          # default): surya, surya_blocks (#564), loop_guard (#566),
 │   │                          # readable (#565), surya_structure (#569), lexicon_fix (#570)
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
@@ -727,7 +747,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
 │                              # keto_choice_measure, build_dish_text_fixture; #505/#506:
 │                              # ocr_read, ocr_eval (--served scores app.reading on #505's pages);
-│                              # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508)
+│                              # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
+│                              # fetch_tessdata (the tessdata_best models into tessdata_best/, #571)
 ├── tests/                     # respx-mocked; no real network call; fixtures/golden/ (12 documents);
 │                              # keton_bundle.py builds a stand-in bundle; fixtures/model/ (D31)
 └── check.sh                   # mirrors tool/check.sh; its own required CI job (replays the goldens)
@@ -1238,8 +1259,9 @@ up next.
   default.** Turning it on waits on #562 (where it can run for free; no free
   host has been measured, and desktop stand-in timings put every free place
   at or past 10 minutes a page, `docs/SURYA_HOSTING.md`). The owner accepted
-  Surya's licence on 2026-12-08 (#563).
-  `tessdata_best` stays an option, not the default (#571).
+  Surya's licence on 2026-12-08 (#563), and on 2026-12-16 decided that
+  Surya stays off and the photo reader is Tesseract with `tessdata_best`
+  only: since then that is the default (#571, D36's amendment).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.
@@ -1325,7 +1347,10 @@ Built, but not confirmed end to end, and not to be reported as done:
   never run in a Debian container (#171), and the reading cost per page
   (about 2 s on that laptop, while a GPU job ran) is unmeasured on a server.
   The quality numbers are `architecture.md` D33's; on photographs it still
-  loses dishes #505's rows reader found.
+  loses dishes #505's rows reader found. Since 2026-12-16 it reads with
+  `tessdata_best` (#571), measured inside the served reader on the same
+  desktop only; no Linux container has read a photograph with it, and the
+  page timeout's margin on a hosted core is unmeasured.
 - **No physical iOS or Android device has ever run this app.** Screen-brightness
   raising for the Waiter Card in particular is evidenced only by a mocked method
   channel and a fake, and the location-permission prompt (approximate/precise on

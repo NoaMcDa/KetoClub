@@ -69,9 +69,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionCancel => 'ביטול';
 
   @override
-  String get venueSearchLabel => 'חיפוש מסעדה';
-
-  @override
   String get venueSearchLabelWeb => 'האתר של המסעדה';
 
   @override
@@ -547,8 +544,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
-  String get savedPlaceholderBodyWeb =>
-      'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+  String get savedEmptyFindOnMap => 'חיפוש מסעדה במפה';
 
   @override
   String get myPlacesTitle => 'המקומות שלי';

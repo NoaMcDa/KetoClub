@@ -899,7 +899,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--units", type=Path, help="units.json (with --served)")
     parser.add_argument("--tesseract", help="Tesseract's executable (with --served)")
-    parser.add_argument("--tessdata", help="Tesseract's models (with --served)")
+    parser.add_argument(
+        "--tessdata",
+        help="Tesseract's models (with --served); default: the server's, "
+        "tessdata_best from backend/tessdata_best (#571)",
+    )
     parser.add_argument(
         "--long-edge", type=int, help="shrink pictures first, as the app does"
     )

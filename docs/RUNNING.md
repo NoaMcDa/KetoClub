@@ -61,22 +61,29 @@ and Keton runs only with `CLASSIFIER_ENGINE=keton` and a model bundle;
 
 **Since D33 the backend reads scans with no tokens** (#506, #507). A PDF whose
 pages carry text is read with no further setup. Photographs, and PDFs that
-are only scanned pictures, need Tesseract 5 with its Hebrew and English
-models, installed on the backend's machine and named in `.env`:
+are only scanned pictures, need Tesseract 5, installed on the backend's
+machine and named in `.env`, and its `tessdata_best` models for Hebrew and
+English (#571, the owner's choice of 2026-12-16), fetched once:
 
 ```bash
-# Windows: the UB Mannheim installer, Hebrew ticked; then in backend/.env
+# Windows: the UB Mannheim installer; then in backend/.env
 TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
 # Debian or Ubuntu
-sudo apt install tesseract-ocr tesseract-ocr-heb   # then TESSERACT_CMD=tesseract
+sudo apt install tesseract-ocr          # then TESSERACT_CMD=tesseract
 # macOS
-brew install tesseract tesseract-lang              # then TESSERACT_CMD=tesseract
+brew install tesseract                  # then TESSERACT_CMD=tesseract
+
+# then, on any of them: the two models (18 MiB, checked against their
+# sha256) into backend/tessdata_best, which the server reads by default
+cd backend && uv run python tools/fetch_tessdata.py
 ```
 
 With `TESSERACT_CMD` empty (the default) a scan of photographs answers 503
 `notConfigured`, which the app shows as "Reading photographs and PDFs is not
-available yet…". `backend/README.md` ("`POST /v1/scan`", "Installing
-Tesseract") has the details and a check.
+available yet…". Without the fetched models the server says
+`tesseract models=installed` at startup and reads with the models Tesseract
+came with. `backend/README.md` ("`POST /v1/scan`", "Installing Tesseract")
+has the details and a check.
 
 ```bash
 cd backend
@@ -173,9 +180,10 @@ or to leave empty: since D32 no code reads one.
    ```
 
    A menu analysed by Keton shows a "Keton 0.5.1" chip; one answered by the
-   rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
+   rules shows "rules". The defaults (one thread, one slot, 110 dishes at most
    per menu, a 45 s deadline) were measured on one desktop
-   (`docs/KETON_BUDGET.md`); the model's release process is
+   (`docs/KETON_BUDGET.md`; the dish cap, D59: `docs/DEPLOY_CLOUD_RUN.md`
+   section 14); the model's release process is
    `docs/MODEL_RELEASE.md`.
 
 ## 3. The app talking to the backend
