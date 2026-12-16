@@ -2577,6 +2577,15 @@ const Map<String, String> websiteFixtureBases = <String, String>{
   'not_a_menu_reviews.html': websiteHome,
   'not_a_menu_table_of_contents.html': websiteHome,
   'pdf_link.html': websiteHome,
+  // A Hebrew page's links to its English copy (#716).
+  'language_switcher_menu_page.html': 'https://grill.example/menu/',
+  'language_switcher_before_hebrew_tab.html': 'https://grill.example/menu/',
+  'english_menu_label.html':
+      'https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/',
+  'english_menu_in_path.html':
+      'https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  'english_menu_twin.html': 'https://bistro.example/',
+  'english_page_language_links.html': 'https://bistro.example/en/',
 };
 
 /// Inline website cases lifted from `website_menu_locator_test.dart` and
@@ -2845,6 +2854,26 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
         '<p>ביצים לבחירה, סלט טרי ולחם הבית.</p><p>| ארוחה שנייה</p>'
         '<p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p>'
         '<p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>',
+    baseUrl: websiteHome,
+  ),
+  (
+    // A ?lang=en menu link on a Hebrew page, and the Hebrew page it copies
+    // under a label that names no menu (#716).
+    name: 'inline_language_query_twin',
+    html:
+        '<p>ברוכים הבאים לביסטרו</p><a href="/food?lang=en">Menu</a>'
+        '<a href="/food">אוכל</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    // A menu PDF on an en. file host, the Hebrew one after it, and an old
+    // `iw` hreflang (#716).
+    name: 'inline_language_subdomain_and_iw',
+    html:
+        '<p>ברוכים הבאים</p>'
+        '<a href="https://en.files.example/menu.pdf">Menu</a>'
+        '<a hreflang="iw" href="https://files.example/menu.pdf">תפריט</a>'
+        '<a href="/RU/menu/">Меню</a><a href="/menu_he.jpg">תפריט</a>',
     baseUrl: websiteHome,
   ),
 ];

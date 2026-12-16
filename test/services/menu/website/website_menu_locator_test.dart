@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/services/menu/website/json_ld_menu_mapper.dart';
+import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
 
 /// A synthetic page from `test/fixtures/website/` (issue #181).
@@ -235,6 +236,194 @@ void main() {
         (location as MenuLinkFound).uri,
         Uri.parse('https://notwolt.com/menu.pdf'),
       );
+    });
+  });
+
+  group('WebsiteMenuLocator.locate prefers the page language (#716)', () {
+    MenuLinkFound locateLink(String fixture, String pageUrl) =>
+        WebsiteMenuLocator.locate(_fixture(fixture), Uri.parse(pageUrl))
+            as MenuLinkFound;
+
+    test("a Hebrew menu page's EN switcher is kept behind its own text", () {
+      // Act
+      final link = locateLink(
+        'language_switcher_menu_page.html',
+        'https://grill.example/menu/',
+      );
+
+      // Assert: the English copy, read only if the page holds no menu.
+      expect(link.uri, Uri.parse('https://grill.example/en/menu-2/'));
+      expect(link.ownTextFirst, isTrue);
+    });
+
+    test('a Hebrew menu tab beats an earlier /en/ switcher', () {
+      final link = locateLink(
+        'language_switcher_before_hebrew_tab.html',
+        'https://grill.example/menu/',
+      );
+
+      expect(link.uri, Uri.parse('https://grill.example/menu/lunch/'));
+      expect(link.ownTextFirst, isFalse);
+    });
+
+    test('a MENU link beside a תפריט one is the English copy', () {
+      final link = locateLink(
+        'english_menu_label.html',
+        'https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/',
+      );
+
+      expect(link.uri, Uri.parse('https://fish.example/menu-2/'));
+      expect(link.ownTextFirst, isTrue);
+    });
+
+    test('an English menu is still the menu when nothing else is, never a '
+        'picture or an accessibility statement', () {
+      final link = locateLink(
+        'english_menu_in_path.html',
+        'https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+      );
+
+      expect(link.uri, Uri.parse('https://bistro.example/english-menu/'));
+      expect(link.ownTextFirst, isTrue);
+    });
+
+    test("an /en/ link's Hebrew twin is taken when the page links it", () {
+      final link = locateLink(
+        'english_menu_twin.html',
+        'https://bistro.example/',
+      );
+
+      expect(link.uri, Uri.parse('https://bistro.example/food/'));
+      expect(link.ownTextFirst, isFalse);
+    });
+
+    test("a ?lang=en link's twin, and an en. PDF's Hebrew one", () {
+      final query = WebsiteMenuLocator.locate(
+        '<p>ברוכים הבאים</p><a href="/food?lang=en">Menu</a>'
+        '<a href="/food">אוכל</a>',
+        _home,
+      );
+      final pdf = WebsiteMenuLocator.locate(
+        '<p>ברוכים הבאים</p>'
+        '<a href="https://en.files.example/menu.pdf">Menu</a>'
+        '<a href="https://files.example/menu.pdf">תפריט</a>',
+        _home,
+      );
+
+      expect(
+        (query as MenuLinkFound).uri,
+        Uri.parse('https://cafe-noir.example/food'),
+      );
+      expect(
+        (pdf as MenuLinkFound).uri,
+        Uri.parse('https://files.example/menu.pdf'),
+      );
+    });
+
+    test('an English page ranks its links as before: page order', () {
+      final link = locateLink(
+        'english_page_language_links.html',
+        'https://bistro.example/en/',
+      );
+
+      expect(link.uri, Uri.parse('https://bistro.example/he/menu/'));
+      expect(link.ownTextFirst, isFalse);
+    });
+
+    test('an English-only site with an /en/ menu link is unchanged', () {
+      final location = WebsiteMenuLocator.locate(
+        '<h1>Welcome</h1><p>A bistro by the sea.</p>'
+        '<a href="/en/menu/">Menu</a>',
+        _home,
+      );
+
+      final link = location as MenuLinkFound;
+      expect(link.uri, Uri.parse('https://cafe-noir.example/en/menu/'));
+      expect(link.ownTextFirst, isFalse);
+    });
+
+    test('a link to a picture is never a menu page', () {
+      final location = WebsiteMenuLocator.locate(
+        '<a href="/files/menu.jpg">תפריט</a><a href="/files/Menu.PNG">Menu</a>',
+        _home,
+      );
+
+      expect(location, isA<NoMenuLink>());
+    });
+  });
+
+  group('WebsiteMenuLocator.linkLanguages (#716)', () {
+    List<String?> languagesOf(String html) =>
+        WebsiteMenuLocator.linkLanguages(WebsiteHtml.links(html, _home));
+
+    test('reads hreflang, the address and the text, in that order', () {
+      expect(
+        languagesOf(
+          '<a hreflang="en-US" href="/he/menu/">x</a>'
+          '<a hreflang="IW" href="/x">x</a>'
+          '<a href="/menu?lang=en_GB">x</a>'
+          '<a href="/menu?Locale=ru">x</a>'
+          '<a href="https://en.cafe-noir.example/menu">x</a>'
+          '<a href="/EN-us/menu">x</a>'
+          '<a href="/menu-english/dinner/">x</a>'
+          '<a href="/%D7%90%D7%A0%D7%92%D7%9C%D7%99%D7%AA/">x</a>'
+          '<a href="/x"> EN </a>'
+          '<a href="/x">גרסה באנגלית</a>'
+          '<a href="/x">עברית</a>'
+          '<a href="/x">Menu</a>'
+          '<a href="/menu-2/">x</a>'
+          '<a href="/x?lang=xx">x</a>'
+          '<a href="/it-menu/">x</a>',
+        ),
+        <String?>[
+          'en',
+          'he',
+          'en',
+          'ru',
+          'en',
+          'en',
+          'en',
+          'en',
+          'en',
+          'en',
+          'he',
+          null,
+          null,
+          null,
+          null,
+        ],
+      );
+    });
+
+    test('marks by script only when the page labels its menu both ways', () {
+      expect(
+        languagesOf(
+          '<a href="/x">תפריט</a><a href="/y">MENU</a>'
+          '<a href="/z"><img src="logo.png"></a>',
+        ),
+        <String?>['he', 'en', null],
+      );
+      expect(
+        languagesOf('<a href="/x">אודות</a><a href="/y">MENU</a>'),
+        <String?>[null, null],
+      );
+    });
+  });
+
+  group('WebsiteMenuLocator.pageLanguage (#716)', () {
+    test('is the script most of the visible lines use; a tie is Hebrew', () {
+      expect(
+        WebsiteMenuLocator.pageLanguage(
+          '<html lang="en-US"><p>סלט 38</p><p>Salad 38</p><p>מרק 30</p>',
+        ),
+        'he',
+      );
+      expect(
+        WebsiteMenuLocator.pageLanguage('<p>Soup</p><p>Salad</p><p>מרק</p>'),
+        'en',
+      );
+      expect(WebsiteMenuLocator.pageLanguage('<p>סלט</p><p>Salad</p>'), 'he');
+      expect(WebsiteMenuLocator.pageLanguage('<p>38</p><p>₪</p>'), isNull);
     });
   });
 
