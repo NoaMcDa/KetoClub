@@ -5931,7 +5931,11 @@ request.
    "Unnamed restaurant" as its pin; its source line reads "Restaurant
    website" or the scan's own word; it offers no "open on" link; and it
    never shows "Which restaurant is this?", since its restaurant is named
-   and placed already. The key itself is never shown.)*
+   and placed already. The key itself is never shown.)* *(#737: a browser
+   shows the key's own slashes in the address bar,
+   `/venue/scan/place/osm:node/42`, so `venueRefFromPath` reads everything
+   after `/venue/scan/` or `/venue/website/` that begins `place/` as the
+   key: a reload, a bookmark or a copied address opens the same menu.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
