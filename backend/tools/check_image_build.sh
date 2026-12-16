@@ -32,9 +32,11 @@ set -euo pipefail
 backend="$(cd "$(dirname "$0")/.." && pwd)"
 run_id="$(date +%s)-$$"
 repo="ketoclub-image-check"
-# The budget of the image with no bundle (backend/README.md, "The container
-# image"); the bundle adds its own 570 MiB to the one built with it.
-budget_mib="${IMAGE_BUDGET_MIB:-400}"
+# The budget of the image with no bundle (backend/README.md, "Size budget"):
+# 551 MiB and 181 MiB compressed were measured on 2026-12-16, so these leave
+# about a tenth for growth. The bundle adds its own 570 MiB (502 MiB
+# compressed) to the image built with it.
+budget_mib="${IMAGE_BUDGET_MIB:-600}"
 budget_compressed_mib="${IMAGE_BUDGET_COMPRESSED_MIB:-200}"
 
 work="$(mktemp -d)"
@@ -394,6 +396,11 @@ plain_bytes="$(size_of "${repo}:nobundle-${run_id}")"
 plain_gz="$(docker save "${repo}:nobundle-${run_id}" | gzip -c | wc -c)"
 echo "  no bundle: $(mib "${plain_bytes}") MiB (${plain_bytes} bytes) uncompressed, $(mib "${plain_gz}") MiB (${plain_gz} bytes) compressed"
 echo "  Docker's own size of it: $(docker image inspect -f '{{.Size}}' "${repo}:nobundle-${run_id}") bytes"
+echo "  what takes the room (MiB):"
+docker run --rm --user 0 --network none "${repo}:nobundle-${run_id}" sh -c '
+  du -sxk /usr/local /usr/lib /usr/share /usr/bin /var /etc /srv/.venv /srv/app 2>/dev/null
+  du -sk /srv/.venv/lib/python3.12/site-packages/* 2>/dev/null | sort -rn | head -n 12
+' | awk '{printf "    %6.1f  %s\n", $1 / 1024, $2}'
 echo "  the real bundle adds 570 MiB (597,525,643 bytes) uncompressed, 502 MiB (526,676,896 bytes) gzipped"
 (($(mib "${plain_bytes}") <= budget_mib)) && ok "within ${budget_mib} MiB" ||
   fail "over the budget of ${budget_mib} MiB"

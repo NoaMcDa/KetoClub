@@ -35,6 +35,11 @@ release runbook (`docs/MODEL_RELEASE.md`).
 - [ ] Open a Wolt menu through the backend and check the engine chip: "Keton
       0.4" with Keton configured, "Rules" with `CLASSIFIER_ENGINE=off`.
 - [ ] `backend/check.sh` passes locally (mirrors the `backend` CI job).
+- [ ] CI's "Backend image (Docker)" job is green: it builds and runs
+      `backend/Dockerfile` with a stand-in bundle
+      (`backend/tools/check_image_build.sh`, #540). A hosted backend runs
+      that image built with the pinned bundle (`docs/DEPLOY_CLOUD_RUN.md`,
+      step 4).
 - [ ] A Keton bundle is not part of an app release: a new bundle changes
       verdicts with no app build, and is released by its own runbook,
       [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,
