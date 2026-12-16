@@ -134,8 +134,9 @@ The reader takes a menu page's own text or a PDF (one with no text layer
 is read by Tesseract, when `TESSERACT_CMD` is set). It does not read a
 menu that is only pictures: an image answers `unsupportedContent`. Such
 restaurants are kept apart in `tools/seed_sources/tel_aviv_images.csv`,
-with the page and the image addresses (`image_urls`), and are added
-through the app's Scan tab (#646); `--sources` is never pointed at it.
+with the page and the image addresses (`image_urls`), and are read like a
+photographed menu (#646, see "Keeping a run" below); `--sources` is never
+pointed at it.
 
 ### 2. `read`: read and classify each website
 
@@ -237,6 +238,57 @@ between uploads (`--interval`) and waits a minute and tries again after a
 `ADMIN_TOKEN`; either stops the run. The outcome of every row is in
 `seed_work/uploads.csv`.
 
+### Keeping a run, and uploading it to a hosted backend later
+
+`approve` reads only the work folder: `candidates.json`, the menus in
+`menus/` and the marks in `report.csv`. It reads no website again, so a
+kept work folder can be uploaded again at any time, to any backend. The
+folder holds menus' text, so it is kept outside the repository.
+
+The Tel Aviv list (#646) was read on 2026-12-16 and the owner approved it.
+Every row whose Hebrew menu Keton classified is marked `yes`: 42 of the 53.
+The 7 menus read in English wait for the reader to prefer a site's Hebrew
+menu, and the 4 with no menu found are left out. There is no hosted backend
+yet, so the rows were uploaded only to a local one, to check them on the
+map. The work folder is kept on the owner's machine in the seed-data
+folder, outside any repository, as `tel_aviv/`.
+
+Once a hosted backend exists (#109, #666), this one command puts the
+approved rows on its map:
+
+```bash
+cd backend
+KETOCLUB_ADMIN_TOKEN=<the hosted backend's ADMIN_TOKEN> \
+  uv run python tools/seed_from_websites.py \
+  --work-dir <seed-data folder>/tel_aviv approve \
+  --backend-url https://<the hosted backend>
+```
+
+Run it with `--dry-run` first (no token needed) to list what it would
+send. Running it twice is harmless: a restaurant already stored is
+refreshed (200), not added again.
+
+The four menus that are only pictures are not uploaded by this command.
+They were read like a photographed menu (`POST /v1/scan`: Tesseract, then
+Keton, run locally). The seed route takes only website menus, so they were
+uploaded the way the app uploads a scan after "Which restaurant is this?"
+(`POST /v1/menus`, `source: scan`, with the place). Their pins say
+"photographed or pasted", not "added by KetoClub". The seed-data folder
+keeps each upload body in `tel_aviv_images/uploads/`. To send them to a
+hosted backend:
+
+```bash
+for body in <seed-data folder>/tel_aviv_images/uploads/*.json; do
+  curl -sS -X POST https://<the hosted backend>/v1/menus \
+    -H 'Content-Type: application/json' \
+    -H "X-KetoClub-Install-Id: $(openssl rand -hex 16)" \
+    --data-binary @"$body"
+done
+```
+
+If that backend enforces App Check on writes, it refuses these four.
+Photograph them in the app's Scan tab instead.
+
 ## How long it takes
 
 Measured on 2026-12-13 against Overture release 2026-11-18.0 (the
@@ -250,9 +302,11 @@ Overpass API could not be reached from that machine, see below):
 - Reading costs at least one robots.txt and one page per website, 3 s apart,
   plus a menu link or PDF on some (3 s more), plus Keton's time for each menu
   found (seconds to tens of seconds on one CPU, `docs/KETON_BUDGET.md`). Expect
-  **roughly two to four hours** for the whole list. This is an estimate: no
-  live read has been run.
-- `approve` takes about 13 s a row.
+  **roughly two to four hours** for the whole list. This is an estimate:
+  the whole list has never been read. The 53-row hand-made Tel Aviv list
+  took 12 minutes on a laptop on 2026-12-16.
+- `approve` took 23 s for 42 rows against a local backend on 2026-12-16
+  (`--interval 0.5`; every upload answered in under 0.25 s).
 
 ## Politeness and what may be read
 
@@ -276,10 +330,15 @@ caches, `reads.jsonl`, `menus/`, the report and the upload log.
 
 ## What has not been verified
 
-- **No live run of the read or approve steps.** Both are proven against
-  synthetic pages, robots.txt files and an in-process backend with respx.
-  Every real restaurant site was out of reach from the machine this was
-  built on.
+- **One live run, from a laptop, and no hosted upload.** On 2026-12-16
+  the read step read the 53 restaurants of the hand-made Tel Aviv list
+  (#646). It found 49 menus, and Keton classified 42 of them. `approve`
+  then uploaded the 42 to a local backend over a scratch SQLite file, and
+  the local web build showed them on the map. The open-data lists
+  (Overture, Overpass) have not been read live end to end, and no hosted
+  backend has received an upload. Five Hebrew sites lost their menu to the
+  reader: it followed the site's one menu link to the English version
+  (D40 leaves an English menu unclassified).
 - **The Overpass query has never been sent.** `overpass-api.de` was blocked
   on that machine. The query and the reply's shape follow the Overpass
   documentation, and the fixture is synthetic. The Wikidata id Q33935 for
