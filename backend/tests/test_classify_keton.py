@@ -978,11 +978,12 @@ def test_the_floor_itself_is_accepted() -> None:
 
 
 def test_the_measured_defaults() -> None:
-    # docs/KETON_BUDGET.md, "Decisions (#552)", gives each one's reason.
+    # docs/KETON_BUDGET.md, "Decisions (#552)", gives each one's reason;
+    # the dish cap's is D59's (docs/DEPLOY_CLOUD_RUN.md, section 14).
     settings = Settings()
     assert settings.MODEL_MAX_CONCURRENT_INFERENCES == 1
     assert settings.KETON_DEADLINE_SECONDS == 45
-    assert settings.KETON_MAX_DISHES == 100
+    assert settings.KETON_MAX_DISHES == 110
     assert settings.KETON_RATE_LIMIT_PER_MINUTE == 3
     assert settings.KETON_RATE_LIMIT_PER_DAY == 180
 
