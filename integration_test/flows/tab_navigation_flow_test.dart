@@ -4,7 +4,8 @@
 // underneath the user; (issue #233) an address typed on Explore is still
 // there after a tab switch; and (issue #262) the browser's Back after a tab
 // switch returns to the map, and a menu's Settings action followed by a
-// tab leaves no menu behind.
+// tab leaves no menu behind; and (issue #733) the empty Recent list offers
+// the map first and the Scan tab second, on every device.
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
@@ -119,6 +120,47 @@ void main() {
         // is nothing to pop back through.
         expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
         expect(_appBarTitle(_en.settingsTitle), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'user with nothing opened yet finds the map offered first on the '
+      'empty Recent list, then Paste or scan a menu, and each opens its tab '
+      '(issue #733)',
+      (tester) async {
+        // Setup: no visit recorded, so My places opens on the empty
+        // Recent list. CI drives this flow in a browser and
+        // `flutter-tester` as a phone would: both see the same list.
+        final fakes = FakeAppDependencies();
+        await pumpApp(tester, fakes);
+        await tapAndSettle(tester, navDestination(_en.navSaved));
+
+        // Assert: one body, the map first and filled, Paste or scan a
+        // menu beside it.
+        expect(find.text(_en.savedPlaceholderBody), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, _en.savedEmptyFindOnMap),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+
+        // Act: the map action.
+        await tapAndSettle(tester, find.text(_en.savedEmptyFindOnMap));
+
+        // Assert: the map, and the Recent list gone.
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsNothing);
+
+        // Act: back to Saved, then Paste or scan a menu.
+        await tapAndSettle(tester, navDestination(_en.navSaved));
+        await tapAndSettle(tester, find.text(_en.actionOpenScan));
+
+        // Assert: the Scan tab.
+        expect(find.text(_en.scanTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsNothing);
       },
     );
 

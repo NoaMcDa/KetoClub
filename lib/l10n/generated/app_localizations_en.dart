@@ -69,9 +69,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionCancel => 'Cancel';
 
   @override
-  String get venueSearchLabel => 'Find a restaurant';
-
-  @override
   String get venueSearchLabelWeb => 'Restaurant\'s website';
 
   @override
@@ -551,8 +548,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
-  String get savedPlaceholderBodyWeb =>
-      'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+  String get savedEmptyFindOnMap => 'Find a restaurant on the map';
 
   @override
   String get myPlacesTitle => 'My places';

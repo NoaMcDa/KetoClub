@@ -294,6 +294,21 @@ void main() {
       expect(VenueRefResolver.resolve(url.toString()), equals(ref));
     });
 
+    test('returns null for a website menu the map opened by its place, '
+        'which is no page (issue #722)', () {
+      // Arrange
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+
+      // Act
+      final url = VenueRefResolver.platformUrl(ref);
+
+      // Assert
+      expect(url, isNull);
+    });
+
     test('returns null for Tabit, Ontopo and a scan, which have no known '
         'URL form', () {
       for (final source in [

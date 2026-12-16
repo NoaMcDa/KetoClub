@@ -21,7 +21,6 @@
   "actionMoreMenuOptions": "אפשרויות נוספות",
   "actionCancel": "ביטול",
 
-  "venueSearchLabel": "חיפוש מסעדה",
   "venueSearchLabelWeb": "האתר של המסעדה",
   "venueSearchHintWeb": "www.restaurant.co.il",
   "venueSearchInvalidWeb": "זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.",
@@ -219,7 +218,7 @@
   "notFoundBody": "אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.",
   "notFoundAction": "מעבר לגילוי",
   "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
-  "savedPlaceholderBodyWeb": "כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
+  "savedEmptyFindOnMap": "חיפוש מסעדה במפה",
   "myPlacesTitle": "המקומות שלי",
   "myPlacesIntro": "מסעדות שאהבתם ומה שעבד לכם שם. נשמר במכשיר הזה בלבד.",
   "myPlacesChipLiked": "אהבתי",

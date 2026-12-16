@@ -59,7 +59,6 @@ void main() {
       expect(find.text(_en.discoveryWebScanTitle), findsOneWidget);
       expect(find.text(_en.venueSearchLabelWeb), findsOneWidget);
       expect(find.text(_en.venueSearchHintWeb), findsOneWidget);
-      expect(find.text(_en.venueSearchLabel), findsNothing);
       expect(find.byTooltip(_en.discoveryChooseLocation), findsNothing);
     });
   });

@@ -18,6 +18,7 @@
 .venv/
 data/
 bundle/
+tessdata_best/
 ml/
 **/__pycache__/
 **/*.py[cod]

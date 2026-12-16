@@ -10,9 +10,15 @@
 /// under it names the source — "Wolt", "Scanned menu", "Pasted menu", a
 /// website's host — and never repeats the name: a website named by its
 /// host is labelled "Restaurant website".
+///
+/// A menu the map opened by its restaurant's place (`place/<id>`,
+/// [isPlaceRef], issue #722) is the restaurant's: named by its stored
+/// name, else "Unnamed restaurant" as the map calls it, and never by that
+/// key, which is no address and no name.
 library;
 
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
@@ -25,7 +31,9 @@ import 'package:ketoclub/utils/venue_route.dart';
 /// ([firstDishNames], with an ellipsis when [dishCount] says it lists
 /// more), or what its [origin] is called when none is known; a website's
 /// host; and a platform menu's reference, a Wolt slug in words
-/// ([unnamedVenueName], issue #695).
+/// ([unnamedVenueName], issue #695). A menu opened by its restaurant's
+/// place ([isPlaceRef], issue #722) with no name is "Unnamed restaurant",
+/// as its pin is, never its store key.
 String menuName(
   VenueRef ref,
   AppLocalizations l10n, {
@@ -35,6 +43,7 @@ String menuName(
   ScanOrigin origin = ScanOrigin.unknown,
 }) {
   if (name != null && name.trim().isNotEmpty) return name;
+  if (isPlaceRef(ref)) return l10n.mapUnnamedRestaurant;
   return switch (ref.source) {
     MenuSource.scan =>
       dishesTitle(firstDishNames, dishCount: dishCount) ??
@@ -49,8 +58,10 @@ String menuName(
 
 /// What [ref]'s source is called (architecture.md §10): a platform's brand,
 /// which does not translate and so is no l10n key; a website's own host
-/// (D19); and for a pasted or scanned menu, which has no brand, the word
-/// for its [origin].
+/// (D19), or "Restaurant website" for a website menu the map opened by its
+/// restaurant's place, whose reference is no address (issue #722); and
+/// for a pasted or scanned menu, which has no brand, the word for its
+/// [origin].
 String menuSourceName(
   VenueRef ref,
   AppLocalizations l10n, {
@@ -61,7 +72,9 @@ String menuSourceName(
   MenuSource.tabit => 'Tabit',
   MenuSource.ontopo => 'Ontopo',
   MenuSource.scan => scanSourceName(origin, l10n),
-  MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
+  MenuSource.website =>
+    VenueRefResolver.websiteHost(ref) ??
+        (isPlaceRef(ref) ? l10n.sourceWebsite : ref.platformId),
 };
 
 /// What a menu kept under `MenuSource.scan` is called by its [origin]:

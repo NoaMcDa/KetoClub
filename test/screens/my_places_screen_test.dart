@@ -55,7 +55,7 @@ Future<void> _pump(
   final myPlaces = places == null ? null : MyPlacesController(places, history);
   Widget screen = ChangeNotifierProvider<SavedController>.value(
     value: saved,
-    child: const SavedScreen(runsInBrowser: false),
+    child: const SavedScreen(),
   );
   if (myPlaces != null) {
     screen = ChangeNotifierProvider<MyPlacesController>.value(
@@ -249,6 +249,38 @@ void main() {
         );
       await _pump(tester, history: history, places: places);
       expect(find.text(_en.myPlacesUnknownPlace), findsOneWidget);
+    });
+
+    testWidgets('a liked restaurant from a map pin is named by its stored '
+        'name, or as an unnamed restaurant, never by its place key (issue '
+        '#722)', (tester) async {
+      // Arrange
+      final places = FakeMyPlacesStore()
+        ..seed(
+          const PlaceMemory(
+            ref: VenueRef(
+              source: MenuSource.website,
+              platformId: 'place/overture:0b5e1c',
+            ),
+          ).withLiked(_t, name: 'Example grill'),
+        )
+        ..seed(
+          const PlaceMemory(
+            ref: VenueRef(
+              source: MenuSource.scan,
+              platformId: 'place/osm:node/42',
+            ),
+          ).withLiked(_t),
+        );
+
+      // Act
+      await _pump(tester, history: history, places: places);
+
+      // Assert
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text(_en.mapUnnamedRestaurant), findsOneWidget);
+      expect(find.text(_en.myPlacesUnknownPlace), findsNothing);
+      expect(find.textContaining('place/'), findsNothing);
     });
 
     testWidgets('in Hebrew on a phone the chips read right to left and a '

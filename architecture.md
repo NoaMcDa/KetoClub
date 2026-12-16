@@ -601,7 +601,8 @@ ketoclub/
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
-    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
     │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
     │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
@@ -617,7 +618,7 @@ ketoclub/
     │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
     │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
     │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
-    │                                     # D33: ocr_read, ocr_eval (#505)
+    │                                     # D33: ocr_read, ocr_eval (#505); fetch_tessdata (#571)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
     └── README.md                         # setup, routes, the manual end-to-end check
 ```
@@ -1613,7 +1614,7 @@ Screens:
 | `WaiterCardSheet` | modal | Large-type script with copy |
 | `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
 | `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
-| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
+| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Empty, it is the same on a phone and in a browser (#733, after D61): one line, then "Find a restaurant on the map" (filled, the Map tab) and "Paste or scan a menu" (outlined, the Scan tab), naming no platform. Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
 **The keto score badge's tone** *(issue #241)* follows the score's band, not a fixed green, so a low score never reads as a positive claim: 7 and above is `green.ink`, 4 up to 7 is `amber.ink`, below 4 is the muted `ink3` (`scoreTone`, judged on the score as printed to one decimal), in the menu header and on the venue card alike; `contrast_test.dart` pins each tone against the page background in both themes.
 
@@ -5222,7 +5223,9 @@ The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
 `docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
 #571 merged on `claude/keton-epic` and the pieces were joined on
-`claude/keton-photo-pipeline`.)*
+`claude/keton-photo-pipeline`. Amended again on 2026-12-16 by the owner's
+decision that Surya stays off and Tesseract reads with `tessdata_best` only;
+see the end of this entry.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -5356,6 +5359,50 @@ keep right; a result that changes after the user has seen it (the notes under
 the first reading's address and the Keep pin are not carried over, and an old
 address does not load); a job queue the backend did not have; a licence with
 conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
+
+**Amended 2026-12-16: Surya stays off, and Tesseract reads with
+`tessdata_best` only (#571, #562).** The owner, after `docs/SURYA_HOSTING.md`
+found no free host that reads a page within 10 minutes: "Surya stays off; the
+photo reader is Tesseract best only; revisit only if a free host becomes fast
+enough." Nothing in the Surya lane changed: it stays built and off behind
+`SCAN_PHOTO_READER=tesseract`. What changed is the instant reader's models:
+
+- **The default is Tesseract's `tessdata_best` pair for `heb` and `eng`**
+  (19 MB, Apache-2.0), no longer `tessdata_fast` (5 MB, what Debian's
+  `tesseract-ocr-heb` installs). `backend/app/reading/tessdata.py` pins both
+  files by sha256 at one commit of `tesseract-ocr/tessdata_best` (the 4.1.0
+  tag; the bytes #571 measured). With `TESSDATA_DIR` empty (still its
+  default) the server reads them from `backend/tessdata_best`, beside `app/`,
+  which `backend/tools/fetch_tessdata.py` fills and checks; a set
+  `TESSDATA_DIR` wins as before. If that folder lacks either file, the server
+  logs `tesseract models=installed` once at startup and reads with the
+  models Tesseract was installed with, so a setup from before this keeps
+  reading photographs (`app/reading/tesseract.py`, `models_folder`).
+- **The image holds `tessdata_best` and nothing else.** `backend/Dockerfile`
+  adds each file with `ADD --checksum` (the build fails on any other bytes)
+  to `/srv/tessdata_best`, which is that default folder in the image, and a
+  dpkg filter keeps out Debian's own `eng` and `osd` files, which
+  `tesseract-ocr` depends on; `tesseract-ocr-heb` is no longer installed.
+  `tests/test_image_files.py` keeps the Dockerfile's pins equal to the
+  module's, and `tools/check_image_build.sh` checks, in the built image,
+  that the server picks that folder, the files match the pins, Tesseract
+  lists both languages from it, and no other `.traineddata` exists. The
+  image with no bundle went from 551 to 555 MiB, and from 181 to 190 MiB
+  compressed (CI, 2026-12-16); the compressed ceiling moved from 200 to
+  210 MiB to keep about a tenth for growth.
+- **What it buys and costs** (#571, inside the served reader,
+  `docs/OCR_RESEARCH.md`): Keton agreement 43.5% against 41.3% on the
+  owner's 23 photos and 71.1% against 70.2% on #505's units, a gain within
+  the noise of 23 photos (#571's own rule was met by one dish, and not met
+  at the app's 1280 px); about a tenth more lines that are not dishes; fewer
+  green dishes lost (14 against 22); 1.8 to 2 times the time, about 5 s a
+  photographed page on one desktop core, a dense one up to 19 s. The 46% of
+  the bake-off was the research reader's, with a price-row repair the served
+  reader does not have. `OCR_PAGE_TIMEOUT_SECONDS` stays 30, which held on a
+  quiet desktop core; 60 is advised on a slower or shared one.
+
+**Not verified** for this amendment: no hosted core has read a page with
+`tessdata_best`, so the timeout's margin on Cloud Run's vCPU is unmeasured.
 
 ### D37 — The net-carb limit and the dietary toggles leave Settings
 
@@ -5935,7 +5982,13 @@ request.
    analysis in the cache unless the device already holds that menu, and
    opens the ordinary menu screen at `venueRoutePath`. The menu screen
    reuses the stored analysis when it still applies, as for any cached
-   menu.
+   menu. *(#722: such a menu is addressed by its place's store key,
+   `place/<id>` (`isPlaceRef`). It is named by the restaurant's stored
+   name, which the card passes and the visit history then keeps, else
+   "Unnamed restaurant" as its pin; its source line reads "Restaurant
+   website" or the scan's own word; it offers no "open on" link; and it
+   never shows "Which restaurant is this?", since its restaurant is named
+   and placed already. The key itself is never shown.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
@@ -6863,6 +6916,13 @@ already did.
 - Explore lists nothing on any platform; the map (D44, D48) is the list of
   restaurants, unchanged, with its own location picker, street search and
   `AppSettings.discoveryPlaceId` and `discoveryStreet`.
+- The empty Recent list is the same on every device too (#733, after this
+  decision merged): the phone's line ("Every menu you open is listed
+  here…"), then "Find a restaurant on the map" first and filled, and "Paste
+  or scan a menu" beside it. `SavedScreen` lost its `runsInBrowser`
+  switch, the browser's own line (`savedPlaceholderBodyWeb`) and the
+  phone's "Find a restaurant" (`venueSearchLabel`, which nothing else used)
+  went with it.
 
 **What was removed, as dead code.** `WoltMenuAdapter` and `TenBisAdapter`
 and their tests; `WoltVenueSearchService`, the Dart `WoltVenueMapper` and

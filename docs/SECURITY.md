@@ -197,7 +197,9 @@ one reading slot, so one address can keep the reader busy. ~~The image's
 base is pinned by tag, not digest, and `uv` is installed without a hash.~~
 *Fixed 2026-12-16 (#709): `backend/Dockerfile` pins the base by digest and
 installs `uv` with `--require-hashes`, and `tests/test_image_files.py`
-keeps both.*
+keeps both. The Tesseract models it adds since #571 are pinned the same
+way, by sha256 (`ADD --checksum`, kept equal to
+`app/reading/tessdata.py` by the same test).*
 
 ## Still open
 
