@@ -1576,6 +1576,11 @@ checked: deleting one's own account needs only its ID token. Any mode but
 token is never logged; tests use a fake verifier and a patched
 firebase-admin (`tests/test_app_check.py`).
 
+The Cloud Run deploy launches in `monitor` and moves to `enforce-writes`
+about two weeks later (the owner's decision of 2026-12-16, D60;
+`docs/DEPLOY_CLOUD_RUN.md` section 14). The counters live in process
+memory: they start again at every restart and every scale to zero.
+
 ## Running locally
 
 ```bash
@@ -1605,7 +1610,11 @@ ALLOWED_HOSTS='localhost,127.0.0.1,[::1],<lan-ip>' \
 ```
 
 CORS does not matter to a phone; the install id and Keton's 10/60 bucket
-do. Hosting beyond a developer's machine is still open (#109).
+do. Hosting beyond a developer's machine is still open (#109). When it is
+hosted, the web build is served by Cloudflare Pages (D60), and the Cloud
+Run deploy sets `CORS_ORIGIN_REGEX` to its origins: the Pages site, its
+previews and the custom domain (`deploy/cloud-run/config.sh`,
+`docs/DEPLOY_WEB.md`).
 
 ### The `Host` check (#271)
 

@@ -5,16 +5,22 @@
 # Safe to run again: it updates what exists. Run from Cloud Shell after
 # deploy_service.sh.
 #
-#   BUDGET_AMOUNT=5 deploy/cloud-run/install_cost_cap.sh
+#   deploy/cloud-run/install_cost_cap.sh                 # $10 a month (D60)
+#   BUDGET_AMOUNT=15 deploy/cloud-run/install_cost_cap.sh  # another amount
 #
-# BUDGET_AMOUNT is required and has no default: it is the owner's choice,
-# in the billing account's own currency (the script prints which).
+# BUDGET_AMOUNT and BUDGET_CURRENCY default to the owner's choice of
+# 2026-12-16 (config.sh): 10 USD a month. A budget is kept in the billing
+# account's own currency, so a USD budget on an account billed in another
+# currency stops here: give the amount in that currency, e.g.
+#   BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 deploy/cloud-run/install_cost_cap.sh
 #
-# KILL_SWITCH_MODE (config.sh) is close-service unless set:
+# KILL_SWITCH_MODE (config.sh) is close-service unless set: at 100% the
+# switch shuts the service down, reversibly, and billing stays linked (the
+# owner's choice, D60).
 #   KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true ...
-# installs Google's documented switch in dry run; test it with
-# test_cost_cap.sh, then run again with KILL_SWITCH_DRY_RUN=false and
-# CONFIRM_DISABLE_BILLING=yes.
+# installs Google's documented switch in dry run instead; the owner decided
+# against it. Test it with test_cost_cap.sh, then run again with
+# KILL_SWITCH_DRY_RUN=false and CONFIRM_DISABLE_BILLING=yes.
 #
 # Needs: Owner (or Editor plus Project IAM Admin) on the project, and
 # Billing Account Administrator or Billing Account Costs Manager on the
@@ -24,10 +30,10 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 require_project
 
-[[ -n "${BUDGET_AMOUNT:-}" ]] ||
-  die "set BUDGET_AMOUNT, the monthly budget in the billing account's currency (e.g. BUDGET_AMOUNT=5)"
 [[ "${BUDGET_AMOUNT}" =~ ^[0-9]+(\.[0-9]{1,2})?$ ]] ||
-  die "BUDGET_AMOUNT must be a plain number such as 5 or 12.50 (no currency sign)"
+  die "BUDGET_AMOUNT must be a plain number such as 10 or 12.50 (no currency sign)"
+[[ "${BUDGET_CURRENCY}" =~ ^[A-Z]{3}$ ]] ||
+  die "BUDGET_CURRENCY must be a three-letter currency code such as USD"
 case "${KILL_SWITCH_MODE}" in
 close-service) ;;
 disable-billing)
@@ -43,7 +49,14 @@ account="$(billing_account)"
 [[ -n "${account}" ]] || die "project ${PROJECT_ID} has no billing account"
 account_id="${account#billingAccounts/}"
 currency="$(gcloud billing accounts describe "${account_id}" --format 'value(currencyCode)' 2>/dev/null || true)"
-currency="${currency:-in the billing account currency}"
+if [[ -z "${currency}" ]]; then
+  warn "could not read the billing account's currency; the budget is ${BUDGET_AMOUNT} in it, which this script takes to be ${BUDGET_CURRENCY}"
+  currency="${BUDGET_CURRENCY}"
+elif [[ "${currency}" != "${BUDGET_CURRENCY}" ]]; then
+  die "the billing account bills in ${currency}, and a budget is kept in its account's currency;
+       the budget is ${BUDGET_AMOUNT} ${BUDGET_CURRENCY}: rerun with BUDGET_CURRENCY=${currency}
+       and BUDGET_AMOUNT set to that amount in ${currency}"
+fi
 gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
   --region "${REGION}" --format 'value(metadata.name)' >/dev/null 2>&1 ||
   die "service ${SERVICE} not found in ${REGION}: run deploy_service.sh first"
@@ -143,11 +156,15 @@ dry_note=""
 if [[ "${KILL_SWITCH_DRY_RUN}" == "true" ]]; then
   dry_note=" (dry run: it only logs)"
 fi
+action="${KILL_SWITCH_MODE}"
+if [[ "${KILL_SWITCH_MODE}" == "close-service" ]]; then
+  action="close-service: it shuts ${SERVICE} down until reopen_service.sh"
+fi
 cat <<EOF
 Emails go to the billing account's administrators and users at 50%, 90% and
 100% of ${BUDGET_AMOUNT} ${currency}, and to the owner's channel once
 alerts_setup.sh has made it. At 100% the kill switch runs
-${KILL_SWITCH_MODE}${dry_note}.
+${action}${dry_note}.
 The first notification can take several hours to arrive; then:
   gcloud functions logs read ${KILL_SWITCH_FUNCTION} --region ${FUNCTION_REGION} --project ${PROJECT_ID}
 should show "under budget: ...". Test the switch now with

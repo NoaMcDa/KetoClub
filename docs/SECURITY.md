@@ -165,7 +165,7 @@ code path. None of it is speculation.
 | `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | #704 |
 | The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every route) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | #705 |
 | Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706 |
-| The web build has no CSP. What one must allow is listed. | Low | #707 |
+| The web build has no CSP. What one must allow is listed. | Low | #707. **Fixed 2026-12-16** (D60): the web build is hosted on Cloudflare Pages, and each build writes a `_headers` file with a Content-Security-Policy for that build and the usual security headers (`deploy/cloudflare-pages/web_headers.py`, `docs/DEPLOY_WEB.md`). No inline script (the splash's moved to `web/splash.js`) but FlutterFire's loaders, by hash; no `eval` (`flutter build web --csp`); inline styles allowed, which Flutter's engine needs. Checked in Chrome on every main screen. |
 
 **Checked and found sound:** the admin token (constant-time compare, the
 32-character floor, the block after 5 wrong tries); Firebase ID tokens
@@ -220,9 +220,12 @@ Known, accepted for now, and not built:
   tests, stand-ins and the Firestore emulator only: the `X-Forwarded-For`
   entry Cloud Run appends, App Check tokens from real phones, backups and
   restore, and the alerts have not met the real services.
-- **The web build has no Content-Security-Policy yet.** It waits for the
-  web app's hosting, which sets the page's headers (#707 lists what it
-  must allow).
+- **The web build's policy allows inline styles** (`style-src
+  'unsafe-inline'`): Flutter's engine writes `<style>` elements whose text
+  differs per browser, so no hash can name them. Inline style cannot run
+  code. And `google_sign_in`'s web part loads Google Identity Services at
+  every start for nothing; the policy blocks it, so each page load logs
+  one violation (`docs/DEPLOY_WEB.md`, "What the policy allows").
 - osv-scanner's first real run is CI's (see above).
 
 ## The owner's tasks
@@ -240,7 +243,9 @@ Only the owner can do these; none is code.
 3. **The admin token**: generate one of at least 32 random characters (for
    example `openssl rand -base64 48`) and store it only in Secret Manager
    as `ketoclub-admin-token`; the server will not start with a shorter one.
-4. **App Check**: register the iOS app (App Attest) and the Android app
-   (Play Integrity) in the Firebase console, run in `monitor` first, and
-   move to `enforce-writes` once the counts show the real app's requests
-   carry valid tokens.
+4. **App Check**: register the iOS app (App Attest), the Android app (Play
+   Integrity) and the web app (reCAPTCHA v3) in the Firebase console. The
+   deploy launches in `monitor` (the owner's decision of 2026-12-16, D60);
+   about two weeks after launch, once `missing` and `invalid` are near
+   zero, move to `enforce-writes` (`docs/DEPLOY_CLOUD_RUN.md` section 14
+   has the dated steps and how to read the counters).

@@ -6,10 +6,15 @@
 #   deploy/cloud-run/deploy_service.sh            # the image build_image.sh pushed last
 #   IMAGE=<full image url> deploy/cloud-run/deploy_service.sh
 #
-# Optional environment:
-#   CORS_ORIGIN_REGEX   the deployed web build's origin, e.g.
-#                       '^https://ketoclub\.example$' (the backend's
-#                       localhost default stays when unset)
+# Optional environment (defaults in config.sh):
+#   WEB_DOMAIN          the web build's custom domain; the browser origins
+#                       admitted are then the Cloudflare Pages site
+#                       (PAGES_PROJECT, its previews) and this domain (D60)
+#   CORS_ORIGIN_REGEX   replaces those origins whole
+#   APP_CHECK_MODE      monitor (the default at launch, D60), enforce-writes
+#                       or off
+#   FIREBASE_PROJECT_ID the Firebase project (this project by default);
+#                       empty needs APP_CHECK_MODE=off
 #   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
 #
 # A redeploy makes the service public again (--allow-unauthenticated): if
@@ -25,6 +30,15 @@ if [[ -z "${image}" && -f "${DEPLOY_DIR}/.last_image" ]]; then
   image="$(cat "${DEPLOY_DIR}/.last_image")"
 fi
 [[ -n "${image}" ]] || die "no image: run build_image.sh first, or set IMAGE"
+# The backend refuses to start on either mistake; stop before a revision
+# that cannot serve is deployed.
+case "${APP_CHECK_MODE}" in
+off | monitor | enforce-writes) ;;
+*) die "APP_CHECK_MODE must be off, monitor or enforce-writes" ;;
+esac
+if [[ "${APP_CHECK_MODE}" != "off" && -z "${FIREBASE_PROJECT_ID// /}" ]]; then
+  die "APP_CHECK_MODE=${APP_CHECK_MODE} needs FIREBASE_PROJECT_ID; deploy with APP_CHECK_MODE=off to run without Firebase"
+fi
 gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
   die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
@@ -82,9 +96,12 @@ trap 'rm -f "${env_file}"' EXIT
   echo "PREDICTION_LOG_ENABLED: 'true'"
   echo "TESSERACT_CMD: 'tesseract'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
-  if [[ -n "${CORS_ORIGIN_REGEX:-}" ]]; then
-    echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
-  fi
+  # The web build on Cloudflare Pages and its custom domain (D60).
+  echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
+  # Sign-in and App Check tokens are checked against this project (D50,
+  # D52); App Check counts at launch and refuses nothing (D60).
+  echo "FIREBASE_PROJECT_ID: $(yaml_quote "${FIREBASE_PROJECT_ID}")"
+  echo "APP_CHECK_MODE: $(yaml_quote "${APP_CHECK_MODE}")"
 } >"${env_file}"
 
 secrets=()
