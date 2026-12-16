@@ -44,11 +44,13 @@ from app.models import Base, Prediction, StoredMenu
 from app.services import analysis_cache, cache_purge, menu_store
 from app.store import geohash
 from app.store.base import (
+    PLACE_KEY_PREFIX,
     Area,
     Cluster,
     MenuSummary,
     Pin,
     StoredMenuRecord,
+    TakenDown,
     Upserted,
     clusters_of,
     pin_of,
@@ -190,6 +192,23 @@ class SqlMenus:
             )
         )
         return [summary_of(row) for row in rows]
+
+    async def take_down(self, source: str, platform_id: str) -> TakenDown:
+        """Deletes the restaurant's rows (a place's under every source)."""
+        statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
+        if not platform_id.startswith(PLACE_KEY_PREFIX):
+            statement = statement.where(StoredMenu.source == source)
+
+        def _delete() -> TakenDown:
+            with Session(self._engine()) as session, session.begin():
+                rows = list(session.scalars(statement))
+                cells: set[str] = set()
+                for row in rows:
+                    cells |= _cells_of(summary_of(row))
+                    session.delete(row)
+                return TakenDown(menus=len(rows), cells=frozenset(cells))
+
+        return await run_in_threadpool(_delete)
 
 
 class SqlTiles:
