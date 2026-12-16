@@ -176,10 +176,12 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
 - **Checked:** the whole path against a fake Surya server and a fake Keton
   runtime (`backend/tests/test_scan_photo_pipeline.py`), and one real run on
   the desktop GPU on two public #505 photos (first answer 4 to 6 s, improved
-  13 to 20 s, both kept the first reading). **Open:** #562 first measures
-  whether a free host can read a page in a tolerable time (the only figure,
-  200 to 490 s a page, is from 8 desktop cores); nothing has run against a
-  hosted Surya.
+  13 to 20 s, both kept the first reading). #562 timed Surya on the desktop
+  CPU as a stand-in for small hosts (`docs/SURYA_HOSTING.md`: 3 to 10 min a
+  page at 2 threads, 2 to 7 min at 4, about 1.7 GiB) and found no free place
+  that meets 10 minutes a page; nothing has run against a hosted Surya.
+  **Owner decision, 2026-12-16:** Surya stays off; the photo reader is
+  Tesseract best only; revisit only if a free host becomes fast enough.
   `backend/tools/ocr_read.py` can run Surya by hand;
   `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
   `backend/README.md`, "Re-running the photo bake-off").

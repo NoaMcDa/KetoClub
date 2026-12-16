@@ -1,6 +1,8 @@
 # Where Surya can run for free (#562)
 
-Measured and read on 2026-12-07 and 08. Surya 2.5 with small images scaled
+Measured and read on 2026-12-07 and 08, and again on 2026-12-16 (sections 7
+to 9: four pages, three runs each at 2 and 4 threads, and every host page
+read again). Surya 2.5 with small images scaled
 up (`surya-up`) is the photo reader #561 chose for the background lane. This
 document measures what a page costs on a CPU, reads what each free host
 allows, and says where the reader can run at no cost, against the rule "the
@@ -20,6 +22,10 @@ The owner's answers of 2026-12-07 and 08 shape the comparison:
 - The 10 minutes a page limit is not confirmed ("If surya takes 10 minutes we
   might want to use a different one"), so results are given against 10, 5
   and 2 minutes.
+
+**Owner decision, 2026-12-16:** "Surya stays off; the photo reader is
+Tesseract best only; revisit only if a free host becomes fast enough"
+(section 9).
 
 ## The owner's three questions, answered
 
@@ -68,7 +74,9 @@ exists now; Surya's extra 18 points cost minutes a page.
 **The recommendation (section 6):** no free place is shown to meet 10
 minutes a page, so **Surya stays off behind its setting**, and the instant
 reader moves to Tesseract best with rows. The one measurement that could
-change that is a Surya page on a real Oracle A1 VM.
+change that is a Surya page on a real Oracle A1 VM. The re-run of
+2026-12-16 (sections 7 to 9: three pages, 17 runs at 2 and 4 threads)
+confirms it, and the owner decided the same day that Surya stays off.
 
 ## 1. What a page costs on a CPU (measured)
 
@@ -159,6 +167,12 @@ MiB on this page, 1,606 MiB on `he_grill_p1`). These are Windows'
 working-set and private-byte figures; Linux cgroup accounting was not
 measured. Loading took 1.0 to 2.6 s with the weights already in the file
 cache.
+
+*Corrected by section 7 (2026-12-16):* the quiet 4-thread run above (149
+s) was slowed by work that joined it halfway; quiet, this page took 119 to
+123 s at 4 threads, and the 4-thread estimates below are about a fifth too
+high for a quiet core. The 2-thread figures and the memory figures were
+confirmed.
 
 ### From this page to any page
 
@@ -301,7 +315,7 @@ How the estimates are made: Cloud Run and the runner from the 4-thread
 rows, from the quiet run as it is to the fastest busy run times 1.5; the A1 VM from the quiet 2-thread run
 times 1.5 to 3 (a Neoverse N1 core against this desktop's, with 128-bit
 vectors against 256-bit: a guess, not a benchmark); the phone in section
-4.
+4. Section 9 redoes these estimates with the runs of 2026-12-16.
 
 **Why the CI runner is out.** GitHub's terms for Actions list what it may
 not be used for, including "any activity that places a burden on our
@@ -491,6 +505,235 @@ If the owner relaxes the limit to "a typical page within 10 minutes", the
 same A1 VM becomes the recommendation without further work, and Cloud Run
 does not, because of the allowance.
 
+## 7. Measured again on 2026-12-16: three pages, 2 and 4 threads, three runs each
+
+Section 1 read one page in full at every thread count, once to three times
+each, and a second page once. This re-run reads three pages at the two
+thread counts that stand in for the small hosts (2 for an Oracle A1 VM's 2
+OCPUs, 4 for a 4 vCPU Cloud Run job), three times each, and gives the
+median and the spread. It is still a stand-in on a desktop, not a host.
+
+**Set-up.** The machine of section 1 (Intel Core i7-10700, 8 cores and 16
+logical processors, 64 GB, Windows 11). Everything installed afresh in a
+scratch folder outside the repository: `surya-ocr` 0.24.0 in its own venv
+(Pillow 13.0.0, pypdfium2 5.15.2; 0.24.1 is out since 2026-12-04, but the
+epic pins 0.24.0); llama.cpp b12931's CPU build downloaded again from its
+GitHub release (`llama-b12931-bin-win-cpu-x64.zip`, sha256
+`721df5b2…7d17a1678e`, the same file as section 1's); and Surya 2.5's
+Q8_0 GGUF and projector downloaded again from `datalab-to/surya-ocr-2.5-gguf`,
+whose sha256 digests match those in `docs/SURYA_LICENCE.md` section 1. The
+tool, request and server settings are section 1's
+(`backend/tools/surya_cpu_bench.py`, `surya-up`'s full-page request,
+temperature 0, a 12,288-token cap, a 16,384-token context, one slot, a cold
+start and no prompt cache on every run), at high priority, with no quiet
+gate. The runs were interleaved (every page at both thread counts once,
+then again), so a busy spell falls on every page rather than on one.
+
+**The pages.** Three public units of #505, all Hebrew, none of them the
+owner's:
+
+| Page | What it is | Source | Scaled up to | Image tokens | Output tokens |
+|---|---|---|---|---|---|
+| `he_emek_photo` | A phone photo of a fast-food stand's price board (section 1's page) | Wikimedia Commons, CC BY-SA 4.0 | 2,156 x 2,884 | 4,130 | 417 to 509: a short page |
+| `he_dok_photo` | A phone photo of a restaurant menu | Wikimedia Commons, CC BY 4.0 | 2,156 x 2,884 | 4,130 | 2,298: a long page |
+| `SYNTH_he_dairy_p1_phone` | A synthetic phone picture of a public restaurant PDF page (warp, rotation, uneven light, blur, JPEG q70; `ml/eval_505/SOURCES.md`) | rest.co.il PDF, made phone-like by #505 | 2,156 x 2,912 | 4,130 | 2,522: a long page |
+
+The twelve public units of #505 ran from 498 to 4,161 output tokens, median
+1,292 (section 1), so these are one short page and two long ones, between
+the median and the longest.
+
+**How busy the machine was: it varied from quiet to full.** Other agents ran
+builds and tests on the same machine throughout. The tool measured 1.3 to 12.4
+other logical processors busy with other work while a page was read (median
+2.9): 10 of the 17 runs had fewer than 4 busy, 4 had 8 or more,
+and before some runs all 16 were busy. The runner was stopped from outside
+at 11:04 UTC (the session was paused), losing the one run in flight; the
+missing runs were made from 14:04 UTC. Every row below shows the load its
+runs met, and the spread in each row is mostly that load, not the page.
+
+### Every page (measured)
+
+Seconds a page is the request's wall time; memory is the `llama-server`
+process alone (Windows' peak working set). Ranges are the lowest and
+highest of the runs.
+
+| Page | Threads | Runs | Seconds a page, median (range) | Image, s, median (range) | Output tokens | Tokens written a second, median (range) | Peak RAM, MiB | Other logical processors busy, median (range) |
+|---|---|---|---|---|---|---|---|---|
+| `he_emek_photo` | 2 | 3 | **199** (197 to 233) | 172 (168 to 207) | 417 | 15.7 (15.1 to 16.3) | 1,658 to 1,659 | 2.8 (2.4 to 5.9) |
+| `he_emek_photo` | 4 | 3 | **123** (119 to 139) | 94 (90 to 98) | 509 | 17.8 (12.6 to 18.1) | 1,657 to 1,659 | 2.0 (1.3 to 4.2) |
+| `he_dok_photo` | 2 | 3 | **531** (347 to 539) | 232 (159 to 259) | 2,298 | 8.3 (7.7 to 12.3) | 1,691 | 10.3 (2.9 to 10.7) |
+| `he_dok_photo` | 4 | 3 | **241** (228 to 432) | 104 (92 to 166) | 2,298 | 16.9 (8.7 to 17.0) | 1,691 | 2.9 (1.6 to 12.4) |
+| `SYNTH_he_dairy_p1_phone` | 2 | 3 | **350** (342 to 599) | 171 (161 to 269) | 2,522 | 13.4 (7.7 to 14.8) | 1,664 to 1,665 | 2.5 (1.9 to 11.4) |
+| `SYNTH_he_dairy_p1_phone` | 4 | 2 | **287** (254 to 320) | 127 (104 to 150) | 2,522 | 15.9 (14.9 to 16.9) | 1,664 to 1,665 | 4.5 (2.5 to 6.6) |
+
+### By thread count, all pages together (measured)
+
+| Threads | Runs | Image, s, median (range) | Tokens written a second, median (range) | Peak RAM, MiB (range) | Load, s | Cores it got, median | Other busy, median (range) |
+|---|---|---|---|---|---|---|---|
+| 2 | 9 | 172 (159 to 269) | 13.4 (7.7 to 16.3) | 1,658 to 1,691 | 1.1 to 1.6 | 1.85 | 2.9 (1.9 to 11.4) |
+| 4 | 8 | 101 (90 to 166) | 16.9 (8.7 to 18.1) | 1,657 to 1,691 | 1.1 to 1.6 | 3.37 | 2.7 (1.3 to 12.4) |
+
+The 4-thread row has eight runs, not nine: the third 4-thread run of the
+dairy page was not started, because the owner's decision of the same day
+(section 9) ended the measurement.
+
+### What the runs say
+
+- **Section 1's 2-thread figures and its memory figure hold.** Section 1's
+  page took 197 to 199 s at 2 threads on a quiet machine (section 1: 208 s).
+  Section 1's arithmetic (image seconds plus output tokens over tokens a
+  second, here from this re-run's medians) comes within 15% of every run
+  that had fewer than 4 other logical processors busy.
+- **Section 1's quiet 4-thread run was slow.** Its 149 s was joined by other
+  work halfway; quiet, the same page took 119 to 123 s here. So a quiet
+  4-thread page is about a fifth faster than section 1 estimated: a typical
+  page (1,292 tokens) 161 to 177 s (2.7 to 2.9 min) instead of 225 s, and the
+  longest (4,161) 320 to 346 s (5.3 to 5.8 min) instead of 520 s
+  (estimates).
+- **Load nearly doubles a long page.** On the same page and thread count,
+  the runs with 10 or more other logical processors busy took 1.5 to 1.8
+  times as long as the quiet ones: `he_dok_photo` at 2 threads 347 s quiet
+  against 531 and 539 s busy, the dairy page at 2 threads 342 and 350 s
+  against 599 s, `he_dok_photo` at 4 threads 228 and 241 s against 432 s.
+  Most of the loss is in the writing, which fell from 12 to 17 tokens a
+  second to 7.7 to 8.7. With the busy run's speeds, the longest page would
+  take 644 s (10.7 min) at 4 threads and 812 s (13.5 min) at 2, on this
+  desktop (estimates). A shared cloud vCPU sits somewhere on that range.
+- **Long pages decide the 10-minute limit.** Two of the three pages are
+  long (2,298 and 2,522 tokens). At 2 threads they took 5.7 to 5.8 minutes
+  quiet and 8.9 to 10.0 minutes busy, on desktop cores at turbo clock,
+  before any slower host core is counted.
+- **Memory: 1,657 to 1,691 MiB at peak** (1,458 to 1,491 MiB committed,
+  1,056 to 1,057 MiB once loaded), whatever the thread count; a long page
+  peaks about 30 MiB above a short one. Loading took 1.1 to 1.6 s with the
+  weights already in the file cache. "About 1.7 GiB" stands.
+
+## 8. The hosts read again on 2026-12-16, and how a minutes-long job stays alive
+
+Every page below was read on 2026-12-16. What changed since section 2:
+
+- **The backend's host is chosen.** The owner decided on 2026-12-13 that
+  hosting starts on Google Cloud Run and Firestore in Tel Aviv
+  (`docs/BUSINESS_PLAN.md` section 10), and `docs/DEPLOY_CLOUD_RUN.md` sets
+  the service to 1 vCPU, 2 GiB, request-based billing and at most one
+  instance. That service cannot hold Surya: Keton peaks at about 1.1 GiB
+  resident and Surya at 1.66 GiB, over the 2 GiB, and request-based billing
+  gives no CPU after the response (below). Surya on Cloud Run would be a
+  second resource beside the service, paid from the same allowance.
+- **Cloud Run has two new resources.** *Worker pools*, "a Cloud Run resource
+  specifically designed for performing continuous background work", have no
+  URL and "do not support autoscaling": the number of instances is set by
+  hand ([worker pools](https://docs.cloud.google.com/run/docs/deploy-worker-pools)).
+  *Delayed jobs* (Preview) are jobs Google starts "in a low utilization
+  window, in exchange for a lower price": "The provisioning of a delayed job
+  execution is potentially up to 12 hours"
+  ([delayed jobs](https://docs.cloud.google.com/run/docs/delayed-jobs)), so
+  they cannot meet a 10-minute limit.
+- **The free tier now lists worker pools, and it is still one allowance.**
+  The [pricing page](https://cloud.google.com/run/pricing) gives worker
+  pools their own line, "First 384,204 vCPU-seconds free per month" and
+  "First 728,744 GiB-seconds free per month", at $0.000011244 a
+  vCPU-second and $0.000001235 a GiB-second. 384,204 x $0.000011244 is
+  $4.32 and 728,744 x $0.000001235 is $0.90: the same $4.32 of CPU and
+  $0.90 of memory as every other line. With "The free tier is applied as a
+  spending based discount using Tier 1 pricing", that still reads as one
+  dollar allowance shared by the service, jobs and worker pools (an
+  inference, as in section 2; no sentence says so). A worker pool's
+  vCPU-second is the cheapest, so the same $4.32 buys more reading there,
+  but only if the pool is scaled to zero when there is nothing to read. Jobs are still "billed at the Instance-based billing
+  rate, for the entire lifetime of any instance started, with a minimum of
+  1 minute".
+- **Hugging Face CPU Basic is still not free to use as a host.** "The
+  default CPU Basic hardware has no hourly cost, but creating a Space that
+  runs on compute (Gradio or Docker) requires a paid plan, while Static
+  Spaces are free for everyone"
+  ([Spaces overview](https://huggingface.co/docs/hub/spaces-overview)); the
+  plan is PRO at "$9 /month" ([pricing](https://huggingface.co/pricing)).
+  ZeroGPU is unchanged: free accounts "in good standing (verified email,
+  account older than 30 days) can host up to 2 ZeroGPU Spaces", 5 GPU
+  minutes a day, "exclusively compatible with the Gradio SDK"
+  ([ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu)).
+- **Oracle and GitHub are unchanged.** Oracle's A1 allowance is still "the
+  first 1,500 OCPU hours and 9,000 GB hours per month ... equivalent to 2
+  OCPUs and 12 GB of memory", in the home region only, with the same idle
+  reclaim rule and the warning that "out of host capacity" means "a
+  temporary lack of Always Free shapes in your home region"
+  ([Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)).
+  GitHub's terms still exclude "any other activity unrelated to the
+  production, testing, deployment, or publication of the software project"
+  on its hosted runners and "part of a serverless application" on Actions
+  ([terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features));
+  the public-repository runner is still 4 CPUs and 16 GB, x64 or arm64, and
+  "free and unlimited on public repositories"
+  ([runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)).
+
+### How a reading of several minutes stays alive, host by host
+
+"Survives" means the reader keeps its CPU until the page is read, after the
+app's own request has been answered.
+
+| Host and pattern | How it is kept alive | Survives a page of 3 to 15 min | Limit that matters | Source |
+|---|---|---|---|---|
+| Cloud Run service, request-based (the planned setting), thread started after the response | Nothing keeps it: "With request-based billing, CPU is only allocated during request processing" | **No** | The reading stalls until the next request arrives | [billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings) |
+| Cloud Run service, the reading inside a request a queue sends to it | Cloud Tasks calls the service and holds the request open while the page is read | Yes, up to the queue's deadline | Cloud Tasks: "for all HTTP target task handlers the default timeout is 10 minutes, with a maximum of 30 minutes"; the service's request timeout is "5 minutes (300 seconds)" by default and "can be extended up to 60 minutes (3600 seconds)"; Cloud Tasks' first 1,000,000 operations a month are free. Pub/Sub push is shorter: its acknowledgement deadline is at most 600 s | [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks), [request timeout](https://docs.cloud.google.com/run/docs/configuring/request-timeout), [Tasks pricing](https://cloud.google.com/tasks/pricing), [Pub/Sub](https://docs.cloud.google.com/pubsub/docs/subscription-properties) |
+| Cloud Run service, instance-based billing | CPU "even outside of request processing, letting you execute short-lived background tasks" | Not reliably: "An instance will never stay idle for more than 15 minutes after processing a request", idle instances "can be shut down at any time", with 10 s after SIGTERM | 15 minutes idle at most, and the whole lifetime billed | [billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings) |
+| **Cloud Run job**, started by the backend for each scan | The job runs its tasks and exits | **Yes** | "By default, each task runs for a maximum of 10 minutes", settable "up to 168 hours (7 days)"; billed for the instance's whole lifetime, 1 minute at least | [task timeout](https://docs.cloud.google.com/run/docs/configuring/task-timeout), [pricing](https://cloud.google.com/run/pricing) |
+| Cloud Run worker pool, pulling pages from a queue | An always-running instance with no URL | Yes, while an instance exists | No autoscaling: one instance left at 1 all month is far past the allowance (below), so the backend would have to set the count to 1 when a page waits and to 0 after | [worker pools](https://docs.cloud.google.com/run/docs/deploy-worker-pools) |
+| Cloud Run delayed job | Started by Google within 12 hours | Yes, but late | "potentially up to 12 hours" before it starts: out for any limit under 12 hours | [delayed jobs](https://docs.cloud.google.com/run/docs/delayed-jobs) |
+| **Oracle A1 VM**, a worker under systemd that pulls pages from the backend | A VM: the process runs until it stops | **Yes** | Only the idle reclaim (below 20% CPU, network and memory over 7 days), which a working reader does not meet; the home region may have no A1 capacity at sign-up | [Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) |
+| Hugging Face CPU Basic Space | It "will 'go to sleep' and stop executing after a period of time if unused" | Not free: creating one needs PRO | $9 a month | [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) |
+| Hugging Face ZeroGPU Space | A GPU is lent for one decorated call: "the default 60-second of GPU runtime", longer by request | A GPU page takes seconds, so yes | 5 GPU minutes a day on a free account; Gradio and PyTorch only, while Surya runs under llama.cpp | [ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) |
+| Scheduled GitHub Actions run draining a queue | The job runs until the queue is empty | Yes: "Each job in a workflow can run for up to 6 hours of execution time" | Ruled out by GitHub's terms (above); the schedule runs "once every 5 minutes" at best, "can be delayed", and "some queued jobs may be dropped" | [limits](https://docs.github.com/en/actions/reference/limits), [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) |
+
+## 9. What the re-run changes, and the owner's decision
+
+**The estimates of section 3, redone with section 7's runs.** The same
+method: a 4 vCPU Cloud Run task from the quiet 4-thread runs as they are
+(their medians: 94 s for the image, 17.0 tokens a second) to the busy run
+times 1.5; the Oracle A1 VM from the quiet 2-thread runs (168 s, 14.8 tokens
+a second) times 1.5 to 3 (an Ampere core against this desktop's, still a
+guess). "Quiet" is fewer than 4 other logical processors busy. Every figure
+is an estimate.
+
+| Place | Typical page (1,292 tokens) | Pages of 2,300 to 2,500 tokens | Longest page (4,161 tokens) | Pages a day at no cost |
+|---|---|---|---|---|
+| Cloud Run job, 4 vCPU | 2.8 to 7.9 min (section 3: 3.8 to 7) | 3.8 to 10.8 min (228 to 254 s measured quiet; 432 s busy, times 1.5) | 5.7 to 16 min (section 3: 8.7 to 13.5) | 4 to 12, if Keton used none of the allowance (below) |
+| Cloud Run worker pool, 4 vCPU | as the job | as the job | as the job | 7 to 19, if Keton used none, and only if the backend scales the pool to zero between pages itself |
+| Oracle A1 VM, 2 OCPU | 6.4 to 12.8 min (section 3: 6.5 to 13) | 8.6 to 17.5 min (342 to 350 s measured quiet, times 1.5 to 3) | 11.2 to 22.5 min (section 3: 11 to 23) | about 110 to 225, one page at a time |
+
+The page counts for Cloud Run: a typical page at 4 vCPU is 680 to 1,884
+vCPU-seconds (170 to 471 s); at the job price ($0.000018) that is $0.012 to
+$0.034 a page, so the month's $4.32 buys 127 to 353 pages; at the worker
+pool price ($0.000011244), $0.008 to $0.021 a page, 204 to 565 pages.
+Memory adds about 5% and is left out.
+
+What changes and what does not:
+
+- **The quiet end of every Cloud Run figure is faster, the busy end
+  slower.** The range is wider, not moved: a typical page fits 10 minutes
+  on 4 vCPU, and the longest page does not reliably.
+- **The A1 VM stays on the 10-minute line for a typical page and past it
+  for a long one.** The longest page is over 10 minutes even at the fast
+  end of the core factor, and the long pages measured here are 8.6 to 17.5
+  minutes.
+- **Section 6 stands:** no free place is shown to meet 10 minutes a page,
+  every page. Cloud Run's free allowance still covers only a few pages a
+  day, shared with Keton, and is billed past it.
+
+**Owner decision, 2026-12-16 (relayed to this run by its coordinator):**
+"Surya stays off; the photo reader is Tesseract best only; revisit only if
+a free host becomes fast enough." So nothing in this document is to be
+switched on, and the Surya code stays as built, off behind
+`SCAN_PHOTO_READER=tesseract`.
+
+**What would count as "fast enough".** A free host measured, not
+estimated, to read the longest page within the limit (10 minutes unless the
+owner sets another). The first candidate is still one Surya page timed on
+an Oracle A1 VM, which needs an Oracle account (the owner's step). A
+fixed-price server, which `docs/BUSINESS_PLAN.md` plans for Keton once its
+bill passes about €6 a month, is not free and so is outside the decision;
+it would need about 1.7 GiB beside Keton and minutes of its cores a page.
+
 ## Least certain
 
 - **Every host figure is an estimate from one desktop.** No host, phone or
@@ -511,6 +754,12 @@ does not, because of the allowance.
 - **The free-tier arithmetic** (that Cloud Run's request and instance
   allowances are one $5.22 discount) is an inference from the pricing
   page's numbers, not a sentence on it.
+- **The re-run of section 7 is still one desktop, and it was shared.**
+  Three pages, 17 runs (the dairy page twice at 4 threads, not three times);
+  10 of the 17 met a nearly quiet machine and 4 a busy one, so a median
+  mixes the two. The runner was stopped from outside once and one run was
+  lost and repeated. The pages are two real phone photos and one made
+  phone-like, none of them the owner's.
 - **GitHub's terms** were read through a summariser and quoted in pieces.
 - **ZeroGPU** was read about, not tried; whether a llama.cpp reader can run
   in a Gradio Space under its quota is unknown.
@@ -539,3 +788,19 @@ server arguments `--seed 1 -fa on -ctk q8_0 -ctv q8_0 --no-mmproj-offload`
 (each as `--server-arg=...`). The output file holds numbers only; keep the
 server log off git, it may echo text. On a host, the same command with the
 Linux `llama-server` and `--threads` set to the host's vCPUs.
+
+Section 7's re-run used the same tool once per run, interleaved, with a
+manifest of the three pages (paths to copies of `he_emek_refaim_stand_photo.jpg`,
+`he_dok_photo.jpg` and `SYNTH_he_dairy_p1_phone.jpg` from
+`ml/eval_505/inputs`):
+
+```sh
+for r in 1 2 3; do for u in he_emek_photo he_dok_photo SYNTH_he_dairy_p1_phone; do
+  for t in 2 4; do
+    python backend/tools/surya_cpu_bench.py --server llama-server.exe \
+      --model surya-2.5-Q8_0.gguf --mmproj surya-2.5-mmproj.gguf \
+      --units units.json --only $u --threads $t --repeats 1 --high-priority \
+      --port 8562 --out bench.json --server-log server.log
+  done
+done; done
+```
