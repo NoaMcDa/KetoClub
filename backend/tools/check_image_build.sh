@@ -7,8 +7,9 @@
 #
 # It needs Docker with BuildKit, uv (CHECK_PYTHON=<python> to use another
 # interpreter with the backend's dev dependencies), openssl and python3. It
-# reaches no network but the base image's registry, Debian's mirror, PyPI
-# and GitHub's raw files (the pinned tessdata_best models, #571): the bundle
+# reaches no network but mirror.gcr.io (the base image and the Dockerfile
+# frontend; never Docker Hub, #740), Debian's mirror, PyPI and GitHub's raw
+# files (the pinned tessdata_best models, #571): the bundle
 # is a few-kilobyte stand-in (tests/keton_bundle.py) on 127.0.0.1, and
 # every container runs with no network at all.
 #
@@ -194,19 +195,28 @@ cp -R "${backend}/app" "${context}/app"
 cp "${backend}/tools/fetch_model_bundle.py" "${context}/tools/"
 
 # build <name> <url> <sha256> [docker build options...]: the log is
-# ${work}/build-<name>.log; succeeds when the build does.
+# ${work}/build-<name>.log; succeeds when the build does. A build that a
+# registry turned away with 429 (mirror.gcr.io's per-minute quota, say) is
+# built again after a wait, up to three times: that refusal is the
+# registry's, not the image's. Any other failure is final.
 build() {
   local name="$1" url="$2" sha="$3"
   shift 3
   local image="${repo}:${name}-${run_id}"
+  local log="${work}/build-${name}.log" attempt
   images+=("${image}")
   echo "  building ${name}"
-  docker build --network host --progress plain \
-    --build-arg "MODEL_BUNDLE_URL=${url}" \
-    --build-arg "MODEL_BUNDLE_VERSION=${url:+${version}}" \
-    --build-arg "MODEL_BUNDLE_SHA256=${sha}" \
-    --secret "id=model_bundle_ca,src=${work}/tls/cert.pem" \
-    "$@" -t "${image}" "${context}" >"${work}/build-${name}.log" 2>&1
+  for attempt in 1 2 3 4; do
+    docker build --network host --progress plain \
+      --build-arg "MODEL_BUNDLE_URL=${url}" \
+      --build-arg "MODEL_BUNDLE_VERSION=${url:+${version}}" \
+      --build-arg "MODEL_BUNDLE_SHA256=${sha}" \
+      --secret "id=model_bundle_ca,src=${work}/tls/cert.pem" \
+      "$@" -t "${image}" "${context}" >"${log}" 2>&1 && return 0
+    grep -qE "429 Too Many Requests|toomanyrequests" "${log}" && ((attempt < 4)) || return 1
+    echo "  a registry answered 429; building ${name} again in $((attempt * 30)) s"
+    sleep $((attempt * 30))
+  done
 }
 with_token=(--secret "id=model_bundle_token,env=MODEL_BUNDLE_TOKEN")
 log_has() { grep -qF -- "$2" "${work}/build-$1.log"; }
