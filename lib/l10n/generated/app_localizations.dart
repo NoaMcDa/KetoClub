@@ -4199,6 +4199,312 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server answered in a way the app could not read.'**
   String get moderationFailureBadResponse;
 
+  /// No description provided for @moderationCorrectionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Approving changes this restaurant\'s name, address or city on the map for everyone.'**
+  String get moderationCorrectionWarning;
+
+  /// No description provided for @moderationNewRestaurantWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Approving only records the suggestion: adding the restaurant and its menu is still up to you.'**
+  String get moderationNewRestaurantWarning;
+
+  /// On the owner's review queue: the dish a suggested waiter line is for (issue #662).
+  ///
+  /// In en, this message translates to:
+  /// **'For: {dish}'**
+  String moderationForDish(String dish);
+
+  /// On a restaurant's page: opens the sheet that suggests a better waiter line, an out-of-date menu or a correction (issue #662).
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a change'**
+  String get suggestChangeAction;
+
+  /// No description provided for @suggestSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a change'**
+  String get suggestSheetTitle;
+
+  /// No description provided for @suggestSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.'**
+  String get suggestSheetIntro;
+
+  /// No description provided for @suggestKindWaiterLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A better line for the waiter'**
+  String get suggestKindWaiterLine;
+
+  /// No description provided for @suggestKindOutdatedMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu is out of date'**
+  String get suggestKindOutdatedMenu;
+
+  /// No description provided for @suggestKindPlaceCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'The name or place is wrong'**
+  String get suggestKindPlaceCorrection;
+
+  /// No description provided for @suggestKindNewRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'A restaurant to add'**
+  String get suggestKindNewRestaurant;
+
+  /// No description provided for @suggestDishLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish'**
+  String get suggestDishLabel;
+
+  /// No description provided for @suggestWaiterLineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What to say to the waiter'**
+  String get suggestWaiterLineLabel;
+
+  /// No description provided for @suggestNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed? (optional)'**
+  String get suggestNoteLabel;
+
+  /// No description provided for @suggestNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get suggestNameLabel;
+
+  /// No description provided for @suggestAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get suggestAddressLabel;
+
+  /// No description provided for @suggestCityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get suggestCityLabel;
+
+  /// No description provided for @suggestLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to its menu or website (optional)'**
+  String get suggestLinkLabel;
+
+  /// No description provided for @suggestSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send suggestion'**
+  String get suggestSend;
+
+  /// No description provided for @suggestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Your suggestion is waiting for review.'**
+  String get suggestSent;
+
+  /// No description provided for @suggestNoDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu has no dishes to suggest a line for.'**
+  String get suggestNoDishes;
+
+  /// No description provided for @suggestProblemDishRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a dish.'**
+  String get suggestProblemDishRequired;
+
+  /// No description provided for @suggestProblemTextTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 5 characters.'**
+  String get suggestProblemTextTooShort;
+
+  /// No description provided for @suggestProblemTextTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it to 300 characters or fewer.'**
+  String get suggestProblemTextTooLong;
+
+  /// No description provided for @suggestProblemFieldTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the fields is too long.'**
+  String get suggestProblemFieldTooLong;
+
+  /// No description provided for @suggestProblemNothingToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the right name, address or city.'**
+  String get suggestProblemNothingToChange;
+
+  /// No description provided for @suggestProblemNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A name is needed.'**
+  String get suggestProblemNameRequired;
+
+  /// No description provided for @suggestProblemLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A link must start with https://.'**
+  String get suggestProblemLinkInvalid;
+
+  /// No description provided for @suggestProblemDishNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That dish is no longer on the menu.'**
+  String get suggestProblemDishNotFound;
+
+  /// No description provided for @suggestProblemOther.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not accept this suggestion as written.'**
+  String get suggestProblemOther;
+
+  /// No description provided for @suggestFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub has no server, so it cannot send suggestions.'**
+  String get suggestFailureNotConfigured;
+
+  /// No description provided for @suggestFailureSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Sign in again to send a suggestion.'**
+  String get suggestFailureSignedOut;
+
+  /// No description provided for @suggestFailureBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, so nothing was sent. Try again later.'**
+  String get suggestFailureBackendUnreachable;
+
+  /// No description provided for @suggestFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  String get suggestFailureTimeout;
+
+  /// No description provided for @suggestFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many suggestions from this device for now. Wait a while and try again.'**
+  String get suggestFailureRateLimited;
+
+  /// No description provided for @suggestFailureNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is no longer on the map.'**
+  String get suggestFailureNotFound;
+
+  /// No description provided for @suggestFailureAppNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.'**
+  String get suggestFailureAppNotVerified;
+
+  /// No description provided for @suggestFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.'**
+  String get suggestFailureBadResponse;
+
+  /// No description provided for @suggestedLinesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiter lines from diners'**
+  String get suggestedLinesHeading;
+
+  /// Under an approved waiter line on a restaurant's page: the dish and the contributor's nickname (issue #662).
+  ///
+  /// In en, this message translates to:
+  /// **'For {dish}, from {author}'**
+  String suggestedLineBy(String dish, String author);
+
+  /// No description provided for @suggestedLineAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'For {dish}, from an anonymous diner'**
+  String suggestedLineAnonymous(String dish);
+
+  /// No description provided for @suggestedOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Diners say this menu has been out of date since {date}.'**
+  String suggestedOutdated(String date);
+
+  /// No description provided for @reportLineAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this line'**
+  String get reportLineAction;
+
+  /// No description provided for @mySuggestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My suggestions'**
+  String get mySuggestionsTitle;
+
+  /// No description provided for @mySuggestionsSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you suggested, and where each stands'**
+  String get mySuggestionsSettingsHint;
+
+  /// No description provided for @mySuggestionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not suggested anything yet.'**
+  String get mySuggestionsEmpty;
+
+  /// No description provided for @mySuggestionStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get mySuggestionStatusPending;
+
+  /// No description provided for @mySuggestionStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get mySuggestionStatusApproved;
+
+  /// No description provided for @mySuggestionStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get mySuggestionStatusRejected;
+
+  /// No description provided for @mySuggestionStatusRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get mySuggestionStatusRemoved;
+
+  /// No description provided for @mySuggestionSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String mySuggestionSent(String date);
+
+  /// On the map's list: suggests a restaurant to add to the map (issue #662).
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a restaurant'**
+  String get suggestRestaurantAction;
+
   /// No description provided for @accountSectionTitle.
   ///
   /// In en, this message translates to:
@@ -4346,7 +4652,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.'**
+  /// **'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.

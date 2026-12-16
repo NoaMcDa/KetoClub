@@ -285,6 +285,8 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/reports', {'services/community/report_client.dart'}),
   _Boundary("'/v1/admin", {'services/community/moderation_client.dart'}),
   _Boundary('/v1/admin/', <String>{}),
+  // Suggestions (issue #662), in their one client.
+  _Boundary('/v1/suggestions', {'services/community/suggestion_client.dart'}),
   // The map's tiles (D48): both routes in their one client.
   _Boundary('/v1/map/tiles/', {
     'services/restaurant/backend_map_tile_client.dart',
@@ -397,6 +399,9 @@ const _boundaries = <_Boundary>[
   _Boundary("'Authorization'", {
     'services/account/account_client.dart',
     'services/community/moderation_client.dart',
+    // A signed-in diner's suggestions (issue #662), the account client's
+    // Firebase ID token, never on the public read.
+    'services/community/suggestion_client.dart',
   }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),

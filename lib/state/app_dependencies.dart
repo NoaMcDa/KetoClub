@@ -7,6 +7,7 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
@@ -110,7 +111,9 @@ class AppDependencies {
   /// #676, D51).
   /// [reportClient] defaults to [NoReportClient] and [moderationClient] to
   /// [NoModerationClient]: no report action, no review queue, no I/O;
-  /// `di.dart` passes the backend's (issue #660).
+  /// `di.dart` passes the backend's (issue #660). [suggestionClient]
+  /// defaults to [NoSuggestionClient]: no suggestion action and nothing
+  /// shown from suggestions (issue #662).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -147,6 +150,7 @@ class AppDependencies {
     this.tipJar,
     this.reportClient = const NoReportClient(),
     this.moderationClient = const NoModerationClient(),
+    this.suggestionClient = const NoSuggestionClient(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -305,4 +309,8 @@ class AppDependencies {
 
   /// The operator's side of the review queue (issue #660).
   final ModerationClient moderationClient;
+
+  /// A signed-in diner's suggestions, and what approved ones show (issue
+  /// #662).
+  final SuggestionClient suggestionClient;
 }

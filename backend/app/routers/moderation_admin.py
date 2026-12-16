@@ -18,8 +18,10 @@ answer is ``Cache-Control: no-store``.
   An action that does not apply to the status is 409
   ``invalidTransition``; an unknown id 404 ``contributionNotFound``.
   **Approving a restaurant's report takes the restaurant off the map**
-  (``Store.menus.take_down``), and the map cells it left are forgotten by
-  the tile cache at once.
+  (``Store.menus.take_down``), and approving a ``placeCorrection`` sets
+  its name, address or city on every menu of it
+  (``Store.menus.correct_place``, #662); either way the map cells it
+  touched are forgotten by the tile cache at once.
 * ``GET /admin/log?limit=&contribution_id=``: the log of every action,
   newest first, or one contribution's.
 
@@ -48,7 +50,7 @@ from app.moderation.contributions import (
     ReviewAction,
     reviewed,
 )
-from app.moderation.kinds import ContentProblem, clean_content
+from app.moderation.kinds import PLACE_CORRECTION, ContentProblem, clean_content
 from app.routers.admin import require_admin
 from app.routers.reports import CONTRIBUTION_ID_PATTERN
 from app.schemas import ErrorResponse
@@ -235,13 +237,29 @@ async def read_contribution(
 
 async def _on_approval(request: Request, contribution: Contribution) -> None:
     """What approving ``contribution`` changes for everyone, done before
-    the approval is written: a restaurant's report takes it off the map."""
+    the approval is written: a restaurant's report takes it off the map; a
+    correction of its name or place is applied to every menu of it (#662).
+    A waiter line and an outdated menu need nothing more: the public read
+    shows what is approved. A new restaurant waits for its menu."""
     target = contribution.target
-    if contribution.kind == RESTAURANT_REPORT and target is not None:
-        store: Store = request.app.state.store
+    if target is None:
+        return
+    store: Store = request.app.state.store
+    if contribution.kind == RESTAURANT_REPORT:
         gone = await store.menus.take_down(target.source, target.platform_id)
         request.app.state.map_tile_cache.forget(gone.cells)
         logger.info("moderation take down menus=%d", gone.menus)
+    elif contribution.kind == PLACE_CORRECTION:
+        content = contribution.content
+        corrected = await store.menus.correct_place(
+            target.source,
+            target.platform_id,
+            name=content.get("name") or None,
+            address=content.get("address") or None,
+            city=content.get("city") or None,
+        )
+        request.app.state.map_tile_cache.forget(corrected.cells)
+        logger.info("moderation place corrected menus=%d", corrected.menus)
 
 
 @router.post(

@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/suggestion.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
@@ -17,6 +19,8 @@ import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/map_filters_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_map_view.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
+import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
 
 /// The width from which the List sits beside the map instead of taking
@@ -25,6 +29,9 @@ const double mapSidePanelBreakpoint = 1080;
 
 /// The width of the List beside the map on a wide window.
 const double mapSidePanelWidth = 400;
+
+/// The List's "Suggest a restaurant" action (issue #662).
+const Key mapSuggestRestaurantKey = ValueKey<String>('map-suggest-restaurant');
 
 /// The app's main page (issue #653): the restaurant map, its search and
 /// filters (#654), the selected restaurant's card, and the same
@@ -46,6 +53,7 @@ class MapScreen extends StatefulWidget {
     required this.tiles,
     this.placeSearchService,
     this.streetSearchThroughBackend = false,
+    this.suggestionClient = const NoSuggestionClient(),
     super.key,
   });
 
@@ -57,6 +65,10 @@ class MapScreen extends StatefulWidget {
 
   /// Whether the street search asks KetoClub's server first.
   final bool streetSearchThroughBackend;
+
+  /// Sends "Suggest a restaurant" from the list (issue #662);
+  /// [NoSuggestionClient] hides it.
+  final SuggestionClient suggestionClient;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -161,6 +173,22 @@ class _MapScreenState extends State<MapScreen> {
 
   void _openExplore() {
     Navigator.pushNamed<Object?>(context, exploreRoutePath);
+  }
+
+  /// "Suggest a restaurant" (issue #662): signed in first, then the sheet.
+  Future<void> _suggestRestaurant() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await requireAccount(context) || !mounted) return;
+    final sent = await showSuggestSheet(
+      context,
+      kinds: const <SuggestionKind>[SuggestionKind.newRestaurant],
+      send: (kind, content) =>
+          widget.suggestionClient.submit(kind: kind, content: content),
+    );
+    if (sent) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.suggestSent)));
+    }
   }
 
   @override
@@ -347,13 +375,22 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
               if (notice != null) ...[const SizedBox(height: 8), notice],
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: _openExplore,
-                  icon: const Icon(Icons.delivery_dining_outlined),
-                  label: Text(l10n.mapExploreLink),
-                ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: _openExplore,
+                    icon: const Icon(Icons.delivery_dining_outlined),
+                    label: Text(l10n.mapExploreLink),
+                  ),
+                  if (widget.suggestionClient.isConfigured)
+                    TextButton.icon(
+                      key: mapSuggestRestaurantKey,
+                      onPressed: _suggestRestaurant,
+                      icon: const Icon(Icons.add_location_alt_outlined),
+                      label: Text(l10n.suggestRestaurantAction),
+                    ),
+                ],
               ),
             ],
           ),

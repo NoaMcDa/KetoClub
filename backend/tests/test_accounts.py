@@ -532,6 +532,8 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/admin/queue",
         "/admin/seed-menus",
         "/me",
+        "/suggestions",
+        "/suggestions/mine",
     ]
     assert checked >= 10
 
