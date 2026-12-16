@@ -25,6 +25,7 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -781,6 +782,17 @@ AppDependencies buildDependencies() {
     moderationClient: BackendModerationClient(
       client: client,
       baseUrl: backendBase,
+    ),
+    // Suggestions (issue #662): sending one carries the Firebase ID token,
+    // the install id and an App Check token, read on the sheet's Send; the
+    // restaurant page's read carries the install id alone. The constructor
+    // reads nothing.
+    suggestionClient: BackendSuggestionClient(
+      client: client,
+      baseUrl: backendBase,
+      authService: authService,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
     ),
   );
 }

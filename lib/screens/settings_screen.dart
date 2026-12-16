@@ -7,6 +7,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
+import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
@@ -38,6 +39,9 @@ const Key appearanceRadioGroupKey = Key('settingsAppearanceRadioGroup');
 /// (issue #255), collapsed by default; a test taps it to read the consent
 /// body text, which is not built while the disclosure is closed.
 const Key consentDisclosureKey = Key('settingsConsentDisclosure');
+
+/// The account group's "My suggestions" row (issue #662).
+const Key mySuggestionsRowKey = Key('settingsMySuggestions');
 
 /// The About section's version row (issue #258), showing the version and
 /// build number once [AppInfo.load] answers.
@@ -95,12 +99,15 @@ class SettingsScreen extends StatefulWidget {
   /// true when the build has a KetoClub backend, which picks the consent
   /// text: dish text goes to the server, or nothing leaves the device
   /// (issue #330, D32). [showSupport] adds About's "Support KetoClub" row,
-  /// in a build that takes tips (issue #676, D51).
+  /// in a build that takes tips (issue #676, D51). [showMySuggestions]
+  /// adds "My suggestions" to the account group once someone is signed in
+  /// (issue #662).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
     this.backendConfigured = false,
     this.showSupport = false,
+    this.showMySuggestions = false,
     super.key,
   });
 
@@ -116,6 +123,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Whether About offers "Support KetoClub" (issue #676, D51).
   final bool showSupport;
+
+  /// Whether the account group offers "My suggestions" (issue #662).
+  final bool showMySuggestions;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -234,7 +244,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         _SectionLabel(l10n.accountSectionTitle),
         _SettingsGroup(
-          children: [_GroupNote(l10n.accountSectionNote), const AccountPanel()],
+          children: [
+            _GroupNote(l10n.accountSectionNote),
+            const AccountPanel(),
+            if (widget.showMySuggestions &&
+                context.watch<AccountController>().isSignedIn)
+              ListTile(
+                key: mySuggestionsRowKey,
+                leading: const Icon(Icons.edit_note),
+                title: Text(l10n.mySuggestionsTitle),
+                subtitle: Text(l10n.mySuggestionsSettingsHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    Navigator.pushNamed(context, mySuggestionsRoutePath),
+              ),
+          ],
         ),
       ],
     );
