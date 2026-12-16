@@ -229,6 +229,71 @@ def test_an_unknown_field_is_refused(
     assert response.status_code == 422
 
 
+def _oversized_profile(settings: Settings) -> bytes:
+    """A valid profile padded past ``QUERY_MAX_BODY_BYTES``."""
+    raw = b'{"anonymous": true}'
+    return raw + b" " * (settings.QUERY_MAX_BODY_BYTES + 1 - len(raw))
+
+
+def test_an_oversized_profile_body_is_413(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, _ = account
+    raw = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+
+    def chunks() -> Iterator[bytes]:
+        for start in range(0, len(raw), 16_384):
+            yield raw[start : start + 16_384]
+
+    declared = client.put("/v1/me", content=raw, headers=_HEADERS)
+    streamed = client.put("/v1/me", content=chunks(), headers=_HEADERS)
+
+    for response in (declared, streamed):
+        assert response.status_code == 413
+        assert response.json() == {"reason": "payloadTooLarge", "status_code": 413}
+    assert _users(client, "count") == 0
+
+
+def test_the_body_is_read_only_after_every_check(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    """A body FastAPI parsed for the route was parsed whole before the
+    install id, the rate limit or the token were looked at: a malformed or
+    oversized body with no credential at all was read. Now each check
+    answers first, and only a signed-in sender's body is read."""
+    client, identity = account
+    malformed = b"{not json"
+    oversized = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+    json_type = {"Content-Type": "application/json"}
+    no_token = {**json_type, "X-KetoClub-Install-Id": _INSTALL_ID}
+
+    for body in (malformed, oversized):
+        no_install_id = client.put("/v1/me", content=body, headers=json_type)
+        assert no_install_id.status_code == 400
+        assert no_install_id.json() == {"reason": "badResponse", "status_code": 400}
+        unsigned = client.put("/v1/me", content=body, headers=no_token)
+        assert unsigned.status_code == 401
+        assert unsigned.json() == {"reason": "unauthorized", "status_code": 401}
+    signed_in = client.put(
+        "/v1/me", content=malformed, headers={**_HEADERS, **json_type}
+    )
+
+    assert signed_in.status_code == 422
+    assert signed_in.json()["detail"][0]["loc"][0] == "body"
+    assert identity.verified == [_TOKEN]
+
+
+def test_put_still_documents_its_body(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, _ = account
+    put = client.get("/openapi.json").json()["paths"]["/v1/me"]["put"]
+    schema = put["requestBody"]["content"]["application/json"]["schema"]
+
+    assert set(schema["properties"]) == {"nickname", "anonymous"}
+    assert "413" in put["responses"]
+
+
 # --- DELETE /v1/me ----------------------------------------------------------
 
 
