@@ -13,7 +13,16 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    is skipped. So is a link to a delivery or reservation platform, in the
    JSON-LD or on the page (:func:`is_platform_link`: Wolt, 10bis, Tabit,
    Ontopo; #603): their terms forbid copying their menus, so such a link is
-   treated as absent and never fetched.
+   treated as absent and never fetched. A link to an image is never a menu
+   page either: the reader cannot read one (#716).
+
+   On a Hebrew page (:func:`page_language`), a link marked as another
+   language (:func:`link_languages`) ranks below every menu-named link that
+   is Hebrew or unmarked, though still above a PDF nothing names (#716).
+   When such a link is still the best, its Hebrew twin is taken instead (the
+   same address without its language mark, when the page links it); with no
+   twin the link is kept with ``own_text_first``, so the page's own text is
+   read first. A page in any other language ranks its links as before.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -23,6 +32,7 @@ from typing import Final
 
 from app.keto.dart_text import dart_lower, dart_trim, utf16_len
 from app.keto.models import MenuCategory, to_json
+from app.keto.normaliser import contains_hebrew
 from app.keto.text_menu import (
     CURRENCY_SOURCE,
     WS,
@@ -54,9 +64,15 @@ class JsonLdMenuFound:
 
 @dataclass(frozen=True)
 class MenuLinkFound:
-    """The page links to its menu, a menu page or a PDF (step 2)."""
+    """The page links to its menu, a menu page or a PDF (step 2).
+
+    ``own_text_first``: the page's own text, when it reads as a menu, is
+    taken before ``uri`` is fetched (#716): the page is Hebrew and ``uri``
+    is its menu in another language, with no Hebrew twin linked.
+    """
 
     uri: DartUri
+    own_text_first: bool = False
 
     @property
     def is_pdf(self) -> bool:
@@ -77,8 +93,13 @@ def location_to_json(location: MenuLocation) -> dict[str, object]:
     match location:
         case JsonLdMenuFound(categories=categories):
             return {"kind": "jsonLd", "categories": [to_json(c) for c in categories]}
-        case MenuLinkFound(uri=uri):
-            return {"kind": "link", "uri": uri.to_string(), "isPdf": location.is_pdf}
+        case MenuLinkFound(uri=uri, own_text_first=own_text_first):
+            return {
+                "kind": "link",
+                "uri": uri.to_string(),
+                "isPdf": location.is_pdf,
+                "ownTextFirst": own_text_first,
+            }
         case NoMenuLink():
             return {"kind": "none"}
 
@@ -94,10 +115,18 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     if from_json_ld is not None and not _same_page(from_json_ld, page_url):
         return MenuLinkFound(from_json_ld)
 
-    best: MenuLinkFound | None = None
-    best_score = 0
-    for link in links(html, page_url):
-        if _same_page(link.uri, page_url) or is_platform_link(link.uri):
+    page_links = links(html, page_url)
+    languages = link_languages(page_links)
+    page = _PageLanguage(html)
+    best: PageLink | None = None
+    best_rank = 0
+    best_other = False
+    for link, language in zip(page_links, languages, strict=True):
+        if (
+            _same_page(link.uri, page_url)
+            or is_platform_link(link.uri)
+            or _is_image(link.uri)
+        ):
             continue
         is_pdf = _is_pdf(link.uri)
         address_named = _address_names_menu(link)
@@ -108,10 +137,193 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
             score = 4 if named else 1
         else:
             score = 3 if address_named else 2
-        if score > best_score:
-            best = MenuLinkFound(link.uri)
-            best_score = score
-    return best if best is not None else NoMenuLink()
+        other = language is not None and language != _HEBREW and page.is_hebrew
+        rank = score + (_NAMED_RANK if score > 1 else 0) + (0 if other else _OWN_RANK)
+        if rank > best_rank:
+            best = link
+            best_rank = rank
+            best_other = other
+    if best is None:
+        return NoMenuLink()
+    if best_other:
+        twin = _hebrew_twin(best, page_links, languages, page_url)
+        if twin is not None:
+            return MenuLinkFound(twin)
+        return MenuLinkFound(best.uri, own_text_first=True)
+    return MenuLinkFound(best.uri)
+
+
+_NAMED_RANK: Final = 20
+"""``WebsiteMenuLocator._namedRank``: what a menu-named link adds to its
+score, so any of them, in either language, beats a PDF nothing names."""
+_OWN_RANK: Final = 10
+"""``WebsiteMenuLocator._ownRank``: what a link adds to its score unless it
+is marked as another language than a Hebrew page's own (#716)."""
+_HEBREW: Final = "he"
+_LATIN_LETTER: Final = re.compile("[A-Za-zÀ-ÖØ-öø-ɏ]")
+"""``WebsiteMenuLocator._latinLetter``, as ``app.keto.language`` reads one."""
+_SUBTAG_MARK: Final = re.compile("[-_]")
+_LANGUAGE_SEGMENT: Final = re.compile(r"^([a-z]{2})(?:[-_][a-z]{2})?\Z")
+
+
+class _PageLanguage:
+    """Whether one page is Hebrew (:func:`page_language`), read only when
+    first asked for: when a link is marked with another language."""
+
+    def __init__(self, html: str) -> None:
+        self._html = html
+        self._hebrew: bool | None = None
+
+    @property
+    def is_hebrew(self) -> bool:
+        """Whether the page's language is ``he``."""
+        if self._hebrew is None:
+            self._hebrew = page_language(self._html) == _HEBREW
+        return self._hebrew
+
+
+def page_language(html: str) -> str | None:
+    """``WebsiteMenuLocator.pageLanguage``: the language ``html``'s visible
+    text is written in (#716). ``he`` when at least as many of its
+    :func:`~app.website.html.lines` hold a Hebrew letter as hold a Latin
+    letter and no Hebrew one, ``en`` when more do, else ``None``."""
+    hebrew = 0
+    latin = 0
+    for line in lines(html):
+        if contains_hebrew(line):
+            hebrew += 1
+        elif _LATIN_LETTER.search(line):
+            latin += 1
+    if hebrew == 0 and latin == 0:
+        return None
+    return _HEBREW if hebrew >= latin else "en"
+
+
+def link_languages(page_links: list[PageLink]) -> list[str | None]:
+    """``WebsiteMenuLocator.linkLanguages``: the language each link is marked
+    with, or ``None`` (#716): its ``hreflang``; else its address (a language
+    query value, subdomain or path segment, or a language's name in the
+    path); else its text (a code alone, or a language's name); else, when the
+    page labels its menu links in both scripts, its text's script."""
+    hebrew_label = False
+    latin_label = False
+    for link in page_links:
+        if not _text_names_menu(link):
+            continue
+        if contains_hebrew(link.text):
+            hebrew_label = True
+        elif _LATIN_LETTER.search(link.text):
+            latin_label = True
+    scripts = hebrew_label and latin_label
+    return [_link_language(link, scripts=scripts) for link in page_links]
+
+
+def _link_language(link: PageLink, *, scripts: bool) -> str | None:
+    marked = (
+        _tag_language(link.hreflang)
+        or _address_language(link.uri)
+        or _text_language(link.text)
+    )
+    if marked is not None or not scripts:
+        return marked
+    if contains_hebrew(link.text):
+        return _HEBREW
+    return "en" if _LATIN_LETTER.search(link.text) else None
+
+
+def _tag_language(tag: str) -> str | None:
+    """The language a tag names (``en-US``, ``he_IL``): its first subtag,
+    when that is one of the vocabulary's language codes."""
+    return _code_language(_SUBTAG_MARK.split(_lower(dart_trim(tag)))[0])
+
+
+def _code_language(code: str) -> str | None:
+    if code not in vocabulary().website.language_codes:
+        return None
+    return _HEBREW if code == "iw" else code
+
+
+def _segment_language(segment: str) -> str | None:
+    """The language ``segment`` (a path segment, a host label, a link's text)
+    is the code of: ``en``, ``EN``, ``en-us``, ``en_GB``."""
+    match = _LANGUAGE_SEGMENT.match(_lower(segment))
+    return None if match is None else _code_language(match.group(1))
+
+
+def _address_language(uri: DartUri) -> str | None:
+    parameters = vocabulary().website.language_parameters
+    for parameter in uri.query_text.split("&"):
+        equals = parameter.find("=")
+        if equals < 0 or _lower(parameter[:equals]) not in parameters:
+            continue
+        language = _tag_language(parameter[equals + 1 :])
+        if language is not None:
+            return language
+    labels = _lower(uri.host_text).split(".")
+    if len(labels) > 2:
+        language = _segment_language(labels[0])
+        if language is not None:
+            return language
+    for segment in uri.path.split("/"):
+        language = _segment_language(segment)
+        if language is not None:
+            return language
+    return _named_language(_lower(_decode_path(uri.path)))
+
+
+def _text_language(text: str) -> str | None:
+    return _segment_language(dart_trim(text)) or _named_language(_lower(text))
+
+
+def _named_language(text: str) -> str | None:
+    for name, language in vocabulary().website.language_names:
+        if name in text:
+            return language
+    return None
+
+
+def _hebrew_twin(
+    link: PageLink,
+    page_links: list[PageLink],
+    languages: list[str | None],
+    page_url: DartUri,
+) -> DartUri | None:
+    """``WebsiteMenuLocator._hebrewTwin``: the link in the page's own language
+    that ``link`` is the other-language copy of, or ``None`` (also when the
+    twin is the page itself)."""
+    twin = _without_language(link.uri)
+    if twin is None:
+        return None
+    path, query = twin
+    for candidate, language in zip(page_links, languages, strict=True):
+        if (
+            (language is not None and language != _HEBREW)
+            or is_platform_link(candidate.uri)
+            or not _same_site(candidate.uri, link.uri)
+            or _trim_slash(candidate.uri.path) != path
+            or candidate.uri.query_text != query
+        ):
+            continue
+        return None if _same_page(candidate.uri, page_url) else candidate.uri
+    return None
+
+
+def _without_language(uri: DartUri) -> tuple[str, str] | None:
+    segments = uri.path.split("/")
+    path = [segment for segment in segments if _segment_language(segment) is None]
+    parameters = uri.query_text.split("&") if uri.query_text else []
+    query = [p for p in parameters if not _is_language_parameter(p)]
+    if len(path) == len(segments) and len(query) == len(parameters):
+        return None
+    return _trim_slash("/".join(path)), "&".join(query)
+
+
+def _is_language_parameter(parameter: str) -> bool:
+    equals = parameter.find("=")
+    return (
+        equals >= 0
+        and _lower(parameter[:equals]) in vocabulary().website.language_parameters
+    )
 
 
 _PRICE_ONLY: Final = re.compile(
@@ -518,6 +730,13 @@ def _clean(line: str) -> str:
 
 def _is_pdf(uri: DartUri) -> bool:
     return _lower(uri.path).endswith(".pdf")
+
+
+def _is_image(uri: DartUri) -> bool:
+    """``WebsiteMenuLocator._isImage``: a link to a picture is never a menu
+    page (#716)."""
+    path = _lower(uri.path)
+    return any(path.endswith(end) for end in vocabulary().website.image_extensions)
 
 
 def _lower(text: str) -> str:

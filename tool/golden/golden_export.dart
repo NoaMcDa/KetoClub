@@ -459,6 +459,11 @@ Map<String, Object?> _vocabulary() {
       'websiteCategoryNameEn': websiteCategoryNameEn,
       'websiteCategoryNameHe': websiteCategoryNameHe,
       'menuWords': WebsiteMenuLocator.menuWords,
+      // A link's language marks (#716).
+      'languageCodes': WebsiteMenuLocator.languageCodes,
+      'languageNames': _pairs(WebsiteMenuLocator.languageNames),
+      'languageParameters': WebsiteMenuLocator.languageParameters,
+      'imageExtensions': WebsiteMenuLocator.imageExtensions,
       'minPricedLines': WebsiteMenuLocator.minPricedLines,
       'dishNameMaxWords': WebsiteMenuLocator.dishNameMaxWords,
       'dishDescriptionMaxChars': WebsiteMenuLocator.dishDescriptionMaxChars,
@@ -814,6 +819,7 @@ Map<String, Object?> _location(MenuLocation location) => switch (location) {
     'kind': 'link',
     'uri': link.uri.toString(),
     'isPdf': link.isPdf,
+    'ownTextFirst': link.ownTextFirst,
   },
   NoMenuLink() => <String, Object?>{'kind': 'none'},
 };
@@ -844,6 +850,8 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
         );
   final jsonLdCategories = JsonLdMenuMapper.categoriesFrom(blocks);
   final read = jsonLdCategories ?? textMenu?.categories;
+  final links = WebsiteHtml.links(page.html, base);
+  final languages = WebsiteMenuLocator.linkLanguages(links);
   return <String, Object?>{
     'name': page.name,
     'html': page.html,
@@ -855,9 +863,15 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
         : <Object?>[for (final c in jsonLdCategories) c.toJson()],
     'jsonLdMenuUrl': JsonLdMenuMapper.menuUrlFrom(blocks, base)?.toString(),
     'links': <Object?>[
-      for (final link in WebsiteHtml.links(page.html, base))
-        <String, Object?>{'uri': link.uri.toString(), 'text': link.text},
+      for (final (index, link) in links.indexed)
+        <String, Object?>{
+          'uri': link.uri.toString(),
+          'text': link.text,
+          'hreflang': link.hreflang,
+          'language': languages[index],
+        },
     ],
+    'pageLanguage': WebsiteMenuLocator.pageLanguage(page.html),
     'lines': WebsiteHtml.lines(page.html),
     'menuText': menuText,
     'textMenu': textMenu?.toJson(),
