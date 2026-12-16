@@ -2762,4 +2762,89 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
+
+  @override
+  String get dishConfirmShare => 'שיתוף עם סועדים אחרים';
+
+  @override
+  String get dishConfirmShareHint =>
+      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח.';
+
+  @override
+  String get dishConfirmPrivacyShared =>
+      'רק העובדה שזה עבד משותפת, כספירה. כל השאר נשמר במכשיר הזה.';
+
+  @override
+  String dishConfirmedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count סועדים אומרים שזה עבד',
+      two: 'שני סועדים אומרים שזה עבד',
+      one: 'סועד אחד אומר שזה עבד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuConfirmedDiners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count סועדים שיתפו מה עבד להם כאן',
+      two: 'שני סועדים שיתפו מה עבד להם כאן',
+      one: 'סועד אחד שיתף מה עבד לו כאן',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dishConfirmCounted => 'תודה. נספרתם עבור המנה הזו.';
+
+  @override
+  String get dishConfirmRepeat => 'כבר שיתפתם את המנה הזו. היא נספרת פעם אחת.';
+
+  @override
+  String get dishConfirmFailureNotConfigured =>
+      'בגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשתף.';
+
+  @override
+  String get dishConfirmFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן זה לא שותף. נסו שוב.';
+
+  @override
+  String get dishConfirmFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureRateLimited =>
+      'יותר מדי שיתופים כרגע. נסו שוב מאוחר יותר.';
+
+  @override
+  String get dishConfirmFailureRestaurantNotFound =>
+      'המסעדה הזו כבר לא במפה של קטוקלאב, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureDishNotFound =>
+      'התפריט המשותף כבר לא כולל את המנה הזו, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureFull =>
+      'המסעדה הזו לא יכולה לספור מנות נוספות כרגע.';
+
+  @override
+  String get dishConfirmFailureRejected =>
+      'השרת של קטוקלאב דחה את המנה הזו, ולכן היא לא שותפה.';
+
+  @override
+  String get dishConfirmFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן זה לא שותף. עדכנו את האפליקציה.';
+
+  @override
+  String get dishConfirmFailureNotOffered =>
+      'השרת של קטוקלאב עדיין לא סופר מנות משותפות.';
+
+  @override
+  String get dishConfirmFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, ולכן זה לא שותף.';
 }

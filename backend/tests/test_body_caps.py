@@ -43,6 +43,17 @@ _ROUTES = [
         id="website-fetch",
     ),
     pytest.param(
+        "/v1/confirmations",
+        {
+            "source": "scan",
+            "platform_id": "place/osm:node/1",
+            "category": "Mains",
+            "dish": "Steak",
+        },
+        "QUERY_MAX_BODY_BYTES",
+        id="confirmations",
+    ),
+    pytest.param(
         "/v1/website-menu",
         {"url": "https://cafe.example/", "options": _OPTIONS},
         "QUERY_MAX_BODY_BYTES",
@@ -142,6 +153,24 @@ def test_the_longest_escaped_url_fits_under_the_query_cap(
     """The query cap admits a 2,048-character URL, every character escaped."""
     url = "\U0001f969" * 2048
     raw = json.dumps({"url": url, "options": _OPTIONS}, ensure_ascii=True)
+    assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
+
+
+def test_the_longest_escaped_confirmation_fits_under_the_query_cap(
+    settings: Settings,
+) -> None:
+    """The query cap admits the longest confirmation (#656): a 512-character
+    key and two 300-character names, every character escaped."""
+    long = "\U0001f969"
+    raw = json.dumps(
+        {
+            "source": "website",
+            "platform_id": long * 512,
+            "category": long * 300,
+            "dish": long * 300,
+        },
+        ensure_ascii=True,
+    )
     assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
 
 

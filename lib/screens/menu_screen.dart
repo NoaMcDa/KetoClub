@@ -20,6 +20,7 @@ import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
+import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
@@ -42,6 +43,7 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/dish_confirmation_copy.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
@@ -296,6 +298,35 @@ class _MenuScreenState extends State<MenuScreen> {
   /// it.
   PlaceMemoryController? _memory;
 
+  /// How many diners each dish worked for, shared through KetoClub's
+  /// backend (issue #656). Read in [build]; null when no
+  /// [DishConfirmationController] is provided, which hides the counts and
+  /// the share switch.
+  DishConfirmationController? _confirmations;
+
+  /// The menu and the confirmations [_syncConfirmationTarget] keeps in
+  /// step; null until the first frame.
+  MenuController? _confirmationsMenu;
+  DishConfirmationController? _confirmationsFollower;
+
+  /// Tells the [DishConfirmationController] which stored menu the open one
+  /// is ([confirmationTarget], issue #656), whenever the menu, its place or
+  /// whether it is shared changes. The same target again reads nothing.
+  void _syncConfirmationTarget() {
+    final menu = _confirmationsMenu;
+    final confirmations = _confirmationsFollower;
+    if (menu == null || confirmations == null) return;
+    unawaited(
+      confirmations.follow(
+        confirmationTarget(
+          menu.ref,
+          place: menu.place,
+          placeShared: menu.placeShared,
+        ),
+      ),
+    );
+  }
+
   /// Tells the controller whether the job judging the dishes past the
   /// server's limit is still followed (D38, issue #605), so the tiles and
   /// the score leave out the verdicts it may change, and the dish cards
@@ -311,6 +342,7 @@ class _MenuScreenState extends State<MenuScreen> {
   void dispose() {
     _retryHold?.cancel();
     _secondPassWatcher?.removeListener(_syncSecondPass);
+    _confirmationsMenu?.removeListener(_syncConfirmationTarget);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
       ..dispose();
@@ -333,6 +365,12 @@ class _MenuScreenState extends State<MenuScreen> {
       unawaited(context.read<PlaceMemoryController?>()?.load(widget.ref));
       _secondPassController = controller;
       _secondPassWatcher = watcher?..addListener(_syncSecondPass);
+      // Counts only of a menu on the map (issue #656); nothing is asked
+      // until the open menu is one.
+      _confirmationsFollower = context.read<DishConfirmationController?>();
+      if (_confirmationsFollower != null) {
+        _confirmationsMenu = controller..addListener(_syncConfirmationTarget);
+      }
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
           // Once the first answer is on screen, follow the better one the
@@ -358,6 +396,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<MenuController>();
     _memory = context.watch<PlaceMemoryController?>();
+    _confirmations = context.watch<DishConfirmationController?>();
     // The one-time Support KetoClub card (issue #676, D51), under the
     // dishes once the first dish that worked brought it.
     final supportOffer = context.watch<SupportOfferController?>();
@@ -957,9 +996,11 @@ class _MenuScreenState extends State<MenuScreen> {
     // search and the legend sit behind one collapsed Filters row, so the
     // first dish card fits on a phone screen.
     final lastTime = _lastTimeBox(context, l10n);
+    final sharedDiners = _confirmations?.restaurantDiners ?? 0;
     final top = <Widget>[
       KeyedSubtree(key: _headerKey, child: header),
       const SizedBox(height: 4),
+      if (sharedDiners > 0) _sharedDinersLine(context, l10n, sharedDiners),
       if (lastTime != null) ...[const SizedBox(height: 8), lastTime],
       if (analysed) ...[
         const SizedBox(height: 8),
@@ -1407,6 +1448,35 @@ class _MenuScreenState extends State<MenuScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [titleRow, _scannedSourceRow(context, l10n, pages)],
+    );
+  }
+
+  /// How many diners shared what worked for them here (issue #656), under
+  /// the restaurant's name; shown only when there is at least one.
+  Widget _sharedDinersLine(
+    BuildContext context,
+    AppLocalizations l10n,
+    int diners,
+  ) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      key: const ValueKey('menuSharedDiners'),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.groups_outlined, size: 18, color: color),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              l10n.menuConfirmedDiners(diners),
+              style: theme.textTheme.bodyMedium?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2070,6 +2140,8 @@ class _MenuScreenState extends State<MenuScreen> {
         onFeedback: _memory == null
             ? null
             : (marked) => unawaited(_openFeedback(controller, marked)),
+        // What other diners shared about it (issue #656).
+        confirmations: _confirmations?.dinersFor(row) ?? 0,
       ),
     );
   }
@@ -2411,6 +2483,9 @@ class _MenuScreenState extends State<MenuScreen> {
     // The first dish that worked may bring the one-time Support KetoClub
     // card (issue #676, D51); null in a build that takes no tips.
     final supportOffer = context.read<SupportOfferController?>();
+    // Shared as a count only for a menu on the map, with a backend (#656).
+    final confirmations = _confirmations;
+    final canShare = confirmations != null && confirmations.canConfirm;
     return showKetoClubSheet<void>(
       context: context,
       showDragHandle: true,
@@ -2434,7 +2509,25 @@ class _MenuScreenState extends State<MenuScreen> {
         onClear: earlier == null
             ? null
             : () => unawaited(memory.clearFeedback(row)),
+        onShare: canShare
+            ? () => unawaited(_shareDish(confirmations, row))
+            : null,
       ),
+    );
+  }
+
+  /// Shares that [row]'s dish worked (issue #656) and says what came of
+  /// it: counted, already counted, or why it was not shared.
+  Future<void> _shareDish(
+    DishConfirmationController confirmations,
+    DishRow row,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final result = await confirmations.confirm(row);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(dishConfirmResultCopy(l10n, result))),
     );
   }
 

@@ -24,6 +24,7 @@ from app import __version__
 from app.accounts.identity import identity_provider_for
 from app.accounts.users import user_repository_for
 from app.config import Settings, get_settings
+from app.confirmations.repository import confirmation_repository_for
 from app.errors import (
     BackendError,
     UnhandledErrorMiddleware,
@@ -43,6 +44,7 @@ from app.routers import (
     account,
     admin,
     classify,
+    confirmations,
     health,
     map_tiles,
     menus,
@@ -184,6 +186,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
+        # The dish confirmations' counts and marks (#656), in the same store.
+        app.state.confirmations = confirmation_repository_for(store)
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -307,6 +311,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The map's tiles and clusters (D47), minute window only.
     app.state.map_tiles_rate_limiter = RateLimiter(
         per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
+    # Dish confirmations (#656): the writes per minute and per day, the
+    # reads per minute only.
+    app.state.confirmations_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_DAY,
+    )
+    app.state.confirmations_read_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE,
         per_day=_NO_DAILY_CAP,
     )
     # The classification counters (#539): in memory, labelled only with
@@ -436,6 +450,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(restaurants.router, prefix="/v1")
         # The map's tiles and clusters (D47) are the same read side.
         app.include_router(map_tiles.router, prefix="/v1")
+    # Dish confirmations (#656), opt-out like the store.
+    if resolved_settings.CONFIRMATIONS_ENABLED:
+        app.include_router(confirmations.router, prefix="/v1")
 
     return app
 

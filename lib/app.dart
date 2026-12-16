@@ -25,6 +25,7 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
@@ -474,6 +475,12 @@ Route<void>? generateRoute(
               dependencies.myPlaces,
               dependencies.clock,
             ),
+          ),
+          // How many diners each dish worked for, and the share that adds
+          // one (issue #656); reads nothing until the menu is on the map.
+          ChangeNotifierProvider<DishConfirmationController>(
+            create: (context) =>
+                DishConfirmationController(dependencies.dishConfirmations),
           ),
           // The one-time Support KetoClub card (issue #676, D51), in a
           // build that takes tips.

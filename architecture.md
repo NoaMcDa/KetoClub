@@ -6423,6 +6423,67 @@ free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
 
+### D54 — "I ordered this and it worked", shared as an anonymous count
+
+*(Issue #656, part of epic #648, on D47's store and D52's write controls;
+branch `feature/confirmations-and-profile`. The number may move if another
+decision lands first.)*
+
+**Why.** A verdict is a prediction; a diner who ate the dish knows. The
+owner's decisions of 2026-12-13 (#649, `docs/BUSINESS_PLAN.md` step 4)
+make this anonymous feedback: an account is needed only for tips, ratings
+and suggesting a change, so confirming a dish needs none.
+
+**What was decided.**
+
+1. **Only a menu on the map has counts**: one opened from a pin (its
+   reference is the store's `place/<id>` key) or one the person named after
+   a place and shared (D46, #651), counted under that place's key
+   (`confirmationTarget`, `state/dish_confirmation_controller.dart`). A
+   menu kept to the person, a Wolt or 10bis menu, or a build with no
+   backend names nothing to the server: not even its counts are asked for.
+2. **Sharing is a switch on "How was the dish?"** (D45's sheet),
+   "Share with other diners", off every time the sheet opens, enabled only
+   for "It worked". Only that the dish worked is sent: `{source,
+   platform_id, category, dish}`, never the waiter line or the note. The
+   sheet's privacy line says so while the switch is on. The dish card shows
+   "N diners say it worked" and the menu's header "N diners shared what
+   worked here", once there is one.
+3. **The backend** (`app/confirmations`, `routers/confirmations.py`):
+   `POST /v1/confirmations` (201 counted, 200 a repeat; 404
+   `restaurantNotFound` or `dishNotFound` against the stored menu's
+   normalised category and name; 409 `confirmationsFull` past 200 dishes a
+   restaurant) and `GET /v1/confirmations/{source}/{key}`. Counts are kept
+   per restaurant (`restaurant_id`), so a place's menus under two sources
+   share them. SQL: `dish_confirmations`, `restaurant_confirmations`,
+   `confirmation_marks`. Firestore: `dish_stats` and `confirmed_diners` on
+   `restaurants/{id}`, as the approved Firestore spec has it ("numbers are
+   maintained, not counted"), and `confirmation_marks/{digest}`, written in
+   the same transaction.
+4. **One install counts once, and nothing names it.** The install id is
+   spent on the write's own limiter (10 a minute, 60 a day; reads 60 a
+   minute) and turned into two one-way marks, a SHA-256 of a fixed label,
+   the install id, the restaurant and the dish (or "restaurant"). A mark is
+   stored with nothing beside it (an empty document, a digest-only row): no
+   time, no dish, no count. Then the id is dropped; no log line carries it,
+   the restaurant or the dish (D24, D52). The write refuses `Authorization`,
+   reads its body under the query cap (#689) and needs App Check under
+   `enforce-writes`. `CONFIRMATIONS_ENABLED=false` unmounts both routes.
+5. **A dish is matched by its normalised category and name**
+   (`utils/dish_identity.dart`, which My places' `dishMemoryKey` now
+   delegates to; the backend's normaliser is the golden-pinned port), so a
+   count follows the dish across refreshes and ids.
+
+**Cost.** The marks carry no secret: anyone holding both the database and
+an install id could test whether that install confirmed a given dish. A
+confirmation cannot be taken back, and a repeat from a reinstalled app
+counts again. The contributions queue of the Firestore spec (`uid`,
+moderation) is not used: an anonymous count has no author to moderate.
+
+**Not verified.** Nothing has run against a deployed backend or Firestore
+(the emulator variants of the contract suite skip without one); the flow
+(`dish_confirmation_flow_test.dart`) has passed under `flutter-tester` only.
+
 ---
 
 ## 15. Testing strategy

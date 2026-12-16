@@ -1270,5 +1270,29 @@
   "accountFailureNicknameReserved": "KetoClub keeps that nickname. Choose another.",
   "accountFailureNicknameRequired": "Choose a nickname, or stay anonymous.",
   "accountFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app. Update the app, then try again.",
-  "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again."
+  "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again.",
+  "dishConfirmShare": "Share with other diners",
+  "dishConfirmShareHint": "Adds you to the count of diners this dish worked for. Nothing that names you is sent.",
+  "dishConfirmPrivacyShared": "Only that it worked is shared, as a count. The rest stays on this device.",
+  "dishConfirmedCount": "{count, plural, one{1 diner says it worked} other{{count} diners say it worked}}",
+  "@dishConfirmedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "menuConfirmedDiners": "{count, plural, one{1 diner shared what worked here} other{{count} diners shared what worked here}}",
+  "@menuConfirmedDiners": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dishConfirmCounted": "Thanks. You are counted for this dish.",
+  "dishConfirmRepeat": "You already shared this dish. It counts once.",
+  "dishConfirmFailureNotConfigured": "This version of KetoClub has no server, so sharing is not available.",
+  "dishConfirmFailureTimeout": "KetoClub's server did not answer in time, so it was not shared. Try again.",
+  "dishConfirmFailureBackendUnreachable": "KetoClub's server could not be reached, so it was not shared.",
+  "dishConfirmFailureRateLimited": "Too many shares for now. Try again later.",
+  "dishConfirmFailureRestaurantNotFound": "This restaurant is no longer on KetoClub's map, so it was not shared.",
+  "dishConfirmFailureDishNotFound": "The shared menu no longer lists this dish, so it was not shared.",
+  "dishConfirmFailureFull": "This restaurant cannot count more dishes for now.",
+  "dishConfirmFailureRejected": "KetoClub's server refused this dish, so it was not shared.",
+  "dishConfirmFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app, so it was not shared. Update the app.",
+  "dishConfirmFailureNotOffered": "KetoClub's server does not count shared dishes yet.",
+  "dishConfirmFailureBadResponse": "Something went wrong on KetoClub's server, so it was not shared."
 }

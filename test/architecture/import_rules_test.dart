@@ -238,6 +238,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/chat', <String>{}),
   // The shared menu store (issue #309): one client posts to it.
   _Boundary('/v1/menus', {'services/community/menu_store_client.dart'}),
+  // "I ordered this and it worked", as a count (issue #656): one client.
+  _Boundary('/v1/confirmations', {
+    'services/community/dish_confirmation_client.dart',
+  }),
   // A restaurant's own website (architecture.md D19): the web build asks
   // the backend's fetch route, a phone fetches directly with the named
   // User-Agent. Each lives in exactly one file.

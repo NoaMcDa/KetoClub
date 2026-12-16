@@ -1,7 +1,8 @@
 """Firebase App Check on the backend's writes (D52, control 3).
 
 The phone app sends a short-lived App Check token in ``X-Firebase-AppCheck``
-on the requests that write: ``POST /v1/menus`` and ``PUT /v1/me``. A token
+on the requests that write: ``POST /v1/menus``, ``POST /v1/confirmations``
+(#656) and ``PUT /v1/me``. A token
 says the request came from KetoClub's own app on a device that passed Play
 Integrity (Android), App Attest or DeviceCheck (iOS), or reCAPTCHA (web).
 It is not a user's identity and it is not a secret: a rooted phone can

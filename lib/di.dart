@@ -17,6 +17,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
@@ -756,5 +757,18 @@ AppDependencies buildDependencies() {
       offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
       store: StoreTipStore.new,
     ),
+    // "I ordered this and it worked", as a count (issue #656): sends only
+    // when the person shares a dish that worked, and reads counts only of
+    // a menu on the map. No account, and never an `Authorization` header.
+    // The constructor reads no install id and sends nothing.
+    dishConfirmations: backendBase == null
+        ? const NoDishConfirmationClient()
+        : BackendDishConfirmationClient(
+            client: client,
+            baseUrl: backendBase,
+            installIdStore: installIdStore,
+            logger: logger,
+            appCheck: appCheck,
+          ),
   );
 }

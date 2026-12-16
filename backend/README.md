@@ -45,6 +45,8 @@ Routes shipped so far:
 | `GET /v1/restaurants/{source}/{platform_id}` | #652 | **yes** (rate limiting only) | **yes** (the same bucket) | One of them with its stored menu and analysis, see below |
 | `GET /v1/map/tiles/{cell}` | D47 | **yes** (rate limiting only) | **yes** (`MAP_TILES_RATE_LIMIT_PER_MINUTE`) | The restaurant pins of one geohash5 cell, with an ETag, see "The map, a cell at a time" |
 | `GET /v1/map/clusters/{cell4}` | D47 | **yes** (rate limiting only) | **yes** (the same bucket) | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
+| `POST /v1/confirmations` | #656 | **yes** (counted once per install, never stored) | **yes** (`CONFIRMATIONS_RATE_LIMIT_*`) | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
+| `GET /v1/confirmations/{source}/{platform_id}` | #656 | **yes** (rate limiting only) | **yes** (`CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE`) | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
 | `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
 | `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
@@ -1756,10 +1758,13 @@ the full list with defaults and descriptions.
 | `RESTAURANTS_RATE_LIMIT_PER_MINUTE` | `60` | Area and restaurant reads per install id in any 60 s, both routes together; no daily cap |
 | `MAP_TILES_RATE_LIMIT_PER_MINUTE` | `240` | Tile and cluster reads per install id in any 60 s, both routes together (D47) |
 | `MAP_TILES_CACHE_SECONDS` | `600` | How long one instance keeps a cell's answer in memory; `0` keeps nothing (D47) |
+| `CONFIRMATIONS_ENABLED` | `true` | `false` → both `/v1/confirmations` routes are not mounted and answer 404 (#656) |
+| `CONFIRMATIONS_RATE_LIMIT_PER_MINUTE`, `CONFIRMATIONS_RATE_LIMIT_PER_DAY` | `10`, `60` | Dish confirmations per install id (D54) |
+| `CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE` | `60` | Confirmation-count reads per install id in any 60 s; no daily cap (D54) |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `TEXT_MENU_MAX_BODY_BYTES` | `1310720` | Largest `POST /v1/text-menu` body (1.25 MiB); over it → 413 `payloadTooLarge` (#689) |
-| `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch` and `/v1/website-menu`; over it → 413 `payloadTooLarge` (#689) |
+| `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch`, `/v1/website-menu` and `/v1/confirmations`; over it → 413 `payloadTooLarge` (#689) |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
 | `GEOCODER_BASE_URL` | `https://photon.komoot.io` | Photon host for the street search; never taken from a request |
 | `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |

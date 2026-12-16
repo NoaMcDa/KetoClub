@@ -8,6 +8,7 @@ import 'fake_app_logger.dart';
 import 'fake_auth_service.dart';
 import 'fake_clock.dart';
 import 'fake_connectivity.dart';
+import 'fake_dish_confirmation_client.dart';
 import 'fake_external_link_opener.dart';
 import 'fake_location_service.dart';
 import 'fake_map_tile_service.dart';
@@ -155,6 +156,13 @@ final class FakeAppDependencies {
   /// takes none, so no Support row or card shows.
   TipJar? tipJar;
 
+  /// The shared dish confirmations (issue #656); unconfigured by default,
+  /// as in a build with no backend, so no menu shows a count or the share
+  /// switch.
+  FakeDishConfirmationClient dishConfirmations = FakeDishConfirmationClient(
+    isConfigured: false,
+  );
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -184,5 +192,6 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     tipJar: tipJar,
+    dishConfirmations: dishConfirmations,
   );
 }
