@@ -35,11 +35,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The header set lib/utils/wolt_headers.dart's `woltWebHeaders` sends,
-# with the values lib/utils/constants.dart pins (`browserUserAgent`,
-# `woltClientVersion`, `woltSessionIdNoConsent`) and wolt_headers.dart's
-# `woltDefaultAppLanguage`. Keep them in sync if any changes. The
-# recording checked in on 2026-09-25 needed only the first four.
+# The web-client header set the app's Wolt adapter sent until D61 took
+# it away (it lived in lib/utils/wolt_headers.dart, with its values in
+# lib/utils/constants.dart; the app no longer reads Wolt on any device).
+# The recording checked in on 2026-09-25 needed only the first four.
 readonly user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 readonly client_version='1.16.125'
 readonly app_language='en'

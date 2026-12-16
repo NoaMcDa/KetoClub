@@ -24,16 +24,6 @@ void main() {
     });
   });
 
-  group('browserUserAgent', () {
-    test('browserUserAgent looks like a real Chrome desktop UA', () {
-      // Arrange, Act: browserUserAgent is a compile-time constant.
-      // Assert
-      expect(browserUserAgent, contains('Mozilla/5.0'));
-      expect(browserUserAgent, contains('Chrome/120'));
-      expect(browserUserAgent, contains('AppleWebKit'));
-    });
-  });
-
   group('verdict definitions', () {
     test('verdictDefinitionsTemplate names all three verdicts', () {
       // Assert

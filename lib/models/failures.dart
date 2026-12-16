@@ -5,13 +5,14 @@ enum MenuFetchFailureReason {
   /// Showing the cached menu from {date}." when a cached menu exists.
   offline,
 
-  /// The adapter ran in a browser, where the platform's missing CORS
-  /// headers make the browser refuse the request before any response is
-  /// seen (architecture.md §13). Kept apart from [offline] because the
-  /// way out differs: no retry will help; the Scan tab or the restaurant's
-  /// own website will. Shown as "KetoClub cannot open {platform} menus in
-  /// a web browser. …", naming no phone app, since none is released
-  /// (issue #604).
+  /// The adapter ran in a browser, where the site's missing CORS headers
+  /// make the browser refuse the request before any response is seen
+  /// (architecture.md §13): a restaurant's own website read with no
+  /// KetoClub backend to fetch it (D19). Kept apart from [offline] because
+  /// the way out differs: no retry will help; the Scan tab will. Wolt and
+  /// 10bis answer [platformNotRead] instead, on every device (D61). Shown
+  /// as "KetoClub cannot open {platform} menus in a web browser. …",
+  /// naming no phone app, since none is released (issue #604).
   blockedByBrowser,
 
   /// The adapter got a 404. Shown as "Venue not found on {platform}.
@@ -125,6 +126,15 @@ enum MenuFetchFailureReason {
   /// the page offers "Paste or scan a menu" first. Shown as "Page not found
   /// on {site}. Check the address."
   websitePageNotFound,
+
+  /// The venue is on a delivery platform KetoClub does not read, Wolt or
+  /// 10bis, on any device (architecture.md D61): nothing was sent. Kept
+  /// apart from [blockedByBrowser], which is a browser's limit on a
+  /// restaurant's own website, while this is KetoClub's choice and the
+  /// same on a phone and in a browser. No retry will help; the Scan tab or
+  /// the restaurant's own website will. Shown as "KetoClub does not open
+  /// {platform} menus. …".
+  platformNotRead,
 }
 
 /// Why menu analysis could not be produced, or fell back to the rules

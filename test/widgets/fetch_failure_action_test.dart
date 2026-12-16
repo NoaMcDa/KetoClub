@@ -46,6 +46,7 @@ const _scanFirst = <MenuFetchFailureReason>[
   MenuFetchFailureReason.websiteTooLarge,
   MenuFetchFailureReason.websitePageNotFound,
   MenuFetchFailureReason.blockedByBrowser,
+  MenuFetchFailureReason.platformNotRead,
 ];
 
 /// Pumps [child] inside a localised [MaterialApp], in [locale].

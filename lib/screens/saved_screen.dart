@@ -451,7 +451,7 @@ class _SavedScreenState extends State<SavedScreen> {
 /// One row in the Recent list (issue #313): venue name with its keto
 /// score inline; platform, city and when it was last opened; whether and
 /// for how long it opens from this device; dish count, the green and
-/// yellow counts the Explore venue card shows, and an [EngineChip] when
+/// yellow counts of its analysis, and an [EngineChip] when
 /// the cached menu was analysed; and a way to remove it by swipe or by
 /// [onRemove]'s trailing button.
 ///

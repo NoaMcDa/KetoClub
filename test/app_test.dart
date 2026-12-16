@@ -226,40 +226,29 @@ void main() {
       expect(app.themeMode, equals(ThemeMode.dark));
     });
 
-    testWidgets('listing Explore results fetches no menu and classifies '
-        'nothing (D39)', (tester) async {
+    testWidgets('Explore shows the ways in and fetches no menu on any '
+        'device (D61)', (tester) async {
       // Arrange: the real Explore route over faked services, so this
-      // checks the wiring in generateRoute, not a controller built by
-      // hand.
+      // checks the wiring in generateRoute, not a screen built by hand.
       final fakes = FakeAppDependencies();
-      const ref = VenueRef(source: MenuSource.wolt, platformId: 'ember');
-      fakes.venueSearchService.queueFound(const [
-        Venue(ref: ref, name: 'Ember'),
-      ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+
+      // Act
       await _openExplore(tester);
 
-      // Act: the list lands; nothing is tapped.
-      await tester.tap(find.byTooltip(_en.discoveryUseLocation));
-      await tester.pumpAndSettle();
-
-      // Assert: the card is listed, and no menu was fetched or
-      // classified for it: the quick score is gone.
-      expect(find.text('Ember', skipOffstage: false), findsOneWidget);
+      // Assert: the line saying what KetoClub does not open, the website
+      // field, the way to the Scan tab, and no menu fetched or classified.
+      expect(find.text(_en.discoveryWebBody), findsOneWidget);
+      expect(find.text(_en.venueSearchLabelWeb), findsOneWidget);
+      expect(find.text(_en.actionOpenScan), findsOneWidget);
       expect(fakes.repository.loadCalls, isEmpty);
       expect(fakes.classifier.calls, isEmpty);
     });
 
-    testWidgets('the Explore controller, query and results survive a tab '
-        'switch and the route rebuild it causes (issue #233)', (tester) async {
-      // Arrange: a name search answered on Explore.
+    testWidgets('the Explore controller and its field survive a tab switch '
+        'and the route rebuild it causes (issue #233)', (tester) async {
+      // Arrange: an address typed on Explore, not yet opened.
       final fakes = FakeAppDependencies();
-      fakes.venueSearchService.queueFound(const [
-        Venue(
-          ref: VenueRef(source: MenuSource.wolt, platformId: 'sushi-bar'),
-          name: 'Sushi Bar',
-        ),
-      ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
       await _openExplore(tester);
       VenueSearchController explore() => Provider.of<VenueSearchController>(
@@ -267,14 +256,8 @@ void main() {
         listen: false,
       );
       final before = explore();
-      await tester.enterText(find.byType(TextField), 'sushi');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.enterText(find.byType(TextField), 'www.ember.co.il');
       await tester.pumpAndSettle();
-      // The list is a sliver (issue #446), and on this 800x600 surface it
-      // may sit just under the fold: built, in the scroll view's cache, but
-      // offstage to a finder.
-      final sushiBar = find.text('Sushi Bar', skipOffstage: false);
-      expect(sushiBar, findsOneWidget);
 
       // Act: away to Saved, which disposes the Explore route, and back.
       Finder tab(String label) => find.descendant(
@@ -287,14 +270,14 @@ void main() {
       await tester.tap(tab(_en.mapNavLabel));
       await _openExplore(tester);
 
-      // Assert: the same controller, its query in a new field, its list.
+      // Assert: the same controller, its text in a new field, nothing
+      // opened.
       expect(explore(), same(before));
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller?.text,
-        'sushi',
+        'www.ember.co.il',
       );
-      expect(sushiBar, findsOneWidget);
-      expect(fakes.venueSearchService.byNameCalls, hasLength(1));
+      expect(fakes.repository.loadCalls, isEmpty);
     });
 
     testWidgets('a direct route to /settings lands on the Settings tab', (
@@ -597,9 +580,7 @@ void main() {
       fakes.repository
         ..stub(
           blocked,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.blockedByBrowser,
-          ),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.platformNotRead),
         )
         ..stub(
           gone,
@@ -618,7 +599,7 @@ void main() {
       await tester.pump();
       expect(titles.last, documentTitle('Some Venue'));
       await tester.pumpAndSettle();
-      expect(titles.last, documentTitle(_en.fetchFailedBlockedByBrowserTitle));
+      expect(titles.last, documentTitle(_en.fetchFailedPlatformNotReadTitle));
       expect(titles, isNot(contains(documentTitle('some-venue'))));
       navigator.pop();
       await tester.pumpAndSettle();
@@ -1500,7 +1481,6 @@ void main() {
         externalLinkOpener: base.externalLinkOpener,
         menuSharer: base.menuSharer,
         locationService: base.locationService,
-        venueSearchService: base.venueSearchService,
         scannedPages: base.scannedPages,
         navigatorKey: key,
       );

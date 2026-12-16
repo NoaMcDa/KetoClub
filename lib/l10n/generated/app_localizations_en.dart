@@ -72,14 +72,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get venueSearchLabel => 'Find a restaurant';
 
   @override
-  String get venueSearchHint =>
-      'Search by name, or paste a Wolt or website link';
-
-  @override
-  String get venueSearchInvalid =>
-      'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.';
-
-  @override
   String get venueSearchLabelWeb => 'Restaurant\'s website';
 
   @override
@@ -225,8 +217,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsLocationHeading => 'Your position';
 
   @override
-  String get termsLocationPhone =>
-      'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.';
+  String get termsLocationMap =>
+      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
 
   @override
   String get termsStreetSearchServer =>
@@ -235,10 +227,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get termsStreetSearchDirect =>
       'A street search sends what you type to Photon, an OpenStreetMap search service.';
-
-  @override
-  String get termsLocationWeb =>
-      'In a web browser the app never asks for your position, so it is sent nowhere.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -430,6 +418,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fetchFailedPlatformNotReadTitle => 'Not available in KetoClub';
+
+  @override
+  String fetchFailedPlatformNotRead(String platform) {
+    return 'KetoClub does not open $platform menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
+  }
+
+  @override
   String fetchFailedNotFound(String platform) {
     return 'No venue found on $platform. Check the link.';
   }
@@ -455,26 +451,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedBackendUnavailable =>
       'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
-
-  @override
-  String get venueSearchFailedOffline =>
-      'No connection, so KetoClub could not search for restaurants.';
-
-  @override
-  String get venueSearchFailedTimeout =>
-      'Wolt took too long to answer the search. Try again in a moment.';
-
-  @override
-  String get venueSearchFailedRateLimited =>
-      'Too many searches in a row. Wait a minute, then try again.';
-
-  @override
-  String get venueSearchFailedPlatformChanged =>
-      'Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.';
-
-  @override
-  String get venueSearchFailedBlockedByBrowser =>
-      'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.';
 
   @override
   String get analysisNotConfigured =>
@@ -907,15 +883,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoveryTitle => 'Where to eat';
 
   @override
-  String get discoveryEmptyTitle => 'Find somewhere to eat';
-
-  @override
-  String get discoveryEmptyBody =>
-      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.';
-
-  @override
   String get discoveryWebBody =>
-      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.';
+      'KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.';
 
   @override
   String get discoveryWebWebsiteTitle => 'From the restaurant\'s website';
@@ -936,45 +905,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ordering a drink? Bar and coffee guide';
 
   @override
-  String get discoveryLookingAround => 'Looking around';
-
-  @override
-  String discoveryNameSearchAround(String place) {
-    return 'Searching around $place. Choose a location to search somewhere else.';
-  }
-
-  @override
   String get discoveryAroundYou => 'Your location';
-
-  @override
-  String get discoveryLocationInvite => 'Tap to use your location';
-
-  @override
-  String get discoveryUseLocation => 'Use my location';
-
-  @override
-  String get discoveryChipKetoEightPlus => 'Keto 8+';
-
-  @override
-  String get discoveryChipKetoEightPlusHint =>
-      'Needs scores first: they appear as the list is scored, or when you open a restaurant.';
-
-  @override
-  String get discoveryChipOpenNow => 'Open now';
 
   @override
   String get discoveryChooseLocation => 'Choose a location';
 
   @override
-  String get discoveryChipAnyDistance => 'Any distance';
-
-  @override
   String discoveryChipWithinKm(int km) {
     return 'Within $km km';
   }
-
-  @override
-  String get discoveryChipDistanceTooltip => 'Filter by distance';
 
   @override
   String get locationPickerTitle => 'Where do you want to eat?';
@@ -1219,70 +1158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String namePlaceDoneKeptNoStore(String name) {
     return 'Named $name. This app has no map to share with, so the menu stays on this device.';
   }
-
-  @override
-  String get discoveryLocating => 'Finding your location…';
-
-  @override
-  String get discoverySearching => 'Looking for restaurants…';
-
-  @override
-  String get discoveryLocationDeniedTitle => 'Location is off for KetoClub';
-
-  @override
-  String get discoveryLocationDeniedBody =>
-      'Allow location to see restaurants near you, or search by name instead.';
-
-  @override
-  String get discoveryLocationDeniedForeverBody =>
-      'Location access is turned off for KetoClub. You can turn it back on in your device\'s settings, or search by name instead.';
-
-  @override
-  String get discoveryLocationUnavailableTitle =>
-      'Could not find your location';
-
-  @override
-  String get discoveryLocationServicesOff =>
-      'Your device\'s location is turned off. Turn it on and try again, or search by name instead.';
-
-  @override
-  String get discoveryLocationInsecureContext =>
-      'This page cannot ask for your location because it is not on a secure (https) connection. Search by name instead.';
-
-  @override
-  String get discoveryLocationTimeout =>
-      'Finding your location took too long. Try again, or search by name instead.';
-
-  @override
-  String get discoveryLocationUnsupported =>
-      'This device could not provide a location. Search by name instead.';
-
-  @override
-  String get discoveryTypeNameInstead => 'Type a name instead';
-
-  @override
-  String get discoveryOpenSettings => 'Open Settings';
-
-  @override
-  String get discoveryTurnOnLocation => 'Turn on location';
-
-  @override
-  String get discoveryOpenSettingsUnavailable =>
-      'This device could not open its settings from here. Allow location for KetoClub in your browser\'s or device\'s settings, then try again.';
-
-  @override
-  String get discoveryNoResultsTitle => 'No restaurants found';
-
-  @override
-  String get discoveryNoResultsBody =>
-      'Try a different name, or clear the search.';
-
-  @override
-  String get discoveryClearSearch => 'Clear search';
-
-  @override
-  String get discoveryNoChipResults =>
-      'No restaurant in this list matches that filter.';
 
   @override
   String get loadingTalkCarbs => 'Counting carbs…';
@@ -2480,7 +2355,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server sent something the app cannot read.';
 
   @override
-  String get mapExploreLink => 'Search Wolt and 10bis nearby';
+  String get mapExploreLink => 'More ways to open a menu';
 
   @override
   String get mapFiltersTitle => 'Filter the map';

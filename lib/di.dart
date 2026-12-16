@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/account_client.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
@@ -28,12 +29,11 @@ import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/tenbis/tenbis_adapter.dart';
+import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
@@ -67,7 +67,6 @@ import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
@@ -108,9 +107,10 @@ const String _mapTilesBoxName = 'map_tiles';
 /// reader as its fallback, so the backend stays an accelerator, never a
 /// dependency (D11).
 ///
-/// **The backend never fetches Wolt or 10bis (D39).** Their menus and
-/// Wolt's venue search are read by a phone itself, and a browser reads
-/// neither: both platforms refuse a browser's request.
+/// **Nothing fetches Wolt or 10bis (D39, D61).** The backend stopped
+/// under D39, and since D61 a phone does what a browser does: a Wolt or
+/// 10bis link answers `platformNotRead` and sends nothing, and Explore
+/// lists no venues.
 ///
 /// **The device's only engine is the rule engine (D32).** A menu the
 /// backend could not classify is classified by it; a scan the backend
@@ -305,7 +305,7 @@ Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
 ///
 /// Only a browser needs it — native HTTP has no CORS problem to route
 /// around — and only when [configured] is a usable [backendBaseUrl].
-/// Wolt and 10bis are never proxied (D39).
+/// Wolt and 10bis are read nowhere (D39, D61).
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -573,11 +573,11 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // Wolt and 10bis are read by a phone itself and by nothing else (D39):
-  // in a browser both adapters answer blockedByBrowser and send nothing.
+  // Wolt and 10bis are read on no device (D39, D61): their links answer
+  // platformNotRead, on a phone as in a browser, and send nothing.
   final adapters = <PlatformMenuAdapter>[
-    WoltMenuAdapter(client: client, clock: clock),
-    TenBisAdapter(client: client, clock: clock),
+    const UnreadPlatformAdapter(MenuSource.wolt),
+    const UnreadPlatformAdapter(MenuSource.tenbis),
     // Any other restaurant URL (D19): through the backend first when there
     // is one (D25). A PDF menu is read by the scan path under the options
     // the menu screen would build, so the analysis it caches is the one
@@ -647,10 +647,6 @@ AppDependencies buildDependencies() {
     // (its own doc comment) — this is also why `di.dart` needs no import
     // of `package:geolocator`.
     locationService: GeolocatorLocationService(),
-    // Wolt's venue search, from a phone only (issue #39, D39): in a
-    // browser it sends nothing. The constructor sends nothing and draws no
-    // randomness.
-    venueSearchService: WoltVenueSearchService(client: client),
     scannedMenuClassifier: scannedMenuClassifier,
     // In memory only; the pages never reach Hive (issue #89).
     scannedPages: ScannedPagesRegistry(),

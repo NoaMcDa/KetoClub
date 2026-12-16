@@ -72,13 +72,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get venueSearchLabel => 'חיפוש מסעדה';
 
   @override
-  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר';
-
-  @override
-  String get venueSearchInvalid =>
-      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.';
-
-  @override
   String get venueSearchLabelWeb => 'האתר של המסעדה';
 
   @override
@@ -224,8 +217,8 @@ class AppLocalizationsHe extends AppLocalizations {
   String get termsLocationHeading => 'המיקום שלכם';
 
   @override
-  String get termsLocationPhone =>
-      'כשאתם מחפשים מסעדות בקרבתכם, האפליקציה שולחת את המיקום שלכם ל‑Wolt, שעונה עם המסעדות שסביבו. קטוקלאב לא שומר את המיקום שלכם. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה, ו‑Wolt נשאלת על המקום הזה.';
+  String get termsLocationMap =>
+      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; קטוקלאב לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
 
   @override
   String get termsStreetSearchServer =>
@@ -234,10 +227,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get termsStreetSearchDirect =>
       'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
-
-  @override
-  String get termsLocationWeb =>
-      'בדפדפן האפליקציה אף פעם לא מבקשת את המיקום שלכם, ולכן הוא לא נשלח לשום מקום.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -427,6 +416,14 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get fetchFailedPlatformNotReadTitle => 'לא זמין בקטוקלאב';
+
+  @override
+  String fetchFailedPlatformNotRead(String platform) {
+    return 'קטוקלאב לא פותח תפריטים מ‑$platform. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
+  }
+
+  @override
   String fetchFailedNotFound(String platform) {
     return 'לא נמצאה מסעדה ב$platform. בדקו את הקישור.';
   }
@@ -452,26 +449,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get fetchFailedBackendUnavailable =>
       'השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
-
-  @override
-  String get venueSearchFailedOffline =>
-      'אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.';
-
-  @override
-  String get venueSearchFailedTimeout =>
-      'וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.';
-
-  @override
-  String get venueSearchFailedRateLimited =>
-      'יותר מדי חיפושים ברצף. חכו דקה ונסו שוב.';
-
-  @override
-  String get venueSearchFailedPlatformChanged =>
-      'וולט שינתה את אופן החיפוש שלה, ולכן קטוקלאב לא הצליח לקרוא את התוצאות. אנא דווחו על זה.';
-
-  @override
-  String get venueSearchFailedBlockedByBrowser =>
-      'דפדפן לא יכול להציג את רשימת המסעדות. במקום זה הדביקו או צלמו תפריט בלשונית הסריקה, או פתחו את האתר של מסעדה.';
 
   @override
   String get analysisNotConfigured =>
@@ -912,15 +889,8 @@ class AppLocalizationsHe extends AppLocalizations {
   String get discoveryTitle => 'איפה לאכול';
 
   @override
-  String get discoveryEmptyTitle => 'מצאו איפה לאכול';
-
-  @override
-  String get discoveryEmptyBody =>
-      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
-
-  @override
   String get discoveryWebBody =>
-      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.';
+      'קטוקלאב לא פותח תפריטים מ‑Wolt ומ‑10bis. כאן הוא קורא תפריט בשתי דרכים.';
 
   @override
   String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
@@ -940,45 +910,15 @@ class AppLocalizationsHe extends AppLocalizations {
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';
 
   @override
-  String get discoveryLookingAround => 'מחפשים סביב';
-
-  @override
-  String discoveryNameSearchAround(String place) {
-    return 'מחפשים סביב $place. בחרו מיקום כדי לחפש במקום אחר.';
-  }
-
-  @override
   String get discoveryAroundYou => 'המיקום שלך';
-
-  @override
-  String get discoveryLocationInvite => 'הקש כדי להשתמש במיקום שלך';
-
-  @override
-  String get discoveryUseLocation => 'השתמש במיקום שלי';
-
-  @override
-  String get discoveryChipKetoEightPlus => 'קטו 8+';
-
-  @override
-  String get discoveryChipKetoEightPlusHint =>
-      'צריך ציונים קודם: הם מופיעים כשהרשימה מדורגת, או כשפותחים מסעדה.';
-
-  @override
-  String get discoveryChipOpenNow => 'פתוח עכשיו';
 
   @override
   String get discoveryChooseLocation => 'בחר מיקום';
 
   @override
-  String get discoveryChipAnyDistance => 'כל מרחק';
-
-  @override
   String discoveryChipWithinKm(int km) {
     return 'עד $km ק״מ';
   }
-
-  @override
-  String get discoveryChipDistanceTooltip => 'סינון לפי מרחק';
 
   @override
   String get locationPickerTitle => 'איפה תרצו לאכול?';
@@ -1222,68 +1162,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String namePlaceDoneKeptNoStore(String name) {
     return 'נשמר בשם $name. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.';
   }
-
-  @override
-  String get discoveryLocating => 'מאתר את המיקום שלך…';
-
-  @override
-  String get discoverySearching => 'מחפש מסעדות…';
-
-  @override
-  String get discoveryLocationDeniedTitle => 'המיקום כבוי עבור קטוקלאב';
-
-  @override
-  String get discoveryLocationDeniedBody =>
-      'אפשרו גישה למיקום כדי לראות מסעדות בסביבה, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationDeniedForeverBody =>
-      'הגישה למיקום כבויה עבור קטוקלאב. אפשר להפעיל אותה מחדש בהגדרות המכשיר, או לחפש לפי שם במקום.';
-
-  @override
-  String get discoveryLocationUnavailableTitle =>
-      'לא הצלחנו למצוא את המיקום שלך';
-
-  @override
-  String get discoveryLocationServicesOff =>
-      'שירותי המיקום במכשיר כבויים. הפעילו אותם ונסו שוב, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationInsecureContext =>
-      'הדף הזה לא יכול לבקש את המיקום שלך כי החיבור אינו מאובטח (https). חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationTimeout =>
-      'איתור המיקום לקח יותר מדי זמן. נסו שוב, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationUnsupported =>
-      'המכשיר לא הצליח לספק מיקום. חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryTypeNameInstead => 'הקלד שם במקום';
-
-  @override
-  String get discoveryOpenSettings => 'פתח הגדרות';
-
-  @override
-  String get discoveryTurnOnLocation => 'הפעל מיקום';
-
-  @override
-  String get discoveryOpenSettingsUnavailable =>
-      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.';
-
-  @override
-  String get discoveryNoResultsTitle => 'לא נמצאו מסעדות';
-
-  @override
-  String get discoveryNoResultsBody => 'נסו שם אחר, או נקו את החיפוש.';
-
-  @override
-  String get discoveryClearSearch => 'נקה חיפוש';
-
-  @override
-  String get discoveryNoChipResults => 'אף מסעדה ברשימה לא מתאימה לסינון הזה.';
 
   @override
   String get loadingTalkCarbs => 'סופרים פחמימות…';
@@ -2483,7 +2361,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
 
   @override
-  String get mapExploreLink => 'חיפוש בוולט ובתן ביס בסביבה';
+  String get mapExploreLink => 'עוד דרכים לפתוח תפריט';
 
   @override
   String get mapFiltersTitle => 'סינון המפה';

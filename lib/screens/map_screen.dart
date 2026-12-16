@@ -32,9 +32,10 @@ const double mapSidePanelWidth = 400;
 ///
 /// Reads the app-lifetime [RestaurantMapController] provided above the
 /// navigator, so a tab switch keeps the area, the filters, the search and
-/// Map or List. Explore's list of Wolt and 10bis venues (D13) is a route
-/// of its own now, [exploreRoutePath], linked from the List view and the
-/// empty states.
+/// Map or List. Explore, a route of its own at [exploreRoutePath], is
+/// linked from the List view and the empty states as "More ways to open a
+/// menu": a restaurant's website, or the Scan tab. It lists no Wolt or
+/// 10bis venues on any device since D61.
 ///
 /// With no KetoClub backend there are no stored restaurants: the map
 /// shows no pins and a card saying how restaurants get there, with a way
@@ -351,7 +352,7 @@ class _MapScreenState extends State<MapScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   onPressed: _openExplore,
-                  icon: const Icon(Icons.delivery_dining_outlined),
+                  icon: const Icon(Icons.travel_explore),
                   label: Text(l10n.mapExploreLink),
                 ),
               ),
