@@ -126,7 +126,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > egg and a lettuce leaf orbit a dashed ring (`KetoOrbit`,
 > `widgets/keto_foods.dart`, `LoaderColors`): round the KetoClub mark on the web
 > splash (`web/index.html`, inline SVG), with the status and a rotating line of
-> kitchen talk on Explore's first wait and the question sheet (`KetoLoader`),
+> kitchen talk on Explore's first wait and the question sheet (`KetoLoader`,
+> deleted by D61 with both waits),
 > and as a small strip on the menu's fetch and analysis (`KetoLoaderStrip`,
 > `AnalysisProgressRow`). Skeletons gain a light sweep (the quick score's
 > segmented progress went with it, D39). Reduced motion holds everything still, and a screen

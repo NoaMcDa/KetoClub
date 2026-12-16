@@ -35,17 +35,15 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The Wolt venue page the user pastes, in the documented
-/// `wolt.com/{lang}/{country}/{city}/restaurant/{slug}` form
-/// (architecture.md §6.5 Tier A).
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/server-down-venue';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://server-down-venue.example';
 
-/// The [VenueRef] [_woltUrl] resolves to, and the key the fake repository
-/// is stubbed under.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'server-down-venue',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// A plain grilled protein — confirmed elsewhere
@@ -109,7 +107,7 @@ void main() {
 
   group('Backend-unreachable analysis flow', () {
     testWidgets(
-      'with consent given and the server unreachable, pasting a Wolt link '
+      'with consent given and the server unreachable, pasting a website link '
       'shows a rules result stamped backendUnreachable, never offline',
       (tester) async {
         // Setup: consent given, device online, server unreachable.
@@ -124,8 +122,8 @@ void main() {
         );
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: paste the Wolt link and open it.
-        await enterText(tester, _woltUrl);
+        // Act: paste the website link and open it.
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the server was tried once, and its failure was

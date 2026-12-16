@@ -389,7 +389,7 @@ ketoclub/
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
 │   │   ├── keto_foods.dart               # the steak, egg and lettuce drawings the loaders circle (#450, D29)
-│   │   ├── keto_loader.dart              # KetoOrbit, KetoLoader, KetoLoaderStrip, KitchenTalk, EstimateProgress (D29)
+│   │   ├── keto_loader.dart              # KetoOrbit, KetoLoaderStrip, KitchenTalk, EstimateProgress (D29; KetoLoader deleted, D61)
 │   │   ├── menu_search_field.dart        # search within a loaded menu (#140)
 │   │   ├── note_editor_sheet.dart        # personal, local-only notes on a dish (#131)
 │   │   ├── rules_reason_banner.dart      # why a menu fell back to the rule engine (#125)
@@ -4278,6 +4278,8 @@ reduced-motion toggle), then built:
   line of **kitchen talk** under it ("Checking the sauces…", five lines,
   English and Hebrew, a new one every 2.4 s). Explore's locate and search show
   it over the venue skeletons; the "Ask about this menu" sheet shows it alone.
+  *(D61: neither wait exists any more, so `KetoLoader` is deleted; the strip
+  below, which uses the same orbit and kitchen talk, stays.)*
 - **A wait beside content** (`KetoLoaderStrip`): a 44 px orbit, the status and
   kitchen talk on one card. The menu's fetch shows it over the dish
   skeletons, and `AnalysisProgressRow` (menu and scan) is now one.
@@ -6514,6 +6516,8 @@ already did.
 - A Wolt or 10bis link, pasted on Explore or the Scan tab or read from a
   table's QR code (#182), opens the same titled page on a phone as in a
   browser, the restaurant named from the link when it names one (#606).
+  A deep link to a 10bis id that is not a number (#693) opens that page
+  too: nothing reads the id, so there is no "check the link" to say.
 - A Wolt or 10bis menu this device opened before still opens from its
   cache while it is fresh (24 hours) or kept (pinned). Once stale it is
   served from the cache with `platformNotRead` as its stale banner's
@@ -6532,7 +6536,8 @@ discovery fixtures `wolt_pages_restaurants.json` and
 `browserUserAgent` constant; the `Venue` model class (`VenueRef` and
 `MenuSource` stay); `widgets/venue_card.dart`, `widgets/venue_grid.dart`
 (`SliverVenueGrid`, D27), `VenueCardSkeleton` and `widgets/photo_tile.dart`
-(the card's placeholder, which nothing else drew); `sortNearestFirst`; the
+(the card's placeholder, which nothing else drew); `KetoLoader`, the big
+loader of Explore's first wait (the strip stays); `sortNearestFirst`; the
 venue-search constants (the debounce, the query length cap, the Keto 8+
 threshold, the radius options) and `defaultSearchPlace`; and the list
 logic of `VenueSearchController` (locate, the nearby and by-name searches,

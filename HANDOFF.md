@@ -444,7 +444,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
 **D29 — every wait is one designed family (#450, #451).** Designed first on a
 canvas in the KetoClub palette, then built: a steak, a fried egg and a lettuce
 leaf orbit a dashed ring (`KetoOrbit`) on the web splash, on Explore's first
-wait and the question sheet (deleted by D32) (`KetoLoader`, with a rotating line of kitchen
+wait and the question sheet (deleted by D32) (`KetoLoader`, deleted by D61, with a rotating line of kitchen
 talk), and on the menu's fetch and analysis (`KetoLoaderStrip`). Skeletons
 gain a light sweep and the quick score a segmented bar. Reduced motion holds
 everything still; a screen reader hears one status. A test cannot
