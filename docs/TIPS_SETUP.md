@@ -61,7 +61,7 @@ flutter build web --dart-define=KETOCLUB_TIP_URL=https://buymeacoffee.com/<page>
 ```
 
 Only an `https` address with a host is accepted. Without it the web build shows
-no Support row, no page and no card. A phone never uses this address, whatever
+no Support row and no page. A phone never uses this address, whatever
 it holds: Apple rejects an external tip link (App Review guideline 3.1.1), and
 Google Play exempts only tax-exempt donations.
 
@@ -100,9 +100,7 @@ Not done yet. Needs the products above, one iPhone and one Android phone.
 5. Pay with "Slow test card, approves after a few minutes". Expect "Your tip is
    waiting for the store to approve it."
 
-**The one-time card, on either phone.** On a fresh install, open a menu and
-mark a dish "How did it go? → It worked". Expect the "Glad it worked!" card
-under the dishes; tap "Not now", mark another dish: no card. Reinstall to see
-it again.
+The app never offers a tip on its own: Settings → About is the only way in
+(the owner's decision of 2026-12-16, `architecture.md` D51's amendment).
 
 Record the result (device, OS version, store, what was seen) on issue #676.
