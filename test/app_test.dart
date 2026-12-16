@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
@@ -24,6 +25,8 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/moderation_screen.dart';
+import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
@@ -46,6 +49,8 @@ import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes/fake_app_dependencies.dart';
+import 'fakes/fake_moderation_client.dart';
+import 'fakes/fake_suggestion_client.dart';
 
 /// The English strings this file reads expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
@@ -771,6 +776,123 @@ void main() {
       // Assert
       expect(routes, hasLength(2));
       expect(routes.last.settings.name, licencesRoutePath);
+    });
+  });
+
+  group('/admin (issue #660)', () {
+    test('a build with no backend has no review queue page', () {
+      final dependencies = FakeAppDependencies().dependencies;
+
+      expect(
+        generateRoute(
+          const RouteSettings(name: moderationRoutePath),
+          dependencies,
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('opens the token form under the Settings tab, and a long '
+        "press on About's version leads there", (tester) async {
+      // Arrange
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..moderationClient = FakeModerationClient();
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.scrollUntilVisible(find.byKey(aboutVersionKey), 200);
+      await tester.longPress(find.byKey(aboutVersionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(ModerationScreen), findsOneWidget);
+      expect(find.byKey(moderationTokenKey), findsOneWidget);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+      expect(fakes.moderationClient.tokens, isEmpty);
+    });
+
+    test('a deep link to /ADMIN/ opens it over the map', () {
+      final fakes = FakeAppDependencies()
+        ..moderationClient = FakeModerationClient();
+
+      final routes = generateInitialRoutes('/ADMIN/', fakes.dependencies);
+
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, moderationRoutePath);
+    });
+  });
+
+  group('/my-suggestions (issue #662)', () {
+    test('a build with no backend has no such page', () {
+      final dependencies = FakeAppDependencies().dependencies;
+
+      expect(
+        generateRoute(
+          const RouteSettings(name: mySuggestionsRoutePath),
+          dependencies,
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('signed in, Settings leads to it under the Settings tab', (
+      tester,
+    ) async {
+      // Arrange
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..suggestionClient = FakeSuggestionClient();
+      fakes.accountHints.signedIn = true;
+      fakes.authService.restorable = const AuthUser('uid-fake');
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.scrollUntilVisible(
+        find.byKey(mySuggestionsRowKey),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.byKey(mySuggestionsRowKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MySuggestionsScreen), findsOneWidget);
+      expect(find.text(_en.mySuggestionsEmpty), findsOneWidget);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+    });
+
+    testWidgets('signed out, Settings does not offer it', (tester) async {
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..suggestionClient = FakeSuggestionClient();
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.byKey(aboutVersionKey), 200);
+
+      expect(find.byKey(mySuggestionsRowKey), findsNothing);
     });
   });
 

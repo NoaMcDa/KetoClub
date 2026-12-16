@@ -45,7 +45,6 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -748,16 +747,13 @@ void main() {
   });
 
   group('Support KetoClub wiring (issue #676, D51)', () {
-    const offers = NoSupportOfferStore();
-
     test('the test VM, a phone, sells tips in the store', () {
       // Act
       final jar = buildDependencies().tipJar;
 
       // Assert
       expect(jar, isNotNull);
-      expect(jar!.offers, isA<PrefsSupportOfferStore>());
-      final channel = jar.channel as StoreTipChannel;
+      final channel = jar!.channel as StoreTipChannel;
       expect(channel.store, isA<StoreTipStore>());
     });
 
@@ -771,13 +767,11 @@ void main() {
           runsInBrowser: false,
           platform: platform,
           configuredTipUrl: 'https://buymeacoffee.com/example',
-          offers: offers,
           store: () => store,
         );
 
         // Assert: never an external tip link in an app (guideline 3.1.1).
         expect((jar!.channel as StoreTipChannel).store, same(store));
-        expect(jar.offers, same(offers));
       });
     }
 
@@ -790,7 +784,6 @@ void main() {
         runsInBrowser: false,
         platform: TargetPlatform.linux,
         configuredTipUrl: '',
-        offers: offers,
         store: () {
           built++;
           return FakeTipStore();
@@ -808,7 +801,6 @@ void main() {
         runsInBrowser: true,
         platform: TargetPlatform.android,
         configuredTipUrl: 'https://buymeacoffee.com/example',
-        offers: offers,
         store: FakeTipStore.new,
       );
 
@@ -825,7 +817,6 @@ void main() {
         runsInBrowser: true,
         platform: TargetPlatform.android,
         configuredTipUrl: '',
-        offers: offers,
         store: FakeTipStore.new,
       );
 

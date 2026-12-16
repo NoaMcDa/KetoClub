@@ -277,6 +277,13 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/restaurants', {
     'services/restaurant/backend_restaurant_map_service.dart',
   }),
+  // The review queue (issue #660): a diner's report and the operator's
+  // routes, each in its one client.
+  _Boundary('/v1/reports', {'services/community/report_client.dart'}),
+  _Boundary("'/v1/admin", {'services/community/moderation_client.dart'}),
+  _Boundary('/v1/admin/', <String>{}),
+  // Suggestions (issue #662), in their one client.
+  _Boundary('/v1/suggestions', {'services/community/suggestion_client.dart'}),
   // The map's tiles (D48): both routes in their one client.
   _Boundary('/v1/map/tiles/', {
     'services/restaurant/backend_map_tile_client.dart',
@@ -384,7 +391,15 @@ const _boundaries = <_Boundary>[
   // `Authorization` header (D12, D25), except the account client, which
   // sends a Firebase ID token to `/v1/me` alone (D50): the header's
   // name as a literal appears in that one file.
-  _Boundary("'Authorization'", {'services/account/account_client.dart'}),
+  // The operator's review queue (issue #660) is the second: its routes
+  // take the operator's token as `Bearer`.
+  _Boundary("'Authorization'", {
+    'services/account/account_client.dart',
+    'services/community/moderation_client.dart',
+    // A signed-in diner's suggestions (issue #662), the account client's
+    // Firebase ID token, never on the public read.
+    'services/community/suggestion_client.dart',
+  }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),
   // Support KetoClub's tips (issue #676, D51): the store plugin in its one

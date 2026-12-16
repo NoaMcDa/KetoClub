@@ -396,16 +396,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Opens the Buy Me a Coffee page in your browser.';
 
   @override
-  String get supportOfferTitle => 'Glad it worked!';
-
-  @override
-  String get supportOfferBody =>
-      'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.';
-
-  @override
-  String get supportOfferDismiss => 'Not now';
-
-  @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
 
@@ -2469,6 +2459,405 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reportRestaurantAction => 'Report this restaurant';
+
+  @override
+  String get reportSheetTitle => 'What is wrong with it?';
+
+  @override
+  String get reportSheetIntro =>
+      'KetoClub\'s owner reviews every report. The report says nothing about you.';
+
+  @override
+  String get reportReasonIncorrect => 'Wrong place, name or menu';
+
+  @override
+  String get reportReasonClosed => 'Closed for good';
+
+  @override
+  String get reportReasonOffensive => 'Offensive or inappropriate';
+
+  @override
+  String get reportReasonSpam => 'Spam or advertising';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportSent => 'Thank you. The report is waiting for review.';
+
+  @override
+  String get reportFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send reports.';
+
+  @override
+  String get reportFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so the report was not sent. Try again later.';
+
+  @override
+  String get reportFailureTimeout =>
+      'KetoClub\'s server did not answer in time, so the report was not sent. Try again.';
+
+  @override
+  String get reportFailureRateLimited =>
+      'Too many reports from this device for now. Wait a while and try again.';
+
+  @override
+  String get reportFailureNotFound =>
+      'This is no longer on the map, so there is nothing to report.';
+
+  @override
+  String get reportFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.';
+
+  @override
+  String get reportFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.';
+
+  @override
+  String get moderationTitle => 'Review queue';
+
+  @override
+  String get moderationIntro =>
+      'Reports and contributions wait here for the owner\'s decision. Enter the operator token to open the queue. It stays in this page\'s memory and is forgotten when you leave.';
+
+  @override
+  String get moderationTokenLabel => 'Operator token';
+
+  @override
+  String get moderationUnlock => 'Open the queue';
+
+  @override
+  String get moderationLock => 'Lock the queue';
+
+  @override
+  String get moderationRefresh => 'Refresh';
+
+  @override
+  String get moderationShowLog => 'Log';
+
+  @override
+  String get moderationShowQueue => 'Queue';
+
+  @override
+  String moderationWaiting(int count) {
+    return 'Waiting: $count';
+  }
+
+  @override
+  String moderationOverdueCount(int count) {
+    return 'Overdue: $count';
+  }
+
+  @override
+  String moderationReviewWithin(int hours) {
+    return 'Decide within $hours hours';
+  }
+
+  @override
+  String get moderationEmpty => 'Nothing is waiting for review.';
+
+  @override
+  String get moderationMore =>
+      'More items are waiting. Decide on these to see the rest.';
+
+  @override
+  String get moderationKindRestaurantReport => 'Restaurant report';
+
+  @override
+  String moderationKindOther(String kind) {
+    return 'Contribution: $kind';
+  }
+
+  @override
+  String moderationReports(int count) {
+    return 'Reported $count times';
+  }
+
+  @override
+  String moderationAuthor(String nickname) {
+    return 'From $nickname';
+  }
+
+  @override
+  String get moderationAuthorAnonymous => 'From an anonymous contributor';
+
+  @override
+  String get moderationNoAccount => 'Sent without an account';
+
+  @override
+  String moderationWaitingSince(String date) {
+    return 'Waiting since $date';
+  }
+
+  @override
+  String moderationDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get moderationOverdue => 'Overdue';
+
+  @override
+  String get moderationActionTakeDown => 'Take off the map';
+
+  @override
+  String get moderationActionDismiss => 'Dismiss';
+
+  @override
+  String get moderationActionApprove => 'Approve';
+
+  @override
+  String get moderationActionReject => 'Reject';
+
+  @override
+  String get moderationActionRemove => 'Remove';
+
+  @override
+  String get moderationActionEdit => 'Edit';
+
+  @override
+  String get moderationTakeDownWarning =>
+      'Every menu of this restaurant is deleted from the map. Anyone can add it again later.';
+
+  @override
+  String get moderationNoteLabel => 'Note for the log (optional)';
+
+  @override
+  String get moderationConfirm => 'Confirm';
+
+  @override
+  String get moderationDone => 'Done.';
+
+  @override
+  String get moderationLogEmpty => 'Nothing is logged yet.';
+
+  @override
+  String moderationLogFailed(String reason) {
+    return 'The log could not be read. $reason';
+  }
+
+  @override
+  String get moderationFailureNotConfigured =>
+      'This version of KetoClub has no server, so there is no queue.';
+
+  @override
+  String get moderationFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, or it has no review queue.';
+
+  @override
+  String get moderationFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get moderationFailureTokenRejected => 'The server refused this token.';
+
+  @override
+  String get moderationFailureTooManyAttempts =>
+      'Too many wrong tokens. The server stopped listening for a while.';
+
+  @override
+  String get moderationFailureServerNotConfigured =>
+      'The server has no operator token set, so its queue is closed.';
+
+  @override
+  String get moderationFailureNotFound => 'This item is no longer there.';
+
+  @override
+  String get moderationFailureAlreadyDecided =>
+      'This item was already decided. Refresh to see the queue as it is now.';
+
+  @override
+  String get moderationFailureNotEditable =>
+      'This item cannot be changed that way.';
+
+  @override
+  String get moderationFailureBadResponse =>
+      'KetoClub\'s server answered in a way the app could not read.';
+
+  @override
+  String get moderationCorrectionWarning =>
+      'Approving changes this restaurant\'s name, address or city on the map for everyone.';
+
+  @override
+  String get moderationNewRestaurantWarning =>
+      'Approving only records the suggestion: adding the restaurant and its menu is still up to you.';
+
+  @override
+  String moderationForDish(String dish) {
+    return 'For: $dish';
+  }
+
+  @override
+  String get suggestChangeAction => 'Suggest a change';
+
+  @override
+  String get suggestSheetTitle => 'Suggest a change';
+
+  @override
+  String get suggestSheetIntro =>
+      'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.';
+
+  @override
+  String get suggestKindWaiterLine => 'A better line for the waiter';
+
+  @override
+  String get suggestKindOutdatedMenu => 'The menu is out of date';
+
+  @override
+  String get suggestKindPlaceCorrection => 'The name or place is wrong';
+
+  @override
+  String get suggestKindNewRestaurant => 'A restaurant to add';
+
+  @override
+  String get suggestDishLabel => 'Dish';
+
+  @override
+  String get suggestWaiterLineLabel => 'What to say to the waiter';
+
+  @override
+  String get suggestNoteLabel => 'What changed? (optional)';
+
+  @override
+  String get suggestNameLabel => 'Name';
+
+  @override
+  String get suggestAddressLabel => 'Address';
+
+  @override
+  String get suggestCityLabel => 'City';
+
+  @override
+  String get suggestLinkLabel => 'Link to its menu or website (optional)';
+
+  @override
+  String get suggestSend => 'Send suggestion';
+
+  @override
+  String get suggestSent => 'Thank you. Your suggestion is waiting for review.';
+
+  @override
+  String get suggestNoDishes =>
+      'This menu has no dishes to suggest a line for.';
+
+  @override
+  String get suggestProblemDishRequired => 'Choose a dish.';
+
+  @override
+  String get suggestProblemTextTooShort => 'Write at least 5 characters.';
+
+  @override
+  String get suggestProblemTextTooLong => 'Keep it to 300 characters or fewer.';
+
+  @override
+  String get suggestProblemFieldTooLong => 'One of the fields is too long.';
+
+  @override
+  String get suggestProblemNothingToChange =>
+      'Write the right name, address or city.';
+
+  @override
+  String get suggestProblemNameRequired => 'A name is needed.';
+
+  @override
+  String get suggestProblemLinkInvalid => 'A link must start with https://.';
+
+  @override
+  String get suggestProblemDishNotFound =>
+      'That dish is no longer on the menu.';
+
+  @override
+  String get suggestProblemOther =>
+      'KetoClub\'s server did not accept this suggestion as written.';
+
+  @override
+  String get suggestFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send suggestions.';
+
+  @override
+  String get suggestFailureSignedOut =>
+      'You were signed out. Sign in again to send a suggestion.';
+
+  @override
+  String get suggestFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so nothing was sent. Try again later.';
+
+  @override
+  String get suggestFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get suggestFailureRateLimited =>
+      'Too many suggestions from this device for now. Wait a while and try again.';
+
+  @override
+  String get suggestFailureNotFound =>
+      'This restaurant is no longer on the map.';
+
+  @override
+  String get suggestFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.';
+
+  @override
+  String get suggestFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.';
+
+  @override
+  String get suggestedLinesHeading => 'Waiter lines from diners';
+
+  @override
+  String suggestedLineBy(String dish, String author) {
+    return 'For $dish, from $author';
+  }
+
+  @override
+  String suggestedLineAnonymous(String dish) {
+    return 'For $dish, from an anonymous diner';
+  }
+
+  @override
+  String suggestedOutdated(String date) {
+    return 'Diners say this menu has been out of date since $date.';
+  }
+
+  @override
+  String get reportLineAction => 'Report this line';
+
+  @override
+  String get mySuggestionsTitle => 'My suggestions';
+
+  @override
+  String get mySuggestionsSettingsHint =>
+      'What you suggested, and where each stands';
+
+  @override
+  String get mySuggestionsEmpty => 'You have not suggested anything yet.';
+
+  @override
+  String get mySuggestionStatusPending => 'Waiting for review';
+
+  @override
+  String get mySuggestionStatusApproved => 'Approved';
+
+  @override
+  String get mySuggestionStatusRejected => 'Not accepted';
+
+  @override
+  String get mySuggestionStatusRemoved => 'Removed';
+
+  @override
+  String mySuggestionSent(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get suggestRestaurantAction => 'Suggest a restaurant';
+
+  @override
   String get accountSectionTitle => 'Account';
 
   @override
@@ -2550,7 +2939,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';

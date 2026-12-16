@@ -24,6 +24,9 @@ import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -63,7 +66,6 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -241,28 +243,23 @@ Uri? tipPageUrl(String configured) {
 /// or none while it is not set. On iOS and Android: a consumable in-app
 /// purchase from [store], whatever the URL says (store rules). Anywhere
 /// else, a desktop build, none: the plugin sells nothing there.
-/// [offers] remembers the one-time offer. Calls [store] only when a phone
-/// needs it; constructing the answer performs no plugin I/O.
+/// Calls [store] only when a phone needs it; constructing the answer
+/// performs no plugin I/O.
 ///
 /// A pure, top-level function so `di_test.dart` can cover every branch.
 TipJar? tipJarFor({
   required bool runsInBrowser,
   required TargetPlatform platform,
   required String configuredTipUrl,
-  required SupportOfferStore offers,
   required TipStore Function() store,
 }) {
   if (runsInBrowser) {
     final page = tipPageUrl(configuredTipUrl);
-    return page == null
-        ? null
-        : TipJar(channel: TipPageChannel(page), offers: offers);
+    return page == null ? null : TipJar(channel: TipPageChannel(page));
   }
   return switch (platform) {
-    TargetPlatform.android || TargetPlatform.iOS => TipJar(
-      channel: StoreTipChannel(store()),
-      offers: offers,
-    ),
+    TargetPlatform.android ||
+    TargetPlatform.iOS => TipJar(channel: StoreTipChannel(store())),
     _ => null,
   };
 }
@@ -761,14 +758,37 @@ AppDependencies buildDependencies() {
     accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
     // Support KetoClub (issue #676, D51): the store on a phone, the
     // owner's page on the web once it is set. The store connects to the
-    // plugin on first use, and the offer flag reads preferences on first
-    // use: nothing here performs plugin I/O.
+    // plugin on first use: nothing here performs plugin I/O.
     tipJar: tipJarFor(
       runsInBrowser: kIsWeb,
       platform: defaultTargetPlatform,
       configuredTipUrl: _configuredTipUrl,
-      offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
       store: StoreTipStore.new,
+    ),
+    // The review queue (issue #660). A diner's report sends the install
+    // id and an App Check token, only on the report sheet's Send; the
+    // operator's client sends the token typed on its screen, held in that
+    // screen's memory alone. Neither constructor reads or sends anything.
+    reportClient: BackendReportClient(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
+    ),
+    moderationClient: BackendModerationClient(
+      client: client,
+      baseUrl: backendBase,
+    ),
+    // Suggestions (issue #662): sending one carries the Firebase ID token,
+    // the install id and an App Check token, read on the sheet's Send; the
+    // restaurant page's read carries the install id alone. The constructor
+    // reads nothing.
+    suggestionClient: BackendSuggestionClient(
+      client: client,
+      baseUrl: backendBase,
+      authService: authService,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
     ),
   );
 }

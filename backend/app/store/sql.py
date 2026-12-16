@@ -44,11 +44,14 @@ from app.models import Base, Prediction, StoredMenu
 from app.services import analysis_cache, cache_purge, menu_store
 from app.store import geohash
 from app.store.base import (
+    PLACE_KEY_PREFIX,
     Area,
     Cluster,
     MenuSummary,
     Pin,
+    PlaceCorrected,
     StoredMenuRecord,
+    TakenDown,
     Upserted,
     clusters_of,
     pin_of,
@@ -190,6 +193,59 @@ class SqlMenus:
             )
         )
         return [summary_of(row) for row in rows]
+
+    async def take_down(self, source: str, platform_id: str) -> TakenDown:
+        """Deletes the restaurant's rows (a place's under every source)."""
+        statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
+        if not platform_id.startswith(PLACE_KEY_PREFIX):
+            statement = statement.where(StoredMenu.source == source)
+
+        def _delete() -> TakenDown:
+            with Session(self._engine()) as session, session.begin():
+                rows = list(session.scalars(statement))
+                cells: set[str] = set()
+                for row in rows:
+                    cells |= _cells_of(summary_of(row))
+                    session.delete(row)
+                return TakenDown(menus=len(rows), cells=frozenset(cells))
+
+        return await run_in_threadpool(_delete)
+
+    async def correct_place(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        name: str | None = None,
+        address: str | None = None,
+        city: str | None = None,
+    ) -> PlaceCorrected:
+        """Sets the given fields on the restaurant's rows (a place's
+        under every source)."""
+        statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
+        if not platform_id.startswith(PLACE_KEY_PREFIX):
+            statement = statement.where(StoredMenu.source == source)
+        fields = {
+            key: value
+            for key, value in (
+                ("venue_name", name),
+                ("address", address),
+                ("city", city),
+            )
+            if value is not None
+        }
+
+        def _correct() -> PlaceCorrected:
+            with Session(self._engine()) as session, session.begin():
+                rows = list(session.scalars(statement))
+                cells: set[str] = set()
+                for row in rows:
+                    for key, value in fields.items():
+                        setattr(row, key, value)
+                    cells |= _cells_of(summary_of(row))
+                return PlaceCorrected(menus=len(rows), cells=frozenset(cells))
+
+        return await run_in_threadpool(_correct)
 
 
 class SqlTiles:

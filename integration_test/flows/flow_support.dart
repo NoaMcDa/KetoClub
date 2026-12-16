@@ -47,6 +47,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -71,7 +72,6 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
@@ -304,6 +304,10 @@ final class FakeAppDependencies {
   /// Whether the device remembers a session (D50); nothing by default.
   AccountHintStore accountHints = const NoAccountHintStore();
 
+  /// A signed-in diner's suggestions (issue #662); none by default, as in
+  /// a build with no backend.
+  SuggestionClient suggestionClient = const NoSuggestionClient();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -315,8 +319,7 @@ final class FakeAppDependencies {
   bool backendConfigured = false;
 
   /// How the app takes a tip (issue #676): null by default, a build that
-  /// takes none. A Support flow sets one over [FlowFakeTipStore] and
-  /// [FlowFakeSupportOfferStore].
+  /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
   /// The dependency set to hand to the app widget.
@@ -350,6 +353,7 @@ final class FakeAppDependencies {
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
+    suggestionClient: suggestionClient,
   );
 }
 
@@ -1712,17 +1716,4 @@ final class FlowFakeTipStore implements TipStore {
     tipCalls.add(size);
     return result;
   }
-}
-
-/// A [SupportOfferStore] held in memory for the life of the flow, as the
-/// preferences keep it on a device (issue #676).
-final class FlowFakeSupportOfferStore implements SupportOfferStore {
-  /// Whether the offer has been made.
-  bool made = false;
-
-  @override
-  Future<bool> offered() async => made;
-
-  @override
-  Future<void> markOffered() async => made = true;
 }

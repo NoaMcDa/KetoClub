@@ -9,6 +9,8 @@ calls :func:`read_page` on the page it fetched and acts on the answer:
 * :class:`NeedsFetch`: the page links to a menu page. Fetch it once (never a
   second hop) and read it with :func:`read_linked_page`. A link to Wolt,
   10bis, Tabit or Ontopo is never one: the locator skips it as absent (#603).
+  Nor is a Hebrew page's link to its menu in another language when the
+  page's own text reads as a menu: that text is :class:`Located` (#716).
 * :class:`PdfLink`: the page links to a PDF. Fetch it and read it as a
   scan's pages (``app.services.scan.read_menu``, D33).
 * :class:`Failed`: nothing readable, and why.
@@ -139,6 +141,10 @@ def read_page(
         return Failed(JS_ONLY_PAGE)
     fallback = _from_text(html, now=now, uncategorised_name=uncategorised_name)
     if isinstance(location, MenuLinkFound):
+        # A Hebrew page's own menu beats its link to the same menu in another
+        # language (#716); the link is the fallback then.
+        if location.own_text_first and isinstance(fallback, Located):
+            return fallback
         if location.is_pdf:
             return PdfLink(location.uri, fallback)
         return NeedsFetch(location.uri, fallback)

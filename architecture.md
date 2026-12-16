@@ -1379,7 +1379,6 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
-| `SupportOfferStore` | `shared_preferences` | one flag, `ketoclub_support_offered` (D51, #676): whether the one-time Support KetoClub card has been shown, or a tip given | until the app's storage is cleared; never leaves the device |
 | `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 | `MapTileCache` | `hive` (`map_tiles` box) | each map cell's last body, `ETag` and when the server last answered for it (D48): restaurant pins and counts every caller gets alike, nothing about the person | an entry not confirmed for 7 days is dropped; at most 400 entries, the oldest confirmed removed first |
 
@@ -3318,6 +3317,24 @@ often appear on neither.
   port the fetcher would refuse (anything but 80 and 443), reads Wolt
   `/venue/` links, and refuses `*.app.link` short links rather than fetching
   them as a website.
+- **Amended by #716 (2026-12).** A Hebrew restaurant page whose one menu
+  link led to the site's English copy was read in English, which is not
+  classified yet (D40). A link is now marked with a language by its
+  `hreflang`, its address (`?lang=en`, an `en.` subdomain, an `/en/` or
+  `/en-us/` segment, `english` or `אנגלית` in the path), its text (`EN`,
+  `English`, `באנגלית`), or, on a page that labels its menu links in both
+  scripts (`תפריט` and `MENU`), its text's script; the page's own language
+  is the script most of its visible lines use (not `<html lang>`, which
+  Hebrew WordPress sites leave at `en-US`). On a Hebrew page, a menu link
+  marked as another language ranks below every menu-named link that is
+  Hebrew or unmarked, but above a PDF nothing names (an accessibility
+  statement). When such a link is still the best, the reader takes its
+  twin without the language mark if the page links it (`/en/menu/` →
+  `/menu/`), and otherwise reads the page's own text first, following the
+  English link only when that text holds no menu. A page in any other
+  language ranks its links as before, so an English-only site still reads
+  its English menu. A link to an image is never a menu page. Nothing is
+  guessed: a twin the page does not link is never fetched.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -5199,7 +5216,8 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    revenue in the prior year and no more than $5M raised in total, not $2M
    ($2M is Chandra's). The licence also forbids any use that competes with a
    Datalab product or service and asks for credit and for its restrictions to
-   pass to users. The owner's answer is not recorded there.
+   pass to users. The owner accepted it on 2026-12-08 (#563); the text was
+   read again, unchanged, on 2026-12-16 (`docs/SURYA_LICENCE.md` section 13).
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
@@ -5278,8 +5296,9 @@ often the replace rule picks the better reading.
 
 **Not verified.** No Surya read has run on a hosted backend, and no free
 host has been measured (#562 is open: it is the gate, and if a page takes too
-long Surya stays off). The owner has not confirmed Surya's licence since its
-real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+long Surya stays off; `docs/SURYA_HOSTING.md` found no free place that meets
+10 minutes a page). The owner accepted Surya's licence on 2026-12-08, after
+its real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
 replaced a first one outside the tests, and the app's replacement has run
 against fakes and a faked backend only. Every bake-off figure is from one
 Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
@@ -6313,10 +6332,12 @@ further away than D44's pins. Nothing has run against a running backend:
 the client is proven against mocked HTTP, the cache against a temporary
 Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
 against fakes.
-### D51 — Support KetoClub: a personal tip jar, offered once
+### D51 — Support KetoClub: a personal tip jar, never offered unasked
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
-`claude/support-tip-jar`. Next to Premium (#664), never with it.)*
+`claude/support-tip-jar`. Next to Premium (#664), never with it. Amended
+on 2026-12-16, below: the one-time card is gone, and the title said
+"offered once" until then.)*
 
 **Why.** The owner wants diners who love KetoClub to be able to thank her
 with a "buy me a coffee", without ever being pushed, and without a tip
@@ -6350,16 +6371,17 @@ buying anything.
 3. **The web build links out instead**, to the owner's Buy Me a Coffee
    page, read from `--dart-define=KETOCLUB_TIP_URL=https://…` in `di.dart`
    only (`tipPageUrl`: https with a host, or nothing). **While it is empty
-   the web build takes no tips**: no row, no page, no card. A phone never
-   uses it, whatever it holds. A desktop build takes no tips either.
-4. **The app offers it on its own exactly once**: the first time a person
+   the web build takes no tips**: no row, no page. A phone never uses it,
+   whatever it holds. A desktop build takes no tips either.
+4. ~~**The app offers it on its own exactly once**: the first time a person
    marks a dish "worked for me" (D45's feedback sheet), a small card
    (`SupportOfferCard`, an `AppNotice.decision`) appears under the menu,
    with "Support KetoClub" and "Not now". `SupportOfferStore` (one
    `shared_preferences` flag) records the offer as made when the card
    appears, and a tip or a visit to the web page records it too, so after
    a dismissal, a tip or simply leaving the menu, the card never comes back.
-   One `SupportOfferController` per menu route.
+   One `SupportOfferController` per menu route.~~ Removed on 2026-12-16,
+   below.
 5. **Tips and Premium never share a prompt**, and a tip unlocks nothing:
    no code reads whether a person has tipped. `AppDependencies.tipJar` is
    null in a build that takes no tips, which hides everything above.
@@ -6367,9 +6389,23 @@ buying anything.
 **Cost.** No real purchase has been made: the products do not exist yet,
 and the wrapper is proven against a stand-in for the plugin only. A tip
 held for approval (Ask to Buy) is thanked as pending and never
-re-announced when it clears. The first-dish moment is the only unprompted
-offer, so a person who never marks a dish never hears of Support unless
-they open About.
+re-announced when it clears. Since the amendment below, the app never
+offers Support on its own, so a person hears of it only by opening About.
+
+**Amended on 2026-12-16** (the owner's decision, #676, #649): **keep only
+the row in About.** The one-time card that appeared the first time a person
+marked a dish "worked for me" is gone, with everything that served it:
+`SupportOfferCard`, `SupportOfferController`, `SupportOfferStore` and its
+`ketoclub_support_offered` flag, the `supportOffer*` strings in both ARB
+files, and their tests. Marking a dish now only records it (D45); a test
+pins that it brings nothing about Support. `TipJar` holds the channel
+alone, and neither a tip nor a visit to the web page records anything. An
+install that showed the card keeps the old flag in `shared_preferences`;
+nothing reads it, so it is left alone rather than cleared by new code. The
+Support page, its three tips, the web link and the About row are
+unchanged. Whether the profile row that item 1 plans for accounts still
+stands is left open: no profile screen exists, so nothing was built or
+removed for it.
 
 ### D52 — Ten security controls before the cloud goes live
 
@@ -6453,6 +6489,112 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
+
+### D57 — One review queue: diners report, the owner decides within 48 hours
+
+*(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
+`feature/moderation-and-suggestions`. The number may move if another
+decision lands first. #662's suggestions join the same queue.)*
+
+**Why.** The shared map takes writes from strangers (D46, D50). The owner
+wants to approve what changes it within 48 hours, and a diner to be able
+to flag what is wrong: "A newly named scan shows on the map at once, with
+a report button. Edits to an existing restaurant wait in the review
+queue."
+
+**What was decided.**
+
+1. **One record for everything that waits** (`backend/app/moderation/`):
+   a contribution has a kind, a status (`pending`, `approved`, `rejected`,
+   `removed`), an optional restaurant, its words, an optional author uid,
+   report counts and its times. `queued_at` restarts when a report sends an
+   approved item back. It lives beside the `Store`, not in it
+   (`ContributionRepository`, SQL tables and Firestore documents, one
+   contract suite), as D50's accounts do, so the parallel contribution
+   features add to it without touching the store's interface.
+2. **A moderation log** records every submission, report and decision:
+   the action, the statuses, the time, the operator's note and, for an
+   edit, the names of the fields changed. Never the words, an author or an
+   install id.
+3. **Reporting needs no account.** `POST /v1/reports` takes a restaurant
+   or an approved contribution and one of five reasons; it is limited per
+   install id (5 a minute, 30 a day) and keeps nothing about the sender.
+   App Check guards it as a write (D52).
+4. **A reported restaurant stays on the map** until the owner decides: a
+   restaurant's reports gather in one queue item, which "Take off the map"
+   approves (every menu of a `place/` key under every source, or the one
+   menu otherwise) and "Dismiss" rejects. A later report reopens it. A
+   reported contribution is hidden again at once and returns to the queue.
+5. **The queue is the owner's**, behind `ADMIN_TOKEN` (`require_admin`,
+   D52's lock-out included): the queue, oldest first with its due time and
+   whether it is overdue, the actions, and the log. An item shows its
+   author's nickname, or "anonymous", never a uid. In the app the page is
+   `/admin` (a long press on Settings → About's version on a phone); the
+   token is typed there, checked by the server and held in the page's
+   memory alone, never on the device.
+6. **No composite Firestore index**: the queue is an equality query of at
+   most 500 documents, ordered in the server, so `firestore_setup.sh`
+   still applies none.
+
+**Cost.** Nothing a month. The owner must look: nothing reminds her when
+an item is overdue (an alert or an e-mail is open), and a diner who
+reports gets no answer. A report spends one write and one read.
+
+**Not verified, and still open.** No live Firestore has run the queries,
+and no real report has been sent from a phone or a browser. Whether
+reports should hide a restaurant after some count, whether trusted
+contributors skip the queue, and how the owner is reminded are open.
+
+### D58 — Suggest a change: signed-in diners suggest, the owner approves
+
+*(Issue #662, on top of D57; branch `feature/suggestions`. The number may
+move if another decision lands first.)*
+
+**Why.** Diners know what the stored menus get wrong: a better line for
+the waiter, a menu that changed, a wrong name or place, a restaurant that
+is missing. The owner wants them to say so, and to approve what changes
+the map ("Edits to an existing restaurant wait in the review queue",
+#649).
+
+**What was decided.**
+
+1. **Four kinds, one queue.** `waiterLine` (a dish on the restaurant's
+   stored menu and 5 to 300 characters), `outdatedMenu` (an optional
+   note), `placeCorrection` (a new name, address or city, at least one)
+   and `newRestaurant` (a name, and optionally an address, a city, an
+   `https` link and a note). Each is a D57 contribution, `pending` until
+   the owner decides; nobody skips the queue. `app/moderation/kinds.py`
+   holds one content rule per kind, which both the diner's send and the
+   owner's edit pass: text is NFC-normalised, its whitespace collapsed,
+   control characters refused, each field capped.
+2. **Suggesting needs an account** (D50, #649): `POST /v1/suggestions`
+   carries the Firebase ID token beside the install id, App Check guards
+   it as a write (D52), and a separate per-install limit (5 a minute, 30
+   a day) applies. The app asks someone to sign in (`requireAccount`)
+   before the sheet opens. `GET /v1/suggestions/mine` lists the person's
+   own with their status, under Settings → "My suggestions".
+3. **What approval changes.** An approved waiter line is shown on the
+   restaurant's page, with its dish and its author's nickname (or
+   "anonymous"), and can be reported (D57). An approved `outdatedMenu`
+   shows a notice ("out of date since …") until a newer menu is uploaded.
+   An approved `placeCorrection` sets its fields on every menu of the
+   restaurant (`MenuRepository.correct_place`, both stores, one contract
+   suite) and the tile cache forgets the cells. An approved
+   `newRestaurant` is only recorded: the owner adds the restaurant.
+4. **The public read** `GET /v1/suggestions?source=&platform_id=` needs no
+   account and refuses `Authorization`, as the other public reads do.
+5. **Deleting an account deletes its suggestions** (`DELETE /v1/me`); the
+   moderation log keeps no words and no author, so it stays.
+
+**Cost.** Nothing a month. Each suggestion spends one write; a restaurant
+page spends one more read for what is shown.
+
+**Not verified, and still open.** No suggestion has been sent from a phone
+or a browser to a running backend, and no live Firestore has run the
+correction. Open: whether a removed correction should restore the old
+name (it does not), whether waiter lines should also show on the menu
+screen beside the dish (they show on the restaurant page only), and
+whether trusted contributors may skip the queue (they may not).
 
 ### D61 — A phone reads Wolt and 10bis no more: it does what the browser does
 

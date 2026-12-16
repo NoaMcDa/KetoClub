@@ -1,0 +1,451 @@
+"""Contributions and the review queue (#660): one contract over both stores
+(D47), and the pure steps they share."""
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.moderation.contributions import (
+    RESTAURANT_REPORT,
+    Contribution,
+    ContributionRepository,
+    DocumentContributionRepository,
+    InvalidTransition,
+    SqlContributionRepository,
+    Target,
+    changed_fields,
+    contribution_repository_for,
+    restaurant_report_id,
+    reviewed,
+    submitted,
+)
+from app.store.documents import InMemoryDocuments
+from tests.store_support import STORE_KINDS, open_store
+
+NOW = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
+PLACE = Target(source="scan", platform_id="place/osm:node/7")
+SAME_PLACE_ON_ITS_SITE = Target(source="website", platform_id="place/osm:node/7")
+OTHER = Target(source="scan", platform_id="scan/abc")
+
+
+@pytest.fixture(params=STORE_KINDS)
+async def contributions(
+    request: pytest.FixtureRequest,
+) -> AsyncIterator[ContributionRepository]:
+    """The repository each store gives (``contribution_repository_for``)."""
+    async with open_store(request.param) as store:
+        yield contribution_repository_for(store)
+
+
+async def _add(
+    repository: ContributionRepository,
+    *,
+    target: Target | None = PLACE,
+    author: str | None = "u1",
+    at: datetime = NOW,
+    text: str = "Ask for the salad instead of fries",
+) -> Contribution:
+    return await repository.add(
+        kind="waiterLine",
+        author_uid=author,
+        target=target,
+        content={"text": text},
+        now=at,
+    )
+
+
+# --- submitting -------------------------------------------------------------------
+
+
+async def test_a_new_contribution_waits_unseen(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+
+    assert made.status == "pending"
+    assert made.reports == 0
+    assert made.created_at == made.queued_at == NOW
+    assert made.due_at() == NOW + timedelta(hours=48)
+    assert await contributions.get(made.id) == made
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+    assert [item.id for item in await contributions.pending(limit=10)] == [made.id]
+
+
+async def test_the_queue_is_oldest_first(contributions: ContributionRepository) -> None:
+    late = await _add(contributions, at=NOW + timedelta(hours=2))
+    early = await _add(contributions, at=NOW)
+    middle = await _add(contributions, at=NOW + timedelta(hours=1))
+
+    queue = await contributions.pending(limit=10)
+
+    assert [item.id for item in queue] == [early.id, middle.id, late.id]
+    assert [item.id for item in await contributions.pending(limit=2)] == [
+        early.id,
+        middle.id,
+    ]
+
+
+async def test_a_missing_contribution_reads_as_none(
+    contributions: ContributionRepository,
+) -> None:
+    assert await contributions.get("nothing") is None
+    assert await contributions.review("nothing", "approve", NOW) is None
+    assert await contributions.report("nothing", "spam", NOW) is None
+
+
+# --- the operator's actions -------------------------------------------------------
+
+
+async def test_an_approved_contribution_is_seen_by_everyone(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+
+    approved = await contributions.review(made.id, "approve", NOW + timedelta(1))
+
+    assert approved is not None
+    assert approved.status == "approved"
+    assert approved.reviewed_at == NOW + timedelta(1)
+    assert await contributions.pending(limit=10) == []
+    shown = await contributions.approved_for(PLACE.restaurant_id, limit=10)
+    assert [item.id for item in shown] == [made.id]
+    # One restaurant under every source.
+    assert (
+        await contributions.approved_for(SAME_PLACE_ON_ITS_SITE.restaurant_id, limit=10)
+        == shown
+    )
+    assert await contributions.approved_for(OTHER.restaurant_id, limit=10) == []
+
+
+async def test_a_rejected_contribution_changes_nothing(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+
+    rejected = await contributions.review(made.id, "reject", NOW, note="off topic")
+
+    assert rejected is not None and rejected.status == "rejected"
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+    assert await contributions.pending(limit=10) == []
+
+
+async def test_a_removed_contribution_is_hidden_again(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+
+    removed = await contributions.review(made.id, "remove", NOW)
+
+    assert removed is not None and removed.status == "removed"
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+
+
+async def test_an_edit_changes_the_content_and_keeps_the_status(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+
+    edited = await contributions.review(
+        made.id, "edit", NOW + timedelta(1), content={"text": "Salad, not fries"}
+    )
+
+    assert edited is not None
+    assert edited.status == "approved"
+    assert edited.content == {"text": "Salad, not fries"}
+    assert edited.reviewed_at == NOW
+    [shown] = await contributions.approved_for(PLACE.restaurant_id, limit=10)
+    assert shown.content == {"text": "Salad, not fries"}
+
+
+@pytest.mark.parametrize(
+    ("first", "then"),
+    [
+        ("approve", "approve"),
+        ("approve", "reject"),
+        ("reject", "approve"),
+        ("reject", "edit"),
+        ("remove", "remove"),
+        ("remove", "approve"),
+    ],
+)
+async def test_an_action_that_does_not_apply_is_refused_and_writes_nothing(
+    contributions: ContributionRepository, first: str, then: str
+) -> None:
+    made = await _add(contributions)
+    after_first = await contributions.review(made.id, first, NOW)
+    entries = await contributions.log(limit=50, contribution_id=made.id)
+
+    with pytest.raises(InvalidTransition):
+        await contributions.review(made.id, then, NOW + timedelta(1))
+
+    assert await contributions.get(made.id) == after_first
+    assert await contributions.log(limit=50, contribution_id=made.id) == entries
+
+
+# --- the log ----------------------------------------------------------------------
+
+
+async def test_every_action_is_logged_newest_first(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "edit", NOW + timedelta(minutes=1), content={})
+    await contributions.review(
+        made.id, "approve", NOW + timedelta(minutes=2), note="good tip"
+    )
+    await contributions.report(made.id, "spam", NOW + timedelta(minutes=3))
+    await contributions.review(made.id, "remove", NOW + timedelta(minutes=4))
+
+    entries = await contributions.log(limit=50, contribution_id=made.id)
+
+    assert [entry.action for entry in entries] == [
+        "removed",
+        "reported",
+        "approved",
+        "edited",
+        "submitted",
+    ]
+    assert [(entry.from_status, entry.to_status) for entry in entries] == [
+        ("pending", "removed"),
+        ("approved", "pending"),
+        ("pending", "approved"),
+        ("pending", "pending"),
+        (None, "pending"),
+    ]
+    assert entries[2].note == "good tip"
+    assert entries[3].changed == ("text",)
+    assert all(entry.kind == "waiterLine" for entry in entries)
+    assert all(entry.contribution_id == made.id for entry in entries)
+
+
+async def test_the_whole_log_spans_contributions_and_is_capped(
+    contributions: ContributionRepository,
+) -> None:
+    first = await _add(contributions, at=NOW)
+    second = await _add(contributions, at=NOW + timedelta(minutes=1))
+    await contributions.review(first.id, "reject", NOW + timedelta(minutes=2))
+
+    entries = await contributions.log(limit=2)
+
+    assert [(entry.contribution_id, entry.action) for entry in entries] == [
+        (first.id, "rejected"),
+        (second.id, "submitted"),
+    ]
+
+
+# --- reports ----------------------------------------------------------------------
+
+
+async def test_a_reported_contribution_returns_to_the_queue(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+
+    back = await contributions.report(made.id, "offensive", NOW + timedelta(hours=5))
+
+    assert back is not None
+    assert back.status == "pending"
+    assert back.reports == 1
+    assert back.report_reasons == {"offensive": 1}
+    assert back.queued_at == NOW + timedelta(hours=5)
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+    assert [item.id for item in await contributions.pending(limit=10)] == [made.id]
+
+
+async def test_a_report_on_a_waiting_contribution_keeps_its_place(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+
+    back = await contributions.report(made.id, "spam", NOW + timedelta(hours=5))
+    again = await contributions.report(made.id, "spam", NOW + timedelta(hours=6))
+
+    assert back is not None and again is not None
+    assert again.queued_at == NOW
+    assert again.reports == 2
+    assert again.report_reasons == {"spam": 2}
+
+
+@pytest.mark.parametrize("decision", ["reject", "remove"])
+async def test_a_contribution_nobody_sees_cannot_be_reported(
+    contributions: ContributionRepository, decision: str
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, decision, NOW)
+
+    assert await contributions.report(made.id, "spam", NOW) is None
+    assert (await contributions.get(made.id)) is not None
+
+
+async def test_reports_on_a_restaurant_gather_in_one_queue_item(
+    contributions: ContributionRepository,
+) -> None:
+    first = await contributions.report_restaurant(
+        PLACE, "incorrect", {"name": "Hamosad"}, NOW
+    )
+    second = await contributions.report_restaurant(
+        SAME_PLACE_ON_ITS_SITE,
+        "closed",
+        {"name": "Hamosad TLV"},
+        NOW + timedelta(hours=1),
+    )
+
+    assert first.id == second.id == restaurant_report_id(PLACE)
+    assert first.kind == RESTAURANT_REPORT
+    assert first.author_uid is None
+    assert second.status == "pending"
+    assert second.reports == 2
+    assert second.report_reasons == {"incorrect": 1, "closed": 1}
+    assert second.queued_at == NOW
+    assert second.content == {"name": "Hamosad TLV"}
+    assert second.target == SAME_PLACE_ON_ITS_SITE
+    assert [item.id for item in await contributions.pending(limit=10)] == [first.id]
+    # A restaurant's report is never shown to anyone, even upheld.
+    await contributions.review(first.id, "approve", NOW + timedelta(hours=2))
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+    entries = await contributions.log(limit=10, contribution_id=first.id)
+    assert [entry.action for entry in entries] == ["approved", "reported", "reported"]
+    assert entries[-1].from_status is None
+
+
+async def test_a_decided_restaurant_report_reopens_on_a_new_report(
+    contributions: ContributionRepository,
+) -> None:
+    opened = await contributions.report_restaurant(PLACE, "spam", {}, NOW)
+    await contributions.review(opened.id, "reject", NOW + timedelta(hours=1))
+
+    reopened = await contributions.report_restaurant(
+        PLACE, "spam", {}, NOW + timedelta(days=3)
+    )
+
+    assert reopened.status == "pending"
+    assert reopened.reports == 2
+    assert reopened.queued_at == NOW + timedelta(days=3)
+
+
+# --- authors ----------------------------------------------------------------------
+
+
+async def test_a_person_reads_their_own_in_every_status(
+    contributions: ContributionRepository,
+) -> None:
+    first = await _add(contributions, at=NOW)
+    second = await _add(contributions, at=NOW + timedelta(minutes=1))
+    await _add(contributions, author="u2")
+    await contributions.review(first.id, "reject", NOW)
+
+    mine = await contributions.by_author("u1", limit=10)
+
+    assert [(item.id, item.status) for item in mine] == [
+        (second.id, "pending"),
+        (first.id, "rejected"),
+    ]
+    assert await contributions.by_author("nobody", limit=10) == []
+
+
+async def test_deleting_an_author_deletes_only_theirs(
+    contributions: ContributionRepository,
+) -> None:
+    mine = [await _add(contributions) for _ in range(3)]
+    theirs = await _add(contributions, author="u2")
+    report = await contributions.report_restaurant(OTHER, "spam", {}, NOW)
+
+    assert await contributions.delete_by_author("u1") == 3
+    assert await contributions.delete_by_author("u1") == 0
+
+    for item in mine:
+        assert await contributions.get(item.id) is None
+    assert await contributions.get(theirs.id) is not None
+    assert await contributions.get(report.id) is not None
+
+
+async def test_a_contribution_with_no_target_has_none(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions, target=None)
+
+    assert (await contributions.get(made.id)) == made
+    assert made.target is None
+
+
+# --- the pure steps and the factory -----------------------------------------------
+
+
+def test_changed_fields_names_what_differs() -> None:
+    assert changed_fields({"a": 1, "b": 2}, {"a": 1, "b": 3, "c": 4}) == ("b", "c")
+    assert changed_fields({}, {}) == ()
+
+
+def test_reviewed_refuses_an_unknown_action() -> None:
+    made, _ = submitted(
+        contribution_id="c1",
+        kind="waiterLine",
+        author_uid=None,
+        target=None,
+        content={},
+        now=NOW,
+    )
+    with pytest.raises(InvalidTransition) as raised:
+        reviewed(made, "publish", NOW)
+    assert raised.value.action == "publish"
+    assert raised.value.status == "pending"
+
+
+def test_a_naive_time_is_taken_as_utc() -> None:
+    made, entry = submitted(
+        contribution_id="c1",
+        kind="waiterLine",
+        author_uid=None,
+        target=None,
+        content={},
+        now=datetime(2026, 12, 16, 9, 0),
+    )
+    assert made.created_at == NOW
+    assert entry.at == NOW
+
+
+async def test_a_document_holds_no_install_id_and_no_name() -> None:
+    documents = InMemoryDocuments()
+    repository = DocumentContributionRepository(documents)
+
+    made = await _add(repository)
+
+    stored = documents.documents[f"contributions/{made.id}"]
+    assert set(stored) == {
+        "kind",
+        "status",
+        "author_uid",
+        "source",
+        "platform_id",
+        "restaurant_id",
+        "content",
+        "reports",
+        "report_reasons",
+        "created_at",
+        "queued_at",
+        "updated_at",
+        "reviewed_at",
+    }
+    [log] = [
+        doc for path, doc in documents.documents.items() if "moderation_log" in path
+    ]
+    assert "author_uid" not in log
+    assert "content" not in log
+
+
+async def test_the_repository_follows_the_store() -> None:
+    async with open_store("sql") as sql:
+        assert isinstance(contribution_repository_for(sql), SqlContributionRepository)
+    async with open_store("firestore-memory") as firestore:
+        assert isinstance(
+            contribution_repository_for(firestore), DocumentContributionRepository
+        )
+
+
+def test_a_store_of_another_kind_has_no_contributions() -> None:
+    with pytest.raises(TypeError):
+        contribution_repository_for(object())  # type: ignore[arg-type]

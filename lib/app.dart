@@ -15,6 +15,8 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/moderation_screen.dart';
+import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -29,6 +31,7 @@ import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/moderation_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
@@ -40,7 +43,6 @@ import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/support_controller.dart';
-import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -263,6 +265,7 @@ Route<void>? generateRoute(
           tiles: dependencies.mapTiles,
           placeSearchService: dependencies.placeSearchService,
           streetSearchThroughBackend: dependencies.backendConfigured,
+          suggestionClient: dependencies.suggestionClient,
         ),
       ),
     );
@@ -301,6 +304,8 @@ Route<void>? generateRoute(
         child: RestaurantScreen(
           ref: restaurant,
           hint: hint is Restaurant && hint.ref == restaurant ? hint : null,
+          reportClient: dependencies.reportClient,
+          suggestionClient: dependencies.suggestionClient,
         ),
       ),
     );
@@ -379,15 +384,16 @@ Route<void>? generateRoute(
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
             showSupport: dependencies.tipJar != null,
+            showMySuggestions: dependencies.suggestionClient.isConfigured,
           ),
         ),
       ),
     );
   }
 
-  // Opened from Settings → About and from the one-time card on a menu
-  // (issue #676, D51), under the Settings tab as the terms page is. A
-  // build that takes no tips has no such page.
+  // Opened from Settings → About only (issue #676, D51), under the
+  // Settings tab as the terms page is. A build that takes no tips has no
+  // such page.
   final tipJar = dependencies.tipJar;
   if (name == supportRoutePath && tipJar != null) {
     return MaterialPageRoute<void>(
@@ -426,6 +432,39 @@ Route<void>? generateRoute(
         currentIndex: AppShell.settingsIndex,
         pageTitle: AppLocalizations.of(context)!.settingsAboutLicences,
         child: const LicencesScreen(),
+      ),
+    );
+  }
+
+  // The owner's review queue (issue #660), under the Settings tab. Reached
+  // by its address, or a long press on About's version; a build with no
+  // backend has no such page. Its controller, and the token it holds, go
+  // when the page closes.
+  final moderationClient = dependencies.moderationClient;
+  if (name == moderationRoutePath && moderationClient.isConfigured) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.moderationTitle,
+        child: ChangeNotifierProvider<ModerationController>(
+          create: (_) => ModerationController(client: moderationClient),
+          child: const ModerationScreen(),
+        ),
+      ),
+    );
+  }
+
+  // The person's own suggestions (issue #662), under the Settings tab,
+  // reached from the account group once signed in.
+  final suggestionClient = dependencies.suggestionClient;
+  if (name == mySuggestionsRoutePath && suggestionClient.isConfigured) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.mySuggestionsTitle,
+        child: MySuggestionsScreen(client: suggestionClient),
       ),
     );
   }
@@ -476,12 +515,6 @@ Route<void>? generateRoute(
               dependencies.clock,
             ),
           ),
-          // The one-time Support KetoClub card (issue #676, D51), in a
-          // build that takes tips.
-          if (tipJar != null)
-            ChangeNotifierProvider<SupportOfferController>(
-              create: (context) => SupportOfferController(tipJar.offers),
-            ),
           // Follows a scan's better reading while this menu is open (issue
           // #568); disposed with the route, so no timer outlives it.
           ChangeNotifierProvider<ScanImprovementWatcher>(
@@ -602,6 +635,8 @@ const Set<String> _fixedRoutePaths = <String>{
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,
+  moderationRoutePath,
+  mySuggestionsRoutePath,
 };
 
 /// [path] as the app writes it (issue #635): one trailing slash dropped,

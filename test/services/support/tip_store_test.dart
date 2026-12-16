@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 
 import '../../fakes/fake_tip_store.dart';
@@ -44,12 +43,10 @@ void main() {
   });
 
   group('TipJar', () {
-    test('holds the channel and the offer flag it was given', () {
+    test('holds the channel it was given', () {
       final store = FakeTipStore();
-      const offers = NoSupportOfferStore();
-      final jar = TipJar(channel: StoreTipChannel(store), offers: offers);
+      final jar = TipJar(channel: StoreTipChannel(store));
       expect((jar.channel as StoreTipChannel).store, same(store));
-      expect(jar.offers, same(offers));
       final page = Uri.parse('https://buymeacoffee.com/example');
       expect(TipPageChannel(page).page, page);
     });

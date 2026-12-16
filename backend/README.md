@@ -364,8 +364,10 @@ real run on a desktop GPU (2026-12-08; Keton 0.4, `tessdata_fast`, a local
 llama-server): two public #505 photo units answered first in 6.0 s and 4.3 s
 and improved in 19.8 s and 13.4 s (Surya 12.3 s and 6.3 s a page); on both
 the first reading had more described dishes and was kept. Not checked: any
-hosted Surya, any free host's speed (#562, the gate for turning this on), and
-the owner's acceptance of Surya's licence (`docs/SURYA_LICENCE.md`, #563).
+hosted Surya and any free host's speed (#562, the gate for turning this on;
+`docs/SURYA_HOSTING.md` has desktop stand-in timings and finds no free place
+that meets 10 minutes a page). The owner accepted Surya's licence on
+2026-12-08 (`docs/SURYA_LICENCE.md`, #563).
 
 ### Installing Tesseract (#506)
 
@@ -1555,7 +1557,8 @@ provider and a patched firebase-admin; nothing reaches Google.
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus` and `PUT /v1/me`, and on nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports` and
+`POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -1575,6 +1578,71 @@ checked: deleting one's own account needs only its ID token. Any mode but
 `off` needs `FIREBASE_PROJECT_ID`, or the server refuses to start. The
 token is never logged; tests use a fake verifier and a patched
 firebase-admin (`tests/test_app_check.py`).
+
+## The review queue (#660)
+
+What diners report and what contributors send waits in one queue for the
+owner, who decides within `MODERATION_REVIEW_HOURS` (48). The records live
+in `app/moderation/contributions.py`: a `contributions` table and a
+`moderation_log` table on SQL, `contributions/{id}` and
+`moderation_log/{id}` documents on Firestore, behind
+`ContributionRepository` (`contribution_repository_for(store)`), outside
+the `Store` interface. The log holds what was done, by which action, and
+the operator's note, never a contribution's words or who sent it.
+
+- `POST /v1/reports` (no account; install id, App Check on writes): body
+  `{"restaurant": {"source", "platform_id"}, "reason"}` or
+  `{"contribution_id", "reason"}`, reason one of `incorrect`, `closed`,
+  `offensive`, `spam`, `other`. 202 `{"received": true}`. A restaurant's
+  reports gather in one queue item (`report_<hash>`), and the restaurant
+  stays on the map; reporting an approved contribution hides it again until
+  the owner decides. 404 `restaurantNotFound` / `contributionNotFound`, 429
+  over `REPORT_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` per install. Nothing
+  about the sender is kept.
+- `GET /v1/admin/queue?limit=` (oldest waiting first, with `due_at` and
+  `overdue`), `GET /v1/admin/contributions/{id}`,
+  `POST /v1/admin/contributions/{id}/review` with
+  `{"action": "approve" | "reject" | "remove" | "edit", "note"?, "content"?}`
+  and `GET /v1/admin/log?limit=&contribution_id=`: `Authorization: Bearer
+  <ADMIN_TOKEN>`, through `require_admin` (D52's lock-out included).
+  Approving a restaurant's report takes the restaurant off the map: every
+  menu of a `place/` key under every source, or the one menu otherwise
+  (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  409 `invalidTransition` for an action that does not apply to the item's
+  status, 422 `notEditable` for an edit of a kind with no content rules.
+  An item shows its author's nickname only, never a uid.
+- `MODERATION_ENABLED=false` unmounts both routers (404).
+
+### Suggestions (#662)
+
+A signed-in diner suggests a change; each suggestion is a contribution
+that waits in the same queue, and changes nothing until the owner approves
+it. Mounted when both `MODERATION_ENABLED` and `ACCOUNTS_ENABLED` are on.
+
+- `POST /v1/suggestions` (signed in: Firebase ID token plus install id;
+  App Check on writes): `{"kind", "restaurant"?: {"source",
+  "platform_id"}, "content"}`. 201 with the suggestion as its author sees
+  it. The kinds and their content (`app/moderation/kinds.py`, which also
+  rules the owner's edits): `waiterLine` `{dish_id, dish_name, text}` (5 to
+  300 characters, the dish on the restaurant's stored menu), `outdatedMenu`
+  `{note?}`, `placeCorrection` `{name?, address?, city?}` (at least one),
+  `newRestaurant` `{name, address?, city?, link?, note?}` (no restaurant;
+  an `https` link). Text is NFC-normalised and its whitespace collapsed;
+  control characters are refused. 422 names the broken rule
+  (`textTooShort`, `dishNotFound`, `nothingToChange`, ...), 404
+  `restaurantNotFound`, 429 over `SUGGESTION_RATE_LIMIT_PER_MINUTE` /
+  `_PER_DAY` per install.
+- `GET /v1/suggestions/mine` (signed in): the person's own, newest first,
+  with their status.
+- `GET /v1/suggestions?source=&platform_id=` (no account, no
+  `Authorization`): what approved suggestions show about a restaurant: its
+  waiter lines with the author's nickname (none when anonymous), and
+  `outdated: {count, since}` while approved `outdatedMenu` suggestions are
+  newer than its latest menu.
+- Approving a `placeCorrection` sets the given name, address or city on
+  every menu of the restaurant (`MenuRepository.correct_place`) and the
+  tile cache forgets its cells; approving a `newRestaurant` only records
+  it. `DELETE /v1/me` deletes every contribution its person sent.
 
 ## Running locally
 
@@ -1874,7 +1942,7 @@ the full list with defaults and descriptions.
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
-| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free host has been measured (#562) and the licence awaits the owner (#563) |
+| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
 | `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
 | `SCAN_IMPROVE_WORKERS`, `SCAN_IMPROVE_MAX_QUEUE` | `1`, `5` | Background jobs run at once, and jobs waiting (each holds its pages); a full queue answers a scan with no `improvement` |

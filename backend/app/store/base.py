@@ -171,6 +171,25 @@ class Cluster:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class TakenDown:
+    """What taking a restaurant off the map did (#660): how many stored
+    menus went, and the map cells whose answer changed, for the routes'
+    in-memory cache."""
+
+    menus: int
+    cells: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceCorrected:
+    """What correcting a restaurant's name or place did (#662): how many
+    stored menus changed, and the map cells whose answer changed."""
+
+    menus: int
+    cells: frozenset[str] = frozenset()
+
+
 class StoreFullError(Exception):
     """A write would make a document bigger than Firestore allows (1 MiB),
     or a map tile bigger than its share of that. Nothing was written."""
@@ -224,6 +243,29 @@ class MenuRepository(Protocol):
     ) -> list[MenuSummary]:
         """Menus inside ``area`` with coordinates, best food score first
         (none last), then newest, then by key; ``GET /v1/restaurants``."""
+        ...
+
+    async def take_down(self, source: str, platform_id: str) -> TakenDown:
+        """Takes the restaurant of ``(source, platform_id)`` off the map in
+        one transaction (#660, an upheld report): every menu of a place
+        (``place/<id>``, under every source), else that one menu, with its
+        restaurant and its pin. Nothing there: ``TakenDown(menus=0)``."""
+        ...
+
+    async def correct_place(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        name: str | None = None,
+        address: str | None = None,
+        city: str | None = None,
+    ) -> PlaceCorrected:
+        """Sets the name, address or city (each one given) of every menu
+        of the restaurant of ``(source, platform_id)``, the way
+        :meth:`take_down` finds them, in one transaction, and redraws its
+        pin (#662, an approved correction). The menus, their analyses and
+        their times are kept. Nothing there: ``PlaceCorrected(menus=0)``."""
         ...
 
 
