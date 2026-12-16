@@ -359,6 +359,7 @@ ketoclub/
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
 │   │   ├── terms_screen.dart             # Terms of use, from Settings → About: what using the app accepts, per build (D42)
+│   │   ├── paywall_screen.dart           # KetoClub Premium's paywall, route /premium; draft copy (#664, D53)
 │   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
@@ -398,6 +399,7 @@ ketoclub/
 │   │   ├── map_cluster_bubble.dart       # a zoomed-out cell's count bubble; a tap zooms in (D48)
 │   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
 │   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
+│   │   ├── premium_gate.dart             # passPremiumGate, premiumLocks, PremiumMark, premiumRoutePath (#664, D53)
 │   │   └── mobile_qr_scanner.dart        # MobileQrScanner + its camera page; the ONLY file importing
 │   │                                     # package:mobile_scanner (#182); here, not in services/, since it owns a page
 │   │
@@ -410,6 +412,7 @@ ketoclub/
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
 │   │   ├── settings_controller.dart
+│   │   ├── premium_controller.dart       # KetoClub Premium: sold, active, prices, buy, restore; app-lifetime (D53)
 │   │   ├── theme_mode_controller.dart    # Light/Dark/System appearance setting (#129)
 │   │   └── locale_controller.dart        # the app-wide language switch (not tied to one screen)
 │   │
@@ -456,6 +459,9 @@ ketoclub/
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
 │   │   │   ├── tip_store.dart            # TipSize (the product ids), TipStore, sealed TipResult, TipChannel, TipJar
 │   │   │   └── store_tip_store.dart      # StoreTipStore; the ONLY file importing package:in_app_purchase
+│   │   ├── premium/                      # rank 0 — KetoClub Premium's entitlement (#664, D53)
+│   │   │   ├── entitlement.dart          # PremiumPlan (the product ids), Entitlement, sealed EntitlementResult, NullEntitlement
+│   │   │   └── preview_entitlement.dart  # PreviewEntitlement: sells Premium, charges nothing, forgets on restart
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
 │   │   ├── account/                      # rank 0 — accounts for contributors (D50)
@@ -513,7 +519,8 @@ ketoclub/
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
-│   │   ├── map_filters.dart              # MapFilters, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── map_filters.dart              # MapFilters, MapFilterKind, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── premium_gates.dart            # PremiumFeature, premiumMapFilters, PremiumAccess, PremiumGates: pure (#664, D53)
 │   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
 │   │   ├── geohash.dart                  # geohash encode, bounds, neighbours, cover; pure (D48)
 │   │   ├── map_cells.dart                # MapCellPlan: which ≤12 cells a view reads, pins or bubbles (D48)
@@ -6422,6 +6429,76 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
+
+### D53 — KetoClub Premium: the groundwork, off until the owner turns it on
+
+*(Issue #664, the owner's decisions of 2026-12-13 in #649; branch
+`feature/premium-groundwork`, a pull request into `claude/keton-epic`
+left open for the decisions below. Beside Support KetoClub (D51), never
+with it.)*
+
+**Settled by the owner.** Premium is about ₪49 a year or ₪9.90 a month,
+and sells convenience: history synced across devices, offline use and
+advanced filters. Scans stay unlimited for everyone (analysis must cost
+nothing, #537); the community stays free forever, as a public promise;
+a tip unlocks nothing and never shares a prompt with Premium. No store
+product or payment account exists yet: the owner creates them.
+
+**What was built.** Everything that needs no store account, behind a
+flag that leaves today's app unchanged:
+
+1. **The seam.** `Entitlement` (`services/premium/entitlement.dart`):
+   whether the build sells Premium, whether it is active, its changes,
+   refresh, the store's price per plan, purchase and restore, each
+   answering a sealed `EntitlementResult` and never throwing.
+   `PremiumPlan` writes the two product ids once, as a default the owner
+   may change before creating them (`ketoclub.premium.yearly`,
+   `ketoclub.premium.monthly`), with the owner's prices in agorot.
+   `NullEntitlement` sells nothing; `PreviewEntitlement` sells Premium
+   and charges nothing: Subscribe turns it on in memory until the app
+   restarts, with no store, plugin or network. No file calls a billing
+   API; `in_app_purchase` stays in the tip wrapper alone.
+2. **The flag.** `--dart-define=KETOCLUB_PREMIUM=preview`, read in
+   `di.dart` only (`entitlementFor`, pinned by the architecture test),
+   gives the preview; anything else, the default included, gives
+   `NullEntitlement`. A store build must never ship with the preview.
+   A store-backed `Entitlement` replaces it once the products exist.
+3. **The gates, in one place.** `utils/premium_gates.dart`, pure:
+   `PremiumFeature` (exactly the three named, pinned by a test),
+   `PremiumAccess` (limited only when Premium is sold and not active)
+   and `PremiumGates`. Only taking up a feature is gated; turning a
+   filter off, letting a kept menu go, and everything already on the
+   screen never is. `PremiumController` (app-lifetime) reads the store
+   once per session, on the first gate that needs it, never at start-up.
+   `passPremiumGate` (`widgets/premium_gate.dart`) goes ahead at once in
+   a build that sells nothing, and otherwise opens the paywall and goes
+   ahead only once Premium is active.
+   - *Advanced filters*: the map sheet's "has dishes to order as-is" and
+     "Added from" (`premiumMapFilters`), each marked "Premium" on the
+     free plan. The score and the distance stay free.
+   - *Offline use*: Recent's Keep, which keeps a menu past the 24-hour
+     cache window to open offline.
+   - *Synced history*: `PremiumGates.locksSync`, with no caller until
+     sync exists (#658); the paywall lists it as "Coming soon".
+4. **The paywall** (`screens/paywall_screen.dart`, route `/premium`,
+   only in a build that sells Premium): why it opened, what Premium
+   adds, what is always free, the two plans at the store's price (the
+   owner's until the store answers), Subscribe, "Continue with the free
+   plan", Restore purchases, the renewal terms and the Terms of use and
+   Privacy links. It never mentions tips. A "Premium" group in Settings,
+   its own and not About's, opens it. Its copy, in English and Hebrew,
+   is a draft (`DRAFT` in each ARB description) until the owner signs
+   it off.
+
+**Not built, and not decided.** The store products and a store-backed
+entitlement (the owner's accounts first), receipt checks, a free trial
+(the business plan argues for a long one; no length is chosen), sync
+itself (#658), a privacy policy page (#659; the Privacy link opens the
+terms page meanwhile), whether the web build sells Premium at all, and
+whether gating Keep and two of today's free filters is acceptable: with
+the flag on, a free user loses what they have today. No real purchase
+has been made, and the gates have run only against fakes and the
+preview.
 
 ---
 

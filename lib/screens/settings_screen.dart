@@ -11,12 +11,14 @@ import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
@@ -56,6 +58,10 @@ const Key aboutSupportKey = Key('settingsAboutSupport');
 
 /// The About section's "Report a problem" row (issue #258).
 const Key aboutReportKey = Key('settingsAboutReport');
+
+/// The Premium group's row (issue #664), which opens the paywall at
+/// [premiumRoutePath]; only in a build that sells Premium.
+const Key settingsPremiumKey = Key('settingsPremium');
 
 /// The confirm button of the "Clear saved menus?" dialog (issue #596).
 const Key clearCacheConfirmKey = Key('settingsClearCacheConfirm');
@@ -213,6 +219,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 20),
                 _accountSection(l10n),
               ],
+              // KetoClub Premium (issue #664, D53): only in a build that
+              // sells it, and in its own group, never beside Support
+              // KetoClub's tips in About (D51).
+              if (context.watch<PremiumController?>() case final premium?
+                  when premium.sellsPremium) ...[
+                const SizedBox(height: 20),
+                _premiumSection(context, l10n, premium),
+              ],
               const SizedBox(height: 20),
               _aboutSection(context, l10n, controller),
             ],
@@ -232,6 +246,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _SectionLabel(l10n.accountSectionTitle),
         _SettingsGroup(
           children: [_GroupNote(l10n.accountSectionNote), const AccountPanel()],
+        ),
+      ],
+    );
+  }
+
+  /// The "Premium" group (issue #664, D53): one row, opening the paywall at
+  /// [premiumRoutePath], which says what Premium adds and holds Subscribe
+  /// and Restore purchases.
+  Widget _premiumSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    PremiumController premium,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionLabel(l10n.premiumSectionTitle),
+        _SettingsGroup(
+          children: [
+            ListTile(
+              key: settingsPremiumKey,
+              leading: const Icon(Icons.workspace_premium_outlined),
+              title: Text(l10n.premiumTitle),
+              subtitle: Text(
+                premium.isPremium
+                    ? l10n.premiumSettingsActive
+                    : l10n.premiumSettingsHint,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, premiumRoutePath),
+            ),
+          ],
         ),
       ],
     );

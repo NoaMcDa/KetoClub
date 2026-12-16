@@ -16,6 +16,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/locale_controller.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -25,6 +26,7 @@ import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_info.dart';
 import '../fakes/fake_clock.dart';
+import '../fakes/fake_entitlement.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_settings_store.dart';
@@ -109,6 +111,7 @@ Future<void> _pump(
   bool backendConfigured = false,
   List<String>? pushedRoutes,
   ThemeData? theme,
+  PremiumController? premium,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -133,6 +136,8 @@ Future<void> _pump(
             value:
                 themeModeController ?? ThemeModeController(FakeSettingsStore()),
           ),
+          if (premium != null)
+            ChangeNotifierProvider<PremiumController>.value(value: premium),
         ],
         child: SettingsScreen(
           appInfo: appInfo ?? FakeAppInfo(),
@@ -1372,6 +1377,75 @@ void main() {
         find.text(_he.settingsAboutVersionValue('1.2.3', '45')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Premium group (issue #664)', () {
+    /// A controller over [entitlement], disposed when the test ends.
+    PremiumController premiumOver(FakeEntitlement entitlement) {
+      final premium = PremiumController(entitlement);
+      addTearDown(premium.dispose);
+      return premium;
+    }
+
+    testWidgets('a build that sells nothing shows no Premium row', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(FakeEntitlement(sellsPremium: false)),
+      );
+
+      // Act
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byKey(settingsPremiumKey), findsNothing);
+      expect(find.text(_en.premiumTitle), findsNothing);
+    });
+
+    testWidgets('a build that sells it has one row, in its own group, that '
+        'opens the paywall', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(FakeEntitlement()),
+        pushedRoutes: pushed,
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.premiumSectionTitle), findsOneWidget);
+      expect(find.text(_en.premiumSettingsHint), findsOneWidget);
+
+      // Act
+      await tester.tap(find.byKey(settingsPremiumKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, <String>['/premium']);
+    });
+
+    testWidgets('says when Premium is on', (tester) async {
+      // Arrange
+      final entitlement = FakeEntitlement()..isPremium = true;
+      await _pump(tester, _controllerFor(), premium: premiumOver(entitlement));
+
+      // Act
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+
+      // Assert
+      expect(find.text(_en.premiumSettingsActive), findsOneWidget);
+      expect(find.text(_en.premiumSettingsHint), findsNothing);
     });
   });
 }

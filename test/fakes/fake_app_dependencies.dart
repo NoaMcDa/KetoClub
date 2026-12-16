@@ -1,3 +1,4 @@
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -155,6 +156,11 @@ final class FakeAppDependencies {
   /// takes none, so no Support row or card shows.
   TipJar? tipJar;
 
+  /// Whether the app sells KetoClub Premium (issue #664): by default a
+  /// build that sells nothing, so nothing is gated; set a
+  /// `FakeEntitlement` to drive the gates and the paywall.
+  Entitlement entitlement = const NullEntitlement();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -184,5 +190,6 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     tipJar: tipJar,
+    entitlement: entitlement,
   );
 }

@@ -42,6 +42,8 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -799,6 +801,24 @@ void main() {
         tipPageUrl('https://buymeacoffee.com/example'),
         Uri.parse('https://buymeacoffee.com/example'),
       );
+    });
+  });
+
+  group('KetoClub Premium wiring (issue #664, D53)', () {
+    test('the production graph sells nothing unless the build asks', () {
+      // KETOCLUB_PREMIUM is not defined in a test run.
+      final entitlement = buildDependencies().entitlement;
+
+      expect(entitlement, isA<NullEntitlement>());
+      expect(entitlement.sellsPremium, isFalse);
+    });
+
+    test('entitlementFor gives the preview only for "preview"', () {
+      expect(entitlementFor('preview'), isA<PreviewEntitlement>());
+      expect(entitlementFor(' Preview '), isA<PreviewEntitlement>());
+      for (final other in ['', 'on', 'store', 'true', 'previews']) {
+        expect(entitlementFor(other), isA<NullEntitlement>(), reason: other);
+      }
     });
   });
 }

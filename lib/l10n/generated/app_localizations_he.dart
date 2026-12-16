@@ -2762,4 +2762,122 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
+
+  @override
+  String get premiumTitle => 'קטוקלאב פרימיום';
+
+  @override
+  String get premiumSectionTitle => 'פרימיום';
+
+  @override
+  String get premiumMark => 'פרימיום';
+
+  @override
+  String get premiumSettingsHint =>
+      'היסטוריה מסונכרנת, תפריטים בלי חיבור ומסננים מתקדמים';
+
+  @override
+  String get premiumSettingsActive => 'פרימיום פעיל';
+
+  @override
+  String get paywallReasonSync =>
+      'סנכרון ההיסטוריה בין מכשירים הוא חלק מפרימיום.';
+
+  @override
+  String get paywallReasonOffline =>
+      'שמירת תפריט לפתיחה בלי חיבור היא חלק מפרימיום.';
+
+  @override
+  String get paywallReasonFilters => 'המסנן הזה הוא חלק מפרימיום.';
+
+  @override
+  String get paywallIntro =>
+      'כל מה שצריך כדי לאכול קטו נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.';
+
+  @override
+  String get paywallFeaturesHeading => 'מה פרימיום מוסיף';
+
+  @override
+  String get paywallFeatureSync => 'ההיסטוריה שלך מגובה, ובכל המכשירים שלך';
+
+  @override
+  String get paywallFeatureOffline => 'שמירת תפריטים לפתיחה בלי חיבור לאינטרנט';
+
+  @override
+  String get paywallFeatureFilters => 'עוד מסננים במפה';
+
+  @override
+  String get paywallFeatureSoon => 'בקרוב';
+
+  @override
+  String get paywallFreeForever =>
+      'תמיד בחינם: המפה, כל תפריט וכל סריקה, מה שאומרים למלצר וכל מה שהקהילה מוסיפה.';
+
+  @override
+  String get paywallPlansHeading => 'בחירת מסלול';
+
+  @override
+  String get paywallPlanYearly => 'שנתי';
+
+  @override
+  String get paywallPlanMonthly => 'חודשי';
+
+  @override
+  String paywallPricePerYear(String price) {
+    return '$price לשנה';
+  }
+
+  @override
+  String paywallPricePerMonth(String price) {
+    return '$price לחודש';
+  }
+
+  @override
+  String paywallPlanLabel(String plan, String price) {
+    return '$plan, $price';
+  }
+
+  @override
+  String get paywallSubscribe => 'הצטרפות למינוי';
+
+  @override
+  String get paywallRestore => 'שחזור רכישות';
+
+  @override
+  String get paywallContinueFree => 'להמשיך במסלול החינמי';
+
+  @override
+  String get paywallBilling =>
+      'החיוב נעשה דרך App Store או Google Play. המינוי מתחדש אוטומטית עד שמבטלים אותו בהגדרות החשבון בחנות, לפחות 24 שעות לפני סוף התקופה.';
+
+  @override
+  String get paywallPreview =>
+      'תצוגה מקדימה: אין חנות מחוברת, ולכן אין חיוב. הצטרפות מפעילה פרימיום עד שהאפליקציה תיפתח מחדש.';
+
+  @override
+  String get paywallActive => 'פרימיום פעיל. תודה!';
+
+  @override
+  String get paywallRestoredNone => 'לא נמצא מינוי פרימיום לחשבון החנות הזה.';
+
+  @override
+  String get paywallCancelled => 'הרכישה בוטלה, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallPending =>
+      'הרכישה ממתינה לאישור החנות. פרימיום יופעל ברגע שהיא תאושר.';
+
+  @override
+  String get paywallFailedNotSold => 'פרימיום לא נמכר בגרסה הזו של קטוקלאב.';
+
+  @override
+  String get paywallFailedStoreUnavailable =>
+      'אי אפשר להגיע לחנות במכשיר הזה כרגע, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallFailedProductNotFound =>
+      'המסלול הזה עדיין לא למכירה בחנות, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallFailedStoreError => 'החנות דיווחה על בעיה ברכישה. נסו שוב.';
 }

@@ -48,6 +48,8 @@ import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
@@ -260,6 +262,27 @@ TipJar? tipJarFor({
     _ => null,
   };
 }
+
+/// Whether this build sells KetoClub Premium (issue #664, D53):
+/// `--dart-define=KETOCLUB_PREMIUM=preview`. Empty, the default, keeps the
+/// app exactly as it was before Premium: nothing is gated and no Premium
+/// surface shows.
+const String _configuredPremium = String.fromEnvironment('KETOCLUB_PREMIUM');
+
+/// The Premium entitlement for [configured] (issue #664, D53).
+///
+/// `preview` gives [PreviewEntitlement]: the gates and the paywall show as
+/// they will, and Subscribe turns Premium on in memory, charging nothing.
+/// Anything else, the empty default included, gives [NullEntitlement],
+/// which sells nothing and gates nothing. No value reaches a store yet:
+/// the store products do not exist, so a store-backed entitlement is
+/// future work. Neither answer performs I/O.
+///
+/// A pure, top-level function so `di_test.dart` can cover every branch.
+Entitlement entitlementFor(String configured) =>
+    configured.trim().toLowerCase() == 'preview'
+    ? PreviewEntitlement()
+    : const NullEntitlement();
 
 /// KetoClub's backend address parsed from [configured], or null when there
 /// is none (`backend_plan.md` §4.1).
@@ -756,5 +779,8 @@ AppDependencies buildDependencies() {
       offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
       store: StoreTipStore.new,
     ),
+    // KetoClub Premium (issue #664, D53): sells nothing unless the build
+    // asks for the preview, so the default app gates nothing.
+    entitlement: entitlementFor(_configuredPremium),
   );
 }

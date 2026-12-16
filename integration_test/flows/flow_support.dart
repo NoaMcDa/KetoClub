@@ -61,6 +61,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
@@ -347,6 +348,11 @@ final class FakeAppDependencies {
   /// [FlowFakeSupportOfferStore].
   TipJar? tipJar;
 
+  /// Whether the app sells KetoClub Premium (issue #664): a build that
+  /// sells nothing by default, so nothing is gated. A Premium flow sets the
+  /// app's own `PreviewEntitlement`, which charges nothing.
+  Entitlement entitlement = const NullEntitlement();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
@@ -379,6 +385,7 @@ final class FakeAppDependencies {
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
+    entitlement: entitlement,
   );
 }
 

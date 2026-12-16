@@ -9,6 +9,7 @@ import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -17,6 +18,7 @@ import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/my_places_lists.dart';
+import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/rename_menu_dialog.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
@@ -373,12 +375,36 @@ class _SavedScreenState extends State<SavedScreen> {
           onRename: entry.ref.source == MenuSource.scan
               ? () => unawaited(_rename(context, controller, entry))
               : null,
-          onTogglePin: () => unawaited(
-            controller.setPinned(entry.ref, pinned: !entry.isPinned),
-          ),
+          onTogglePin: () => unawaited(_togglePin(context, controller, entry)),
         );
       },
     );
+  }
+
+  /// Keeps [entry]'s menu past the cache window, or stops keeping it.
+  ///
+  /// Keeping a menu to open offline is Premium's offline use (issue #664,
+  /// D53): in a build that sells Premium, starting to keep one opens the
+  /// paywall first for a person without it, and nothing is kept unless
+  /// Premium is active when it closes. Letting a kept menu go is never
+  /// gated, and a build that sells nothing keeps exactly as before.
+  Future<void> _togglePin(
+    BuildContext context,
+    SavedController controller,
+    RecentEntry entry,
+  ) async {
+    final kept = entry.isPinned;
+    bool locks(PremiumAccess access) =>
+        PremiumGates.locksKeepingMenu(access, kept: kept);
+    if (premiumLocks(context, locks)) {
+      final allowed = await passPremiumGate(
+        context,
+        PremiumFeature.offlineUse,
+        locks: locks,
+      );
+      if (!allowed) return;
+    }
+    await controller.setPinned(entry.ref, pinned: !kept);
   }
 
   /// Asks for a new name and city for the scanned menu [entry] and hands

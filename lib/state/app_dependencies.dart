@@ -20,6 +20,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
@@ -106,6 +107,9 @@ class AppDependencies {
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
   /// #676, D51).
+  /// [entitlement] defaults to [NullEntitlement], a build that sells no
+  /// Premium and so gates nothing; `di.dart` passes the preview store when
+  /// the build asks for it (issue #664, D53).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -140,6 +144,7 @@ class AppDependencies {
     this.accountClient = const NoAccountClient(),
     this.accountHints = const NoAccountHintStore(),
     this.tipJar,
+    this.entitlement = const NullEntitlement(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -291,4 +296,9 @@ class AppDependencies {
   /// one-time offer has been made (issue #676, D51); null when it takes
   /// none.
   final TipJar? tipJar;
+
+  /// Whether this install holds KetoClub Premium, and how to buy it (issue
+  /// #664, D53). [NullEntitlement] in every build until the owner turns
+  /// Premium on: nothing is gated and no Premium surface shows.
+  final Entitlement entitlement;
 }

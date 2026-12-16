@@ -88,6 +88,33 @@ void main() {
     });
   });
 
+  group('MapFilters by kind (issue #664)', () {
+    test('none has every kind off, read as null or false', () {
+      for (final kind in MapFilterKind.values) {
+        expect(MapFilters.none.isOn(kind), isFalse, reason: '$kind');
+      }
+      expect(MapFilters.none.valueOf(MapFilterKind.orderAsIs), isFalse);
+      expect(MapFilters.none.valueOf(MapFilterKind.source), isNull);
+    });
+
+    test('each kind reads its own filter', () {
+      const filters = MapFilters(
+        minScore: 7,
+        orderAsIsOnly: true,
+        radiusKm: 2,
+        source: MenuSource.website,
+      );
+
+      expect(filters.valueOf(MapFilterKind.minScore), 7);
+      expect(filters.valueOf(MapFilterKind.radius), 2);
+      expect(filters.valueOf(MapFilterKind.orderAsIs), isTrue);
+      expect(filters.valueOf(MapFilterKind.source), MenuSource.website);
+      for (final kind in MapFilterKind.values) {
+        expect(filters.isOn(kind), isTrue, reason: '$kind');
+      }
+    });
+  });
+
   group('ScoreBand.of', () {
     for (final (score, band) in <(double?, ScoreBand)>[
       (null, ScoreBand.none),

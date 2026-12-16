@@ -279,6 +279,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
 > uid or email in a log line or record. Nothing has run on real Google
 > Cloud.
+> **D53 (#664, `feature/premium-groundwork`) lays KetoClub Premium's
+> groundwork, off by default.** `Entitlement` (`services/premium/`) with
+> `NullEntitlement` (sells nothing: every build, so nothing is gated) and
+> `PreviewEntitlement` (`--dart-define=KETOCLUB_PREMIUM=preview`, read in
+> `di.dart` only: sells Premium, charges nothing, forgets on restart). The
+> gates live in `utils/premium_gates.dart`: the map's "order as-is" and
+> "Added from" filters and Recent's Keep (offline use) open the paywall
+> (`/premium`, `PaywallScreen`, draft copy in both languages) on the free
+> plan; sync waits for #658. No billing API is called and no store product
+> exists. Tips and Premium never share a prompt.
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
@@ -601,6 +611,8 @@ lib/
 │   ├── support/               # Support KetoClub's tips (D51): tip_store (TipSize and its
 │   │                          # product ids, TipStore, sealed TipResult, TipChannel,
 │   │                          # TipJar), store_tip_store (the one file over in_app_purchase)
+│   ├── premium/               # KetoClub Premium (D53): entitlement (PremiumPlan and its
+│   │                          # product ids, Entitlement, NullEntitlement), preview_entitlement
 │   ├── restaurant/            # the map's restaurants (D44): restaurant_map_service
 │   │                          # (interface + sealed results), backend_restaurant_map_service
 │   │                          # (names /v1/restaurants); D48: map_tile_service (interfaces),
@@ -1209,6 +1221,10 @@ Built, but not confirmed end to end, and not to be reported as done:
   plugin only; no sandbox purchase has run on any device, and the web
   build's Buy Me a Coffee link has no address yet. `docs/TIPS_SETUP.md` is
   the person-run check.
+- **No Premium purchase exists (D53, #664).** There are no store products
+  and no store-backed `Entitlement`; the gates and the paywall have run
+  against `FakeEntitlement` and `PreviewEntitlement` only, under
+  `flutter-tester`. The paywall's copy is a draft.
 - **The restaurant map (D44) has run against fakes only.** No build has
   read `GET /v1/restaurants` from a running backend (the route is on
   another branch, #652), no phone has shown the map, and no tile has been
@@ -1409,7 +1425,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D52, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D53, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

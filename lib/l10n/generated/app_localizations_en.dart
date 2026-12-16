@@ -2766,4 +2766,127 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'Something went wrong on KetoClub\'s server. Try again.';
+
+  @override
+  String get premiumTitle => 'KetoClub Premium';
+
+  @override
+  String get premiumSectionTitle => 'Premium';
+
+  @override
+  String get premiumMark => 'Premium';
+
+  @override
+  String get premiumSettingsHint =>
+      'Synced history, offline menus and advanced filters';
+
+  @override
+  String get premiumSettingsActive => 'Premium is on';
+
+  @override
+  String get paywallReasonSync =>
+      'Syncing your history across devices is part of Premium.';
+
+  @override
+  String get paywallReasonOffline =>
+      'Keeping a menu to open offline is part of Premium.';
+
+  @override
+  String get paywallReasonFilters => 'This filter is part of Premium.';
+
+  @override
+  String get paywallIntro =>
+      'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.';
+
+  @override
+  String get paywallFeaturesHeading => 'What Premium adds';
+
+  @override
+  String get paywallFeatureSync =>
+      'Your history backed up, and on all your devices';
+
+  @override
+  String get paywallFeatureOffline => 'Keep menus to open with no connection';
+
+  @override
+  String get paywallFeatureFilters => 'More filters on the map';
+
+  @override
+  String get paywallFeatureSoon => 'Coming soon';
+
+  @override
+  String get paywallFreeForever =>
+      'Always free: the map, every menu and every scan, what to say to the waiter, and everything the community adds.';
+
+  @override
+  String get paywallPlansHeading => 'Choose a plan';
+
+  @override
+  String get paywallPlanYearly => 'Yearly';
+
+  @override
+  String get paywallPlanMonthly => 'Monthly';
+
+  @override
+  String paywallPricePerYear(String price) {
+    return '$price a year';
+  }
+
+  @override
+  String paywallPricePerMonth(String price) {
+    return '$price a month';
+  }
+
+  @override
+  String paywallPlanLabel(String plan, String price) {
+    return '$plan, $price';
+  }
+
+  @override
+  String get paywallSubscribe => 'Subscribe';
+
+  @override
+  String get paywallRestore => 'Restore purchases';
+
+  @override
+  String get paywallContinueFree => 'Continue with the free plan';
+
+  @override
+  String get paywallBilling =>
+      'Billed through the App Store or Google Play. It renews automatically until you cancel it in your store account\'s settings, at least 24 hours before the period ends.';
+
+  @override
+  String get paywallPreview =>
+      'Preview: no store is connected, so nothing is charged. Subscribing turns Premium on until the app restarts.';
+
+  @override
+  String get paywallActive => 'Premium is on. Thank you!';
+
+  @override
+  String get paywallRestoredNone =>
+      'No Premium subscription was found for this store account.';
+
+  @override
+  String get paywallCancelled =>
+      'The purchase was cancelled, so nothing was charged.';
+
+  @override
+  String get paywallPending =>
+      'Your purchase is waiting for the store to approve it. Premium turns on once it does.';
+
+  @override
+  String get paywallFailedNotSold =>
+      'Premium isn\'t sold in this version of KetoClub.';
+
+  @override
+  String get paywallFailedStoreUnavailable =>
+      'The store can\'t be reached on this device right now, so nothing was charged.';
+
+  @override
+  String get paywallFailedProductNotFound =>
+      'This plan isn\'t on sale in the store yet, so nothing was charged.';
+
+  @override
+  String get paywallFailedStoreError =>
+      'The store reported a problem with the purchase. Try again.';
 }
