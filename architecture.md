@@ -5181,7 +5181,8 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    revenue in the prior year and no more than $5M raised in total, not $2M
    ($2M is Chandra's). The licence also forbids any use that competes with a
    Datalab product or service and asks for credit and for its restrictions to
-   pass to users. The owner's answer is not recorded there.
+   pass to users. The owner accepted it on 2026-12-08 (#563); the text was
+   read again, unchanged, on 2026-12-16 (`docs/SURYA_LICENCE.md` section 13).
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
@@ -5260,8 +5261,9 @@ often the replace rule picks the better reading.
 
 **Not verified.** No Surya read has run on a hosted backend, and no free
 host has been measured (#562 is open: it is the gate, and if a page takes too
-long Surya stays off). The owner has not confirmed Surya's licence since its
-real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+long Surya stays off; `docs/SURYA_HOSTING.md` found no free place that meets
+10 minutes a page). The owner accepted Surya's licence on 2026-12-08, after
+its real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
 replaced a first one outside the tests, and the app's replacement has run
 against fakes and a faked backend only. Every bake-off figure is from one
 Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
