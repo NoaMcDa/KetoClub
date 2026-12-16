@@ -1,10 +1,11 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #11):
 // the bottom navigation shell — launch on the map (issue #653), visit
 // every tab, and return to the map without the navigation stack growing
-// underneath the user; (issue #233) a search on Explore is still there
-// after a tab switch; and (issue #262) the browser's Back after a tab
+// underneath the user; (issue #233) an address typed on Explore is still
+// there after a tab switch; and (issue #262) the browser's Back after a tab
 // switch returns to the map, and a menu's Settings action followed by a
-// tab leaves no menu behind.
+// tab leaves no menu behind; and (issue #733) the empty Recent list offers
+// the map first and the Scan tab second, on every device.
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
@@ -17,9 +18,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
-import 'package:ketoclub/utils/constants.dart';
-import 'package:ketoclub/widgets/venue_card.dart';
 
 import 'flow_support.dart';
 
@@ -40,17 +38,12 @@ Finder get _myPlacesHeading => find.descendant(
 Finder _appBarTitle(String title) =>
     find.descendant(of: find.byType(AppBar), matching: find.text(title));
 
-/// The Wolt venue page the round-trip flow pastes, in the documented
-/// `wolt.com/{lang}/{country}/{city}/restaurant/{slug}` form.
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/tab-round-trip';
+/// The restaurant website the round-trip flow pastes.
+const String _site = 'https://tab-round-trip.example';
 
-/// The [VenueRef] [_woltUrl] resolves to, and the key the fake repository
-/// is stubbed under.
-const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'tab-round-trip',
-);
+/// The [VenueRef] [_site] resolves to, and the key the fake repository is
+/// stubbed under.
+const VenueRef _ref = VenueRef(source: MenuSource.website, platformId: _site);
 
 /// The one dish on [_menu], visible once the menu screen has loaded.
 const String _dishName = 'Grilled Salmon';
@@ -131,62 +124,72 @@ void main() {
     );
 
     testWidgets(
-      'user searches Explore by name, tabs to Saved and back, and finds '
-      'the query, the list and the chip as left (issue #233)',
+      'user with nothing opened yet finds the map offered first on the '
+      'empty Recent list, then Paste or scan a menu, and each opens its tab '
+      '(issue #733)',
       (tester) async {
-        // Setup: one open and one closed venue answer any name search.
-        const open = Venue(
-          ref: VenueRef(source: MenuSource.wolt, platformId: 'sushi-bar'),
-          name: 'Sushi Bar',
-          isOnline: true,
-        );
-        const closed = Venue(
-          ref: VenueRef(source: MenuSource.wolt, platformId: 'sushi-shop'),
-          name: 'Sushi Shop',
-          isOnline: false,
-        );
+        // Setup: no visit recorded, so My places opens on the empty
+        // Recent list. CI drives this flow in a browser and
+        // `flutter-tester` as a phone would: both see the same list.
         final fakes = FakeAppDependencies();
-        fakes.venueSearchService.result = const VenuesFound([open, closed]);
+        await pumpApp(tester, fakes);
+        await tapAndSettle(tester, navDestination(_en.navSaved));
+
+        // Assert: one body, the map first and filled, Paste or scan a
+        // menu beside it.
+        expect(find.text(_en.savedPlaceholderBody), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, _en.savedEmptyFindOnMap),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+
+        // Act: the map action.
+        await tapAndSettle(tester, find.text(_en.savedEmptyFindOnMap));
+
+        // Assert: the map, and the Recent list gone.
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsNothing);
+
+        // Act: back to Saved, then Paste or scan a menu.
+        await tapAndSettle(tester, navDestination(_en.navSaved));
+        await tapAndSettle(tester, find.text(_en.actionOpenScan));
+
+        // Assert: the Scan tab.
+        expect(find.text(_en.scanTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsNothing);
+      },
+    );
+
+    testWidgets(
+      'user types an address on Explore, tabs to Saved and back, and finds '
+      'it as left, ready to open (issue #233)',
+      (tester) async {
+        // Setup
+        final fakes = FakeAppDependencies();
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: search by name, then narrow to Open now.
-        await tester.enterText(find.byType(TextField), 'sushi');
-        await tester.pump(venueSearchDebounce);
+        // Act: type an address, leaving it unopened.
+        await tester.enterText(find.byType(TextField), _site);
         await tester.pumpAndSettle();
-        final openNow = find.widgetWithText(
-          FilterChip,
-          _en.discoveryChipOpenNow,
-        );
-        await tester.ensureVisible(openNow);
-        // The page is a sliver scroll view (issue #446): a scroll moves
-        // the chip only once a frame has laid the page out again.
-        await tester.pumpAndSettle();
-        await tapAndSettle(tester, openNow);
-
-        // Assert
-        await showVenueList(tester);
-        expect(find.text(open.name), findsOneWidget);
-        expect(find.text(closed.name), findsNothing);
+        expect(find.byTooltip(_en.venueSearchOpenLink), findsOneWidget);
 
         // Act: away to Saved and back.
         await tapAndSettle(tester, navDestination(_en.navSaved));
         expect(_myPlacesHeading, findsOneWidget);
         await backToExplore(tester);
 
-        // Assert: the query, the filtered list and the chip are as left,
-        // and nothing was searched again.
+        // Assert: the address is as left, its arrow still offered, and
+        // nothing was opened.
         expect(
-          find.descendant(
-            of: find.byType(TextField),
-            matching: find.text('sushi'),
-          ),
-          findsOneWidget,
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          _site,
         );
-        expect(tester.widget<FilterChip>(openNow).selected, isTrue);
-        await showVenueList(tester);
-        expect(find.byType(VenueCard), findsOneWidget);
-        expect(find.text(open.name), findsOneWidget);
-        expect(fakes.venueSearchService.byNameCalls, ['sushi']);
+        expect(find.byTooltip(_en.venueSearchOpenLink), findsOneWidget);
+        expect(find.byType(MenuScreen, skipOffstage: false), findsNothing);
       },
     );
 
@@ -220,8 +223,7 @@ void main() {
         await pumpAppOnExplore(tester, fakes);
 
         // Act: open the menu, then Settings from its app bar.
-        await enterText(tester, _woltUrl);
-        await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
+        await openLinkOnExplore(tester, _site);
         expect(find.text(_dishName), findsOneWidget);
         await tapAndSettle(tester, find.byTooltip(_en.actionOpenSettings));
         expect(_appBarTitle(_en.settingsTitle), findsOneWidget);

@@ -69,17 +69,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionCancel => 'Cancel';
 
   @override
-  String get venueSearchLabel => 'Find a restaurant';
-
-  @override
-  String get venueSearchHint =>
-      'Search by name, or paste a Wolt or website link';
-
-  @override
-  String get venueSearchInvalid =>
-      'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.';
-
-  @override
   String get venueSearchLabelWeb => 'Restaurant\'s website';
 
   @override
@@ -225,8 +214,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsLocationHeading => 'Your position';
 
   @override
-  String get termsLocationPhone =>
-      'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.';
+  String get termsLocationMap =>
+      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
 
   @override
   String get termsStreetSearchServer =>
@@ -235,10 +224,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get termsStreetSearchDirect =>
       'A street search sends what you type to Photon, an OpenStreetMap search service.';
-
-  @override
-  String get termsLocationWeb =>
-      'In a web browser the app never asks for your position, so it is sent nowhere.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -408,16 +393,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Opens the Buy Me a Coffee page in your browser.';
 
   @override
-  String get supportOfferTitle => 'Glad it worked!';
-
-  @override
-  String get supportOfferBody =>
-      'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.';
-
-  @override
-  String get supportOfferDismiss => 'Not now';
-
-  @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
 
@@ -427,6 +402,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String fetchFailedBlockedByBrowser(String platform) {
     return 'KetoClub cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
+  }
+
+  @override
+  String get fetchFailedPlatformNotReadTitle => 'Not available in KetoClub';
+
+  @override
+  String fetchFailedPlatformNotRead(String platform) {
+    return 'KetoClub does not open $platform menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
@@ -455,26 +438,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedBackendUnavailable =>
       'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
-
-  @override
-  String get venueSearchFailedOffline =>
-      'No connection, so KetoClub could not search for restaurants.';
-
-  @override
-  String get venueSearchFailedTimeout =>
-      'Wolt took too long to answer the search. Try again in a moment.';
-
-  @override
-  String get venueSearchFailedRateLimited =>
-      'Too many searches in a row. Wait a minute, then try again.';
-
-  @override
-  String get venueSearchFailedPlatformChanged =>
-      'Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.';
-
-  @override
-  String get venueSearchFailedBlockedByBrowser =>
-      'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.';
 
   @override
   String get analysisNotConfigured =>
@@ -585,8 +548,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
-  String get savedPlaceholderBodyWeb =>
-      'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+  String get savedEmptyFindOnMap => 'Find a restaurant on the map';
 
   @override
   String get myPlacesTitle => 'My places';
@@ -907,15 +869,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoveryTitle => 'Where to eat';
 
   @override
-  String get discoveryEmptyTitle => 'Find somewhere to eat';
-
-  @override
-  String get discoveryEmptyBody =>
-      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.';
-
-  @override
   String get discoveryWebBody =>
-      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.';
+      'KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.';
 
   @override
   String get discoveryWebWebsiteTitle => 'From the restaurant\'s website';
@@ -936,45 +891,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ordering a drink? Bar and coffee guide';
 
   @override
-  String get discoveryLookingAround => 'Looking around';
-
-  @override
-  String discoveryNameSearchAround(String place) {
-    return 'Searching around $place. Choose a location to search somewhere else.';
-  }
-
-  @override
   String get discoveryAroundYou => 'Your location';
-
-  @override
-  String get discoveryLocationInvite => 'Tap to use your location';
-
-  @override
-  String get discoveryUseLocation => 'Use my location';
-
-  @override
-  String get discoveryChipKetoEightPlus => 'Keto 8+';
-
-  @override
-  String get discoveryChipKetoEightPlusHint =>
-      'Needs scores first: they appear as the list is scored, or when you open a restaurant.';
-
-  @override
-  String get discoveryChipOpenNow => 'Open now';
 
   @override
   String get discoveryChooseLocation => 'Choose a location';
 
   @override
-  String get discoveryChipAnyDistance => 'Any distance';
-
-  @override
   String discoveryChipWithinKm(int km) {
     return 'Within $km km';
   }
-
-  @override
-  String get discoveryChipDistanceTooltip => 'Filter by distance';
 
   @override
   String get locationPickerTitle => 'Where do you want to eat?';
@@ -1219,70 +1144,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String namePlaceDoneKeptNoStore(String name) {
     return 'Named $name. This app has no map to share with, so the menu stays on this device.';
   }
-
-  @override
-  String get discoveryLocating => 'Finding your location…';
-
-  @override
-  String get discoverySearching => 'Looking for restaurants…';
-
-  @override
-  String get discoveryLocationDeniedTitle => 'Location is off for KetoClub';
-
-  @override
-  String get discoveryLocationDeniedBody =>
-      'Allow location to see restaurants near you, or search by name instead.';
-
-  @override
-  String get discoveryLocationDeniedForeverBody =>
-      'Location access is turned off for KetoClub. You can turn it back on in your device\'s settings, or search by name instead.';
-
-  @override
-  String get discoveryLocationUnavailableTitle =>
-      'Could not find your location';
-
-  @override
-  String get discoveryLocationServicesOff =>
-      'Your device\'s location is turned off. Turn it on and try again, or search by name instead.';
-
-  @override
-  String get discoveryLocationInsecureContext =>
-      'This page cannot ask for your location because it is not on a secure (https) connection. Search by name instead.';
-
-  @override
-  String get discoveryLocationTimeout =>
-      'Finding your location took too long. Try again, or search by name instead.';
-
-  @override
-  String get discoveryLocationUnsupported =>
-      'This device could not provide a location. Search by name instead.';
-
-  @override
-  String get discoveryTypeNameInstead => 'Type a name instead';
-
-  @override
-  String get discoveryOpenSettings => 'Open Settings';
-
-  @override
-  String get discoveryTurnOnLocation => 'Turn on location';
-
-  @override
-  String get discoveryOpenSettingsUnavailable =>
-      'This device could not open its settings from here. Allow location for KetoClub in your browser\'s or device\'s settings, then try again.';
-
-  @override
-  String get discoveryNoResultsTitle => 'No restaurants found';
-
-  @override
-  String get discoveryNoResultsBody =>
-      'Try a different name, or clear the search.';
-
-  @override
-  String get discoveryClearSearch => 'Clear search';
-
-  @override
-  String get discoveryNoChipResults =>
-      'No restaurant in this list matches that filter.';
 
   @override
   String get loadingTalkCarbs => 'Counting carbs…';
@@ -2480,7 +2341,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server sent something the app cannot read.';
 
   @override
-  String get mapExploreLink => 'Search Wolt and 10bis nearby';
+  String get mapExploreLink => 'More ways to open a menu';
 
   @override
   String get mapFiltersTitle => 'Filter the map';
@@ -2594,6 +2455,405 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reportRestaurantAction => 'Report this restaurant';
+
+  @override
+  String get reportSheetTitle => 'What is wrong with it?';
+
+  @override
+  String get reportSheetIntro =>
+      'KetoClub\'s owner reviews every report. The report says nothing about you.';
+
+  @override
+  String get reportReasonIncorrect => 'Wrong place, name or menu';
+
+  @override
+  String get reportReasonClosed => 'Closed for good';
+
+  @override
+  String get reportReasonOffensive => 'Offensive or inappropriate';
+
+  @override
+  String get reportReasonSpam => 'Spam or advertising';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportSent => 'Thank you. The report is waiting for review.';
+
+  @override
+  String get reportFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send reports.';
+
+  @override
+  String get reportFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so the report was not sent. Try again later.';
+
+  @override
+  String get reportFailureTimeout =>
+      'KetoClub\'s server did not answer in time, so the report was not sent. Try again.';
+
+  @override
+  String get reportFailureRateLimited =>
+      'Too many reports from this device for now. Wait a while and try again.';
+
+  @override
+  String get reportFailureNotFound =>
+      'This is no longer on the map, so there is nothing to report.';
+
+  @override
+  String get reportFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.';
+
+  @override
+  String get reportFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.';
+
+  @override
+  String get moderationTitle => 'Review queue';
+
+  @override
+  String get moderationIntro =>
+      'Reports and contributions wait here for the owner\'s decision. Enter the operator token to open the queue. It stays in this page\'s memory and is forgotten when you leave.';
+
+  @override
+  String get moderationTokenLabel => 'Operator token';
+
+  @override
+  String get moderationUnlock => 'Open the queue';
+
+  @override
+  String get moderationLock => 'Lock the queue';
+
+  @override
+  String get moderationRefresh => 'Refresh';
+
+  @override
+  String get moderationShowLog => 'Log';
+
+  @override
+  String get moderationShowQueue => 'Queue';
+
+  @override
+  String moderationWaiting(int count) {
+    return 'Waiting: $count';
+  }
+
+  @override
+  String moderationOverdueCount(int count) {
+    return 'Overdue: $count';
+  }
+
+  @override
+  String moderationReviewWithin(int hours) {
+    return 'Decide within $hours hours';
+  }
+
+  @override
+  String get moderationEmpty => 'Nothing is waiting for review.';
+
+  @override
+  String get moderationMore =>
+      'More items are waiting. Decide on these to see the rest.';
+
+  @override
+  String get moderationKindRestaurantReport => 'Restaurant report';
+
+  @override
+  String moderationKindOther(String kind) {
+    return 'Contribution: $kind';
+  }
+
+  @override
+  String moderationReports(int count) {
+    return 'Reported $count times';
+  }
+
+  @override
+  String moderationAuthor(String nickname) {
+    return 'From $nickname';
+  }
+
+  @override
+  String get moderationAuthorAnonymous => 'From an anonymous contributor';
+
+  @override
+  String get moderationNoAccount => 'Sent without an account';
+
+  @override
+  String moderationWaitingSince(String date) {
+    return 'Waiting since $date';
+  }
+
+  @override
+  String moderationDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get moderationOverdue => 'Overdue';
+
+  @override
+  String get moderationActionTakeDown => 'Take off the map';
+
+  @override
+  String get moderationActionDismiss => 'Dismiss';
+
+  @override
+  String get moderationActionApprove => 'Approve';
+
+  @override
+  String get moderationActionReject => 'Reject';
+
+  @override
+  String get moderationActionRemove => 'Remove';
+
+  @override
+  String get moderationActionEdit => 'Edit';
+
+  @override
+  String get moderationTakeDownWarning =>
+      'Every menu of this restaurant is deleted from the map. Anyone can add it again later.';
+
+  @override
+  String get moderationNoteLabel => 'Note for the log (optional)';
+
+  @override
+  String get moderationConfirm => 'Confirm';
+
+  @override
+  String get moderationDone => 'Done.';
+
+  @override
+  String get moderationLogEmpty => 'Nothing is logged yet.';
+
+  @override
+  String moderationLogFailed(String reason) {
+    return 'The log could not be read. $reason';
+  }
+
+  @override
+  String get moderationFailureNotConfigured =>
+      'This version of KetoClub has no server, so there is no queue.';
+
+  @override
+  String get moderationFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, or it has no review queue.';
+
+  @override
+  String get moderationFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get moderationFailureTokenRejected => 'The server refused this token.';
+
+  @override
+  String get moderationFailureTooManyAttempts =>
+      'Too many wrong tokens. The server stopped listening for a while.';
+
+  @override
+  String get moderationFailureServerNotConfigured =>
+      'The server has no operator token set, so its queue is closed.';
+
+  @override
+  String get moderationFailureNotFound => 'This item is no longer there.';
+
+  @override
+  String get moderationFailureAlreadyDecided =>
+      'This item was already decided. Refresh to see the queue as it is now.';
+
+  @override
+  String get moderationFailureNotEditable =>
+      'This item cannot be changed that way.';
+
+  @override
+  String get moderationFailureBadResponse =>
+      'KetoClub\'s server answered in a way the app could not read.';
+
+  @override
+  String get moderationCorrectionWarning =>
+      'Approving changes this restaurant\'s name, address or city on the map for everyone.';
+
+  @override
+  String get moderationNewRestaurantWarning =>
+      'Approving only records the suggestion: adding the restaurant and its menu is still up to you.';
+
+  @override
+  String moderationForDish(String dish) {
+    return 'For: $dish';
+  }
+
+  @override
+  String get suggestChangeAction => 'Suggest a change';
+
+  @override
+  String get suggestSheetTitle => 'Suggest a change';
+
+  @override
+  String get suggestSheetIntro =>
+      'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.';
+
+  @override
+  String get suggestKindWaiterLine => 'A better line for the waiter';
+
+  @override
+  String get suggestKindOutdatedMenu => 'The menu is out of date';
+
+  @override
+  String get suggestKindPlaceCorrection => 'The name or place is wrong';
+
+  @override
+  String get suggestKindNewRestaurant => 'A restaurant to add';
+
+  @override
+  String get suggestDishLabel => 'Dish';
+
+  @override
+  String get suggestWaiterLineLabel => 'What to say to the waiter';
+
+  @override
+  String get suggestNoteLabel => 'What changed? (optional)';
+
+  @override
+  String get suggestNameLabel => 'Name';
+
+  @override
+  String get suggestAddressLabel => 'Address';
+
+  @override
+  String get suggestCityLabel => 'City';
+
+  @override
+  String get suggestLinkLabel => 'Link to its menu or website (optional)';
+
+  @override
+  String get suggestSend => 'Send suggestion';
+
+  @override
+  String get suggestSent => 'Thank you. Your suggestion is waiting for review.';
+
+  @override
+  String get suggestNoDishes =>
+      'This menu has no dishes to suggest a line for.';
+
+  @override
+  String get suggestProblemDishRequired => 'Choose a dish.';
+
+  @override
+  String get suggestProblemTextTooShort => 'Write at least 5 characters.';
+
+  @override
+  String get suggestProblemTextTooLong => 'Keep it to 300 characters or fewer.';
+
+  @override
+  String get suggestProblemFieldTooLong => 'One of the fields is too long.';
+
+  @override
+  String get suggestProblemNothingToChange =>
+      'Write the right name, address or city.';
+
+  @override
+  String get suggestProblemNameRequired => 'A name is needed.';
+
+  @override
+  String get suggestProblemLinkInvalid => 'A link must start with https://.';
+
+  @override
+  String get suggestProblemDishNotFound =>
+      'That dish is no longer on the menu.';
+
+  @override
+  String get suggestProblemOther =>
+      'KetoClub\'s server did not accept this suggestion as written.';
+
+  @override
+  String get suggestFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send suggestions.';
+
+  @override
+  String get suggestFailureSignedOut =>
+      'You were signed out. Sign in again to send a suggestion.';
+
+  @override
+  String get suggestFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so nothing was sent. Try again later.';
+
+  @override
+  String get suggestFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get suggestFailureRateLimited =>
+      'Too many suggestions from this device for now. Wait a while and try again.';
+
+  @override
+  String get suggestFailureNotFound =>
+      'This restaurant is no longer on the map.';
+
+  @override
+  String get suggestFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.';
+
+  @override
+  String get suggestFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.';
+
+  @override
+  String get suggestedLinesHeading => 'Waiter lines from diners';
+
+  @override
+  String suggestedLineBy(String dish, String author) {
+    return 'For $dish, from $author';
+  }
+
+  @override
+  String suggestedLineAnonymous(String dish) {
+    return 'For $dish, from an anonymous diner';
+  }
+
+  @override
+  String suggestedOutdated(String date) {
+    return 'Diners say this menu has been out of date since $date.';
+  }
+
+  @override
+  String get reportLineAction => 'Report this line';
+
+  @override
+  String get mySuggestionsTitle => 'My suggestions';
+
+  @override
+  String get mySuggestionsSettingsHint =>
+      'What you suggested, and where each stands';
+
+  @override
+  String get mySuggestionsEmpty => 'You have not suggested anything yet.';
+
+  @override
+  String get mySuggestionStatusPending => 'Waiting for review';
+
+  @override
+  String get mySuggestionStatusApproved => 'Approved';
+
+  @override
+  String get mySuggestionStatusRejected => 'Not accepted';
+
+  @override
+  String get mySuggestionStatusRemoved => 'Removed';
+
+  @override
+  String mySuggestionSent(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get suggestRestaurantAction => 'Suggest a restaurant';
+
+  @override
   String get accountSectionTitle => 'Account';
 
   @override
@@ -2675,7 +2935,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';

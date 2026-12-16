@@ -17,7 +17,9 @@
   does not sign the person out). ``GET`` is a read, and ``DELETE`` is
   never refused for want of App Check: deleting one's own account needs
   only that account's ID token.
-* ``DELETE /me``: deletes the profile, then the Firebase Auth user. 204.
+* ``DELETE /me``: deletes the profile and every contribution the person
+  sent (#662: suggestions, pending or shown), then the Firebase Auth
+  user. 204.
   When the identity service cannot delete the user the profile is already
   gone and the answer is 503 ``identityUnavailable``; the app keeps the
   user signed in and the call can be repeated.
@@ -43,6 +45,7 @@ from app.accounts.identity import IdentityProvider, IdentityUnavailable
 from app.accounts.nickname import NicknameProblem, clean_nickname
 from app.accounts.users import UserRecord, UserRepository
 from app.errors import BackendError
+from app.moderation.contributions import ContributionRepository
 from app.schemas import ErrorResponse
 from app.services.app_check import check_app_check
 from app.services.request_body import json_body_openapi, parse_body, read_capped_body
@@ -136,8 +139,16 @@ async def delete_me(
     request: Request,
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> Response:
-    """Deletes the profile and the Firebase Auth user (D50)."""
+    """Deletes the profile, the person's contributions (#662; the log keeps
+    no content and no author, so it stays) and the Firebase Auth user
+    (D50)."""
     await _users(request).delete(user.uid)
+    contributions: ContributionRepository | None = getattr(
+        request.app.state, "contributions", None
+    )
+    if contributions is not None:
+        removed = await contributions.delete_by_author(user.uid)
+        logger.info("account contributions deleted count=%d", removed)
     identity: IdentityProvider = request.app.state.identity
     try:
         await run_in_threadpool(identity.delete_user, user.uid)

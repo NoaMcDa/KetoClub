@@ -2,8 +2,10 @@
 
 Each entry records ``menuScriptTally`` (the Hebrew, Latin and other-script
 dishes counted,
-and whether only food was) and ``menuLanguageOf`` for one menu; the document
-also records the Dart ``englishShareThreshold``.
+and whether only food was), ``menuLanguageOf`` and the names
+``servedPartOf`` withholds (#725) for one menu; the document also records the
+Dart ``englishShareThreshold``, ``hebrewPartShare`` and
+``hebrewPartMinDishes``.
 """
 
 import json
@@ -14,9 +16,12 @@ import pytest
 
 from app.keto.language import (
     ENGLISH_SHARE_THRESHOLD,
+    HEBREW_PART_MIN_DISHES,
+    HEBREW_PART_SHARE,
     MenuScriptTally,
     menu_language,
     menu_script_tally,
+    served_part,
 )
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
 
@@ -29,6 +34,11 @@ def test_the_threshold_is_the_dart_one() -> None:
     assert ENGLISH_SHARE_THRESHOLD == _RAW["englishShareThreshold"]
 
 
+def test_the_hebrew_part_is_the_dart_one() -> None:
+    assert HEBREW_PART_SHARE == _RAW["hebrewPartShare"]
+    assert HEBREW_PART_MIN_DISHES == _RAW["hebrewPartMinDishes"]
+
+
 @pytest.mark.parametrize("entry", _MENUS, ids=[entry["name"] for entry in _MENUS])
 def test_every_golden_menu_has_the_dart_language(entry: dict[str, Any]) -> None:
     assert set(entry) == {
@@ -39,6 +49,7 @@ def test_every_golden_menu_has_the_dart_language(entry: dict[str, Any]) -> None:
         "otherScript",
         "foodOnly",
         "language",
+        "withheld",
     }
     menu = Menu.model_validate(entry["menu"])
     assert menu_script_tally(menu) == MenuScriptTally(
@@ -48,6 +59,7 @@ def test_every_golden_menu_has_the_dart_language(entry: dict[str, Any]) -> None:
         other_script=entry["otherScript"],
     )
     assert menu_language(menu) == entry["language"]
+    assert served_part(menu).withheld == tuple(entry["withheld"])
 
 
 def test_every_language_and_both_counts_are_exercised() -> None:
@@ -62,6 +74,15 @@ def test_every_language_and_both_counts_are_exercised() -> None:
     assert by_name["arabic"]["language"] == "other"
     assert by_name["cyrillic_with_latin_names"]["language"] == "other"
     assert by_name["hebrew_tie_with_cyrillic"]["language"] == "he"
+    # #725: a Hebrew part of its own makes the menu Hebrew, its other
+    # dishes withheld; just below the share it stays English.
+    assert by_name["bilingual_hebrew_then_english"]["language"] == "he"
+    assert by_name["bilingual_hebrew_then_english"]["withheld"]
+    assert by_name["hebrew_part_at_the_share"]["language"] == "he"
+    assert by_name["hebrew_part_just_below"]["language"] == "en"
+    assert by_name["hebrew_part_beside_cyrillic"]["withheld"]
+    assert by_name["one_over_the_tie"]["withheld"] == []
+    assert by_name["hebrew_menu_english_names"]["withheld"] == []
 
 
 def _menu(*names: str) -> Menu:

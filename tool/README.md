@@ -8,8 +8,9 @@ The gate. See `CLAUDE.md` / `architecture.md` §18.5 — run
 ## `record_wolt_fixture.sh` — re-record the Wolt fixture (issue #22)
 
 `test/fixtures/wolt_inventa_menu.json` is an invented menu in the shape of
-Wolt's consumer-assortment endpoint, the one `WoltMenuAdapter` fetches (issue
-#168); a real reply is never committed (`test/fixtures/README.md`). This
+Wolt's consumer-assortment endpoint, the one `WoltMenuAdapter` fetched (issue
+#168) until D61 removed it, and the shape `WoltMenuMapper` still reads for the
+golden corpus; a real reply is never committed (`test/fixtures/README.md`). This
 script records a venue, to check the live shape, from any machine that can
 reach `consumer-api.wolt.com` — this repository's build environment cannot.
 Delete the recording once compared. It sends the web-client header set the recording needed and fails

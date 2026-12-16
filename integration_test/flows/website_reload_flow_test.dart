@@ -77,10 +77,10 @@ Menu _menu() => Menu(
   ],
 );
 
-/// Fakes wired as a browser: no venue search, the site answering [result].
+/// Fakes wired as a browser, the site answering [result]. Explore lists no
+/// restaurant on any platform since D61, so nothing else needs setting.
 FakeAppDependencies _browser(MenuFetchResult result) {
   final fakes = FakeAppDependencies();
-  fakes.venueSearchService.isAvailable = false;
   fakes.repository.stub(_site, result);
   return fakes;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/venue.dart';
 
 /// A place the user can choose to look around instead of the device's own
 /// position (issue #443): a city KetoClub knows by name, with the
@@ -152,6 +153,19 @@ const double mapAreaMinLongitude = 34.2;
 
 /// The eastern edge of the map's area, in degrees of longitude.
 const double mapAreaMaxLongitude = 35.9;
+
+/// Whether [ref] addresses a menu by the restaurant it is on the map at
+/// (issue #722): the shared menu store's key for a place's menu,
+/// `place/<id>` ([RestaurantPlace.storeKey]), under a source the store
+/// keeps, which is how a map pin opens it (D46, D48).
+///
+/// Such a menu's restaurant is already named and placed: it is called by
+/// the restaurant's stored name, never by this key, and is never asked
+/// "Which restaurant is this?" again. No other reference starts so: a scan
+/// is a hex fingerprint (D23) and a website an `http(s)` address (D19).
+bool isPlaceRef(VenueRef ref) =>
+    (ref.source == MenuSource.scan || ref.source == MenuSource.website) &&
+    ref.platformId.startsWith(RestaurantPlace.storeKeyPrefix);
 
 /// The restaurant a menu belongs to, as the user picked it after a scan,
 /// a paste or a website menu (issue #651): its name, address and

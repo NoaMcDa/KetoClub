@@ -5,6 +5,9 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
@@ -28,7 +31,6 @@ import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 
@@ -103,9 +105,13 @@ class AppDependencies {
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
   /// the device (D48).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
-  /// no Support row and no menu offers one; `di.dart` passes the store's
-  /// on a phone and the owner's tip page on the web when it is set (issue
-  /// #676, D51).
+  /// no Support row; `di.dart` passes the store's on a phone and the
+  /// owner's tip page on the web when it is set (issue #676, D51).
+  /// [reportClient] defaults to [NoReportClient] and [moderationClient] to
+  /// [NoModerationClient]: no report action, no review queue, no I/O;
+  /// `di.dart` passes the backend's (issue #660). [suggestionClient]
+  /// defaults to [NoSuggestionClient]: no suggestion action and nothing
+  /// shown from suggestions (issue #662).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -117,7 +123,6 @@ class AppDependencies {
     required this.externalLinkOpener,
     required this.menuSharer,
     required this.locationService,
-    required this.venueSearchService,
     required this.scannedPages,
     this.screenBrightness = const NoOpScreenBrightness(),
     this.appInfo = const NoAppInfo(),
@@ -140,6 +145,9 @@ class AppDependencies {
     this.accountClient = const NoAccountClient(),
     this.accountHints = const NoAccountHintStore(),
     this.tipJar,
+    this.reportClient = const NoReportClient(),
+    this.moderationClient = const NoModerationClient(),
+    this.suggestionClient = const NoSuggestionClient(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -186,15 +194,10 @@ class AppDependencies {
   /// through the platform's own share sheet (issue #54).
   final MenuSharer menuSharer;
 
-  /// Reads the device's current position for nearby search
-  /// (architecture.md §6.5, issue #37), for the Discovery screen's
-  /// location button (issue #40).
+  /// Reads the device's current position (issue #37), for the map's
+  /// "centre on me" (issue #653). Explore lists no venues since D61, so
+  /// nothing else asks.
   final LocationService locationService;
-
-  /// Finds venues near a position or by name (issue #39,
-  /// `phase2_discovery_research.md` §5). One call per user action; never
-  /// fanned out over venues.
-  final VenueSearchService venueSearchService;
 
   /// Reads photographed or PDF menu pages and classifies them in one
   /// request (architecture.md §6.2, D15; issue #89), on KetoClub's backend
@@ -287,8 +290,18 @@ class AppDependencies {
   /// signed in never starts Firebase (D50).
   final AccountHintStore accountHints;
 
-  /// How this build takes a tip for Support KetoClub, and whether the
-  /// one-time offer has been made (issue #676, D51); null when it takes
-  /// none.
+  /// How this build takes a tip for Support KetoClub (issue #676, D51);
+  /// null when it takes none.
   final TipJar? tipJar;
+
+  /// Sends a diner's report of a restaurant or a contribution to the
+  /// review queue (issue #660).
+  final ReportClient reportClient;
+
+  /// The operator's side of the review queue (issue #660).
+  final ModerationClient moderationClient;
+
+  /// A signed-in diner's suggestions, and what approved ones show (issue
+  /// #662).
+  final SuggestionClient suggestionClient;
 }

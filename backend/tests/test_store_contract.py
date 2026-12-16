@@ -412,6 +412,124 @@ async def test_tile_and_cluster_agree(store: Store) -> None:
         assert clusters[cell].count == len(pins)
 
 
+# --- taking a restaurant down (#660) --------------------------------------------
+
+
+async def test_take_down_removes_a_place_under_every_source(store: Store) -> None:
+    await _put(store, "place/osm:node/9", source="scan")
+    await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
+    await _put(store, "scan/other", at=JAFFA)
+
+    gone = await store.menus.take_down("scan", "place/osm:node/9")
+
+    assert gone.menus == 2
+    assert _cell(TEL_AVIV) in gone.cells
+    assert _cell(TEL_AVIV)[: geohash.CLUSTER_PRECISION] in gone.cells
+    assert await store.menus.get("scan", "place/osm:node/9") is None
+    assert await store.menus.get("website", "place/osm:node/9") is None
+    assert await store.menus.restaurant("website", "place/osm:node/9") is None
+    pins = await store.tiles.tile(_cell(TEL_AVIV)) + await store.tiles.tile(
+        _cell(JAFFA)
+    )
+    assert {pin.id for pin in pins} == {restaurant_id("scan", "scan/other")}
+    clusters = await store.tiles.clusters(_cell(JAFFA)[: geohash.CLUSTER_PRECISION])
+    assert sum(cluster.count for cluster in clusters) == 1
+
+
+async def test_take_down_of_a_key_that_is_not_a_place_removes_that_menu(
+    store: Store,
+) -> None:
+    await _put(store, "scan/a")
+    await _put(store, "scan/a", source="website")
+
+    gone = await store.menus.take_down("scan", "scan/a")
+
+    assert gone.menus == 1
+    assert await store.menus.get("scan", "scan/a") is None
+    assert await store.menus.get("website", "scan/a") is not None
+
+
+async def test_take_down_of_nothing_changes_nothing(store: Store) -> None:
+    await _put(store, "scan/a")
+
+    gone = await store.menus.take_down("scan", "scan/missing")
+
+    assert gone.menus == 0
+    assert gone.cells == frozenset()
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
+async def test_a_menu_taken_down_can_be_uploaded_again(store: Store) -> None:
+    await _put(store, "place/osm:node/9")
+    await store.menus.take_down("scan", "place/osm:node/9")
+
+    again = await _put(store, "place/osm:node/9")
+
+    assert again.created is True
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
+# --- correcting a restaurant's name or place (#662) -----------------------------
+
+
+async def test_correct_place_renames_a_place_under_every_source(store: Store) -> None:
+    await _put(store, "place/osm:node/9", source="scan", address="Herzl 5")
+    await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
+    before = await store.menus.get("scan", "place/osm:node/9")
+
+    corrected = await store.menus.correct_place(
+        "website", "place/osm:node/9", name="Hamosad Bar", city="Jaffa"
+    )
+
+    assert corrected.menus == 2
+    assert _cell(TEL_AVIV) in corrected.cells
+    for source in ("scan", "website"):
+        record = await store.menus.get(source, "place/osm:node/9")
+        assert record is not None
+        assert record.venue_name == "Hamosad Bar"
+        assert record.city == "Jaffa"
+    scan = await store.menus.get("scan", "place/osm:node/9")
+    assert scan is not None and before is not None
+    assert scan.address == "Herzl 5", "a field not given is kept"
+    assert scan.menu_json == before.menu_json
+    assert scan.last_seen_at == before.last_seen_at
+    assert scan.submission_count == before.submission_count
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert pin.name == "Hamosad Bar"
+    summaries = await store.menus.in_area(
+        CENTRE,
+        min_score=None,
+        verdict=None,
+        sources=(),
+        limit=10,
+        offset=0,
+    )
+    assert {summary.venue_name for summary in summaries} == {"Hamosad Bar"}
+
+
+async def test_correct_place_of_a_key_that_is_not_a_place_changes_that_menu(
+    store: Store,
+) -> None:
+    await _put(store, "scan/a")
+    await _put(store, "scan/a", source="website")
+
+    corrected = await store.menus.correct_place("scan", "scan/a", address="Dizengoff 1")
+
+    assert corrected.menus == 1
+    scan = await store.menus.get("scan", "scan/a")
+    website = await store.menus.get("website", "scan/a")
+    assert scan is not None and website is not None
+    assert scan.address == "Dizengoff 1"
+    assert website.address is None
+
+
+async def test_correct_place_of_nothing_changes_nothing(store: Store) -> None:
+    corrected = await store.menus.correct_place("scan", "scan/missing", name="X")
+
+    assert corrected.menus == 0
+    assert corrected.cells == frozenset()
+
+
 # --- the analysis cache --------------------------------------------------------
 
 

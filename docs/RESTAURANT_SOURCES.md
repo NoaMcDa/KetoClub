@@ -5,6 +5,19 @@ Research only: no code changed. It answers the owner's question of
 2026-12-07: "We might want to change the way we present restaurants and not
 rely on Wolt and 10bis because of licence."
 
+**Status, 2026-12-16.** Section 5's step 1 was built on 2026-12-08
+(`architecture.md` D39): the server fetches and keeps nothing from Wolt or
+10bis, the quick score and the platforms' photographs are gone, and the
+recorded menus were replaced. On 2026-12-16 the owner answered section 6's
+first question: "We're removing the Wolt menus from links on the phone: it
+becomes like in the browser. Don't change Keton's training for now." So
+since `architecture.md` D61 no platform reads Wolt or 10bis: a Wolt or
+10bis link, on a phone as in a browser, opens a page offering the Scan tab
+and the restaurant's own website, and the phone's own Wolt venue list is
+gone (the restaurant map, D44, is the list). Keton's training, section 6's
+fifth question, is unchanged. Sections 0 to 4 describe the app as it was
+when they were written.
+
 **This is not legal advice.** It describes what the published terms say, what
 KetoClub does, and where the two meet, so that the owner can decide what to
 ask a lawyer and what to change without one. Every place where only a lawyer
@@ -973,7 +986,10 @@ whether either company answers; whether free hosting carries it.
    the product little: scores on unopened cards and pictures.
 2. **Then build B's list:** the bundled places file and the on-device
    search. This is the part that answers the owner's sentence, "not rely on
-   Wolt and 10bis", and it has no running cost.
+   Wolt and 10bis", and it has no running cost. *(2026-12-16, D61: the
+   phone's own Wolt venue list is gone without waiting for this list;
+   Explore lists no venues on any platform, and the restaurant map, D44, is
+   the list.)*
 3. **In parallel, measure the two unknowns B rests on,** neither of which
    needs Wolt: open fifty Israeli restaurants from the Overture file and
    count how many are real, open and correctly placed; and run the D19
@@ -982,7 +998,11 @@ whether either company answers; whether free hosting carries it.
    "paste a Wolt link", fetched by the user's own phone, may stay. Until
    there is an answer, the cautious default is to keep the link field but
    turn a Wolt or 10bis link into "Find on Wolt" and a prompt to scan or
-   paste the menu.
+   paste the menu. *(Settled by the owner on 2026-12-16, without waiting
+   for a lawyer, `architecture.md` D61: the phone no longer fetches a Wolt
+   or 10bis link. The link field stays, and such a link opens a page
+   offering the Scan tab and the restaurant's own website, as in a browser;
+   no "Find on Wolt" link was added.)*
 5. **Only after 1 and 2, consider writing to Wolt** (direction C's letter).
    A request from an app that already shows none of their content, and
    sends them customers, is a stronger one.
@@ -998,7 +1018,10 @@ exist first in any case.
    on and the best menus the app has. Keeping it, on the device only, is the
    least exposed form of the thing both companies forbid; removing it ends
    the question. The lawyer's answer informs this; the choice of how much
-   risk to carry is the owner's.
+   risk to carry is the owner's. **Answered 2026-12-16:** "We're removing
+   the Wolt menus from links on the phone: it becomes like in the browser."
+   It does not stay; no platform reads Wolt or 10bis (`architecture.md`
+   D61).
 2. **Is an Explore tab where many cards say "no menu yet" acceptable?** That
    is what B looks like on the first day.
 3. **Will there be a lawyer, and when?** If not before release, the cautious
@@ -1007,7 +1030,7 @@ exist first in any case.
    it also puts the app in front of their legal teams.
 5. **What happens to the Keton model?** It was trained on Wolt menus. The
    owner decides whether to wait for a lawyer's view, retrain on other text,
-   or accept it.
+   or accept it. *(2026-12-16: "Don't change Keton's training for now.")*
 6. **Is the repository staying public?** If so, the recorded menus should
    leave it, and whether their history must be rewritten is a decision with
    costs for every open branch.

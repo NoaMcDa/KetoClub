@@ -45,11 +45,9 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
@@ -124,7 +122,6 @@ void main() {
       expect(dependencies.appInfo, isA<DeviceAppInfo>());
       expect(dependencies.menuSharer, isA<SharePlusMenuSharer>());
       expect(dependencies.locationService, isA<GeolocatorLocationService>());
-      expect(dependencies.venueSearchService, isA<WoltVenueSearchService>());
       // No backend URL in a test run: Photon alone (issue #449).
       expect(dependencies.placeSearchService, isA<PhotonPlaceSearchService>());
       // The scan path (issue #89, D32): with no backend nothing reads a
@@ -222,17 +219,6 @@ void main() {
       // throw.
       expect(dependencies.navigatorKey, isNotNull);
       expect(dependencies.qrScanner.scan(), completion(isNull));
-    });
-  });
-
-  group('buildDependencies venue search wiring (issue #39, D39)', () {
-    test('searches Wolt from the device itself, never the backend', () {
-      // Act: the test VM is not web.
-      final service =
-          buildDependencies().venueSearchService as WoltVenueSearchService;
-
-      // Assert
-      expect(service.runsInBrowser, isFalse);
     });
   });
 
@@ -761,16 +747,13 @@ void main() {
   });
 
   group('Support KetoClub wiring (issue #676, D51)', () {
-    const offers = NoSupportOfferStore();
-
     test('the test VM, a phone, sells tips in the store', () {
       // Act
       final jar = buildDependencies().tipJar;
 
       // Assert
       expect(jar, isNotNull);
-      expect(jar!.offers, isA<PrefsSupportOfferStore>());
-      final channel = jar.channel as StoreTipChannel;
+      final channel = jar!.channel as StoreTipChannel;
       expect(channel.store, isA<StoreTipStore>());
     });
 
@@ -784,13 +767,11 @@ void main() {
           runsInBrowser: false,
           platform: platform,
           configuredTipUrl: 'https://buymeacoffee.com/example',
-          offers: offers,
           store: () => store,
         );
 
         // Assert: never an external tip link in an app (guideline 3.1.1).
         expect((jar!.channel as StoreTipChannel).store, same(store));
-        expect(jar.offers, same(offers));
       });
     }
 
@@ -803,7 +784,6 @@ void main() {
         runsInBrowser: false,
         platform: TargetPlatform.linux,
         configuredTipUrl: '',
-        offers: offers,
         store: () {
           built++;
           return FakeTipStore();
@@ -821,7 +801,6 @@ void main() {
         runsInBrowser: true,
         platform: TargetPlatform.android,
         configuredTipUrl: 'https://buymeacoffee.com/example',
-        offers: offers,
         store: FakeTipStore.new,
       );
 
@@ -838,7 +817,6 @@ void main() {
         runsInBrowser: true,
         platform: TargetPlatform.android,
         configuredTipUrl: '',
-        offers: offers,
         store: FakeTipStore.new,
       );
 

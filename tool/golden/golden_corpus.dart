@@ -1390,6 +1390,84 @@ final Map<String, Menu> goldenLanguageMenus = <String, Menu>{
     ),
   ]),
   'empty': languageMenu('emp', const []),
+  // #725: a menu printed in Hebrew and then in English is Hebrew by its
+  // Hebrew part, and its English dishes, drinks too, are withheld.
+  'bilingual_hebrew_then_english': languageMenu('bil', [
+    (
+      'ראשונות',
+      [('סלט עגבניות', 'בצל סגול ושמן זית', 38), ('חציל קלוי', 'טחינה', 42)],
+    ),
+    (
+      'עיקריות',
+      [
+        ('אנטריקוט', '300 גרם', 128),
+        ('Caesar', 'חסה ופרמזן', 52),
+        ('שניצל', 'עם צ׳יפס', 62),
+      ],
+    ),
+    ('שתייה', [('לימונדה', '', 14)]),
+    (
+      'Starters',
+      [
+        ('Tomato salad', 'red onion, olive oil', 38),
+        ('Roasted eggplant', 'tahini', 42),
+      ],
+    ),
+    (
+      'Mains',
+      [
+        ('Entrecote', '300 g', 128),
+        ('Caesar salad', 'lettuce, parmesan', 52),
+        ('Schnitzel', 'with fries', 62),
+        ('Fish of the day', '', 98),
+      ],
+    ),
+    ('Drinks', [('Lemonade', '', 14)]),
+  ]),
+  'hebrew_part_at_the_share': languageMenu('hps', [
+    (
+      'Menu',
+      [
+        ('סטייק', '', 110),
+        ('שניצל', '', 62),
+        ('סלמון', '', 88),
+        ('חומוס', '', 30),
+        ('Steak', '', 110),
+        ('Schnitzel', '', 62),
+        ('Salmon', '', 88),
+        ('Hummus', '', 30),
+        ('Burger', '', 68),
+        ('Omelette', '', 40),
+      ],
+    ),
+  ]),
+  'hebrew_part_just_below': languageMenu('hpb', [
+    (
+      'Menu',
+      [
+        ('סטייק', '', 110),
+        ('שניצל', '', 62),
+        ('סלמון', '', 88),
+        ('Steak', '', 110),
+        ('Schnitzel', '', 62),
+        ('Salmon', '', 88),
+        ('Burger', '', 68),
+        ('Omelette', '', 40),
+      ],
+    ),
+  ]),
+  'hebrew_part_beside_cyrillic': languageMenu('hpc', [
+    ('עיקריות', [('שניצל', '', 60), ('סלט יווני', '', 42), ('מרק', '', 30)]),
+    (
+      'Горячее',
+      [
+        ('Шницель', '', 60),
+        ('Салат', '', 42),
+        ('Суп', '', 30),
+        ('Борщ', '', 34),
+      ],
+    ),
+  ]),
 };
 
 // ---------------------------------------------------------------------------
@@ -1636,6 +1714,8 @@ const List<String> pastedTexts = <String>[
   'Starters:\nMains:',
   'Starters:\nHummus\nwith tahini\nMains:\nSteak',
   'ראשונות:\nחומוס 32 ₪\nמרק היום\n\nעיקריות:\nסטייק 120',
+  // The shekel written with a typographic quote (#717).
+  'חומוס 32 ש”ח\nסלט 28 ש“ח\nשניצל 30/24 ש”ח',
   // Regex edges.
   'Steak \u0664\u0665\nSalmon \u0663\u0662',
   'Steak\u00A045\nSalmon\u202F45',
@@ -2577,6 +2657,21 @@ const Map<String, String> websiteFixtureBases = <String, String>{
   'not_a_menu_reviews.html': websiteHome,
   'not_a_menu_table_of_contents.html': websiteHome,
   'pdf_link.html': websiteHome,
+  // A Hebrew page's links to its English copy (#716).
+  'language_switcher_menu_page.html': 'https://grill.example/menu/',
+  'language_switcher_before_hebrew_tab.html': 'https://grill.example/menu/',
+  'english_menu_label.html':
+      'https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/',
+  'english_menu_in_path.html':
+      'https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  'english_menu_twin.html': 'https://bistro.example/',
+  'english_page_language_links.html': 'https://bistro.example/en/',
+  // A price after a double slash, "name // 28 ₪" (#718).
+  'menu_page_double_slash_prices.html':
+      'https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  // A column of names then their prices, beside an accessibility
+  // statement PDF that is never the menu (#717).
+  'dish_column_with_accessibility_pdf.html': 'https://grill-house.example/',
 };
 
 /// Inline website cases lifted from `website_menu_locator_test.dart` and
@@ -2846,5 +2941,41 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
         '<p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p>'
         '<p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>',
     baseUrl: websiteHome,
+  ),
+  (
+    // A ?lang=en menu link on a Hebrew page, and the Hebrew page it copies
+    // under a label that names no menu (#716).
+    name: 'inline_language_query_twin',
+    html:
+        '<p>ברוכים הבאים לביסטרו</p><a href="/food?lang=en">Menu</a>'
+        '<a href="/food">אוכל</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    // A menu PDF on an en. file host, the Hebrew one after it, and an old
+    // `iw` hreflang (#716).
+    name: 'inline_language_subdomain_and_iw',
+    html:
+        '<p>ברוכים הבאים</p>'
+        '<a href="https://en.files.example/menu.pdf">Menu</a>'
+        '<a hreflang="iw" href="https://files.example/menu.pdf">תפריט</a>'
+        '<a href="/RU/menu/">Меню</a><a href="/menu_he.jpg">תפריט</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    // A menu page (its path names the menu) reads its own text before
+    // its tab to another menu; the JSON-LD hasMenu likewise (#726).
+    name: 'inline_menu_page_reads_itself_first',
+    html:
+        '<nav><a href="/menu/lunch/">תפריט צהריים</a></nav>'
+        '<p>אנטריקוט 128</p><p>פילה דניס 112</p><p>סלט עגבניות 42</p>',
+    baseUrl: 'https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  ),
+  (
+    name: 'inline_menu_page_json_ld_has_menu',
+    html:
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": "/our-food"}</script><p>ברוכים הבאים</p>',
+    baseUrl: 'https://cafe-noir.example/menu/',
   ),
 ];
