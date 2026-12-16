@@ -1204,6 +1204,13 @@ this is the short list.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
+- **Never store an upload's analysis (D55).** `POST /v1/menus` checks the
+  analysis it is sent and drops it; the row gets `own_analysis`'s (the
+  analysis cache's Keton analysis, else one Keton inference, else none). Only
+  the operator's seed stores what it sends. A test that uploads and expects
+  a stored analysis installs `tests/server_engine.py`'s stand-in engine. And
+  every store write spends the server-wide cap (D56, `StoreWriteCap`): a new
+  write path calls `app.state.store_write_cap.spend()` first.
 - **`FLOW_TEST_CONVENTIONS.md`'s examples do not match this codebase.** They
   reference `HomeScreen`, `VenueListScreen` and a string `status` field, none of which
   exist. They are illustrative, not runnable. Same for the hypothetical workflow files

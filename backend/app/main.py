@@ -69,11 +69,13 @@ from app.services.scan_improve import (
     configured_improver,
 )
 from app.services.security_headers import SecurityHeadersMiddleware
+from app.services.store_analysis import own_analysis
 from app.services.surya_improver import BackgroundClassifier
 from app.services.surya_server import surya_reader
 from app.services.tile_cache import TileCache
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
+from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 from app.store.factory import build_store
 from app.store.sql import SqlStore
@@ -313,6 +315,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # closed-set names, reset whenever the process restarts; read through
     # GET /v1/admin/metrics.
     app.state.metrics = Metrics()
+    # The server-wide cap on menu-store writes (D56, #705), across every
+    # client: in memory, counted in the metrics above.
+    app.state.store_write_cap = StoreWriteCap(
+        per_hour=resolved_settings.MENU_STORE_WRITES_PER_HOUR,
+        per_day=resolved_settings.MENU_STORE_WRITES_PER_DAY,
+        metrics=app.state.metrics,
+    )
+    # What the shared store keeps as an upload's analysis (D55, #704): the
+    # server's own, never the uploader's. A test swaps it for a stand-in
+    # engine.
+    app.state.store_analysis = own_analysis
     # The scan reader (D33, #506): a PDF's text layer, else Tesseract when
     # TESSERACT_CMD names one. Built here so a test can swap it (a fake
     # Tesseract runner) before the first request; it starts nothing.

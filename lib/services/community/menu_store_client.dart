@@ -10,6 +10,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
+import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 
 /// The largest encoded [MenuUpload] body, in UTF-8 bytes, that
 /// [BackendMenuStoreClient] will send (issue #309).
@@ -171,6 +172,11 @@ final class MenuUpload {
 
   /// The analysis the device made of [menu], or null when there is none
   /// to share.
+  ///
+  /// The store never keeps it (architecture.md D55): the backend checks
+  /// that it places only dishes of [menu], then stores its own analysis of
+  /// [menu] instead, which for an analysis the backend made is the same
+  /// one, read back from its cache.
   final MenuAnalysed? analysis;
 
   /// The request body `POST /v1/menus` takes.
@@ -295,7 +301,9 @@ enum MenuStoreFailureReason {
   backendUnreachable,
 
   /// The backend answered 429: this install has sent too many uploads
-  /// recently.
+  /// recently, or the store has taken as many uploads from everyone as it
+  /// takes in an hour or a day (`storeRateLimited`, architecture.md D56).
+  /// Both read the same to the user: wait, then try again.
   rateLimited,
 
   /// The backend answered 400 or 422: it read the upload and refused its
@@ -361,7 +369,9 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   /// without any I/O at all — not even reading the install id.
   ///
   /// [timeout] bounds the single HTTP request; exceeding it is
-  /// [MenuStoreFailureReason.timeout].
+  /// [MenuStoreFailureReason.timeout]. It defaults to a classify call's
+  /// [analysisRequestTimeout]: the backend analyses a menu its cache does
+  /// not hold before it stores it (architecture.md D55).
   ///
   /// `client`, `installIdStore` and `logger` are assigned explicitly
   /// rather than as initializing formals, which would make the parameter
@@ -372,7 +382,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     required InstallIdStore installIdStore,
     required AppLogger logger,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = analysisRequestTimeout,
   }) : // See the constructor doc for why this is not an initializing
        // formal.
        // ignore: prefer_initializing_formals

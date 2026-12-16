@@ -1900,7 +1900,7 @@ fields and are not modelled until then.
 | **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
-| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
+| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
 | **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
 | **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | `X-KetoClub-Install-Id`, for its own minute bucket only | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
@@ -2417,7 +2417,9 @@ should not reach a log or a widget, even with no bearer token left to leak.
 App Check, the admin token's length and lock-out, revoked sign-ins,
 Firestore backups, alerts, CI scanning, a security record); the audit
 behind them, what is still open and how to report a vulnerability are in
-`docs/SECURITY.md`.
+`docs/SECURITY.md`. **D55 and D56 (2026-12-16)** close two findings of its
+review: the shared store keeps the server's own analysis of an uploaded
+menu, never the uploader's, and a server-wide cap bounds its writes.
 
 **Since D32 (#557) nothing leaves the device for Google.** No client or server
 holds a Gemini key: `ApiKeyStore`, `SecureApiKeyStore` and the
@@ -2490,7 +2492,9 @@ menu store, venue search and prediction-log bullets are unchanged.
     rate limiter only and is deleted before anything is stored or logged:
     `stored_menus` has no column for it and no log line puts it beside the
     content. The consent copy in Settings and the Scan tab's disclosure, on
-    both builds, says what is stored.
+    both builds, says what is stored. *(D55: what leaves the device is
+    unchanged, but the server stores its own analysis of the menu, never
+    the one sent.)*
   - To KetoClub's server for venue search (D25), on every platform with a
     backend URL: the typed query and, for "near me", the device position. The
     server forwards them to Wolt and returns venues; the position appears only
@@ -3647,6 +3651,10 @@ uploads nothing.)*
 `user_accounts`, the first record keyed by a person. `stored_menus` is
 unchanged: still keyed by venue, still with no install id and no uid.)*
 
+*(D55: the analysis stored beside a menu is the server's own, never the
+one the upload carries. D56: every upload also spends a server-wide cap,
+429 `storeRateLimited` past it.)*
+
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
 
@@ -3734,7 +3742,10 @@ rating to until a venue's menu exists server-side. Seven decisions:
 - **The content is unverified and the guard is spoofable.** Any client can
   post any menu for any venue; the install id is random and spoofable
   (`backend_plan.md` §3.4), which is acceptable while the backend is local
-  and is #109's to revisit.
+  and is #109's to revisit. *(D55: the verdicts no longer are: the store
+  keeps the server's own analysis, never the upload's. The menu text and
+  the place still are. D56: a server-wide cap bounds the writes whatever
+  install id a client sends.)*
 - **A stored name can be replaced, not removed.** A rename that clears a
   scan's name or city uploads null, which the store reads as "keep the last
   one".
@@ -6427,6 +6438,126 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
+
+### D55 — The shared store keeps the server's own analysis, never the uploader's
+
+*(Amends D24 rule 1, rule 3's 20 s timeout and its "the content is
+unverified" caveat, and D46 rule 4's upload. Issue #704, found in the
+security review of 2026-12-16 (`docs/SECURITY.md`). The owner's decision of
+2026-12-16: "the server keeps its own analysis and ignores the
+uploader's", option (a) of #704. Branch
+`fix/store-own-analysis-and-write-cap`.)*
+
+**Why.** `POST /v1/menus` stored the analysis the upload carried, and the
+map's score, counts and pins are computed from it. The server checked its
+shape (#688), never its verdicts: a pasta-and-pizza menu sent as all green
+by "Keton" scored 10.0 on `/v1/restaurants`, while the server's own engine
+called both dishes `nonKeto`. With a `place/<id>` key a new upload also
+replaces what an existing restaurant's pin shows. That is the owner's
+second threat (D52, "the map being changed by someone else"), and App
+Check only makes it harder.
+
+**What was decided.**
+
+1. **The upload's analysis is never stored.** It is still read and checked
+   as before (#688: a malformed one, or one placing a dish the menu does not
+   list, is 422), then dropped. The app keeps sending it, unchanged, so no
+   app has to update; nothing reads it.
+2. **What the store keeps is the server's own analysis of the menu**
+   (`app/services/store_analysis.py`, `own_analysis`), made by the engine
+   the D25 routes answer with and never by a language model (D34): the
+   analysis cache's Keton analysis of that menu's digest when it holds one
+   (the app's analysis came from this server, so an honest upload costs no
+   inference and stores exactly what the app was shown), else one Keton
+   inference under the uploader's Keton bucket, slot and deadline, which the
+   cache then keeps. **When only the rule engine could answer** (Keton off,
+   which is the default, or not loaded, a source Keton does not read, the
+   bucket empty, no slot before the deadline, a failure), **the menu is
+   stored with no analysis**: a rules result never counts (D24), so the
+   row is a sighting and its pin shows no score.
+3. **One classification per menu.** The cache keeps a fresh analysis for
+   `ANALYSIS_CACHE_TTL_SECONDS` (7 days), so a menu uploaded again, by
+   anyone, reads it back. A new menu costs at most one inference, bounded by
+   the uploader's Keton bucket, the one inference slot and the server-wide
+   write cap (D56), which refuses an upload before anything is classified.
+4. **It is made under the defaults** (`store_options`: the default net-carb
+   limit, no dietary toggle), not the uploader's settings, and stored
+   without `options`: Keton's verdicts ignore the settings (#526), and the
+   few dishes the rule engine decided inside a Keton analysis are decided
+   again under the defaults, so the stored analysis depends on the menu
+   alone.
+5. **The operator's seed keeps its own analysis.**
+   `POST /v1/admin/seed-menus` is `ADMIN_TOKEN`'s (D49): its Keton analysis,
+   made by the seed's read step, is stored as sent.
+6. **The app waits as long as for a classify call.**
+   `BackendMenuStoreClient` times out after `analysisRequestTimeout`
+   (120 s), not 20 s: an upload the cache cannot answer waits for an
+   inference.
+
+**What it accepts.** A menu uploaded to a server with Keton off gets no
+score on the map, whatever the app showed, until Keton is on. And since an
+upload with no analysis is weaker than a row that has one (#688), such an
+upload, or one whose inference the bucket or the deadline stopped, only
+counts as a sighting of a row that already has an analysis (a seeded one,
+say): it does not replace that row's menu. The menu
+text, the restaurant's name and place are still the uploader's word: only
+the verdicts are the server's. An upload the cache cannot answer can take as
+long as a classify call. The seed is trusted as long as `ADMIN_TOKEN` is
+secret. The metrics' `menus` counters count answers someone was shown, so
+an upload's own analysis is counted only under `keton`.
+
+**Cost.** Nothing a month: a cache read per upload (one Firestore read), and
+for a menu the cache does not hold, one Keton inference and one cache
+write.
+
+### D56 — A server-wide cap on menu-store writes
+
+*(Amends D24 rule 2's limits and D47. Issue #705, found in the security
+review of 2026-12-16. The owner's decision of 2026-12-16: a server-wide cap
+sized to Firestore's free tier, 500 uploads an hour and 5,000 a day across
+all clients, with a log line at 80% so an alert can be set later. Branch
+`fix/store-own-analysis-and-write-cap`.)*
+
+**Why.** `POST /v1/menus` was limited per install id (5 a minute, 40 a day),
+and an install id is whatever the client says (#173): sixty uploads, each
+with a new id, all got 201 within a minute. Only the per-address limit (120
+a minute, every route) stood in the way, so one address could store up to
+172,800 menus a day, each 4 to 6 Firestore writes that Cloud Run's instance
+cap does not bound, and kept until someone deletes them. That is the owner's
+first threat (D52, "a bill she cannot pay").
+
+**What was decided.**
+
+1. **`StoreWriteCap`** (`app/services/write_cap.py`): at most
+   `MENU_STORE_WRITES_PER_HOUR` (500) writes in any hour and
+   `MENU_STORE_WRITES_PER_DAY` (5,000) in any day, across every client and
+   install id. Both windows slide. A refused write is not counted.
+2. **What spends it:** an upload to `POST /v1/menus`, after its per-install
+   bucket and before its analysis (D55), and the copy `POST /v1/website-menu`
+   keeps of the menu it read. **Past either window** an upload is
+   **429 `storeRateLimited`**, a reason of its own, which the app reads as
+   any 429 (`MenuStoreFailureReason.rateLimited`, "Too many menus shared in
+   a row. Wait a minute, then try again."), and a website read is answered
+   and not stored. The operator's seed does not spend it.
+3. **At 80% of either window** one warning line, `menus store writes near
+   cap window=<hour|day> used=<n> cap=<n>`, once per climb past it, and the
+   counters `menu_store.near_cap` and `menu_store.refused` in
+   `GET /v1/admin/metrics`. No alert is made yet; a log-match condition on
+   that line is free (D52, control 8).
+4. **In memory, one process**, like every limiter here: Cloud Run runs at
+   most one instance (#666), so it is server-wide; a restart starts it from
+   zero (#172 is the persistent limiter).
+
+**Sizing.** Firestore's free quota is 20,000 writes a day
+(`docs/DEPLOY_CLOUD_RUN.md`). At 4 to 6 writes an upload, 5,000 uploads
+are 20,000 to 30,000 writes, so a day at the cap can pass the free quota by
+up to half of it; 500 an hour lets a burst use a tenth of the day.
+
+**What it accepts.** Once the cap is full, honest uploads are refused for
+everyone until the window moves, which a script can cause: availability is
+the owner's last threat, the bill her first. A restart forgets the count. No
+cap on stored bytes or rows, and no lower per-address limit for this route
+(#705's optional items, not decided).
 
 ---
 

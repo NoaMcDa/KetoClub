@@ -3,6 +3,12 @@
 
 The install id is for rate limiting only (D12, #164): the privacy tests
 below assert it reaches neither a log record nor any column of any table.
+
+The store keeps the server's own analysis, never the upload's (D55, #704).
+These tests are about the store, so the server's engine is a stand-in
+(``tests/server_engine.py``) and every upload here is an honest one: the
+stand-in judges its menu as the analysis it carries. The real engine, and
+what it does with a forged upload, is ``tests/test_store_analysis.py``'s.
 """
 
 import json
@@ -21,6 +27,7 @@ from app.config import Settings
 from app.main import create_app
 from app.routers import menus
 from app.services import menu_store
+from tests.server_engine import judge_honestly, stand_in_engine
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
@@ -104,6 +111,7 @@ def _settings(**overrides: object) -> Settings:
 @contextmanager
 def _client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings=settings)) as client:
+        stand_in_engine(client)
         yield client
 
 
@@ -134,9 +142,13 @@ def _post(
     body: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
 ) -> httpx.Response:
+    """An honest upload: the server's stand-in engine judges its menu as the
+    analysis it carries."""
+    sent = _body() if body is None else body
+    judge_honestly(client, sent)
     response: httpx.Response = client.post(
         "/v1/menus",
-        json=_body() if body is None else body,
+        json=sent,
         headers=_HEADERS if headers is None else headers,
     )
     return response
@@ -661,7 +673,7 @@ def test_the_install_id_is_never_logged(caplog: pytest.LogCaptureFixture) -> Non
         assert _INSTALL_ID not in rendered
         assert _INSTALL_ID[:8] not in rendered
     menu_lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.menus"]
-    assert "menus store source=website created=True" in menu_lines
+    assert "menus store source=website created=True analysis=stored" in menu_lines
     assert "menus store rate limited" in menu_lines
 
 

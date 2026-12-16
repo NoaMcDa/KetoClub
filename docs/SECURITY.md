@@ -162,8 +162,8 @@ code path. None of it is speculation.
 | Finding | Severity | Status |
 |---|---|---|
 | `PUT /v1/me` declared its body as a parameter, so FastAPI read and parsed it whole, with no cap, before the install id, the rate limit, App Check or the token were checked. One 30 MiB body of nested arrays, sent with no credential at all, held about 700 MiB, and the instance has 2 GiB. | High (anyone could crash the one instance) | **Fixed.** The body is read by hand under `QUERY_MAX_BODY_BYTES`, after every check. A test fails on any route that lets FastAPI parse its body. |
-| `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | #704 |
-| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every route) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | #705 |
+| `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | **Fixed (#704, D55).** The upload's analysis is still checked (#688), then dropped. The store keeps the server's own analysis of the menu: Keton's from the analysis cache, else one Keton inference that the cache then keeps, else none (the rule engine's is never stored). The same forged upload is now stored with the server's verdicts, or with none when Keton is off, and never scores 10 on `/v1/restaurants` or a map tile (`tests/test_store_analysis.py`). The operator's seed keeps its own analysis. |
+| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every route) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (5,000), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
 | Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706 |
 | The web build has no CSP. What one must allow is listed. | Low | #707 |
 
@@ -203,8 +203,12 @@ keeps both.*
 
 Known, accepted for now, and not built:
 
-- **Uploads are trusted, and their writes are not capped server-wide**
-  (#704, #705); **Cloud Run's request log keeps addresses** (#706).
+- **Cloud Run's request log keeps addresses** (#706).
+- **An upload's menu and place are still the uploader's word.** Since D55
+  the verdicts on the map are the server's own, but anyone can still post a
+  menu that is not the restaurant's, or name the wrong place (#660 is the
+  review queue). Since D56 a script can also fill the write cap and keep
+  honest uploads out until its window moves: the bill comes first.
 
 - **A flood can still slow the one instance.** The per-IP limit refuses a
   flood but still has to answer it, and Cloud Armor, which would stop it in
