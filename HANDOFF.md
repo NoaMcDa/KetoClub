@@ -396,10 +396,16 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   runbook (#538: `docs/MODEL_RELEASE.md`, run end to end for 0.5.1, D43)
   and the int8 measuring tool (#508: `tools/model_int8.py`,
   `docs/KETON_ON_PHONE.md`; no phone was used).
-- **Not built:** #540 (no Dockerfile), #534 (mixed-language measurement; English
+- **Built since (2026-12-16):** the backend image, #171 and #540
+  (`backend/Dockerfile`; `backend/README.md`, "The container image"): its
+  build fetches the pinned bundle and stops on any mismatch, and
+  `backend/tools/check_image_build.sh` (CI's "Backend image (Docker)") builds
+  and runs it with a stand-in bundle. The real bundle has never been built
+  into it, and no image has been pushed or deployed.
+- **Not built:** #534 (mixed-language measurement; English
   is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
-  Nothing is hosted, no real Firestore has been used (D47), no container has run, and
-  Keton has never run on a phone, in a real browser, or anywhere but one
+  Nothing is hosted, no real Firestore has been used (D47), the container
+  has run only in CI with a stand-in bundle, and Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and
   whether the log's timestamp is rounded; the draft wording that is left (Keton
