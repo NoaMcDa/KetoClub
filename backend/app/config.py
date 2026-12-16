@@ -490,6 +490,10 @@ class Settings(BaseSettings):
     # within 48 hours (#649). The queue shows each item's due time and
     # whether it is overdue.
     MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+    # Suggestions from signed-in diners (#662): per install id, on top of
+    # the account routes' own limit.
+    SUGGESTION_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    SUGGESTION_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
 
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's

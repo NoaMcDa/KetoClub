@@ -1,7 +1,9 @@
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/moderation.dart';
+import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/widgets/suggestion_copy.dart';
 
 /// The label of a report's [reason] (issue #660), on the report sheet and
 /// in the operator's queue.
@@ -60,7 +62,10 @@ String moderationFailureCopy(
 };
 
 /// The label of an item's [kind] in the operator's queue.
-String moderationKindLabel(AppLocalizations l10n, String kind) =>
-    kind == restaurantReportKind
-    ? l10n.moderationKindRestaurantReport
-    : l10n.moderationKindOther(kind);
+String moderationKindLabel(AppLocalizations l10n, String kind) {
+  if (kind == restaurantReportKind) return l10n.moderationKindRestaurantReport;
+  final suggestion = SuggestionKind.tryParse(kind);
+  return suggestion == null
+      ? l10n.moderationKindOther(kind)
+      : suggestionKindLabel(l10n, suggestion);
+}
