@@ -40,7 +40,6 @@ import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/support_controller.dart';
-import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -391,9 +390,9 @@ Route<void>? generateRoute(
     );
   }
 
-  // Opened from Settings → About and from the one-time card on a menu
-  // (issue #676, D51), under the Settings tab as the terms page is. A
-  // build that takes no tips has no such page.
+  // Opened from Settings → About only (issue #676, D51), under the
+  // Settings tab as the terms page is. A build that takes no tips has no
+  // such page.
   final tipJar = dependencies.tipJar;
   if (name == supportRoutePath && tipJar != null) {
     return MaterialPageRoute<void>(
@@ -482,12 +481,6 @@ Route<void>? generateRoute(
               dependencies.clock,
             ),
           ),
-          // The one-time Support KetoClub card (issue #676, D51), in a
-          // build that takes tips.
-          if (tipJar != null)
-            ChangeNotifierProvider<SupportOfferController>(
-              create: (context) => SupportOfferController(tipJar.offers),
-            ),
           // Follows a scan's better reading while this menu is open (issue
           // #568); disposed with the route, so no timer outlives it.
           ChangeNotifierProvider<ScanImprovementWatcher>(

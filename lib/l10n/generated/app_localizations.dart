@@ -647,7 +647,7 @@ abstract class AppLocalizations {
   /// **'Could not open the link.'**
   String get settingsAboutLinkFailed;
 
-  /// The Support KetoClub page's title, the Settings row that opens it and the one-time card's button (issue #676).
+  /// The Support KetoClub page's title and the Settings row that opens it (issue #676).
   ///
   /// In en, this message translates to:
   /// **'Support KetoClub'**
@@ -766,24 +766,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opens the Buy Me a Coffee page in your browser.'**
   String get supportWebHint;
-
-  /// No description provided for @supportOfferTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Glad it worked!'**
-  String get supportOfferTitle;
-
-  /// No description provided for @supportOfferBody.
-  ///
-  /// In en, this message translates to:
-  /// **'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.'**
-  String get supportOfferBody;
-
-  /// No description provided for @supportOfferDismiss.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get supportOfferDismiss;
 
   /// No description provided for @fetchFailedOffline.
   ///

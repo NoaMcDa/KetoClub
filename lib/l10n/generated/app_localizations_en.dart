@@ -408,16 +408,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Opens the Buy Me a Coffee page in your browser.';
 
   @override
-  String get supportOfferTitle => 'Glad it worked!';
-
-  @override
-  String get supportOfferBody =>
-      'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.';
-
-  @override
-  String get supportOfferDismiss => 'Not now';
-
-  @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
 

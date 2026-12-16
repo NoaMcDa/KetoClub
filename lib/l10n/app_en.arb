@@ -180,7 +180,7 @@
   "settingsAboutReportHint": "Opens KetoClub's issue tracker on GitHub",
   "settingsAboutLinkFailed": "Could not open the link.",
   "supportTitle": "Support KetoClub",
-  "@supportTitle": {"description": "The Support KetoClub page's title, the Settings row that opens it and the one-time card's button (issue #676)."},
+  "@supportTitle": {"description": "The Support KetoClub page's title and the Settings row that opens it (issue #676)."},
   "supportSettingsHint": "Buy Noa, who makes KetoClub, a coffee",
   "supportStoryHeading": "Why KetoClub exists",
   "supportStory": "[Noa's story goes here. This is a placeholder until she writes it.]",
@@ -202,9 +202,6 @@
   "supportFailedStoreError": "The store reported a problem with the purchase. Please try again.",
   "supportWebButton": "Buy Noa a coffee",
   "supportWebHint": "Opens the Buy Me a Coffee page in your browser.",
-  "supportOfferTitle": "Glad it worked!",
-  "supportOfferBody": "KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won't ask again.",
-  "supportOfferDismiss": "Not now",
 
   "fetchFailedOffline": "No connection, so the menu could not be read.",
   "fetchFailedBlockedByBrowserTitle": "Not available in a browser",

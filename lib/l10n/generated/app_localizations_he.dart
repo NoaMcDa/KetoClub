@@ -405,16 +405,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get supportWebHint => 'הדף של Buy Me a Coffee ייפתח בדפדפן.';
 
   @override
-  String get supportOfferTitle => 'איזה כיף שזה עבד!';
-
-  @override
-  String get supportOfferBody =>
-      'את קטוקלאב בונה אדם אחד, נועה. אם הוא עוזר לך לאכול בחוץ, אפשר לקנות לה קפה. האפליקציה לא תשאל שוב.';
-
-  @override
-  String get supportOfferDismiss => 'לא עכשיו';
-
-  @override
   String get fetchFailedOffline =>
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 

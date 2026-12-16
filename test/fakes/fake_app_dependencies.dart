@@ -152,7 +152,7 @@ final class FakeAppDependencies {
   final FakeAccountHintStore accountHints = FakeAccountHintStore();
 
   /// How the app takes a tip (issue #676): null by default, a build that
-  /// takes none, so no Support row or card shows.
+  /// takes none, so no Support row shows.
   TipJar? tipJar;
 
   /// The dependency set to hand to the app widget.

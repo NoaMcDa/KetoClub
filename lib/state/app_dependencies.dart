@@ -103,9 +103,8 @@ class AppDependencies {
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
   /// the device (D48).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
-  /// no Support row and no menu offers one; `di.dart` passes the store's
-  /// on a phone and the owner's tip page on the web when it is set (issue
-  /// #676, D51).
+  /// no Support row; `di.dart` passes the store's on a phone and the
+  /// owner's tip page on the web when it is set (issue #676, D51).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -287,8 +286,7 @@ class AppDependencies {
   /// signed in never starts Firebase (D50).
   final AccountHintStore accountHints;
 
-  /// How this build takes a tip for Support KetoClub, and whether the
-  /// one-time offer has been made (issue #676, D51); null when it takes
-  /// none.
+  /// How this build takes a tip for Support KetoClub (issue #676, D51);
+  /// null when it takes none.
   final TipJar? tipJar;
 }

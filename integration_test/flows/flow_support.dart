@@ -71,7 +71,6 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
@@ -345,8 +344,7 @@ final class FakeAppDependencies {
   bool backendConfigured = false;
 
   /// How the app takes a tip (issue #676): null by default, a build that
-  /// takes none. A Support flow sets one over [FlowFakeTipStore] and
-  /// [FlowFakeSupportOfferStore].
+  /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
   /// The dependency set to hand to the app widget.
@@ -1830,17 +1828,4 @@ final class FlowFakeTipStore implements TipStore {
     tipCalls.add(size);
     return result;
   }
-}
-
-/// A [SupportOfferStore] held in memory for the life of the flow, as the
-/// preferences keep it on a device (issue #676).
-final class FlowFakeSupportOfferStore implements SupportOfferStore {
-  /// Whether the offer has been made.
-  bool made = false;
-
-  @override
-  Future<bool> offered() async => made;
-
-  @override
-  Future<void> markOffered() async => made = true;
 }
