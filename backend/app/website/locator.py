@@ -354,11 +354,18 @@ prices with a slash only with a currency (a bare ``16/12`` may be a date)."""
 # start with whitespace or a mark, so giving any of it back never finds a
 # match (Dart's ``_trailingPrice`` answers the same), and a long run is
 # not re-scanned per character (#268). A run of ``/`` is a separator too
-# (``קבב טלה // 62 ₪``, #718).
+# (``קבב טלה // 62 ₪``, #718). The price may be for a weight (``_PER_WEIGHT``,
+# ``פריים ריב // 65 ₪ ל100 ג'``, #735).
+_PER_WEIGHT: Final = (
+    rf"{WS}*(?:ל|per|/){WS}*-?{WS}*(?:[0-9]{{1,4}}{WS}*)?"
+    r"(?:גרם|גר|ג|ק\"ג|ק״ג|קילו|kg|grams?|gr|g)['׳.]?"
+)
+"""``WebsiteMenuLocator._perWeight``: the weight a price is for, after it
+(``ל100 ג'``, ``ל-100 גרם``, ``לק"ג``, ``per 100g``, ``/kg``)."""
 _TRAILING_PRICE: Final = re.compile(
     rf"(?>{WS}*[-–—:.…|/]+{WS}*|{WS}+)(?:(?:מחיר|price){WS}*:?{WS}*)?"
     rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]{{1,4}}(?:[.,][0-9]{{1,2}})?"
-    rf"(?:{WS}*{CURRENCY_SOURCE})?{WS}*\Z",
+    rf"(?:{WS}*{CURRENCY_SOURCE})?(?:{_PER_WEIGHT})?{WS}*\Z",
     re.IGNORECASE | re.ASCII,
 )
 _DIETARY_TAG: Final = re.compile(
@@ -391,17 +398,18 @@ _ADDRESS: Final = re.compile(
 # * the separator opens with whitespace or a dash-like mark, and a match
 #   starting inside a run of either also starts at the run's first
 #   character, so only run starts are tried;
-# * a match ends the line and spans at most fifteen runs of whitespace,
+# * a match ends the line and spans at most twenty-four runs of whitespace,
 #   marks, digits and anything else (separator 3, a ``מחיר:`` label and its
 #   spaces 4, a leading currency and space 2, whole part 1, fraction 2,
-#   currency and its space 2, trailing space 1; #480), so only the line's
-#   last ``_PRICE_RUNS`` runs are tried.
+#   currency and its space 2, a weight 9: space, ``ל``, space, dash, space,
+#   amount, space, unit, full stop; trailing space 1; #480, #735), so only
+#   the line's last ``_PRICE_RUNS`` runs are tried.
 _SEPARATOR_MARK: Final = "[-–—:.…|/]"
 _SEPARATOR_RUN_START: Final = re.compile(
     rf"(?<!{WS}){WS}|(?<!{_SEPARATOR_MARK}){_SEPARATOR_MARK}"
 )
 _RUN: Final = re.compile(rf"{WS}+|{_SEPARATOR_MARK}+|[0-9]+|[^0-9{WS_CLASS}\-–—:.…|/]+")
-_PRICE_RUNS: Final = 16
+_PRICE_RUNS: Final = 25
 _ENDS_IN_DIGIT: Final = re.compile(r"[0-9\-–/]\Z")
 _BULLET: Final = re.compile(rf"^[-•*·▪►]+{WS}*")
 _WHITESPACE: Final = re.compile(f"{WS}+")
@@ -419,11 +427,14 @@ def menu_text(html: str) -> str | None:
     above and contact details below never become dishes. A page whose prices
     sit on their own lines reads each price as closing a dish: the line
     before it is the description when there are two, and a third line before
-    those is a section header. A page whose prices end the dish line reads
-    each priced line as a dish, and the lines after it as its description,
-    except a short last line (three words, no comma) right before the next
-    dish, which is a header. Nothing after the last priced dish is read. The
-    prices themselves are dropped, as a paste's are.
+    those is a section header. A page whose prices end the dish line (also
+    a price for a weight, ``per 100g``) reads each priced line as a dish,
+    and the lines after it as its description, except a short last line
+    (three words, no comma) right before the next dish, which is a header,
+    unless it ends a sentence with a full stop or follows a line ending in a
+    comma: then it is the description wrapped onto a second line (#735).
+    Nothing after the last priced dish is read. The prices themselves are
+    dropped, as a paste's are.
     """
     page_lines = [
         line
@@ -685,10 +696,9 @@ def _from_inline_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
         if not have_dish:
             if between and _looks_like_header(between[-1]):
                 _emit_header(out, between[-1])
-        elif len(between) == 1 and _looks_like_header(between[0]):
-            close_dish()
-            _emit_header(out, between[0])
-        elif len(between) > 1:
+        elif between and _heads_section(
+            between[-2] if len(between) > 1 else "", between[-1]
+        ):
             description.extend(between[:-1])
             close_dish()
             _emit_header(out, between[-1])
@@ -737,6 +747,20 @@ def _trailing_price(line: str) -> re.Match[str] | None:
 
 def _looks_like_header(line: str) -> bool:
     return "," not in line and len(_WHITESPACE.split(line)) <= 3
+
+
+def _heads_section(previous: str, line: str) -> bool:
+    """Dart ``_headsSection``: whether ``line``, the last of the lines
+    between two priced dishes, heads the next dish's section rather than
+    ending the description ``previous`` is part of (empty when ``line`` is
+    the only one; #735). A wrapped description's tail is a header only when
+    it looks like one, does not end a sentence with a full stop, and does
+    not follow a line left open with a comma."""
+    return (
+        _looks_like_header(line)
+        and not line.endswith(".")
+        and not previous.endswith(",")
+    )
 
 
 def _emit_header(out: list[str], line: str) -> None:
