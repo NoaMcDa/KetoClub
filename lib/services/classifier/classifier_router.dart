@@ -69,6 +69,21 @@ MenuAnalysis _toRulesResult(
   };
 }
 
+/// [analysis] with [withheld] added to its unclassified names (#725):
+/// the dishes [servedPartOf] set aside from the engine. A failure, or
+/// nothing withheld, is [analysis] itself.
+MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
+  if (withheld.isEmpty || analysis is! MenuAnalysed) return analysis;
+  return MenuAnalysed(
+    dishes: analysis.dishes,
+    unclassified: <String>[...analysis.unclassified, ...withheld],
+    engine: analysis.engine,
+    analysedAt: analysis.analysedAt,
+    options: analysis.options,
+    schemaVersion: analysis.schemaVersion,
+  );
+}
+
 /// Picks the backend or the heuristic engine per call, and degrades
 /// between them on failure (architecture.md §6.2).
 ///
@@ -80,7 +95,11 @@ MenuAnalysis _toRulesResult(
 /// 0. **The menu's language** (D40). A menu in a language no engine answers
 ///    yet ([unservedLanguageFailure]: today English) is answered
 ///    [MenuAnalysisFailureReason.unsupportedLanguage] with no engine run
-///    and nothing sent, whatever the consent.
+///    and nothing sent, whatever the consent. A menu printed in Hebrew and
+///    then in English is Hebrew (#725): the backend gets it whole and
+///    withholds its English copies itself, and the rules on the device
+///    judge its Hebrew part only ([servedPartOf]), the copies' names added
+///    to the unclassified ones.
 /// 1. **No consent.** When the user has not allowed analysis in
 ///    Settings, the heuristic answers, stamped
 ///    [MenuAnalysisFailureReason.consentWithheld]. Neither
@@ -134,8 +153,9 @@ final class RoutingMenuClassifier implements MenuClassifier {
     if (!options.estimationConsentGiven) {
       // Rule 1 (architecture.md §6.2, §11): the user has not allowed dish
       // text to leave the device, so the backend is never asked.
-      return _toRulesResult(
-        await _heuristic.classify(menu, options: options),
+      return await _rules(
+        menu,
+        options,
         MenuAnalysisFailureReason.consentWithheld,
       );
     }
@@ -145,10 +165,7 @@ final class RoutingMenuClassifier implements MenuClassifier {
       // Rule 2 (architecture.md §6.2, §14 D10): the device plainly has
       // no route, so the request — and the quota it would spend — is
       // skipped entirely, straight to the heuristic.
-      return _toRulesResult(
-        await _heuristic.classify(menu, options: options),
-        MenuAnalysisFailureReason.offline,
-      );
+      return await _rules(menu, options, MenuAnalysisFailureReason.offline);
     }
 
     final result = await _backend.classify(menu, options: options);
@@ -160,6 +177,19 @@ final class RoutingMenuClassifier implements MenuClassifier {
         options,
       ),
     };
+  }
+
+  /// The heuristic's analysis of [menu], stamped with [reason]: of its
+  /// Hebrew part only when it is printed in Hebrew and then in English,
+  /// the English copies' names added to the unclassified ones (#725).
+  Future<MenuAnalysis> _rules(
+    Menu menu,
+    ClassificationOptions options,
+    MenuAnalysisFailureReason reason,
+  ) async {
+    final part = servedPartOf(menu);
+    final analysis = await _heuristic.classify(part.menu, options: options);
+    return _withWithheld(_toRulesResult(analysis, reason), part.withheld);
   }
 
   /// Decides what the router shows after [failed] came back from the
@@ -191,10 +221,7 @@ final class RoutingMenuClassifier implements MenuClassifier {
         // `consentWithheld` cannot come from the backend in practice —
         // only rule 1 above produces it — but if it ever did, falling
         // back is what that reason means.
-        return _toRulesResult(
-          await _heuristic.classify(menu, options: options),
-          failed.reason,
-        );
+        return await _rules(menu, options, failed.reason);
       case MenuAnalysisFailureReason.noDishesFound:
       // The server read the menu's language as one no engine answers yet
       // (D40); rule 0 normally answers first, so the two disagreed. The

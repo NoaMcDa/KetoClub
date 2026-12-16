@@ -20,17 +20,15 @@ import 'package:ketoclub/widgets/note_editor_sheet.dart';
 
 import 'flow_support.dart';
 
-/// The Wolt venue page the user pastes, in the documented
-/// `wolt.com/{lang}/{country}/{city}/restaurant/{slug}` form
-/// (architecture.md §6.5 Tier A).
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/vitrina-lilinblum';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://vitrina-lilinblum.example';
 
-/// The [VenueRef] [_woltUrl] resolves to, and the key the fakes below are
-/// stubbed under.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'vitrina-lilinblum',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// The note this journey writes.
@@ -90,7 +88,7 @@ void main() {
         await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
-        await enterText(tester, _woltUrl);
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the dish shows with no note yet.
@@ -122,7 +120,7 @@ void main() {
         // MenuController the way generateRoute builds one per push
         // (app.dart), over the same fakes.notesStore instance.
         await tapAndSettle(tester, find.byTooltip('Back'));
-        await enterText(tester, _woltUrl);
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the note survived the revisit.

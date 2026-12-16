@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39), no consent banner (D42) and Keton 0.5.1 serving (D43)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39), no consent banner (D42), Keton 0.5.1 serving (D43) and the phone reading Wolt and 10bis no more (D61)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -19,7 +19,9 @@ removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
 which is built and joined and off by default, and for the removal of two Settings
 groups (D37), for the background second pass over a long menu (D38), and for direction B's removals from
-`docs/RESTAURANT_SOURCES.md` (D39, branch `claude/keton-sources`). The branch `claude/keton-epic` has been pushed and a draft pull
+`docs/RESTAURANT_SOURCES.md` (D39, branch `claude/keton-sources`), and for
+the phone doing what the browser does with Wolt and 10bis (D61, branch
+`feature/phone-like-browser-platforms`). The branch `claude/keton-epic` has been pushed and a draft pull
 request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
@@ -32,6 +34,29 @@ request.
 ---
 
 ## What shipped
+
+**D61 — A phone reads Wolt and 10bis no more: it does what the browser does
+(2026-12-16, branch `feature/phone-like-browser-platforms`).** Read
+`architecture.md` D61. The owner's decision: "We're removing the Wolt menus
+from links on the phone: it becomes like in the browser. Don't change
+Keton's training for now." No platform reads Wolt or 10bis: one
+`UnreadPlatformAdapter` per source (`services/menu/unread_platform_adapter.dart`)
+sends nothing and answers a new reason, `platformNotRead` ("Not available
+in KetoClub" over "KetoClub does not open {platform} menus. …", with "Paste
+or scan a menu" first, then "Copy link" and the way back). A pasted or
+QR-scanned Wolt or 10bis link gets that page on a phone and in a browser
+alike; `blockedByBrowser` is left to a website read in a browser with no
+backend. Explore is the browser's layout everywhere (a website field,
+"Paste or scan a menu", the Continue row, the drinks card) and lists no
+venues; the map's link reads "More ways to open a menu". The terms' position
+paragraph names no Wolt and is the same on every platform. Deleted:
+`WoltMenuAdapter`, `TenBisAdapter`, `WoltVenueSearchService`, the Dart
+`WoltVenueMapper`, `VenueSearchService`, `wolt_headers.dart`,
+`browserUserAgent`, the `Venue` class, the venue card and grid, the
+synthetic discovery fixtures and Explore's list flows. Kept: the Wolt and
+10bis menu mappers, their fixtures and goldens (Keton's tooling and the
+Python port read the same shapes; nothing under `ml/` changed). A Wolt menu
+cached before the change still opens while fresh or pinned.
 
 **D52 — Ten security controls (2026-12-13, four pull requests on branches
 `claude/security-hardening`, `-app-check`, `-cloud` and `-report`).** Read
@@ -109,7 +134,7 @@ asks `/v1/classify` for the analysis; the web build answers
 browser, with ways to the Scan tab and a restaurant website (#574); Discovery fetches no menu for a card (the quick score,
 `estimateMenuRepository`, `estimateClassifier`, "Quick score the rest" and
 `BackendVenueSearchService` are gone); `Dish.imageUrl` and `Venue.imageUrl`
-are gone and `PhotoTile` is a placeholder; Wolt and 10bis menus are never
+are gone and `PhotoTile` was a placeholder (deleted by D61); Wolt and 10bis menus are never
 uploaded (`isStorableSource`). `tool/visual_audit/stub_upstream.py` went with
 the routes it fed. **Left for the owner:** whether "paste a Wolt link" stays
 (§6 Q1, and §5 step 4's "Find on Wolt" default), the phone's own Wolt list
@@ -117,7 +142,9 @@ and the open-data list that would replace it (§5 step 2, Overture Maps; not
 built), `/v1/classify` and its caches still seeing Wolt dish text, Keton's
 Wolt training data, the repository's history, users' own photos, and the
 lawyer's questions (§2.4). The two recorded menus are replaced on
-`claude/keton-fixtures`.
+`claude/keton-fixtures`. **D61 (2026-12-16) answered the first two:** the
+phone no longer reads Wolt or 10bis or lists Wolt's venues; it does what
+the browser does.
 
 **D38 — A long menu's dishes past `KETON_MAX_DISHES` are judged in a
 background second pass (2026-12-08, branch `claude/keton-over100`).** Read
@@ -163,8 +190,17 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   structured by position (#569), merged with the first reading's dishes of
   every page not improved, and classified. The job queue and
   `GET /v1/scan/improvements/{id}` are #567's; the app polls and replaces
-  the first reading (#568, `ScanImprovementWatcher`). `tessdata_best` is an
-  option, `tessdata_fast` stays the default (#571).
+  the first reading (#568, `ScanImprovementWatcher`).
+- **Tesseract reads with `tessdata_best` only (#571, D36's amendment of
+  2026-12-16).** `backend/app/reading/tessdata.py` pins `heb` and `eng` by
+  sha256; with `TESSDATA_DIR` empty the server reads them from
+  `backend/tessdata_best/` (git-ignored; `uv run python
+  tools/fetch_tessdata.py` fills it), and when that folder lacks either file
+  it logs `tesseract models=installed` and reads with Tesseract's own
+  models. The image adds the pair with `ADD --checksum` as
+  `/srv/tessdata_best` and a dpkg filter keeps Debian's `tessdata_fast` and
+  `osd` files out. A change to the pins is a change to both the module and
+  the Dockerfile (`tests/test_image_files.py` fails otherwise).
 - **Keton from the worker thread.** `BackgroundClassifier` runs `classify`
   on the event loop (`run_coroutine_threadsafe`) under
   `ClassifyContext.background`: no install id, so no bucket, and a Keton
@@ -176,17 +212,20 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
 - **Checked:** the whole path against a fake Surya server and a fake Keton
   runtime (`backend/tests/test_scan_photo_pipeline.py`), and one real run on
   the desktop GPU on two public #505 photos (first answer 4 to 6 s, improved
-  13 to 20 s, both kept the first reading). **Open:** #562 first measures
-  whether a free host can read a page in a tolerable time (the only figure,
-  200 to 490 s a page, is from 8 desktop cores); nothing has run against a
-  hosted Surya.
+  13 to 20 s, both kept the first reading). #562 timed Surya on the desktop
+  CPU as a stand-in for small hosts (`docs/SURYA_HOSTING.md`: 3 to 10 min a
+  page at 2 threads, 2 to 7 min at 4, about 1.7 GiB) and found no free place
+  that meets 10 minutes a page; nothing has run against a hosted Surya.
+  **Owner decision, 2026-12-16:** Surya stays off; the photo reader is
+  Tesseract best only; revisit only if a free host becomes fast enough.
   `backend/tools/ocr_read.py` can run Surya by hand;
   `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
   `backend/README.md`, "Re-running the photo bake-off").
-- **Owner decision open:** whether Surya's licence is acceptable. The cap is
-  $5M of gross revenue and $5M raised in total, not $2M, and it forbids use
-  that competes with Datalab (`docs/SURYA_LICENCE.md`, #563); the answer is
-  not recorded.
+- **Surya's licence: accepted by the owner on 2026-12-08** (#563). The cap
+  is $5M of gross revenue and $5M raised in total, not $2M, and it forbids
+  use that competes with Datalab (`docs/SURYA_LICENCE.md`; read again,
+  unchanged, on 2026-12-16, with what it means for Premium and tips in its
+  section 13).
 
 **D34 — Nothing left for a language model (#557; branch
 `claude/keton-557c`).** Read `architecture.md` D34. In short:
@@ -234,7 +273,8 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   small picture scaled up with a Lanczos filter first. Tesseract is optional
   (`TESSERACT_CMD`, `TESSDATA_DIR`, `OCR_PAGE_TIMEOUT_SECONDS`,
   `SCAN_MAX_CONCURRENT_READS`); with none, photographs are 503
-  `notConfigured` and PDFs with text are still read.
+  `notConfigured` and PDFs with text are still read. Its models are
+  `tessdata_best` since 2026-12-16 (#571; see D36 above).
 - **The structurer** (`structure.py`, pure): positioned words to a `Menu` —
   right-to-left lines, columns, prices joined by position, names told from
   descriptions by font or by shape, wrapped lines joined, headings as
@@ -396,10 +436,17 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   runbook (#538: `docs/MODEL_RELEASE.md`, run end to end for 0.5.1, D43)
   and the int8 measuring tool (#508: `tools/model_int8.py`,
   `docs/KETON_ON_PHONE.md`; no phone was used).
-- **Not built:** #540 (no Dockerfile), #534 (mixed-language measurement; English
+- **Built since (2026-12-16):** the backend image, #171 and #540
+  (`backend/Dockerfile`; `backend/README.md`, "The container image"): its
+  build fetches the pinned bundle and stops on any mismatch, and
+  `backend/tools/check_image_build.sh` (CI's "Backend image (Docker)") builds
+  and runs it with a stand-in bundle. The real bundle has never been built
+  into it, and no image has been pushed or deployed. Its Tesseract reads
+  with the `tessdata_best` pair only, added by sha256 (#571).
+- **Not built:** #534 (mixed-language measurement; English
   is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
-  Nothing is hosted, no real Firestore has been used (D47), no container has run, and
-  Keton has never run on a phone, in a real browser, or anywhere but one
+  Nothing is hosted, no real Firestore has been used (D47), the container
+  has run only in CI with a stand-in bundle, and Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and
   whether the log's timestamp is rounded; the draft wording that is left (Keton
@@ -411,7 +458,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
 **D29 — every wait is one designed family (#450, #451).** Designed first on a
 canvas in the KetoClub palette, then built: a steak, a fried egg and a lettuce
 leaf orbit a dashed ring (`KetoOrbit`) on the web splash, on Explore's first
-wait and the question sheet (deleted by D32) (`KetoLoader`, with a rotating line of kitchen
+wait and the question sheet (deleted by D32) (`KetoLoader`, deleted by D61, with a rotating line of kitchen
 talk), and on the menu's fetch and analysis (`KetoLoaderStrip`). Skeletons
 gain a light sweep and the quick score a segmented bar. Reduced motion holds
 everything still; a screen reader hears one status. A test cannot
@@ -597,8 +644,9 @@ Scan and Saved as localized placeholder screens at the time, not blank stubs
 failures kept intentionally rather than silently drifting from the artboard (see
 "Known limitations" below).
 
-The app still does its job end to end: paste a Wolt link, fetch and cache the
-venue's menu, classify every dish 🟢 order-as-is / 🟡 order-with-a-change / 🔴 not
+The app still does its job end to end: paste a restaurant's website (a Wolt
+or 10bis link before D61), or paste, photograph or scan its menu, fetch and
+cache the menu, classify every dish 🟢 order-as-is / 🟡 order-with-a-change / 🔴 not
 keto through KetoClub's backend (Keton or its rules) — or with an on-device
 bilingual rule engine when there is no backend, no consent or no network — and
 show the verdicts with a full-screen Waiter Card to read to a server. *(Until
@@ -749,7 +797,8 @@ from a restaurant's own website (**#181**, D19: paste any restaurant URL; the
 backend's `POST /v1/website/fetch` on web, a direct fetch on phones, a PDF
 read by the vision path), and a table's QR code (**#182**: the Scan tab's
 "Scan QR code" reads it with the camera through `MobileQrScanner`, and the
-pure `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that menu,
+pure `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that menu
+— since D61 a Wolt or 10bis one reaches the `platformNotRead` page —
 says Tabit is not supported yet, and suggests photographing the menu for
 Instagram, Linktree or a non-link code). **#88**, the person-run Gemini vision
 smoke test, is moot since D32. Since D33 a website PDF is read on the
@@ -758,9 +807,10 @@ read" (D34).
 Configurable dietary rules, which the roadmap once listed under
 Phase 4, had already shipped under Phase 2 (#56, #143).
 
-What is **not** built: Tabit and Ontopo adapters — Wolt and 10bis both ship
-now, with an adapter registered in `di.dart` for each, and so does a
-restaurant's own website (D19) and a scanned QR code (#182); Phase 3's
+What is **not** built: Tabit and Ontopo adapters — and since D61 Wolt and
+10bis are not read either (`UnreadPlatformAdapter` answers `platformNotRead`
+for both), while a restaurant's own website (D19) and a scanned QR code
+(#182) ship; Phase 3's
 community database, user reviews and venue submissions (`backend_plan.md` §5
 milestone C, issues #105–#108); and hosting the backend anywhere beyond
 `localhost` (issue #109). None of it is stubbed — the files simply do not
@@ -813,21 +863,21 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    venue name, and every recorded `subcategories` list is empty, so the
    flattening rule for them is inferred, not observed. Re-record with
    `tool/record_wolt_fixture.sh <slug>` from any machine that can reach
-   `consumer-api.wolt.com` (this one cannot). The Discovery-chain
-   recordings below are still owed.
-3. **The Wolt discovery fixtures are synthetic too** (issue #38, tracked
-   separately from #22). `wolt_pages_restaurants.json` and
-   `wolt_pages_search.json` were hand-built from third-party client
-   documentation (`phase2_discovery_research.md` §2), because neither
-   `consumer-api.wolt.com` nor `restaurant-api.wolt.com` is reachable from
-   here. `phase2_discovery_research.md` §2.4 has the exact capture steps for
-   whoever records them.
+   `consumer-api.wolt.com` (this one cannot). Since D61 the app calls
+   neither endpoint nor sends that header set (`WoltMenuAdapter` and
+   `wolt_headers.dart` are deleted); the mapper and this fixture stay for
+   the goldens and Keton's tooling.
+3. ~~**The Wolt discovery fixtures are synthetic too** (issue #38).~~
+   **Moot since D61:** the Wolt venue search, its mapper and both synthetic
+   discovery fixtures (`wolt_pages_restaurants.json`,
+   `wolt_pages_search.json`) are deleted, so there is nothing to record.
 4. **The 10bis fixture is invented, in the shape of a trimmed recording** (#468, closing #44).
    The recording from `NextApi/GetRestaurantMenu` (now replaced by the
    invented `tenbis_inventa_menu.json` in the same shape, 2026-12-08) was taken
    (10bis retired `api/v1.0/Restaurants/{id}/Menu`; it answers 404 for
    every id) and keeps 38 of the venue's 247 dishes. No phone or running
-   backend has fetched a live 10bis menu yet. `test/fixtures/README.md`
+   backend ever fetched a live 10bis menu, and since D61 none does; the
+   fixture serves the mapper and the goldens. `test/fixtures/README.md`
    has the curl to re-record.
 5. *(Moot since D32.)* **No real Gemini request has carried images** (#88, D15). Everything on the
    vision path is proven against fakes: whether `gemini-3.5-flash` accepts
@@ -985,10 +1035,9 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   rule engine stamped with that reason. After a dead backend the first call
   costs one failed round trip before the device engine starts, up to the 120 s
   menu timeout in the worst case.
-- **The consent copy says a position goes "to Wolt" and is "not stored" on every
-  build.** With a backend URL (web since D11, phones since D25) a search position
-  goes to KetoClub's server first and sits, at four decimals, in the key of a
-  response cached for five minutes. Not reworded (`architecture.md` §17.7).
+- ~~**The consent copy says a position goes "to Wolt" and is "not stored" on every
+  build.**~~ Moot: the venue search is gone (D39 on the server, D61 on the
+  phone), and since D61 the terms' one position paragraph names no Wolt.
 - **The port has two known gaps against Dart** (`backend/app/keto/rules.py`
   and `backend/app/platforms/_dart.py` say so): Dart's `List.sort` is an unstable
   quicksort above 33 elements and Python's is stable, so a dish with more than 33
@@ -1014,13 +1063,10 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   step in `docs/RUNNING_IOS.md` ("iOS Hebrew permission string") is done on a
   Mac. Until then, and until a Hebrew phone has shown the result, a
   Hebrew-speaking user may still see the English prompt.
-- **Wolt's discovery endpoints are unofficial and origin-locked**, and Wolt's
-  ToS forbid "systematic retrieval" by a bot. Since D21 the Discovery screen
-  does pre-score the first `venueAutoEstimateLimit` (12) venues of a list by
-  fetching their menus for the rule engine, three at a time, each once per
-  list — an exposure the owner accepted knowingly; see `architecture.md` D21
-  for the bounds and `phase2_discovery_research.md` §7 for the reasoning
-  issue #41/#42 (D13) originally settled the other way.
+- ~~**Wolt's discovery endpoints are unofficial and origin-locked**, and Wolt's
+  ToS forbid "systematic retrieval" by a bot.~~ Moot: D39 removed the quick
+  score that pre-fetched menus, and D61 removed the phone's Wolt venue
+  search and menu fetch; no part of the app calls Wolt.
 
 ---
 
@@ -1063,12 +1109,14 @@ what this section previously called blocked:
   than a live capture, the same move as step 8: two unofficial, anonymous
   Wolt endpoints were documented with confidence ratings and built against
   synthetic fixtures. `LocationService`, `WoltVenueSearchService`, the
-  discovery proxy routes and the Discovery screen all ship. Recording the
-  real fixtures (issue #38) and a phone run of the permission prompt are
-  still owed.
+  discovery proxy routes and the Discovery screen all shipped; D39 removed
+  the proxy routes and D61 the venue search and Explore's list, so only
+  `LocationService` (for the map) remains, and a phone run of the
+  permission prompt is still owed.
 - **Step 10 — platform setup** (#130): icons, splash, bundle ids and
-  permissions. A run on a physical iOS and Android device against a real
-  Wolt venue is still owed — see "Outstanding before release" item 5.
+  permissions. A run on a physical iOS and Android device (against a real
+  backend; since D61 no Wolt venue is read) is still owed — see
+  "Outstanding before release" item 6.
 
 What resumes now is the remaining Phase 3 milestone — community database,
 ratings, submissions (`backend_plan.md` §5 milestone C, #105–#108) — and
@@ -1148,12 +1196,11 @@ this is the short list.
   should stay lazy — so a test asserting on content below its fold must scroll first.
   `SettingsScreen` uses a `Column` in a `SingleChildScrollView` for the opposite
   reason: it is short, and a screen reader should not have to scroll to find a control.
-  The Discovery list was an eager `Column` for that reason too, until a 334-venue
-  nearby list froze the page for seconds (D27, #446); it is a `SliverVenueGrid` now.
-  A sliver wholly below the fold is also "offstage" to a finder even when its
-  children are built in the cache extent, so `find.text` on a card there finds
-  nothing: pass `skipOffstage: false`, or scroll the list into view first
-  (`showVenueList` in `flow_support.dart`).
+  (The Discovery list was a lazy `SliverVenueGrid`, D27, until D61 removed
+  Explore's list.) A sliver wholly below the fold is also "offstage" to a
+  finder even when its children are built in the cache extent, so
+  `find.text` on an item there finds nothing: pass `skipOffstage: false`,
+  or scroll the list into view first.
 - **A field that lives on `Menu`/`Dish` never needs a `schemaVersion` bump**
   (`MenuAnalysed.currentSchemaVersion`, 1) — bumping it re-analyses every
   cached scan through the text classifier and loses the pages (D22). The
@@ -1188,9 +1235,13 @@ this is the short list.
   The classifier, scan and chat chains are gone (D32): a text menu's
   `/v1/classify` failure goes to the router's rule engine, a scan has no
   fallback. A new failure reason must be placed deliberately.
-- **Nothing fetches a menu to score a Discovery card (D39).** Card numbers
-  come from `MenuRepository.cached` only. Do not bring a Wolt or 10bis route,
-  proxy, upload or image URL back: `docs/RESTAURANT_SOURCES.md` §2.3.
+- **Nothing reads Wolt or 10bis, on any platform (D39, D61).** There is no
+  quick score, venue search or Discovery card; `UnreadPlatformAdapter`
+  answers `platformNotRead` for both and sends nothing. Do not bring a Wolt
+  or 10bis route, proxy, adapter, venue search, upload or image URL back,
+  on the backend or the device: `docs/RESTAURANT_SOURCES.md` §2.3. Keep
+  `platformNotRead` and `blockedByBrowser` apart: the latter is a website
+  read in a browser with no backend.
 - **Each D25 route name is pinned to one client file** by the architecture test,
   and the removed ones (`/v1/proxy/`, `/v1/venue-menus`, `/v1/venues/nearby`,
   `/v1/venues/search`) to none (D39). `/v1/text-menu` is not pinned: nothing
@@ -1198,6 +1249,13 @@ this is the short list.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
+- **Never store an upload's analysis (D55).** `POST /v1/menus` checks the
+  analysis it is sent and drops it; the row gets `own_analysis`'s (the
+  analysis cache's Keton analysis, else one Keton inference, else none). Only
+  the operator's seed stores what it sends. A test that uploads and expects
+  a stored analysis installs `tests/server_engine.py`'s stand-in engine. And
+  every store write spends the server-wide cap (D56, `StoreWriteCap`): a new
+  write path calls `app.state.store_write_cap.spend()` first.
 - **`FLOW_TEST_CONVENTIONS.md`'s examples do not match this codebase.** They
   reference `HomeScreen`, `VenueListScreen` and a string `status` field, none of which
   exist. They are illustrative, not runnable. Same for the hypothetical workflow files
@@ -1208,7 +1266,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D52, each
+- `architecture.md` §14 — the decisions log, now D1 to D61, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1220,7 +1278,10 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D52 (`architecture.md` §14) is the newest entry: ten security controls
+- D61 (`architecture.md` §14) is the newest entry: a phone reads Wolt and
+  10bis no more and does what the browser does (the owner's decision of
+  2026-12-16); Explore lists no venues on any platform.
+- D52 (`architecture.md` §14): ten security controls
   before the cloud goes live; `docs/SECURITY.md` is its working list.
 - D44 (`architecture.md` §14): the restaurant map is
   the first tab, Discovery moved to `/explore`.

@@ -15,7 +15,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
-import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
@@ -28,7 +27,6 @@ import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
-import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -65,15 +63,14 @@ import 'package:ketoclub/widgets/scanned_page_chips.dart';
 import 'package:ketoclub/widgets/scanned_page_header.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
-import 'package:ketoclub/widgets/support_offer_card.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
 /// The narrowest window, in logical pixels, at which a loaded menu is laid
 /// out in two panes: the header, the tiles, the Filters row and the
 /// category chips pinned beside a dish list that scrolls on its own
-/// (issue #225, architecture.md §6.6). The same width Discovery's grid
-/// stops growing at (`discoveryMaxWidth`).
+/// (issue #225, architecture.md §6.6). The same width Explore stops
+/// growing at (`discoveryMaxWidth`).
 const double menuTwoPaneMinWidth = 1080;
 
 /// The widest the two-pane menu grows (issue #225): the [ContentWidth] cap
@@ -172,7 +169,7 @@ class MenuScreen extends StatefulWidget {
   final VenueRef ref;
 
   /// What the screen that opened this one already knew about the venue
-  /// (a Discovery venue card, the Continue row, a Recent row; issue #312),
+  /// (the Continue row, a Recent row, a map card; issue #312),
   /// or null on a deep link.
   ///
   /// Its name is shown in the header when the menu itself names no venue
@@ -399,9 +396,6 @@ class _MenuScreenState extends State<MenuScreen> {
     final controller = context.watch<MenuController>();
     _memory = context.watch<PlaceMemoryController?>();
     _confirmations = context.watch<DishConfirmationController?>();
-    // The one-time Support KetoClub card (issue #676, D51), under the
-    // dishes once the first dish that worked brought it.
-    final supportOffer = context.watch<SupportOfferController?>();
     // The share action needs at least one green or yellow dish to build a
     // non-empty summary from (issue #54); a failed or not-yet-run analysis
     // — where every count below reads 0 — hides it rather than sharing an
@@ -444,20 +438,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
                 ),
-                if (supportOffer != null && supportOffer.showing)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                      child: SupportOfferCard(
-                        onSupport: () {
-                          supportOffer.dismiss();
-                          Navigator.pushNamed(context, supportRoutePath);
-                        },
-                        onDismiss: supportOffer.dismiss,
-                      ),
-                    ),
-                  ),
               ],
             ),
           );
@@ -850,6 +830,7 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.backendRateLimited ||
         MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
         MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.platformNotRead => Icons.link_off,
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||
@@ -2482,9 +2463,6 @@ class _MenuScreenState extends State<MenuScreen> {
     final memory = _memory;
     if (memory == null) return Future<void>.value();
     final earlier = memory.outcomeFor(row);
-    // The first dish that worked may bring the one-time Support KetoClub
-    // card (issue #676, D51); null in a build that takes no tips.
-    final supportOffer = context.read<SupportOfferController?>();
     // Shared as a count only for a menu on the map, with a backend (#656).
     final confirmations = _confirmations;
     final canShare = confirmations != null && confirmations.canConfirm;
@@ -2506,7 +2484,6 @@ class _MenuScreenState extends State<MenuScreen> {
               city: controller.historyCity ?? widget.hint?.city,
             ),
           );
-          if (feedback.worked) unawaited(supportOffer?.dishWorked());
         },
         onClear: earlier == null
             ? null

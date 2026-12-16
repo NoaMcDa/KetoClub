@@ -179,7 +179,6 @@ Future<void> _pump(
   ValueChanged<Object?>? onNavigateArguments,
   ThemeData? theme,
   List<NavigatorObserver> navigatorObservers = const <NavigatorObserver>[],
-  bool runsInBrowser = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -198,7 +197,7 @@ Future<void> _pump(
           return settings.name == '/'
               ? ChangeNotifierProvider<SavedController>.value(
                   value: controller,
-                  child: SavedScreen(runsInBrowser: runsInBrowser),
+                  child: const SavedScreen(),
                 )
               : Text('pushed:${settings.name}');
         },
@@ -224,6 +223,17 @@ Rect _inkOf(WidgetTester tester, Finder finder) {
   return ink.shift(paragraph.localToGlobal(Offset.zero));
 }
 
+/// Whether [first] is read before [second] in a page laid out in
+/// [direction]: on a line above it, or on the same line and nearer that
+/// line's start (left in English, right in Hebrew).
+bool _readsBefore(Rect first, Rect second, TextDirection direction) {
+  if (first.bottom <= second.top) return true;
+  if (second.bottom <= first.top) return false;
+  return direction == TextDirection.rtl
+      ? first.right > second.right
+      : first.left < second.left;
+}
+
 /// The rectangle of the title row holding the name [title] finds (#628).
 Rect _titleRowOf(WidgetTester tester, Finder title) => tester.getRect(
   find.ancestor(of: title, matching: find.byType(SizedBox)).first,
@@ -231,8 +241,8 @@ Rect _titleRowOf(WidgetTester tester, Finder title) => tester.getRect(
 
 /// A [NavigatorObserver] recording the name of every route a
 /// [Navigator.pushReplacementNamed] call replaces the current one with
-/// (issue #63) — the shape `AppShell`'s own tab switch uses, and the way
-/// [SavedScreen]'s "Find a restaurant" action switches to Explore.
+/// (issue #63) — the way [SavedScreen]'s empty-state actions switch to
+/// the Map and Scan tabs (issue #733).
 final class _ReplaceRecordingObserver extends NavigatorObserver {
   /// Every replacement route's name, in call order.
   final List<String?> replacedWith = <String?>[];
@@ -396,6 +406,40 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('www.zozobra.co.il ·'), findsNothing);
+    });
+
+    testWidgets('a menu opened from a map pin is titled by its stored name, '
+        'or as an unnamed restaurant, never by its place key (issue #722)', (
+      tester,
+    ) async {
+      // Arrange: two pins' menus, one visit named, one not.
+      const named = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+      const unnamed = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/osm:node/42',
+      );
+      final now = DateTime.now().toUtc();
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(named, now)), name: 'Example grill')
+        ..open(CachedMenu(menu: _menuWith(unnamed, now)));
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text(_en.mapUnnamedRestaurant), findsOneWidget);
+      expect(
+        find.text(
+          _en.menuSourceLine(_en.sourceWebsite, _en.savedOpenedJustNow),
+        ),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('place/'), findsNothing);
     });
 
     testWidgets('a named website entry keeps its host as the label '
@@ -836,79 +880,132 @@ void main() {
       'light': AppTheme.light(),
       'dark': AppTheme.dark(),
     }.entries) {
-      testWidgets(
-        'shows the reworked empty state and a Find a restaurant action '
-        'under the ${entry.key} theme when nothing is cached (issue #63)',
-        (tester) async {
+      testWidgets('shows the empty state, the map first and filled, under the '
+          '${entry.key} theme when nothing is listed (issues #63, #733)', (
+        tester,
+      ) async {
+        // Arrange
+        final controller = SavedController(FakeMenuRepository());
+
+        // Act
+        await _pump(tester, controller, theme: entry.value);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.myPlacesTitle), findsOneWidget);
+        expect(find.text(_en.savedPlaceholderBody), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, _en.savedEmptyFindOnMap),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+      });
+    }
+
+    group('the empty state, the same on every device (issue #733)', () {
+      for (final locale in const [Locale('en'), Locale('he')]) {
+        testWidgets(
+          'shows one body, the map first and filled, then Paste or scan a '
+          'menu, naming no platform, in ${locale.languageCode}',
+          (tester) async {
+            // Arrange
+            final controller = SavedController(FakeMenuRepository());
+            final l10n = lookupAppLocalizations(locale);
+
+            // Act
+            await _pump(tester, controller, locale: locale);
+            await tester.pumpAndSettle();
+
+            // Assert: the one body and the two actions, one of each, on
+            // every platform a phone or a browser reports.
+            expect(find.text(l10n.savedPlaceholderBody), findsOneWidget);
+            final map = find.widgetWithText(
+              FilledButton,
+              l10n.savedEmptyFindOnMap,
+            );
+            final scan = find.widgetWithText(
+              OutlinedButton,
+              l10n.actionOpenScan,
+            );
+            expect(map, findsOneWidget);
+            expect(scan, findsOneWidget);
+            expect(find.byType(FilledButton), findsOneWidget);
+
+            // Assert: the map reads first, above Paste or scan or before
+            // it on one line, in the interface's direction.
+            expect(
+              _readsBefore(
+                tester.getRect(map),
+                tester.getRect(scan),
+                Directionality.of(tester.element(map)),
+              ),
+              isTrue,
+            );
+
+            // Assert: no word of it names a delivery platform.
+            final shown = [
+              for (final text in tester.widgetList<Text>(find.byType(Text)))
+                text.data ?? '',
+            ].join(' ');
+            expect(
+              shown,
+              isNot(
+                matches(RegExp('wolt|10bis|וולט|תן ביס', caseSensitive: false)),
+              ),
+            );
+          },
+          variant: TargetPlatformVariant.all(),
+        );
+
+        testWidgets('the map action switches to the Map tab, a '
+            "pushReplacementNamed('/') like AppShell's own tab tap, in "
+            '${locale.languageCode} (issues #63, #733)', (tester) async {
           // Arrange
           final controller = SavedController(FakeMenuRepository());
+          final observer = _ReplaceRecordingObserver();
+          await _pump(
+            tester,
+            controller,
+            locale: locale,
+            navigatorObservers: [observer],
+          );
+          await tester.pumpAndSettle();
+          final l10n = lookupAppLocalizations(locale);
 
           // Act
-          await _pump(tester, controller, theme: entry.value);
+          await tester.tap(find.text(l10n.savedEmptyFindOnMap));
           await tester.pumpAndSettle();
 
           // Assert
-          expect(find.text(_en.myPlacesTitle), findsOneWidget);
-          expect(find.text(_en.savedPlaceholderBody), findsOneWidget);
-          expect(find.text(_en.venueSearchLabel), findsOneWidget);
-        },
-      );
-    }
+          expect(observer.replacedWith, ['/']);
+        });
 
-    testWidgets(
-      "tapping the empty state's Find a restaurant action switches to "
-      "the Explore tab — a pushReplacementNamed('/'), the same route "
-      "AppShell's own tab tap uses (issue #63)",
-      (tester) async {
-        // Arrange
-        final controller = SavedController(FakeMenuRepository());
-        final observer = _ReplaceRecordingObserver();
-        await _pump(tester, controller, navigatorObservers: [observer]);
-        await tester.pumpAndSettle();
+        testWidgets('Paste or scan a menu switches to the Scan tab, in '
+            '${locale.languageCode} (issues #607, #733)', (tester) async {
+          // Arrange
+          final controller = SavedController(FakeMenuRepository());
+          final observer = _ReplaceRecordingObserver();
+          await _pump(
+            tester,
+            controller,
+            locale: locale,
+            navigatorObservers: [observer],
+          );
+          await tester.pumpAndSettle();
+          final l10n = lookupAppLocalizations(locale);
 
-        // Act
-        await tester.tap(find.text(_en.venueSearchLabel));
-        await tester.pumpAndSettle();
+          // Act
+          await tester.tap(find.text(l10n.actionOpenScan));
+          await tester.pumpAndSettle();
 
-        // Assert
-        expect(observer.replacedWith, ['/']);
-      },
-    );
-
-    for (final locale in const [Locale('en'), Locale('he')]) {
-      testWidgets('in a browser the empty state speaks of pasted, scanned and '
-          'website menus and offers the Scan tab, not Explore, in '
-          '${locale.languageCode} (issue #607)', (tester) async {
-        // Arrange
-        final controller = SavedController(FakeMenuRepository());
-        final observer = _ReplaceRecordingObserver();
-        await _pump(
-          tester,
-          controller,
-          locale: locale,
-          navigatorObservers: [observer],
-          runsInBrowser: true,
-        );
-        await tester.pumpAndSettle();
-        final l10n = lookupAppLocalizations(locale);
-
-        // Assert
-        expect(find.text(l10n.savedPlaceholderBodyWeb), findsOneWidget);
-        expect(find.text(l10n.savedPlaceholderBody), findsNothing);
-        expect(find.text(l10n.venueSearchLabel), findsNothing);
-        expect(
-          find.widgetWithText(OutlinedButton, l10n.actionOpenScan),
-          findsOneWidget,
-        );
-
-        // Act
-        await tester.tap(find.text(l10n.actionOpenScan));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(observer.replacedWith, ['/scan']);
-      });
-    }
+          // Assert
+          expect(observer.replacedWith, ['/scan']);
+        });
+      }
+    });
 
     testWidgets('lists a cached menu with its venue name, source line and '
         'dish count', (tester) async {

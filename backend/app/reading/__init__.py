@@ -13,6 +13,8 @@ A page becomes positioned words, and positioned words become dishes:
   the one-page PDF that lets PDFium decode and scale it. Pure.
 * :mod:`app.reading.tesseract`: Tesseract 5 through its command line, its TSV
   read back as words.
+* :mod:`app.reading.tessdata`: the ``tessdata_best`` models Tesseract reads
+  with by default (#571), pinned by sha256, and the folder they live in.
 * :mod:`app.reading.reader`: the pages of one request, each read the
   cheapest way that works.
 * :mod:`app.reading.lexicon_fix`: a misread Hebrew word replaced by the food

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
 import 'package:ketoclub/widgets/keto_loader.dart' show loaderMotionReduced;
-import 'package:ketoclub/widgets/venue_card.dart';
 
 /// How long one sweep across a placeholder block takes, rest included
 /// (the loading-states design canvas, issue #451).
@@ -129,87 +128,6 @@ class _SkeletonBlockState extends State<_SkeletonBlock>
   }
 }
 
-/// A placeholder shaped like [VenueCard] (issue #63): the same
-/// card surface and photo tile, a title bar with a score-badge-sized
-/// block beside it, and two shorter bars where the blurb and the meta
-/// line sit.
-///
-/// The Discovery screen shows three of these in place of its old
-/// spinner while `DiscoveryPhase.locating` or `.searching` is in flight
-/// (`phase2_discovery_research.md` §8.2), laid out in the same grid as
-/// the cards they stand in for (issue #222). Purely decorative — this
-/// widget's own [ExcludeSemantics] keeps every block out of the
-/// semantics tree, because the screen that lists a run of three wraps
-/// the whole group in one `Semantics` label naming what is loading,
-/// rather than each card announcing itself.
-class VenueCardSkeleton extends StatelessWidget {
-  /// Creates one venue-card-shaped placeholder, its photo block
-  /// [photoAspectRatio] wide-to-tall when given, as [VenueCard]'s is.
-  const new({this.photoAspectRatio, super.key});
-
-  /// The photo block's width-to-height ratio, or null for
-  /// [VenueCard.photoHeight]: [VenueCard.photoAspectRatio]'s twin.
-  final double? photoAspectRatio;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = NeutralSurfaces.of(context).surface2;
-    final bar = Theme.of(context).dividerColor;
-    final aspectRatio = photoAspectRatio;
-    return ExcludeSemantics(
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (aspectRatio == null)
-              _SkeletonBlock(
-                color: base,
-                height: VenueCard.photoHeight,
-                radius: 0,
-              )
-            else
-              AspectRatio(
-                aspectRatio: aspectRatio,
-                // An infinite height fills the ratio's own box.
-                child: _SkeletonBlock(
-                  color: base,
-                  height: double.infinity,
-                  radius: 0,
-                ),
-              ),
-            Padding(
-              padding: VenueCard.textPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: _SkeletonBlock(color: bar, height: 21)),
-                      const SizedBox(width: 10),
-                      _SkeletonBlock(
-                        color: bar,
-                        height: 21,
-                        width: 40,
-                        radius: 10,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _SkeletonBlock(color: bar, height: 14, width: 200),
-                  const SizedBox(height: 6),
-                  _SkeletonBlock(color: bar, height: 14, width: 120),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A placeholder shaped like `DishCard` (issue #63): a status-badge-
 /// sized bar, two text bars for the name and description, a price-sized
 /// bar, and the trailing 72×72 photo tile `DishCard` itself uses (it
@@ -219,9 +137,10 @@ class VenueCardSkeleton extends StatelessWidget {
 /// menu…" text while `LoadPhase.fetching` has no menu yet
 /// (`phase2_discovery_research.md` §8.2); `LoadPhase.classifying` and its
 /// two engine phases keep `AnalysisProgressRow` instead (issue #65),
-/// since by then the menu itself is already on screen. See
-/// [VenueCardSkeleton] for why this widget excludes its own semantics
-/// rather than each one announcing itself.
+/// since by then the menu itself is already on screen. Purely
+/// decorative: this widget's own [ExcludeSemantics] keeps every block out
+/// of the semantics tree, because the screen that shows a run of them
+/// names what is loading once, rather than each card announcing itself.
 class DishCardSkeleton extends StatelessWidget {
   /// Creates one dish-card-shaped placeholder.
   const new({super.key});
@@ -284,7 +203,7 @@ class DishCardSkeleton extends StatelessWidget {
 /// the photo tile it also has none of.
 ///
 /// The Saved tab shows a run of these while `SavedController.isLoading`
-/// is true. See [VenueCardSkeleton] for why this widget excludes its own
+/// is true. See [DishCardSkeleton] for why this widget excludes its own
 /// semantics rather than each one announcing itself.
 class SavedEntrySkeleton extends StatelessWidget {
   /// Creates one saved-entry-shaped placeholder.

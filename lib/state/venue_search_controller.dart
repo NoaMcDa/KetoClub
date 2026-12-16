@@ -1,114 +1,26 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
-import 'package:ketoclub/models/analysis.dart';
-import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
-import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
-import 'package:ketoclub/utils/constants.dart';
-import 'package:ketoclub/utils/geo.dart';
-import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/venue_route.dart';
-import 'package:ketoclub/utils/verdict_counts.dart';
 
-/// Which step of finding venues [VenueSearchController] is in
-/// (`phase2_discovery_research.md` §6), so the Discovery screen can say
-/// what it is waiting for.
-enum DiscoveryPhase {
-  /// Nothing is in flight: no call was made yet, or the last one
-  /// finished.
-  idle,
-
-  /// Waiting for `LocationService.current` to answer.
-  locating,
-
-  /// Waiting for `VenueSearchService` to answer, nearby or by name.
-  searching,
-}
-
-/// The Discovery screen's filter chips (`.design/Discovery.dc.html`).
-/// They combine: a venue is shown when it passes every active one, and
-/// with none active every result shows, nearest first — "Nearby" is the
-/// default order, not a filter, so it has no chip (issue #231).
-enum DiscoveryChip {
-  /// Only venues whose cached analysis — a menu opened on this device —
-  /// scores at least [ketoEightPlusThreshold] (D13, D39). Always shown, but
-  /// enabled only while [VenueSearchController.hasAnyNumbers] holds. While
-  /// it is on, venues without numbers are hidden.
-  ketoEightPlus,
-
-  /// Only venues the platform says are taking orders right now
-  /// ([Venue.isOnline] is true).
-  openNow,
-
-  /// Only venues tagged with [VenueSearchController.topCuisine].
-  cuisine,
-}
-
-/// What a venue card may show about a venue's keto-friendliness (D13):
-/// the score and verdict counts of an analysis already in the device
-/// cache, with the `engine` that produced it so rules-only numbers can
-/// carry the "estimate" marker.
-typedef VenueCardNumbers = ({
-  double score,
-  int green,
-  int yellow,
-  AnalysisEngine engine,
-});
-
-/// Screen state for the Discovery screen (architecture.md §6.5, §6.6,
-/// D13; `phase2_discovery_research.md` §6; issue #40).
+/// Screen state for Explore, the page the map links to (issue #653):
+/// what was typed into its website field, and the "Continue with…" row.
 ///
-/// **The paste path is untouched.** [setInput] still records what the
-/// user typed and resolves it through [VenueRefResolver] alone, and
-/// [resolved]/[isInvalid] mean exactly what they did before search
-/// existed. [search] adds a debounced search by name on top, which runs
-/// only when the text is not a pasted link or id (see [isPaste]) — a
-/// pasted link wins and never reaches the search service.
+/// **Explore lists no venues (D39, D61).** It used to find Wolt's venues
+/// around a position, a chosen place or a name, on a phone; since the
+/// owner's decision of 2026-12-16 a phone does what a browser does, so
+/// there is no location, search, chip or card state here any more. The
+/// restaurant map is the list.
 ///
-/// [locate] reads one position through [LocationService] and, when it
-/// gets one, lists the venues around it. Anything other than a position
-/// is kept in [locationOutcome] for the screen's copy, and the screen
-/// degrades to search by name.
-///
-/// **A place of the user's own choosing stands in for the device's
-/// position (issue #443).** [choosePlace] lists the venues around a
-/// [KnownPlace] exactly as [locate] lists them around a position: the
-/// same nearby search, the same remembered nearby list, the same
-/// [position] for card distances and for biasing a search by name. The
-/// choice is saved as `AppSettings.discoveryPlaceId` and restored by the
-/// first [load]; a [locate] that finds a position replaces it and clears
-/// the saved one, and one that does not leaves it alone. No permission is
-/// involved anywhere on this path.
-///
-/// **A street works the same way (issue #449, D28).** [searchStreets]
-/// runs one street search for the location picker, only when the user
-/// taps for it, and [chooseStreet] then looks around the street it found
-/// exactly as [choosePlace] looks around a city. A chosen street is saved
-/// as `AppSettings.discoveryStreet` — its label and coordinates, on the
-/// device only — and a chosen city and a chosen street replace each other,
-/// in memory and in storage alike.
-///
-/// **The distance filter is not a chip in [activeChips]** (issue #443):
-/// [radiusKm] holds a number of kilometres rather than an on/off, and it
-/// stays through later result lists until [setRadius] changes it, where
-/// the chips are cleared by each new list. A filter about where the user
-/// is should not drop because they typed a name. It applies only while
-/// there is a [position] to measure from, and it hides a venue with no
-/// coordinates, which cannot be shown to be within anything.
-///
-/// **No menu is fetched for a card (D39, reversing D21).** A card's numbers
-/// come from [MenuRepository.cached] alone, read once per result set: a
-/// menu the user opened on this device. A venue nobody opened has none;
-/// nothing here ever calls [MenuRepository.load].
+/// [setInput] records what the user typed or pasted and resolves it
+/// through [VenueRefResolver] alone: [resolved] and [isInvalid] mean what
+/// they always did. A Wolt or 10bis link still resolves, so it opens the
+/// menu route, whose page says KetoClub does not open that platform's
+/// menus (`MenuFetchFailureReason.platformNotRead`).
 ///
 /// It also reads [AppSettings.lastVenue] (issue #55) so the screen can
 /// offer a "Continue with {venue}" row instead of opening it directly on
@@ -116,82 +28,32 @@ typedef VenueCardNumbers = ({
 /// (issue #312), then from the cached menu's own
 /// `CachedMenuEntry.venueName` through [MenuRepository.savedMenus] when
 /// one is on hand, falling back to the platform id otherwise — the same
-/// fallback `SavedScreen` and `MenuScreen` already use for a venue Wolt
-/// never named.
-///
-/// The UI language every search is made in is passed in by the caller
-/// (`language:`) rather than read here: the screen already has the
-/// resolved locale from `Localizations`, which is the one the user sees,
-/// whether it came from Settings or from the device.
+/// fallback `SavedScreen` and `MenuScreen` already use for a venue no one
+/// named.
 final class VenueSearchController extends ChangeNotifier {
-  /// Creates a controller with an empty query, over [_settings] and
-  /// [_repository] for [load] and card numbers, [locationService] for
-  /// [locate] and [venueSearchService] for the searches. `debounce` is
-  /// how long [search] waits after the last keystroke, defaulting to
-  /// [venueSearchDebounce].
+  /// Creates a controller with an empty field, over [_settings] and
+  /// [_repository] for [load].
   ///
   /// `visitHistory` defaults to [NoVisitHistoryStore], which remembers
-  /// nothing (issue #307). `placeSearchService` finds streets for the
-  /// location picker (issue #449); without one, [canSearchStreets] is
-  /// false and the picker offers cities only.
+  /// nothing (issue #307).
   new(
     this._settings,
     this._repository, {
-    required LocationService locationService,
-    required VenueSearchService venueSearchService,
-    this._debounce = venueSearchDebounce,
     VisitHistoryStore visitHistory = const NoVisitHistoryStore(),
-    PlaceSearchService? placeSearchService,
-  }) : _location = locationService,
-       _search = venueSearchService,
-       _history = visitHistory,
-       _placeSearch = placeSearchService;
+  }) : _history = visitHistory;
 
   final SettingsStore _settings;
   final MenuRepository _repository;
-  final LocationService _location;
-  final VenueSearchService _search;
-  final Duration _debounce;
 
   /// The menus opened on this device (issue #307): the Continue row's
   /// name and city are read from it first (issue #312).
   final VisitHistoryStore _history;
-
-  /// Finds streets for the location picker (issue #449), or null when
-  /// this build offers none.
-  final PlaceSearchService? _placeSearch;
 
   String _input = '';
   VenueRef? _resolved;
   VenueRef? _lastVenue;
   String? _lastVenueName;
   VenueOpenHint? _lastVenueHint;
-
-  DiscoveryPhase _phase = DiscoveryPhase.idle;
-  LocationResult? _locationOutcome;
-  ({double latitude, double longitude})? _position;
-  KnownPlace? _place;
-  StreetPlace? _street;
-  int? _radiusKm;
-  // Whether [load] has already looked for a saved place: it is restored
-  // once per controller, never again on a later return to the tab.
-  bool _placeRestored = false;
-  List<Venue> _results = const <Venue>[];
-  List<Venue>? _nearbyResults;
-  Map<VenueRef, VenueCardNumbers> _nearbyNumbers =
-      const <VenueRef, VenueCardNumbers>{};
-  bool _hasSearched = false;
-  VenueSearchFailureReason? _failure;
-  final Set<DiscoveryChip> _activeChips = <DiscoveryChip>{};
-  Map<VenueRef, VenueCardNumbers> _numbers =
-      const <VenueRef, VenueCardNumbers>{};
-  Future<VenueSearchResult> Function()? _lastRequest;
-  bool _lastRequestWasNearby = false;
-  // The nearby search for [_position], kept until its list arrives as
-  // [_nearbyResults]: what a search that overtook it repeats (issue #455).
-  Future<VenueSearchResult> Function()? _nearbyRequest;
-  Timer? _debounceTimer;
-  int _generation = 0;
   bool _disposed = false;
 
   /// What the user has typed or pasted.
@@ -203,21 +65,14 @@ final class VenueSearchController extends ChangeNotifier {
   /// True when [input] is a paste ([isPaste]: a link or an id) that does
   /// not resolve to anything readable.
   ///
-  /// A name is never invalid (issue #481): a plain word such as `sushi` or
-  /// `חומוס` resolves to nothing, but it is searched by name, and flagging
-  /// it read as "this search failed" (audit D8, #229). Empty input is not
-  /// invalid either: it is nothing typed yet.
+  /// A word is never invalid (issue #481): it is not a link at all, which
+  /// the screen says on submit. Empty input is not invalid either: it is
+  /// nothing typed yet.
   bool get isInvalid => isPaste && _resolved == null;
 
-  /// Whether [input] is a pasted link or platform id rather than a name
-  /// to search for: it holds a `/` (any URL, readable or not) or is all
-  /// digits (a 10bis id).
-  ///
-  /// A bare word is deliberately *not* a paste, even though
-  /// [VenueRefResolver] also reads it as a Wolt slug: most restaurant
-  /// names are one word, and treating every one as a slug would mean
-  /// search never runs. The slug reading stays available through
-  /// [resolved], exactly as before.
+  /// Whether [input] is a pasted link or platform id rather than a word:
+  /// it holds a `/` (any URL, readable or not) or is all digits (a 10bis
+  /// id).
   bool get isPaste => _isPaste(_input);
 
   /// Whether [input] is a link or id the screen can open: a pasted
@@ -248,652 +103,47 @@ final class VenueSearchController extends ChangeNotifier {
   /// [lastVenue] is null.
   VenueOpenHint? get lastVenueHint => _lastVenueHint;
 
-  /// Which step of finding venues is in progress.
-  DiscoveryPhase get phase => _phase;
-
-  /// The answer of the last [locate], or null before the first one and
-  /// once [choosePlace] has put a place in its stead. A [LocationDenied]
-  /// or [LocationUnavailable] here is what the screen explains; a
-  /// [LocationFound] means [results] are nearby ones.
-  LocationResult? get locationOutcome => _locationOutcome;
-
-  /// Where nearby search looks around and card distances are measured
-  /// from: the position the last successful [locate] read, or the centre
-  /// of [chosenPlace]; null before either.
-  ({double latitude, double longitude})? get position => _position;
-
-  /// The place the user chose to look around (issue #443), or null when
-  /// [position] is the device's own, a [chosenStreet]'s, or there is none.
-  KnownPlace? get chosenPlace => _place;
-
-  /// Where a search by name looks while there is no [position] (issue
-  /// #466): [defaultSearchPlace], since Wolt finds nothing for a query
-  /// without one. Null while there is a [position], which a name search
-  /// uses instead. The screen names it beside such a search's results.
-  KnownPlace? get nameSearchPlace =>
-      _position == null ? defaultSearchPlace : null;
-
-  /// The street the user chose to look around (issue #449), or null when
-  /// [position] is the device's own, a [chosenPlace]'s, or there is none.
-  /// Never set together with [chosenPlace].
-  StreetPlace? get chosenStreet => _street;
-
-  /// Whether the location picker may offer a street search: true when
-  /// this build has a place search service (issue #449).
-  bool get canSearchStreets => _placeSearch != null;
-
-  /// Whether this build can list restaurants at all (issue #574): false in
-  /// a web browser, where the venue search sends nothing (D39). While it
-  /// is false, [search] records what was typed and never searches by name,
-  /// and [load] restores no saved place, so nothing on Explore ends in a
-  /// failure no retry could clear.
-  bool get canListVenues => _search.isAvailable;
-
-  /// The distance filter (issue #443): only venues within this many
-  /// kilometres of [position] are in [visibleResults]. Null, the default,
-  /// is "any distance".
-  int? get radiusKm => _radiusKm;
-
-  /// Every venue the last successful search found, in the order the
-  /// search service gave (nearest first when it had a position).
-  List<Venue> get results => _results;
-
-  /// Whether any search has answered with a list since the last clear —
-  /// what tells "nothing found" apart from "nothing asked yet".
-  bool get hasSearched => _hasSearched;
-
-  /// Why the last search failed, or null when it did not.
-  VenueSearchFailureReason? get failure => _failure;
-
-  /// The chips filtering [visibleResults], all of which a venue must pass;
-  /// empty when nothing is filtered. A read-only view.
-  Set<DiscoveryChip> get activeChips => Set.unmodifiable(_activeChips);
-
-  /// The most common entry of [Venue.cuisineTags] across [results] — the
-  /// one cuisine chip, so it is never a wall of chips — or null when no
-  /// result has a tag. A tie goes to the tag seen first.
-  String? get topCuisine {
-    final counts = <String, int>{};
-    for (final venue in _results) {
-      for (final tag in venue.cuisineTags.toSet()) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
-      }
-    }
-    String? top;
-    var topCount = 0;
-    for (final entry in counts.entries) {
-      if (entry.value > topCount) {
-        top = entry.key;
-        topCount = entry.value;
-      }
-    }
-    return top;
-  }
-
-  /// Whether at least one result has card numbers — what enables the
-  /// *Keto 8+* chip, which would otherwise always filter to nothing (D13).
-  bool get hasAnyNumbers => _results.any((v) => _numbers.containsKey(v.ref));
-
-  /// [results] narrowed by every chip in [activeChips] and by [radiusKm],
-  /// in the same order.
-  List<Venue> get visibleResults {
-    if (_activeChips.isEmpty && _activeRadiusKm == null) return _results;
-    final cuisine = _activeChips.contains(DiscoveryChip.cuisine)
-        ? topCuisine
-        : null;
-    return [
-      for (final venue in _results)
-        if (_passes(venue, cuisine)) venue,
-    ];
-  }
-
-  /// The score and counts a card for [venue] may show (D13): from the
-  /// analysis already cached for it when that is a [MenuAnalysed] with at
-  /// least one placed dish, else null — never a placeholder zero.
-  ///
-  /// Read from memory: the cache is read once per result set, when the
-  /// results arrive, never per frame and never through a fetch.
-  VenueCardNumbers? cardNumbers(Venue venue) => _numbers[venue.ref];
-
-  /// The venues of the last nearby list (empty before one arrives), which
-  /// the header names the place from: unlike [results] it is never a name
-  /// search's list, whose venues may be across town (issue #288).
-  List<Venue> get nearbyVenues => _nearbyResults ?? const <Venue>[];
-
-  /// Re-reads the card numbers of the list on screen, and of the remembered
-  /// nearby list, from the device cache (issue #288): a menu analysed since
-  /// the list arrived now has numbers, and one cleared in Settings has none.
-  /// Never fetches. A no-op while a search runs, whose own arrival reads
-  /// them, and when nothing changed.
-  Future<void> refreshNumbers() async {
-    if (_disposed || _phase != DiscoveryPhase.idle) return;
-    final generation = _generation;
-    final results = _results;
-    final nearby = _nearbyResults;
-    final numbers = await _readNumbers(results);
-    final nearbyNumbers = identical(nearby, results) || nearby == null
-        ? numbers
-        : await _readNumbers(nearby);
-    if (_isStale(generation) || !identical(results, _results)) return;
-    _numbers = numbers;
-    _nearbyNumbers = nearbyNumbers;
-    _notify();
-  }
-
-  /// The distance in kilometres from [position] to [venue], or null when
-  /// either is unknown.
-  double? distanceKmTo(Venue venue) {
-    final here = _position;
-    final lat = venue.latitude;
-    final lon = venue.longitude;
-    if (here == null || lat == null || lon == null) return null;
-    return distanceKm(here.latitude, here.longitude, lat, lon);
-  }
-
   /// Records [value] and re-resolves. Notifies listeners.
   void setInput(String value) {
     _input = value;
     _resolved = VenueRefResolver.resolve(value);
-    notifyListeners();
-  }
-
-  /// Records [query] through [setInput] and, unless it is a paste (see
-  /// [isPaste]), searches by name in [language] once [query] has been
-  /// left alone for the debounce duration — or at once with
-  /// [immediate], for a submitted field.
-  ///
-  /// A blank [query] cancels any pending search and puts back the last
-  /// nearby list, if there is one, without another request.
-  ///
-  /// Without [canListVenues] it only records [query] (issue #574): in a
-  /// browser the field takes a restaurant's website, which the screen
-  /// opens, and a name has nothing to be searched in.
-  void search(
-    String query, {
-    required String language,
-    bool immediate = false,
-  }) {
-    setInput(query);
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    if (!canListVenues) return;
-    if (_isPaste(query)) {
-      // A paste wins: a name search still in flight must not land over
-      // it.
-      _generation++;
-      if (_phase != DiscoveryPhase.idle) {
-        _phase = DiscoveryPhase.idle;
-        _notify();
-      }
-      return;
-    }
-    if (query.trim().isEmpty) {
-      _generation++;
-      _showNearbyAgain();
-      return;
-    }
-    if (immediate) {
-      unawaited(_searchByName(query, language));
-      return;
-    }
-    _debounceTimer = Timer(_debounce, () {
-      _debounceTimer = null;
-      unawaited(_searchByName(query, language));
-    });
-  }
-
-  /// Clears the query and puts back the last nearby list, if any, with no
-  /// new request. Notifies listeners.
-  void clearSearch() {
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    _generation++;
-    _input = '';
-    _resolved = null;
-    _showNearbyAgain();
-  }
-
-  /// Reads one position and, when there is one, lists the venues around
-  /// it in [language]. Anything else is kept in [locationOutcome].
-  ///
-  /// A position replaces [chosenPlace] and clears the saved one (issue
-  /// #443): the user asked to look around where they are. A refusal or a
-  /// failure leaves the chosen place, its [position] and its list alone.
-  ///
-  /// Completes with what the device answered, or null when a newer
-  /// search, locate or clear superseded this one before it did — so the
-  /// screen can say why nothing changed when a list is already showing.
-  Future<LocationResult?> locate({required String language}) async {
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    final generation = ++_generation;
-    _phase = DiscoveryPhase.locating;
-    _failure = null;
-    _notify();
-
-    final result = await _location.current();
-    if (_isStale(generation)) return null;
-    _locationOutcome = result;
-    switch (result) {
-      case LocationFound(:final latitude, :final longitude):
-        _place = null;
-        _street = null;
-        // The nearby list replaces whatever was typed (#288).
-        _input = '';
-        _resolved = null;
-        _position = (latitude: latitude, longitude: longitude);
-        _forgetNearby();
-        // Also when no place is chosen in memory: one saved by an earlier
-        // launch must not come back after the user asked for their own.
-        final saving = _saveChoice();
-        await _run(
-          () => _search.nearby(
-            latitude: latitude,
-            longitude: longitude,
-            language: language,
-          ),
-          generation: generation,
-          isNearby: true,
-        );
-        await saving;
-      case LocationDenied() || LocationUnavailable():
-        // A place search this locate overtook never brought its list
-        // (issue #455): ask for it again, so the list under the place's
-        // name is that place's own.
-        final pending = _pendingNearby;
-        if (pending != null) {
-          await _run(pending, generation: generation, isNearby: true);
-        } else {
-          _phase = DiscoveryPhase.idle;
-          _notify();
-        }
-    }
-    return result;
-  }
-
-  /// Looks around [place] instead of the device's position (issue #443):
-  /// lists the venues around its centre in [language], as [locate] does
-  /// for a position it read, and saves the choice so the first [load] of
-  /// the next launch restores it.
-  ///
-  /// [position] and [chosenPlace] change at once, before the search
-  /// answers, and stay changed if it fails: [retry] then repeats the
-  /// search around the same place. [locationOutcome] is cleared, since a
-  /// refusal the user has just worked around is no longer what the screen
-  /// should explain.
-  Future<void> choosePlace(KnownPlace place, {required String language}) async {
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    final generation = ++_generation;
-    _place = place;
-    _street = null;
-    _position = (latitude: place.latitude, longitude: place.longitude);
-    _locationOutcome = null;
-    _forgetNearby();
-    final saving = _saveChoice(placeId: place.id);
-    await _run(
-      () => _search.nearby(
-        latitude: place.latitude,
-        longitude: place.longitude,
-        language: language,
-      ),
-      generation: generation,
-      isNearby: true,
-    );
-    await saving;
-  }
-
-  /// Looks around [street] instead of the device's position (issue #449):
-  /// exactly what [choosePlace] does for a city — the same nearby search
-  /// at its coordinates, in [language], the same [position] and the same
-  /// [retry] — and saves it as `AppSettings.discoveryStreet` in place of
-  /// any saved city. Nothing is sent but the nearby search's coordinates.
-  Future<void> chooseStreet(
-    StreetPlace street, {
-    required String language,
-  }) async {
-    _debounceTimer?.cancel();
-    _debounceTimer = null;
-    final generation = ++_generation;
-    _place = null;
-    _street = street;
-    _position = (latitude: street.latitude, longitude: street.longitude);
-    _locationOutcome = null;
-    _forgetNearby();
-    final saving = _saveChoice(street: street);
-    await _run(
-      () => _search.nearby(
-        latitude: street.latitude,
-        longitude: street.longitude,
-        language: language,
-      ),
-      generation: generation,
-      isNearby: true,
-    );
-    await saving;
-  }
-
-  /// One street search for the location picker (issue #449): what the
-  /// user typed, in [language], sent only because they tapped for it.
-  ///
-  /// Changes nothing here — the picker shows the answer, and a pick comes
-  /// back through [chooseStreet]. Without a place search service (see
-  /// [canSearchStreets]) it answers
-  /// [PlaceSearchFailureReason.backendUnreachable] and sends nothing.
-  /// Never throws.
-  Future<PlaceSearchResult> searchStreets(
-    String query, {
-    required String language,
-  }) async {
-    final service = _placeSearch;
-    if (service == null) {
-      return const PlaceSearchFailed(
-        PlaceSearchFailureReason.backendUnreachable,
-      );
-    }
-    return await service.search(query, language: language);
-  }
-
-  /// Sets the distance filter to [km] kilometres, or to "any distance"
-  /// with null (issue #443). Notifies listeners; a no-op when it is
-  /// already [km].
-  void setRadius(int? km) {
-    if (km == _radiusKm) return;
-    _radiusKm = km;
     _notify();
   }
 
-  /// Repeats the last search, nearby or by name. A no-op before any.
-  Future<void> retry() async {
-    final request = _lastRequest;
-    if (request == null) return;
-    await _run(
-      request,
-      generation: ++_generation,
-      isNearby: _lastRequestWasNearby,
-    );
-  }
-
-  /// Turns [chip] on, or off when it is already on, leaving the other
-  /// chips as they are, so the chips combine. Notifies listeners.
-  void toggleChip(DiscoveryChip chip) {
-    if (!_activeChips.remove(chip)) _activeChips.add(chip);
-    _notify();
-  }
+  /// Empties the field. Notifies listeners.
+  void clearSearch() => setInput('');
 
   /// Reads [AppSettings.lastVenue] and, when set, the name to show for it
   /// (see the class doc). Notifies listeners once.
   ///
-  /// Safe to call on every return to the Explore tab, which is when the
-  /// screen calls it now that this controller lives as long as the app
-  /// (issue #233): it touches only the "Continue with…" row, never the
-  /// query, the results or the chip, and starts no search.
-  ///
-  /// The one exception is the first call (issue #443): it also restores
-  /// the place saved as `AppSettings.discoveryPlaceId`, when the list
-  /// still holds it, or else the street saved as
-  /// `AppSettings.discoveryStreet` (issue #449), when nothing has set a
-  /// [position] meanwhile. Given a
-  /// [language], and only while the screen is still untouched — nothing
-  /// typed, nothing searched, nothing in flight — it then lists the venues
-  /// around that place, so a launch opens on the place the user chose.
-  /// Later calls never do either, and none does without [canListVenues]
-  /// (issue #574): a browser has no list to restore.
-  Future<void> load({String? language}) async {
+  /// Safe to call on every return to Explore, which is when the screen
+  /// calls it, since this controller lives as long as the app (issue
+  /// #233): it touches only the "Continue with…" row, never the field.
+  Future<void> load() async {
     final settings = await _settings.read();
     final lastVenue = settings.lastVenue;
-    _lastVenue = lastVenue;
     final known = lastVenue == null ? null : await _knownFor(lastVenue);
-    _lastVenueHint = known;
-    // A pasted menu's id is a content hash: with no name it reads as its
-    // first dishes (#609), or stays null so the screen names its source
-    // (#288).
-    _lastVenueName = lastVenue == null
+    final name = lastVenue == null
         ? null
         : known?.name ??
               VenueRefResolver.websiteHost(lastVenue) ??
+              // A pasted menu's id is a content hash: with no name it
+              // reads as its first dishes (#609), or stays null so the
+              // screen names its source (#288).
               (lastVenue.source == MenuSource.scan
                   ? await _dishesTitleFor(lastVenue)
                   : unnamedVenueName(lastVenue));
-    final restored = canListVenues ? _restoreChoice(settings) : null;
+    _lastVenue = lastVenue;
+    _lastVenueHint = known;
+    _lastVenueName = name;
     _notify();
-    if (restored == null || language == null) return;
-    if (_phase != DiscoveryPhase.idle ||
-        _hasSearched ||
-        _failure != null ||
-        _input.trim().isNotEmpty) {
-      return;
-    }
-    await _run(
-      () => _search.nearby(
-        latitude: restored.latitude,
-        longitude: restored.longitude,
-        language: language,
-      ),
-      generation: ++_generation,
-      isNearby: true,
-    );
-  }
-
-  /// On the first call only, makes the place saved in [settings] the
-  /// [chosenPlace] — or, with none the list still holds, the street saved
-  /// there the [chosenStreet] — and its coordinates the [position], unless
-  /// something has set a position already. Returns the position it
-  /// restored, else null.
-  ({double latitude, double longitude})? _restoreChoice(AppSettings settings) {
-    if (_placeRestored) return null;
-    _placeRestored = true;
-    if (_position != null) return null;
-    final savedId = settings.discoveryPlaceId;
-    final place = savedId == null ? null : knownPlaceById(savedId);
-    if (place != null) {
-      _place = place;
-      return _position = (latitude: place.latitude, longitude: place.longitude);
-    }
-    final street = settings.discoveryStreet;
-    if (street == null) return null;
-    _street = street;
-    return _position = (latitude: street.latitude, longitude: street.longitude);
-  }
-
-  /// Saves the chosen location: [placeId] as `AppSettings.discoveryPlaceId`
-  /// and [street] as `AppSettings.discoveryStreet`, at most one of them
-  /// given, clearing whichever is not and leaving every other setting as
-  /// it is.
-  Future<void> _saveChoice({String? placeId, StreetPlace? street}) async {
-    final settings = await _settings.read();
-    if (settings.discoveryPlaceId == placeId &&
-        settings.discoveryStreet == street) {
-      return;
-    }
-    // Onto the latest stored settings (issue #287), so nothing written
-    // between the read above and this write is reverted.
-    await _settings.update(
-      (latest) =>
-          latest.copyWith(discoveryPlaceId: placeId, discoveryStreet: street),
-    );
   }
 
   @override
   void dispose() {
     _disposed = true;
-    _debounceTimer?.cancel();
     super.dispose();
   }
-
-  Future<void> _searchByName(String query, String language) {
-    // Never without a position: Wolt answers an empty page to a search
-    // with no `lat`/`lon` (issue #466).
-    final here =
-        _position ??
-        (
-          latitude: defaultSearchPlace.latitude,
-          longitude: defaultSearchPlace.longitude,
-        );
-    return _run(
-      () => _search.byName(
-        query,
-        language: language,
-        latitude: here.latitude,
-        longitude: here.longitude,
-      ),
-      generation: ++_generation,
-      isNearby: false,
-    );
-  }
-
-  /// Runs [request] as the current search: marks
-  /// [DiscoveryPhase.searching], then takes its answer — and reads the
-  /// card numbers for it — unless a newer search or a clear has started
-  /// meanwhile.
-  Future<void> _run(
-    Future<VenueSearchResult> Function() request, {
-    required int generation,
-    required bool isNearby,
-  }) async {
-    _lastRequest = request;
-    _lastRequestWasNearby = isNearby;
-    if (isNearby) _nearbyRequest = request;
-    _phase = DiscoveryPhase.searching;
-    _failure = null;
-    _notify();
-
-    final result = await request();
-    if (_isStale(generation)) return;
-    switch (result) {
-      case VenuesFound(:final venues):
-        final numbers = await _readNumbers(venues);
-        if (_isStale(generation)) return;
-        _results = venues;
-        _numbers = numbers;
-        _hasSearched = true;
-        _activeChips.clear();
-        if (isNearby) {
-          _nearbyResults = venues;
-          _nearbyNumbers = numbers;
-        }
-      case VenueSearchFailed(:final reason):
-        _failure = reason;
-        _results = const <Venue>[];
-        _numbers = const <VenueRef, VenueCardNumbers>{};
-        _hasSearched = false;
-    }
-    _phase = DiscoveryPhase.idle;
-    _notify();
-  }
-
-  /// The card numbers for [venues] as a list arrives, read from the
-  /// device cache only (D13, D39) — [MenuRepository.cached], never
-  /// [MenuRepository.load].
-  Future<Map<VenueRef, VenueCardNumbers>> _readNumbers(
-    List<Venue> venues,
-  ) async {
-    final entries = await Future.wait(
-      venues.map((venue) async {
-        final cached = await _repository.cached(venue.ref);
-        if (cached == null) return null;
-        final numbers = _numbersFrom(cached.menu, cached.analysis);
-        if (numbers == null) return null;
-        return MapEntry<VenueRef, VenueCardNumbers>(venue.ref, numbers);
-      }),
-    );
-    return <VenueRef, VenueCardNumbers>{
-      for (final entry in entries)
-        if (entry != null) entry.key: entry.value,
-    };
-  }
-
-  /// The card numbers [analysis] supports over [menu]: its food-only
-  /// counts and score ([VerdictCounts.of], D21) when it is a
-  /// [MenuAnalysed] that placed at least one food dish, else null.
-  static VenueCardNumbers? _numbersFrom(Menu menu, MenuAnalysis? analysis) {
-    if (analysis is! MenuAnalysed) return null;
-    final counts = VerdictCounts.of(menu, analysis);
-    final score = counts.score;
-    if (score == null) return null;
-    return (
-      score: score,
-      green: counts.green,
-      yellow: counts.yellow,
-      engine: analysis.engine,
-    );
-  }
-
-  /// [radiusKm] while there is a [position] to measure it from, else null:
-  /// without one every distance is unknown, and the filter would hide the
-  /// whole list.
-  int? get _activeRadiusKm => _position == null ? null : _radiusKm;
-
-  /// Whether [venue] passes the distance filter and every active chip;
-  /// [cuisine] is [topCuisine] when that chip is on, and a null one
-  /// filters nothing.
-  bool _passes(Venue venue, String? cuisine) {
-    final radius = _activeRadiusKm;
-    if (radius != null) {
-      final distance = distanceKmTo(venue);
-      if (distance == null || distance > radius) return false;
-    }
-    for (final chip in _activeChips) {
-      final passes = switch (chip) {
-        DiscoveryChip.ketoEightPlus =>
-          (_numbers[venue.ref]?.score ?? -1) >= ketoEightPlusThreshold,
-        DiscoveryChip.openNow => venue.isOnline ?? false,
-        DiscoveryChip.cuisine =>
-          cuisine == null || venue.cuisineTags.contains(cuisine),
-      };
-      if (!passes) return false;
-    }
-    return true;
-  }
-
-  /// Drops the list around the previous [position] (issue #455): called
-  /// the moment [position] changes, so no later step — a cleared search,
-  /// a refused locate — can show that list under the new place's name.
-  /// The screen shows skeletons until the new place's own list arrives.
-  void _forgetNearby() {
-    _nearbyResults = null;
-    _nearbyNumbers = const <VenueRef, VenueCardNumbers>{};
-    _nearbyRequest = null;
-    _results = const <Venue>[];
-    _numbers = const <VenueRef, VenueCardNumbers>{};
-    _hasSearched = false;
-  }
-
-  /// The nearby search for [position] when its list never arrived — a
-  /// newer search overtook it, or it failed — else null.
-  Future<VenueSearchResult> Function()? get _pendingNearby =>
-      _nearbyResults == null && _position != null ? _nearbyRequest : null;
-
-  /// Puts the last nearby list back, or the untouched idle state when
-  /// there is none, clearing any failure. Notifies listeners.
-  ///
-  /// When the nearby search for [position] was overtaken before it
-  /// answered (issue #455: a name typed while a chosen city was loading),
-  /// it is asked again rather than leaving the place with no list.
-  void _showNearbyAgain() {
-    final pending = _pendingNearby;
-    if (pending != null) {
-      unawaited(_run(pending, generation: _generation, isNearby: true));
-      return;
-    }
-    final nearby = _nearbyResults;
-    _phase = DiscoveryPhase.idle;
-    _failure = null;
-    _activeChips.clear();
-    if (nearby == null) {
-      _results = const <Venue>[];
-      _numbers = const <VenueRef, VenueCardNumbers>{};
-      _hasSearched = false;
-      _notify();
-      return;
-    }
-    _results = nearby;
-    _numbers = _nearbyNumbers;
-    _hasSearched = true;
-    _notify();
-  }
-
-  bool _isStale(int generation) => _disposed || generation != _generation;
 
   void _notify() {
     if (!_disposed) notifyListeners();

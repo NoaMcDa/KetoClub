@@ -5,9 +5,12 @@
 // The camera is faked by one `FlowFakeQrScanner` that answers each kind of
 // payload a table carries (docs/menu_sources_research.md §3.6); everything
 // from the decoded text on is real: `QrPayloadRouter`, `ScanController`, the
-// route and the menu screen. A menu link opens that venue's classified menu,
-// and the classifier's recorded call proves which venue it was; a cancelled
-// camera changes nothing and can be retried. The per-payload copy for a
+// route and the menu screen. A website or PDF link opens that venue's
+// classified menu, and the classifier's recorded call proves which venue it
+// was; a Wolt or 10bis code opens the page that says KetoClub does not open
+// those menus (D61), over the real repository and the adapters `di.dart`
+// registers for them, which send nothing; a cancelled camera changes nothing
+// and can be retried. The per-payload copy for a
 // Tabit code, an Instagram profile and plain text is `scan_screen_test`'s.
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
@@ -82,6 +85,16 @@ void _expectMenuOpened(FakeAppDependencies fakes, VenueRef ref) {
   expect(fakes.classifier.calls.single.venueRef, ref);
 }
 
+/// What the page a Wolt or 10bis code opens shows (D61): its title and
+/// copy naming [platform], no menu, and nothing classified.
+void _expectNotRead(FakeAppDependencies fakes, String platform) {
+  expect(find.text(_en.fetchFailedPlatformNotReadTitle), findsWidgets);
+  expect(find.text(_en.fetchFailedPlatformNotRead(platform)), findsOneWidget);
+  expect(find.byType(VerdictCounterTiles), findsNothing);
+  expect(find.text(_en.actionRetry), findsNothing);
+  expect(fakes.classifier.calls, isEmpty);
+}
+
 /// What the Scan tab shows when a code leads to no menu.
 void _expectStayedOnScanTab(FakeAppDependencies fakes) {
   expect(find.text(_en.scanTitle), findsWidgets);
@@ -94,16 +107,11 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Scan QR flow', () {
-    testWidgets("a Wolt code opens that venue's classified menu", (
-      tester,
-    ) async {
+    testWidgets('a Wolt code opens the page saying KetoClub does not open '
+        'Wolt menus, naming the venue (D61)', (tester) async {
       // Setup
-      const ref = VenueRef(
-        source: MenuSource.wolt,
-        platformId: 'vitrina-lilinblum',
-      );
       final fakes = FakeAppDependencies();
-      fakes.repository.stub(ref, _menu(ref));
+      wireUnreadPlatforms(fakes);
       fakes.qrScanner.payload =
           'https://wolt.com/en/isr/tel-aviv/restaurant/vitrina-lilinblum';
 
@@ -111,17 +119,17 @@ void main() {
       await _scan(tester, fakes);
 
       // Assert
-      _expectMenuOpened(fakes, ref);
+      _expectNotRead(fakes, 'Wolt');
+      expect(find.text('Vitrina Lilinblum'), findsOneWidget);
       expect(fakes.qrScanner.scanCallCount, 1);
     });
 
-    testWidgets("a 10bis code opens that restaurant's classified menu", (
+    testWidgets('a 10bis code opens the same page for 10bis (D61)', (
       tester,
     ) async {
       // Setup
-      const ref = VenueRef(source: MenuSource.tenbis, platformId: '654321');
       final fakes = FakeAppDependencies();
-      fakes.repository.stub(ref, _menu(ref));
+      wireUnreadPlatforms(fakes);
       fakes.qrScanner.payload =
           'https://www.10bis.co.il/next/restaurants/menu/delivery/654321/x';
 
@@ -129,8 +137,7 @@ void main() {
       await _scan(tester, fakes);
 
       // Assert
-      _expectMenuOpened(fakes, ref);
-      expect(find.textContaining('10bis'), findsWidgets);
+      _expectNotRead(fakes, '10bis');
     });
 
     testWidgets('a Wix site or QR-menu page opens as a website menu', (
@@ -174,8 +181,12 @@ void main() {
     testWidgets('a cancelled camera changes nothing and can be retried', (
       tester,
     ) async {
-      // Setup: the first scan is cancelled, the second reads a Wolt code.
-      const ref = VenueRef(source: MenuSource.wolt, platformId: 'a-b');
+      // Setup: the first scan is cancelled, the second reads a website's
+      // code.
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://a-b.example',
+      );
       final fakes = FakeAppDependencies();
       fakes.repository.stub(ref, _menu(ref));
 
@@ -187,8 +198,7 @@ void main() {
       _expectStayedOnScanTab(fakes);
 
       // Act: a code this time.
-      fakes.qrScanner.payload =
-          'https://wolt.com/en/isr/tel-aviv/restaurant/a-b';
+      fakes.qrScanner.payload = 'https://a-b.example';
       await tapAndSettle(tester, _scanQr);
 
       // Assert

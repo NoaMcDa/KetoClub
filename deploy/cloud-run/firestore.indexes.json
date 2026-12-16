@@ -75,6 +75,18 @@
       "fieldPath": "expires_at",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "contributions",
+      "fieldPath": "content",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "contributions",
+      "fieldPath": "report_reasons",
+      "ttl": false,
+      "indexes": []
     }
   ]
 }

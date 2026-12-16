@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -120,15 +119,9 @@ String cacheExpiryLabel(
 /// their own loads: a `StatefulWidget` with an `initState` that posts a
 /// callback, so building this screen never itself starts I/O.
 class SavedScreen extends StatefulWidget {
-  /// Creates the Saved tab. [runsInBrowser] defaults to [kIsWeb] and picks
-  /// the empty state's words and way out (issue #607).
-  const new({this.runsInBrowser = kIsWeb, super.key});
-
-  /// Whether this runs in a web browser, whose Explore lists no
-  /// restaurants (D39): the empty state then speaks of pasted, scanned and
-  /// website menus and offers the Scan tab rather than Explore (issue
-  /// #607).
-  final bool runsInBrowser;
+  /// Creates the Saved tab, the same on a phone and in a browser (issue
+  /// #733).
+  const new({super.key});
 
   @override
   State<SavedScreen> createState() => _SavedScreenState();
@@ -293,18 +286,22 @@ class _SavedScreenState extends State<SavedScreen> {
   /// layout issue #11's original placeholder used; only the body copy
   /// changed, since this screen is no longer "coming in a later update".
   ///
-  /// The "Find a restaurant" action (issue #63) switches to the Explore
-  /// tab the same way `AppShell`'s own destination tap does — a
-  /// [Navigator.pushReplacementNamed] to `/`, so the tab stack never
-  /// grows and the bottom navigation bar picks up Explore as active on
-  /// the very next frame.
+  /// The same words and the same two actions on a phone and in a browser
+  /// (issue #733; since D61 a phone opens menus as a browser does), naming
+  /// no platform:
   ///
-  /// In a browser Explore finds no restaurant (D39), so the words speak of
-  /// the menus a browser opens — pasted, scanned, read from a website —
-  /// and the action is "Paste or scan a menu", to the Scan tab the same
-  /// way (issue #607).
+  /// - "Find a restaurant on the map", filled: the map is where restaurants
+  ///   are found on every device.
+  /// - "Paste or scan a menu", outlined: the Scan tab, for a menu the map
+  ///   does not have.
+  ///
+  /// Each switches tab the way `AppShell`'s own destination tap does — a
+  /// [Navigator.pushReplacementNamed] to the tab's route, `/` or `/scan`,
+  /// so the tab stack never grows and the navigation bar picks up the new
+  /// tab on the very next frame (issue #63).
   Widget _emptyState(BuildContext context, AppLocalizations l10n) {
-    final web = widget.runsInBrowser;
+    void switchTo(String route) =>
+        Navigator.of(context).pushReplacementNamed(route);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -313,16 +310,22 @@ class _SavedScreenState extends State<SavedScreen> {
           children: [
             const Icon(Icons.history, size: 48),
             const SizedBox(height: 16),
-            Text(
-              web ? l10n.savedPlaceholderBodyWeb : l10n.savedPlaceholderBody,
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.savedPlaceholderBody, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pushReplacementNamed(web ? '/scan' : '/'),
-              child: Text(web ? l10n.actionOpenScan : l10n.venueSearchLabel),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: () => switchTo('/'),
+                  child: Text(l10n.savedEmptyFindOnMap),
+                ),
+                OutlinedButton(
+                  onPressed: () => switchTo('/scan'),
+                  child: Text(l10n.actionOpenScan),
+                ),
+              ],
             ),
           ],
         ),
@@ -451,7 +454,7 @@ class _SavedScreenState extends State<SavedScreen> {
 /// One row in the Recent list (issue #313): venue name with its keto
 /// score inline; platform, city and when it was last opened; whether and
 /// for how long it opens from this device; dish count, the green and
-/// yellow counts the Explore venue card shows, and an [EngineChip] when
+/// yellow counts of its analysis, and an [EngineChip] when
 /// the cached menu was analysed; and a way to remove it by swipe or by
 /// [onRemove]'s trailing button.
 ///

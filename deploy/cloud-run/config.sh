@@ -91,8 +91,9 @@ readonly REQUEST_TIMEOUT=300
 # changes these two lines (#538) and rebuilds the image.
 BUNDLE_VERSION="${BUNDLE_VERSION:-0.5.1}"
 BUNDLE_SHA256="${BUNDLE_SHA256:-c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f}"
-# Inside the image (deploy/cloud-run/Dockerfile copies bundle/ to /srv/bundle).
-BUNDLE_PATH_IN_IMAGE="/srv/bundle/keton-${BUNDLE_VERSION}"
+# Inside the image: backend/Dockerfile puts the bundle it fetched and
+# verified at this fixed path, whatever its version (#540).
+BUNDLE_PATH_IN_IMAGE="/srv/bundle/keton"
 
 # --- The kill switch ------------------------------------------------------------
 # What the kill switch does once the month's cost reaches the budget:

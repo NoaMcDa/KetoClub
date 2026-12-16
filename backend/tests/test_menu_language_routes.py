@@ -405,3 +405,77 @@ def test_the_store_keeps_a_hebrew_menu_with_english_names(
 
     assert response.status_code == 201
     assert _rows(keton_client, StoredMenu) == 1
+
+
+# --- a menu printed in Hebrew and then in English (#725) ------------------
+
+_BILINGUAL_COPIES = ["Grilled salmon", "Schnitzel", "Greek salad", "Fish of the day"]
+_BILINGUAL: dict[str, Any] = {
+    "venueRef": {"source": "wolt", "platformId": "bilingual-venue"},
+    "currency": "ILS",
+    "fetchedAt": "2026-12-08T10:00:00.000Z",
+    "categories": [
+        {
+            "id": "he",
+            "name": "עיקריות",
+            "dishes": [
+                {"id": f"h{i}", "name": name, "price": 40, "options": []}
+                for i, name in enumerate(["סלמון על הגריל", "שניצל", "סלט יווני"])
+            ],
+        },
+        {
+            "id": "en",
+            "name": "Mains",
+            "dishes": [
+                {"id": f"e{i}", "name": name, "price": 40, "options": []}
+                for i, name in enumerate(_BILINGUAL_COPIES)
+            ],
+        },
+    ],
+}
+"""Three Hebrew dishes, then their English copies and one English special:
+43% Hebrew, so Hebrew by its Hebrew part (#725)."""
+
+
+def test_classify_judges_only_the_hebrew_part_of_a_bilingual_menu(
+    keton_client: TestClient,
+) -> None:
+    first = _classify(keton_client, _BILINGUAL)
+    again = _classify(keton_client, _BILINGUAL)
+
+    assert first.status_code == 200
+    analysis = first.json()["analysis"]
+    assert analysis["engine"]["kind"] == "model"
+    # Keton saw the Hebrew dishes only (the stand-in bundle places some);
+    # the English ones follow whatever it left unclassified.
+    judged = [dish["dishId"] for dish in analysis["dishes"]]
+    assert judged
+    assert set(judged) <= {"h0", "h1", "h2"}
+    unclassified = analysis["unclassified"]
+    assert unclassified[-len(_BILINGUAL_COPIES) :] == _BILINGUAL_COPIES
+    assert set(unclassified[: -len(_BILINGUAL_COPIES)]) <= {
+        "סלמון על הגריל",
+        "שניצל",
+        "סלט יווני",
+    }
+    # The cache holds the Hebrew part's analysis: the copies are added once.
+    assert again.headers["X-KetoClub-Cache"] == "hit"
+    assert again.json()["analysis"] == analysis
+
+
+def test_text_menu_serves_a_pasted_bilingual_menu(keton_client: TestClient) -> None:
+    text = "\n".join(["סלמון על הגריל", "שניצל", "סלט יווני", *_BILINGUAL_COPIES])
+
+    response = _paste(keton_client, text)
+
+    assert response.status_code == 200
+    analysis = response.json()["analysis"]
+    hebrew = {"סלמון על הגריל", "שניצל", "סלט יווני"}
+    assert {dish["name"] for dish in analysis["dishes"]} <= hebrew
+    assert analysis["unclassified"][-len(_BILINGUAL_COPIES) :] == _BILINGUAL_COPIES
+
+
+def test_the_store_keeps_a_bilingual_menu(keton_client: TestClient) -> None:
+    response = _store(keton_client, _BILINGUAL)
+
+    assert response.status_code == 201

@@ -48,11 +48,12 @@ import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -72,11 +73,8 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
@@ -84,8 +82,6 @@ import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
-import 'package:ketoclub/widgets/venue_card.dart';
-import 'package:ketoclub/widgets/venue_grid.dart';
 
 /// Pumps the whole app over [fakes] and settles it.
 ///
@@ -134,6 +130,14 @@ Future<void> enterText(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Pastes [link] into Explore's website field and opens it with the
+/// field's arrow, as a user does with a restaurant's own website (D19) or,
+/// since D61 to no menu, a Wolt or 10bis link.
+Future<void> openLinkOnExplore(WidgetTester tester, String link) async {
+  await enterText(tester, link);
+  await tapAndSettle(tester, find.byTooltip(_l10n(tester).venueSearchOpenLink));
+}
+
 /// The navigation destination labelled [label].
 ///
 /// Scoped to the [NavigationBar] — or, at 840px and wider, the
@@ -154,30 +158,6 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Scrolls the Discovery screen until its venue list is on screen, when it
-/// is not already, and settles. A no-op when every card the list has
-/// built is showing, or there is no list.
-///
-/// The list is a sliver (`SliverVenueGrid`, issue #446). On a short window
-/// the header, field and chips can fill the screen and leave the list
-/// under the fold, and a finder skips everything in a sliver that is not
-/// on screen — even cards the scroll view has already built. A flow calls
-/// this before it looks for a card, as a user scrolls down to the results.
-///
-/// One card showing is not enough: the first row's top edge can peek in
-/// at the bottom of an 800×600 window while the next row is still under
-/// the fold, so the list is brought up whenever any built card is off
-/// screen.
-Future<void> showVenueList(WidgetTester tester) async {
-  final built = find.byType(VenueCard, skipOffstage: false).evaluate();
-  final showing = find.byType(VenueCard).evaluate();
-  if (built.isNotEmpty && showing.length == built.length) return;
-  final list = find.byType(SliverVenueGrid, skipOffstage: false);
-  if (list.evaluate().isEmpty) return;
-  await tester.ensureVisible(list);
-  await tester.pumpAndSettle();
-}
-
 /// An [AppDependencies] of in-memory fakes, with each one exposed so a flow
 /// test can steer it before pumping and assert on it afterwards.
 final class FakeAppDependencies {
@@ -193,7 +173,6 @@ final class FakeAppDependencies {
       externalLinkOpener = FlowFakeExternalLinkOpener(),
       menuSharer = FlowFakeMenuSharer(),
       locationService = FlowFakeLocationService(),
-      venueSearchService = FlowFakeVenueSearchService(),
       scannedClassifier = FlowFakeScannedMenuClassifier(),
       pagePicker = FlowFakePagePicker(),
       qrScanner = FlowFakeQrScanner(),
@@ -237,10 +216,6 @@ final class FakeAppDependencies {
   /// The faked location service (issue #37); settable via
   /// [FlowFakeLocationService.result].
   final FlowFakeLocationService locationService;
-
-  /// The faked venue search (issue #39); script it with
-  /// [FlowFakeVenueSearchService.result].
-  final FlowFakeVenueSearchService venueSearchService;
 
   /// The faked page reader behind the Scan tab (issue #89); script it
   /// with [FlowFakeScannedMenuClassifier.result].
@@ -315,11 +290,6 @@ final class FakeAppDependencies {
   /// which shrinks nothing.
   ScanBudget? scanBudgetOverride;
 
-  /// When set, [dependencies] wires this in place of [venueSearchService]
-  /// — for a flow that runs the real venue search chain over a scripted
-  /// HTTP client (see [wireBackendBuild]).
-  VenueSearchService? venueSearchOverride;
-
   /// The restaurants on the map (issue #653): none by default, as in a
   /// build with no backend, so the map shows its no-restaurants card and
   /// its link to Explore. A map flow sets a [FlowFakeRestaurantMapService].
@@ -335,6 +305,10 @@ final class FakeAppDependencies {
   /// Whether the device remembers a session (D50); nothing by default.
   AccountHintStore accountHints = const NoAccountHintStore();
 
+  /// A signed-in diner's suggestions (issue #662); none by default, as in
+  /// a build with no backend.
+  SuggestionClient suggestionClient = const NoSuggestionClient();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -346,8 +320,7 @@ final class FakeAppDependencies {
   bool backendConfigured = false;
 
   /// How the app takes a tip (issue #676): null by default, a build that
-  /// takes none. A Support flow sets one over [FlowFakeTipStore] and
-  /// [FlowFakeSupportOfferStore].
+  /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
   /// "I ordered this and it worked", as a count (issue #656): none by
@@ -369,7 +342,6 @@ final class FakeAppDependencies {
     externalLinkOpener: externalLinkOpener,
     menuSharer: menuSharer,
     locationService: locationService,
-    venueSearchService: venueSearchOverride ?? venueSearchService,
     scannedMenuClassifier: scannedClassifierOverride ?? scannedClassifier,
     pagePicker: pagePickerOverride ?? pagePicker,
     qrScanner: qrScanner,
@@ -389,6 +361,7 @@ final class FakeAppDependencies {
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
     dishConfirmations: dishConfirmations,
+    suggestionClient: suggestionClient,
   );
 }
 
@@ -441,6 +414,10 @@ final class FlowFakeMenuRepository implements MenuRepository {
   final Map<String, CachedMenu> _cached = <String, CachedMenu>{};
   final Set<String> _pins = <String>{};
 
+  /// When set, [load] waits on it before answering a platform or website
+  /// reference, so a flow can look at the menu screen while it waits.
+  Future<void>? gate;
+
   /// Scripts [load] to answer [result] for [ref].
   void stub(VenueRef ref, MenuFetchResult result) {
     _stubs[ref.cacheKey] = result;
@@ -465,6 +442,8 @@ final class FlowFakeMenuRepository implements MenuRepository {
           ? const MenuFetchFailed(reason: MenuFetchFailureReason.scanNotSaved)
           : MenuFetched(menu: scanned.menu, fromCache: true);
     }
+    final pending = gate;
+    if (pending != null) await pending;
     final stubbed = _stubs[ref.cacheKey];
     if (stubbed == null) {
       return const MenuFetchFailed(
@@ -893,48 +872,6 @@ final class FlowFakeMenuStoreClient implements MenuStoreClient {
     MenuSource source,
     RestaurantPlace place,
   ) async => lookupResult;
-}
-
-/// A [VenueSearchService] answering one settable [result] and recording
-/// every query — mirrors `test/fakes`' `FakeVenueSearchService`,
-/// duplicated here for the reason this file's own top doc comment gives.
-final class FlowFakeVenueSearchService implements VenueSearchService {
-  /// Whether searches can run here; false stands in for the web build
-  /// (issue #574). True until a flow sets it.
-  @override
-  bool isAvailable = true;
-
-  /// What every search answers; an empty list until a flow sets it.
-  VenueSearchResult result = const VenuesFound(<Venue>[]);
-
-  /// Every position [nearby] was asked about, in call order.
-  final List<({double latitude, double longitude})> nearbyCalls =
-      <({double latitude, double longitude})>[];
-
-  /// Every query [byName] was asked for, in call order.
-  final List<String> byNameCalls = <String>[];
-
-  @override
-  Future<VenueSearchResult> nearby({
-    required double latitude,
-    required double longitude,
-    required String language,
-  }) async {
-    nearbyCalls.add((latitude: latitude, longitude: longitude));
-    return result;
-  }
-
-  @override
-  Future<VenueSearchResult> byName(
-    String query, {
-    required String language,
-    double? latitude,
-    double? longitude,
-  }) async {
-    byNameCalls.add(query);
-    if (query.trim().isEmpty) return const VenuesFound(<Venue>[]);
-    return result;
-  }
 }
 
 /// A [PlaceSearchService] answering one settable [result] and recording
@@ -1446,24 +1383,20 @@ const String flowBackendUrl = 'http://localhost:8000';
 /// The host of [flowBackendUrl].
 const String flowBackendHost = 'localhost';
 
-/// Wolt's consumer API host, which the direct Wolt adapter reads.
-const String flowWoltHost = 'consumer-api.wolt.com';
-
 /// A scripted network for the D25 flows (issue #331): KetoClub's backend
-/// at [flowBackendUrl] and Wolt's consumer API, as one `MockClient` that
-/// records every request. Any other host answers 599 and is recorded too,
-/// so [strayHosts] shows a request that should never have been made — to
-/// a language model's API, say, which no part of the app calls since D32.
+/// at [flowBackendUrl], as one `MockClient` that records every request.
+/// Any other host answers 599 and is recorded too, so [strayHosts] shows a
+/// request that should never have been made — to Wolt or 10bis, which no
+/// device reads since D61, or to a language model's API, which no part of
+/// the app calls since D32.
 ///
 /// The backend answers the routes the thin client calls — `POST
 /// /v1/website-menu` with [menu] and a model analysis of it under the
 /// request's options, and `POST /v1/classify` with a model analysis of the
 /// posted menu — the way `backend_plan.md` §3.3 specifies them; anything
 /// else, such as the Wolt routes it no longer has (architecture.md D39), is
-/// a 404. Wolt answers its nearby page with [venues] and every other path
-/// with [menu] as an assortment, since the device reads both itself (D39).
-/// [backendReachable] and [woltReachable] false make that host throw the
-/// `ClientException` an unreachable server produces.
+/// a 404. [backendReachable] false makes it throw the `ClientException` an
+/// unreachable server produces.
 ///
 /// The backend's analyses carry [engine] — Keton unless told otherwise, as
 /// the server answers since D32 — and, when [analysedDishes] is given,
@@ -1471,29 +1404,19 @@ const String flowWoltHost = 'consumer-api.wolt.com';
 /// verdicts carry no estimate and kitchen questions as hidden-carb entries
 /// (issue #529).
 final class FlowBackendNetwork {
-  /// Creates a network serving [menu] for every venue, and [venues] from
-  /// Wolt's nearby page.
+  /// Creates a network whose backend reads [menu] from every website.
   new({
     required this.menu,
-    this.venues = const <Venue>[],
     this.backendReachable = true,
-    this.woltReachable = true,
     this.engine = ketonEngine,
     this.analysedDishes,
   });
 
-  /// The menu every venue has. Its dish ids are the ones Wolt's items
-  /// carry, so a menu read either way names the same dishes.
+  /// The menu the backend's website route reads from every site.
   final Menu menu;
-
-  /// What Wolt's nearby page lists.
-  final List<Venue> venues;
 
   /// Whether KetoClub's backend answers at all.
   bool backendReachable;
-
-  /// Whether Wolt answers this device at all.
-  bool woltReachable;
 
   /// The engine every backend analysis is stamped with.
   final AnalysisEngine engine;
@@ -1521,15 +1444,13 @@ final class FlowBackendNetwork {
       if (request.url.host == host) request.url.path,
   ];
 
-  /// Every host a request went to other than [flowBackendHost] and
-  /// [flowWoltHost], the only two the app is expected to reach: empty
-  /// unless something asked another service, such as a language model's
+  /// Every host a request went to other than [flowBackendHost], the only
+  /// one the app is expected to reach: empty unless something asked
+  /// another service, such as Wolt or 10bis (D61) or a language model's
   /// API (D32).
   Set<String> get strayHosts => {
     for (final request in requests)
-      if (request.url.host != flowBackendHost &&
-          request.url.host != flowWoltHost)
-        request.url.host,
+      if (request.url.host != flowBackendHost) request.url.host,
   };
 
   Future<http.Response> _answer(http.Request request) async {
@@ -1540,15 +1461,6 @@ final class FlowBackendNetwork {
         throw http.ClientException('connection refused', request.url);
       }
       return _backend(request);
-    }
-    if (host == flowWoltHost) {
-      if (!woltReachable) {
-        throw http.ClientException('connection refused', request.url);
-      }
-      if (request.url.path == '/v1/pages/restaurants') {
-        return _json(_nearbyPage());
-      }
-      return _json(_assortment());
     }
     return http.Response('unexpected host', 599);
   }
@@ -1605,47 +1517,6 @@ final class FlowBackendNetwork {
         schemaVersion: MenuAnalysed.currentSchemaVersion,
       );
 
-  /// [venues] in the shape of Wolt's nearby page, which
-  /// `WoltVenueMapper` reads.
-  Map<String, Object?> _nearbyPage() => <String, Object?>{
-    'sections': [
-      <String, Object?>{
-        'items': [
-          for (final venue in venues)
-            <String, Object?>{
-              'venue': <String, Object?>{
-                'slug': venue.ref.platformId,
-                'name': venue.name,
-                'city': ?venue.city,
-              },
-            },
-        ],
-      },
-    ],
-  };
-
-  /// [menu] in Wolt's consumer-assortment shape.
-  Map<String, Object?> _assortment() => <String, Object?>{
-    'categories': [
-      for (final category in menu.categories)
-        <String, Object?>{
-          'id': category.id,
-          'name': category.name,
-          'item_ids': [for (final dish in category.dishes) dish.id],
-        },
-    ],
-    'items': [
-      for (final dish in menu.allDishes)
-        <String, Object?>{
-          'id': dish.id,
-          'name': dish.name,
-          'description': dish.description,
-          'price': (dish.price * 100).round(),
-        },
-    ],
-    'options': const <Object?>[],
-  };
-
   static http.Response _json(Map<String, Object?> body) => http.Response(
     jsonEncode(body),
     200,
@@ -1700,13 +1571,36 @@ void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
   );
 }
 
-/// Wires [fakes] the way `di.dart` wires a phone build compiled with
-/// [flowBackendUrl] (architecture.md D25, D39; issue #331), over [client]:
-/// the same selectors, a real `CachedMenuRepository` over the direct Wolt
-/// adapter and [websiteMenuAdapterFor] (the website's PDF read by
-/// [FakeAppDependencies.scannedClassifier]); [menuClassifierFor], the
-/// backend's classify route in front of the real rule engine (D32); and
-/// the direct Wolt venue search. The backend never fetches Wolt (D39).
+/// The adapters `di.dart` registers for Wolt and 10bis (architecture.md
+/// D61): no device reads either platform, so each answers
+/// `platformNotRead` at once and sends nothing.
+const List<PlatformMenuAdapter> flowUnreadPlatformAdapters =
+    <PlatformMenuAdapter>[
+      UnreadPlatformAdapter(MenuSource.wolt),
+      UnreadPlatformAdapter(MenuSource.tenbis),
+    ];
+
+/// Wires [fakes] with the menu repository a Wolt or 10bis link meets in
+/// every build (D61): a real `CachedMenuRepository` over
+/// [flowUnreadPlatformAdapters] and [cache] (an empty in-memory one by
+/// default), so a flow proves the production answer rather than one
+/// scripted into a fake repository. A flow seeds [cache] with a menu this
+/// device read before D61 to open it again.
+void wireUnreadPlatforms(FakeAppDependencies fakes, {MenuCache? cache}) {
+  fakes.repositoryOverride = CachedMenuRepository(
+    adapters: flowUnreadPlatformAdapters,
+    cache: cache ?? FlowMemoryMenuCache(),
+    clock: fakes.clock,
+  );
+}
+
+/// Wires [fakes] the way `di.dart` wires a build compiled with
+/// [flowBackendUrl] (architecture.md D25, D39, D61; issue #331), over
+/// [client]: the same selectors, a real `CachedMenuRepository` over
+/// [flowUnreadPlatformAdapters] and [websiteMenuAdapterFor] (the website's
+/// PDF read by [FakeAppDependencies.scannedClassifier]); and
+/// [menuClassifierFor], the backend's classify route in front of the real
+/// rule engine (D32). Nothing fetches Wolt or 10bis (D39, D61).
 void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
   final base = backendBaseUrl(flowBackendUrl);
   final installIds = FlowFakeInstallIdStore();
@@ -1720,11 +1614,7 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
       adapters: <PlatformMenuAdapter>[
-        WoltMenuAdapter(
-          clock: fakes.clock,
-          client: client,
-          runsInBrowser: false,
-        ),
+        ...flowUnreadPlatformAdapters,
         websiteMenuAdapterFor(
           backendBase: base,
           client: client,
@@ -1754,10 +1644,6 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
       installIdStore: installIds,
       heuristic: HeuristicMenuClassifier(clock: fakes.clock),
       connectivity: fakes.connectivity,
-    )
-    ..venueSearchOverride = WoltVenueSearchService(
-      client: client,
-      runsInBrowser: false,
     );
 }
 
@@ -1838,17 +1724,4 @@ final class FlowFakeTipStore implements TipStore {
     tipCalls.add(size);
     return result;
   }
-}
-
-/// A [SupportOfferStore] held in memory for the life of the flow, as the
-/// preferences keep it on a device (issue #676).
-final class FlowFakeSupportOfferStore implements SupportOfferStore {
-  /// Whether the offer has been made.
-  bool made = false;
-
-  @override
-  Future<bool> offered() async => made;
-
-  @override
-  Future<void> markOffered() async => made = true;
 }

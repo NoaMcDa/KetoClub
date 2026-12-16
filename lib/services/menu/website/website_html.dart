@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 /// One `<a href>` on a page: where it points, resolved against the page's
-/// own URL, and the text a reader sees on it.
+/// own URL, the text a reader sees on it, and the language it says its
+/// target is in.
 @immutable
 final class PageLink {
-  /// Creates a link to [uri] labelled [text].
-  const new({required this.uri, required this.text});
+  /// Creates a link to [uri] labelled [text], in [hreflang] when the link
+  /// names a language.
+  const new({required this.uri, required this.text, this.hreflang = ''});
 
   /// The absolute target.
   final Uri uri;
@@ -15,15 +17,22 @@ final class PageLink {
   /// The link's visible text, whitespace collapsed.
   final String text;
 
+  /// The link's `hreflang` attribute, trimmed and lower-cased (`en-us`),
+  /// or empty when it has none: a language switcher's mark (#716).
+  final String hreflang;
+
   @override
   bool operator ==(Object other) =>
-      other is PageLink && other.uri == uri && other.text == text;
+      other is PageLink &&
+      other.uri == uri &&
+      other.text == text &&
+      other.hreflang == hreflang;
 
   @override
-  int get hashCode => Object.hash(uri, text);
+  int get hashCode => Object.hash(uri, text, hreflang);
 
   @override
-  String toString() => 'PageLink($uri, $text)';
+  String toString() => 'PageLink($uri, $text, $hreflang)';
 }
 
 /// Pure readings of one HTML page for the website menu source
@@ -212,7 +221,8 @@ abstract final class WebsiteHtml {
   static List<PageLink> links(String html, Uri base) {
     final found = <PageLink>[];
     for (final match in _anchor.allMatches(html)) {
-      final href = _attributesOf('<a ${match.group(1) ?? ''}>')['href'];
+      final attributes = _attributesOf('<a ${match.group(1) ?? ''}>');
+      final href = attributes['href'];
       if (href == null || href.trim().isEmpty || href.startsWith('#')) {
         continue;
       }
@@ -226,7 +236,13 @@ abstract final class WebsiteHtml {
       final text = decodeEntities((match.group(2) ?? '').replaceAll(_tag, ' '))
           .replaceAll(_whitespace, ' ')
           .trim();
-      found.add(PageLink(uri: target, text: text));
+      found.add(
+        PageLink(
+          uri: target,
+          text: text,
+          hreflang: (attributes['hreflang'] ?? '').trim().toLowerCase(),
+        ),
+      );
     }
     return found;
   }

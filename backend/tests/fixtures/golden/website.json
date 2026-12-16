@@ -14,14 +14,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "דף הבית",
         "uri": "https://www.cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "אודות",
         "uri": "https://www.cafe-noir.example/%D7%90%D7%95%D7%93%D7%95%D7%AA"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "התפריט שלנו",
         "uri": "https://www.cafe-noir.example/page-3"
       }
@@ -29,10 +35,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://www.cafe-noir.example/page-3"
     },
     "menuText": null,
     "name": "hebrew_menu_link.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -154,6 +162,8 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://cafe-noir.example/menu"
       }
@@ -207,6 +217,7 @@
     },
     "menuText": null,
     "name": "jsonld_menu.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -225,14 +236,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Home",
         "uri": "https://cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "About",
         "uri": "https://cafe-noir.example/about%FF.html"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Click here",
         "uri": "https://cafe-noir.example/%FA%F4%F8%E9%E8.html"
       }
@@ -240,10 +257,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/%FA%F4%F8%E9%E8.html"
     },
     "menuText": null,
     "name": "legacy_encoded_menu_link.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -263,18 +282,26 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Home",
         "uri": "https://cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "About",
         "uri": "https://cafe-noir.example/about"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Our food",
         "uri": "https://cafe-noir.example/food/menu/"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Order from our menu on Wolt",
         "uri": "https://wolt.com/en/isr/tel-aviv/restaurant/cafe-noir"
       }
@@ -282,10 +309,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/food/menu/"
     },
     "menuText": null,
     "name": "menu_link.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -315,6 +344,7 @@
     },
     "menuText": "Starters:\nCaesar salad\n- romaine, parmesan, croutons\nSoup of the day\nMains:\nGrilled salmon\nBurger & fries",
     "name": "menu_page_inline_prices.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -397,14 +427,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "דף הבית",
         "uri": "https://cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "תפריט",
         "uri": "https://cafe-noir.example/menu"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "צור קשר",
         "uri": "https://cafe-noir.example/contact"
       }
@@ -412,10 +448,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/menu"
     },
     "menuText": "סלטים:\nסלט קיסר\n- חסה, פרמזן וקרוטונים\nסלט יווני\n- עגבניות, מלפפון, פטה\nעיקריות:\nאנטריקוט\n- 300 גרם עם צ׳יפס\nפסטה ברוטב שמנת",
     "name": "menu_page_separate_prices.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -489,14 +527,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "תפריט בהתאמה",
         "uri": "https://www.cafe.example/contacts/contact/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "תפריט חלבי",
         "uri": "https://www.cafe.example/dairy_menu/morning/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "תפריט בשרי",
         "uri": "https://www.cafe.example/meat_menu/morning/"
       }
@@ -504,10 +548,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://www.cafe.example/dairy_menu/morning/"
     },
     "menuText": null,
     "name": "menu_text_link_first.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -541,10 +587,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "בית",
         "uri": "https://cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "אוכל",
         "uri": "https://cafe-noir.example/menu/food"
       }
@@ -552,10 +602,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/menu/food"
     },
     "menuText": "ראשונות:\nחציל שרוף באש\n- טחינה, שמן זית, עגבניות שרי ופלפל חריף\nכרובית וברוקולי פריכים\n- רוטב יוגורט, לימון כבוש ועשבי תיבול\nעיקריות:\nשניצל עוף\n- פירורי לחם, תפוחי אדמה מעוכים וסלט ירוק\nסטייק אנטריקוט\n- 300 גרם, חמאת עשבים, צ׳יפס בצד",
     "name": "name_price_description_menu.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -639,6 +691,7 @@
     },
     "menuText": "ארוחות בוקר:\nארוחת בוקר ישראלית\n- ארוחת הבוקר מוגשת עם סלסלת לחמים, סלט קצוץ, גבינות וממרחים\nשקשוקה\n- עגבניות, פלפלים ושתי ביצים, מוגשת עם לחם\nחביתת ירק\n- שלוש ביצים, עשבי תיבול וסלט ירוק",
     "name": "price_label_menu.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -697,14 +750,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Home",
         "uri": "https://cafe-noir.example/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "About",
         "uri": "https://cafe-noir.example/about"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Contact",
         "uri": "https://cafe-noir.example/contact"
       }
@@ -714,6 +773,7 @@
     },
     "menuText": null,
     "name": "no_menu.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -780,6 +840,7 @@
     },
     "menuText": null,
     "name": "not_a_menu_events_calendar.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -815,6 +876,8 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "התפריט המיוחד של מסעדת הכרם",
         "uri": "https://cafe-noir.example/articles/olive-oil-festival"
       }
@@ -822,10 +885,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/articles/olive-oil-festival"
     },
     "menuText": null,
     "name": "not_a_menu_news_headlines.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -863,6 +928,7 @@
     },
     "menuText": null,
     "name": "not_a_menu_reviews.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -908,6 +974,7 @@
     },
     "menuText": null,
     "name": "not_a_menu_table_of_contents.html",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -927,14 +994,20 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Wine list",
         "uri": "https://cafe-noir.example/files/wine-list.pdf"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "About us",
         "uri": "https://cafe-noir.example/about"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Download our menu",
         "uri": "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
       }
@@ -942,12 +1015,652 @@
     "located": {
       "isPdf": true,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
     },
     "menuText": null,
     "name": "pdf_link.html",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://grill.example/menu/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): a Hebrew menu page whose only other menu link is a WordPress language switcher to the English copy, marked by hreflang, an /en/ path segment and the text EN. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>גריל לדוגמה - תפריט</title>\n<link rel=\"alternate\" href=\"https://grill.example/menu/\" hreflang=\"he\" />\n<link rel=\"alternate\" href=\"https://grill.example/en/menu-2/\" hreflang=\"en\" />\n</head>\n<body>\n<nav><ul><li><a href=\"https://grill.example/\">דף הבית</a></li><li><a href=\"https://grill.example/menu/\">תפריט</a></li><li><a lang=\"en-US\" hreflang=\"en-US\" href=\"https://grill.example/en/menu-2/\">EN</a></li></ul></nav>\n<main><h1>תפריט</h1>\n<h2>ראשונות</h2>\n<p>סלט עגבניות 38</p><p>עגבניות שרי, בצל סגול, שמן זית</p>\n<p>חציל על האש 42</p>\n<h2>עיקריות</h2>\n<p>סטייק אנטריקוט 128</p><p>300 גרם, מלח גס</p>\n<p>דג מוסר על הגריל 112</p>\n</main>\n<footer><p>רחוב הדוגמה 4, תל אביב</p></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט",
+      "ראשונות",
+      "סלט עגבניות 38",
+      "עגבניות שרי, בצל סגול, שמן זית",
+      "חציל על האש 42",
+      "עיקריות",
+      "סטייק אנטריקוט 128",
+      "300 גרם, מלח גס",
+      "דג מוסר על הגריל 112"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://grill.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט",
+        "uri": "https://grill.example/menu/"
+      },
+      {
+        "hreflang": "en-us",
+        "language": "en",
+        "text": "EN",
+        "uri": "https://grill.example/en/menu-2/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://grill.example/en/menu-2/"
+    },
+    "menuText": "ראשונות:\nסלט עגבניות\n- עגבניות שרי, בצל סגול, שמן זית\nחציל על האש\nעיקריות:\nסטייק אנטריקוט\n- 300 גרם, מלח גס\nדג מוסר על הגריל",
+    "name": "language_switcher_menu_page.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עגבניות שרי, בצל סגול, שמן זית",
+              "id": "p1",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל על האש",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "300 גרם, מלח גס",
+              "id": "p3",
+              "name": "סטייק אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "דג מוסר על הגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "6faf5188",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://grill.example/menu/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): a Hebrew menu page with no priced text, whose language switcher to /en/ comes before its Hebrew menu tabs in page order. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>גריל לדוגמה - תפריט</title></head>\n<body>\n<nav><ul><li><a href=\"https://grill.example/menu/\">ע</a></li><li><a hreflang=\"en-US\" href=\"https://grill.example/en/menu-2/dinner/\">EN</a></li></ul></nav>\n<main><h1>התפריטים שלנו</h1>\n<ul><li><a href=\"https://grill.example/menu/lunch/\">עסקיות</a></li><li><a href=\"https://grill.example/menu/bar/\">בר</a></li></ul>\n<p>אנחנו פתוחים כל ערב משש.</p>\n</main>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "התפריטים שלנו",
+      "עסקיות",
+      "בר",
+      "אנחנו פתוחים כל ערב משש."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ע",
+        "uri": "https://grill.example/menu/"
+      },
+      {
+        "hreflang": "en-us",
+        "language": "en",
+        "text": "EN",
+        "uri": "https://grill.example/en/menu-2/dinner/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "עסקיות",
+        "uri": "https://grill.example/menu/lunch/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "בר",
+        "uri": "https://grill.example/menu/bar/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://grill.example/menu/lunch/"
+    },
+    "menuText": null,
+    "name": "language_switcher_before_hebrew_tab.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): a Hebrew menu page, mislabelled lang=\"en-US\", whose nav names the menu תפריט (this page) and MENU (the English copy, with no mark in its address). -->\n<html lang=\"en-US\"><head><title>הדייג לדוגמה</title></head>\n<body>\n<div class=\"menu-bar\"><ul><li><a href=\"https://fish.example/\">דף הבית</a></li><li><a href=\"https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/\">תפריט</a></li><li><a href=\"https://fish.example/menu-2/\">MENU</a></li><li><a href=\"https://fish.example/#contact\">צור קשר</a></li></ul></div>\n<main><h1>תפריט</h1>\n<h2>פתיחים</h2>\n<p>לחם הבית 18</p><p>חומוס עבודת יד 32</p>\n<h2>מהים</h2>\n<p>פילה לברק 118</p><p>שרימפס בחמאה ושום 96</p>\n</main>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "דף הבית",
+      "תפריט",
+      "MENU",
+      "צור קשר",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית 18",
+      "חומוס עבודת יד 32",
+      "מהים",
+      "פילה לברק 118",
+      "שרימפס בחמאה ושום 96"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "דף הבית",
+        "uri": "https://fish.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "MENU",
+        "uri": "https://fish.example/menu-2/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "צור קשר",
+        "uri": "https://fish.example/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://fish.example/menu-2/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\nחומוס עבודת יד\nמהים:\nפילה לברק\nשרימפס בחמאה ושום",
+    "name": "english_menu_label.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חומוס עבודת יד",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "פילה לברק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "שרימפס בחמאה ושום",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "מהים"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "215bea0a",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): a Hebrew page with no priced text, whose only menu links lead to the English copy (english in the path, English Menu and Business Menu beside Hebrew-labelled תפריט links), next to an accessibility statement PDF nothing names. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>ביסטרו לדוגמה</title></head>\n<body>\n<header><ul>\n<li><a href=\"https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/\">תפריט ערב</a></li>\n<li><a href=\"https://bistro.example/files/tasting.png\">תפריט טעימות</a></li>\n<li><a href=\"https://bistro.example/#\">ENGLISH</a><ul>\n<li><a href=\"https://bistro.example/english-menu/\">English Menu</a></li>\n<li><a href=\"https://bistro.example/business-menu/\">Business Menu</a></li></ul></li>\n<li><a href=\"https://bistro.example/files/accessibility.pdf\">הצהרת נגישות</a></li>\n</ul></header>\n<main><h1>תפריט</h1><p>התפריט מתחלף לפי העונה.</p></main>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט ערב",
+      "תפריט טעימות",
+      "ENGLISH",
+      "English Menu",
+      "Business Menu",
+      "הצהרת נגישות",
+      "תפריט",
+      "התפריט מתחלף לפי העונה."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט ערב",
+        "uri": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט טעימות",
+        "uri": "https://bistro.example/files/tasting.png"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "ENGLISH",
+        "uri": "https://bistro.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English Menu",
+        "uri": "https://bistro.example/english-menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Business Menu",
+        "uri": "https://bistro.example/business-menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "הצהרת נגישות",
+        "uri": "https://bistro.example/files/accessibility.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://bistro.example/english-menu/"
+    },
+    "menuText": null,
+    "name": "english_menu_in_path.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): a Hebrew homepage whose menu-named link is the /en/ copy; the Hebrew page it copies is linked too, under a label that does not name the menu. -->\n<html dir=\"rtl\" lang=\"he\"><head><title>ביסטרו לדוגמה</title></head>\n<body>\n<header><a href=\"https://bistro.example/\">דף הבית</a> <a href=\"https://bistro.example/food/\">אוכל</a> <a href=\"https://bistro.example/en/food/\">Menu</a></header>\n<main><h1>ברוכים הבאים</h1><p>ביסטרו שכונתי בלב העיר.</p></main>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "דף הבית אוכל Menu",
+      "ברוכים הבאים",
+      "ביסטרו שכונתי בלב העיר."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://bistro.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אוכל",
+        "uri": "https://bistro.example/food/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://bistro.example/en/food/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://bistro.example/food/"
+    },
+    "menuText": null,
+    "name": "english_menu_twin.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/en/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #716): the English page of a bilingual site, linking its Hebrew menu first and its English menu after. Only a Hebrew page ranks its links by language, so this one takes the first, as before. -->\n<html lang=\"en\"><head><title>Bistro Example</title></head>\n<body>\n<header><a href=\"https://bistro.example/he/menu/\" hreflang=\"he\">תפריט</a> <a href=\"https://bistro.example/en/menu/\">Menu</a> <a href=\"https://bistro.example/en/about/\">About</a></header>\n<main><h1>Welcome</h1><p>A neighbourhood bistro in the heart of the city.</p></main>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט Menu About",
+      "Welcome",
+      "A neighbourhood bistro in the heart of the city."
+    ],
+    "links": [
+      {
+        "hreflang": "he",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://bistro.example/he/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://bistro.example/en/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "About",
+        "uri": "https://bistro.example/en/about/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://bistro.example/he/menu/"
+    },
+    "menuText": null,
+    "name": "english_page_language_links.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #718): a Hebrew menu page whose dishes write their prices after a double slash, \"name // 28 ₪\", each with a description under it; a line of two prices with a slash and a phone number must not read as dishes. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>מסעדה לדוגמה - תפריט</title></head>\n<body>\n<header><a href=\"https://cafe-noir.example/\">ראשי</a><a href=\"https://cafe-noir.example/english-menu/\">English</a></header>\n<main><h1>תפריט</h1>\n<h2>פתיחים</h2>\n<p>לחם הבית // 24 ₪</p><p>עם חמאה מלוחה ושמן זית.</p>\n<p>סלט עגבניות // 46 ₪</p><p>עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.</p>\n<p>טרטר דג // 64 ₪</p><p>דג ים, צ'ילי ירוק ועשבים.</p>\n<h2>עיקריות</h2>\n<p>אנטריקוט 300 גרם // 168 ₪</p>\n<p>שיפודי עוף // 82 ₪</p><p>מוגש עם סלט ירוק וטחינה.</p>\n<p>כוס יין 35/30</p>\n</main>\n<footer><p>טלפון: 03-5551234</p></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ראשי English",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית // 24 ₪",
+      "עם חמאה מלוחה ושמן זית.",
+      "סלט עגבניות // 46 ₪",
+      "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+      "טרטר דג // 64 ₪",
+      "דג ים, צ'ילי ירוק ועשבים.",
+      "עיקריות",
+      "אנטריקוט 300 גרם // 168 ₪",
+      "שיפודי עוף // 82 ₪",
+      "מוגש עם סלט ירוק וטחינה.",
+      "כוס יין 35/30"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ראשי",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English",
+        "uri": "https://cafe-noir.example/english-menu/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/english-menu/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\n- עם חמאה מלוחה ושמן זית.\nסלט עגבניות\n- עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.\nטרטר דג\n- דג ים, צ'ילי ירוק ועשבים.\nעיקריות:\nאנטריקוט 300 גרם\nשיפודי עוף",
+    "name": "menu_page_double_slash_prices.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם חמאה מלוחה ושמן זית.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+              "id": "p2",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים, צ'ילי ירוק ועשבים.",
+              "id": "p3",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "אנטריקוט 300 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפודי עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "991ce92c",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://grill-house.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #717): an English homepage with no menu link whose only PDF is its accessibility statement (link text and Hebrew file name both say so), and whose Hebrew dish list is set as two columns: the dishes' names, then their prices in the same order, written ש”ח with a typographic quote, one of them two sizes' prices with a slash. -->\n<html lang=\"en-US\"><head><title>Grill House Example</title></head>\n<body>\n<main>\n<h2>About the restaurant</h2>\n<p>A family grill by the old port, serving the dishes of the north since 1990.</p>\n<h2>The restaurant menu</h2>\n<div class=\"names\">\n<p>חומוס עם גרגרים</p>\n<p>חציל קלוי עם טחינה</p>\n<p>סלט ירקות קצוץ</p>\n<p>כבד עוף על הפלנצ'ה</p>\n<p>שיפוד פרגית</p>\n</div>\n<div class=\"prices\">\n<p>32 ש”ח</p>\n<p>38 ש”ח</p>\n<p>34/28 ש”ח</p>\n<p>58 ש”ח</p>\n<p>72 ש”ח</p>\n</div>\n<h2>Reviews</h2>\n<p>Great service, fresh salads, we will come again.</p>\n</main>\n<footer><a href=\"https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf\">Accessibility statement</a></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "About the restaurant",
+      "A family grill by the old port, serving the dishes of the north since 1990.",
+      "The restaurant menu",
+      "חומוס עם גרגרים",
+      "חציל קלוי עם טחינה",
+      "סלט ירקות קצוץ",
+      "כבד עוף על הפלנצ'ה",
+      "שיפוד פרגית",
+      "32 ש”ח",
+      "38 ש”ח",
+      "34/28 ש”ח",
+      "58 ש”ח",
+      "72 ש”ח",
+      "Reviews",
+      "Great service, fresh salads, we will come again."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Accessibility statement",
+        "uri": "https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "The restaurant menu:\nחומוס עם גרגרים\nחציל קלוי עם טחינה\nסלט ירקות קצוץ\nכבד עוף על הפלנצ'ה\nשיפוד פרגית",
+    "name": "dish_column_with_accessibility_pdf.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס עם גרגרים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל קלוי עם טחינה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט ירקות קצוץ",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "כבד עוף על הפלנצ'ה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפוד פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "The restaurant menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9a4164cc",
+        "source": "scan"
+      }
+    }
   },
   {
     "anyCharacterReversed": false,
@@ -969,6 +1682,7 @@
     },
     "menuText": "Salad\nSoup\nSteak\nCola",
     "name": "inline_currency_words",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -1041,6 +1755,7 @@
     },
     "menuText": "Salad\nSoup\nSteak",
     "name": "inline_addresses_are_not_dishes",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -1109,6 +1824,7 @@
     },
     "menuText": "Salad\n- Greens\nSoup\n- Lentils\nSteak\n- Aged",
     "name": "inline_screen_reader_text",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -1165,6 +1881,8 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Today",
         "uri": "https://cafe-noir.example/docs/today.pdf"
       }
@@ -1172,10 +1890,12 @@
     "located": {
       "isPdf": true,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/docs/today.pdf"
     },
     "menuText": null,
     "name": "inline_any_pdf",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1197,6 +1917,8 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://cafe-noir.example/menu"
       }
@@ -1204,10 +1926,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/our-food"
     },
     "menuText": null,
     "name": "inline_jsonld_has_menu_first",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1236,10 +1960,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://x.example/m"
     },
     "menuText": null,
     "name": "inline_jsonld_has_menu_object_and_menu_url",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -1270,6 +1996,7 @@
     },
     "menuText": null,
     "name": "inline_jsonld_bad_has_menu",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -1336,6 +2063,7 @@
     },
     "menuText": null,
     "name": "inline_jsonld_items_on_menu",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -1441,6 +2169,7 @@
     },
     "menuText": null,
     "name": "inline_jsonld_nested_sections_graph",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -1457,10 +2186,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "About",
         "uri": "https://cafe-noir.example/about%FF.html"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Food",
         "uri": "https://cafe-noir.example/menu%FF"
       }
@@ -1468,10 +2201,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/menu%FF"
     },
     "menuText": null,
     "name": "inline_malformed_escapes",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1488,10 +2223,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://cafe-noir.example/menu/"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu again",
         "uri": "https://cafe-noir.example/menu?x=1"
       }
@@ -1499,10 +2238,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": true,
       "uri": "https://cafe-noir.example/menu?x=1"
     },
     "menuText": null,
     "name": "inline_link_back_to_self",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1530,6 +2271,8 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://cafe-noir.example/menu"
       }
@@ -1537,10 +2280,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe-noir.example/our-food"
     },
     "menuText": null,
     "name": "inline_platform_has_menu_is_skipped",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1557,50 +2302,74 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://wolt.com./files/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://wolt.com/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://cdn.wolt.com/cafe-noir/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://wolt.app.link/cafe-noir.pdf"
       },
       {
+        "hreflang": "",
+        "language": "he",
         "text": "תפריט",
         "uri": "https://www.10bis.co.il/menus/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://pay.tabit.cloud/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://tabitisrael.co.il/tabit-order/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://www.tabitorder.co.il/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://tabit.us/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://ontopo.com/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Today",
         "uri": "https://cafe-noir.example/docs/today.pdf"
       }
@@ -1608,10 +2377,12 @@
     "located": {
       "isPdf": true,
       "kind": "link",
+      "ownTextFirst": true,
       "uri": "https://cafe-noir.example/docs/today.pdf"
     },
     "menuText": null,
     "name": "inline_platform_links_are_skipped",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1632,10 +2403,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://ontopo.co.il/en/cafe-noir/menu"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://wolt.com/menu.pdf"
       }
@@ -1645,6 +2420,7 @@
     },
     "menuText": null,
     "name": "inline_platform_only_links_find_nothing",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1665,10 +2441,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": "en",
         "text": "Menu",
         "uri": "https://ontopo.co.il/en/cafe-noir/menu"
       },
       {
+        "hreflang": "",
+        "language": "en",
         "text": "תפריט",
         "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
       }
@@ -1678,6 +2458,7 @@
     },
     "menuText": null,
     "name": "inline_page_on_a_platform_links_nowhere",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1694,10 +2475,14 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": null,
         "text": "Menu",
         "uri": "https://notwolt.com/menu.pdf"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Today",
         "uri": "https://cafe-noir.example/docs/today.pdf"
       }
@@ -1705,10 +2490,12 @@
     "located": {
       "isPdf": true,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://notwolt.com/menu.pdf"
     },
     "menuText": null,
     "name": "inline_platform_lookalike_pdf_is_a_website",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1729,10 +2516,12 @@
     "located": {
       "isPdf": false,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://wolt.com.example/menu"
     },
     "menuText": null,
     "name": "inline_platform_lookalike_has_menu_is_a_website",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -1749,22 +2538,32 @@
     ],
     "links": [
       {
+        "hreflang": "",
+        "language": "he",
         "text": "Menu",
         "uri": "https://cafe.example/he/menu"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "PDF",
         "uri": "https://cafe.example/files/m.pdf"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Other",
         "uri": "https://other.example/x?a=1&b=2"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Up",
         "uri": "https://cafe.example/up/MENU.PDF"
       },
       {
+        "hreflang": "",
+        "language": null,
         "text": "Proto-relative",
         "uri": "https://www.cafe.example/menu"
       }
@@ -1772,10 +2571,12 @@
     "located": {
       "isPdf": true,
       "kind": "link",
+      "ownTextFirst": false,
       "uri": "https://cafe.example/up/MENU.PDF"
     },
     "menuText": null,
     "name": "inline_links_resolution",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1797,6 +2598,7 @@
     },
     "menuText": null,
     "name": "inline_too_few_prices",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1825,6 +2627,7 @@
     },
     "menuText": "Kebab\n- With tahini, salad\nGrill:\nSteak\n- Aged 30 days From the farm\nDesserts:\nTiramisu",
     "name": "inline_prices_inline_gaps",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -1906,6 +2709,7 @@
     },
     "menuText": "Olives\nBread\n- warm\nSoup",
     "name": "inline_prices_separate_single_lines",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -1971,6 +2775,7 @@
     },
     "menuText": null,
     "name": "inline_evidence_years_ratings_and_counts",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -1998,6 +2803,7 @@
     },
     "menuText": null,
     "name": "inline_evidence_names_and_descriptions",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -2021,6 +2827,7 @@
     },
     "menuText": "Espresso\nVintage port\nSoup\nSalad",
     "name": "inline_evidence_marked_prices_always_count",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -2094,6 +2901,7 @@
     },
     "menuText": "סלט יווני\nשקשוקה\nSteak & eggs",
     "name": "inline_prices_hebrew_and_entities",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -2154,6 +2962,7 @@
     },
     "menuText": null,
     "name": "inline_reserves_ai_robots",
+    "pageLanguage": "en",
     "reservesAi": true,
     "textMenu": null
   },
@@ -2172,6 +2981,7 @@
     },
     "menuText": null,
     "name": "inline_reserves_ai_tdm",
+    "pageLanguage": null,
     "reservesAi": true,
     "textMenu": null
   },
@@ -2190,6 +3000,7 @@
     },
     "menuText": null,
     "name": "inline_reserves_ai_not",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -2208,6 +3019,7 @@
     },
     "menuText": null,
     "name": "inline_js_only_script",
+    "pageLanguage": null,
     "reservesAi": false,
     "textMenu": null
   },
@@ -2228,6 +3040,7 @@
     },
     "menuText": null,
     "name": "inline_js_only_noscript",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -2252,6 +3065,7 @@
     },
     "menuText": null,
     "name": "inline_jsonld_is_not_a_script",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
   },
@@ -2275,6 +3089,7 @@
     },
     "menuText": "Our menu:\nSteak\nSalmon\nBurger",
     "name": "inline_hidden_regions",
+    "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -2349,6 +3164,7 @@
     },
     "menuText": "ארוחות:\nארוחה ראשונה\n- ביצים לבחירה, סלט טרי ולחם הבית.\nארוחה שנייה\n- שקשוקה חריפה, טחינה, סלט ולחם הבית.\nארוחה קלה\n- טוסט עם גבינה, סלט קטן וקפה.",
     "name": "inline_counter_and_separators",
+    "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": {
       "categories": [
@@ -2391,5 +3207,195 @@
         "source": "scan"
       }
     }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>ברוכים הבאים לביסטרו</p><a href=\"/food?lang=en\">Menu</a><a href=\"/food\">אוכל</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ברוכים הבאים לביסטרו",
+      "Menu אוכל"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/food?lang=en"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אוכל",
+        "uri": "https://cafe-noir.example/food"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/food"
+    },
+    "menuText": null,
+    "name": "inline_language_query_twin",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>ברוכים הבאים</p><a href=\"https://en.files.example/menu.pdf\">Menu</a><a hreflang=\"iw\" href=\"https://files.example/menu.pdf\">תפריט</a><a href=\"/RU/menu/\">Меню</a><a href=\"/menu_he.jpg\">תפריט</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ברוכים הבאים",
+      "Menu תפריט Меню תפריט"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://en.files.example/menu.pdf"
+      },
+      {
+        "hreflang": "iw",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://files.example/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "ru",
+        "text": "Меню",
+        "uri": "https://cafe-noir.example/RU/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://cafe-noir.example/menu_he.jpg"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://files.example/menu.pdf"
+    },
+    "menuText": null,
+    "name": "inline_language_subdomain_and_iw",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<nav><a href=\"/menu/lunch/\">תפריט צהריים</a></nav><p>אנטריקוט 128</p><p>פילה דניס 112</p><p>סלט עגבניות 42</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "אנטריקוט 128",
+      "פילה דניס 112",
+      "סלט עגבניות 42"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט צהריים",
+        "uri": "https://cafe-noir.example/menu/lunch/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/menu/lunch/"
+    },
+    "menuText": "אנטריקוט\nפילה דניס\nסלט עגבניות",
+    "name": "inline_menu_page_reads_itself_first",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "פילה דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f8c265e4",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/menu/",
+    "html": "<script type=\"application/ld+json\">{\"@type\": \"Restaurant\", \"hasMenu\": \"/our-food\"}</script><p>ברוכים הבאים</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": "/our-food"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "ברוכים הבאים"
+    ],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_menu_page_json_ld_has_menu",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
   }
 ]

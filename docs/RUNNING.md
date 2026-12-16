@@ -61,22 +61,29 @@ and Keton runs only with `CLASSIFIER_ENGINE=keton` and a model bundle;
 
 **Since D33 the backend reads scans with no tokens** (#506, #507). A PDF whose
 pages carry text is read with no further setup. Photographs, and PDFs that
-are only scanned pictures, need Tesseract 5 with its Hebrew and English
-models, installed on the backend's machine and named in `.env`:
+are only scanned pictures, need Tesseract 5, installed on the backend's
+machine and named in `.env`, and its `tessdata_best` models for Hebrew and
+English (#571, the owner's choice of 2026-12-16), fetched once:
 
 ```bash
-# Windows: the UB Mannheim installer, Hebrew ticked; then in backend/.env
+# Windows: the UB Mannheim installer; then in backend/.env
 TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
 # Debian or Ubuntu
-sudo apt install tesseract-ocr tesseract-ocr-heb   # then TESSERACT_CMD=tesseract
+sudo apt install tesseract-ocr          # then TESSERACT_CMD=tesseract
 # macOS
-brew install tesseract tesseract-lang              # then TESSERACT_CMD=tesseract
+brew install tesseract                  # then TESSERACT_CMD=tesseract
+
+# then, on any of them: the two models (18 MiB, checked against their
+# sha256) into backend/tessdata_best, which the server reads by default
+cd backend && uv run python tools/fetch_tessdata.py
 ```
 
 With `TESSERACT_CMD` empty (the default) a scan of photographs answers 503
 `notConfigured`, which the app shows as "Reading photographs and PDFs is not
-available yet…". `backend/README.md` ("`POST /v1/scan`", "Installing
-Tesseract") has the details and a check.
+available yet…". Without the fetched models the server says
+`tesseract models=installed` at startup and reads with the models Tesseract
+came with. `backend/README.md` ("`POST /v1/scan`", "Installing Tesseract")
+has the details and a check.
 
 ```bash
 cd backend
@@ -173,9 +180,10 @@ or to leave empty: since D32 no code reads one.
    ```
 
    A menu analysed by Keton shows a "Keton 0.5.1" chip; one answered by the
-   rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
+   rules shows "rules". The defaults (one thread, one slot, 110 dishes at most
    per menu, a 45 s deadline) were measured on one desktop
-   (`docs/KETON_BUDGET.md`); the model's release process is
+   (`docs/KETON_BUDGET.md`; the dish cap, D59: `docs/DEPLOY_CLOUD_RUN.md`
+   section 14); the model's release process is
    `docs/MODEL_RELEASE.md`.
 
 ## 3. The app talking to the backend
@@ -227,6 +235,27 @@ flutter build ios --no-codesign  # needs Xcode
 
 Add the same `--dart-define=KETOCLUB_BACKEND_URL=…` to a build that should
 talk to a backend — any platform, since D25.
+
+A **release** build (`--release`) takes a public backend only over
+`https://` (#171): `http://` to a public host is treated as no backend at
+all, so the app answers on the device. `http://` to the device's own
+network (`localhost`, a private or link-local address such as
+`192.168.1.20` or the emulator's `10.0.2.2`, a `.local` or dotless name)
+works in every build, and debug and profile builds take `http://`
+anywhere (`backendBaseUrl` in `lib/di.dart`).
+
+### A hosted backend (#171)
+
+The backend runs anywhere as one container image, `backend/Dockerfile`:
+`backend/README.md`, "The container image", says how to build it (with or
+without the Keton bundle, which the build fetches and verifies) and run it.
+Hosting starts on Google Cloud Run with Firestore in me-west1, and
+`docs/DEPLOY_CLOUD_RUN.md` is the step-by-step guide, cost cap included (at
+most one instance, a budget with alerts and a kill switch, #666). Nothing is
+deployed yet. A hosted backend's address is `https://…`; build the app with
+`--dart-define=KETOCLUB_BACKEND_URL=<that address>`. A web build served from
+its own origin also needs that origin in the backend's `CORS_ORIGIN_REGEX`
+(`CORS_ORIGIN_REGEX='^https://…$' deploy/cloud-run/deploy_service.sh`).
 
 ### Web shell: path URLs, splash and tab titles (issue #226)
 
