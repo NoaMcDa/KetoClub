@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/moderation.dart';
+import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/state/moderation_controller.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -261,8 +262,14 @@ class _QueueCard extends StatelessWidget {
       context: context,
       builder: (_) => _ConfirmDialog(
         title: _label(l10n, action),
-        warning: item.isRestaurantReport && action == ReviewAction.approve
+        warning: action != ReviewAction.approve
+            ? null
+            : item.isRestaurantReport
             ? l10n.moderationTakeDownWarning
+            : item.kind == SuggestionKind.placeCorrection.name
+            ? l10n.moderationCorrectionWarning
+            : item.kind == SuggestionKind.newRestaurant.name
+            ? l10n.moderationNewRestaurantWarning
             : null,
       ),
     );
@@ -296,6 +303,9 @@ class _QueueCard extends StatelessWidget {
       item.text('city'),
     ].whereType<String>().join(', ');
     final text = item.text('text');
+    final dish = item.text('dish_name');
+    final note = item.text('note');
+    final link = item.text('link');
     final reasons = item.reportReasons.entries
         .map(
           (entry) =>
@@ -332,10 +342,22 @@ class _QueueCard extends StatelessWidget {
               Text(name, style: theme.textTheme.titleMedium),
             ],
             if (place.isNotEmpty) Text(place),
+            if (dish != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.moderationForDish(dish),
+                style: theme.textTheme.titleSmall,
+              ),
+            ],
             if (text != null) ...[
               const SizedBox(height: 4),
               Text(text, style: theme.textTheme.bodyLarge),
             ],
+            if (note != null) ...[
+              const SizedBox(height: 4),
+              Text(note, style: theme.textTheme.bodyMedium),
+            ],
+            if (link != null) SelectableText(link),
             if (restaurant != null)
               SelectableText(
                 restaurant.cacheKey,

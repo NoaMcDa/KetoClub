@@ -26,6 +26,7 @@ import 'fake_restaurant_map_service.dart';
 import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
+import 'fake_suggestion_client.dart';
 import 'fake_venue_search_service.dart';
 import 'fake_visit_history_store.dart';
 
@@ -167,6 +168,12 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// A signed-in diner's suggestions (issue #662); unconfigured by
+  /// default, so no suggestion action shows.
+  FakeSuggestionClient suggestionClient = FakeSuggestionClient(
+    isConfigured: false,
+  );
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -198,5 +205,6 @@ final class FakeAppDependencies {
     tipJar: tipJar,
     reportClient: reportClient,
     moderationClient: moderationClient,
+    suggestionClient: suggestionClient,
   );
 }
