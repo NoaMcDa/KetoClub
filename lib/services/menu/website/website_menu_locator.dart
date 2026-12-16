@@ -4,6 +4,7 @@ import 'package:ketoclub/services/menu/website/json_ld_menu_mapper.dart';
 import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/platform_hosts.dart';
+import 'package:ketoclub/utils/text_normaliser.dart';
 
 /// Where [WebsiteMenuLocator.locate] found a page's menu (D19).
 @immutable
@@ -23,11 +24,18 @@ final class JsonLdMenuFound extends MenuLocation {
 
 /// The page links to its menu — a menu page or a PDF: step 2.
 final class MenuLinkFound extends MenuLocation {
-  /// Creates a location pointing at [uri].
-  const new(this.uri);
+  /// Creates a location pointing at [uri]; [ownTextFirst] when the page's
+  /// own text goes before it.
+  const new(this.uri, {this.ownTextFirst = false});
 
   /// The menu page or PDF to fetch next.
   final Uri uri;
+
+  /// Whether the page's own text, when it reads as a menu, is taken before
+  /// [uri] is fetched (#716): the page is Hebrew and [uri] is its menu in
+  /// another language, with no Hebrew twin linked. The link is still
+  /// followed when the page's text holds no menu.
+  final bool ownTextFirst;
 
   /// Whether [uri] names a PDF.
   bool get isPdf => uri.path.toLowerCase().endsWith('.pdf');
@@ -58,7 +66,19 @@ final class NoMenuLink extends MenuLocation {
 ///    So is a link to a delivery or reservation platform, in the JSON-LD
 ///    or on the page ([isPlatformLink]: Wolt, 10bis, Tabit, Ontopo; issue
 ///    #603): their terms forbid copying their menus, so such a link is
-///    treated as absent and never fetched.
+///    treated as absent and never fetched. A link to an image
+///    ([imageExtensions]) is never a menu page either: the reader cannot
+///    read one (#716).
+///
+///    A link marked as another language than the page's ([linkLanguages],
+///    [pageLanguage]) ranks below every menu-named link in the page's own
+///    language, though still above a PDF nothing names (#716): a Hebrew
+///    menu page's `EN` switcher to `/en/menu-2/` is its menu in English,
+///    which KetoClub cannot classify yet. When a Hebrew page's best link is
+///    such a link, its Hebrew twin is taken instead: the same address
+///    without its language mark, when the page links it. With no twin, the
+///    link is kept but marked [MenuLinkFound.ownTextFirst], so the page's
+///    own text is read first.
 /// 3. Nothing: the caller reads the page itself with [menuText].
 abstract final class WebsiteMenuLocator {
   /// Where [html], fetched from [pageUrl], keeps its menu.
@@ -72,25 +92,306 @@ abstract final class WebsiteMenuLocator {
       return MenuLinkFound(fromJsonLd);
     }
 
-    MenuLinkFound? best;
-    var bestScore = 0;
-    for (final link in WebsiteHtml.links(html, pageUrl)) {
-      if (_samePage(link.uri, pageUrl) || isPlatformLink(link.uri)) continue;
+    final links = WebsiteHtml.links(html, pageUrl);
+    final languages = linkLanguages(links);
+    // The page's language is read only when a link is marked with one.
+    var pageRead = false;
+    String? page;
+    String? pageLanguageOnce() {
+      if (!pageRead) {
+        page = pageLanguage(html);
+        pageRead = true;
+      }
+      return page;
+    }
+
+    PageLink? best;
+    var bestRank = 0;
+    var bestOther = false;
+    for (final (index, link) in links.indexed) {
+      if (_samePage(link.uri, pageUrl) ||
+          isPlatformLink(link.uri) ||
+          _isImage(link.uri)) {
+        continue;
+      }
       final isPdf = link.uri.path.toLowerCase().endsWith('.pdf');
       final addressNamed = _addressNamesMenu(link);
       final named = addressNamed || _textNamesMenu(link);
       if (!isPdf && !(named && _sameSite(link.uri, pageUrl))) continue;
       final score = isPdf ? (named ? 4 : 1) : (addressNamed ? 3 : 2);
-      if (score > bestScore) {
-        best = MenuLinkFound(link.uri);
-        bestScore = score;
+      final language = languages[index];
+      final other =
+          language != null &&
+          pageLanguageOnce() != null &&
+          language != pageLanguageOnce();
+      final rank =
+          score + (score > 1 ? _namedRank : 0) + (other ? 0 : _ownRank);
+      if (rank > bestRank) {
+        best = link;
+        bestRank = rank;
+        bestOther = other;
       }
     }
-    return best ?? const NoMenuLink();
+    if (best == null) return const NoMenuLink();
+    if (bestOther && pageLanguageOnce() == _hebrew) {
+      final twin = _hebrewTwin(best, links, languages, pageUrl);
+      return twin != null
+          ? MenuLinkFound(twin)
+          : MenuLinkFound(best.uri, ownTextFirst: true);
+    }
+    return MenuLinkFound(best.uri);
   }
+
+  /// What a menu-named link adds to its score in [locate]'s ranking: any
+  /// of them, in either language, beats a PDF nothing names (an
+  /// accessibility statement).
+  static const int _namedRank = 20;
+
+  /// What a link in the page's own language, or marked with none, adds to
+  /// its score in [locate]'s ranking (#716).
+  static const int _ownRank = 10;
+
+  static const String _hebrew = 'he';
 
   /// The words that mark a link as the menu, in its address or its text.
   static const List<String> menuWords = <String>['menu', 'תפריט'];
+
+  /// The endings of an image's address (#716): a menu link to a picture
+  /// (`תפריט טעימות` → `tasting.png`) is never fetched as a page. A menu
+  /// that is only pictures is the Scan tab's.
+  static const List<String> imageExtensions = <String>[
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.gif',
+    '.webp',
+    '.avif',
+    '.svg',
+  ];
+
+  static bool _isImage(Uri uri) {
+    final path = uri.path.toLowerCase();
+    return imageExtensions.any(path.endsWith);
+  }
+
+  /// The language codes a link can be marked with (#716): an `hreflang`,
+  /// a `lang=` query value, an `en.` subdomain, a `/en/` or `/en-us/` path
+  /// segment, or link text that is the code alone (`EN`). `iw` is read as
+  /// `he`, its old code.
+  static const List<String> languageCodes = <String>[
+    'he',
+    'iw',
+    'en',
+    'ar',
+    'ru',
+    'fr',
+    'es',
+    'de',
+    'it',
+  ];
+
+  /// Names of a language that mark a link as that language when its
+  /// address or text holds them (`/english-menu/`, `English Menu`,
+  /// `תפריט באנגלית`; #716), in the order they are tried.
+  static const Map<String, String> languageNames = <String, String>{
+    'english': 'en',
+    'אנגלית': 'en',
+    'hebrew': 'he',
+    'עברית': 'he',
+  };
+
+  /// The query parameters whose value names the page's language
+  /// (`?lang=en`; #716).
+  static const List<String> languageParameters = <String>[
+    'lang',
+    'language',
+    'locale',
+  ];
+
+  /// The language [html]'s visible text is written in (#716): `he` when
+  /// at least as many of its [WebsiteHtml.lines] hold a Hebrew letter as
+  /// hold a Latin letter and no Hebrew one, `en` when more do, else null
+  /// (a page with no letters). A tie is Hebrew, as a menu's is (D40).
+  /// The text decides, not `<html lang>`, which a Hebrew WordPress site
+  /// often leaves at `en-US`.
+  static String? pageLanguage(String html) {
+    var hebrew = 0;
+    var latin = 0;
+    for (final line in WebsiteHtml.lines(html)) {
+      if (TextNormaliser.containsHebrew(line)) {
+        hebrew += 1;
+      } else if (_latinLetter.hasMatch(line)) {
+        latin += 1;
+      }
+    }
+    if (hebrew == 0 && latin == 0) return null;
+    return hebrew >= latin ? _hebrew : 'en';
+  }
+
+  /// A Latin letter: ASCII, Latin-1 Supplement without × and ÷, and Latin
+  /// Extended-A and -B, as `utils/menu_language.dart` reads one.
+  static final RegExp _latinLetter = RegExp('[A-Za-zÀ-ÖØ-öø-ɏ]');
+
+  /// The language each of [links] is marked with, or null (#716), in
+  /// order:
+  ///
+  /// 1. its `hreflang` (`en-US` is `en`);
+  /// 2. its address: a `lang`/`language`/`locale` query value, a language
+  ///    subdomain (`en.cafe.example`), a path segment that is a code
+  ///    (`/en/`, `/en-us/`), or a language's name in the path
+  ///    (`/english-menu/`);
+  /// 3. its text: a code alone (`EN`) or a language's name (`English
+  ///    Menu`, `באנגלית`);
+  /// 4. the script of its text, when the page labels its menu links in
+  ///    both scripts: a page with `תפריט` and `MENU` links means its
+  ///    Latin-script menu link is the English one. Without a Hebrew label
+  ///    beside it, a Latin `Menu` is only how the site names its menu.
+  static List<String?> linkLanguages(List<PageLink> links) {
+    var hebrewLabel = false;
+    var latinLabel = false;
+    for (final link in links) {
+      if (!_textNamesMenu(link)) continue;
+      if (TextNormaliser.containsHebrew(link.text)) {
+        hebrewLabel = true;
+      } else if (_latinLetter.hasMatch(link.text)) {
+        latinLabel = true;
+      }
+    }
+    final scripts = hebrewLabel && latinLabel;
+    return <String?>[
+      for (final link in links) _linkLanguage(link, scripts: scripts),
+    ];
+  }
+
+  static String? _linkLanguage(PageLink link, {required bool scripts}) {
+    final marked =
+        _tagLanguage(link.hreflang) ??
+        _addressLanguage(link.uri) ??
+        _textLanguage(link.text);
+    if (marked != null || !scripts) return marked;
+    if (TextNormaliser.containsHebrew(link.text)) return _hebrew;
+    return _latinLetter.hasMatch(link.text) ? 'en' : null;
+  }
+
+  /// The language a tag names (`en-US`, `he_IL`): its first subtag, when
+  /// that is one of [languageCodes].
+  static String? _tagLanguage(String tag) {
+    final primary = tag.trim().toLowerCase().split(_subtagMark).first;
+    return _codeLanguage(primary);
+  }
+
+  static final RegExp _subtagMark = RegExp('[-_]');
+
+  /// [code] as a language, when it is one of [languageCodes].
+  static String? _codeLanguage(String code) {
+    if (!languageCodes.contains(code)) return null;
+    return code == 'iw' ? _hebrew : code;
+  }
+
+  /// The language [segment] (a path segment, a host label, a link's text)
+  /// is the code of: `en`, `EN`, `en-us`, `en_GB`.
+  static String? _segmentLanguage(String segment) {
+    final match = _languageSegment.firstMatch(segment.toLowerCase());
+    return match == null ? null : _codeLanguage(match.group(1)!);
+  }
+
+  static final RegExp _languageSegment = RegExp(
+    r'^([a-z]{2})(?:[-_][a-z]{2})?$',
+  );
+
+  /// The language [uri]'s address is marked with (step 2 of
+  /// [linkLanguages]).
+  static String? _addressLanguage(Uri uri) {
+    for (final parameter in uri.query.split('&')) {
+      final equals = parameter.indexOf('=');
+      if (equals < 0) continue;
+      final name = parameter.substring(0, equals).toLowerCase();
+      if (!languageParameters.contains(name)) continue;
+      final language = _tagLanguage(parameter.substring(equals + 1));
+      if (language != null) return language;
+    }
+    final labels = uri.host.toLowerCase().split('.');
+    if (labels.length > 2) {
+      final language = _segmentLanguage(labels.first);
+      if (language != null) return language;
+    }
+    for (final segment in uri.path.split('/')) {
+      final language = _segmentLanguage(segment);
+      if (language != null) return language;
+    }
+    return _namedLanguage(_decodePath(uri.path).toLowerCase());
+  }
+
+  /// The language [text], a link's label, is marked with (step 3 of
+  /// [linkLanguages]).
+  static String? _textLanguage(String text) =>
+      _segmentLanguage(text.trim()) ?? _namedLanguage(text.toLowerCase());
+
+  /// The language whose name [text] (lower-cased) holds first in
+  /// [languageNames]' order.
+  static String? _namedLanguage(String text) {
+    for (final MapEntry(key: name, value: language) in languageNames.entries) {
+      if (text.contains(name)) return language;
+    }
+    return null;
+  }
+
+  /// The link in the page's own language that [link] is the other-language
+  /// copy of (#716): on the same site, marked with no other language, and
+  /// at [link]'s address with its language segments and query values
+  /// dropped (`/en/menu/` → `/menu/`, `/menu?lang=en` → `/menu`). Null
+  /// when [link]'s address carries no such mark, when the page links no
+  /// such twin, or when the twin is the page itself, whose own text is
+  /// then read first.
+  static Uri? _hebrewTwin(
+    PageLink link,
+    List<PageLink> links,
+    List<String?> languages,
+    Uri pageUrl,
+  ) {
+    final twin = _withoutLanguage(link.uri);
+    if (twin == null) return null;
+    for (final (index, candidate) in links.indexed) {
+      final language = languages[index];
+      if ((language != null && language != _hebrew) ||
+          isPlatformLink(candidate.uri) ||
+          !_sameSite(candidate.uri, link.uri) ||
+          _trimSlash(candidate.uri.path) != twin.$1 ||
+          candidate.uri.query != twin.$2) {
+        continue;
+      }
+      return _samePage(candidate.uri, pageUrl) ? null : candidate.uri;
+    }
+    return null;
+  }
+
+  /// [uri]'s path, without a trailing `/`, and its query, with its
+  /// language path segments and language query parameters dropped; null
+  /// when it has neither.
+  static (String, String)? _withoutLanguage(Uri uri) {
+    final segments = uri.path.split('/');
+    final path = <String>[
+      for (final segment in segments)
+        if (_segmentLanguage(segment) == null) segment,
+    ];
+    final parameters = uri.query.isEmpty ? <String>[] : uri.query.split('&');
+    final query = <String>[
+      for (final parameter in parameters)
+        if (!_isLanguageParameter(parameter)) parameter,
+    ];
+    if (path.length == segments.length && query.length == parameters.length) {
+      return null;
+    }
+    return (_trimSlash(path.join('/')), query.join('&'));
+  }
+
+  static bool _isLanguageParameter(String parameter) {
+    final equals = parameter.indexOf('=');
+    return equals >= 0 &&
+        languageParameters.contains(
+          parameter.substring(0, equals).toLowerCase(),
+        );
+  }
 
   /// The fewest priced lines a page needs before its text is read as a
   /// menu, and the fewest of the dishes it reads that must be evidence of
