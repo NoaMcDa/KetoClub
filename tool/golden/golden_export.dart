@@ -1102,6 +1102,8 @@ Map<String, Object?> _menuLanguages(_Inputs inputs) {
   };
   return <String, Object?>{
     'englishShareThreshold': englishShareThreshold,
+    'hebrewPartShare': hebrewPartShare,
+    'hebrewPartMinDishes': hebrewPartMinDishes,
     'menus': <Object?>[
       for (final MapEntry(key: name, value: menu) in menus.entries)
         _languageEntry(name, menu),
@@ -1119,5 +1121,7 @@ Map<String, Object?> _languageEntry(String name, Menu menu) {
     'otherScript': tally.otherScript,
     'foodOnly': tally.foodOnly,
     'language': menuLanguageOf(menu).name,
+    // #725: the dishes a bilingual menu sets aside from the engines.
+    'withheld': servedPartOf(menu).withheld,
   };
 }

@@ -5621,6 +5621,36 @@ ones is English. An older app reads the server's 422 as
 before this change keeps its old score, because a visit's score is never
 erased by a later open with none.
 
+**Amended by #725 (2026-12; the owner chose option (c)).** A menu printed
+once in Hebrew and again in English sat on the threshold, and a few extra
+English lines made the whole of it `en` with no verdicts (Anastasia's PDF:
+52 Hebrew food dishes to 58 Latin). A menu with a Hebrew part of its own is
+now `he`: when more than half its counted dishes have no Hebrew letter, but
+its Hebrew dishes are at least `hebrewPartShare` (0.4;
+`HEBREW_PART_SHARE`) of them and at least `hebrewPartMinDishes` (3;
+`HEBREW_PART_MIN_DISHES`), `MenuScriptTally.bilingual` is true. Only that
+part is judged: `servedPartOf` / `served_part` withholds every dish but a
+notice line whose name and description have letters and no Hebrew one (its
+English copies, its drinks named in English, any dish in another script),
+and the engines judge the rest. The withheld names are added to the
+analysis's `unclassified`, so the menu screen lists them under "Not read",
+never judged. On the server `classify()` does it before the analysis cache
+(whose key is the Hebrew part's) and adds the names after the answer is
+counted; a second pass (D38) answers the whole menu with the names still
+listed. On the device the router sends the whole menu to the backend, which
+withholds them itself, and its rules judge the Hebrew part only.
+
+Why 40% and three. A menu printed in both languages sits near half, and its
+English half usually holds a few more lines (English-only specials, a
+description read as a dish); 40% leaves that margin. An English menu that
+names a dish or two in Hebrew sits far lower, and the floor of three keeps a
+small English menu with two Hebrew names English (`one_over_the_tie`, two of
+five, stays `en`); three is also how many priced lines the website reader
+takes as a menu (#577). A menu whose Hebrew dishes are more than half is
+untouched: its English-named dishes still go to Keton, as before. A purely
+English menu is `en` exactly as before. When Keton-en is served, the
+withheld dishes are the ones it will take.
+
 ### D41 — A dish's reason is written in every interface language; the app shows its own
 
 *(Amends §6.2, §6.3, §12 and D31. Issue #601; branch

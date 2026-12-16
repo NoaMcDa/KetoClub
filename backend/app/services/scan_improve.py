@@ -662,7 +662,10 @@ class MenuImprovementQueue(_JobQueue):
 
         def work(progress: ImproveProgress) -> ImprovedScan | None:
             analysis = finisher.finish_tail(tail, progress)
-            return None if analysis is None else ImprovedScan(tail.menu, analysis)
+            if analysis is None:
+                return None
+            # The menu as it was shown, its English copies unclassified (#725).
+            return ImprovedScan(*tail.shown_answer(analysis))
 
         return self._queue(
             work,

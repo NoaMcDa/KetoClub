@@ -1390,6 +1390,84 @@ final Map<String, Menu> goldenLanguageMenus = <String, Menu>{
     ),
   ]),
   'empty': languageMenu('emp', const []),
+  // #725: a menu printed in Hebrew and then in English is Hebrew by its
+  // Hebrew part, and its English dishes, drinks too, are withheld.
+  'bilingual_hebrew_then_english': languageMenu('bil', [
+    (
+      'ראשונות',
+      [('סלט עגבניות', 'בצל סגול ושמן זית', 38), ('חציל קלוי', 'טחינה', 42)],
+    ),
+    (
+      'עיקריות',
+      [
+        ('אנטריקוט', '300 גרם', 128),
+        ('Caesar', 'חסה ופרמזן', 52),
+        ('שניצל', 'עם צ׳יפס', 62),
+      ],
+    ),
+    ('שתייה', [('לימונדה', '', 14)]),
+    (
+      'Starters',
+      [
+        ('Tomato salad', 'red onion, olive oil', 38),
+        ('Roasted eggplant', 'tahini', 42),
+      ],
+    ),
+    (
+      'Mains',
+      [
+        ('Entrecote', '300 g', 128),
+        ('Caesar salad', 'lettuce, parmesan', 52),
+        ('Schnitzel', 'with fries', 62),
+        ('Fish of the day', '', 98),
+      ],
+    ),
+    ('Drinks', [('Lemonade', '', 14)]),
+  ]),
+  'hebrew_part_at_the_share': languageMenu('hps', [
+    (
+      'Menu',
+      [
+        ('סטייק', '', 110),
+        ('שניצל', '', 62),
+        ('סלמון', '', 88),
+        ('חומוס', '', 30),
+        ('Steak', '', 110),
+        ('Schnitzel', '', 62),
+        ('Salmon', '', 88),
+        ('Hummus', '', 30),
+        ('Burger', '', 68),
+        ('Omelette', '', 40),
+      ],
+    ),
+  ]),
+  'hebrew_part_just_below': languageMenu('hpb', [
+    (
+      'Menu',
+      [
+        ('סטייק', '', 110),
+        ('שניצל', '', 62),
+        ('סלמון', '', 88),
+        ('Steak', '', 110),
+        ('Schnitzel', '', 62),
+        ('Salmon', '', 88),
+        ('Burger', '', 68),
+        ('Omelette', '', 40),
+      ],
+    ),
+  ]),
+  'hebrew_part_beside_cyrillic': languageMenu('hpc', [
+    ('עיקריות', [('שניצל', '', 60), ('סלט יווני', '', 42), ('מרק', '', 30)]),
+    (
+      'Горячее',
+      [
+        ('Шницель', '', 60),
+        ('Салат', '', 42),
+        ('Суп', '', 30),
+        ('Борщ', '', 34),
+      ],
+    ),
+  ]),
 };
 
 // ---------------------------------------------------------------------------
