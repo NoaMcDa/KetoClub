@@ -1,6 +1,7 @@
-// The Support KetoClub entry points in the whole app (issue #676): the
-// About row in Settings, the /support route, and the one-time card the
-// first dish that worked brings on a menu.
+// The Support KetoClub entry point in the whole app (issue #676): the
+// About row in Settings and the /support route. About is the only way in:
+// the app never offers a tip on its own, not even after a dish worked
+// (owner's decision, 2026-12-16, amending D51).
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
@@ -19,10 +20,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
-import 'package:ketoclub/widgets/support_offer_card.dart';
 
 import '../fakes/fake_app_dependencies.dart';
-import '../fakes/fake_support_offer_store.dart';
 import '../fakes/fake_tip_store.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
@@ -32,13 +31,11 @@ const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'grill');
 final DateTime _t = DateTime.utc(2026, 12, 13, 20);
 
 /// Fakes for a phone build that sells tips in its store.
-({FakeAppDependencies fakes, FakeTipStore store, FakeSupportOfferStore offers})
-_tipping() {
+({FakeAppDependencies fakes, FakeTipStore store}) _tipping() {
   final store = FakeTipStore();
-  final offers = FakeSupportOfferStore();
   final fakes = FakeAppDependencies(startedAt: _t)
-    ..tipJar = TipJar(channel: StoreTipChannel(store), offers: offers);
-  return (fakes: fakes, store: store, offers: offers);
+    ..tipJar = TipJar(channel: StoreTipChannel(store));
+  return (fakes: fakes, store: store);
 }
 
 /// Pumps the app over [fakes] and pushes [route].
@@ -111,22 +108,16 @@ Future<void> _openMenu(WidgetTester tester, FakeAppDependencies fakes) async {
   await _open(tester, fakes, venueRoutePath(_ref));
 }
 
-/// Marks the [index]th dish with feedback: worked or did not.
-Future<void> _mark(
-  WidgetTester tester, {
-  required int index,
-  required bool worked,
-}) async {
+/// Says the first dish worked for the person, and saves it.
+Future<void> _markWorked(WidgetTester tester) async {
   final action = find
       .byTooltip(_en.myPlacesFeedbackAction, skipOffstage: false)
-      .at(index);
+      .first;
   await tester.ensureVisible(action);
   await tester.pumpAndSettle();
   await tester.tap(action);
   await tester.pumpAndSettle();
-  await tester.tap(
-    find.byKey(worked ? dishFeedbackWorkedKey : dishFeedbackDidNotWorkKey),
-  );
+  await tester.tap(find.byKey(dishFeedbackWorkedKey));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
   await tester.tap(find.text(_en.myPlacesFeedbackSave));
@@ -191,94 +182,23 @@ void main() {
     });
   });
 
-  group('The one-time Support card (issue #676)', () {
-    testWidgets('the first dish that worked brings the card; Not now closes '
-        'it for good', (tester) async {
-      // Arrange
-      final tipping = _tipping();
-      await _openMenu(tester, tipping.fakes);
-      expect(find.byKey(supportOfferCardKey), findsNothing);
-
-      // Act
-      await _mark(tester, index: 0, worked: true);
-
-      // Assert
-      expect(find.byKey(supportOfferCardKey), findsOneWidget);
-      expect(find.text(_en.supportOfferTitle), findsOneWidget);
-      expect(tipping.offers.made, isTrue);
-
-      // Act: close it, and mark another dish.
-      await tester.tap(find.text(_en.supportOfferDismiss));
-      await tester.pumpAndSettle();
-      // The marked dish's action is renamed, so the burger is now first.
-      await _mark(tester, index: 0, worked: true);
-
-      // Assert
-      expect(find.byKey(supportOfferCardKey), findsNothing);
-    });
-
-    testWidgets('a dish that did not work brings no card', (tester) async {
-      // Arrange
-      final tipping = _tipping();
-      await _openMenu(tester, tipping.fakes);
-
-      // Act
-      await _mark(tester, index: 0, worked: false);
-
-      // Assert
-      expect(find.byKey(supportOfferCardKey), findsNothing);
-      expect(tipping.offers.made, isFalse);
-    });
-
-    testWidgets('an offer made before brings no card', (tester) async {
-      // Arrange
-      final tipping = _tipping();
-      tipping.offers.made = true;
-      await _openMenu(tester, tipping.fakes);
-
-      // Act
-      await _mark(tester, index: 0, worked: true);
-
-      // Assert
-      expect(find.byKey(supportOfferCardKey), findsNothing);
-    });
-
-    testWidgets('the card opens the Support page and goes away', (
+  group('No unprompted offer (owner decision, 2026-12-16)', () {
+    testWidgets('a dish that worked brings nothing about Support', (
       tester,
     ) async {
       // Arrange
       final tipping = _tipping();
       await _openMenu(tester, tipping.fakes);
-      await _mark(tester, index: 0, worked: true);
 
       // Act
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(supportOfferCardKey),
-          matching: find.text(_en.supportTitle),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await _markWorked(tester);
 
-      // Assert
-      expect(find.byType(SupportScreen), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byKey(supportOfferCardKey), findsNothing);
-    });
-
-    testWidgets('a build that takes no tips never shows the card', (
-      tester,
-    ) async {
-      // Arrange
-      final fakes = FakeAppDependencies(startedAt: _t);
-      await _openMenu(tester, fakes);
-
-      // Act
-      await _mark(tester, index: 0, worked: true);
-
-      // Assert
-      expect(find.byKey(supportOfferCardKey), findsNothing);
+      // Assert: still the menu, and no word of Support or a tip on it.
+      expect(find.byType(SupportScreen), findsNothing);
+      expect(find.text(_en.supportTitle), findsNothing);
+      expect(find.textContaining('coffee'), findsNothing);
+      expect(tipping.store.loadCallCount, 0);
+      expect(tipping.store.tipCalls, isEmpty);
     });
   });
 }
