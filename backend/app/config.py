@@ -226,17 +226,20 @@ class Settings(BaseSettings):
     # timeout: not cached, counted as queue_timeout. A free slot is taken
     # whatever the time, and a running inference is never
     # interrupted, so the latest answer is this plus one menu's run. 45:
-    # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
-    # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
+    # with a capped menu on the 1-vCPU estimate (40 s at 110 dishes,
+    # docs/DEPLOY_CLOUD_RUN.md section 14) that is about 85 s, under the
     # app's 120 s wait.
     KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 45
-    # The most dishes of one menu Keton reads (#552): the first this many,
-    # in menu order. The rest take the rule engine's verdict inside the
-    # Keton analysis, as a dish whose input did not validate does, and are
-    # counted. 100: a 100-dish menu took at most 18.4 s on one logical
-    # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
-    # the deadline; 83% of 728 Wolt menus have no more.
-    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
+    # The most dishes of one menu Keton reads (#552, D59): the first this
+    # many, in menu order. The rest take the rule engine's verdict inside
+    # the Keton analysis, as a dish whose input did not validate does, and
+    # are counted. 110 (D59, raised from #552's 100 by the owner's decision
+    # of 2026-12-16): a 110-dish menu took at most 20.1 s alone on one
+    # logical processor here, 40.1 s on the 1-vCPU estimate (twice that),
+    # inside the deadline; 120 took up to 28.3 s (56.6 s), past it. 86% of
+    # 728 Wolt menus have no more. Measure it again on Cloud Run after the
+    # first deploy (docs/DEPLOY_CLOUD_RUN.md, step 11).
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 110
     # The second pass (D38): a live answer that left dishes past
     # KETON_MAX_DISHES to the rule engine also carries an improvement
     # ticket, and a background job judges those dishes with Keton, writes
@@ -475,6 +478,22 @@ class Settings(BaseSettings):
     # together, spent before the token is verified; no daily cap.
     ACCOUNT_RATE_LIMIT_PER_MINUTE: int = 20
 
+    # --- Moderation (#660) -------------------------------------------------------
+    # POST /v1/reports (a diner reports a restaurant on the map or a shown
+    # contribution) and the operator's review queue under /v1/admin/
+    # (ADMIN_TOKEN). When false neither router is mounted: the paths are a
+    # plain 404.
+    MODERATION_ENABLED: bool = True
+    # Per-install-ID limits on reports, both windows. A report needs no
+    # account, so these are what stop one install from flooding the queue;
+    # the id is then dropped, never stored beside the report (D24).
+    REPORT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    REPORT_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
+    # How long a queue item may wait for the operator: the owner reviews
+    # within 48 hours (#649). The queue shows each item's due time and
+    # whether it is overdue.
+    MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's
     # X-Firebase-AppCheck token (app/services/app_check.py). "off" (the
@@ -547,8 +566,10 @@ class Settings(BaseSettings):
     # the health check and the other cheap GETs.
     IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
     # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
-    # a website read, a street search, every write (POST /v1/menus, PUT and
-    # DELETE /v1/me, the admin seeding), and any request no route answers.
+    # a website read, a street search, every write (POST /v1/menus,
+    # POST /v1/reports, PUT and DELETE /v1/me), every operator route under
+    # /v1/admin (each one a try at ADMIN_TOKEN), and any request no route
+    # answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
     # Which X-Forwarded-For entry, counted from the right, is the client's
     # address (D52, app/services/client_ip.py). A client may write its own

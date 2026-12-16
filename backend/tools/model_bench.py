@@ -30,14 +30,15 @@ no model but the local bundle. ``check.sh`` never runs it;
     # threads, each configuration in a backend of its own on 127.0.0.1.
     uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4
     # The first pass at a dish cap (D59): one menu at a time of 100, 150,
-    # 200 and 300 committed Hebrew dishes, 3 each, on one logical processor
-    # and one thread, as on a 1-vCPU host; the median of each size.
+    # 200 and 300 generated dishes, 3 each, on one logical processor and
+    # one thread, as on a 1-vCPU host; the median of each size.
+    # --menus pool reads committed fixture dishes instead (shorter text).
     uv run python tools/model_bench.py first-pass --bundle bundle/keton-0.5.1 \\
         --cpus 1 --threads 1
     # The same against a running backend, such as the deployed one
     # (docs/DEPLOY_CLOUD_RUN.md, step 11); its own cap and threads apply.
     uv run python tools/model_bench.py first-pass --url https://<service> \\
-        --dishes 100 150
+        --dishes 100 110 --repeats 5
 
 **The menus.** :func:`generate_menu` builds a Hebrew Wolt ``Menu`` in code
 from a fixed list of generic food words, so no training text is in it.
@@ -1308,15 +1309,40 @@ def _post_classify(
     return took, answer_name(status, answer), keton_dishes(answer)
 
 
+def tagged_menu(menu: Menu, tag: str) -> Menu:
+    """``menu`` with ``tag`` written in front of every dish id. Keton never
+    reads an id, so the work is the same, but the analysis cache keys on
+    them (``menu_digest``): a run with a tag of its own is never answered
+    from an earlier run's cache entry, as a deployed backend keeps them for
+    7 days."""
+    return menu.model_copy(
+        update={
+            "categories": [
+                category.model_copy(
+                    update={
+                        "dishes": [
+                            dish.model_copy(update={"id": f"{tag}{dish.id}"})
+                            for dish in category.dishes
+                        ]
+                    }
+                )
+                for category in menu.categories
+            ]
+        }
+    )
+
+
 def _menus_for(
-    kind: str, pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int
+    kind: str, pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int, tag: str
 ) -> Menu:
     """A menu of ``kind`` ("pool" or "generated") of ``dishes`` dishes, its
-    ``repeat``-th: :func:`pool_menu`, or :func:`generate_menu` with a seed
-    of its own."""
+    ``repeat``-th, its dish ids tagged with ``tag``: :func:`pool_menu`, or
+    :func:`generate_menu` with a seed of its own (the same text every run)."""
     if kind == "generated":
-        return generate_menu(dishes, seed=40_000 + dishes * 1_000 + repeat)
-    return pool_menu(pool, dishes, repeat)
+        menu = generate_menu(dishes, seed=40_000 + dishes * 1_000 + repeat)
+    else:
+        menu = pool_menu(pool, dishes, repeat)
+    return tagged_menu(menu, tag)
 
 
 def first_pass(a: argparse.Namespace, out: TextIO) -> int:
@@ -1333,16 +1359,20 @@ def first_pass(a: argparse.Namespace, out: TextIO) -> int:
     environment) is reported too. With ``--url``: a running backend, such
     as the deployed one, whose own cap and threads apply; requests start
     ``--interval`` seconds apart so its per-install Keton bucket (3 a
-    minute) is never emptied. Either way one 5-dish warm-up first."""
+    minute) is never emptied. Either way one 5-dish warm-up first, and
+    every dish id carries this run's tag (:func:`tagged_menu`), so no
+    request is a cache hit, a rerun on the same backend included."""
     import httpx
 
     say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
     rows: list[dict[str, Any]] = []
-    warmup = _classify_body(generate_menu(5, 39_999))
+    tag = f"t{time.strftime('%Y%m%d%H%M%S')}-"
+    say(f"dish ids tagged {tag!r}")
+    warmup = _classify_body(tagged_menu(generate_menu(5, 39_999), tag))
     pool = hebrew_dish_pool() if a.menus == "pool" else []
     for dishes in a.dishes:
         bodies = [
-            _classify_body(_menus_for(a.menus, pool, dishes, repeat))
+            _classify_body(_menus_for(a.menus, pool, dishes, repeat, tag))
             for repeat in range(a.repeats)
         ]
         seconds: list[float] = []
@@ -1513,8 +1543,9 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     f.add_argument(
         "--menus",
         choices=("pool", "generated"),
-        default="pool",
-        help="committed Hebrew dishes (default) or generate_menu's",
+        default="generated",
+        help="generate_menu's, the shape of real dishes (default), or the "
+        "committed Hebrew fixture dishes, whose text is shorter",
     )
     f.add_argument("--threads", type=int, default=1, help="MODEL_THREADS (--bundle)")
     f.add_argument(

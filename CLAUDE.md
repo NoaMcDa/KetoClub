@@ -161,7 +161,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `docs/KETON_0_5_1.md` for 0.5.1 (90.9%, 92.3%, 2). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
-> slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
+> slot, 110 dishes a request (D59; the rest in a background pass, D38), a 45 s
 > deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
@@ -282,9 +282,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
 > tiles and clusters, restaurants, stored menus, a scan's status, health,
 > the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),
-> everything else 120 (`IP_RATE_LIMIT_PER_MINUTE`). **A new backend route
-> needs an entry in `ROUTE_BUCKETS`** (`app/services/ip_rate_limit.py`) or
-> `test_security_hardening.py` fails; light only for a cheap `GET`.
+> everything else 120 (`IP_RATE_LIMIT_PER_MINUTE`), the operator's
+> `/v1/admin` routes included. **A new backend route needs an entry in
+> `ROUTE_BUCKETS`** (`app/services/ip_rate_limit.py`) or
+> `test_security_hardening.py` fails; light only for a cheap public `GET`.
+> D59 also raises `KETON_MAX_DISHES` from 100 to **110**, measured on the
+> desktop only (`docs/DEPLOY_CLOUD_RUN.md` section 14); **measure it again
+> on Cloud Run after the first deploy** (step 11, `model_bench.py
+> first-pass --url`).
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
@@ -377,8 +382,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > polled and replaced by the app (#568). One real run on a desktop GPU (two
 > public #505 photos) answered first in 4 to 6 s and improved in 13 to 20 s;
 > both kept the first reading. Still open: #562 (can a free host read a page
-> fast enough; the gate for turning it on) and #563 (the owner's answer on the
-> licence); nothing has run against a hosted Surya.
+> fast enough; the gate for turning it on; `docs/SURYA_HOSTING.md` finds no
+> free place within 10 minutes a page). The owner accepted the licence on
+> 2026-12-08 (#563); nothing has run against a hosted Surya.
 >
 > **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
@@ -1206,7 +1212,9 @@ up next.
   hosting.
 - **The better photo reader (D36, epic #561) is built and joined but off by
   default.** Turning it on waits on #562 (where it can run for free; no free
-  host has been measured) and the owner's answer on Surya's licence (#563).
+  host has been measured, and desktop stand-in timings put every free place
+  at or past 10 minutes a page, `docs/SURYA_HOSTING.md`). The owner accepted
+  Surya's licence on 2026-12-08 (#563).
   `tessdata_best` stays an option, not the default (#571).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of

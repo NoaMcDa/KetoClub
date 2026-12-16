@@ -12,7 +12,8 @@ every user:
   status, the health check (:data:`ROUTE_BUCKETS`);
 - **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120 by default): everything
   else, which is an analysis, a scan, a website read, a text menu, a
-  street search or a write, and any request no route answers.
+  street search, a write or one of the operator's ``/v1/admin`` routes,
+  and any request no route answers.
 
 Each route's bucket is written down once, in :data:`ROUTE_BUCKETS`, by
 method and path template; ``tests/test_security_hardening.py`` fails when
@@ -57,7 +58,6 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/scan/improvements/{job_id}"): "light",
     ("GET", "/v1/me"): "light",
-    ("GET", "/v1/admin/metrics"): "light",
     ("GET", "/openapi.json"): "light",
     ("GET", "/docs"): "light",
     ("GET", "/docs/oauth2-redirect"): "light",
@@ -72,9 +72,18 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/website-menu"): "heavy",
     ("POST", "/v1/places/search"): "heavy",
     ("POST", "/v1/menus"): "heavy",
-    ("POST", "/v1/admin/seed-menus"): "heavy",
+    ("POST", "/v1/reports"): "heavy",
     ("PUT", "/v1/me"): "heavy",
     ("DELETE", "/v1/me"): "heavy",
+    # Heavy too: the operator's routes, reads included. One person uses
+    # them, and each request is a try at ADMIN_TOKEN, so a guess spends
+    # the tighter bucket (beside require_admin's own lock-out).
+    ("GET", "/v1/admin/metrics"): "heavy",
+    ("POST", "/v1/admin/seed-menus"): "heavy",
+    ("GET", "/v1/admin/queue"): "heavy",
+    ("GET", "/v1/admin/contributions/{contribution_id}"): "heavy",
+    ("POST", "/v1/admin/contributions/{contribution_id}/review"): "heavy",
+    ("GET", "/v1/admin/log"): "heavy",
 }
 """Every route's per-address bucket, by method and path template exactly
 as the route is mounted (``/v1`` included). A ``HEAD`` is looked up as

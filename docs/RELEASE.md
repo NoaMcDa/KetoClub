@@ -40,6 +40,12 @@ release runbook (`docs/MODEL_RELEASE.md`).
       (`backend/tools/check_image_build.sh`, #540). A hosted backend runs
       that image built with the pinned bundle (`docs/DEPLOY_CLOUD_RUN.md`,
       step 4).
+- [ ] Against a hosted backend: Keton's first pass has been measured on
+      it (`docs/DEPLOY_CLOUD_RUN.md`, step 11, D59) after its first deploy
+      and after any change to its vCPU count, the bundle or
+      `KETON_MAX_DISHES`, and the numbers kept the cap (the 110-dish
+      median at most 40 s, cold start + 45 + that at most 110 s) or the cap
+      was lowered. The cap was chosen on a desktop, not on Cloud Run.
 - [ ] A Keton bundle is not part of an app release: a new bundle changes
       verdicts with no app build, and is released by its own runbook,
       [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,

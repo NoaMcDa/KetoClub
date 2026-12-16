@@ -364,8 +364,10 @@ real run on a desktop GPU (2026-12-08; Keton 0.4, `tessdata_fast`, a local
 llama-server): two public #505 photo units answered first in 6.0 s and 4.3 s
 and improved in 19.8 s and 13.4 s (Surya 12.3 s and 6.3 s a page); on both
 the first reading had more described dishes and was kept. Not checked: any
-hosted Surya, any free host's speed (#562, the gate for turning this on), and
-the owner's acceptance of Surya's licence (`docs/SURYA_LICENCE.md`, #563).
+hosted Surya and any free host's speed (#562, the gate for turning this on;
+`docs/SURYA_HOSTING.md` has desktop stand-in timings and finds no free place
+that meets 10 minutes a page). The owner accepted Surya's licence on
+2026-12-08 (`docs/SURYA_LICENCE.md`, #563).
 
 ### Installing Tesseract (#506)
 
@@ -996,11 +998,17 @@ on this machine. The settings it gives (reasons in full in
   43.5 s against 24.2 s). On two cores, one slot of two threads beats two
   slots of one thread (more menus a minute, lower p95), so a bigger host
   raises `MODEL_THREADS` first.
-- **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
+- **`KETON_MAX_DISHES=100`**, **110 since D59** (the owner's decision of
+  2026-12-16 to raise it; measured again with `model_bench.py first-pass`
+  in `docs/DEPLOY_CLOUD_RUN.md`, section 14: a 110-dish menu took at most
+  20.1 s quiet, 40.1 s doubled, and 120 up to 28.3 s, past the deadline
+  doubled; 86% of the Wolt menus have no more than 110). #552's numbers:
+  alone on one logical processor a 100-dish menu
   took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
   of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
   dishes; past the cap goes 9% of all dishes, to the rule engine first and
-  to Keton in the background second pass (D38).
+  to Keton in the background second pass (D38; off on Cloud Run, where
+  they keep the rule engine's verdict).
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
@@ -1555,7 +1563,8 @@ provider and a patched firebase-admin; nothing reaches Google.
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus` and `PUT /v1/me`, and on nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me` and `POST /v1/reports`, and on
+nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -1575,6 +1584,40 @@ checked: deleting one's own account needs only its ID token. Any mode but
 `off` needs `FIREBASE_PROJECT_ID`, or the server refuses to start. The
 token is never logged; tests use a fake verifier and a patched
 firebase-admin (`tests/test_app_check.py`).
+
+## The review queue (#660)
+
+What diners report and what contributors send waits in one queue for the
+owner, who decides within `MODERATION_REVIEW_HOURS` (48). The records live
+in `app/moderation/contributions.py`: a `contributions` table and a
+`moderation_log` table on SQL, `contributions/{id}` and
+`moderation_log/{id}` documents on Firestore, behind
+`ContributionRepository` (`contribution_repository_for(store)`), outside
+the `Store` interface. The log holds what was done, by which action, and
+the operator's note, never a contribution's words or who sent it.
+
+- `POST /v1/reports` (no account; install id, App Check on writes): body
+  `{"restaurant": {"source", "platform_id"}, "reason"}` or
+  `{"contribution_id", "reason"}`, reason one of `incorrect`, `closed`,
+  `offensive`, `spam`, `other`. 202 `{"received": true}`. A restaurant's
+  reports gather in one queue item (`report_<hash>`), and the restaurant
+  stays on the map; reporting an approved contribution hides it again until
+  the owner decides. 404 `restaurantNotFound` / `contributionNotFound`, 429
+  over `REPORT_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` per install. Nothing
+  about the sender is kept.
+- `GET /v1/admin/queue?limit=` (oldest waiting first, with `due_at` and
+  `overdue`), `GET /v1/admin/contributions/{id}`,
+  `POST /v1/admin/contributions/{id}/review` with
+  `{"action": "approve" | "reject" | "remove" | "edit", "note"?, "content"?}`
+  and `GET /v1/admin/log?limit=&contribution_id=`: `Authorization: Bearer
+  <ADMIN_TOKEN>`, through `require_admin` (D52's lock-out included).
+  Approving a restaurant's report takes the restaurant off the map: every
+  menu of a `place/` key under every source, or the one menu otherwise
+  (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  409 `invalidTransition` for an action that does not apply to the item's
+  status, 422 `notEditable` for an edit of a kind with no content rules.
+  An item shows its author's nickname only, never a uid.
+- `MODERATION_ENABLED=false` unmounts both routers (404).
 
 ## Running locally
 
@@ -1645,11 +1688,12 @@ buckets (D59), beside the per-install buckets: a light read
 (`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
 reads are the map's tiles and clusters, `GET /v1/restaurants` and a
 restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
-/v1/me`, `GET /v1/admin/metrics`, the health check and the schema and
-docs pages; the heavy ones are the analyses (`/v1/classify`,
-`/v1/text-menu`), `/v1/scan`, the website routes, the street search and
-every write (`POST /v1/menus`, `PUT` and `DELETE /v1/me`, the admin
-seeding), and any request no route answers. Each route's bucket is
+/v1/me`, the health check and the schema and docs pages; the heavy ones
+are the analyses (`/v1/classify`, `/v1/text-menu`), `/v1/scan`, the
+website routes, the street search, every write (`POST /v1/menus`, `POST
+/v1/reports`, `PUT` and `DELETE /v1/me`), every operator route under
+`/v1/admin` (reads too: each is a try at `ADMIN_TOKEN`), and any request
+no route answers. Each route's bucket is
 written down once, in `ROUTE_BUCKETS`; `tests/test_security_hardening.py`
 fails when a route is missing from it, so **a new route needs an entry
 there**, light only if it is a cheap `GET`. The address is read by `app/services/client_ip.py`: the
@@ -1862,8 +1906,8 @@ the full list with defaults and descriptions.
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
 | `KETON_SOURCES` | `wolt,tenbis,scan,website` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. The default is every source with a converter, the owner's decision on #504 (2026-12-03: "Keton answers everything for now; we will make more model versions"); `tabit` and `ontopo` have none, so listing them changes nothing until they do. `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
-| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
-| `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with a 110-dish menu on the 1-vCPU estimate (40 s) and a 15 s cold start, about 100 s, under the app's 120 s (#552, D59) |
+| `KETON_MAX_DISHES` | `110` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 110-dish menu runs about 40 s on the 1-vCPU estimate, inside the deadline; 86% of 728 Wolt menus have no more (#552; raised from 100 by D59, measured on a desktop: measure it again on Cloud Run, `docs/DEPLOY_CLOUD_RUN.md` step 11) |
 | `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
 | `KETON_TAIL_MAX_QUEUE` | `20` | At least 0. Most second-pass jobs waiting at once; past it the answer carries no ticket and keeps its rules verdicts. Two opens of one menu share one job. Each job holds one menu, so 20 hold at most about 15 MiB |
 | `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
@@ -1879,7 +1923,7 @@ the full list with defaults and descriptions.
 | `FIRESTORE_TIMEOUT_SECONDS` | `10` | Bound on each Firestore call, a transaction's retries included |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
 | `IP_LIGHT_RATE_LIMIT_PER_MINUTE` | `600` | Light reads per network address in any 60 s (D59): the map's tiles and clusters, restaurants, stored menus, a scan's status, `GET /v1/me`, the health check and the other cheap `GET`s (`ROUTE_BUCKETS` in `app/services/ip_rate_limit.py`), beside the per-install buckets; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
-| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Every other request per network address in any 60 s (D52, D59): analyses, scans, website reads, the street search, every write, and any request no route answers; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Every other request per network address in any 60 s (D52, D59): analyses, scans, website reads, the street search, every write, the operator's `/v1/admin` routes, and any request no route answers; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
 | `FORWARDED_FOR_CLIENT_POSITION` | `1` | Which `X-Forwarded-For` entry, from the right, is the client's address: `1` Cloud Run, `2` behind an external load balancer, `0` never read the header (no proxy in front). Unverified on real Cloud Run; see "Security headers and the per-address limit" |
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
@@ -1887,7 +1931,7 @@ the full list with defaults and descriptions.
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
-| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free host has been measured (#562) and the licence awaits the owner (#563) |
+| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
 | `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
 | `SCAN_IMPROVE_WORKERS`, `SCAN_IMPROVE_MAX_QUEUE` | `1`, `5` | Background jobs run at once, and jobs waiting (each holds its pages); a full queue answers a scan with no `improvement` |

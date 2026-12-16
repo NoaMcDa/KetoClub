@@ -377,6 +377,12 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("DELETE", "/v1/me", "heavy"),
         ("POST", "/v1/scan", "heavy"),
         ("POST", "/v1/places/search", "heavy"),
+        ("POST", "/v1/reports", "heavy"),
+        # The operator's routes, reads included: each is a try at the token.
+        ("GET", "/v1/admin/metrics", "heavy"),
+        ("GET", "/v1/admin/queue", "heavy"),
+        ("GET", "/v1/admin/contributions/c1", "heavy"),
+        ("GET", "/v1/admin/log", "heavy"),
         # Not a route, or not the route's method: the heavy bucket.
         ("GET", "/v1/classify", "heavy"),
         ("GET", "/v1/nowhere", "heavy"),

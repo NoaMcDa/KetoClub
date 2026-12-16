@@ -37,6 +37,7 @@ from app.model.runtime_state import (
     ModelNotConfigured,
     ModelState,
 )
+from app.moderation.contributions import contribution_repository_for
 from app.reading.reader import PageReader
 from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
@@ -46,7 +47,9 @@ from app.routers import (
     health,
     map_tiles,
     menus,
+    moderation_admin,
     places,
+    reports,
     restaurants,
     scan,
     scan_improvements,
@@ -186,6 +189,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
+        # The review queue and its log (#660), in the same store.
+        app.state.contributions = contribution_repository_for(store)
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -307,6 +312,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=_NO_DAILY_CAP,
     )
     app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
+    # Reports (#660): their own bucket, both windows, since a report needs
+    # no account.
+    app.state.report_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.REPORT_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.REPORT_RATE_LIMIT_PER_DAY,
+    )
     # App Check on the writes (D52): None when APP_CHECK_MODE is off, and
     # building it imports nothing. Tests swap a fake verifier.
     app.state.app_check = app_check_verifier_for(
@@ -440,6 +451,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # /v1/me is a plain 404.
     if resolved_settings.ACCOUNTS_ENABLED:
         app.include_router(account.router, prefix="/v1")
+    # Moderation (#660): diners' reports and the operator's review queue,
+    # opt-out like the store. The queue is ADMIN_TOKEN's, like /v1/admin/*.
+    if resolved_settings.MODERATION_ENABLED:
+        app.include_router(reports.router, prefix="/v1")
+        app.include_router(moderation_admin.router, prefix="/v1")
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")

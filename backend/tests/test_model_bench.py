@@ -44,6 +44,7 @@ from tools.model_bench import (
     round_seeds,
     sample_quantiles,
     table_lines,
+    tagged_menu,
     time_runs,
 )
 
@@ -405,6 +406,21 @@ def test_repeats_read_the_same_text_but_are_never_a_cache_hit() -> None:
     assert menu_digest(first) != menu_digest(second)
 
 
+def test_a_tag_keeps_the_text_and_moves_the_cache_key() -> None:
+    # A rerun on a deployed backend (step 11) must not be a cache hit.
+    for menu in (pool_menu(hebrew_dish_pool(), 120, repeat=0), generate_menu(60, 7)):
+        once, again = tagged_menu(menu, "t1-"), tagged_menu(menu, "t2-")
+
+        def texts(m: Menu) -> list[str]:
+            return [dish_text(d) for _, d in wolt.dish_inputs(m)]  # type: ignore[arg-type]
+
+        assert texts(once) == texts(again) == texts(menu)
+        assert len({menu_digest(menu), menu_digest(once), menu_digest(again)}) == 3
+        ids = [dish.id for dish in once.all_dishes()]
+        assert len(set(ids)) == len(ids)
+        assert all(dish_id.startswith("t1-") for dish_id in ids)
+
+
 def test_a_pool_menu_refuses_nothing_to_draw_from() -> None:
     with pytest.raises(ValueError):
         pool_menu(hebrew_dish_pool(), 0, repeat=0)
@@ -448,7 +464,7 @@ def test_the_first_pass_command_parses_with_its_defaults(
     assert (local.dishes, local.repeats, local.menus) == (
         [100, 150, 200, 300],
         3,
-        "pool",
+        "generated",
     )
     assert (local.threads, local.cpus, local.interval) == (1, None, 0.0)
     assert (remote.url, remote.dishes, remote.interval) == (

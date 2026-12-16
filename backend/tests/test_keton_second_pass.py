@@ -193,13 +193,18 @@ def test_the_tail_is_judged_by_keton_and_the_cache_holds_the_whole_menu(
     assert keton["not_a_dish"] == 1
 
 
+_LONG_CAP = 100
+"""The cap the long menu below is cut at, written here so the test does not
+follow the default (D59 moved it)."""
+
 _TAIL_BASES = ("סלמון על הגריל", "פסטה ברוטב", "מפית", "סלט ירוק", "אנטריקוט")
 
 
 def _long_hebrew_menu() -> Menu:
-    """150 invented Hebrew dishes, the first ``KETON_MAX_DISHES`` (100) of
-    them Keton's in the live answer. The head holds a napkin (not a dish,
-    so the analysis has one dish fewer than the menu before the tail) and a
+    """150 invented Hebrew dishes, the first ``KETON_MAX_DISHES`` (set to
+    100 here, :data:`_LONG_CAP`) of them Keton's in the live answer. The
+    head holds a napkin (not a dish, so the analysis has one dish fewer
+    than the menu before the tail) and a
     dish whose input does not validate (a heading of one space, so the rule
     engine decides it); the tail mixes dishes whose rule-engine verdict
     differs from Keton's, and napkins. Names are unique, so a verdict on
@@ -242,7 +247,9 @@ def test_after_the_second_pass_the_head_keeps_its_verdicts_and_each_tail_dish_it
 ) -> None:
     # Issue #578: dishes 1-100 keep their verdicts, and each verdict Keton
     # gave the tail sits on its own dish id (merged by id, not position).
-    context = _context(db, keton=FakeRuntime(), settings=_settings())
+    context = _context(
+        db, keton=FakeRuntime(), settings=_settings(KETON_MAX_DISHES=_LONG_CAP)
+    )
     menu = _long_hebrew_menu()
     all_dishes = menu.all_dishes()
     first = _classified(menu, context)

@@ -1106,7 +1106,7 @@ value fails at startup), and one function decides the path for each menu,
   fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
-  Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
+  Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
   engine the rest, and since D38 a background second pass judges the rest
   with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
   change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
@@ -3303,6 +3303,24 @@ often appear on neither.
   port the fetcher would refuse (anything but 80 and 443), reads Wolt
   `/venue/` links, and refuses `*.app.link` short links rather than fetching
   them as a website.
+- **Amended by #716 (2026-12).** A Hebrew restaurant page whose one menu
+  link led to the site's English copy was read in English, which is not
+  classified yet (D40). A link is now marked with a language by its
+  `hreflang`, its address (`?lang=en`, an `en.` subdomain, an `/en/` or
+  `/en-us/` segment, `english` or `אנגלית` in the path), its text (`EN`,
+  `English`, `באנגלית`), or, on a page that labels its menu links in both
+  scripts (`תפריט` and `MENU`), its text's script; the page's own language
+  is the script most of its visible lines use (not `<html lang>`, which
+  Hebrew WordPress sites leave at `en-US`). On a Hebrew page, a menu link
+  marked as another language ranks below every menu-named link that is
+  Hebrew or unmarked, but above a PDF nothing names (an accessibility
+  statement). When such a link is still the best, the reader takes its
+  twin without the language mark if the page links it (`/en/menu/` →
+  `/menu/`), and otherwise reads the page's own text first, following the
+  English link only when that text holds no menu. A page in any other
+  language ranks its links as before, so an English-only site still reads
+  its English menu. A link to an image is never a menu page. Nothing is
+  guessed: a twin the page does not link is never fetched.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -4463,7 +4481,7 @@ or not, on the device and on the server. It did not change the system prompt.
   memory were measured there (#532, `docs/KETON_BUDGET.md`; #552 added the
   concurrency figures), so the defaults are measured on that desktop, not on a
   host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
-  1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
+  1, `KETON_MAX_DISHES` 100 (110 since D59), `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
   3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
   not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
   to one logical processor and doubled, an estimate; nothing ran on a cloud
@@ -5182,7 +5200,8 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    revenue in the prior year and no more than $5M raised in total, not $2M
    ($2M is Chandra's). The licence also forbids any use that competes with a
    Datalab product or service and asks for credit and for its restrictions to
-   pass to users. The owner's answer is not recorded there.
+   pass to users. The owner accepted it on 2026-12-08 (#563); the text was
+   read again, unchanged, on 2026-12-16 (`docs/SURYA_LICENCE.md` section 13).
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
@@ -5261,8 +5280,9 @@ often the replace rule picks the better reading.
 
 **Not verified.** No Surya read has run on a hosted backend, and no free
 host has been measured (#562 is open: it is the gate, and if a page takes too
-long Surya stays off). The owner has not confirmed Surya's licence since its
-real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+long Surya stays off; `docs/SURYA_HOSTING.md` found no free place that meets
+10 minutes a page). The owner accepted Surya's licence on 2026-12-08, after
+its real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
 replaced a first one outside the tests, and the app's replacement has run
 against fakes and a faked backend only. Every bake-off figure is from one
 Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
@@ -6430,6 +6450,61 @@ free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
 
+### D57 — One review queue: diners report, the owner decides within 48 hours
+
+*(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
+`feature/moderation-and-suggestions`. The number may move if another
+decision lands first. #662's suggestions join the same queue.)*
+
+**Why.** The shared map takes writes from strangers (D46, D50). The owner
+wants to approve what changes it within 48 hours, and a diner to be able
+to flag what is wrong: "A newly named scan shows on the map at once, with
+a report button. Edits to an existing restaurant wait in the review
+queue."
+
+**What was decided.**
+
+1. **One record for everything that waits** (`backend/app/moderation/`):
+   a contribution has a kind, a status (`pending`, `approved`, `rejected`,
+   `removed`), an optional restaurant, its words, an optional author uid,
+   report counts and its times. `queued_at` restarts when a report sends an
+   approved item back. It lives beside the `Store`, not in it
+   (`ContributionRepository`, SQL tables and Firestore documents, one
+   contract suite), as D50's accounts do, so the parallel contribution
+   features add to it without touching the store's interface.
+2. **A moderation log** records every submission, report and decision:
+   the action, the statuses, the time, the operator's note and, for an
+   edit, the names of the fields changed. Never the words, an author or an
+   install id.
+3. **Reporting needs no account.** `POST /v1/reports` takes a restaurant
+   or an approved contribution and one of five reasons; it is limited per
+   install id (5 a minute, 30 a day) and keeps nothing about the sender.
+   App Check guards it as a write (D52).
+4. **A reported restaurant stays on the map** until the owner decides: a
+   restaurant's reports gather in one queue item, which "Take off the map"
+   approves (every menu of a `place/` key under every source, or the one
+   menu otherwise) and "Dismiss" rejects. A later report reopens it. A
+   reported contribution is hidden again at once and returns to the queue.
+5. **The queue is the owner's**, behind `ADMIN_TOKEN` (`require_admin`,
+   D52's lock-out included): the queue, oldest first with its due time and
+   whether it is overdue, the actions, and the log. An item shows its
+   author's nickname, or "anonymous", never a uid. In the app the page is
+   `/admin` (a long press on Settings → About's version on a phone); the
+   token is typed there, checked by the server and held in the page's
+   memory alone, never on the device.
+6. **No composite Firestore index**: the queue is an equality query of at
+   most 500 documents, ordered in the server, so `firestore_setup.sh`
+   still applies none.
+
+**Cost.** Nothing a month. The owner must look: nothing reminds her when
+an item is overdue (an alert or an e-mail is open), and a diner who
+reports gets no answer. A report spends one write and one read.
+
+**Not verified, and still open.** No live Firestore has run the queries,
+and no real report has been sent from a phone or a browser. Whether
+reports should hide a restaurant after some count, whether trusted
+contributors skip the queue, and how the owner is reminded are open.
+
 ### D59 — Two limits for the cloud: the per-IP limit in two buckets, and Keton's first pass reads more dishes
 
 *(Amends D52's control 2, and D31's and D38's `KETON_MAX_DISHES`. The
@@ -6456,11 +6531,13 @@ store need the tighter number.
    swept by the same timer.
 2. **Light** is the cheap `GET`s: the map's tiles and clusters,
    `GET /v1/restaurants` and a restaurant, a stored menu, a scan's
-   status, `GET /v1/me`, `GET /v1/admin/metrics`, the health check and
-   the schema and docs pages. **Heavy** is the analyses (`/v1/classify`,
-   `/v1/text-menu`), `/v1/scan`, the website routes, the street search
-   (each one a request to Photon) and every write (`POST /v1/menus`, `PUT`
-   and `DELETE /v1/me`, the admin seeding).
+   status, `GET /v1/me`, the health check and the schema and docs pages.
+   **Heavy** is the analyses (`/v1/classify`, `/v1/text-menu`),
+   `/v1/scan`, the website routes, the street search (each one a request
+   to Photon), every write (`POST /v1/menus`, `POST /v1/reports`, `PUT`
+   and `DELETE /v1/me`) and every operator route under `/v1/admin`, reads
+   included: one person uses them and each request is a try at
+   `ADMIN_TOKEN`, so a guess spends the tighter bucket.
 3. **Every route is classified by name**, in one table,
    `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
    and path template. `tests/test_security_hardening.py` fails when a
@@ -6475,9 +6552,56 @@ requests in the last minute, as before. One address can now make up to
 `X-Forwarded-For` caveat stands), and the 600 is the owner's number, not a
 measurement of how many tiles a session asks for.
 
-#### B. Keton's first pass reads __CAP__ dishes; measured again on Cloud Run
+#### B. Keton's first pass reads 110 dishes; measured again on Cloud Run
 
-__PART_B__
+**Why.** `KETON_MAX_DISHES` (D31, #552) is how many dishes of one menu
+Keton reads inside the request; the rest take the rule engine's verdict.
+On Cloud Run the second pass that would judge them later (D38) is off
+(`KETON_BACKGROUND_TAIL=false`: request-based billing gives an instance no
+CPU after the answer), so there the cap is what a long menu gets from
+Keton at all. At 100, 125 of the 728 Wolt menus (17%) and 9% of all their
+dishes were past it. The owner chose to raise it and to check later how
+long an answer takes on Cloud Run.
+
+**What was decided.**
+
+1. **`KETON_MAX_DISHES` is 110** (it was 100), still a setting. It was
+   measured on the #532 desktop, not on Cloud Run, by a new
+   `model_bench.py first-pass`: one menu at a time, a fresh backend per
+   size with the real 0.5.1 bundle, one thread, pinned from its start to
+   one logical processor, the second pass off, generated Hebrew menus of
+   the real dishes' shape (fixture dishes too, as the light case), with
+   other agents' load on the machine logged. The rule is #552's, on #532's
+   guess that a cloud vCPU takes up to twice as long: **a capped menu,
+   doubled, ends inside the 45 s deadline** (so a request queued behind
+   one still gets Keton), and **the latest answer stays inside the app's
+   120 s** (cold start, guessed at 15 s, + 45 + a capped run beside other
+   requests, doubled; since D39 `/v1/classify` has no fetch before Keton).
+   The slowest quiet 110-dish menu took 20.05 s (40.1 s doubled, about
+   5 s inside the deadline, the margin #552 left for 100); a five-at-once
+   burst gives about 104 s. The slowest quiet 120-dish menu took 28.31 s
+   (56.6 s doubled, past the deadline), so 120 and above were not taken.
+   At 110, 103 menus (14%) and 6.8% of dishes are past the cap.
+2. **It is measured again on Cloud Run after the first deploy**, and after
+   any change to the vCPU count, the bundle or the cap:
+   `docs/DEPLOY_CLOUD_RUN.md` step 11 (`first-pass --url`, every dish id
+   tagged per run so nothing is a cache hit) with the rule to keep, lower
+   or raise it, and a `docs/RELEASE.md` checklist item. Lowering it at once
+   is `gcloud run services update --update-env-vars`, which lasts until the
+   next `deploy_service.sh`, so the default changes in a reviewed commit
+   too.
+
+**Cost.** A menu of more than 100 dishes (17% of them) uses up to 10%
+more instance time, a rounding error in `docs/DEPLOY_CLOUD_RUN.md`'s
+section 3 at the expected use. It also holds the one inference slot that
+much longer, so in a burst a queued request reaches the deadline (and the
+rule engine's `timeout`) a little sooner. The measurements share a
+desktop with other agents; the loaded runs are reported and not used for
+the rule. **Not verified:** no number is from Cloud Run, the doubling and
+the 15 s cold start are guesses, and `/v1/website-menu`'s worst case
+(its fetch + cold start + 45 + a capped run) can pass 120 s at 110 as it
+already could at 100, when the app answers on the device. Every table is
+in `docs/DEPLOY_CLOUD_RUN.md`, section 14.
 
 ---
 
