@@ -3,6 +3,8 @@
 // into keto verdicts, filtered, and turned into a waiter script; and
 // searching it from behind the Filters row (issue #234).
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

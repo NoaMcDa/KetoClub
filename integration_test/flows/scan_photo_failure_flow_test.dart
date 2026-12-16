@@ -8,6 +8,8 @@
 // `BackendScannedMenuClassifier`, exactly as a dropped connection
 // mid-request would. Only `POST /v1/scan` is scripted (`FlowScanServer`).
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// The one semantics node of a control whose own semantics are replaced by
