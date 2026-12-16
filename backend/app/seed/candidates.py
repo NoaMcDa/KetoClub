@@ -4,10 +4,12 @@
 A :class:`Candidate` is one restaurant, café or fast-food place that names a
 website, from OpenStreetMap (an Overpass ``out center tags`` reply) or from
 Overture Maps' places (the GeoJSON the official ``overturemaps`` command
-writes). Its ``id`` is the place id the app's "Which restaurant is this?"
-step uses (D46): ``osm:<type>/<number>`` for an OpenStreetMap place, so a
-seeded pin and a user's naming of the same place share one stored row, and
-``overture:<GERS id>`` for a place only Overture lists.
+writes), or from a hand-made sources file (:func:`from_sources`, each row
+with its menu's address). Its ``id`` is the place id the app's "Which
+restaurant is this?" step uses (D46): ``osm:<type>/<number>`` for an
+OpenStreetMap place, so a seeded pin and a user's naming of the same place
+share one stored row, and ``overture:<GERS id>`` for a place only Overture
+lists.
 
 **Only a restaurant's own website is read.** :func:`website_skip_reason`
 refuses, before anything is fetched, a website on Wolt, 10bis, Tabit or
@@ -18,7 +20,7 @@ social profile, a listing or ordering site, a map or a link shortener.
 
 import math
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Final
 from urllib.parse import urlsplit
@@ -460,6 +462,121 @@ def is_same_place(
         return True
     key_a, key_b = a.website_key, b.website_key
     return key_a is not None and key_a == key_b
+
+
+# --- A hand-made sources file -----------------------------------------------
+
+PLACE_ID: Final = regex.compile(r"(?:osm:(?:node|way|relation)/[0-9]+|overture:\S+)")
+"""A place id as D46 writes it: OpenStreetMap's, else Overture's."""
+
+
+def from_sources(
+    rows: Iterable[Mapping[str, Any]],
+) -> tuple[list[Candidate], list[str]]:
+    """The restaurants of a hand-made sources file (``tools/seed_sources/``),
+    one per row, and a line for each row left out.
+
+    A row is read from its ``id`` (a D46 place id, so a seeded pin and a
+    user's naming of the same place share one row), ``name``, ``latitude``,
+    ``longitude``, ``address`` and the address the seed reads: ``menu_url``
+    (the menu's PDF or page itself), else ``website``. Every other column is
+    a note for the person who keeps the list. A row with no place id, no
+    name, no position or no address to read is left out; so is a second row
+    with an id already listed. A website the seed never reads gets its
+    ``skip_reason``, as an open-data place does.
+    """
+    candidates: list[Candidate] = []
+    problems: list[str] = []
+    seen: set[str] = set()
+    for line, row in enumerate(rows, start=2):
+        place_id = _text(row.get("id")) or ""
+        name = _text(row.get("name"))
+        latitude = _number(row.get("latitude"))
+        longitude = _number(row.get("longitude"))
+        read = _text(row.get("menu_url")) or _text(row.get("website"))
+        if not PLACE_ID.fullmatch(place_id):
+            problems.append(f"sources line {line}: no place id (osm:… or overture:…)")
+        elif place_id in seen:
+            problems.append(f"sources line {line}: {place_id} is listed twice")
+        elif not name:
+            problems.append(f"sources line {line}: no name")
+        elif not _is_coordinate(latitude, longitude):
+            problems.append(f"sources line {line}: no position")
+        elif not read:
+            problems.append(f"sources line {line}: no menu_url or website")
+        else:
+            assert latitude is not None and longitude is not None
+            seen.add(place_id)
+            osm = place_id.startswith("osm:")
+            candidates.append(
+                _checked(
+                    Candidate(
+                        id=place_id,
+                        name=name,
+                        latitude=latitude,
+                        longitude=longitude,
+                        website=_with_scheme(read),
+                        address=_text(row.get("address")),
+                        city=_text(row.get("city")),
+                        osm_id=place_id if osm else None,
+                        overture_id=None if osm else place_id,
+                    )
+                )
+            )
+    return candidates, problems
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    text = _text(value)
+    if text is None:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def listed_first(
+    listed: Sequence[Candidate],
+    found: Sequence[Candidate],
+    *,
+    within: float = DUPLICATE_DISTANCE_METRES,
+) -> list[Candidate]:
+    """The hand-listed candidates, then each candidate the open-data lists
+    found that is not one of them: the same id, or :func:`is_same_place`.
+
+    A listed restaurant keeps its own id, position and address to read (its
+    menu, chosen by hand); an open-data match only fills in the source id
+    it lacks.
+    """
+    kept = list(listed)
+    rest: list[Candidate] = []
+    for candidate in found:
+        match = next(
+            (
+                index
+                for index, known in enumerate(kept[: len(listed)])
+                if known.id == candidate.id
+                or is_same_place(known, candidate, within=within)
+            ),
+            None,
+        )
+        if match is None:
+            rest.append(candidate)
+            continue
+        known = kept[match]
+        kept[match] = replace(
+            known,
+            osm_id=known.osm_id or candidate.osm_id,
+            overture_id=known.overture_id or candidate.overture_id,
+            address=known.address or candidate.address,
+            city=known.city or candidate.city,
+        )
+    return kept + rest
 
 
 def merge(

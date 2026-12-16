@@ -90,6 +90,53 @@ The result is `seed_work/candidates.json`.
 When one source cannot be reached, the step goes on with the other and
 prints a warning that names it.
 
+#### A hand-made list (`--sources`)
+
+`--sources tools/seed_sources/tel_aviv.csv` adds restaurants chosen by
+hand (#646), each with the menu to read: the PDF or menu page on the
+restaurant's own website, which the open-data lists do not know. They come
+first in `candidates.json`. An OpenStreetMap or Overture place that is one
+of them (the same id, or the same name or website under 75 m) is dropped,
+and only fills in the source id the listed row lacks. With `--skip-osm
+--skip-overture`, the list is the file alone:
+
+```bash
+uv run python tools/seed_from_websites.py list \
+  --sources tools/seed_sources/tel_aviv.csv --skip-osm --skip-overture
+```
+
+The step reads these columns and ignores the rest, which are notes for
+whoever keeps the list:
+
+| Column | |
+|---|---|
+| `id` | the place id, `osm:node/123` (or `way`, `relation`), else `overture:<GERS id>`: the one the app's "Which restaurant is this?" search (Photon) gives for the place |
+| `name`, `address` | as the pin shows them |
+| `latitude`, `longitude` | the pin's position |
+| `menu_url` | what the `read` step reads; empty → `website` |
+| `website` | the restaurant's own website |
+
+A row with no place id, name, position or address to read is left out
+with a warning that names its line, and so is a second row for one id. A
+menu on Wolt, 10bis, Tabit, Ontopo or a site that is not the restaurant's
+own is listed but never read, as for an open-data place.
+
+The `read` step's rules hold for these rows too, but a list of menus
+chosen by hand asks each site for one document, often on a shared file
+host (`static.wixstatic.com`, for one): raise `--max-pages-per-site`
+(for example to 50) so the third menu on one host is not refused.
+`--delay` still spaces the requests to one host.
+
+The file holds only names, addresses, places and links, never a menu's
+text (#646).
+
+The reader takes a menu page's own text or a PDF (one with no text layer
+is read by Tesseract, when `TESSERACT_CMD` is set). It does not read a
+menu that is only pictures: an image answers `unsupportedContent`. Such
+restaurants are kept apart in `tools/seed_sources/tel_aviv_images.csv`,
+with the page and the image addresses (`image_urls`), and are added
+through the app's Scan tab (#646); `--sources` is never pointed at it.
+
 ### 2. `read`: read and classify each website
 
 Each distinct website is read once: a chain's branches that share one

@@ -13,7 +13,9 @@ ignores)::
     uv run python tools/seed_from_websites.py approve --backend-url https://…
 
 ``list`` downloads OpenStreetMap's (Overpass) and Overture's Tel Aviv
-places once and writes ``candidates.json``; ``read`` reads each restaurant's
+places once and writes ``candidates.json``, after the restaurants of a
+hand-made sources file when ``--sources`` names one
+(``tools/seed_sources/``); ``read`` reads each restaurant's
 own website with the backend's ``/v1/website-menu`` in this process (one
 request every 3 s per site, robots.txt honoured) and classifies it with
 Keton; ``report`` writes ``report.csv`` and ``report.html``; ``approve``
@@ -34,7 +36,7 @@ from typing import Any, TextIO
 import httpx
 
 from app.seed.approve import DEFAULT_CITY, approve, load_saved_menus
-from app.seed.candidates import DUPLICATE_DISTANCE_METRES
+from app.seed.candidates import DUPLICATE_DISTANCE_METRES, Candidate
 from app.seed.polite import Pacer
 from app.seed.reader import (
     DEFAULT_CONTACT_URL,
@@ -53,6 +55,7 @@ from app.seed.sources import (
     CommandRunner,
     list_candidates,
     read_candidates,
+    read_sources,
     run_command,
 )
 
@@ -81,6 +84,12 @@ def parser() -> argparse.ArgumentParser:
 
     listing = steps.add_parser("list", help="write candidates.json")
     listing.add_argument("--overpass-url", default=OVERPASS_URL)
+    listing.add_argument(
+        "--sources",
+        type=Path,
+        default=None,
+        help="a hand-made sources CSV, such as tools/seed_sources/tel_aviv.csv",
+    )
     listing.add_argument("--skip-osm", action="store_true")
     listing.add_argument("--skip-overture", action="store_true")
     listing.add_argument("--overture-release", default=None)
@@ -154,6 +163,15 @@ def main(
         return 2
 
     if args.step == "list":
+        listed: list[Candidate] = []
+        if args.sources is not None:
+            try:
+                listed, left_out = read_sources(args.sources)
+            except (OSError, UnicodeDecodeError) as error:
+                out.write(f"list: cannot read {args.sources}: {type(error).__name__}\n")
+                return 2
+            for problem in left_out:
+                out.write(f"warning: {problem}\n")
         with client_factory(headers={"User-Agent": agent}) as client:
             summary = list_candidates(
                 work,
@@ -167,12 +185,19 @@ def main(
                 within=args.duplicate_metres,
                 refresh=args.refresh,
                 runner=runner,
+                listed=listed,
             )
         for problem in summary.problems:
             out.write(f"warning: {problem}\n")
+        from_file = (
+            f"{summary.listed} from the sources file, "
+            if args.sources is not None
+            else ""
+        )
         out.write(
-            f"list: {summary.osm} from OpenStreetMap, {summary.overture} from "
-            f"Overture, {summary.merged} after merging, {summary.readable} "
+            f"list: {from_file}{summary.osm} from OpenStreetMap, "
+            f"{summary.overture} from Overture, {summary.merged} after merging, "
+            f"{summary.readable} "
             "with a website the seed may read\n"
         )
         return 0 if summary.merged else 1
