@@ -714,8 +714,8 @@ What changes and what does not:
   on 4 vCPU, and the longest page does not reliably.
 - **The A1 VM stays on the 10-minute line for a typical page and past it
   for a long one.** The longest page is over 10 minutes even at the fast
-  end of the core factor, and the long pages measured here are 8.6 to 17.5
-  minutes.
+  end of the core factor, and the long pages measured here would take 8.6
+  to 17.5 minutes there.
 - **Section 6 stands:** no free place is shown to meet 10 minutes a page,
   every page. Cloud Run's free allowance still covers only a few pages a
   day, shared with Keton, and is billed past it.
