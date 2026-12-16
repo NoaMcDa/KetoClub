@@ -144,9 +144,6 @@
   "supportFailedStoreError": "החנות דיווחה על בעיה ברכישה. נסו שוב.",
   "supportWebButton": "לקנות לנועה קפה",
   "supportWebHint": "הדף של Buy Me a Coffee ייפתח בדפדפן.",
-  "supportOfferTitle": "איזה כיף שזה עבד!",
-  "supportOfferBody": "את קטוקלאב בונה אדם אחד, נועה. אם הוא עוזר לך לאכול בחוץ, אפשר לקנות לה קפה. האפליקציה לא תשאל שוב.",
-  "supportOfferDismiss": "לא עכשיו",
 
   "fetchFailedOffline": "אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.",
   "fetchFailedBlockedByBrowserTitle": "לא זמין בדפדפן",

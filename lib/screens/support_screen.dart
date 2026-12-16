@@ -13,7 +13,7 @@ import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:provider/provider.dart';
 
 /// The route path of the Support KetoClub page (issue #676), opened from
-/// Settings → About and from the one-time card on a menu.
+/// Settings → About.
 const String supportRoutePath = '/support';
 
 /// The key of [size]'s tip button, for tests.

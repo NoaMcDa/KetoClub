@@ -14,7 +14,6 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_external_link_opener.dart';
-import '../fakes/fake_support_offer_store.dart';
 import '../fakes/fake_tip_store.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
@@ -27,7 +26,6 @@ Future<void> _pump(
   WidgetTester tester,
   TipChannel channel, {
   FakeExternalLinkOpener? opener,
-  FakeSupportOfferStore? offers,
   Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
@@ -37,7 +35,7 @@ Future<void> _pump(
       locale: locale,
       home: ChangeNotifierProvider<SupportController>(
         create: (_) => SupportController(
-          TipJar(channel: channel, offers: offers ?? FakeSupportOfferStore()),
+          TipJar(channel: channel),
           opener ?? FakeExternalLinkOpener(),
         ),
         child: const SupportScreen(),
@@ -94,8 +92,7 @@ void main() {
       tester,
     ) async {
       // Arrange
-      final offers = FakeSupportOfferStore();
-      await _pump(tester, StoreTipChannel(FakeTipStore()), offers: offers);
+      await _pump(tester, StoreTipChannel(FakeTipStore()));
 
       // Act
       await tester.tap(find.byKey(supportTipKey(TipSize.small)));
@@ -105,7 +102,6 @@ void main() {
       expect(find.byKey(supportThanksKey), findsOneWidget);
       expect(find.text(_en.supportThanksTitle), findsOneWidget);
       expect(find.byKey(supportTipKey(TipSize.small)), findsNothing);
-      expect(offers.made, isTrue);
     });
 
     testWidgets('while a tip is bought, every tip button waits', (
@@ -194,13 +190,7 @@ void main() {
     ) async {
       // Arrange
       final opener = FakeExternalLinkOpener();
-      final offers = FakeSupportOfferStore();
-      await _pump(
-        tester,
-        TipPageChannel(_page),
-        opener: opener,
-        offers: offers,
-      );
+      await _pump(tester, TipPageChannel(_page), opener: opener);
 
       // Act
       await tester.tap(find.byKey(supportWebButtonKey));
@@ -210,7 +200,6 @@ void main() {
       expect(find.byKey(supportTipKey(TipSize.small)), findsNothing);
       expect(find.text(_en.supportWebHint), findsOneWidget);
       expect(opener.openCalls, [_page]);
-      expect(offers.made, isTrue);
       expect(find.text(_en.settingsAboutLinkFailed), findsNothing);
     });
 
