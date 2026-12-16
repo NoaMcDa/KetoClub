@@ -183,10 +183,11 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   `backend/tools/ocr_read.py` can run Surya by hand;
   `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
   `backend/README.md`, "Re-running the photo bake-off").
-- **Owner decision open:** whether Surya's licence is acceptable. The cap is
-  $5M of gross revenue and $5M raised in total, not $2M, and it forbids use
-  that competes with Datalab (`docs/SURYA_LICENCE.md`, #563); the answer is
-  not recorded.
+- **Surya's licence: accepted by the owner on 2026-12-08** (#563). The cap
+  is $5M of gross revenue and $5M raised in total, not $2M, and it forbids
+  use that competes with Datalab (`docs/SURYA_LICENCE.md`; read again,
+  unchanged, on 2026-12-16, with what it means for Premium and tips in its
+  section 13).
 
 **D34 — Nothing left for a language model (#557; branch
 `claude/keton-557c`).** Read `architecture.md` D34. In short:
