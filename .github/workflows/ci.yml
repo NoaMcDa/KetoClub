@@ -103,8 +103,56 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
+      - name: Diagnose Docker Hub auth (temporary)
+        run: |
+          set +e
+          echo "HOME=${HOME} DOCKER_CONFIG=${DOCKER_CONFIG:-<unset>}"
+          echo "env names with docker: $(env | cut -d= -f1 | grep -i docker | tr '\n' ' ')"
+          ls -la "${HOME}/.docker" 2>&1
+          cfg="${DOCKER_CONFIG:-${HOME}/.docker}/config.json"
+          if [ -f "${cfg}" ]; then
+            echo "${cfg} exists"
+            jq -r '"top-level keys: " + (keys | join(", "))' "${cfg}"
+            jq -r '"auths registries: " + ((.auths // {}) | keys | join(", "))' "${cfg}"
+            jq -r '"auths entry field names: " + ([(.auths // {})[] | keys[]] | unique | join(", "))' "${cfg}"
+            jq -r '"credsStore: " + (.credsStore // "<none>")' "${cfg}"
+            jq -r '"credHelpers: " + ((.credHelpers // {}) | to_entries | map(.key + " -> " + .value) | join(", "))' "${cfg}"
+          else
+            echo "${cfg} does not exist"
+          fi
+          sudo test -f /root/.docker/config.json && echo "/root/.docker/config.json exists" || echo "no /root/.docker/config.json"
+          echo "credential helpers: $(compgen -c docker-credential- | sort -u | tr '\n' ' ')"
+          sudo test -f /etc/docker/daemon.json && sudo jq -r '"daemon.json keys: " + (keys | join(", ")) + "; mirrors: " + ((."registry-mirrors" // []) | join(", "))' /etc/docker/daemon.json
+          docker version
+          docker buildx version
+          echo "--- anonymous token from auth.docker.io (curl, no credentials)"
+          curl -sS -o /dev/null -w '%{http_code}\n' 'https://auth.docker.io/token?scope=repository%3Adocker%2Fdockerfile%3Apull&service=registry.docker.io'
+          d="$(mktemp -d)"
+          echo x >"${d}/f"
+          printf '# syntax=docker/dockerfile:1\nFROM scratch\nCOPY f /f\n' >"${d}/Dockerfile"
+          echo "--- docker build, '# syntax=docker/dockerfile:1', the runner's own config"
+          docker build --progress plain --no-cache -t diag:a "${d}" 2>&1 | tail -n 12
+          empty="$(mktemp -d)"
+          echo "--- empty DOCKER_CONFIG: buildx still there?"
+          DOCKER_CONFIG="${empty}" docker buildx version
+          echo "--- docker build, '# syntax=docker/dockerfile:1', empty DOCKER_CONFIG"
+          DOCKER_CONFIG="${empty}" docker build --progress plain --no-cache -t diag:b "${d}" 2>&1 | tail -n 12
+          printf '# syntax=mirror.gcr.io/docker/dockerfile:1\nFROM scratch\nCOPY f /f\n' >"${d}/Dockerfile"
+          echo "--- docker build, '# syntax=mirror.gcr.io/docker/dockerfile:1', the runner's own config"
+          docker build --progress plain --no-cache -t diag:c "${d}" 2>&1 | tail -n 12
+          printf 'FROM scratch\nCOPY f /f\n' >"${d}/Dockerfile"
+          echo "--- docker build, no syntax line (built-in frontend), the runner's own config"
+          docker build --progress plain --no-cache -t diag:d "${d}" 2>&1 | tail -n 12
+          exit 0
       - name: Build, break and run the image
-        run: backend/tools/check_image_build.sh
+        run: |
+          # Trial: the build with an empty Docker client config.
+          export DOCKER_CONFIG="${RUNNER_TEMP}/docker-config"
+          mkdir -p "${DOCKER_CONFIG}"
+          if [ -d "${HOME}/.docker/cli-plugins" ]; then
+            ln -s "${HOME}/.docker/cli-plugins" "${DOCKER_CONFIG}/cli-plugins"
+          fi
+          backend/tools/check_image_build.sh
 
   security:
     # D52, control 9 (docs/SECURITY.md): secrets anywhere in the git history,
