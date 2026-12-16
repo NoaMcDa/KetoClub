@@ -1,6 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/gestures.dart';
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';

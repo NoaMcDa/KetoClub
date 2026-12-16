@@ -10,6 +10,8 @@
 // server's reader returns: a `scan/<fingerprint hex>` menu with each dish's
 // page and price 0, and Keton's analysis under the request's options.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
