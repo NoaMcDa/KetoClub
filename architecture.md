@@ -3301,6 +3301,24 @@ often appear on neither.
   port the fetcher would refuse (anything but 80 and 443), reads Wolt
   `/venue/` links, and refuses `*.app.link` short links rather than fetching
   them as a website.
+- **Amended by #716 (2026-12).** A Hebrew restaurant page whose one menu
+  link led to the site's English copy was read in English, which is not
+  classified yet (D40). A link is now marked with a language by its
+  `hreflang`, its address (`?lang=en`, an `en.` subdomain, an `/en/` or
+  `/en-us/` segment, `english` or `אנגלית` in the path), its text (`EN`,
+  `English`, `באנגלית`), or, on a page that labels its menu links in both
+  scripts (`תפריט` and `MENU`), its text's script; the page's own language
+  is the script most of its visible lines use (not `<html lang>`, which
+  Hebrew WordPress sites leave at `en-US`). On a Hebrew page, a menu link
+  marked as another language ranks below every menu-named link that is
+  Hebrew or unmarked, but above a PDF nothing names (an accessibility
+  statement). When such a link is still the best, the reader takes its
+  twin without the language mark if the page links it (`/en/menu/` →
+  `/menu/`), and otherwise reads the page's own text first, following the
+  English link only when that text holds no menu. A page in any other
+  language ranks its links as before, so an English-only site still reads
+  its English menu. A link to an image is never a menu page. Nothing is
+  guessed: a twin the page does not link is never fetched.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -5180,7 +5198,8 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    revenue in the prior year and no more than $5M raised in total, not $2M
    ($2M is Chandra's). The licence also forbids any use that competes with a
    Datalab product or service and asks for credit and for its restrictions to
-   pass to users. The owner's answer is not recorded there.
+   pass to users. The owner accepted it on 2026-12-08 (#563); the text was
+   read again, unchanged, on 2026-12-16 (`docs/SURYA_LICENCE.md` section 13).
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
@@ -5259,8 +5278,9 @@ often the replace rule picks the better reading.
 
 **Not verified.** No Surya read has run on a hosted backend, and no free
 host has been measured (#562 is open: it is the gate, and if a page takes too
-long Surya stays off). The owner has not confirmed Surya's licence since its
-real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+long Surya stays off; `docs/SURYA_HOSTING.md` found no free place that meets
+10 minutes a page). The owner accepted Surya's licence on 2026-12-08, after
+its real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
 replaced a first one outside the tests, and the app's replacement has run
 against fakes and a faked backend only. Every bake-off figure is from one
 Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
@@ -6443,6 +6463,61 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
+
+### D57 — One review queue: diners report, the owner decides within 48 hours
+
+*(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
+`feature/moderation-and-suggestions`. The number may move if another
+decision lands first. #662's suggestions join the same queue.)*
+
+**Why.** The shared map takes writes from strangers (D46, D50). The owner
+wants to approve what changes it within 48 hours, and a diner to be able
+to flag what is wrong: "A newly named scan shows on the map at once, with
+a report button. Edits to an existing restaurant wait in the review
+queue."
+
+**What was decided.**
+
+1. **One record for everything that waits** (`backend/app/moderation/`):
+   a contribution has a kind, a status (`pending`, `approved`, `rejected`,
+   `removed`), an optional restaurant, its words, an optional author uid,
+   report counts and its times. `queued_at` restarts when a report sends an
+   approved item back. It lives beside the `Store`, not in it
+   (`ContributionRepository`, SQL tables and Firestore documents, one
+   contract suite), as D50's accounts do, so the parallel contribution
+   features add to it without touching the store's interface.
+2. **A moderation log** records every submission, report and decision:
+   the action, the statuses, the time, the operator's note and, for an
+   edit, the names of the fields changed. Never the words, an author or an
+   install id.
+3. **Reporting needs no account.** `POST /v1/reports` takes a restaurant
+   or an approved contribution and one of five reasons; it is limited per
+   install id (5 a minute, 30 a day) and keeps nothing about the sender.
+   App Check guards it as a write (D52).
+4. **A reported restaurant stays on the map** until the owner decides: a
+   restaurant's reports gather in one queue item, which "Take off the map"
+   approves (every menu of a `place/` key under every source, or the one
+   menu otherwise) and "Dismiss" rejects. A later report reopens it. A
+   reported contribution is hidden again at once and returns to the queue.
+5. **The queue is the owner's**, behind `ADMIN_TOKEN` (`require_admin`,
+   D52's lock-out included): the queue, oldest first with its due time and
+   whether it is overdue, the actions, and the log. An item shows its
+   author's nickname, or "anonymous", never a uid. In the app the page is
+   `/admin` (a long press on Settings → About's version on a phone); the
+   token is typed there, checked by the server and held in the page's
+   memory alone, never on the device.
+6. **No composite Firestore index**: the queue is an equality query of at
+   most 500 documents, ordered in the server, so `firestore_setup.sh`
+   still applies none.
+
+**Cost.** Nothing a month. The owner must look: nothing reminds her when
+an item is overdue (an alert or an e-mail is open), and a diner who
+reports gets no answer. A report spends one write and one read.
+
+**Not verified, and still open.** No live Firestore has run the queries,
+and no real report has been sent from a phone or a browser. Whether
+reports should hide a restaurant after some count, whether trusted
+contributors skip the queue, and how the owner is reminded are open.
 
 ---
 

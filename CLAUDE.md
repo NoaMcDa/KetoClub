@@ -370,8 +370,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > polled and replaced by the app (#568). One real run on a desktop GPU (two
 > public #505 photos) answered first in 4 to 6 s and improved in 13 to 20 s;
 > both kept the first reading. Still open: #562 (can a free host read a page
-> fast enough; the gate for turning it on) and #563 (the owner's answer on the
-> licence); nothing has run against a hosted Surya.
+> fast enough; the gate for turning it on; `docs/SURYA_HOSTING.md` finds no
+> free place within 10 minutes a page). The owner accepted the licence on
+> 2026-12-08 (#563); nothing has run against a hosted Surya.
 >
 > **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
@@ -1199,7 +1200,9 @@ up next.
   hosting.
 - **The better photo reader (D36, epic #561) is built and joined but off by
   default.** Turning it on waits on #562 (where it can run for free; no free
-  host has been measured) and the owner's answer on Surya's licence (#563).
+  host has been measured, and desktop stand-in timings put every free place
+  at or past 10 minutes a page, `docs/SURYA_HOSTING.md`). The owner accepted
+  Surya's licence on 2026-12-08 (#563).
   `tessdata_best` stays an option, not the default (#571).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of

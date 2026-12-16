@@ -3815,6 +3815,372 @@ abstract class AppLocalizations {
   /// **'The menu could not be opened. {reason}'**
   String mapOpenMenuFailed(String reason);
 
+  /// On a restaurant's page: opens the sheet that reports the restaurant to KetoClub's review queue (issue #660).
+  ///
+  /// In en, this message translates to:
+  /// **'Report this restaurant'**
+  String get reportRestaurantAction;
+
+  /// No description provided for @reportSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong with it?'**
+  String get reportSheetTitle;
+
+  /// No description provided for @reportSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s owner reviews every report. The report says nothing about you.'**
+  String get reportSheetIntro;
+
+  /// No description provided for @reportReasonIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong place, name or menu'**
+  String get reportReasonIncorrect;
+
+  /// No description provided for @reportReasonClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed for good'**
+  String get reportReasonClosed;
+
+  /// No description provided for @reportReasonOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive or inappropriate'**
+  String get reportReasonOffensive;
+
+  /// No description provided for @reportReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or advertising'**
+  String get reportReasonSpam;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. The report is waiting for review.'**
+  String get reportSent;
+
+  /// No description provided for @reportFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub has no server, so it cannot send reports.'**
+  String get reportFailureNotConfigured;
+
+  /// No description provided for @reportFailureBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, so the report was not sent. Try again later.'**
+  String get reportFailureBackendUnreachable;
+
+  /// No description provided for @reportFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not answer in time, so the report was not sent. Try again.'**
+  String get reportFailureTimeout;
+
+  /// No description provided for @reportFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many reports from this device for now. Wait a while and try again.'**
+  String get reportFailureRateLimited;
+
+  /// No description provided for @reportFailureNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer on the map, so there is nothing to report.'**
+  String get reportFailureNotFound;
+
+  /// No description provided for @reportFailureAppNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.'**
+  String get reportFailureAppNotVerified;
+
+  /// No description provided for @reportFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.'**
+  String get reportFailureBadResponse;
+
+  /// The owner's review queue page (issue #660), reached at /admin with the operator token.
+  ///
+  /// In en, this message translates to:
+  /// **'Review queue'**
+  String get moderationTitle;
+
+  /// No description provided for @moderationIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports and contributions wait here for the owner\'s decision. Enter the operator token to open the queue. It stays in this page\'s memory and is forgotten when you leave.'**
+  String get moderationIntro;
+
+  /// No description provided for @moderationTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator token'**
+  String get moderationTokenLabel;
+
+  /// No description provided for @moderationUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the queue'**
+  String get moderationUnlock;
+
+  /// No description provided for @moderationLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the queue'**
+  String get moderationLock;
+
+  /// No description provided for @moderationRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get moderationRefresh;
+
+  /// No description provided for @moderationShowLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get moderationShowLog;
+
+  /// No description provided for @moderationShowQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get moderationShowQueue;
+
+  /// No description provided for @moderationWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: {count}'**
+  String moderationWaiting(int count);
+
+  /// No description provided for @moderationOverdueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: {count}'**
+  String moderationOverdueCount(int count);
+
+  /// No description provided for @moderationReviewWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide within {hours} hours'**
+  String moderationReviewWithin(int hours);
+
+  /// No description provided for @moderationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting for review.'**
+  String get moderationEmpty;
+
+  /// No description provided for @moderationMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More items are waiting. Decide on these to see the rest.'**
+  String get moderationMore;
+
+  /// No description provided for @moderationKindRestaurantReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant report'**
+  String get moderationKindRestaurantReport;
+
+  /// No description provided for @moderationKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Contribution: {kind}'**
+  String moderationKindOther(String kind);
+
+  /// No description provided for @moderationReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported {count} times'**
+  String moderationReports(int count);
+
+  /// No description provided for @moderationAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'From {nickname}'**
+  String moderationAuthor(String nickname);
+
+  /// No description provided for @moderationAuthorAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'From an anonymous contributor'**
+  String get moderationAuthorAnonymous;
+
+  /// No description provided for @moderationNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent without an account'**
+  String get moderationNoAccount;
+
+  /// No description provided for @moderationWaitingSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting since {date}'**
+  String moderationWaitingSince(String date);
+
+  /// No description provided for @moderationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String moderationDue(String date);
+
+  /// No description provided for @moderationOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get moderationOverdue;
+
+  /// No description provided for @moderationActionTakeDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the map'**
+  String get moderationActionTakeDown;
+
+  /// No description provided for @moderationActionDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get moderationActionDismiss;
+
+  /// No description provided for @moderationActionApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get moderationActionApprove;
+
+  /// No description provided for @moderationActionReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get moderationActionReject;
+
+  /// No description provided for @moderationActionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get moderationActionRemove;
+
+  /// No description provided for @moderationActionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get moderationActionEdit;
+
+  /// No description provided for @moderationTakeDownWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Every menu of this restaurant is deleted from the map. Anyone can add it again later.'**
+  String get moderationTakeDownWarning;
+
+  /// No description provided for @moderationNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the log (optional)'**
+  String get moderationNoteLabel;
+
+  /// No description provided for @moderationConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get moderationConfirm;
+
+  /// No description provided for @moderationDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get moderationDone;
+
+  /// No description provided for @moderationLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is logged yet.'**
+  String get moderationLogEmpty;
+
+  /// No description provided for @moderationLogFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The log could not be read. {reason}'**
+  String moderationLogFailed(String reason);
+
+  /// No description provided for @moderationFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub has no server, so there is no queue.'**
+  String get moderationFailureNotConfigured;
+
+  /// No description provided for @moderationFailureBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, or it has no review queue.'**
+  String get moderationFailureBackendUnreachable;
+
+  /// No description provided for @moderationFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  String get moderationFailureTimeout;
+
+  /// No description provided for @moderationFailureTokenRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this token.'**
+  String get moderationFailureTokenRejected;
+
+  /// No description provided for @moderationFailureTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tokens. The server stopped listening for a while.'**
+  String get moderationFailureTooManyAttempts;
+
+  /// No description provided for @moderationFailureServerNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no operator token set, so its queue is closed.'**
+  String get moderationFailureServerNotConfigured;
+
+  /// No description provided for @moderationFailureNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This item is no longer there.'**
+  String get moderationFailureNotFound;
+
+  /// No description provided for @moderationFailureAlreadyDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'This item was already decided. Refresh to see the queue as it is now.'**
+  String get moderationFailureAlreadyDecided;
+
+  /// No description provided for @moderationFailureNotEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'This item cannot be changed that way.'**
+  String get moderationFailureNotEditable;
+
+  /// No description provided for @moderationFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server answered in a way the app could not read.'**
+  String get moderationFailureBadResponse;
+
   /// No description provided for @accountSectionTitle.
   ///
   /// In en, this message translates to:

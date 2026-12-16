@@ -2587,6 +2587,224 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get reportRestaurantAction => 'דיווח על המסעדה';
+
+  @override
+  String get reportSheetTitle => 'מה לא בסדר?';
+
+  @override
+  String get reportSheetIntro =>
+      'הבעלים של קטוקלאב בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
+
+  @override
+  String get reportReasonIncorrect => 'מקום, שם או תפריט שגויים';
+
+  @override
+  String get reportReasonClosed => 'נסגרה לצמיתות';
+
+  @override
+  String get reportReasonOffensive => 'פוגעני או לא הולם';
+
+  @override
+  String get reportReasonSpam => 'ספאם או פרסומת';
+
+  @override
+  String get reportReasonOther => 'משהו אחר';
+
+  @override
+  String get reportSend => 'שליחת הדיווח';
+
+  @override
+  String get reportSent => 'תודה. הדיווח ממתין לבדיקה.';
+
+  @override
+  String get reportFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה דיווחים.';
+
+  @override
+  String get reportFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב מאוחר יותר.';
+
+  @override
+  String get reportFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן הדיווח לא נשלח. נסו שוב.';
+
+  @override
+  String get reportFailureRateLimited =>
+      'יותר מדי דיווחים מהמכשיר הזה כרגע. חכו קצת ונסו שוב.';
+
+  @override
+  String get reportFailureNotFound => 'זה כבר לא במפה, ולכן אין על מה לדווח.';
+
+  @override
+  String get reportFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן הדיווח לא נשלח. עדכנו את האפליקציה ונסו שוב.';
+
+  @override
+  String get reportFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב.';
+
+  @override
+  String get moderationTitle => 'תור הבדיקה';
+
+  @override
+  String get moderationIntro =>
+      'דיווחים ותרומות ממתינים כאן להחלטת הבעלים. כדי לפתוח את התור יש להזין את קוד המפעיל. הקוד נשמר רק בזיכרון של העמוד הזה ונשכח כשיוצאים ממנו.';
+
+  @override
+  String get moderationTokenLabel => 'קוד מפעיל';
+
+  @override
+  String get moderationUnlock => 'פתיחת התור';
+
+  @override
+  String get moderationLock => 'נעילת התור';
+
+  @override
+  String get moderationRefresh => 'רענון';
+
+  @override
+  String get moderationShowLog => 'יומן';
+
+  @override
+  String get moderationShowQueue => 'תור';
+
+  @override
+  String moderationWaiting(int count) {
+    return 'ממתינים: $count';
+  }
+
+  @override
+  String moderationOverdueCount(int count) {
+    return 'באיחור: $count';
+  }
+
+  @override
+  String moderationReviewWithin(int hours) {
+    return 'להחליט תוך $hours שעות';
+  }
+
+  @override
+  String get moderationEmpty => 'אין שום דבר שממתין לבדיקה.';
+
+  @override
+  String get moderationMore =>
+      'יש עוד פריטים שממתינים. אחרי ההחלטה על אלה יופיעו השאר.';
+
+  @override
+  String get moderationKindRestaurantReport => 'דיווח על מסעדה';
+
+  @override
+  String moderationKindOther(String kind) {
+    return 'תרומה: $kind';
+  }
+
+  @override
+  String moderationReports(int count) {
+    return 'דווח $count פעמים';
+  }
+
+  @override
+  String moderationAuthor(String nickname) {
+    return 'מאת $nickname';
+  }
+
+  @override
+  String get moderationAuthorAnonymous => 'מאת תורם אנונימי';
+
+  @override
+  String get moderationNoAccount => 'נשלח בלי חשבון';
+
+  @override
+  String moderationWaitingSince(String date) {
+    return 'ממתין מאז $date';
+  }
+
+  @override
+  String moderationDue(String date) {
+    return 'עד $date';
+  }
+
+  @override
+  String get moderationOverdue => 'באיחור';
+
+  @override
+  String get moderationActionTakeDown => 'הסרה מהמפה';
+
+  @override
+  String get moderationActionDismiss => 'דחיית הדיווח';
+
+  @override
+  String get moderationActionApprove => 'אישור';
+
+  @override
+  String get moderationActionReject => 'דחייה';
+
+  @override
+  String get moderationActionRemove => 'הסרה';
+
+  @override
+  String get moderationActionEdit => 'עריכה';
+
+  @override
+  String get moderationTakeDownWarning =>
+      'כל התפריטים של המסעדה הזו יימחקו מהמפה. כל אחד יוכל להוסיף אותה שוב בהמשך.';
+
+  @override
+  String get moderationNoteLabel => 'הערה ליומן (לא חובה)';
+
+  @override
+  String get moderationConfirm => 'אישור';
+
+  @override
+  String get moderationDone => 'בוצע.';
+
+  @override
+  String get moderationLogEmpty => 'עדיין אין שום דבר ביומן.';
+
+  @override
+  String moderationLogFailed(String reason) {
+    return 'לא הצלחנו לקרוא את היומן. $reason';
+  }
+
+  @override
+  String get moderationFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אין תור.';
+
+  @override
+  String get moderationFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, או שאין בו תור בדיקה.';
+
+  @override
+  String get moderationFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן. נסו שוב.';
+
+  @override
+  String get moderationFailureTokenRejected => 'השרת דחה את הקוד הזה.';
+
+  @override
+  String get moderationFailureTooManyAttempts =>
+      'יותר מדי קודים שגויים. השרת הפסיק להקשיב לזמן מה.';
+
+  @override
+  String get moderationFailureServerNotConfigured =>
+      'לא הוגדר בשרת קוד מפעיל, ולכן התור שלו סגור.';
+
+  @override
+  String get moderationFailureNotFound => 'הפריט הזה כבר לא קיים.';
+
+  @override
+  String get moderationFailureAlreadyDecided =>
+      'כבר הוחלט על הפריט הזה. רעננו כדי לראות את התור כמו שהוא עכשיו.';
+
+  @override
+  String get moderationFailureNotEditable => 'אי אפשר לשנות את הפריט הזה כך.';
+
+  @override
+  String get moderationFailureBadResponse =>
+      'השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא.';
+
+  @override
   String get accountSectionTitle => 'חשבון';
 
   @override
