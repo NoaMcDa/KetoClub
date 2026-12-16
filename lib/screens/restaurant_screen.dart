@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -16,10 +18,16 @@ import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:ketoclub/widgets/restaurant_suggestions_section.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
+import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
 
 /// The restaurant page's "Report this restaurant" action (issue #660).
 const Key restaurantReportKey = ValueKey<String>('restaurant-report');
+
+/// The restaurant page's "Suggest a change" action (issue #662).
+const Key restaurantSuggestKey = ValueKey<String>('restaurant-suggest');
 
 /// A restaurant's page (the read-only part of issue #661,
 /// `RestaurantPage.dc.html`): its name, place and source, its keto score
@@ -34,13 +42,17 @@ const Key restaurantReportKey = ValueKey<String>('restaurant-report');
 /// Once the restaurant is read, a build with a backend offers "Report this
 /// restaurant" through [reportClient] (issue #660): the report joins the
 /// owner's review queue and the restaurant stays on the map until the owner
-/// decides.
+/// decides. With [suggestionClient] it also shows what approved suggestions
+/// say about it, and offers "Suggest a change" (issue #662): a better
+/// waiter line, an out-of-date menu, or a wrong name or place, sent only
+/// once someone is signed in.
 class RestaurantScreen extends StatefulWidget {
   /// Creates the page of the restaurant [ref] names.
   const new({
     required this.ref,
     this.hint,
     this.reportClient = const NoReportClient(),
+    this.suggestionClient = const NoSuggestionClient(),
     super.key,
   });
 
@@ -52,6 +64,9 @@ class RestaurantScreen extends StatefulWidget {
 
   /// Sends a report of the restaurant; [NoReportClient] hides the action.
   final ReportClient reportClient;
+
+  /// Reads and sends suggestions; [NoSuggestionClient] hides both.
+  final SuggestionClient suggestionClient;
 
   @override
   State<RestaurantScreen> createState() => _RestaurantScreenState();
@@ -92,6 +107,36 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     );
     if (sent) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.reportSent)));
+    }
+  }
+
+  Future<void> _suggest(RestaurantDetail detail) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await requireAccount(context) || !mounted) return;
+    final restaurant = detail.restaurant;
+    final sent = await showSuggestSheet(
+      context,
+      kinds: const <SuggestionKind>[
+        SuggestionKind.waiterLine,
+        SuggestionKind.outdatedMenu,
+        SuggestionKind.placeCorrection,
+      ],
+      subject: SuggestionSubject(
+        name: restaurant.name,
+        address: restaurant.address,
+        city: restaurant.city,
+        menu: detail.menu,
+      ),
+      send: (kind, content) => widget.suggestionClient.submit(
+        kind: kind,
+        content: content,
+        // The ref the backend read, as for a report.
+        restaurant: restaurant.ref,
+      ),
+    );
+    if (sent) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.suggestSent)));
     }
   }
 
@@ -207,6 +252,22 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (widget.suggestionClient.isConfigured) ...[
+                RestaurantSuggestionsSection(
+                  restaurant: detail.restaurant.ref,
+                  client: widget.suggestionClient,
+                  reportClient: widget.reportClient,
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    key: restaurantSuggestKey,
+                    onPressed: () => _suggest(detail),
+                    icon: const Icon(Icons.edit_note),
+                    label: Text(l10n.suggestChangeAction),
                   ),
                 ),
               ],

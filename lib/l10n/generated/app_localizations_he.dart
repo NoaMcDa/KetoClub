@@ -405,16 +405,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get supportWebHint => 'הדף של Buy Me a Coffee ייפתח בדפדפן.';
 
   @override
-  String get supportOfferTitle => 'איזה כיף שזה עבד!';
-
-  @override
-  String get supportOfferBody =>
-      'את קטוקלאב בונה אדם אחד, נועה. אם הוא עוזר לך לאכול בחוץ, אפשר לקנות לה קפה. האפליקציה לא תשאל שוב.';
-
-  @override
-  String get supportOfferDismiss => 'לא עכשיו';
-
-  @override
   String get fetchFailedOffline =>
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 
@@ -2815,6 +2805,181 @@ class AppLocalizationsHe extends AppLocalizations {
       'השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא.';
 
   @override
+  String get moderationCorrectionWarning =>
+      'אישור משנה את השם, הכתובת או העיר של המסעדה במפה, לכולם.';
+
+  @override
+  String get moderationNewRestaurantWarning =>
+      'האישור רק מתעד את ההצעה: הוספת המסעדה והתפריט שלה עדיין בידיים שלכם.';
+
+  @override
+  String moderationForDish(String dish) {
+    return 'עבור: $dish';
+  }
+
+  @override
+  String get suggestChangeAction => 'הצעת שינוי';
+
+  @override
+  String get suggestSheetTitle => 'הצעת שינוי';
+
+  @override
+  String get suggestSheetIntro =>
+      'הבעלים של קטוקלאב בודקים כל הצעה לפני שמישהו רואה אותה. היא מוצגת עם הכינוי שלכם, או כאנונימית.';
+
+  @override
+  String get suggestKindWaiterLine => 'משפט טוב יותר למלצר';
+
+  @override
+  String get suggestKindOutdatedMenu => 'התפריט לא מעודכן';
+
+  @override
+  String get suggestKindPlaceCorrection => 'השם או המיקום שגויים';
+
+  @override
+  String get suggestKindNewRestaurant => 'מסעדה להוספה';
+
+  @override
+  String get suggestDishLabel => 'מנה';
+
+  @override
+  String get suggestWaiterLineLabel => 'מה לומר למלצר';
+
+  @override
+  String get suggestNoteLabel => 'מה השתנה? (לא חובה)';
+
+  @override
+  String get suggestNameLabel => 'שם';
+
+  @override
+  String get suggestAddressLabel => 'כתובת';
+
+  @override
+  String get suggestCityLabel => 'עיר';
+
+  @override
+  String get suggestLinkLabel => 'קישור לתפריט או לאתר (לא חובה)';
+
+  @override
+  String get suggestSend => 'שליחת ההצעה';
+
+  @override
+  String get suggestSent => 'תודה. ההצעה שלכם ממתינה לבדיקה.';
+
+  @override
+  String get suggestNoDishes => 'אין בתפריט הזה מנות שאפשר להציע להן משפט.';
+
+  @override
+  String get suggestProblemDishRequired => 'צריך לבחור מנה.';
+
+  @override
+  String get suggestProblemTextTooShort => 'צריך לכתוב לפחות 5 תווים.';
+
+  @override
+  String get suggestProblemTextTooLong => 'אפשר לכתוב עד 300 תווים.';
+
+  @override
+  String get suggestProblemFieldTooLong => 'אחד השדות ארוך מדי.';
+
+  @override
+  String get suggestProblemNothingToChange =>
+      'צריך לכתוב את השם, הכתובת או העיר הנכונים.';
+
+  @override
+  String get suggestProblemNameRequired => 'צריך שם.';
+
+  @override
+  String get suggestProblemLinkInvalid => 'קישור צריך להתחיל ב-https://.';
+
+  @override
+  String get suggestProblemDishNotFound => 'המנה הזו כבר לא בתפריט.';
+
+  @override
+  String get suggestProblemOther =>
+      'השרת של קטוקלאב לא קיבל את ההצעה כפי שנכתבה.';
+
+  @override
+  String get suggestFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה הצעות.';
+
+  @override
+  String get suggestFailureSignedOut =>
+      'התנתקתם. כדי לשלוח הצעה צריך להתחבר שוב.';
+
+  @override
+  String get suggestFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן שום דבר לא נשלח. נסו שוב מאוחר יותר.';
+
+  @override
+  String get suggestFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן ההצעה לא נשלחה. נסו שוב.';
+
+  @override
+  String get suggestFailureRateLimited =>
+      'יותר מדי הצעות מהמכשיר הזה כרגע. חכו קצת ונסו שוב.';
+
+  @override
+  String get suggestFailureNotFound => 'המסעדה הזו כבר לא במפה.';
+
+  @override
+  String get suggestFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן ההצעה לא נשלחה. עדכנו את האפליקציה ונסו שוב.';
+
+  @override
+  String get suggestFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, וייתכן שההצעה לא נשלחה. אפשר לבדוק בהצעות שלי.';
+
+  @override
+  String get suggestedLinesHeading => 'משפטים למלצר מסועדים';
+
+  @override
+  String suggestedLineBy(String dish, String author) {
+    return 'ל$dish, מאת $author';
+  }
+
+  @override
+  String suggestedLineAnonymous(String dish) {
+    return 'ל$dish, מאת סועד אנונימי';
+  }
+
+  @override
+  String suggestedOutdated(String date) {
+    return 'סועדים אומרים שהתפריט הזה לא מעודכן מאז $date.';
+  }
+
+  @override
+  String get reportLineAction => 'דיווח על המשפט';
+
+  @override
+  String get mySuggestionsTitle => 'ההצעות שלי';
+
+  @override
+  String get mySuggestionsSettingsHint => 'מה הצעתם, ומה מצב כל הצעה';
+
+  @override
+  String get mySuggestionsEmpty => 'עדיין לא הצעתם שום דבר.';
+
+  @override
+  String get mySuggestionStatusPending => 'ממתינה לבדיקה';
+
+  @override
+  String get mySuggestionStatusApproved => 'אושרה';
+
+  @override
+  String get mySuggestionStatusRejected => 'לא התקבלה';
+
+  @override
+  String get mySuggestionStatusRemoved => 'הוסרה';
+
+  @override
+  String mySuggestionSent(String date) {
+    return 'נשלחה ב-$date';
+  }
+
+  @override
+  String get suggestRestaurantAction => 'הצעת מסעדה';
+
+  @override
   String get accountSectionTitle => 'חשבון';
 
   @override
@@ -2893,7 +3058,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון, הכינוי וההצעות שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
