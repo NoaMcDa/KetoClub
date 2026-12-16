@@ -882,7 +882,9 @@ toward 130 to 150, a slower one would bring it back to 100.
 | 200 | 7 (1.0%) | 93 (0.2%) |
 
 (Counts only, through `map_wolt_menu`, as #552's table; its 100 and 120
-rows are the same.)
+rows are the same. Since D61 no device sends a Wolt menu for analysis;
+these 728 menus stand for how long a restaurant's menu is, scanned,
+pasted or read from its website.)
 
 **Not covered.** No number here is from Cloud Run; the doubling is a guess,
 and so is the 15 s cold start. `/v1/website-menu` still fetches the site

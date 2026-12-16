@@ -147,8 +147,8 @@ final class CachedMenuEntry {
 
   /// Summarises [cached] for the Saved list: its venue, fetch time, dish
   /// count, engine, and — from a completed analysis that placed at least
-  /// one dish — the keto score and verdict counts the Explore venue card
-  /// shows for the same menu (`ketoScore`, architecture.md D13).
+  /// one dish — the keto score and verdict counts (`ketoScore`,
+  /// architecture.md D13).
   ///
   /// Its first dish names, the origin of a scanned or pasted menu and the
   /// language it is written in are read off the menu here, never stored

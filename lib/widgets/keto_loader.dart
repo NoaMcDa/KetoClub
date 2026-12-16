@@ -174,66 +174,12 @@ class _DashedRingPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
-/// A screen's first wait, centred (issues #450, #451): the orbit, the
-/// [status] in bold under it and, when [talk] is on, a line of
-/// [KitchenTalk] under that.
-///
-/// A screen reader hears [status] once, as a live region, and nothing
-/// else: the orbit and the kitchen talk are decoration.
-class KetoLoader extends StatelessWidget {
-  /// A loader saying [status], with an orbit [orbitSize] square.
-  const new({
-    required this.status,
-    this.orbitSize = 112,
-    this.talk = true,
-    super.key,
-  });
-
-  /// What is being waited for, in a few words: "Finding your location…".
-  final String status;
-
-  /// The side of the orbit's square.
-  final double orbitSize;
-
-  /// Whether a line of kitchen talk runs under [status].
-  final bool talk;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      label: status,
-      child: ExcludeSemantics(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            KetoOrbit(size: orbitSize),
-            const SizedBox(height: 12),
-            Text(
-              status,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (talk) ...[
-              const SizedBox(height: 6),
-              const KitchenTalk(textAlign: TextAlign.center),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A wait that sits beside content, as one row on a card (#451): a small
 /// orbit, the [status] in bold and, when [talk] is on, a line of
 /// [KitchenTalk] under it. The menu's fetch and its analysis use it.
 ///
-/// Announced as [KetoLoader] is: [status] once, nothing else.
+/// A screen reader hears [status] once, as a live region, and nothing
+/// else: the orbit and the kitchen talk are decoration.
 ///
 /// A strip that stays where it is once the wait is over (issue #578) is
 /// given an [icon], drawn in place of the orbit, and says how the wait

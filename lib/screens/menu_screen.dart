@@ -67,8 +67,8 @@ import 'package:provider/provider.dart';
 /// The narrowest window, in logical pixels, at which a loaded menu is laid
 /// out in two panes: the header, the tiles, the Filters row and the
 /// category chips pinned beside a dish list that scrolls on its own
-/// (issue #225, architecture.md §6.6). The same width Discovery's grid
-/// stops growing at (`discoveryMaxWidth`).
+/// (issue #225, architecture.md §6.6). The same width Explore stops
+/// growing at (`discoveryMaxWidth`).
 const double menuTwoPaneMinWidth = 1080;
 
 /// The widest the two-pane menu grows (issue #225): the [ContentWidth] cap
@@ -167,7 +167,7 @@ class MenuScreen extends StatefulWidget {
   final VenueRef ref;
 
   /// What the screen that opened this one already knew about the venue
-  /// (a Discovery venue card, the Continue row, a Recent row; issue #312),
+  /// (the Continue row, a Recent row, a map card; issue #312),
   /// or null on a deep link.
   ///
   /// Its name is shown in the header when the menu itself names no venue
@@ -791,6 +791,7 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.backendRateLimited ||
         MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
         MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.platformNotRead => Icons.link_off,
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||

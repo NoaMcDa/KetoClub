@@ -50,7 +50,8 @@ class KetoScoreBadge extends StatelessWidget {
   final double? score;
 
   /// Whether to set the label beside the number, on its baseline, at the
-  /// venue card's smaller size (`.design/Discovery.dc.html`: a 17px number
+  /// smaller size the Discovery artboard's card used
+  /// (`.design/Discovery.dc.html`: a 17px number
   /// then the label) rather than stacked under a 24px number as in the
   /// menu header (`.design/Main.dc.html`).
   final bool inline;
@@ -92,7 +93,7 @@ class KetoScoreBadge extends StatelessWidget {
     return Semantics(
       label: l10n.menuKetoScoreSemanticLabel(formatted),
       excludeSemantics: true,
-      // Both call sites (`VenueCard`'s header, `MenuScreen`'s header)
+      // Its call sites (`MenuScreen`'s header, a Recent row, My places)
       // place this badge as a non-flexible sibling of an `Expanded` name,
       // itself often inside a `Column` — the chain hands a non-flex
       // child unbounded constraints on *both* axes for measurement
