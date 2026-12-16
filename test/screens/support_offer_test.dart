@@ -2,6 +2,8 @@
 // About row in Settings, the /support route, and the one-time card the
 // first dish that worked brings on a menu.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';

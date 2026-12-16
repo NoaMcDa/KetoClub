@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:ketoclub/models/map_tile.dart';

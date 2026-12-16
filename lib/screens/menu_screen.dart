@@ -3,6 +3,8 @@ import 'dart:async';
 // `MenuController` also names a widget in Flutter's own menu-anchor API;
 // hidden here so this file's own `MenuController` (state/menu_controller.dart)
 // resolves without ambiguity.
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;

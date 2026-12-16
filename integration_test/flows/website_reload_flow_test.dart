@@ -12,6 +12,8 @@
 // The menu repository is the harness's fake, scripted with the site's
 // menu; the venue search is told it cannot run, as in a browser.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

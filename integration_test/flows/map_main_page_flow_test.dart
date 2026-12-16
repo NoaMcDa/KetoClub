@@ -4,6 +4,8 @@
 // List and back, narrows the pins by keto score and clears the filter, and
 // opens a restaurant's page.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
