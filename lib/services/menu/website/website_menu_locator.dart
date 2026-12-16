@@ -413,8 +413,12 @@ abstract final class WebsiteMenuLocator {
     r')?$',
     caseSensitive: false,
   );
+
+  /// A price ending a dish line, after a separator: whitespace, or a run of
+  /// the marks `-`, `–`, `—`, `:`, `.`, `…`, `|` and `/` with optional
+  /// whitespace around it (`פוקצ'ת הבית // 28 ₪`, #718).
   static final RegExp _trailingPrice = RegExp(
-    r'(?:\s+|\s*[-–—:.…|]+\s*)(?:(?:מחיר|price)\s*:?\s*)?(?:'
+    r'(?:\s+|\s*[-–—:.…|/]+\s*)(?:(?:מחיר|price)\s*:?\s*)?(?:'
     '$priceCurrencySource'
     r'\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*'
     '$priceCurrencySource'
@@ -429,7 +433,7 @@ abstract final class WebsiteMenuLocator {
   /// dash-like mark, and a match starting inside a run of either also
   /// starts at the run's first character, so only run starts are tried.
   static final RegExp _separatorRunStart = RegExp(
-    r'(?<!\s)\s|(?<![-–—:.…|])[-–—:.…|]',
+    r'(?<!\s)\s|(?<![-–—:.…|/])[-–—:.…|/]',
   );
 
   /// One maximal run of whitespace, marks, digits or anything else. A
@@ -437,7 +441,7 @@ abstract final class WebsiteMenuLocator {
   /// 3, a `מחיר:` label and its spaces 4, a leading currency and space 2,
   /// whole part 1, fraction 2, currency and its space 2, trailing space
   /// 1; #480), so only the line's last [_priceRuns] runs are tried.
-  static final RegExp _run = RegExp(r'\s+|[-–—:.…|]+|\d+|[^\d\s\-–—:.…|]+');
+  static final RegExp _run = RegExp(r'\s+|[-–—:.…|/]+|\d+|[^\d\s\-–—:.…|/]+');
   static const int _priceRuns = 16;
 
   /// `_trailingPrice.firstMatch(line)`, in linear time (#268): the same
@@ -710,9 +714,10 @@ abstract final class WebsiteMenuLocator {
 
   /// The dish name in [line] and the price it ends in, when it ends in
   /// one, else null. The name must hold a letter and must not itself end
-  /// in a digit or a dash, so "Sunday–Thursday 12–23" and "Tel 03-5551234"
-  /// are not dishes, and must not read as a street address ("Tel Aviv,
-  /// Dizengoff 99").
+  /// in a digit, a dash or a slash, so "Sunday–Thursday 12–23", "Tel
+  /// 03-5551234" and "Coffee 12/15" are not dishes, and must not read as a
+  /// street address ("Tel Aviv, Dizengoff 99"). A run of slashes between
+  /// the name and the price is a separator (`קבב טלה // 62 ₪`, #718).
   static (String, String)? _inlineDish(String line) {
     final match = _trailingPriceIn(line);
     if (match == null) return null;

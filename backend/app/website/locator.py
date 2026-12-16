@@ -334,9 +334,10 @@ _PRICE_ONLY: Final = re.compile(
 # The separator is atomic, and tries the marks first: nothing after it can
 # start with whitespace or a mark, so giving any of it back never finds a
 # match (Dart's ``_trailingPrice`` answers the same), and a long run is
-# not re-scanned per character (#268).
+# not re-scanned per character (#268). A run of ``/`` is a separator too
+# (``קבב טלה // 62 ₪``, #718).
 _TRAILING_PRICE: Final = re.compile(
-    rf"(?>{WS}*[-–—:.…|]+{WS}*|{WS}+)(?:(?:מחיר|price){WS}*:?{WS}*)?"
+    rf"(?>{WS}*[-–—:.…|/]+{WS}*|{WS}+)(?:(?:מחיר|price){WS}*:?{WS}*)?"
     rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]{{1,4}}(?:[.,][0-9]{{1,2}})?"
     rf"(?:{WS}*{CURRENCY_SOURCE})?{WS}*\Z",
     re.IGNORECASE | re.ASCII,
@@ -376,11 +377,11 @@ _ADDRESS: Final = re.compile(
 #   spaces 4, a leading currency and space 2, whole part 1, fraction 2,
 #   currency and its space 2, trailing space 1; #480), so only the line's
 #   last ``_PRICE_RUNS`` runs are tried.
-_SEPARATOR_MARK: Final = "[-–—:.…|]"
+_SEPARATOR_MARK: Final = "[-–—:.…|/]"
 _SEPARATOR_RUN_START: Final = re.compile(
     rf"(?<!{WS}){WS}|(?<!{_SEPARATOR_MARK}){_SEPARATOR_MARK}"
 )
-_RUN: Final = re.compile(rf"{WS}+|{_SEPARATOR_MARK}+|[0-9]+|[^0-9{WS_CLASS}\-–—:.…|]+")
+_RUN: Final = re.compile(rf"{WS}+|{_SEPARATOR_MARK}+|[0-9]+|[^0-9{WS_CLASS}\-–—:.…|/]+")
 _PRICE_RUNS: Final = 16
 _ENDS_IN_DIGIT: Final = re.compile(r"[0-9\-–/]\Z")
 _BULLET: Final = re.compile(rf"^[-•*·▪►]+{WS}*")
@@ -654,7 +655,8 @@ def _from_inline_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
 def _inline_dish(line: str) -> tuple[str, str] | None:
     """The dish name in ``line`` and the price it ends in, when it ends in
     one, else ``None``. The name must hold a letter and must not itself end
-    in a digit or a dash."""
+    in a digit, a dash or a slash (``Coffee 12/15`` is no dish); a run of
+    slashes before the price is a separator (#718)."""
     match = _trailing_price(line)
     if match is None:
         return None

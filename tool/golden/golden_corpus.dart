@@ -2586,6 +2586,9 @@ const Map<String, String> websiteFixtureBases = <String, String>{
       'https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
   'english_menu_twin.html': 'https://bistro.example/',
   'english_page_language_links.html': 'https://bistro.example/en/',
+  // A price after a double slash, "name // 28 ₪" (#718).
+  'menu_page_double_slash_prices.html':
+      'https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
 };
 
 /// Inline website cases lifted from `website_menu_locator_test.dart` and

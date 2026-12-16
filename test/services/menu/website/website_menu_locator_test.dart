@@ -429,7 +429,7 @@ void main() {
 
   group('WebsiteMenuLocator.menuText', () {
     test('reads a 100 KB run of marks or spaces in linear time', () {
-      for (final run in const ['-', ':', '.', ' ', ' .', '-  ']) {
+      for (final run in const ['-', ':', '.', ' ', ' .', '-  ', '/', ' / ']) {
         // Arrange: a line the trailing-price pattern must give up on.
         final filler = run * (100000 ~/ run.length);
         final html =
@@ -602,6 +602,33 @@ Tiramisu'''
       );
     });
 
+    test('a price after a // separator is read (#718)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        "<p>פוקצ'ת הבית // 28 ₪</p><p>קבב טלה // 62 ₪</p>"
+        '<p>סלט אנדיב // 68 ₪</p>',
+      );
+      final oneSlash = WebsiteMenuLocator.menuText(
+        '<p>Salad / 42</p><p>Soup/30</p><p>Steak ///98 NIS</p>',
+      );
+
+      // Assert
+      expect(text, "פוקצ'ת הבית\nקבב טלה\nסלט אנדיב");
+      expect(oneSlash, 'Salad\nSoup\nSteak');
+    });
+
+    test('two prices with a slash are still not a name and a price '
+        '(#718)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>35/30</p><p>28/20 ש"ח</p><p>Coffee 12/15</p><p>Tea 9/12 ₪</p>'
+        '<p>Open 24/7</p>',
+      );
+
+      // Assert
+      expect(text, isNull);
+    });
+
     test('separate: a single-line block is a dish with no description', () {
       const html =
           '<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p>'
@@ -684,6 +711,7 @@ Soup'''
         'menu_page_separate_prices.html',
         'name_price_description_menu.html',
         'price_label_menu.html',
+        'menu_page_double_slash_prices.html',
       ]) {
         expect(WebsiteMenuLocator.menuText(_fixture(name)), isNotNull);
       }

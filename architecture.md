@@ -3320,6 +3320,10 @@ often appear on neither.
   language ranks its links as before, so an English-only site still reads
   its English menu. A link to an image is never a menu page. Nothing is
   guessed: a twin the page does not link is never fetched.
+- **Amended by #718 (2026-12).** A run of `/` between a dish's name and its
+  price is a separator, as `-`, `|` and `:` are (`קבב טלה // 62 ₪`). A name
+  left ending in a digit is still no dish, so `Coffee 12/15` and `35/30` are
+  not split into a name and a price.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in

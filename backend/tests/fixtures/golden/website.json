@@ -1454,6 +1454,118 @@
   },
   {
     "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #718): a Hebrew menu page whose dishes write their prices after a double slash, \"name // 28 ₪\", each with a description under it; a line of two prices with a slash and a phone number must not read as dishes. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>מסעדה לדוגמה - תפריט</title></head>\n<body>\n<header><a href=\"https://cafe-noir.example/\">ראשי</a><a href=\"https://cafe-noir.example/english-menu/\">English</a></header>\n<main><h1>תפריט</h1>\n<h2>פתיחים</h2>\n<p>לחם הבית // 24 ₪</p><p>עם חמאה מלוחה ושמן זית.</p>\n<p>סלט עגבניות // 46 ₪</p><p>עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.</p>\n<p>טרטר דג // 64 ₪</p><p>דג ים, צ'ילי ירוק ועשבים.</p>\n<h2>עיקריות</h2>\n<p>אנטריקוט 300 גרם // 168 ₪</p>\n<p>שיפודי עוף // 82 ₪</p><p>מוגש עם סלט ירוק וטחינה.</p>\n<p>כוס יין 35/30</p>\n</main>\n<footer><p>טלפון: 03-5551234</p></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ראשי English",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית // 24 ₪",
+      "עם חמאה מלוחה ושמן זית.",
+      "סלט עגבניות // 46 ₪",
+      "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+      "טרטר דג // 64 ₪",
+      "דג ים, צ'ילי ירוק ועשבים.",
+      "עיקריות",
+      "אנטריקוט 300 גרם // 168 ₪",
+      "שיפודי עוף // 82 ₪",
+      "מוגש עם סלט ירוק וטחינה.",
+      "כוס יין 35/30"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ראשי",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English",
+        "uri": "https://cafe-noir.example/english-menu/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/english-menu/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\n- עם חמאה מלוחה ושמן זית.\nסלט עגבניות\n- עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.\nטרטר דג\n- דג ים, צ'ילי ירוק ועשבים.\nעיקריות:\nאנטריקוט 300 גרם\nשיפודי עוף",
+    "name": "menu_page_double_slash_prices.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם חמאה מלוחה ושמן זית.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+              "id": "p2",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים, צ'ילי ירוק ועשבים.",
+              "id": "p3",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "אנטריקוט 300 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפודי עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "991ce92c",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
     "baseUrl": "https://cafe-noir.example/",
     "html": "<p>Salad 42 shekels</p><p>Soup 30 shkalim</p><p>Steak 98 NIS</p><p>Cola price: 12</p>",
     "isJavaScriptOnly": false,

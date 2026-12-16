@@ -69,6 +69,7 @@ def test_a_news_page_with_a_menu_link_to_an_article_is_menu_not_found() -> None:
         "menu_page_separate_prices.html",
         "name_price_description_menu.html",
         "price_label_menu.html",
+        "menu_page_double_slash_prices.html",
     ],
 )
 def test_every_real_menu_fixture_still_reads(name: str) -> None:
