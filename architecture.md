@@ -6446,7 +6446,9 @@ OSV database; pub.dev's advisories were checked instead). Left open on
 purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
-waits for its hosting.
+waits for its hosting. *(D60: App Check launches in `monitor` and is
+enforced about two weeks later; the web build is hosted on Cloudflare
+Pages with a CSP, #707.)*
 
 ### D57 — One review queue: diners report, the owner decides within 48 hours
 
@@ -6502,6 +6504,81 @@ reports gets no answer. A report spends one write and one read.
 and no real report has been sent from a phone or a browser. Whether
 reports should hide a restaurant after some count, whether trusted
 contributors skip the queue, and how the owner is reminded are open.
+
+### D60 — Launch settings: a $10 budget that shuts the server down, App Check monitored first, the web build on Cloudflare Pages
+
+*(The owner's decisions of 2026-12-16. Amends #666's cost cap and D52's
+controls 3 and 1's open end, the web build's CSP (#707); branch
+`chore/launch-config-decisions`. Nothing is deployed: there is no Google
+Cloud project and no Cloudflare account yet.)*
+
+**Why.** The cost cap (#666) and App Check (D52) were built with their
+amounts and modes left to the owner, and the web build had nowhere to be
+served from, so it had no Content-Security-Policy. Zero running cost stays
+the rule; a bill she cannot pay stays the first threat (D52).
+
+**What was decided.**
+
+1. **The budget is $10 a month, and reaching it shuts the server down.**
+   `install_cost_cap.sh` defaults to `BUDGET_AMOUNT=10`,
+   `BUDGET_CURRENCY=USD` (both overridable; it stops if the billing
+   account bills in another currency). At 100% the kill switch's
+   `close-service` mode removes the service's public access, so it
+   refuses every request before an instance starts and scales to zero;
+   `reopen_service.sh` reverses it. Billing is never detached:
+   `disable-billing` stays only as an explicit override behind a dry run
+   and a confirmation. Google reports cost hours late, so a month's worst
+   case is about $12.50 (an estimate, `docs/DEPLOY_CLOUD_RUN.md` §1).
+2. **App Check launches in `monitor`** (the deploy's default,
+   `APP_CHECK_MODE` in `deploy/cloud-run/config.sh`, with
+   `FIREBASE_PROJECT_ID` the same project) and moves to `enforce-writes`
+   **about two weeks after launch**, once `missing` and `invalid` are near
+   zero. `docs/DEPLOY_CLOUD_RUN.md` §14 is the dated runbook: what to write
+   down on launch day, reading `GET /v1/admin/metrics` every few days
+   (the counters live in memory and restart at every scale to zero), the
+   thresholds (at least 50 writes, `missing` + `invalid` at most 2%) and
+   the one-line switch. `docs/RELEASE.md` carries the dates.
+   `backend/.env.example` keeps `off` for a local backend.
+3. **The web build is served by Cloudflare Pages.**
+   `deploy/cloudflare-pages/build.sh` is the build command (it installs
+   the pinned Flutter when the build image has none, and builds with
+   `--csp --no-web-resources-cdn`), and `web_headers.py` writes the
+   build's `_headers`: a Content-Security-Policy derived from the build's
+   own `KETOCLUB_*` settings (the backend's origin, the tile server,
+   Firebase and App Check only when the build has them, FlutterFire's
+   inline loaders by hash) and the usual security headers. The splash's
+   inline style and script moved to `web/splash.css` and `web/splash.js`,
+   so no inline script is allowed but FlutterFire's. Inline styles are
+   allowed (Flutter's engine writes them, differently per browser);
+   Google Identity Services, which `google_sign_in`'s web part loads at
+   every start for nothing, is blocked. The backend's `CORS_ORIGIN_REGEX`
+   on Cloud Run admits the Pages site, its previews and `WEB_DOMAIN`, the
+   custom domain once chosen. `docs/DEPLOY_WEB.md` is the setup.
+4. **Chain restaurants' published nutrition is dropped** (#183, from
+   `docs/menu_sources_research.md` §3.8): no chain-menu feature is
+   planned.
+
+**Cost.** Nothing a month: Cloudflare Pages serves static files on its
+Free plan (500 builds a month, 20 minutes each), and the budget, its
+Pub/Sub topic and the switch fit Google's free tiers. A shut-down server
+means the app's reads fail until it is reopened or the month turns; the
+web build itself stays up.
+
+**Verified.** The policy in Chrome (Playwright), on a local
+`flutter build web --release --csp` served with its `_headers`: start,
+Explore's map, Scan (a photo, a PDF, a pasted menu), a menu and a Photon
+search, and with stand-in Firebase and App Check values the sign-in
+sheet, App Check's reCAPTCHA and a shared menu; no violation but the
+deliberate one. The scripts' defaults by `deploy/cloud-run/check.sh` and
+`deploy/cloudflare-pages/check.sh` against stand-in `gcloud` and
+`flutter`.
+
+**Not verified, and still open.** Cloudflare's own build (Flutter's
+install time on its image), Pages serving the headers, a real Firebase
+popup and reCAPTCHA token, Safari and Firefox; nothing has run on Google
+Cloud. The custom domain is not chosen. Whether to stop `google_sign_in`
+loading its script on the web, and whether the App Check counters should
+outlive a scale to zero, are open (the PR's open decisions).
 
 ---
 
@@ -6831,7 +6908,9 @@ default the implementation follows until answered.
    `localhost`. Since D25 the same is true of every complete-result route: a
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
-   device engines.
+   device engines. *(D60: when it is hosted, the backend runs on Cloud Run
+   under a $10 budget that shuts it down, and the web build on Cloudflare
+   Pages.)*
 7. **Does the consent copy still describe where a position goes?** *(Answered
    by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
    and the terms page says so per build; Settings no longer carries a

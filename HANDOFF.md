@@ -33,6 +33,18 @@ request.
 
 ## What shipped
 
+**D60 — Launch settings (2026-12-16, branch
+`chore/launch-config-decisions`).** Read `architecture.md` D60. The deploy
+defaults are the owner's: a $10 budget whose switch shuts the service down,
+App Check in `monitor` and then `enforce-writes` about two weeks after
+launch (`docs/DEPLOY_CLOUD_RUN.md` §14, `docs/RELEASE.md`), and the web
+build on Cloudflare Pages (`docs/DEPLOY_WEB.md`). The web build's
+Content-Security-Policy is written per build by
+`deploy/cloudflare-pages/web_headers.py`: anything new the web build
+fetches, frames or loads must be allowed there, and `web/index.html` keeps
+no inline script or style. Checked in Chrome on a local build only;
+nothing is deployed.
+
 **D52 — Ten security controls (2026-12-13, four pull requests on branches
 `claude/security-hardening`, `-app-check`, `-cloud` and `-report`).** Read
 `architecture.md` D52 and `docs/SECURITY.md`: the audit of 2026-12-13, the
