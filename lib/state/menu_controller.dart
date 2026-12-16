@@ -315,11 +315,16 @@ final class MenuController extends ChangeNotifier {
   /// a menu is loaded, it came from a scan, a paste or a website
   /// ([isStorableSource]), and this build has a menu store, which is the
   /// map the step puts it on.
+  ///
+  /// Never for a menu the map opened by its restaurant's place
+  /// ([isPlaceRef], issue #722): that restaurant is on the map already,
+  /// named and placed, so there is nothing to ask.
   bool get canNamePlace {
     final ref = _ref;
     return _menu != null &&
         ref != null &&
         isStorableSource(ref.source) &&
+        !isPlaceRef(ref) &&
         _menuStore.isConfigured;
   }
 

@@ -21,6 +21,18 @@ const VenueRef _site = VenueRef(
   platformId: 'https://cafe-noir.co.il/menu',
 );
 
+/// A seeded website menu as a map pin opens it, by its place (issue #722).
+const VenueRef _placeSite = VenueRef(
+  source: MenuSource.website,
+  platformId: 'place/overture:0b5e1c',
+);
+
+/// A scan as a map pin opens it, by an OpenStreetMap place (issue #722).
+const VenueRef _placeScan = VenueRef(
+  source: MenuSource.scan,
+  platformId: 'place/osm:node/42',
+);
+
 /// An invented Hebrew city with a hyphen, as the rename dialog takes one.
 const String _hebrewCity = 'גבעת אורן-צפון';
 
@@ -185,6 +197,50 @@ void main() {
           city: ' ',
         ),
         _en.sourceScanned,
+      );
+    });
+  });
+
+  group('a menu the map opened by its place (issue #722)', () {
+    test('is called by the name given, else as an unnamed pin is, never '
+        'by its store key', () {
+      for (final ref in [_placeSite, _placeScan]) {
+        expect(menuName(ref, _en, name: 'Example grill'), 'Example grill');
+        expect(menuName(ref, _en), _en.mapUnnamedRestaurant);
+        expect(
+          menuName(ref, _en, firstDishNames: ['Steak'], name: ' '),
+          _en.mapUnnamedRestaurant,
+        );
+        expect(menuName(ref, _he), _he.mapUnnamedRestaurant);
+      }
+    });
+
+    test('a website one is labelled Restaurant website, never its key', () {
+      expect(menuSourceName(_placeSite, _en), _en.sourceWebsite);
+      expect(menuSourceName(_placeSite, _he), _he.sourceWebsite);
+      expect(
+        menuSourceLabel(_placeSite, _en, title: 'Example grill'),
+        _en.sourceWebsite,
+      );
+      expect(
+        menuSourceLabel(
+          _placeSite,
+          _en,
+          title: 'Example grill',
+          city: 'Tel Aviv',
+        ),
+        _en.sourceWithCity(_en.sourceWebsite, 'Tel Aviv'),
+      );
+    });
+
+    test('a scanned one keeps the word for its origin', () {
+      expect(
+        menuSourceName(_placeScan, _en, origin: ScanOrigin.pages),
+        _en.sourceScanned,
+      );
+      expect(
+        menuSourceLabel(_placeScan, _en, title: 'Example grill'),
+        _en.sourceScanOrPaste,
       );
     });
   });
