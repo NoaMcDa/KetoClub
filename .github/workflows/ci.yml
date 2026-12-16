@@ -89,6 +89,23 @@ jobs:
       - name: Run the deploy checks
         run: deploy/cloud-run/check.sh
 
+  backend-image:
+    # The backend's container image (#171, #540): backend/Dockerfile built
+    # with no bundle, with a stand-in Keton bundle fetched over https from
+    # 127.0.0.1 (right pin, wrong pin, cut graph, no token, no host), and
+    # run with no network. Prints the image's size against its budget. No
+    # registry, no Google account, no real bundle.
+    name: Backend image (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Build, break and run the image
+        run: backend/tools/check_image_build.sh
+
   security:
     # D52, control 9 (docs/SECURITY.md): secrets anywhere in the git history,
     # and published vulnerabilities in the backend's and the app's locked
