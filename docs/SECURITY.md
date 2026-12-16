@@ -199,7 +199,10 @@ base is pinned by tag, not digest, and `uv` is installed without a hash.~~
 installs `uv` with `--require-hashes`, and `tests/test_image_files.py`
 keeps both. The Tesseract models it adds since #571 are pinned the same
 way, by sha256 (`ADD --checksum`, kept equal to
-`app/reading/tessdata.py` by the same test).*
+`app/reading/tessdata.py` by the same test). Since #740 the Dockerfile
+frontend (`# syntax=`) is pinned by version and digest too, and comes
+from `mirror.gcr.io` like the base, so the build pulls nothing from Docker
+Hub (the same test keeps it).*
 
 ## Still open
 
