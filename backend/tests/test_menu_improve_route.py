@@ -152,6 +152,56 @@ def test_the_same_menu_opened_while_it_is_judged_is_one_job() -> None:
     assert first == second
 
 
+_COPIES = ["Steak", "Grilled fish", "Pasta bake", "Fish of the day"]
+_BILINGUAL: dict[str, Any] = {
+    "venueRef": {"source": "wolt", "platformId": "venue-725"},
+    "currency": "ILS",
+    "fetchedAt": "2026-12-08T12:00:00.000Z",
+    "categories": [
+        {
+            "id": "he",
+            "name": "עיקריות",
+            "dishes": [
+                {"id": f"h{i}", "name": name, "price": 50, "options": []}
+                for i, name in enumerate(["סטייק", "דג על הגריל", "פסטה בתנור"])
+            ],
+        },
+        {
+            "id": "en",
+            "name": "Mains",
+            "dishes": [
+                {"id": f"e{i}", "name": name, "price": 50, "options": []}
+                for i, name in enumerate(_COPIES)
+            ],
+        },
+    ],
+}
+"""A menu printed in Hebrew and then in English (#725): three Hebrew
+dishes, one past the cap of two, and four English ones withheld."""
+
+
+def test_a_bilingual_menus_job_keeps_its_english_copies_unclassified() -> None:
+    with _app(FakeRuntime()) as test_client:
+        first = _classify(test_client, _BILINGUAL).json()
+        ticket = first["improvement"]
+        _until(lambda: _status(test_client, ticket["id"])["state"] == "done")
+        done = _status(test_client, ticket["id"])
+        again = _classify(test_client, _BILINGUAL)
+
+    assert _judged(first["analysis"]) == ["h0", "h1"]
+    assert first["analysis"]["unclassified"] == _COPIES
+    # The job answers the menu as the app showed it, copies still listed.
+    menu = done["result"]["menu"]
+    assert [c["id"] for c in menu["categories"]] == ["he", "en"]
+    assert _judged(done["result"]["analysis"]) == ["h0", "h1", "h2"]
+    assert done["result"]["analysis"]["unclassified"] == _COPIES
+    # The cache holds the Hebrew part judged whole; the copies added once.
+    assert again.headers["X-KetoClub-Cache"] == "hit"
+    cached = again.json()["analysis"]
+    assert cached["dishes"] == done["result"]["analysis"]["dishes"]
+    assert cached["unclassified"] == _COPIES
+
+
 class _TailFails(FakeRuntime):
     """Answers the request's own pass and fails the background one: it
     fails on any text naming a dish past the cap of two. Setting an error

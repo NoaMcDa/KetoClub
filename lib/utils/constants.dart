@@ -3720,12 +3720,14 @@ const String dietaryRuleWhyHe =
 // ---------------------------------------------------------------------------
 
 /// The currency a menu price may carry, before or after the number: the
-/// sign, `NIS`, `ILS`, the Hebrew abbreviation (`ש"ח`, `ש״ח`, `שח`) and the
-/// written word (`שקל`, `שקלים`, `shekel`, `shekels`, `shkalim`). One
-/// source, so a paste (D18) and a website's page text (D19) read the same
-/// prices (#282, #480). Matched case-insensitively wherever it is used.
+/// sign, `NIS`, `ILS`, the Hebrew abbreviation (`ש"ח`, `ש״ח`, `שח`, and
+/// `ש”ח` with a typographic quote, as a word processor writes it, #717)
+/// and the written word (`שקל`, `שקלים`, `shekel`, `shekels`, `shkalim`).
+/// One source, so a paste (D18) and a website's page text (D19) read the
+/// same prices (#282, #480). Matched case-insensitively wherever it is
+/// used.
 const String priceCurrencySource =
-    r"(?:₪|NIS|ILS|ש[\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)";
+    r"(?:₪|NIS|ILS|ש[\x22״׳'”“]?ח|שקלים|שקל|shekels?|shkalim|sheqalim)";
 
 /// A price a pasted line ends with, for `TextMenuSource` to strip: a
 /// separator (whitespace, or a run of `-`, an en or em dash, `:`, `.`, `…`

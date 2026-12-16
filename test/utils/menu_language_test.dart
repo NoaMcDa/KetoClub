@@ -68,6 +68,194 @@ void main() {
     });
   });
 
+  group('a menu with a Hebrew part of its own (#725)', () {
+    test('the part is 40% of the counted dishes and at least three', () {
+      // Assert
+      expect(hebrewPartShare, 0.4);
+      expect(hebrewPartMinDishes, 3);
+    });
+
+    test('a menu printed in Hebrew and then English is Hebrew', () {
+      // Act: Anastasia's tally, 52 Hebrew to 58 Latin food dishes.
+      final tally = menuScriptTally(_mix(latin: 58, hebrew: 52));
+
+      // Assert
+      expect(tally.language, MenuLanguage.he);
+      expect(tally.bilingual, isTrue);
+    });
+
+    test('at the share it is Hebrew, below it English as before', () {
+      // Act
+      final atTheShare = menuScriptTally(_mix(latin: 6, hebrew: 4));
+      final below = menuScriptTally(_mix(latin: 5, hebrew: 3));
+
+      // Assert
+      expect(atTheShare.language, MenuLanguage.he);
+      expect(atTheShare.bilingual, isTrue);
+      expect(below.language, MenuLanguage.en);
+      expect(below.bilingual, isFalse);
+    });
+
+    test('two Hebrew dishes are no part of their own, whatever the share', () {
+      // Act: 40% of five, but only two.
+      final tally = menuScriptTally(_mix(latin: 3, hebrew: 2));
+
+      // Assert
+      expect(tally.language, MenuLanguage.en);
+      expect(tally.bilingual, isFalse);
+    });
+
+    test('a Hebrew part beside another script is Hebrew too', () {
+      // Act
+      final tally = menuScriptTally(
+        _menu(<Dish>[
+          _dish('h1', 'שניצל'),
+          _dish('h2', 'סלט יווני'),
+          _dish('h3', 'מרק עוף'),
+          _dish('r1', 'Шницель'),
+          _dish('r2', 'Борщ'),
+          _dish('r3', 'Пельмени'),
+          _dish('r4', 'Суп'),
+        ]),
+      );
+
+      // Assert
+      expect(tally.language, MenuLanguage.he);
+      expect(tally.bilingual, isTrue);
+    });
+
+    test('a Hebrew menu, a tie and a purely English one are not bilingual', () {
+      // Act + Assert
+      expect(menuScriptTally(_mix(latin: 4, hebrew: 6)).bilingual, isFalse);
+      expect(menuScriptTally(_mix(latin: 3, hebrew: 3)).bilingual, isFalse);
+      expect(menuScriptTally(_mix(latin: 9, hebrew: 0)).bilingual, isFalse);
+      expect(menuScriptTally(_menu(const <Dish>[])).bilingual, isFalse);
+    });
+  });
+
+  group('servedPartOf (#725)', () {
+    test('a bilingual menu withholds every dish with no Hebrew letter', () {
+      // Arrange: a Hebrew half, then an English half with a drink.
+      final menu = Menu(
+        venueRef: const VenueRef(source: MenuSource.website, platformId: 'x'),
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        venueName: 'Bistro',
+        categories: <MenuCategory>[
+          MenuCategory(
+            id: 'he',
+            name: 'עיקריות',
+            dishes: <Dish>[
+              _dish('h1', 'סטייק'),
+              _dish('h2', 'Caesar', description: 'חסה ופרמזן'),
+              _dish('h3', 'שניצל'),
+            ],
+          ),
+          MenuCategory(
+            id: 'en',
+            name: 'Mains',
+            dishes: <Dish>[
+              _dish('l1', 'Steak'),
+              _dish('l2', 'Caesar salad'),
+              _dish('l3', 'Schnitzel'),
+              _dish('n1', '½'),
+            ],
+          ),
+          MenuCategory(
+            id: 'drinks',
+            name: 'Drinks',
+            dishes: <Dish>[_dish('d1', 'Lemonade')],
+          ),
+          MenuCategory(
+            id: 'more',
+            name: 'Specials',
+            dishes: <Dish>[_dish('l4', 'Fish of the day')],
+          ),
+        ],
+      );
+
+      // Act
+      final part = servedPartOf(menu);
+
+      // Assert: names in menu order; a category left empty is gone, and
+      // a dish with no letter stays with the engines.
+      expect(part.withheld, <String>[
+        'Steak',
+        'Caesar salad',
+        'Schnitzel',
+        'Lemonade',
+        'Fish of the day',
+      ]);
+      expect(part.menu.categories.map((c) => c.id), <String>['he', 'en']);
+      expect(part.menu.allDishes.map((d) => d.id), <String>[
+        'h1',
+        'h2',
+        'h3',
+        'n1',
+      ]);
+      expect(part.menu.venueRef, menu.venueRef);
+      expect(part.menu.venueName, 'Bistro');
+      expect(menuLanguageOf(part.menu), MenuLanguage.he);
+    });
+
+    test('any other menu is served whole', () {
+      // Arrange
+      final hebrew = _mix(latin: 4, hebrew: 6);
+      final english = _mix(latin: 5, hebrew: 3);
+
+      // Act + Assert
+      expect(servedPartOf(hebrew).menu, same(hebrew));
+      expect(servedPartOf(hebrew).withheld, isEmpty);
+      expect(servedPartOf(english).menu, same(english));
+      expect(servedPartOf(english).withheld, isEmpty);
+    });
+
+    test('a dish listed twice is withheld at each listing', () {
+      // Arrange
+      final steak = _dish('l1', 'Steak');
+      final menu = Menu(
+        venueRef: const VenueRef(source: MenuSource.scan, platformId: 'x'),
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: <MenuCategory>[
+          MenuCategory(
+            id: 'a',
+            name: 'עיקריות',
+            dishes: <Dish>[
+              _dish('h1', 'סטייק'),
+              _dish('h2', 'שניצל'),
+              _dish('h3', 'סלמון'),
+            ],
+          ),
+          MenuCategory(
+            id: 'b',
+            name: 'Mains',
+            dishes: <Dish>[
+              steak,
+              _dish('l2', 'Schnitzel'),
+              _dish('l3', 'Salmon'),
+              _dish('l4', 'Burger'),
+            ],
+          ),
+          MenuCategory(id: 'c', name: 'Specials', dishes: <Dish>[steak]),
+        ],
+      );
+
+      // Act
+      final part = servedPartOf(menu);
+
+      // Assert
+      expect(part.withheld, <String>[
+        'Steak',
+        'Schnitzel',
+        'Salmon',
+        'Burger',
+        'Steak',
+      ]);
+      expect(part.menu.categories.map((c) => c.id), <String>['a']);
+    });
+  });
+
   group('what a dish counts as', () {
     test('an English name over a Hebrew description is a Hebrew dish', () {
       // Arrange

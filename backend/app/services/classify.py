@@ -28,7 +28,11 @@ else: a language no engine answers yet (:data:`UNSERVED_LANGUAGES`, today
 ``en`` and ``other``) raises :class:`UnsupportedLanguage`, a 422
 ``unsupportedLanguage`` (``otherLanguage`` for ``other``, #632),
 with nothing spent and nothing cached, logged or counted, whatever
-``CLASSIFIER_ENGINE`` says. Every other menu takes the order above.
+``CLASSIFIER_ENGINE`` says. Every other menu takes the order above. A menu
+printed in Hebrew and then in English is Hebrew (#725): only its Hebrew part
+(``app.keto.language.served_part``) takes that order, and the names of the
+dishes set aside are added to the answer's ``unclassified``, after it is
+counted and never in the cache.
 
 Every analysis returned carries the request's options snapshot and
 ``schemaVersion`` 1 (``app.keto.models.ANALYSIS_SCHEMA_VERSION``), so the
@@ -40,7 +44,7 @@ and never leaves these modules except as the limiter's key.
 
 import asyncio
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -49,7 +53,7 @@ from fastapi import Request
 from app.config import Settings
 from app.errors import BackendError
 from app.keto.heuristic import classify_heuristic
-from app.keto.language import MenuLanguage, menu_language
+from app.keto.language import MenuLanguage, menu_language, served_part
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
@@ -197,10 +201,34 @@ async def classify(
     :func:`_count_answer`: a menu with no dish is not an answer and is not
     counted.
     """
-    result = await _classify(menu, options, context, now=now)
-    if result is not None:
-        _count_answer(context.metrics, menu.venue_ref.source, result)
-    return result
+    # A menu printed in Hebrew and then in English (#725): only its Hebrew
+    # part goes to an engine, and so into the analysis cache's key.
+    part = served_part(menu)
+    result = await _classify(part.menu, options, context, now=now)
+    if result is None:
+        return None
+    _count_answer(context.metrics, menu.venue_ref.source, result)
+    return _with_withheld(result, menu, part.withheld)
+
+
+def _with_withheld(
+    result: Classified, menu: Menu, withheld: tuple[str, ...]
+) -> Classified:
+    """``result`` with ``withheld`` added to its ``unclassified`` names: the
+    dishes :func:`app.keto.language.served_part` set aside from the engine
+    (#725). Its tail, if any, keeps the served part's analysis (what the
+    cache holds) and learns ``menu`` and ``withheld``, so the second pass
+    answers the menu as it was shown. ``result`` itself when nothing was
+    withheld."""
+    if not withheld:
+        return result
+    analysis = result.analysis.model_copy(
+        update={"unclassified": [*result.analysis.unclassified, *withheld]}
+    )
+    tail = result.tail
+    if tail is not None:
+        tail = replace(tail, shown=menu, withheld=withheld)
+    return Classified(analysis=analysis, cache=result.cache, tail=tail)
 
 
 def _count_answer(metrics: Metrics, source: str, result: Classified) -> None:

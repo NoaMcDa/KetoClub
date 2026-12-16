@@ -23,7 +23,8 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// goldens by [name].
 enum MenuLanguage {
   /// Hebrew: the dishes with no Hebrew letter are not more than
-  /// [englishShareThreshold] of the counted ones.
+  /// [englishShareThreshold] of the counted ones, or the menu has a Hebrew
+  /// part of its own beside them ([MenuScriptTally.bilingual], #725).
   he,
 
   /// English: more than [englishShareThreshold] of the counted dishes are
@@ -48,6 +49,21 @@ enum MenuLanguage {
 /// [MenuLanguage.other] (issue #632). The server's
 /// `ENGLISH_SHARE_THRESHOLD` is the same number (the golden pins it).
 const double englishShareThreshold = 0.5;
+
+/// The least share of a menu's counted dishes its Hebrew dishes must be
+/// for the menu to have a Hebrew part of its own (#725): a menu printed
+/// once in Hebrew and once in English sits near half, and its English
+/// half usually holds a few more lines (Anastasia: 52 Hebrew to 58 Latin,
+/// 47%), while an English menu naming a dish or two in Hebrew sits far
+/// lower. The server's `HEBREW_PART_SHARE` is the same number (the golden
+/// pins it).
+const double hebrewPartShare = 0.4;
+
+/// The fewest Hebrew dishes that make a Hebrew part of their own (#725):
+/// two Hebrew names on a five-dish English menu are 40% of it, and are
+/// still an English menu. The server's `HEBREW_PART_MIN_DISHES` is the
+/// same number.
+const int hebrewPartMinDishes = 3;
 
 /// A Latin letter: ASCII, Latin-1 Supplement without × and ÷, and Latin
 /// Extended-A and -B (café, jalapeño, crème brûlée). The server's port
@@ -101,16 +117,31 @@ final class MenuScriptTally {
   final bool foodOnly;
 
   /// The language these counts make the menu: [MenuLanguage.unknown] with
-  /// nothing counted, [MenuLanguage.en] when the Latin dishes are more than
-  /// [englishShareThreshold] of the counted ones, [MenuLanguage.other]
-  /// when the Latin and other-script dishes together are, else
-  /// [MenuLanguage.he].
+  /// nothing counted, [MenuLanguage.he] when the dishes with no Hebrew
+  /// letter are not more than [englishShareThreshold] of the counted ones
+  /// or the menu is [bilingual], else [MenuLanguage.en] when the Latin
+  /// dishes alone are more than that share and [MenuLanguage.other] when
+  /// they are not.
   MenuLanguage get language {
     final counted = hebrew + latin + otherScript;
     if (counted == 0) return MenuLanguage.unknown;
     final share = englishShareThreshold * counted;
-    if (latin > share) return MenuLanguage.en;
-    return latin + otherScript > share ? MenuLanguage.other : MenuLanguage.he;
+    if (latin + otherScript <= share || bilingual) return MenuLanguage.he;
+    return latin > share ? MenuLanguage.en : MenuLanguage.other;
+  }
+
+  /// Whether the menu has a Hebrew part of its own beside a larger part in
+  /// other scripts (#725): more than [englishShareThreshold] of the counted
+  /// dishes have no Hebrew letter, yet the Hebrew ones are at least
+  /// [hebrewPartShare] of them and at least [hebrewPartMinDishes]: a menu
+  /// printed in Hebrew and then in English. It is [MenuLanguage.he], and
+  /// only its Hebrew part goes to an engine ([servedPartOf]): the other
+  /// dishes are its copies in a language no engine answers yet (D40).
+  bool get bilingual {
+    final counted = hebrew + latin + otherScript;
+    if (counted == 0) return false;
+    if (latin + otherScript <= englishShareThreshold * counted) return false;
+    return hebrew >= hebrewPartMinDishes && hebrew >= hebrewPartShare * counted;
   }
 
   @override
@@ -182,9 +213,75 @@ MenuScriptTally menuScriptTally(Menu menu) {
 }
 
 /// The language [menu] is written in, by the script most of its dishes use
-/// ([menuScriptTally], [englishShareThreshold]). Pure; never throws.
+/// ([menuScriptTally], [englishShareThreshold]), or Hebrew when it has a
+/// Hebrew part of its own ([MenuScriptTally.bilingual], #725). Pure; never
+/// throws.
 ///
 /// A Hebrew menu, a menu with no letters and a half-Hebrew menu read as
 /// they did before [MenuLanguage.other] existed: only a menu most of whose
 /// dishes have no Hebrew letter changed.
 MenuLanguage menuLanguageOf(Menu menu) => menuScriptTally(menu).language;
+
+/// A menu's part an engine answers, and the names of the dishes set aside
+/// from it ([servedPartOf], #725).
+typedef ServedMenuPart = ({Menu menu, List<String> withheld});
+
+/// [menu] split into the part an engine answers, its `menu`, and the
+/// names of the dishes it leaves unclassified, its `withheld` (#725,
+/// D40).
+///
+/// For a [MenuScriptTally.bilingual] menu, every dish but a notice line
+/// whose name and description have letters and no Hebrew one is withheld
+/// (decided by each dish id's first listing, as [menuScriptTally] counts
+/// it): its English copies, its drinks named in English and any dish in
+/// another script. Each listing of a withheld dish is taken out and its
+/// name kept, in menu order, and a category left with no dish is dropped;
+/// the rest keeps its ids, order and headings. Any other menu is [menu]
+/// itself, with nothing withheld.
+///
+/// The engines judge the served part and the caller adds the withheld
+/// names to the analysis's unclassified ones, so the English copies are
+/// shown, never judged, until an engine answers English. The server's
+/// `served_part` is the same split (the golden pins the names).
+ServedMenuPart servedPartOf(Menu menu) {
+  if (!menuScriptTally(menu).bilingual) {
+    return (menu: menu, withheld: const <String>[]);
+  }
+  final kinds = dishKindsOf(menu);
+  final seen = <String>{};
+  final withheldIds = <String>{};
+  for (final dish in menu.allDishes) {
+    if (!seen.add(dish.id)) continue;
+    if ((kinds[dish.id] ?? DishKind.food) == DishKind.notice) continue;
+    final script = _scriptOf(dish);
+    if (script == _DishScript.latin || script == _DishScript.other) {
+      withheldIds.add(dish.id);
+    }
+  }
+  final withheld = <String>[];
+  final categories = <MenuCategory>[];
+  for (final category in menu.categories) {
+    final kept = <Dish>[];
+    for (final dish in category.dishes) {
+      if (withheldIds.contains(dish.id)) {
+        withheld.add(dish.name);
+      } else {
+        kept.add(dish);
+      }
+    }
+    if (kept.isEmpty) continue;
+    categories.add(
+      MenuCategory(id: category.id, name: category.name, dishes: kept),
+    );
+  }
+  return (
+    menu: Menu(
+      venueRef: menu.venueRef,
+      currency: menu.currency,
+      fetchedAt: menu.fetchedAt,
+      categories: categories,
+      venueName: menu.venueName,
+    ),
+    withheld: withheld,
+  );
+}

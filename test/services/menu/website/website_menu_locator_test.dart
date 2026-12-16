@@ -263,7 +263,8 @@ void main() {
       );
 
       expect(link.uri, Uri.parse('https://grill.example/menu/lunch/'));
-      expect(link.ownTextFirst, isFalse);
+      // A menu page's own text goes first (#726); this one holds none.
+      expect(link.ownTextFirst, isTrue);
     });
 
     test('a MENU link beside a תפריט one is the English copy', () {
@@ -352,6 +353,105 @@ void main() {
     });
   });
 
+  group('WebsiteMenuLocator.locate on a menu page (#726)', () {
+    test('a page whose address names the menu reads its own text before '
+        'its best link', () {
+      for (final page in const <String>[
+        'https://grill.example/menu/',
+        'https://grill.example/our-menus',
+        'https://grill.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-%D7%A2%D7%A8%D7%91/',
+      ]) {
+        // Act
+        final location = WebsiteMenuLocator.locate(
+          '<a href="https://grill.example/menu/lunch/">עסקיות</a>'
+          '<a href="https://grill.example/files/wine.pdf">תפריט יין</a>',
+          Uri.parse(page),
+        );
+
+        // Assert: the best link is still named, behind the page's text.
+        final link = location as MenuLinkFound;
+        expect(link.uri.path, '/files/wine.pdf', reason: page);
+        expect(link.ownTextFirst, isTrue, reason: page);
+      }
+    });
+
+    test("so does a JSON-LD hasMenu link and an /en/ link's Hebrew twin", () {
+      // Act
+      final jsonLd = WebsiteMenuLocator.locate(
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": "/our-food"}</script>',
+        Uri.parse('https://grill.example/menu/'),
+      );
+      final twin = WebsiteMenuLocator.locate(
+        '<p>ברוכים הבאים</p><a href="/en/food/">Menu</a>'
+        '<a href="/food/">אוכל</a>',
+        Uri.parse('https://grill.example/menu/'),
+      );
+
+      // Assert
+      expect((jsonLd as MenuLinkFound).ownTextFirst, isTrue);
+      expect((twin as MenuLinkFound).uri.path, '/food/');
+      expect(twin.ownTextFirst, isTrue);
+    });
+
+    test('a page whose address does not name the menu still follows its '
+        'link first', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        '<a href="https://grill.example/menu/lunch/">תפריט צהריים</a>',
+        Uri.parse('https://grill.example/about/'),
+      );
+
+      // Assert
+      expect((location as MenuLinkFound).ownTextFirst, isFalse);
+    });
+  });
+
+  group('WebsiteMenuLocator.locate never takes another document (#717)', () {
+    test('an accessibility statement PDF is no menu, even the only one', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        _fixture('dish_column_with_accessibility_pdf.html'),
+        Uri.parse('https://grill-house.example/'),
+      );
+
+      // Assert: the page's own text is all there is to read.
+      expect(location, isA<NoMenuLink>());
+    });
+
+    test('by its link text or its file name, in Hebrew or English', () {
+      for (final link in const <String>[
+        '<a href="/files/doc-12.pdf">הצהרת נגישות</a>',
+        '<a href="/files/%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf">PDF</a>',
+        '<a href="/files/Accessibility-Statement.pdf">Read</a>',
+        '<a href="/files/site.pdf">תקנון האתר</a>',
+        '<a href="/files/terms-of-use.pdf">Download</a>',
+        '<a href="/files/policy.pdf">מדיניות פרטיות</a>',
+        '<a href="/files/privacy.pdf">Privacy</a>',
+        // An accessibility toolbar's "menu" is no menu page either.
+        '<a href="/accessibility/">תפריט נגישות</a>',
+      ]) {
+        expect(
+          WebsiteMenuLocator.locate(link, _home),
+          isA<NoMenuLink>(),
+          reason: link,
+        );
+      }
+    });
+
+    test('a menu PDF beside them is still the menu', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        '<a href="/files/accessibility.pdf">הצהרת נגישות</a>'
+        '<a href="/files/today.pdf">Today</a>',
+        _home,
+      );
+
+      // Assert
+      expect((location as MenuLinkFound).uri.path, '/files/today.pdf');
+    });
+  });
+
   group('WebsiteMenuLocator.linkLanguages (#716)', () {
     List<String?> languagesOf(String html) =>
         WebsiteMenuLocator.linkLanguages(WebsiteHtml.links(html, _home));
@@ -429,7 +529,7 @@ void main() {
 
   group('WebsiteMenuLocator.menuText', () {
     test('reads a 100 KB run of marks or spaces in linear time', () {
-      for (final run in const ['-', ':', '.', ' ', ' .', '-  ']) {
+      for (final run in const ['-', ':', '.', ' ', ' .', '-  ', '/', ' / ']) {
         // Arrange: a line the trailing-price pattern must give up on.
         final filler = run * (100000 ~/ run.length);
         final html =
@@ -602,6 +702,117 @@ Tiramisu'''
       );
     });
 
+    test('a price after a // separator is read (#718)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        "<p>פוקצ'ת הבית // 28 ₪</p><p>קבב טלה // 62 ₪</p>"
+        '<p>סלט אנדיב // 68 ₪</p>',
+      );
+      final oneSlash = WebsiteMenuLocator.menuText(
+        '<p>Salad / 42</p><p>Soup/30</p><p>Steak ///98 NIS</p>',
+      );
+
+      // Assert
+      expect(text, "פוקצ'ת הבית\nקבב טלה\nסלט אנדיב");
+      expect(oneSlash, 'Salad\nSoup\nSteak');
+    });
+
+    test('two prices with a slash are still not a name and a price '
+        '(#718)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>35/30</p><p>28/20 ש"ח</p><p>Coffee 12/15</p><p>Tea 9/12 ₪</p>'
+        '<p>Open 24/7</p>',
+      );
+
+      // Assert
+      expect(text, isNull);
+    });
+
+    test('a column of names, then a column of their prices, reads as '
+        'pairs (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        _fixture('dish_column_with_accessibility_pdf.html'),
+      );
+
+      // Assert
+      expect(
+        text,
+        '''
+The restaurant menu:
+חומוס עם גרגרים
+חציל קלוי עם טחינה
+סלט ירקות קצוץ
+כבד עוף על הפלנצ'ה
+שיפוד פרגית'''
+            .trim(),
+      );
+    });
+
+    test('two columns, each under its own header (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>סלטים</p><p>סלט ירוק</p><p>סלט טאבולה</p><p>סלט חצילים</p>'
+        '<p>28 ₪</p><p>32 ₪</p><p>30 ₪</p>'
+        '<p>עיקריות</p><p>שניצל</p><p>אנטריקוט</p><p>קבב</p><p>פרגיות</p>'
+        '<p>62 ₪</p><p>118 ₪</p><p>64 ₪</p><p>72 ₪</p>',
+      );
+
+      // Assert
+      expect(
+        text,
+        'סלטים:\nסלט ירוק\nסלט טאבולה\nסלט חצילים\n'
+        'עיקריות:\nשניצל\nאנטריקוט\nקבב\nפרגיות',
+      );
+    });
+
+    test('a long run of prices after one name is read in linear time '
+        '(#717, #268)', () {
+      // Arrange
+      final html = '<p>Steak</p>${'<p>45 ₪</p>' * 40000}';
+      final watch = Stopwatch()..start();
+
+      // Act
+      WebsiteMenuLocator.menuText(html);
+
+      // Assert
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('sizes on their own lines are no column (#717)', () {
+      // Act: two sizes each, and three after just a name and description.
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Pizza</p><p>Tomato, mozzarella</p><p>45</p><p>60</p>'
+        '<p>Focaccia</p><p>Rosemary, sea salt</p><p>30</p><p>38</p>'
+        '<p>Calzone</p><p>Ricotta, ham</p><p>48</p><p>58</p><p>66</p>',
+      );
+
+      // Assert
+      expect(
+        text,
+        'Pizza\n- Tomato, mozzarella\nFocaccia\n- Rosemary, sea salt\n'
+        'Calzone\n- Ricotta, ham',
+      );
+    });
+
+    test('a price written ש”ח, or as two sizes with a currency, is a price '
+        'line; bare sizes are not (#717)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Salad</p><p>42 ש”ח</p><p>Soup</p><p>30/24 ש”ח</p>'
+        '<p>Steak</p><p>₪ 98/120</p>',
+      );
+      final dates = WebsiteMenuLocator.menuText(
+        '<p>Jazz night</p><p>16/12</p><p>Wine tasting</p><p>20/12</p>'
+        '<p>Brunch</p><p>27/12</p>',
+      );
+
+      // Assert
+      expect(text, 'Salad\nSoup\nSteak');
+      expect(dates, isNull);
+    });
+
     test('separate: a single-line block is a dish with no description', () {
       const html =
           '<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p>'
@@ -684,6 +895,7 @@ Soup'''
         'menu_page_separate_prices.html',
         'name_price_description_menu.html',
         'price_label_menu.html',
+        'menu_page_double_slash_prices.html',
       ]) {
         expect(WebsiteMenuLocator.menuText(_fixture(name)), isNotNull);
       }
