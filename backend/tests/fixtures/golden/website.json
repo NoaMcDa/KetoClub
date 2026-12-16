@@ -1172,7 +1172,7 @@
     "located": {
       "isPdf": false,
       "kind": "link",
-      "ownTextFirst": false,
+      "ownTextFirst": true,
       "uri": "https://grill.example/menu/lunch/"
     },
     "menuText": null,
@@ -2238,7 +2238,7 @@
     "located": {
       "isPdf": false,
       "kind": "link",
-      "ownTextFirst": false,
+      "ownTextFirst": true,
       "uri": "https://cafe-noir.example/menu?x=1"
     },
     "menuText": null,
@@ -3292,6 +3292,108 @@
     },
     "menuText": null,
     "name": "inline_language_subdomain_and_iw",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<nav><a href=\"/menu/lunch/\">תפריט צהריים</a></nav><p>אנטריקוט 128</p><p>פילה דניס 112</p><p>סלט עגבניות 42</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "אנטריקוט 128",
+      "פילה דניס 112",
+      "סלט עגבניות 42"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט צהריים",
+        "uri": "https://cafe-noir.example/menu/lunch/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/menu/lunch/"
+    },
+    "menuText": "אנטריקוט\nפילה דניס\nסלט עגבניות",
+    "name": "inline_menu_page_reads_itself_first",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "פילה דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f8c265e4",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/menu/",
+    "html": "<script type=\"application/ld+json\">{\"@type\": \"Restaurant\", \"hasMenu\": \"/our-food\"}</script><p>ברוכים הבאים</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": "/our-food"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "ברוכים הבאים"
+    ],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_menu_page_json_ld_has_menu",
     "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null

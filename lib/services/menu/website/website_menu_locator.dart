@@ -32,9 +32,11 @@ final class MenuLinkFound extends MenuLocation {
   final Uri uri;
 
   /// Whether the page's own text, when it reads as a menu, is taken before
-  /// [uri] is fetched (#716): the page is Hebrew and [uri] is its menu in
-  /// another language, with no Hebrew twin linked. The link is still
-  /// followed when the page's text holds no menu.
+  /// [uri] is fetched: the page's own address names the menu (`/menu/`,
+  /// `/תפריט-ערב/`, #726), so it is the menu the person meant, or the page
+  /// is Hebrew and [uri] is its menu in another language, with no Hebrew
+  /// twin linked (#716). The link is still followed when the page's text
+  /// holds no menu.
   final bool ownTextFirst;
 
   /// Whether [uri] names a PDF.
@@ -82,6 +84,13 @@ final class NoMenuLink extends MenuLocation {
 ///    language mark, when the page links it. With no twin, the link is kept
 ///    but marked [MenuLinkFound.ownTextFirst], so the page's own text is
 ///    read first. A page in any other language ranks its links as before.
+///
+///    On a page whose own address names the menu ([menuWords] in its path:
+///    `/menu/`, `/תפריט-ערב/`), every link found is marked
+///    [MenuLinkFound.ownTextFirst] (#726): a pasted menu page, or a seed
+///    row's chosen one, is the menu the person meant, read before its tabs
+///    to the other menus. The link is followed only when the page's own
+///    text holds no menu.
 /// 3. Nothing: the caller reads the page itself with [menuText].
 abstract final class WebsiteMenuLocator {
   /// Where [html], fetched from [pageUrl], keeps its menu.
@@ -90,9 +99,11 @@ abstract final class WebsiteMenuLocator {
     final categories = JsonLdMenuMapper.categoriesFrom(blocks);
     if (categories != null) return JsonLdMenuFound(categories);
 
+    // A menu page's own text is read before any link it has (#726).
+    final menuPage = _pathNamesMenu(pageUrl);
     final fromJsonLd = JsonLdMenuMapper.menuUrlFrom(blocks, pageUrl);
     if (fromJsonLd != null && !_samePage(fromJsonLd, pageUrl)) {
-      return MenuLinkFound(fromJsonLd);
+      return MenuLinkFound(fromJsonLd, ownTextFirst: menuPage);
     }
 
     final links = WebsiteHtml.links(html, pageUrl);
@@ -131,10 +142,10 @@ abstract final class WebsiteMenuLocator {
     if (bestOther) {
       final twin = _hebrewTwin(best, links, languages, pageUrl);
       return twin != null
-          ? MenuLinkFound(twin)
+          ? MenuLinkFound(twin, ownTextFirst: menuPage)
           : MenuLinkFound(best.uri, ownTextFirst: true);
     }
-    return MenuLinkFound(best.uri);
+    return MenuLinkFound(best.uri, ownTextFirst: menuPage);
   }
 
   /// What a menu-named link adds to its score in [locate]'s ranking: any
@@ -863,8 +874,11 @@ abstract final class WebsiteMenuLocator {
   static String _clean(String line) =>
       line.replaceFirst(_bullet, '').replaceAll(_whitespace, ' ').trim();
 
-  static bool _addressNamesMenu(PageLink link) {
-    final address = _decodePath(link.uri.path).toLowerCase();
+  static bool _addressNamesMenu(PageLink link) => _pathNamesMenu(link.uri);
+
+  /// Whether [uri]'s path, percent-decoded, holds one of [menuWords].
+  static bool _pathNamesMenu(Uri uri) {
+    final address = _decodePath(uri.path).toLowerCase();
     return menuWords.any(address.contains);
   }
 

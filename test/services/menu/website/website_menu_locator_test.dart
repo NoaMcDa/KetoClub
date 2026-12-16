@@ -263,7 +263,8 @@ void main() {
       );
 
       expect(link.uri, Uri.parse('https://grill.example/menu/lunch/'));
-      expect(link.ownTextFirst, isFalse);
+      // A menu page's own text goes first (#726); this one holds none.
+      expect(link.ownTextFirst, isTrue);
     });
 
     test('a MENU link beside a תפריט one is the English copy', () {
@@ -349,6 +350,60 @@ void main() {
       );
 
       expect(location, isA<NoMenuLink>());
+    });
+  });
+
+  group('WebsiteMenuLocator.locate on a menu page (#726)', () {
+    test('a page whose address names the menu reads its own text before '
+        'its best link', () {
+      for (final page in const <String>[
+        'https://grill.example/menu/',
+        'https://grill.example/our-menus',
+        'https://grill.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-%D7%A2%D7%A8%D7%91/',
+      ]) {
+        // Act
+        final location = WebsiteMenuLocator.locate(
+          '<a href="https://grill.example/menu/lunch/">עסקיות</a>'
+          '<a href="https://grill.example/files/wine.pdf">תפריט יין</a>',
+          Uri.parse(page),
+        );
+
+        // Assert: the best link is still named, behind the page's text.
+        final link = location as MenuLinkFound;
+        expect(link.uri.path, '/files/wine.pdf', reason: page);
+        expect(link.ownTextFirst, isTrue, reason: page);
+      }
+    });
+
+    test("so does a JSON-LD hasMenu link and an /en/ link's Hebrew twin", () {
+      // Act
+      final jsonLd = WebsiteMenuLocator.locate(
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": "/our-food"}</script>',
+        Uri.parse('https://grill.example/menu/'),
+      );
+      final twin = WebsiteMenuLocator.locate(
+        '<p>ברוכים הבאים</p><a href="/en/food/">Menu</a>'
+        '<a href="/food/">אוכל</a>',
+        Uri.parse('https://grill.example/menu/'),
+      );
+
+      // Assert
+      expect((jsonLd as MenuLinkFound).ownTextFirst, isTrue);
+      expect((twin as MenuLinkFound).uri.path, '/food/');
+      expect(twin.ownTextFirst, isTrue);
+    });
+
+    test('a page whose address does not name the menu still follows its '
+        'link first', () {
+      // Act
+      final location = WebsiteMenuLocator.locate(
+        '<a href="https://grill.example/menu/lunch/">תפריט צהריים</a>',
+        Uri.parse('https://grill.example/about/'),
+      );
+
+      // Assert
+      expect((location as MenuLinkFound).ownTextFirst, isFalse);
     });
   });
 

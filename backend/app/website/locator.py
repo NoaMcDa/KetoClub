@@ -25,6 +25,12 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    same address without its language mark, when the page links it); with no
    twin the link is kept with ``own_text_first``, so the page's own text is
    read first. A page in any other language ranks its links as before.
+
+   On a page whose own address names the menu (a menu word in its path:
+   ``/menu/``, ``/תפריט-ערב/``), every link found is marked
+   ``own_text_first`` (#726): the page is the menu the person meant, read
+   before its tabs to the other menus, and the link is followed only when
+   the page's own text holds no menu.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -69,8 +75,9 @@ class MenuLinkFound:
     """The page links to its menu, a menu page or a PDF (step 2).
 
     ``own_text_first``: the page's own text, when it reads as a menu, is
-    taken before ``uri`` is fetched (#716): the page is Hebrew and ``uri``
-    is its menu in another language, with no Hebrew twin linked.
+    taken before ``uri`` is fetched: the page's own address names the menu
+    (#726), or the page is Hebrew and ``uri`` is its menu in another
+    language, with no Hebrew twin linked (#716).
     """
 
     uri: DartUri
@@ -113,9 +120,11 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     if categories is not None:
         return JsonLdMenuFound(categories)
 
+    # A menu page's own text is read before any link it has (#726).
+    menu_page = _path_names_menu(page_url)
     from_json_ld = menu_url_from(blocks, page_url)
     if from_json_ld is not None and not _same_page(from_json_ld, page_url):
-        return MenuLinkFound(from_json_ld)
+        return MenuLinkFound(from_json_ld, own_text_first=menu_page)
 
     page_links = links(html, page_url)
     languages = link_languages(page_links)
@@ -151,9 +160,9 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     if best_other:
         twin = _hebrew_twin(best, page_links, languages, page_url)
         if twin is not None:
-            return MenuLinkFound(twin)
+            return MenuLinkFound(twin, own_text_first=menu_page)
         return MenuLinkFound(best.uri, own_text_first=True)
-    return MenuLinkFound(best.uri)
+    return MenuLinkFound(best.uri, own_text_first=menu_page)
 
 
 _NAMED_RANK: Final = 20
@@ -802,7 +811,12 @@ def _lower(text: str) -> str:
 
 
 def _address_names_menu(link: PageLink) -> bool:
-    address = _lower(_decode_path(link.uri.path))
+    return _path_names_menu(link.uri)
+
+
+def _path_names_menu(uri: DartUri) -> bool:
+    """Whether ``uri``'s path, percent-decoded, holds one of the menu words."""
+    address = _lower(_decode_path(uri.path))
     return any(word in address for word in vocabulary().website.menu_words)
 
 

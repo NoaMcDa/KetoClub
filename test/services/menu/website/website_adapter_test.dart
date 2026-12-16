@@ -539,6 +539,81 @@ void main() {
     });
   });
 
+  group('WebsiteMenuAdapter reads a menu page as itself (#726)', () {
+    final dinner = Uri.parse('https://grill.example/menu/');
+    final lunch = Uri.parse('https://grill.example/menu/lunch/');
+    const grill = VenueRef(
+      source: MenuSource.website,
+      platformId: 'https://grill.example/menu/',
+    );
+    const tabs =
+        '<nav><a href="https://grill.example/menu/lunch/">תפריט צהריים</a>'
+        '</nav>';
+    const lunchMenu =
+        '<p>שניצל עסקי 62</p><p>סלט עסקי 54</p><p>פסטה עסקית 58</p>';
+
+    test('a page whose address names the menu and whose text is one is '
+        'read without following its links', () async {
+      // Arrange
+      final fetcher = _ScriptedFetcher()
+        ..page(
+          dinner,
+          '$tabs<main><p>אנטריקוט 128</p><p>פילה דניס 112</p>'
+          '<p>סלט עגבניות 42</p></main>',
+        )
+        ..page(lunch, lunchMenu);
+
+      // Act
+      final result = await _adapter(fetcher).fetch(grill);
+
+      // Assert
+      expect(_dishNames(result), ['אנטריקוט', 'פילה דניס', 'סלט עגבניות']);
+      expect(fetcher.calls, [dinner]);
+    });
+
+    test(
+      'a menu page whose text is no menu still follows its best link',
+      () async {
+        // Arrange
+        final fetcher = _ScriptedFetcher()
+          ..page(dinner, '$tabs<main><p>בתיאבון!</p></main>')
+          ..page(lunch, lunchMenu);
+
+        // Act
+        final result = await _adapter(fetcher).fetch(grill);
+
+        // Assert
+        expect(_dishNames(result), ['שניצל עסקי', 'סלט עסקי', 'פסטה עסקית']);
+        expect(fetcher.calls, [dinner, lunch]);
+      },
+    );
+
+    test('a page whose address does not name the menu follows its link '
+        'first, as before', () async {
+      // Arrange
+      final home = Uri.parse('https://grill.example');
+      final fetcher = _ScriptedFetcher()
+        ..page(
+          home,
+          '$tabs<main><p>ארוחת שף 240</p><p>טעימות 180</p>'
+          '<p>ערב יין 160</p></main>',
+        )
+        ..page(lunch, lunchMenu);
+
+      // Act
+      final result = await _adapter(fetcher).fetch(
+        const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://grill.example',
+        ),
+      );
+
+      // Assert
+      expect(_dishNames(result), ['שניצל עסקי', 'סלט עסקי', 'פסטה עסקית']);
+      expect(fetcher.calls, [home, lunch]);
+    });
+  });
+
   group('WebsiteMenuAdapter never requests a platform page (#603)', () {
     /// A JSON-LD `hasMenu`, a menu PDF, a menu page and a subdomain's PDF on
     /// every platform host, then [after].

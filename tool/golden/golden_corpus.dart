@@ -2884,4 +2884,20 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
         '<a href="/RU/menu/">Меню</a><a href="/menu_he.jpg">תפריט</a>',
     baseUrl: websiteHome,
   ),
+  (
+    // A menu page (its path names the menu) reads its own text before
+    // its tab to another menu; the JSON-LD hasMenu likewise (#726).
+    name: 'inline_menu_page_reads_itself_first',
+    html:
+        '<nav><a href="/menu/lunch/">תפריט צהריים</a></nav>'
+        '<p>אנטריקוט 128</p><p>פילה דניס 112</p><p>סלט עגבניות 42</p>',
+    baseUrl: 'https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
+  ),
+  (
+    name: 'inline_menu_page_json_ld_has_menu',
+    html:
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": "/our-food"}</script><p>ברוכים הבאים</p>',
+    baseUrl: 'https://cafe-noir.example/menu/',
+  ),
 ];

@@ -3337,6 +3337,14 @@ often appear on neither.
   one. A price line may be two sizes' prices with a slash when it carries a
   currency (`35/30 ש"ח`; a bare `16/12` may be a date), and the shekel may be
   written `ש”ח` with a typographic quote, in a paste too.
+- **Amended by #726 (2026-12).** A page whose own address names the menu (a
+  menu word in its path: `/menu/`, `/תפריט-ערב/`) reads its own text before
+  any link it has: every `MenuLinkFound` it yields, the JSON-LD `hasMenu`, the
+  best link or a Hebrew twin, is marked `ownTextFirst`, as #716 marks an
+  other-language link. A pasted menu page, or a seed row's chosen tab, is the
+  menu the person meant; its tabs to the lunch or wine menu are followed only
+  when its own text holds no menu. A page whose address does not name the
+  menu (a homepage, `/about/`) still follows its best link first.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in

@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from app.website.adapter import Located, NeedsFetch, read_page
 from app.website.html import DartUri
 from app.website.locator import MenuLinkFound, NoMenuLink, locate, menu_text
 
@@ -19,6 +20,7 @@ _ENTRIES: dict[str, dict[str, Any]] = {
     entry["name"]: entry for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
 }
 _HOME = DartUri.parse("https://cafe-noir.example/")
+_NOW = "2026-01-01T00:00:00.000Z"
 
 # --- #718: a price after a // separator ---------------------------------------
 
@@ -137,3 +139,82 @@ def test_a_long_run_of_prices_after_one_name_is_read_in_linear_time() -> None:
     menu_text(html)
 
     assert time.perf_counter() - started < 2.0
+
+
+# --- #726: a menu page reads its own text before following a link ---------------
+
+_DINNER = DartUri.parse("https://grill.example/menu/")
+_TABS = '<nav><a href="https://grill.example/menu/lunch/">תפריט צהריים</a></nav>'
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "https://grill.example/menu/",
+        "https://grill.example/our-menus",
+        "https://grill.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-%D7%A2%D7%A8%D7%91/",
+    ],
+)
+def test_a_page_whose_address_names_the_menu_reads_its_own_text_first(
+    page: str,
+) -> None:
+    location = locate(
+        '<a href="https://grill.example/menu/lunch/">עסקיות</a>'
+        '<a href="https://grill.example/files/wine.pdf">תפריט יין</a>',
+        DartUri.parse(page),
+    )
+
+    assert isinstance(location, MenuLinkFound)
+    assert location.uri.path == "/files/wine.pdf"
+    assert location.own_text_first
+
+
+def test_so_does_a_json_ld_has_menu_link_and_a_hebrew_twin() -> None:
+    json_ld = locate(
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": "/our-food"}</script>',
+        _DINNER,
+    )
+    twin = locate(
+        '<p>ברוכים הבאים</p><a href="/en/food/">Menu</a><a href="/food/">אוכל</a>',
+        _DINNER,
+    )
+
+    assert isinstance(json_ld, MenuLinkFound)
+    assert json_ld.own_text_first
+    assert isinstance(twin, MenuLinkFound)
+    assert twin.uri.path == "/food/"
+    assert twin.own_text_first
+
+
+def test_a_menu_page_whose_text_is_one_is_read_without_following_links() -> None:
+    html = (
+        f"{_TABS}<main><p>אנטריקוט 128</p><p>פילה דניס 112</p>"
+        "<p>סלט עגבניות 42</p></main>"
+    )
+
+    reading = read_page(html, _DINNER, now=_NOW)
+
+    assert isinstance(reading, Located)
+    assert [d.name for c in reading.categories for d in c.dishes] == [
+        "אנטריקוט",
+        "פילה דניס",
+        "סלט עגבניות",
+    ]
+
+
+def test_a_menu_page_whose_text_is_no_menu_still_follows_its_best_link() -> None:
+    reading = read_page(f"{_TABS}<main><p>בתיאבון!</p></main>", _DINNER, now=_NOW)
+
+    assert isinstance(reading, NeedsFetch)
+    assert reading.url.path == "/menu/lunch/"
+    assert reading.fallback is None
+
+
+def test_a_page_whose_address_does_not_name_the_menu_follows_its_link_first() -> None:
+    html = f"{_TABS}<main><p>ארוחת שף 240</p><p>טעימות 180</p><p>ערב יין 160</p></main>"
+
+    reading = read_page(html, DartUri.parse("https://grill.example/"), now=_NOW)
+
+    assert isinstance(reading, NeedsFetch)
+    assert isinstance(reading.fallback, Located)
