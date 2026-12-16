@@ -46,5 +46,9 @@ def model_url(name: str) -> str:
 def holds_models(folder: Path) -> bool:
     """Whether ``folder`` has a file for every model in :data:`BEST_MODELS`.
     Their bytes are not hashed: the fetch tool and the image build did that
-    before writing them."""
-    return all((folder / name).is_file() for name in BEST_MODELS)
+    before writing them. A folder that cannot be looked into (no permission)
+    holds none: this never raises."""
+    try:
+        return all((folder / name).is_file() for name in BEST_MODELS)
+    except OSError:
+        return False

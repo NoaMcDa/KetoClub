@@ -161,6 +161,16 @@ def test_the_image_reads_with_the_pinned_tessdata_best_models_only() -> None:
         for name, pin in tessdata.BEST_MODELS.items()
     ]
     assert adds == expected
+    # The folder exists before the ADDs, traversable by the server's user:
+    # a folder ADD --chmod=644 creates is 644 too, and opening a file in it
+    # is refused (CI, the first build of #571).
+    instructions = _instructions(runtime)
+    first_add = next(
+        i for i, line in enumerate(instructions) if line.startswith("ADD ")
+    )
+    assert any(
+        f"mkdir -m 755 {image_folder}" in line for line in instructions[:first_add]
+    )
     text = "\n".join(runtime)
     assert "path-exclude=/usr/share/tesseract-ocr/*/tessdata/*.traineddata" in text
     for package in ("tesseract-ocr-heb", "tesseract-ocr-eng"):

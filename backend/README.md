@@ -1880,8 +1880,15 @@ as "Backend image (Docker)".
 
 | Image | Uncompressed | Compressed | Ceiling the check enforces |
 |---|---|---|---|
-| No bundle, measured | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
-| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,121 MiB | about 683 MiB | none: no build here holds the real bundle |
+| No bundle, measured | 555 MiB (581,980,160 bytes) | 190 MiB (199,491,854 bytes) | 600 MiB, 210 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
+| No bundle, before #571 (Debian's `tessdata_fast` and `osd` in place of `tessdata_best`) | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB |
+| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,125 MiB | about 692 MiB | none: no build here holds the real bundle |
+
+The `tessdata_best` pair adds 18.2 MiB (15.2 MiB gzipped); leaving out
+Debian's own model files takes back about 15 MiB, so #571 cost 3.5 MiB
+uncompressed and 8.7 MiB compressed (the best models compress less). The
+compressed ceiling moved from 200 to 210 MiB to keep about a tenth for
+growth.
 
 Uncompressed is every file of the image's file system; compressed is the
 saved image through gzip, about what a registry stores. #537's budget (at

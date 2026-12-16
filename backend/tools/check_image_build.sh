@@ -36,11 +36,12 @@ backend="$(cd "$(dirname "$0")/.." && pwd)"
 run_id="$(date +%s)-$$"
 repo="ketoclub-image-check"
 # The budget of the image with no bundle (backend/README.md, "Size budget"):
-# 551 MiB and 181 MiB compressed were measured on 2026-12-16, so these leave
-# about a tenth for growth. The bundle adds its own 570 MiB (502 MiB
-# compressed) to the image built with it.
+# 555 MiB and 190 MiB compressed were measured on 2026-12-16 with the
+# tessdata_best models (#571; 551 and 181 before), so these leave about a
+# tenth for growth. The bundle adds its own 570 MiB (502 MiB compressed) to
+# the image built with it.
 budget_mib="${IMAGE_BUDGET_MIB:-600}"
-budget_compressed_mib="${IMAGE_BUDGET_COMPRESSED_MIB:-200}"
+budget_compressed_mib="${IMAGE_BUDGET_COMPRESSED_MIB:-210}"
 
 work="$(mktemp -d)"
 images=()

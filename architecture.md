@@ -5323,7 +5323,10 @@ enough." Nothing in the Surya lane changed: it stays built and off behind
   `tests/test_image_files.py` keeps the Dockerfile's pins equal to the
   module's, and `tools/check_image_build.sh` checks, in the built image,
   that the server picks that folder, the files match the pins, Tesseract
-  lists both languages from it, and no other `.traineddata` exists.
+  lists both languages from it, and no other `.traineddata` exists. The
+  image with no bundle went from 551 to 555 MiB, and from 181 to 190 MiB
+  compressed (CI, 2026-12-16); the compressed ceiling moved from 200 to
+  210 MiB to keep about a tenth for growth.
 - **What it buys and costs** (#571, inside the served reader,
   `docs/OCR_RESEARCH.md`): Keton agreement 43.5% against 41.3% on the
   owner's 23 photos and 71.1% against 70.2% on #505's units, a gain within

@@ -206,6 +206,24 @@ def test_without_both_best_models_tesseract_reads_its_own_with_a_warning(
     assert "user-name-in-path" not in caplog.text
 
 
+def test_a_folder_that_cannot_be_looked_into_falls_back_and_never_raises(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # As in an image whose model folder lacks the execute bit: stat raises.
+    caplog.set_level(logging.WARNING)
+    best = _best_folder(tmp_path / "tessdata_best")
+
+    def refused(self: Path) -> bool:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "is_file", refused)
+
+    assert models_folder("", best) == ""
+    assert "tesseract models=installed" in caplog.text
+
+
 def test_configured_reads_the_default_folder_when_tessdata_dir_is_empty(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

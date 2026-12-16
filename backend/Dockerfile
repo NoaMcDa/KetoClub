@@ -143,13 +143,16 @@ RUN echo 'path-exclude=/usr/share/tesseract-ocr/*/tessdata/*.traineddata' \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 ketoclub \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
-        --home-dir /nonexistent --shell /usr/sbin/nologin ketoclub
+        --home-dir /nonexistent --shell /usr/sbin/nologin ketoclub \
+    && mkdir -m 755 /srv/tessdata_best
 # The tessdata_best models for Hebrew and English (#571; the owner's
 # decision of 2026-12-16, architecture.md D36): 18 MiB from one commit of
 # github.com/tesseract-ocr/tessdata_best (Apache-2.0), each refused unless
 # its sha256 is the pin in app/reading/tessdata.py (tests/test_image_files.py
 # keeps the two equal). /srv/tessdata_best is the folder the server reads
-# when TESSDATA_DIR is empty. A layer that changes only with the pins.
+# when TESSDATA_DIR is empty. A layer that changes only with the pins. The
+# folder is made above, readable by all: ADD --chmod gives a folder it
+# creates the files' 644, which no one but root can open files in.
 ADD --chmod=644 \
     --checksum=sha256:dbaa827aea6bc21215638447f17783a1004987c2d0bf5573d111fee397abdae5 \
     https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e2aad9b983032bb1beff9133104a67cdbb87ca4d/heb.traineddata \
