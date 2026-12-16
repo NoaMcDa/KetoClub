@@ -4,7 +4,7 @@
 image" job). These checks run in the backend gate on every machine: the
 bundle stage copies exactly the files the fetch tool imports, the context
 leaves out what must never reach a layer, and the Dockerfile keeps the
-settings the issues fixed.
+settings the issues fixed, the tessdata_best pins among them (#571).
 """
 
 import os
@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from app.reading import tessdata
 
 BACKEND = Path(__file__).resolve().parents[1]
 DOCKERFILE = BACKEND / "Dockerfile"
@@ -116,9 +118,65 @@ def test_the_image_runs_one_worker_as_a_user_with_its_health_route() -> None:
     assert users and users[-1].split(":")[0] not in ("0", "root")
     assert 'CMD ["python", "-m", "app.healthcheck"]' in runtime
     assert "--workers 1" in runtime
-    assert "tesseract-ocr-heb" in runtime
+    assert "apt-get install -y --no-install-recommends tesseract-ocr" in runtime
     assert "uv sync --locked --no-dev" in "\n".join(_stage("deps"))
     assert '("torch", "transformers")' in "\n".join(_stage("deps"))
+
+
+def _instructions(stage: list[str]) -> list[str]:
+    """The stage's instructions, each with its continuation lines joined."""
+    joined: list[str] = []
+    current = ""
+    for line in stage:
+        if line.lstrip().startswith("#") and not current:
+            continue
+        current += line.strip().removesuffix("\\").strip() + " "
+        if not line.rstrip().endswith("\\"):
+            joined.append(current.strip())
+            current = ""
+    return [instruction for instruction in joined if instruction]
+
+
+def test_the_image_reads_with_the_pinned_tessdata_best_models_only() -> None:
+    # #571 and D36: the owner's decision of 2026-12-16. Each model is added
+    # from tessdata_best's pinned commit, refused unless its sha256 is the
+    # server's pin, into the folder the server reads when TESSDATA_DIR is
+    # empty; Debian's own models (tessdata_fast) are kept out.
+    runtime = _stage("runtime")
+    adds = [
+        instruction.split()
+        for instruction in _instructions(runtime)
+        if instruction.startswith("ADD ")
+    ]
+    image_folder = "/srv/" + tessdata.DEFAULT_DIR.relative_to(BACKEND).as_posix()
+    assert image_folder == "/srv/tessdata_best"
+    expected = [
+        [
+            "ADD",
+            "--chmod=644",
+            f"--checksum=sha256:{pin}",
+            tessdata.model_url(name),
+            f"{image_folder}/{name}",
+        ]
+        for name, pin in tessdata.BEST_MODELS.items()
+    ]
+    assert adds == expected
+    # The folder exists before the ADDs, traversable by the server's user:
+    # a folder ADD --chmod=644 creates is 644 too, and opening a file in it
+    # is refused (CI, the first build of #571).
+    instructions = _instructions(runtime)
+    first_add = next(
+        i for i, line in enumerate(instructions) if line.startswith("ADD ")
+    )
+    assert any(
+        f"mkdir -m 755 {image_folder}" in line for line in instructions[:first_add]
+    )
+    text = "\n".join(runtime)
+    assert "path-exclude=/usr/share/tesseract-ocr/*/tessdata/*.traineddata" in text
+    for package in ("tesseract-ocr-heb", "tesseract-ocr-eng"):
+        assert package not in text
+    # The image never names other models: the server's default is the folder.
+    assert "TESSDATA_DIR" not in "\n".join(_instructions(runtime))
 
 
 def test_the_base_and_uv_are_pinned_to_their_bytes() -> None:

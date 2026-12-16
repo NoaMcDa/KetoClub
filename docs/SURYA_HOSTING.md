@@ -495,6 +495,10 @@ on every page, not only a typical one:
 
 **Meanwhile:** point the instant reader at `tessdata_best` (section 5): 46%
 against 41% on the owner's photos, at seconds a page, for nothing.
+*(Done on 2026-12-16, #571: `tessdata_best` is the server's default and the
+image's only model set, `architecture.md` D36. Inside the served reader it
+measured 43.5% against 41.3%; the 46% is the research reader's, with the
+price-row repair the served reader does not have, `docs/OCR_RESEARCH.md`.)*
 
 **What would change this.** One Surya page timed on a real Oracle A1 VM
 (the tool in "Reproduce" runs on Linux and arm64 as it is). If a long

@@ -535,6 +535,16 @@ documented as an option in `backend/README.md` and `backend/.env.example`,
 with these numbers, its cost and the advice on the timeout. The choice is
 put to the owner. No code changes either way: the switch is `TESSDATA_DIR`.
 
+*(Superseded on 2026-12-16. The owner decided "Surya stays off; the photo
+reader is Tesseract best only" (`docs/SURYA_HOSTING.md`), so `tessdata_best`
+is the default: with `TESSDATA_DIR` empty the server reads the pair from
+`backend/tessdata_best` (`/srv/tessdata_best` in the image), pinned by
+sha256 in `backend/app/reading/tessdata.py`, fetched by
+`backend/tools/fetch_tessdata.py` and added to the image by
+`backend/Dockerfile`, which keeps Debian's `tessdata_fast` files out. The
+pinned files are the ones measured here. `architecture.md` D36 records it.
+The numbers below are unchanged.)*
+
 **How far this sample separates the two: not far.**
 
 - The rule needed 11 dishes of 547 and got 12.
