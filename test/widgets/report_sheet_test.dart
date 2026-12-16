@@ -179,7 +179,8 @@ void main() {
         moderationKindLabel(en, restaurantReportKind),
         en.moderationKindRestaurantReport,
       );
-      expect(moderationKindLabel(en, 'waiterLine'), contains('waiterLine'));
+      expect(moderationKindLabel(en, 'waiterLine'), en.suggestKindWaiterLine);
+      expect(moderationKindLabel(en, 'somethingNew'), contains('somethingNew'));
     });
   });
 }

@@ -16,6 +16,7 @@ import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
+import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -267,6 +268,7 @@ Route<void>? generateRoute(
           tiles: dependencies.mapTiles,
           placeSearchService: dependencies.placeSearchService,
           streetSearchThroughBackend: dependencies.backendConfigured,
+          suggestionClient: dependencies.suggestionClient,
         ),
       ),
     );
@@ -310,6 +312,7 @@ Route<void>? generateRoute(
           ref: restaurant,
           hint: hint is Restaurant && hint.ref == restaurant ? hint : null,
           reportClient: dependencies.reportClient,
+          suggestionClient: dependencies.suggestionClient,
         ),
       ),
     );
@@ -388,6 +391,7 @@ Route<void>? generateRoute(
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
             showSupport: dependencies.tipJar != null,
+            showMySuggestions: dependencies.suggestionClient.isConfigured,
           ),
         ),
       ),
@@ -454,6 +458,20 @@ Route<void>? generateRoute(
           create: (_) => ModerationController(client: moderationClient),
           child: const ModerationScreen(),
         ),
+      ),
+    );
+  }
+
+  // The person's own suggestions (issue #662), under the Settings tab,
+  // reached from the account group once signed in.
+  final suggestionClient = dependencies.suggestionClient;
+  if (name == mySuggestionsRoutePath && suggestionClient.isConfigured) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.mySuggestionsTitle,
+        child: MySuggestionsScreen(client: suggestionClient),
       ),
     );
   }
@@ -631,6 +649,7 @@ const Set<String> _fixedRoutePaths = <String>{
   drinksRoutePath,
   supportRoutePath,
   moderationRoutePath,
+  mySuggestionsRoutePath,
 };
 
 /// [path] as the app writes it (issue #635): one trailing slash dropped,
