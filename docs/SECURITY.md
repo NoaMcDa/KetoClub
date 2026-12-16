@@ -43,7 +43,7 @@ store release.
 | Website reader | **Done.** `/v1/website-menu` and its fetches resolve every host and fetch only public addresses (`is_public_address`), checked again on every redirect hop, at most five (`backend/app/services/website_fetch.py`), so the server cannot be pointed at its own network. |
 | Firestore | **Done.** The rules deny every client (`deploy/cloud-run/firestore.rules`); the backend is the only reader and writer, with its own service identity (D47). |
 | Changes | **Done.** Every change reaches the code through a pull request and CI. |
-| Request size and floods | **Partly.** Uploads and classify requests have body caps (413), and scans have page and byte limits (D35), but not every route has its own cap. The service runs at most one instance (#666), which bounds the bill, but one instance can still be flooded. |
+| Request size and floods | **Partly.** Uploads and classify requests have body caps (413), and scans have page and byte limits (D35), but not every route has its own cap. The service runs at most one instance (#666), which bounds the bill, but one instance can still be flooded. *(Since #689 and the review of 2026-12-16, every route with a body reads it under a cap; see below.)* |
 | Dependencies | **Partly.** Dependabot opens weekly updates for pub, uv and GitHub Actions, but nothing failed a build on a known vulnerability. Closed by control 9. |
 | Gaps | Rate limits keyed only by install id (which a caller makes up), no security headers, no proof a request came from the real app, admin token length and guessing unchecked, revoked sign-ins accepted until the token expired, no Firestore backup, no alerts. Closed by D52's ten controls, below. |
 | Passwords | **Not applicable.** KetoClub stores none: sign-in is Google or Apple through Firebase. |
@@ -151,9 +151,57 @@ osv-scanner scan source --config osv-scanner.toml --lockfile pubspec.lock
   `shared_preferences_android`, every one fixed in a version older than the
   one locked. Nothing applies.
 
+## The review of 2026-12-16
+
+This was the pre-release checklist, run against `claude/keton-epic` at
+`76821adf`: every route, the auth paths, the stores, the website reader,
+the deploy files, the app's token handling and all three scanners. Each
+finding was confirmed with a request against `create_app` or by reading the
+code path. None of it is speculation.
+
+| Finding | Severity | Status |
+|---|---|---|
+| `PUT /v1/me` declared its body as a parameter, so FastAPI read and parsed it whole, with no cap, before the install id, the rate limit, App Check or the token were checked. One 30 MiB body of nested arrays, sent with no credential at all, held about 700 MiB, and the instance has 2 GiB. | High (anyone could crash the one instance) | **Fixed.** The body is read by hand under `QUERY_MAX_BODY_BYTES`, after every check. A test fails on any route that lets FastAPI parse its body. |
+| `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | #704 |
+| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every route) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | #705 |
+| Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706 |
+| The web build has no CSP. What one must allow is listed. | Low | #707 |
+
+**Checked and found sound:** the admin token (constant-time compare, the
+32-character floor, the block after 5 wrong tries); Firebase ID tokens
+(firebase-admin checks signature, audience, issuer and expiry, plus
+revocation on writes) and App Check tokens (`aud` is the project, `iss` is
+App Check); every other route's body cap and input bounds; the website
+reader's public-address check (loopback, private, link-local, CGNAT,
+6to4, Teredo, NAT64 and IPv4-mapped addresses are all refused, it is checked
+again on every redirect and again on the connection itself, and it never
+uses a proxy); SQL through SQLAlchemy only, and Firestore document ids
+URL-encoded under a fixed prefix; no install id beside content in any
+store or log line; scan improvement ids from `secrets.token_urlsafe`; the
+image runs as a non-root user and holds no secret; the app keeps no token
+itself (the Firebase SDKs hold them, release builds use Play Integrity and
+App Attest), Android allows no cleartext and iOS has no ATS exception.
+
+**Scanners:** gitleaks 8.30.1 over every ref (945 commits): no leaks. A
+second pass for Google, Hugging Face, GitHub and OpenRouter keys, private
+keys and MongoDB URIs found only made-up test values. pip-audit 2.10.1 over
+every package in `backend/uv.lock`, and over the kill switch's
+`requirements.txt` (which CI does not audit): nothing. osv-scanner 2.7.1
+over `pubspec.lock` (188 packages): nothing. `flutter pub outdated` lists
+34 packages behind the latest release, none with an advisory.
+
+**Noted, not filed** (inside what "Still open" already accepts): `/v1/scan`
+and a website's PDF (up to 30 pages read with Tesseract) have no
+per-install bucket in front of the reader, only the per-address limit and
+one reading slot, so one address can keep the reader busy. The image's base
+is pinned by tag, not digest, and `uv` is installed without a hash.
+
 ## Still open
 
 Known, accepted for now, and not built:
+
+- **Uploads are trusted, and their writes are not capped server-wide**
+  (#704, #705); **Cloud Run's request log keeps addresses** (#706).
 
 - **A flood can still slow the one instance.** The per-IP limit refuses a
   flood but still has to answer it, and Cloud Armor, which would stop it in
@@ -170,7 +218,8 @@ Known, accepted for now, and not built:
   entry Cloud Run appends, App Check tokens from real phones, backups and
   restore, and the alerts have not met the real services.
 - **The web build has no Content-Security-Policy yet.** It waits for the
-  web app's hosting, which sets the page's headers.
+  web app's hosting, which sets the page's headers (#707 lists what it
+  must allow).
 - osv-scanner's first real run is CI's (see above).
 
 ## The owner's tasks
