@@ -626,6 +626,70 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.fetchFailedScanNotSavedTitle));
     });
+
+    testWidgets('a menu opened from a map pin is titled by the stored name, '
+        'never by its place key (issue #722)', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const named = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+      const unnamed = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/osm:node/42',
+      );
+      final fakes = FakeAppDependencies();
+      for (final ref in [named, unnamed]) {
+        fakes.repository.stub(
+          ref,
+          MenuFetched(
+            menu: Menu(
+              venueRef: ref,
+              currency: 'ILS',
+              fetchedAt: DateTime.utc(2026, 12),
+              categories: const <MenuCategory>[],
+            ),
+          ),
+        );
+      }
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+
+      expect(titles.last, documentTitle(_en.mapNavLabel));
+
+      // Act / Assert: the name the pin passed.
+      navigator.pushNamed(
+        venueRoutePath(named),
+        arguments: const VenueOpenHint(name: 'Example grill'),
+      );
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle('Example grill'));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Act / Assert: with no name anywhere, as its pin calls it.
+      navigator.pushNamed(venueRoutePath(unnamed));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.mapUnnamedRestaurant));
+      expect(titles.where((title) => title.contains('place/')), isEmpty);
+    });
   });
 
   group('/terms (issue #604)', () {

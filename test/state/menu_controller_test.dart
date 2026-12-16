@@ -3339,6 +3339,33 @@ void main() {
         expect(website.canNamePlace, isFalse);
       });
 
+      test('canNamePlace is false for a menu the map opened by its place, '
+          'whose restaurant is named already (issue #722)', () async {
+        // Arrange
+        const pinned = VenueRef(
+          source: MenuSource.website,
+          platformId: 'place/overture:0b5e1c',
+        );
+        repository.stub(
+          pinned,
+          MenuFetched(menu: _menuOf([steak], ref: pinned)),
+        );
+        final controller = newController();
+
+        // Act
+        await controller.open(
+          pinned,
+          hint: const VenueOpenHint(name: 'Example grill'),
+        );
+
+        // Assert
+        expect(controller.menu, isNotNull);
+        expect(controller.canNamePlace, isFalse);
+        expect(controller.canSharePlace, isFalse);
+        expect(controller.historyName, 'Example grill');
+        expect(store.uploads, isEmpty);
+      });
+
       test(
         'canSharePlace is false for a menu no engine answers (D40)',
         () async {

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/place.dart';
+import 'package:ketoclub/models/venue.dart';
 
 void main() {
   group('KnownPlace (issue #443)', () {
@@ -310,6 +311,44 @@ void main() {
     test('toString never names the place', () {
       expect(vitrina.toString(), isNot(contains('Vitrina')));
       expect(vitrina.toString(), isNot(contains('Herzl')));
+    });
+  });
+
+  group('isPlaceRef (issue #722)', () {
+    test('a scan or website menu keyed by its place is one', () {
+      // Arrange
+      const refs = [
+        VenueRef(source: MenuSource.scan, platformId: 'place/osm:node/42'),
+        VenueRef(source: MenuSource.website, platformId: 'place/overture:ab'),
+        VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/hand:32.10000,34.80000:0000abcd',
+        ),
+      ];
+
+      // Assert
+      for (final ref in refs) {
+        expect(isPlaceRef(ref), isTrue, reason: ref.platformId);
+      }
+    });
+
+    test("a scan's fingerprint, a website's address and a platform's id "
+        'are not', () {
+      // Arrange
+      const refs = [
+        VenueRef(source: MenuSource.scan, platformId: 'ab12cd'),
+        VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe.co.il/place/menu',
+        ),
+        VenueRef(source: MenuSource.wolt, platformId: 'place/osm:node/42'),
+        VenueRef(source: MenuSource.tenbis, platformId: '123'),
+      ];
+
+      // Assert
+      for (final ref in refs) {
+        expect(isPlaceRef(ref), isFalse, reason: ref.platformId);
+      }
     });
   });
 }

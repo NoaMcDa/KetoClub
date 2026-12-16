@@ -5814,7 +5814,13 @@ request.
    analysis in the cache unless the device already holds that menu, and
    opens the ordinary menu screen at `venueRoutePath`. The menu screen
    reuses the stored analysis when it still applies, as for any cached
-   menu.
+   menu. *(#722: such a menu is addressed by its place's store key,
+   `place/<id>` (`isPlaceRef`). It is named by the restaurant's stored
+   name, which the card passes and the visit history then keeps, else
+   "Unnamed restaurant" as its pin; its source line reads "Restaurant
+   website" or the scan's own word; it offers no "open on" link; and it
+   never shows "Which restaurant is this?", since its restaurant is named
+   and placed already. The key itself is never shown.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
