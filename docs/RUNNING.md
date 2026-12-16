@@ -8,14 +8,14 @@ things are shaped this way; this page is only the commands.
 
 | Tool | Version | Why |
 |---|---|---|
-| Flutter | **3.47.4** (Dart 3.13.3) — pinned in `pubspec.yaml` and `.github/workflows/ci.yml` | the app |
+| Flutter | **3.50.3** (Dart 3.14.3) — pinned in `pubspec.yaml` and `.github/workflows/ci.yml` | the app |
 | Chrome | any current | `flutter run -d chrome` and the flow tests |
 | Python | ≥ 3.12 (`backend/pyproject.toml`) | the backend |
 | [uv](https://docs.astral.sh/uv/) | any current | backend dependencies and scripts |
 | Xcode / Android Studio | current | only for a phone or simulator run |
 
-Check the Flutter version with `flutter --version`; if it differs, `flutter
-downgrade 3.47.4` or use `fvm`.
+Check the Flutter version with `flutter --version`; if it differs, check out
+the `3.50.3` tag in the SDK's directory or use `fvm`.
 
 iOS-specific steps (simulator, a physical iPhone, signing, ATS for a LAN
 backend) are in `docs/RUNNING_IOS.md`.

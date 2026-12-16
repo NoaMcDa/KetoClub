@@ -5,6 +5,8 @@
 // street named in the header and the restaurants around it in place of the
 // ones around the device.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

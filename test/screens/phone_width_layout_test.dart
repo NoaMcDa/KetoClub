@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
@@ -47,7 +49,7 @@ Future<void> _loadFonts() async {
     final loader = FontLoader(entry.key);
     for (final file in entry.value) {
       loader.addFont(
-        Future.value(
+        Future.syncValue(
           ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync()),
         ),
       );

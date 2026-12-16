@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Builds a popup menu button whose menu, when opened from the keyboard,

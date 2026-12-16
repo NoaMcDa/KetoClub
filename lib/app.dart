@@ -3,6 +3,8 @@
 // unprefixed everywhere else.
 import 'dart:async';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -183,8 +185,13 @@ class _KetoClubAppState extends State<KetoClubApp> {
           locale: _localeController.locale,
           localizationsDelegates: const <LocalizationsDelegate<Object>>[
             AppLocalizations.delegate,
+            // The SDK's delegate until the material_ui move; see
+            // analysis_options.yaml.
+            // ignore: deprecated_member_use
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
+            // The SDK's delegate, as above.
+            // ignore: deprecated_member_use
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
