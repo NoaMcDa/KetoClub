@@ -94,6 +94,10 @@ trap 'rm -f "${env_file}"' EXIT
   echo "FIRESTORE_PROJECT: $(yaml_quote "${PROJECT_ID}")"
   echo "FIRESTORE_DATABASE: $(yaml_quote "${FIRESTORE_DATABASE}")"
   echo "PREDICTION_LOG_ENABLED: 'true'"
+  # Menu-store writes, every client together, inside Firestore's free
+  # 20,000 writes a day (D56, D60).
+  echo "MENU_STORE_WRITES_PER_HOUR: '${MENU_STORE_WRITES_PER_HOUR}'"
+  echo "MENU_STORE_WRITES_PER_DAY: '${MENU_STORE_WRITES_PER_DAY}'"
   echo "TESSERACT_CMD: 'tesseract'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
   # The web build on Cloudflare Pages and its custom domain (D60).

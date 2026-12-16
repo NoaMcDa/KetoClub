@@ -1304,7 +1304,7 @@ operator's seed (`POST /v1/admin/seed-menus`, D49) keeps its own analysis.
 
 **A server-wide cap (D56, #705).** Every upload, whatever its install id,
 also spends `MENU_STORE_WRITES_PER_HOUR` (500 in any hour) and
-`MENU_STORE_WRITES_PER_DAY` (5,000 in any day), after its own bucket and
+`MENU_STORE_WRITES_PER_DAY` (3,300 in any day), after its own bucket and
 before its analysis; `/v1/website-menu`'s stored copy spends it too, and the
 seed does not. Past either: 429 `storeRateLimited`. At 80% of either window
 one warning line, `menus store writes near cap window=<hour|day> used=<n>
@@ -1991,7 +1991,7 @@ the full list with defaults and descriptions.
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
-| `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | `500`, `5000` | At least 1. The server-wide cap on menu-store writes, every client and install id together (D56, #705): uploads to `POST /v1/menus` and the copy `/v1/website-menu` keeps, in any hour and any day (sliding). Past either: an upload is 429 `storeRateLimited` and a website read is not stored. Sized to Firestore's free 20,000 writes a day (4 to 6 an upload). At 80% of either, one warning line, `menus store writes near cap`. In memory; the seed is not counted |
+| `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | `500`, `3300` | At least 1. The server-wide cap on menu-store writes, every client and install id together (D56, #705): uploads to `POST /v1/menus` and the copy `/v1/website-menu` keeps, in any hour and any day (sliding). Past either: an upload is 429 `storeRateLimited` and a website read is not stored. Sized to Firestore's free 20,000 writes a day: 4 to 6 an upload, so 3,300 uploads are at most 19,800 writes (D60). At 80% of either, one warning line, `menus store writes near cap`. In memory; the seed is not counted |
 | `RESTAURANTS_ENABLED` | `true` | `false` → both `/v1/restaurants` routes are not mounted and answer 404 (#652) |
 | `RESTAURANTS_RATE_LIMIT_PER_MINUTE` | `60` | Area and restaurant reads per install id in any 60 s, both routes together; no daily cap |
 | `MAP_TILES_RATE_LIMIT_PER_MINUTE` | `240` | Tile and cluster reads per install id in any 60 s, both routes together (D47) |

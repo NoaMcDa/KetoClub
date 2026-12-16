@@ -94,6 +94,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
 | `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
+| `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | **500**, **3,300** (constants in `config.sh`) | Every menu-store write, every client together (D56). 3,300 uploads of at most 6 Firestore writes each stay inside the free 20,000 writes a day (D60; section 3) |
 | `TESSERACT_CMD` | `tesseract` (installed in the image, Hebrew and English) | So `/v1/scan` reads photographs (D33) |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
 | `CORS_ORIGIN_REGEX` | `^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Cloudflare Pages (D60, `docs/DEPLOY_WEB.md`): its site, its previews and its custom domain. `PAGES_PROJECT` is the Pages project's subdomain (`ketoclub` unless Cloudflare gave another); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
@@ -156,10 +157,10 @@ the reads too, since only the service reads Firestore). Not estimated here.
 store, an upload to `POST /v1/menus` or the copy `/v1/website-menu` keeps,
 spends one server-wide cap, whatever install id it carries:
 `MENU_STORE_WRITES_PER_HOUR` **500** and `MENU_STORE_WRITES_PER_DAY`
-**5,000**, the owner's figures, sized to the free quota of 20,000 writes a
-day. At 4 to 6 writes an upload, a day at the cap is **20,000 to 30,000
-writes**: inside the free quota at the low end, up to half of it again at
-the high end. An upload whose menu the analysis cache does not hold adds one
+**3,300**, set by `deploy_service.sh` from `config.sh`. The owner chose a cap
+by Firestore's free quota of 20,000 writes a day (her 5,000 was an
+example; D60 amends D56): an upload writes 4 to 6 documents, so a day at
+the cap is **13,200 to 19,800 writes**, inside the quota even at 6. An upload whose menu the analysis cache does not hold adds one
 cache write (D55), and with `PREDICTION_LOG_ENABLED` one prediction
 document. Past the cap an upload is 429 `storeRateLimited` and a website
 read is answered without being stored. At 80% of either window the backend
@@ -222,7 +223,7 @@ for the deploy. The server-wide write cap came later (D56).
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 100 (`KETON_MAX_DISHES`) | The rest get the rule engine's verdict |
 | Menu store uploads per install | 5 a minute, 40 a day (`RATE_LIMIT_*`) | 429 |
-| Menu store writes, every client together (D56) | 500 an hour, 5,000 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
+| Menu store writes, every client together (D56) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
 | Website fetches | 10 a minute per install, 6 a minute per site | 429 |
 | Street searches per install | 20 a minute | 429 |
 | Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |

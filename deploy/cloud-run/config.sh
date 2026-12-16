@@ -48,6 +48,12 @@ FIRESTORE_LOCATION="${FIRESTORE_LOCATION:-${REGION}}"
 readonly FIRESTORE_BACKUP_RETENTION=4w
 # The day of the week (UTC) the backup is taken; Google picks the hour.
 FIRESTORE_BACKUP_DAY="${FIRESTORE_BACKUP_DAY:-SUN}"
+# The server-wide cap on menu-store writes (D56, #705), every client
+# together, sized by Firestore's free 20,000 writes a day (the owner's
+# choice; D60 amends D56): an upload writes 4 to 6 documents, so 3,300
+# uploads are at most 19,800 writes. Constants, as the backend's defaults.
+readonly MENU_STORE_WRITES_PER_HOUR=500
+readonly MENU_STORE_WRITES_PER_DAY=3300
 
 # --- Email alerts (D52, control 8) ---------------------------------------------
 # alerts_setup.sh: one email notification channel for the owner and three
@@ -174,7 +180,8 @@ BACKEND_DIR="$(cd "${DEPLOY_DIR}/../../backend" && pwd)"
 
 export MAX_INSTANCES MIN_INSTANCES CPU MEMORY CONCURRENCY REQUEST_TIMEOUT
 export FIRESTORE_BACKUP_RETENTION ALERT_ADMIN_BLOCK_TEXT ALERT_429_THRESHOLD \
-  ALERT_5XX_THRESHOLD ALERT_WINDOW
+  ALERT_5XX_THRESHOLD ALERT_WINDOW MENU_STORE_WRITES_PER_HOUR \
+  MENU_STORE_WRITES_PER_DAY
 export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   RUNTIME_SA_NAME CAP_SA_NAME BUILDER_SA_NAME BUDGET_TOPIC BUDGET_NAME \
   KILL_SWITCH_FUNCTION ADMIN_TOKEN_SECRET FIRESTORE_DATABASE FIRESTORE_LOCATION \
