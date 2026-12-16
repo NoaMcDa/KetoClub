@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 #
 # The KetoClub backend's container image (#171), with the pinned Keton
 # bundle fetched and verified by the build (#540) and Tesseract with the
@@ -22,6 +22,13 @@
 # backend/README.md, "The container image", explains every input and the
 # size budget; backend/tools/check_image_build.sh checks the build end to end.
 
+# The first line, the Dockerfile frontend the build runs, is pinned the
+# same way as the base below, and comes from the same mirror: the build
+# pulls nothing from Docker Hub. CI's hosted runners carry a Docker Hub
+# login that Docker Hub refused from 2026-12-16 (actions/runner-images
+# #15549), which failed every build that named docker/dockerfile there.
+# To move to a newer frontend, replace the version and the digest together.
+#
 # The base is pinned by digest as well as tag (docs/SECURITY.md): the tag
 # says which image it is, the digest makes every build use the same bytes.
 # The digest is the multi-platform index's, looked up on 2026-12-16; to move

@@ -191,3 +191,20 @@ def test_the_base_and_uv_are_pinned_to_their_bytes() -> None:
     assert re.search(r"^uv==\d+\.\d+\.\d+ \\$", deps, flags=re.MULTILINE)
     assert len(re.findall(r"--hash=sha256:[0-9a-f]{64}", deps)) == 2
     assert not re.search(r"pip install [^\n]*\buv==", deps)
+
+
+def test_the_build_pulls_nothing_from_docker_hub() -> None:
+    # The frontend (`# syntax=`) is an image the build runs, so it is pinned
+    # like the base, and both come from Google's mirror: CI's runners carry
+    # a Docker Hub login that Docker Hub refused (actions/runner-images
+    # #15549), and Cloud Shell meets Docker Hub's anonymous pull limit.
+    text = DOCKERFILE.read_text(encoding="utf-8")
+    assert re.fullmatch(
+        r"# syntax=mirror\.gcr\.io/docker/dockerfile:\d+\.\d+\.\d+"
+        r"@sha256:[0-9a-f]{64}",
+        text.splitlines()[0],
+    )
+    base = re.search(r"^ARG PYTHON_IMAGE=(\S+)$", text, flags=re.MULTILINE)
+    assert base is not None
+    assert base[1].startswith("mirror.gcr.io/")
+    assert "docker.io" not in text
