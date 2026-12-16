@@ -6634,6 +6634,57 @@ and no real report has been sent from a phone or a browser. Whether
 reports should hide a restaurant after some count, whether trusted
 contributors skip the queue, and how the owner is reminded are open.
 
+### D58 — Suggest a change: signed-in diners suggest, the owner approves
+
+*(Issue #662, on top of D57; branch `feature/suggestions`. The number may
+move if another decision lands first.)*
+
+**Why.** Diners know what the stored menus get wrong: a better line for
+the waiter, a menu that changed, a wrong name or place, a restaurant that
+is missing. The owner wants them to say so, and to approve what changes
+the map ("Edits to an existing restaurant wait in the review queue",
+#649).
+
+**What was decided.**
+
+1. **Four kinds, one queue.** `waiterLine` (a dish on the restaurant's
+   stored menu and 5 to 300 characters), `outdatedMenu` (an optional
+   note), `placeCorrection` (a new name, address or city, at least one)
+   and `newRestaurant` (a name, and optionally an address, a city, an
+   `https` link and a note). Each is a D57 contribution, `pending` until
+   the owner decides; nobody skips the queue. `app/moderation/kinds.py`
+   holds one content rule per kind, which both the diner's send and the
+   owner's edit pass: text is NFC-normalised, its whitespace collapsed,
+   control characters refused, each field capped.
+2. **Suggesting needs an account** (D50, #649): `POST /v1/suggestions`
+   carries the Firebase ID token beside the install id, App Check guards
+   it as a write (D52), and a separate per-install limit (5 a minute, 30
+   a day) applies. The app asks someone to sign in (`requireAccount`)
+   before the sheet opens. `GET /v1/suggestions/mine` lists the person's
+   own with their status, under Settings → "My suggestions".
+3. **What approval changes.** An approved waiter line is shown on the
+   restaurant's page, with its dish and its author's nickname (or
+   "anonymous"), and can be reported (D57). An approved `outdatedMenu`
+   shows a notice ("out of date since …") until a newer menu is uploaded.
+   An approved `placeCorrection` sets its fields on every menu of the
+   restaurant (`MenuRepository.correct_place`, both stores, one contract
+   suite) and the tile cache forgets the cells. An approved
+   `newRestaurant` is only recorded: the owner adds the restaurant.
+4. **The public read** `GET /v1/suggestions?source=&platform_id=` needs no
+   account and refuses `Authorization`, as the other public reads do.
+5. **Deleting an account deletes its suggestions** (`DELETE /v1/me`); the
+   moderation log keeps no words and no author, so it stays.
+
+**Cost.** Nothing a month. Each suggestion spends one write; a restaurant
+page spends one more read for what is shown.
+
+**Not verified, and still open.** No suggestion has been sent from a phone
+or a browser to a running backend, and no live Firestore has run the
+correction. Open: whether a removed correction should restore the old
+name (it does not), whether waiter lines should also show on the menu
+screen beside the dish (they show on the restaurant page only), and
+whether trusted contributors may skip the queue (they may not).
+
 ---
 
 ## 15. Testing strategy

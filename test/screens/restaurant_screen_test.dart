@@ -5,22 +5,33 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:ketoclub/widgets/restaurant_suggestions_section.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
+import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
 
+import '../fakes/fake_account_client.dart';
+import '../fakes/fake_account_hint_store.dart';
+import '../fakes/fake_auth_service.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_report_client.dart';
 import '../fakes/fake_restaurant_map_service.dart';
+import '../fakes/fake_suggestion_client.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final AppLocalizations _he = lookupAppLocalizations(const Locale('he'));
@@ -57,6 +68,8 @@ Future<FakeMenuRepository> _pump(
   Restaurant? hint,
   Locale locale = const Locale('en'),
   ReportClient reportClient = const NoReportClient(),
+  SuggestionClient suggestionClient = const NoSuggestionClient(),
+  AccountController? account,
 }) async {
   tester.view.physicalSize = const Size(420, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -64,8 +77,15 @@ Future<FakeMenuRepository> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   final repository = FakeMenuRepository();
   await tester.pumpWidget(
-    ChangeNotifierProvider<RestaurantPageController>(
-      create: (_) => RestaurantPageController(service, repository),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<RestaurantPageController>(
+          create: (_) => RestaurantPageController(service, repository),
+        ),
+        ChangeNotifierProvider<AccountController>.value(
+          value: account ?? _account(),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -75,6 +95,7 @@ Future<FakeMenuRepository> _pump(
           ref: _grill.ref,
           hint: hint,
           reportClient: reportClient,
+          suggestionClient: suggestionClient,
         ),
         onGenerateRoute: (settings) {
           pushed?.add(settings.name ?? '');
@@ -91,7 +112,125 @@ Future<FakeMenuRepository> _pump(
   return repository;
 }
 
+/// An account controller over fakes, with nobody signed in.
+AccountController _account([FakeAuthService? auth]) => AccountController(
+  auth: auth ?? FakeAuthService(),
+  client: FakeAccountClient(),
+  hints: FakeAccountHintStore(),
+);
+
 void main() {
+  group('Suggest a change (issue #662)', () {
+    testWidgets('is not offered by a build with no backend', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+
+      await _pump(tester, service);
+
+      expect(find.byKey(restaurantSuggestKey), findsNothing);
+      expect(find.byType(RestaurantSuggestionsSection), findsNothing);
+    });
+
+    testWidgets('asks someone to sign in first, and sends nothing when '
+        'they do not', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+      final suggestions = FakeSuggestionClient();
+      await _pump(tester, service, suggestionClient: suggestions);
+
+      await tester.tap(find.byKey(restaurantSuggestKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInSheet), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(SuggestSheet), findsNothing);
+      expect(suggestions.sent, isEmpty);
+    });
+
+    testWidgets('signed in, sends the suggestion about the restaurant the '
+        'backend read, then thanks', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+      final suggestions = FakeSuggestionClient();
+      final account = _account();
+      await account.signIn(SignInProvider.google);
+      await _pump(
+        tester,
+        service,
+        suggestionClient: suggestions,
+        account: account,
+      );
+
+      await tester.tap(find.byKey(restaurantSuggestKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(suggestKindKey(SuggestionKind.outdatedMenu)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(suggestSendKey));
+      await tester.pumpAndSettle();
+
+      final sent = suggestions.sent.single;
+      expect(sent.kind, SuggestionKind.outdatedMenu);
+      expect(sent.restaurant, _grill.ref);
+      expect(find.text(_en.suggestSent), findsOneWidget);
+    });
+
+    testWidgets('shows approved waiter lines with their authors, and the '
+        'out-of-date notice', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+      final reports = FakeReportClient();
+      final suggestions = FakeSuggestionClient()
+        ..shown = RestaurantSuggestions(
+          waiterLines: const <SuggestedWaiterLine>[
+            SuggestedWaiterLine(
+              id: 'c1',
+              dishId: 'd1',
+              dishName: 'Entrecote',
+              text: 'Salad instead of fries',
+              author: 'Noa',
+            ),
+            SuggestedWaiterLine(
+              id: 'c2',
+              dishId: 'd2',
+              dishName: 'Burger',
+              text: 'No bun, lettuce wrap',
+            ),
+          ],
+          outdatedSince: DateTime.utc(2026, 12, 10),
+        );
+      await _pump(
+        tester,
+        service,
+        suggestionClient: suggestions,
+        reportClient: reports,
+      );
+      await tester.pump();
+
+      expect(suggestions.reads, <Object>[_grill.ref]);
+      expect(find.text('Salad instead of fries'), findsOneWidget);
+      expect(
+        find.text(_en.suggestedLineBy('Entrecote', 'Noa')),
+        findsOneWidget,
+      );
+      expect(find.text(_en.suggestedLineAnonymous('Burger')), findsOneWidget);
+      expect(find.text(_en.suggestedOutdated('Dec 10, 2026')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(suggestedLineReportKey('c2')));
+      await tester.tap(find.byKey(suggestedLineReportKey('c2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.reportReasonOffensive));
+      await tester.pump();
+      await tester.tap(find.byKey(reportSendKey));
+      await tester.pumpAndSettle();
+
+      expect(reports.contributionReports.single, (
+        'c2',
+        ReportReason.offensive,
+      ));
+    });
+  });
+
   group('Report this restaurant (issue #660)', () {
     testWidgets('is not offered by a build with no backend', (tester) async {
       final service = FakeRestaurantMapService();

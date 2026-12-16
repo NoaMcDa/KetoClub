@@ -2814,6 +2814,185 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server answered in a way the app could not read.';
 
   @override
+  String get moderationCorrectionWarning =>
+      'Approving changes this restaurant\'s name, address or city on the map for everyone.';
+
+  @override
+  String get moderationNewRestaurantWarning =>
+      'Approving only records the suggestion: adding the restaurant and its menu is still up to you.';
+
+  @override
+  String moderationForDish(String dish) {
+    return 'For: $dish';
+  }
+
+  @override
+  String get suggestChangeAction => 'Suggest a change';
+
+  @override
+  String get suggestSheetTitle => 'Suggest a change';
+
+  @override
+  String get suggestSheetIntro =>
+      'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.';
+
+  @override
+  String get suggestKindWaiterLine => 'A better line for the waiter';
+
+  @override
+  String get suggestKindOutdatedMenu => 'The menu is out of date';
+
+  @override
+  String get suggestKindPlaceCorrection => 'The name or place is wrong';
+
+  @override
+  String get suggestKindNewRestaurant => 'A restaurant to add';
+
+  @override
+  String get suggestDishLabel => 'Dish';
+
+  @override
+  String get suggestWaiterLineLabel => 'What to say to the waiter';
+
+  @override
+  String get suggestNoteLabel => 'What changed? (optional)';
+
+  @override
+  String get suggestNameLabel => 'Name';
+
+  @override
+  String get suggestAddressLabel => 'Address';
+
+  @override
+  String get suggestCityLabel => 'City';
+
+  @override
+  String get suggestLinkLabel => 'Link to its menu or website (optional)';
+
+  @override
+  String get suggestSend => 'Send suggestion';
+
+  @override
+  String get suggestSent => 'Thank you. Your suggestion is waiting for review.';
+
+  @override
+  String get suggestNoDishes =>
+      'This menu has no dishes to suggest a line for.';
+
+  @override
+  String get suggestProblemDishRequired => 'Choose a dish.';
+
+  @override
+  String get suggestProblemTextTooShort => 'Write at least 5 characters.';
+
+  @override
+  String get suggestProblemTextTooLong => 'Keep it to 300 characters or fewer.';
+
+  @override
+  String get suggestProblemFieldTooLong => 'One of the fields is too long.';
+
+  @override
+  String get suggestProblemNothingToChange =>
+      'Write the right name, address or city.';
+
+  @override
+  String get suggestProblemNameRequired => 'A name is needed.';
+
+  @override
+  String get suggestProblemLinkInvalid => 'A link must start with https://.';
+
+  @override
+  String get suggestProblemDishNotFound =>
+      'That dish is no longer on the menu.';
+
+  @override
+  String get suggestProblemOther =>
+      'KetoClub\'s server did not accept this suggestion as written.';
+
+  @override
+  String get suggestFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send suggestions.';
+
+  @override
+  String get suggestFailureSignedOut =>
+      'You were signed out. Sign in again to send a suggestion.';
+
+  @override
+  String get suggestFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so nothing was sent. Try again later.';
+
+  @override
+  String get suggestFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get suggestFailureRateLimited =>
+      'Too many suggestions from this device for now. Wait a while and try again.';
+
+  @override
+  String get suggestFailureNotFound =>
+      'This restaurant is no longer on the map.';
+
+  @override
+  String get suggestFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.';
+
+  @override
+  String get suggestFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.';
+
+  @override
+  String get suggestedLinesHeading => 'Waiter lines from diners';
+
+  @override
+  String suggestedLineBy(String dish, String author) {
+    return 'For $dish, from $author';
+  }
+
+  @override
+  String suggestedLineAnonymous(String dish) {
+    return 'For $dish, from an anonymous diner';
+  }
+
+  @override
+  String suggestedOutdated(String date) {
+    return 'Diners say this menu has been out of date since $date.';
+  }
+
+  @override
+  String get reportLineAction => 'Report this line';
+
+  @override
+  String get mySuggestionsTitle => 'My suggestions';
+
+  @override
+  String get mySuggestionsSettingsHint =>
+      'What you suggested, and where each stands';
+
+  @override
+  String get mySuggestionsEmpty => 'You have not suggested anything yet.';
+
+  @override
+  String get mySuggestionStatusPending => 'Waiting for review';
+
+  @override
+  String get mySuggestionStatusApproved => 'Approved';
+
+  @override
+  String get mySuggestionStatusRejected => 'Not accepted';
+
+  @override
+  String get mySuggestionStatusRemoved => 'Removed';
+
+  @override
+  String mySuggestionSent(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get suggestRestaurantAction => 'Suggest a restaurant';
+
+  @override
   String get accountSectionTitle => 'Account';
 
   @override
@@ -2895,7 +3074,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';

@@ -47,6 +47,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -334,6 +335,10 @@ final class FakeAppDependencies {
   /// Whether the device remembers a session (D50); nothing by default.
   AccountHintStore accountHints = const NoAccountHintStore();
 
+  /// A signed-in diner's suggestions (issue #662); none by default, as in
+  /// a build with no backend.
+  SuggestionClient suggestionClient = const NoSuggestionClient();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -381,6 +386,7 @@ final class FakeAppDependencies {
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
+    suggestionClient: suggestionClient,
   );
 }
 
