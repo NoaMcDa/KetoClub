@@ -71,10 +71,14 @@ List<AnalysedDish> _ketonDishes() => <AnalysedDish>[
   ),
 ];
 
-/// The Wolt menu [FlowBackendNetwork] requires; this journey never reads
-/// it, since a pasted menu reaches the backend only through classify.
-final Menu _unusedWoltMenu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'unused'),
+/// The menu [FlowBackendNetwork] requires for its website route; this
+/// journey never reads it, since a pasted menu reaches the backend only
+/// through classify.
+final Menu _unusedSiteMenu = Menu(
+  venueRef: const VenueRef(
+    source: MenuSource.website,
+    platformId: 'https://unused.example',
+  ),
   currency: 'ILS',
   fetchedAt: FlowFakeClock().now(),
   categories: const <MenuCategory>[],
@@ -105,7 +109,7 @@ void main() {
         // with Keton; AI analysis on (D16, D42).
         _useTallSurface(tester);
         final network = FlowBackendNetwork(
-          menu: _unusedWoltMenu,
+          menu: _unusedSiteMenu,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();

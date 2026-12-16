@@ -26,44 +26,17 @@ A plausible 2xx body of the wrong shape (an error envelope with none of `categor
 tool/record_wolt_fixture.sh <venue-slug>
 ```
 
-From any machine that can reach `consumer-api.wolt.com` (this repository's sandbox and CI cannot — the egress proxy 403s the CONNECT). It sends the web-client header set `lib/utils/wolt_headers.dart` sends (keep the two in sync), fails loudly on a non-200, an **empty body** (the symptom that retired `/v4`) or a non-JSON body, redacts any field whose key looks like a token/secret/session/credential and any string value shaped like a bearer token or JWT, writes `test/fixtures/wolt_{slug}_menu.json` pretty-printed with a `_fixture_note` object (venue, UTC time, endpoint, headers, redactions), and runs `wolt_fixture_shape_test.dart` against it.
+From any machine that can reach `consumer-api.wolt.com` (this repository's sandbox and CI cannot — the egress proxy 403s the CONNECT). It sends the web-client header set the app's Wolt adapter sent until D61 removed it (the app no longer reads Wolt; `WoltMenuMapper` still reads this shape for the golden corpus), fails loudly on a non-200, an **empty body** (the symptom that retired `/v4`) or a non-JSON body, redacts any field whose key looks like a token/secret/session/credential and any string value shaped like a bearer token or JWT, writes `test/fixtures/wolt_{slug}_menu.json` pretty-printed with a `_fixture_note` object (venue, UTC time, endpoint, headers, redactions), and runs `wolt_fixture_shape_test.dart` against it.
 
 **Never commit the recording.** It is a real venue's menu: use it to see whether Wolt's shape moved, carry any change of shape into `wolt_inventa_menu.json` with invented text, and delete it.
 
-## Wolt discovery
+## Wolt discovery (deleted, D61)
 
-`wolt_pages_restaurants.json` (the `GET pages/restaurants` "near me" list)
-and `wolt_pages_search.json` (the `POST pages/search` by-name result) are
-**synthetic**, not recorded responses: neither `consumer-api.wolt.com` nor
-`restaurant-api.wolt.com` is reachable from this build environment. Both
-say so in their own first key, `_fixture_note`, which
-`test/services/venue/wolt/wolt_venue_mapper_test.dart` asserts is ignored.
-
-They are hand-built from the venue object `phase2_discovery_research.md`
-§2.1 documents (the union of what 2026 clients read), extended with every
-shape variation `WoltVenueMapper` must survive: two sections, a venue
-listed in both (dedupe, first wins), an item with no `venue` at all (a
-promo tile, a dish result), a venue with no `location`, one with
-`online: false`, one with neither an item `image` nor a `brand_image`, an
-integer `rating.score`, Hebrew and English names, and unknown keys at the
-top level and inside a section, an item, a venue and a rating.
-
-The last two venues of `wolt_pages_restaurants.json` (`hasadnaot-grill`,
-`sokolov-salads`; invented names) are shaped as live Wolt sends a venue
-(#549, checked against a live `pages/restaurants` answer on 2026-12-07,
-which was not kept): `city` is an empty string, as it was for every one of
-333 venues, and the city lives only at the end of a Hebrew `address` —
-after a comma (`הסדנאות 10, הרצליה`) or, as in 143 of the 333, with no
-comma at all (`סוקולוב 81 רמת השרון`), which gives no city.
-
-**Neither file has ever been a real Wolt response.** Re-record both per
-`phase2_discovery_research.md` §2.4 (steps 1, 2 and 5: copy the two
-requests' JSON responses from wolt.com's own traffic in DevTools, redact
-with `tool/record_wolt_fixture.sh`'s rules, keep a `_fixture_note` first
-key) before release. `wolt_venue_fixture_shape_test.dart` then checks the
-recorded shape against every field the mapper reads. A real response may
-not contain every variation above; keep a few hand-added items alongside
-the real ones rather than losing that coverage.
+`wolt_pages_restaurants.json` and `wolt_pages_search.json`, the two
+synthetic discovery replies `WoltVenueMapper` was tested against (#38,
+#549), were deleted with the Wolt venue search in `architecture.md` D61
+(2026-12-16): no platform lists Wolt's venues any more, so there is
+nothing to re-record. They remain in git history.
 
 ## 10bis
 

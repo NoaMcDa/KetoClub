@@ -14,7 +14,6 @@ import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
-import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
 
@@ -542,8 +541,8 @@ void main() {
       },
     );
 
-    testWidgets('build draws no photo tile and no image: KetoClub shows no '
-        'platform photographs (D39)', (tester) async {
+    testWidgets('build draws no image: KetoClub shows no platform '
+        'photographs (D39)', (tester) async {
       // Arrange
       final row = DishRow(dish: _dish(), category: 'Mains');
 
@@ -554,7 +553,6 @@ void main() {
       );
 
       // Assert
-      expect(find.byType(PhotoTile), findsNothing);
       expect(find.byType(Image), findsNothing);
     });
 

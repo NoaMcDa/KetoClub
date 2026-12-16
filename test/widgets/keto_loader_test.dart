@@ -290,53 +290,6 @@ void main() {
     }
   });
 
-  group('KetoLoader (issues #450, #451)', () {
-    testWidgets('shows the orbit, the status and a line of kitchen talk', (
-      tester,
-    ) async {
-      // Act
-      await _pump(tester, const KetoLoader(status: 'Finding your location…'));
-
-      // Assert
-      expect(find.byType(KetoOrbit), findsOneWidget);
-      expect(find.text('Finding your location…'), findsOneWidget);
-      expect(find.text(_en.loadingTalkCarbs), findsOneWidget);
-    });
-
-    testWidgets('a screen reader hears the status once and none of the '
-        'kitchen talk', (tester) async {
-      // Arrange
-      final handle = tester.ensureSemantics();
-
-      // Act
-      await _pump(tester, const KetoLoader(status: 'Finding your location…'));
-
-      // Assert
-      expect(find.bySemanticsLabel('Finding your location…'), findsOneWidget);
-      expect(find.bySemanticsLabel(_en.loadingTalkCarbs), findsNothing);
-      final node = tester.getSemantics(find.byType(KetoLoader));
-      expect(node.label, 'Finding your location…');
-      expect(node.flagsCollection.isLiveRegion, isTrue);
-      handle.dispose();
-    });
-
-    testWidgets('leaves the kitchen talk out when asked', (tester) async {
-      // Act
-      await _pump(tester, const KetoLoader(status: 'Loading', talk: false));
-
-      // Assert
-      expect(find.byType(KitchenTalk), findsNothing);
-    });
-
-    testWidgets('sizes the orbit as asked', (tester) async {
-      // Act
-      await _pump(tester, const KetoLoader(status: 'Loading', orbitSize: 88));
-
-      // Assert
-      expect(tester.getSize(find.byType(KetoOrbit)), const Size.square(88));
-    });
-  });
-
   group('KetoLoaderStrip (issue #451)', () {
     testWidgets('shows a small orbit beside the status and the kitchen '
         'talk, on a card', (tester) async {

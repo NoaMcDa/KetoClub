@@ -21,14 +21,15 @@ import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 
 import 'flow_support.dart';
 
-/// The Wolt venue page the user pastes.
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/example-grill';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://example-grill.example';
 
-/// The [VenueRef] [_woltUrl] resolves to.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'example-grill',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 const String _dishName = 'Entrecote';
@@ -74,7 +75,7 @@ final AppLocalizations _en = AppLocalizationsEn();
 }
 
 Future<void> _openVenue(WidgetTester tester) async {
-  await enterText(tester, _woltUrl);
+  await enterText(tester, _siteUrl);
   await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 }
 

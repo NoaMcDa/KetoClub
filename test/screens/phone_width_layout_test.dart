@@ -425,36 +425,29 @@ void main() {
   group('TermsScreen (issue #604)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
       for (final backend in [true, false]) {
-        for (final browser in [true, false]) {
-          testWidgets('at 360px and 200% text it lays out in '
-              '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
-              "backend, ${browser ? 'in a browser' : 'on a phone'}", (
-            tester,
-          ) async {
-            // Arrange
-            _setView(tester, 360, scale: 2);
+        testWidgets('at 360px and 200% text it lays out in '
+            "${locale.languageCode}, ${backend ? 'with' : 'without'} a "
+            'backend', (tester) async {
+          // Arrange
+          _setView(tester, 360, scale: 2);
 
-            // Act: the page scrolls, so its whole text is laid out.
-            await tester.pumpWidget(
-              MaterialApp(
-                theme: AppTheme.light(),
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                locale: locale,
-                home: TermsScreen(
-                  backendConfigured: backend,
-                  runsInBrowser: browser,
-                ),
-              ),
-            );
-            await tester.pumpAndSettle();
+          // Act: the page scrolls, so its whole text is laid out.
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: TermsScreen(backendConfigured: backend),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-            // Assert
-            expect(tester.takeException(), isNull);
-            final l10n = lookupAppLocalizations(locale);
-            expect(find.text(l10n.termsIntro), findsOneWidget);
-          });
-        }
+          // Assert
+          expect(tester.takeException(), isNull);
+          final l10n = lookupAppLocalizations(locale);
+          expect(find.text(l10n.termsIntro), findsOneWidget);
+        });
       }
     }
   });

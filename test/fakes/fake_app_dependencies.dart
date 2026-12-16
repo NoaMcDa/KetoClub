@@ -27,7 +27,6 @@ import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
 import 'fake_suggestion_client.dart';
-import 'fake_venue_search_service.dart';
 import 'fake_visit_history_store.dart';
 
 /// Builds an [AppDependencies] of fakes, for widget and flow tests.
@@ -49,7 +48,6 @@ final class FakeAppDependencies {
       externalLinkOpener = FakeExternalLinkOpener(),
       menuSharer = FakeMenuSharer(),
       locationService = FakeLocationService(),
-      venueSearchService = FakeVenueSearchService(),
       scannedMenuClassifier = FakeScannedMenuClassifier(),
       pagePicker = FakePagePicker(),
       qrScanner = FakeQrScanner(),
@@ -87,10 +85,6 @@ final class FakeAppDependencies {
   /// The faked location service; script it by setting
   /// [FakeLocationService.result].
   final FakeLocationService locationService;
-
-  /// The faked venue search (issue #39); script it with
-  /// [FakeVenueSearchService.queueFound] and friends.
-  final FakeVenueSearchService venueSearchService;
 
   /// The faked vision classifier behind the Scan tab (issue #89); script
   /// it with [FakeScannedMenuClassifier.respondWith].
@@ -186,7 +180,6 @@ final class FakeAppDependencies {
     externalLinkOpener: externalLinkOpener,
     menuSharer: menuSharer,
     locationService: locationService,
-    venueSearchService: venueSearchService,
     scannedMenuClassifier: scannedMenuClassifier,
     pagePicker: pagePicker,
     qrScanner: qrScanner,
