@@ -316,6 +316,14 @@ class WebsiteConstants:
     website_category_name_en: str
     website_category_name_he: str
     menu_words: tuple[str, ...]
+    language_codes: tuple[str, ...]
+    """The codes a link's language mark is read from (#716)."""
+    language_names: tuple[tuple[str, str], ...]
+    """A language's names, in the order tried, each with its code (#716)."""
+    language_parameters: tuple[str, ...]
+    """The query parameters naming a page's language (#716)."""
+    image_extensions: tuple[str, ...]
+    """The endings of an image's address, never a menu page (#716)."""
     min_priced_lines: int
     dish_name_max_words: int
     dish_description_max_chars: int
@@ -686,6 +694,12 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),
             website_category_name_he=_str(website["websiteCategoryNameHe"], "he"),
             menu_words=_strs(website["menuWords"], "menuWords"),
+            language_codes=_strs(website["languageCodes"], "languageCodes"),
+            language_names=_pairs(website["languageNames"], "languageNames"),
+            language_parameters=_strs(
+                website["languageParameters"], "languageParameters"
+            ),
+            image_extensions=_strs(website["imageExtensions"], "imageExtensions"),
             min_priced_lines=_int(website["minPricedLines"], "minPricedLines"),
             dish_name_max_words=_int(website["dishNameMaxWords"], "dishNameMaxWords"),
             dish_description_max_chars=_int(

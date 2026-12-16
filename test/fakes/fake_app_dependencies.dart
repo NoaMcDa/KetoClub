@@ -15,11 +15,13 @@ import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
 import 'fake_menu_sharer.dart';
 import 'fake_menu_store_client.dart';
+import 'fake_moderation_client.dart';
 import 'fake_my_places_store.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
 import 'fake_qr_scanner.dart';
+import 'fake_report_client.dart';
 import 'fake_restaurant_map_service.dart';
 import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
@@ -155,6 +157,16 @@ final class FakeAppDependencies {
   /// takes none, so no Support row or card shows.
   TipJar? tipJar;
 
+  /// A diner's reports (issue #660); unconfigured by default, as in a
+  /// build with no backend, so no report action shows.
+  FakeReportClient reportClient = FakeReportClient(isConfigured: false);
+
+  /// The operator's review queue (issue #660); unconfigured by default, so
+  /// the app has no `/admin` page.
+  FakeModerationClient moderationClient = FakeModerationClient(
+    isConfigured: false,
+  );
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -184,5 +196,7 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     tipJar: tipJar,
+    reportClient: reportClient,
+    moderationClient: moderationClient,
   );
 }

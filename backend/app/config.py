@@ -487,6 +487,22 @@ class Settings(BaseSettings):
     # together, spent before the token is verified; no daily cap.
     ACCOUNT_RATE_LIMIT_PER_MINUTE: int = 20
 
+    # --- Moderation (#660) -------------------------------------------------------
+    # POST /v1/reports (a diner reports a restaurant on the map or a shown
+    # contribution) and the operator's review queue under /v1/admin/
+    # (ADMIN_TOKEN). When false neither router is mounted: the paths are a
+    # plain 404.
+    MODERATION_ENABLED: bool = True
+    # Per-install-ID limits on reports, both windows. A report needs no
+    # account, so these are what stop one install from flooding the queue;
+    # the id is then dropped, never stored beside the report (D24).
+    REPORT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    REPORT_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
+    # How long a queue item may wait for the operator: the owner reviews
+    # within 48 hours (#649). The queue shows each item's due time and
+    # whether it is overdue.
+    MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's
     # X-Firebase-AppCheck token (app/services/app_check.py). "off" (the

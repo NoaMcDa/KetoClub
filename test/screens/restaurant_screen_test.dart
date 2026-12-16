@@ -6,16 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_report_client.dart';
 import '../fakes/fake_restaurant_map_service.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -52,6 +56,7 @@ Future<FakeMenuRepository> _pump(
   List<String>? pushed,
   Restaurant? hint,
   Locale locale = const Locale('en'),
+  ReportClient reportClient = const NoReportClient(),
 }) async {
   tester.view.physicalSize = const Size(420, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -66,7 +71,11 @@ Future<FakeMenuRepository> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
-        home: RestaurantScreen(ref: _grill.ref, hint: hint),
+        home: RestaurantScreen(
+          ref: _grill.ref,
+          hint: hint,
+          reportClient: reportClient,
+        ),
         onGenerateRoute: (settings) {
           pushed?.add(settings.name ?? '');
           return MaterialPageRoute<void>(
@@ -83,6 +92,48 @@ Future<FakeMenuRepository> _pump(
 }
 
 void main() {
+  group('Report this restaurant (issue #660)', () {
+    testWidgets('is not offered by a build with no backend', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+
+      await _pump(tester, service);
+
+      expect(find.byKey(restaurantReportKey), findsNothing);
+    });
+
+    testWidgets('is not offered before the restaurant is read', (tester) async {
+      await _pump(
+        tester,
+        FakeRestaurantMapService(),
+        hint: _grill,
+        reportClient: FakeReportClient(),
+      );
+
+      expect(find.byKey(restaurantReportKey), findsNothing);
+    });
+
+    testWidgets('sends the restaurant and reason, then thanks', (tester) async {
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+      final reports = FakeReportClient();
+      await _pump(tester, service, reportClient: reports);
+
+      await tester.tap(find.byKey(restaurantReportKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.reportReasonIncorrect));
+      await tester.pump();
+      await tester.tap(find.byKey(reportSendKey));
+      await tester.pumpAndSettle();
+
+      expect(reports.restaurantReports.single, (
+        _grill.ref,
+        ReportReason.incorrect,
+      ));
+      expect(find.text(_en.reportSent), findsOneWidget);
+    });
+  });
+
   group('RestaurantScreen (issue #661)', () {
     testWidgets('shows the name, score, counts and the full-menu button', (
       tester,
