@@ -11,7 +11,7 @@ import asyncio
 import logging
 import socket
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
@@ -111,13 +111,15 @@ request comes in."""
 
 
 async def _forget_addresses_periodically(
-    limiter: WindowLimiter, guard: AdminGuard
+    limiters: Sequence[WindowLimiter], guard: AdminGuard
 ) -> None:
     """Drop expired per-address entries every
-    ``ADDRESS_FORGET_INTERVAL_SECONDS`` (D52)."""
+    ``ADDRESS_FORGET_INTERVAL_SECONDS`` (D52): each of ``limiters`` (the
+    light and heavy buckets, D59), then ``guard``."""
     while True:
         await asyncio.sleep(ADDRESS_FORGET_INTERVAL_SECONDS)
-        limiter.forget_expired()
+        for limiter in limiters:
+            limiter.forget_expired()
         guard.forget_expired()
 
 
@@ -216,7 +218,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         purger = asyncio.create_task(_purge_periodically(store))
         forgetter = asyncio.create_task(
             _forget_addresses_periodically(
-                app.state.ip_rate_limiter, app.state.admin_guard
+                (app.state.ip_light_rate_limiter, app.state.ip_rate_limiter),
+                app.state.admin_guard,
             )
         )
         # A scan read again is classified on this loop (#561), then the
@@ -254,9 +257,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.RATE_LIMIT_PER_DAY,
     )
-    # The per-address bucket (D52), beside the per-install ones: every
-    # request, IP_RATE_LIMIT_PER_MINUTE in any minute, the address held as a
-    # keyed digest for at most a minute. Spent by IpRateLimitMiddleware.
+    # The per-address buckets (D52, split by D59), beside the per-install
+    # ones: the light reads IP_LIGHT_RATE_LIMIT_PER_MINUTE in any minute,
+    # every other request IP_RATE_LIMIT_PER_MINUTE, the address held as a
+    # keyed digest for at most a minute. Which request spends which is
+    # ip_rate_limit.ROUTE_BUCKETS; IpRateLimitMiddleware spends them.
+    app.state.ip_light_rate_limiter = WindowLimiter(
+        limit=resolved_settings.IP_LIGHT_RATE_LIMIT_PER_MINUTE
+    )
     app.state.ip_rate_limiter = WindowLimiter(
         limit=resolved_settings.IP_RATE_LIMIT_PER_MINUTE
     )
@@ -375,7 +383,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # request still carries its CORS headers; a preflight spends nothing.
     app.add_middleware(
         IpRateLimitMiddleware,
-        limiter=app.state.ip_rate_limiter,
+        light=app.state.ip_light_rate_limiter,
+        heavy=app.state.ip_rate_limiter,
         position=resolved_settings.FORWARDED_FOR_CLIENT_POSITION,
     )
     app.add_middleware(RequestLoggingMiddleware)

@@ -2413,7 +2413,8 @@ should not reach a log or a widget, even with no bearer token left to leak.
 
 ## 11. Security and privacy
 
-**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit,
+**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit
+(two buckets since D59),
 App Check, the admin token's length and lock-out, revoked sign-ins,
 Firestore backups, alerts, CI scanning, a security record); the audit
 behind them, what is still open and how to report a vulnerability are in
@@ -6371,7 +6372,8 @@ monthly cost.
    `default-src 'none'; frame-ancestors 'none'`), one middleware in
    `main.py`, a test over every route.
 2. **A per-IP rate limit**, about 120 requests a minute (a setting), beside
-   the install-id bucket, the same for everyone (no Premium tier). The IP
+   the install-id bucket, the same for everyone (no Premium tier).
+   *(D59: two buckets, light reads 600 a minute and the rest 120.)* The IP
    is the `X-Forwarded-For` entry Cloud Run's front end appends, not one a
    client wrote (which entry is a setting, unverified on real Cloud Run),
    held in memory for the window only. Over it: `429 rateLimited`.
@@ -6427,6 +6429,55 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
+
+### D59 — Two limits for the cloud: the per-IP limit in two buckets, and Keton's first pass reads more dishes
+
+*(Amends D52's control 2, and D31's and D38's `KETON_MAX_DISHES`. The
+owner's two decisions of 2026-12-16; branch
+`feature/rate-limit-split-and-keton-limit`, off `claude/keton-epic`.)*
+
+#### A. The per-IP limit is two buckets: light reads 600, the rest 120
+
+**Why.** D52 gave every request one per-address bucket of 120 a minute. A
+person panning the map asks for up to 12 tiles a screen, and the people
+behind one carrier NAT or office address share the bucket, so cheap reads
+would empty it long before anyone could run up a bill, while the routes
+that do cost CPU (Keton, Tesseract, a website fetch) or write to the
+store need the tighter number.
+
+**What was decided.**
+
+1. **Two buckets per address**, beside the per-install ones, which are
+   unchanged: **light** reads get `IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600)
+   in any minute; **every other request** keeps `IP_RATE_LIMIT_PER_MINUTE`
+   (120, D52's setting and name). A request spends one bucket, never both.
+   Over either: `429 {"reason": "rateLimited"}`, as before. Both are held
+   the D52 way (a keyed digest, in memory, for at most a minute) and
+   swept by the same timer.
+2. **Light** is the cheap `GET`s: the map's tiles and clusters,
+   `GET /v1/restaurants` and a restaurant, a stored menu, a scan's
+   status, `GET /v1/me`, `GET /v1/admin/metrics`, the health check and
+   the schema and docs pages. **Heavy** is the analyses (`/v1/classify`,
+   `/v1/text-menu`), `/v1/scan`, the website routes, the street search
+   (each one a request to Photon) and every write (`POST /v1/menus`, `PUT`
+   and `DELETE /v1/me`, the admin seeding).
+3. **Every route is classified by name**, in one table,
+   `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
+   and path template. `tests/test_security_hardening.py` fails when a
+   mounted route (or a documented operation) is not in it, or an entry
+   names a route that is gone, so a new route is put in a bucket on
+   purpose. A request no route answers (an unknown path, a wrong method)
+   spends the heavy bucket, so probing costs the tighter number.
+
+**Cost.** One more limiter in memory; its size is bounded by the
+requests in the last minute, as before. One address can now make up to
+720 requests a minute in all. Nothing has run on Cloud Run (D52's
+`X-Forwarded-For` caveat stands), and the 600 is the owner's number, not a
+measurement of how many tiles a session asks for.
+
+#### B. Keton's first pass reads __CAP__ dishes; measured again on Cloud Run
+
+__PART_B__
 
 ---
 

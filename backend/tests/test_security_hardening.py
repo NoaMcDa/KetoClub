@@ -1,7 +1,7 @@
 """D52's server controls 1, 2 and 4: the security headers on every reply,
-the per-address rate limit, and the admin token's length check and
-wrong-try block. (Control 6, revoked tokens, is in ``test_accounts.py``
-and ``test_account_identity.py``.)
+the per-address rate limits (split into light and heavy by D59), and the
+admin token's length check and wrong-try block. (Control 6, revoked
+tokens, is in ``test_accounts.py`` and ``test_account_identity.py``.)
 
 Nothing leaves the sandbox; clocks are moved by hand.
 """
@@ -31,6 +31,7 @@ from app.services.client_ip import (
     client_key,
     forwarded_for_entries,
 )
+from app.services.ip_rate_limit import ROUTE_BUCKETS, bucket_for
 from app.services.rate_limit import WindowLimiter
 from app.services.security_headers import SECURITY_HEADERS
 
@@ -146,7 +147,7 @@ def test_an_unhandled_error_carries_them(client: TestClient) -> None:
 
 
 def test_past_the_limit_an_address_is_429_and_another_is_not() -> None:
-    with TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=3))) as client:
+    with TestClient(create_app(_settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=3))) as client:
         answers = [
             client.get("/v1/health", headers=_from(_CLIENT)).status_code
             for _ in range(4)
@@ -158,7 +159,7 @@ def test_past_the_limit_an_address_is_429_and_another_is_not() -> None:
 
 
 def test_the_refusal_is_the_rate_limited_body_with_cors_and_headers() -> None:
-    with TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=1))) as client:
+    with TestClient(create_app(_settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=1))) as client:
         origin = {"Origin": "http://localhost:5000"}
         client.get("/v1/health", headers=_from(_CLIENT, **origin))
         refused = client.get("/v1/health", headers=_from(_CLIENT, **origin))
@@ -170,7 +171,11 @@ def test_the_refusal_is_the_rate_limited_body_with_cors_and_headers() -> None:
 
 
 def test_a_preflight_spends_nothing() -> None:
-    with TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=1))) as client:
+    with TestClient(
+        create_app(
+            _settings(IP_RATE_LIMIT_PER_MINUTE=1, IP_LIGHT_RATE_LIMIT_PER_MINUTE=1)
+        )
+    ) as client:
         for _ in range(3):
             client.options(
                 "/v1/classify",
@@ -188,7 +193,7 @@ def test_a_preflight_spends_nothing() -> None:
 def test_a_client_written_entry_in_front_does_not_dodge_the_limit() -> None:
     """Cloud Run appends the address it saw: the last entry. Whatever the
     client writes before it changes nothing."""
-    with TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=2))) as client:
+    with TestClient(create_app(_settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=2))) as client:
         answers = [
             client.get(
                 "/v1/health", headers=_from(f"10.0.0.{n}, {_CLIENT}")
@@ -201,8 +206,8 @@ def test_a_client_written_entry_in_front_does_not_dodge_the_limit() -> None:
 
 def test_the_window_slides_and_the_address_is_forgotten() -> None:
     clock = Clock()
-    with TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=1))) as client:
-        limiter: WindowLimiter = _state(client).ip_rate_limiter
+    with TestClient(create_app(_settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=1))) as client:
+        limiter: WindowLimiter = _state(client).ip_light_rate_limiter
         limiter.clock = clock
         assert client.get("/v1/health", headers=_from(_CLIENT)).status_code == 200
         assert client.get("/v1/health", headers=_from(_CLIENT)).status_code == 429
@@ -216,10 +221,13 @@ def test_the_window_slides_and_the_address_is_forgotten() -> None:
 def test_the_limiter_holds_no_address(client: TestClient) -> None:
     client.get("/v1/health", headers=_from(_CLIENT))
     client.get("/v1/health")
-    limiter: WindowLimiter = _state(client).ip_rate_limiter
+    client.post("/v1/classify", headers=_from(_CLIENT), json={})
+    light: WindowLimiter = _state(client).ip_light_rate_limiter
+    heavy: WindowLimiter = _state(client).ip_rate_limiter
 
-    keys = limiter.keys()
-    assert keys
+    keys = light.keys() + heavy.keys()
+    assert light.keys()
+    assert heavy.keys()
     for key in keys:
         assert _CLIENT not in key
         assert "testclient" not in key
@@ -229,7 +237,7 @@ def test_the_limiter_holds_no_address(client: TestClient) -> None:
 def test_no_log_line_carries_the_address(caplog: pytest.LogCaptureFixture) -> None:
     with (
         caplog.at_level(logging.DEBUG),
-        TestClient(create_app(_settings(IP_RATE_LIMIT_PER_MINUTE=1))) as client,
+        TestClient(create_app(_settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=1))) as client,
     ):
         client.get("/v1/health", headers=_from(_CLIENT))
         client.get("/v1/health", headers=_from(_CLIENT))
@@ -268,12 +276,165 @@ def test_the_forgetter_sweeps_both_on_its_timer(
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(
             main._forget_addresses_periodically(
-                Spy("limiter"),  # type: ignore[arg-type]
+                (Spy("light"), Spy("heavy")),  # type: ignore[arg-type]
                 Spy("guard"),  # type: ignore[arg-type]
             )
         )
 
-    assert calls == ["limiter", "guard", "limiter", "guard"]
+    assert calls == ["light", "heavy", "guard", "light", "heavy", "guard"]
+
+
+# --- control 2, split (D59): the light and heavy buckets ----------------------
+
+
+def _mounted_routes() -> set[tuple[str, str]]:
+    """Every (method, path template) a route answers, ``HEAD`` left out (it
+    is looked up as its ``GET``): the routes of every router module under
+    ``app.routers`` (each mounted at ``/v1``, every optional one on by
+    default), and any the app holds itself (the schema and docs pages)."""
+    import importlib
+    import pkgutil
+
+    from fastapi import APIRouter
+    from fastapi.routing import APIRoute
+
+    import app.routers
+
+    found: set[tuple[str, str]] = set()
+    for info in pkgutil.iter_modules(app.routers.__path__):
+        module = importlib.import_module(f"app.routers.{info.name}")
+        router = getattr(module, "router", None)
+        if isinstance(router, APIRouter):
+            found |= {
+                (method, f"/v1{route.path}")
+                for route in router.routes
+                if isinstance(route, APIRoute)
+                for method in route.methods
+            }
+    for route in create_app(_settings()).routes:
+        found |= {(method, getattr(route, "path", "")) for method in _methods(route)}
+    return {(method, path) for method, path in found if method != "HEAD"}
+
+
+def _methods(route: object) -> set[str]:
+    methods = getattr(route, "methods", None)
+    return set(methods) if isinstance(methods, set) else set()
+
+
+def test_every_route_is_put_in_a_bucket_on_purpose() -> None:
+    """A new route fails here until ROUTE_BUCKETS names its bucket: none is
+    light, or heavy, by default. An entry whose route is gone fails too."""
+    mounted = _mounted_routes()
+
+    assert sorted(mounted - set(ROUTE_BUCKETS)) == [], "unclassified routes"
+    assert sorted(set(ROUTE_BUCKETS) - mounted) == [], "classified, not mounted"
+
+
+def test_every_documented_operation_is_in_a_bucket(client: TestClient) -> None:
+    """The same, read from the served OpenAPI document instead (where a
+    ``{name:path}`` parameter is written ``{name}``), so a router mounted
+    under another prefix is caught too."""
+    classified = {
+        (method, re.sub(r":\w+\}", "}", template)) for method, template in ROUTE_BUCKETS
+    }
+    paths: dict[str, Any] = client.get("/openapi.json").json()["paths"]
+    documented = {
+        (method.upper(), template)
+        for template, operations in paths.items()
+        for method in operations
+    }
+
+    assert len(documented) >= 15
+    assert sorted(documented - classified) == []
+
+
+def test_the_light_bucket_holds_only_reads() -> None:
+    light = [key for key, bucket in ROUTE_BUCKETS.items() if bucket == "light"]
+
+    assert light
+    assert all(method == "GET" for method, _ in light)
+    for write in [("POST", "/v1/menus"), ("PUT", "/v1/me"), ("DELETE", "/v1/me")]:
+        assert ROUTE_BUCKETS[write] == "heavy"
+    for heavy in ["/v1/classify", "/v1/text-menu", "/v1/scan", "/v1/website-menu"]:
+        assert ROUTE_BUCKETS[("POST", heavy)] == "heavy"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "expected"),
+    [
+        ("GET", "/v1/health", "light"),
+        ("HEAD", "/v1/health", "light"),
+        ("get", "/v1/map/tiles/sv8wx", "light"),
+        ("GET", "/v1/map/clusters/sv8w", "light"),
+        ("GET", "/v1/restaurants", "light"),
+        ("GET", "/v1/restaurants/website/example.com/menu", "light"),
+        ("GET", "/v1/menus/scan/0a1b2c3d", "light"),
+        ("GET", "/v1/scan/improvements/abc", "light"),
+        ("GET", "/v1/me", "light"),
+        ("POST", "/v1/classify", "heavy"),
+        ("POST", "/v1/menus", "heavy"),
+        ("PUT", "/v1/me", "heavy"),
+        ("DELETE", "/v1/me", "heavy"),
+        ("POST", "/v1/scan", "heavy"),
+        ("POST", "/v1/places/search", "heavy"),
+        # Not a route, or not the route's method: the heavy bucket.
+        ("GET", "/v1/classify", "heavy"),
+        ("GET", "/v1/nowhere", "heavy"),
+        ("GET", "/v1/map/tiles/a/b", "heavy"),
+        ("GET", "/v1/healthz", "heavy"),
+        ("OPTIONS", "/v1/health", "heavy"),
+    ],
+)
+def test_each_request_spends_its_routes_bucket(
+    method: str, path: str, expected: str
+) -> None:
+    assert bucket_for(method, path) == expected
+
+
+def test_the_two_buckets_are_counted_apart() -> None:
+    """Light reads past their bucket do not touch the heavy one, and the
+    heavy one empties on its own number."""
+    with TestClient(
+        create_app(
+            _settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=3, IP_RATE_LIMIT_PER_MINUTE=2)
+        )
+    ) as client:
+        reads = [
+            client.get("/v1/health", headers=_from(_CLIENT)).status_code
+            for _ in range(4)
+        ]
+        writes = [
+            client.post("/v1/menus", headers=_from(_CLIENT), json={}).status_code
+            for _ in range(3)
+        ]
+        other_writes = client.post("/v1/menus", headers=_from(_OTHER_CLIENT), json={})
+
+    assert reads == [200, 200, 200, 429]
+    assert 429 not in writes[:2]
+    assert writes[2] == 429
+    assert other_writes.status_code != 429
+
+
+def test_an_unknown_path_spends_the_heavy_bucket() -> None:
+    with TestClient(
+        create_app(
+            _settings(IP_LIGHT_RATE_LIMIT_PER_MINUTE=50, IP_RATE_LIMIT_PER_MINUTE=1)
+        )
+    ) as client:
+        probe = client.get("/v1/nowhere", headers=_from(_CLIENT))
+        classify = client.post("/v1/classify", headers=_from(_CLIENT), json={})
+        health = client.get("/v1/health", headers=_from(_CLIENT))
+
+    assert probe.status_code == 404
+    assert classify.status_code == 429
+    assert health.status_code == 200
+
+
+def test_the_defaults_are_the_owners() -> None:
+    settings = Settings(DATABASE_URL="sqlite:///:memory:")
+
+    assert settings.IP_LIGHT_RATE_LIMIT_PER_MINUTE == 600
+    assert settings.IP_RATE_LIMIT_PER_MINUTE == 120
 
 
 # --- the client address ------------------------------------------------------

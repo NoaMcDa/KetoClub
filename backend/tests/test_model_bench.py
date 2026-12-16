@@ -2,7 +2,9 @@
 percentile arithmetic and the summary, with no bundle. The one test that
 runs the Keton path uses the stand-in bundle of ``keton_bundle.py``."""
 
+import json
 import random
+import re
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,7 @@ from app.model.dish_input import KetonDishInput
 from app.model.dish_text import MANDATORY_MARK, PAID_MARK, dish_text
 from app.model.runtime import load_bundle
 from app.model.sources import wolt
+from app.services.analysis_cache import menu_digest
 from tests.keton_bundle import build_bundle
 from tools.model_bench import (
     PERCENTILES,
@@ -27,12 +30,17 @@ from tools.model_bench import (
     concurrent_table_lines,
     dish_inputs,
     dish_latencies,
+    first_pass_row,
+    first_pass_table_lines,
     fixture_menu,
     generate_menu,
+    hebrew_dish_pool,
+    keton_dishes,
     main,
     measure,
     percentile,
     pinned_cpus,
+    pool_menu,
     round_seeds,
     sample_quantiles,
     table_lines,
@@ -352,3 +360,101 @@ def test_a_measure_reports_the_load_the_menus_and_each_dish(tmp_path: Path) -> N
     after_load = result["memory_after_load"]
     assert result["rss_after_load"] == after_load["rss"]
     assert result["memory"]["peak_rss"] >= after_load["peak_rss"]
+
+
+# --- first-pass (D59) -----------------------------------------------------------
+
+_HEBREW_LETTER = re.compile(r"[\u0590-\u05ff]")
+
+
+def test_the_pool_is_the_committed_hebrew_dishes_once_each() -> None:
+    pool = hebrew_dish_pool()
+    assert len(pool) >= 200
+    assert all(_HEBREW_LETTER.search(dish.name) for _, dish in pool)
+    keys = {
+        json.dumps([d.name, d.description, to_json(d)["options"]], ensure_ascii=False)
+        for _, d in pool
+    }
+    assert len(keys) == len(pool)
+    assert any(dish.options for _, dish in pool)
+    assert [d.name for _, d in pool] == [d.name for _, d in hebrew_dish_pool()]
+
+
+@pytest.mark.parametrize("dishes", [1, 100, 300])
+def test_a_pool_menu_has_that_many_valid_dishes_with_unique_ids(dishes: int) -> None:
+    pool = hebrew_dish_pool()
+    menu = pool_menu(pool, dishes, repeat=0)
+
+    assert len(menu.all_dishes()) == dishes
+    assert len({d.id for d in menu.all_dishes()}) == dishes
+    assert len({c.id for c in menu.categories}) == len(menu.categories)
+    assert all(isinstance(d, KetonDishInput) for _, d in wolt.dish_inputs(menu))
+    assert [d.name for d in menu.all_dishes()][: min(dishes, len(pool))] == [
+        d.name for _, d in pool[:dishes]
+    ]
+
+
+def test_repeats_read_the_same_text_but_are_never_a_cache_hit() -> None:
+    pool = hebrew_dish_pool()
+    first, second = pool_menu(pool, 150, repeat=0), pool_menu(pool, 150, repeat=1)
+
+    def texts(menu: Menu) -> list[str]:
+        return [dish_text(d) for _, d in wolt.dish_inputs(menu)]  # type: ignore[arg-type]
+
+    assert texts(first) == texts(second)
+    assert menu_digest(first) != menu_digest(second)
+
+
+def test_a_pool_menu_refuses_nothing_to_draw_from() -> None:
+    with pytest.raises(ValueError):
+        pool_menu(hebrew_dish_pool(), 0, repeat=0)
+    with pytest.raises(ValueError):
+        pool_menu([], 5, repeat=0)
+
+
+def test_keton_dishes_counts_the_verdicts_with_a_confidence() -> None:
+    body = {
+        "analysis": {
+            "dishes": [{"confidence": 0.9}, {"confidence": None}, {}, {"confidence": 0}]
+        }
+    }
+    assert keton_dishes(body) == 2
+    assert keton_dishes(None) == 0
+    assert keton_dishes({}) == 0
+
+
+def test_a_first_pass_row_and_its_table() -> None:
+    row = first_pass_row(
+        dishes=150, menus="pool", seconds=[20.0, 18.0, 25.0], judged=[147, 147, 146]
+    )
+    assert (row["median"], row["low"], row["high"]) == (20.0, 18.0, 25.0)
+    assert (row["requests"], row["keton_dishes"]) == (3, 146)
+    lines = first_pass_table_lines([row])
+    assert lines[2] == "| pool | 150 | 3 | 20.00 | 18.00 | 25.00 | 146 |"
+    assert lines[0].count("|") == lines[2].count("|")
+
+
+def test_the_first_pass_command_parses_with_its_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tools.model_bench as bench
+
+    seen: list[object] = []
+    monkeypatch.setattr(bench, "first_pass", lambda a, out: seen.append(a) or 0)
+
+    assert main(["first-pass", "--bundle", "b"]) == 0
+    assert main(["first-pass", "--url", "https://example.test", "--dishes", "120"]) == 0
+    local, remote = seen
+    assert (local.dishes, local.repeats, local.menus) == (
+        [100, 150, 200, 300],
+        3,
+        "pool",
+    )
+    assert (local.threads, local.cpus, local.interval) == (1, None, 0.0)
+    assert (remote.url, remote.dishes, remote.interval) == (
+        "https://example.test",
+        [120],
+        21.0,
+    )
+    with pytest.raises(SystemExit):
+        main(["first-pass", "--bundle", "b", "--url", "https://example.test"])

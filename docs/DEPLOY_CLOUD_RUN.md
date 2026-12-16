@@ -180,10 +180,14 @@ day)**. Requests stay inside the free 2 million at every level shown.
 
 ## 4. The rate limits the backend already has
 
-All in `backend/app/config.py` and `backend/README.md`; none was changed.
+All in `backend/app/config.py` and `backend/README.md`. Changed since this
+guide was written: the per-address limit is two buckets (D59) and Keton
+reads more dishes of a menu (D59); no deploy setting overrides either.
 
 | Limit | Value | What happens past it |
 |---|---|---|
+| Light reads per network address (the map's tiles and clusters, restaurants, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
+| Every other request per network address (analyses, scans, website reads, text menus, the street search, every write) | 120 a minute (`IP_RATE_LIMIT_PER_MINUTE`, D52, D59) | 429 |
 | Keton analyses per install id | 3 a minute, 180 a day (`KETON_RATE_LIMIT_*`) | The rule engine answers, stamped `rateLimited` (200) |
 | Keton inferences at once | 1 (`MODEL_MAX_CONCURRENT_INFERENCES`) | The request waits its turn |
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
@@ -394,6 +398,53 @@ check the topic connection (step 7).
 
 Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
 (`docs/RUNNING.md`). Per-flavour URLs are #174.
+
+### Step 11. Measure Keton's first pass on Cloud Run (D59)
+
+`KETON_MAX_DISHES` was raised from 100 to __CAP__ on numbers from one
+desktop, pinned to one logical processor and doubled as a guess for a
+Cloud Run vCPU (section 14). **Measure it again on the real service after
+the first deploy**, and again after any change to the vCPU count, the
+bundle or the cap. From Cloud Shell, in the repository's `backend/`:
+
+```bash
+URL=$(gcloud run services describe ketoclub-backend --region me-west1 --format 'value(status.url)')
+curl -sS "$URL/v1/health" >/dev/null; sleep 5      # wake the instance, not timed here
+uv run python tools/model_bench.py first-pass --url "$URL" --dishes 100 __CAP__
+```
+
+Each size is sent 3 times, one at a time, 21 s apart (the per-install
+Keton bucket is 3 a minute), each a menu of committed Hebrew fixture
+dishes the analysis cache has never seen. It prints every request's
+seconds and how many dishes Keton judged, then the median per size. The
+cold start is the time of the first request after 15 idle minutes, less
+the median of a warm one: send one `first-pass --url "$URL" --dishes 100
+--repeats 1` after the service has idled, before anything else wakes it.
+These menus are analysed like any other: they land in the analysis cache
+and, with `PREDICTION_LOG_ENABLED`, in the prediction log (fixture text,
+nothing personal).
+
+**What to do with the numbers.** With the median of the __CAP__-dish
+menu as *C* and the cold start as *S*:
+
+- *C* at most 40 s, and *S* + 45 + *C* at most 110 s: keep the cap.
+  Write the numbers into section 14 with the date.
+- *C* over 40 s: a menu queued behind a capped one is answered by the
+  rule engine (`timeout`) instead of Keton. Lower `KETON_MAX_DISHES` to
+  the largest size whose median is under 40 s. It is a setting, so at
+  once and with no new image: `gcloud run services update ketoclub-backend
+  --region me-west1 --update-env-vars KETON_MAX_DISHES=<n>`. That lasts
+  only until the next `deploy_service.sh`, which replaces every variable,
+  so also change the backend's default (`backend/app/config.py`, its test
+  `test_the_measured_defaults`, and this section) in a reviewed commit.
+- *S* + 45 + *C* over 110 s: the latest answer can pass the app's 120 s
+  wait; lower the cap the same way.
+- Far under both: the cap could go up; measure the larger size first.
+
+Also read `GET /v1/admin/metrics` (with `ADMIN_TOKEN`): `keton.inference_seconds`
+is every real menu's inference time since the instance started, and
+`keton.fallbacks.queue_timeout` counts the requests that waited past the
+deadline.
 
 ## 7. Reopening after the switch fired
 

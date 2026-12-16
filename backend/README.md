@@ -1637,11 +1637,22 @@ docs pages included), carries `X-Content-Type-Options: nosniff`,
 outermost middleware). That policy also stops a browser from running
 FastAPI's `/docs` page; read `/openapi.json` instead.
 
-Every request also spends one hit of its network address's bucket,
-`IP_RATE_LIMIT_PER_MINUTE` (120) in any 60 s, beside the per-install
-buckets: over it, `429 {"reason":"rateLimited"}` with CORS headers, before
-any route runs (`app/services/ip_rate_limit.py`). A preflight spends
-nothing. The address is read by `app/services/client_ip.py`: the
+Every request also spends one hit of one of its network address's two
+buckets (D59), beside the per-install buckets: a light read
+`IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600) in any 60 s, every other request
+`IP_RATE_LIMIT_PER_MINUTE` (120). Over either, `429
+{"reason":"rateLimited"}` with CORS headers, before any route runs
+(`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
+reads are the map's tiles and clusters, `GET /v1/restaurants` and a
+restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
+/v1/me`, `GET /v1/admin/metrics`, the health check and the schema and
+docs pages; the heavy ones are the analyses (`/v1/classify`,
+`/v1/text-menu`), `/v1/scan`, the website routes, the street search and
+every write (`POST /v1/menus`, `PUT` and `DELETE /v1/me`, the admin
+seeding), and any request no route answers. Each route's bucket is
+written down once, in `ROUTE_BUCKETS`; `tests/test_security_hardening.py`
+fails when a route is missing from it, so **a new route needs an entry
+there**, light only if it is a cheap `GET`. The address is read by `app/services/client_ip.py`: the
 `X-Forwarded-For` entry at `FORWARDED_FOR_CLIENT_POSITION` from the right
 (a client may write entries in front; each proxy appends what it saw), else
 the socket peer; an IPv6 address counts by its /64. It is kept only as a
@@ -1649,9 +1660,10 @@ digest under a key made at startup, in memory, for at most a minute, and is
 never logged or stored (uvicorn's own access line shows `-` in its place). **Unverified on a real Cloud Run service:** that
 Cloud Run's front end appends the client's address as the last entry is
 what others report, not a documented contract. On the first deployment,
-send `curl -H 'X-Forwarded-For: 192.0.2.1' …` 121 times and check that a
-request without the header is then refused too (your own address was
-counted, not `192.0.2.1`).
+send `curl -H 'X-Forwarded-For: 192.0.2.1' <url>/v1/nowhere` 121 times (an
+unknown path spends the heavy bucket, 120) and check that a request
+without the header to `/v1/nowhere` is then refused too (your own address
+was counted, not `192.0.2.1`).
 
 `/v1/admin/*` takes an `ADMIN_TOKEN` of at least 32 characters (the server
 refuses to start with a shorter one, without quoting it). Five wrong tokens
@@ -1866,7 +1878,8 @@ the full list with defaults and descriptions.
 | `FIRESTORE_DATABASE` | `(default)` | The Firestore database id |
 | `FIRESTORE_TIMEOUT_SECONDS` | `10` | Bound on each Firestore call, a transaction's retries included |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
-| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Requests per network address in any 60 s, on every route, beside the per-install buckets (D52); over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_LIGHT_RATE_LIMIT_PER_MINUTE` | `600` | Light reads per network address in any 60 s (D59): the map's tiles and clusters, restaurants, stored menus, a scan's status, `GET /v1/me`, the health check and the other cheap `GET`s (`ROUTE_BUCKETS` in `app/services/ip_rate_limit.py`), beside the per-install buckets; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Every other request per network address in any 60 s (D52, D59): analyses, scans, website reads, the street search, every write, and any request no route answers; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
 | `FORWARDED_FOR_CLIENT_POSITION` | `1` | Which `X-Forwarded-For` entry, from the right, is the client's address: `1` Cloud Run, `2` behind an external load balancer, `0` never read the header (no proxy in front). Unverified on real Cloud Run; see "Security headers and the per-address limit" |
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |

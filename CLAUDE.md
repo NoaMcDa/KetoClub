@@ -279,6 +279,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
 > uid or email in a log line or record. Nothing has run on real Google
 > Cloud.
+> **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
+> tiles and clusters, restaurants, stored menus, a scan's status, health,
+> the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),
+> everything else 120 (`IP_RATE_LIMIT_PER_MINUTE`). **A new backend route
+> needs an entry in `ROUTE_BUCKETS`** (`app/services/ip_rate_limit.py`) or
+> `test_security_hardening.py` fails; light only for a cheap `GET`.
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:

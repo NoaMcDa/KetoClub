@@ -535,12 +535,20 @@ class Settings(BaseSettings):
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
-    # Per-address limit on every request (D52), beside the per-install
+    # Per-address limits (D52, split in two by D59), beside the per-install
     # buckets below: requests from one network address in any 60 s, the same
-    # for every user. Over it → 429 rateLimited. The address lives in memory
-    # only, as a keyed digest, for at most one minute. Many phones behind one
-    # carrier NAT share an address, so keep it well above one person's use
-    # (a map screen asks for up to 12 tiles).
+    # for every user. Over either → 429 rateLimited. The address lives in
+    # memory only, as a keyed digest, for at most one minute. Many phones
+    # behind one carrier NAT share an address, so keep both well above one
+    # person's use. Which route spends which bucket is written down in
+    # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
+    # The light reads: the map's tiles and clusters (a screen asks for up
+    # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
+    # the health check and the other cheap GETs.
+    IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
+    # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
+    # a website read, a street search, every write (POST /v1/menus, PUT and
+    # DELETE /v1/me, the admin seeding), and any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
     # Which X-Forwarded-For entry, counted from the right, is the client's
     # address (D52, app/services/client_ip.py). A client may write its own
