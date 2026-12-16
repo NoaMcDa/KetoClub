@@ -660,6 +660,63 @@ void main() {
       // Assert
       expect(base, isNull);
     });
+
+    test('a release build refuses http to a public host (#171)', () {
+      // Act & Assert
+      expect(
+        backendBaseUrl('http://api.example.test', releaseBuild: true),
+        isNull,
+      );
+      expect(
+        backendBaseUrl('http://203.0.114.7:8080', releaseBuild: true),
+        isNull,
+      );
+      expect(
+        backendBaseUrl('http://[2a00:1450::1]:8080', releaseBuild: true),
+        isNull,
+      );
+    });
+
+    test('a release build keeps https to a public host', () {
+      // Act
+      final base = backendBaseUrl(
+        'https://ketoclub-backend-123.me-west1.run.app',
+        releaseBuild: true,
+      );
+
+      // Assert
+      expect(
+        base,
+        equals(Uri.parse('https://ketoclub-backend-123.me-west1.run.app')),
+      );
+    });
+
+    test('a release build keeps http on the local network (#99)', () {
+      // Act & Assert
+      for (final local in [
+        'http://localhost:8000',
+        'http://127.0.0.1:8000',
+        'http://192.168.1.20:8000',
+        'http://10.0.2.2:8000',
+        'http://[::1]:8000',
+        'http://laptop.local:8000',
+        'http://devbox:8000',
+      ]) {
+        expect(
+          backendBaseUrl(local, releaseBuild: true),
+          equals(Uri.parse(local)),
+          reason: local,
+        );
+      }
+    });
+
+    test('a debug or profile build keeps http to any host', () {
+      // Act: tests run in debug mode, so kReleaseMode is false.
+      final base = backendBaseUrl('http://api.example.test');
+
+      // Assert
+      expect(base, equals(Uri.parse('http://api.example.test')));
+    });
   });
 
   group('menuProxyBase', () {

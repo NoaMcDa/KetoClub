@@ -192,6 +192,13 @@ estimate only:
 
 ## Owed: the container runs
 
+*(2026-12-16: the real image exists, `backend/Dockerfile` (#171, #540), and
+CI builds and runs it with a stand-in bundle (`backend/tools/check_image_build.sh`);
+its size without a bundle is in `backend/README.md`, "Size budget". The
+measurements below, with the real bundle, are still owed; use that image,
+with `--build-arg`s as `backend/README.md` shows, in place of the throwaway
+file below.)*
+
 Not done: this machine has no Docker, Podman or WSL. A person with Docker,
 from the repository's `backend/` with the real bundle at
 `backend/bundle/keton-0.4/`, would run the following. The Dockerfile is

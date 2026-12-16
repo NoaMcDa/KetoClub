@@ -583,6 +583,55 @@ def test_the_tool_prints_the_status_and_reason(result: BundleResult, line: str) 
     assert describe(result) == line
 
 
+# --- the digests a failed image build names (#540) --------------------------
+
+
+async def test_a_card_mismatch_carries_the_pinned_and_the_actual_digest(
+    tmp_path: Path, host: respx.MockRouter, published: tuple[dict[str, bytes], str]
+) -> None:
+    files, digest = published
+    _serve(host, files)
+    result = await _ensure(_settings(tmp_path / "keton-0.4", "0" * 64))
+    assert isinstance(result, BundleChecksumMismatch)
+    assert (result.expected, result.actual) == ("0" * 64, digest)
+    assert describe(result) == (
+        "checksumMismatch: model_card.json does not match MODEL_BUNDLE_SHA256 "
+        f"(expected sha256 {'0' * 64}, actual {digest})"
+    )
+
+
+async def test_a_cut_graph_names_both_digests(
+    tmp_path: Path, host: respx.MockRouter, published: tuple[dict[str, bytes], str]
+) -> None:
+    files, digest = published
+    cut = files["model.onnx"][: len(files["model.onnx"]) // 2]
+    _serve(host, files, model_onnx=httpx.Response(200, content=cut))
+    result = await _ensure(_settings(tmp_path / "keton-0.4", digest))
+    assert isinstance(result, BundleChecksumMismatch)
+    assert result.expected == hashlib.sha256(files["model.onnx"]).hexdigest()
+    assert result.actual == hashlib.sha256(cut).hexdigest()
+    assert f"actual {result.actual})" in describe(result)
+
+
+async def test_a_graph_cut_short_as_too_large_names_the_expected_digest(
+    tmp_path: Path, host: respx.MockRouter, published: tuple[dict[str, bytes], str]
+) -> None:
+    files, digest = published
+    bigger = files["model.onnx"] + b"\0" * 10
+    _serve(host, files, model_onnx=httpx.Response(200, content=bigger))
+    result = await _ensure(_settings(tmp_path / "keton-0.4", digest))
+    assert isinstance(result, BundleChecksumMismatch)
+    assert describe(result).endswith(
+        f"(expected sha256 {hashlib.sha256(files['model.onnx']).hexdigest()}, "
+        "actual not hashed, the download was cut short)"
+    )
+
+
+def test_a_mismatch_of_a_field_names_no_digest() -> None:
+    result = BundleChecksumMismatch("the card's version is '0.3', the pin wants '0.4'")
+    assert "sha256" not in describe(result)
+
+
 # --- a private repository: the token ---------------------------------------
 
 TOKEN = "hf_madeUpTestToken0123456789abcdef"
