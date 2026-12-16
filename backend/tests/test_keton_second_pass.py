@@ -405,5 +405,8 @@ def test_keton_tail_holds_no_install_id(db: Engine) -> None:
         "inputs",
         "key",
         "version",
+        # A bilingual menu's whole menu and withheld dish names (#725).
+        "shown",
+        "withheld",
     }
     assert keton_classify.KetonTail is KetonTail

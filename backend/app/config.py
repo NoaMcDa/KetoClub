@@ -441,6 +441,18 @@ class Settings(BaseSettings):
     # Content-Length and the body actually read.  Over it → 413
     # payloadTooLarge before any parsing.
     MENU_STORE_MAX_BODY_BYTES: int = 1_048_576
+    # The server-wide cap on menu-store writes (D56, #705), across every
+    # client and install id: uploads to POST /v1/menus, and the copy
+    # /v1/website-menu keeps of the menu it read, in any hour and in any
+    # day (both windows slide). Sized to Firestore's free tier of 20,000
+    # writes a day: an upload writes 4 to 6 documents. Past either →
+    # POST /v1/menus is 429 storeRateLimited, and /v1/website-menu answers
+    # without storing. At 80% of either, one warning log line ("menus store
+    # writes near cap"). In memory: at most one instance runs (#666), and a
+    # restart starts it again from zero (#172). The operator's seed is not
+    # counted.
+    MENU_STORE_WRITES_PER_HOUR: Annotated[int, Field(ge=1)] = 500
+    MENU_STORE_WRITES_PER_DAY: Annotated[int, Field(ge=1)] = 5000
 
     # --- The map's restaurants (#652) ------------------------------------------
     # GET /v1/restaurants?bbox=... and GET /v1/restaurants/{source}/{id}: the

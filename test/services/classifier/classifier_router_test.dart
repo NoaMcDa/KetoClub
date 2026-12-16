@@ -238,6 +238,117 @@ void main() {
       expect(server.calls, hasLength(1));
     });
 
+    group('a menu in Hebrew and English (#725)', () {
+      final hebrew = [
+        _dishNamed('h1', 'סטייק'),
+        _dishNamed('h2', 'שניצל'),
+        _dishNamed('h3', 'סלמון'),
+      ];
+      final english = [
+        _dishNamed('l1', 'Steak'),
+        _dishNamed('l2', 'Schnitzel'),
+        _dishNamed('l3', 'Salmon'),
+        _dishNamed('l4', 'Burger'),
+      ];
+      final menu = _menuOf([...hebrew, ...english]);
+      const withheld = <String>['Steak', 'Schnitzel', 'Salmon', 'Burger'];
+
+      test('is served, and goes to the server whole', () async {
+        // Arrange: the server withholds the English copies itself.
+        final served = _ketonAnalysis(hebrew);
+        final server = FakeMenuClassifier()..respondWith(served);
+        final router = RoutingMenuClassifier(
+          server,
+          FakeMenuClassifier(),
+          FakeConnectivity(),
+        );
+
+        // Act
+        final result = await router.classify(
+          menu,
+          options: const ClassificationOptions(estimationConsentGiven: true),
+        );
+
+        // Assert
+        expect(unservedLanguageFailure(menu), isNull);
+        expect(result, served);
+        expect(server.calls.single.$1, menu);
+      });
+
+      test('the rules judge its Hebrew dishes only, and the English ones '
+          'are unclassified', () async {
+        // Arrange
+        final heuristic = FakeMenuClassifier();
+        final router = RoutingMenuClassifier(
+          FakeMenuClassifier(),
+          heuristic,
+          FakeConnectivity(),
+        );
+
+        // Act: consent withheld, so the rules answer on the device.
+        final result = await router.classify(menu) as MenuAnalysed;
+
+        // Assert
+        expect(heuristic.calls.single.$1.allDishes.map((dish) => dish.id), [
+          'h1',
+          'h2',
+          'h3',
+        ]);
+        expect(result.dishes.map((dish) => dish.dishId), ['h1', 'h2', 'h3']);
+        expect(result.unclassified, withheld);
+        expect(
+          result.engine,
+          const RulesEngine(reason: MenuAnalysisFailureReason.consentWithheld),
+        );
+      });
+
+      test('so do the rules a failed server falls back to', () async {
+        // Arrange
+        final heuristic = FakeMenuClassifier();
+        final router = RoutingMenuClassifier(
+          FakeMenuClassifier()..respondWith(
+            const MenuAnalysisFailed(
+              reason: MenuAnalysisFailureReason.backendUnreachable,
+            ),
+          ),
+          heuristic,
+          FakeConnectivity(),
+        );
+
+        // Act
+        final result = await router.classify(
+          menu,
+          options: const ClassificationOptions(estimationConsentGiven: true),
+        ) as MenuAnalysed;
+
+        // Assert
+        expect(result.dishes.map((dish) => dish.dishId), ['h1', 'h2', 'h3']);
+        expect(result.unclassified, withheld);
+      });
+
+      test('so do the rules when the device is offline', () async {
+        // Arrange
+        final router = RoutingMenuClassifier(
+          FakeMenuClassifier(),
+          FakeMenuClassifier(),
+          FakeConnectivity(online: false),
+        );
+
+        // Act
+        final result = await router.classify(
+          menu,
+          options: const ClassificationOptions(estimationConsentGiven: true),
+        ) as MenuAnalysed;
+
+        // Assert
+        expect(result.unclassified, withheld);
+        expect(
+          result.engine,
+          const RulesEngine(reason: MenuAnalysisFailureReason.offline),
+        );
+      });
+    });
+
     test('unservedLanguageFailure is null for a menu an engine answers', () {
       // Arrange
       final hebrew = _menuOf([_dishNamed('dish-1', 'חומוס')]);

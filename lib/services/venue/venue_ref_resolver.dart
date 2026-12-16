@@ -393,11 +393,23 @@ abstract final class VenueRefResolver {
   /// `resolve(platformUrl(ref).toString())` gives back a [VenueRef] equal
   /// to [ref] — which this class's tests assert directly, since a broken
   /// link the header ships is worse than no button at all.
+  ///
+  /// A website [ref] whose reference is no `http(s)` address is null too:
+  /// the map opens a restaurant's stored website menu by its place,
+  /// `place/<id>` (issue #722), which is no page anyone can open.
   static Uri? platformUrl(VenueRef ref) => switch (ref.source) {
     MenuSource.wolt => _woltUrl(ref.platformId),
     MenuSource.tenbis => _tenBisUrl(ref.platformId),
     // A website's own page is the URL it was pasted as (D19).
-    MenuSource.website => Uri.tryParse(ref.platformId),
+    MenuSource.website => _webPage(ref.platformId),
     MenuSource.tabit || MenuSource.ontopo || MenuSource.scan => null,
   };
+
+  /// [text] as a web page's address, or null when it is not an `http` or
+  /// `https` one.
+  static Uri? _webPage(String text) {
+    final uri = Uri.tryParse(text);
+    if (uri == null) return null;
+    return uri.isScheme('http') || uri.isScheme('https') ? uri : null;
+  }
 }
