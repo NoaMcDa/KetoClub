@@ -1033,6 +1033,51 @@
             {
               "description": "",
               "id": "p1",
+              "name": "חומוס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "d483c1ea",
+        "source": "scan"
+      }
+    },
+    "text": "חומוס 32 ש”ח\nסלט 28 ש“ח\nשניצל 30/24 ש”ח",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
               "name": "Steak ٤٥",
               "options": [],
               "page": null,

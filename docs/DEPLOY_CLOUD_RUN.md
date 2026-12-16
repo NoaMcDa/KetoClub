@@ -95,7 +95,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
 | `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | **500**, **3,300** (constants in `config.sh`) | Every menu-store write, every client together (D56). 3,300 uploads of at most 6 Firestore writes each stay inside the free 20,000 writes a day (D60; section 3) |
-| `TESSERACT_CMD` | `tesseract` (installed in the image, Hebrew and English) | So `/v1/scan` reads photographs (D33) |
+| `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
 | `CORS_ORIGIN_REGEX` | `^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Cloudflare Pages (D60, `docs/DEPLOY_WEB.md`): its site, its previews and its custom domain. `PAGES_PROJECT` is the Pages project's subdomain (`ketoclub` unless Cloudflare gave another); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
@@ -107,7 +107,8 @@ The image is the backend's own, `backend/Dockerfile` (#171, #540;
 in `deploy/cloud-run/` is gone. Its build fetches and verifies the bundle
 itself and stops on any mismatch. It runs one uvicorn worker as uid 10001,
 listens on `$PORT` (8080 by default, Cloud Run's), holds Tesseract with
-Hebrew and English, and holds neither `torch` nor `transformers` (the build
+the `tessdata_best` models for Hebrew and English (pinned by sha256, #571;
+fetched from GitHub by the build), and holds neither `torch` nor `transformers` (the build
 fails if either is there). Its Docker `HEALTHCHECK` is for other hosts:
 Cloud Run ignores it, and `deploy_service.sh` keeps Cloud Run's default
 startup probe, a TCP connection to the port, which the server accepts only

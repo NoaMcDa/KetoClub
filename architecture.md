@@ -601,7 +601,8 @@ ketoclub/
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
-    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
     │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
     │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
@@ -617,7 +618,7 @@ ketoclub/
     │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
     │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
     │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
-    │                                     # D33: ocr_read, ocr_eval (#505)
+    │                                     # D33: ocr_read, ocr_eval (#505); fetch_tessdata (#571)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
     └── README.md                         # setup, routes, the manual end-to-end check
 ```
@@ -3339,6 +3340,31 @@ often appear on neither.
   language ranks its links as before, so an English-only site still reads
   its English menu. A link to an image is never a menu page. Nothing is
   guessed: a twin the page does not link is never fetched.
+- **Amended by #718 (2026-12).** A run of `/` between a dish's name and its
+  price is a separator, as `-`, `|` and `:` are (`קבב טלה // 62 ₪`). A name
+  left ending in a digit is still no dish, so `Coffee 12/15` and `35/30` are
+  not split into a name and a price.
+- **Amended by #717 (2026-12).** A link whose text or address names another
+  kind of document (`נגישות`, `accessibility`, `תקנון`, `terms`, `פרטיות`,
+  `privacy`: an accessibility statement, terms of use, a privacy policy) is
+  never a menu candidate, even when it is the page's only PDF, nor is an
+  accessibility toolbar's `תפריט נגישות`. A page that lists its dishes'
+  names and then their prices in the same order (two columns) is read pair
+  by pair: a run of at least three prices on lines of their own right after
+  as many lines with none closes those names one each, and a short line
+  before them is their header. Two sizes' prices on lines of their own are
+  no column; three after a header, a name and a description would read as
+  one. A price line may be two sizes' prices with a slash when it carries a
+  currency (`35/30 ש"ח`; a bare `16/12` may be a date), and the shekel may be
+  written `ש”ח` with a typographic quote, in a paste too.
+- **Amended by #726 (2026-12).** A page whose own address names the menu (a
+  menu word in its path: `/menu/`, `/תפריט-ערב/`) reads its own text before
+  any link it has: every `MenuLinkFound` it yields, the JSON-LD `hasMenu`, the
+  best link or a Hebrew twin, is marked `ownTextFirst`, as #716 marks an
+  other-language link. A pasted menu page, or a seed row's chosen tab, is the
+  menu the person meant; its tabs to the lunch or wine menu are followed only
+  when its own text holds no menu. A page whose address does not name the
+  menu (a homepage, `/about/`) still follows its best link first.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -5187,7 +5213,9 @@ The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
 `docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
 #571 merged on `claude/keton-epic` and the pieces were joined on
-`claude/keton-photo-pipeline`.)*
+`claude/keton-photo-pipeline`. Amended again on 2026-12-16 by the owner's
+decision that Surya stays off and Tesseract reads with `tessdata_best` only;
+see the end of this entry.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -5321,6 +5349,50 @@ keep right; a result that changes after the user has seen it (the notes under
 the first reading's address and the Keep pin are not carried over, and an old
 address does not load); a job queue the backend did not have; a licence with
 conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
+
+**Amended 2026-12-16: Surya stays off, and Tesseract reads with
+`tessdata_best` only (#571, #562).** The owner, after `docs/SURYA_HOSTING.md`
+found no free host that reads a page within 10 minutes: "Surya stays off; the
+photo reader is Tesseract best only; revisit only if a free host becomes fast
+enough." Nothing in the Surya lane changed: it stays built and off behind
+`SCAN_PHOTO_READER=tesseract`. What changed is the instant reader's models:
+
+- **The default is Tesseract's `tessdata_best` pair for `heb` and `eng`**
+  (19 MB, Apache-2.0), no longer `tessdata_fast` (5 MB, what Debian's
+  `tesseract-ocr-heb` installs). `backend/app/reading/tessdata.py` pins both
+  files by sha256 at one commit of `tesseract-ocr/tessdata_best` (the 4.1.0
+  tag; the bytes #571 measured). With `TESSDATA_DIR` empty (still its
+  default) the server reads them from `backend/tessdata_best`, beside `app/`,
+  which `backend/tools/fetch_tessdata.py` fills and checks; a set
+  `TESSDATA_DIR` wins as before. If that folder lacks either file, the server
+  logs `tesseract models=installed` once at startup and reads with the
+  models Tesseract was installed with, so a setup from before this keeps
+  reading photographs (`app/reading/tesseract.py`, `models_folder`).
+- **The image holds `tessdata_best` and nothing else.** `backend/Dockerfile`
+  adds each file with `ADD --checksum` (the build fails on any other bytes)
+  to `/srv/tessdata_best`, which is that default folder in the image, and a
+  dpkg filter keeps out Debian's own `eng` and `osd` files, which
+  `tesseract-ocr` depends on; `tesseract-ocr-heb` is no longer installed.
+  `tests/test_image_files.py` keeps the Dockerfile's pins equal to the
+  module's, and `tools/check_image_build.sh` checks, in the built image,
+  that the server picks that folder, the files match the pins, Tesseract
+  lists both languages from it, and no other `.traineddata` exists. The
+  image with no bundle went from 551 to 555 MiB, and from 181 to 190 MiB
+  compressed (CI, 2026-12-16); the compressed ceiling moved from 200 to
+  210 MiB to keep about a tenth for growth.
+- **What it buys and costs** (#571, inside the served reader,
+  `docs/OCR_RESEARCH.md`): Keton agreement 43.5% against 41.3% on the
+  owner's 23 photos and 71.1% against 70.2% on #505's units, a gain within
+  the noise of 23 photos (#571's own rule was met by one dish, and not met
+  at the app's 1280 px); about a tenth more lines that are not dishes; fewer
+  green dishes lost (14 against 22); 1.8 to 2 times the time, about 5 s a
+  photographed page on one desktop core, a dense one up to 19 s. The 46% of
+  the bake-off was the research reader's, with a price-row repair the served
+  reader does not have. `OCR_PAGE_TIMEOUT_SECONDS` stays 30, which held on a
+  quiet desktop core; 60 is advised on a slower or shared one.
+
+**Not verified** for this amendment: no hosted core has read a page with
+`tessdata_best`, so the timeout's margin on Cloud Run's vCPU is unmeasured.
 
 ### D37 — The net-carb limit and the dietary toggles leave Settings
 
@@ -5632,6 +5704,36 @@ ones is English. An older app reads the server's 422 as
 before this change keeps its old score, because a visit's score is never
 erased by a later open with none.
 
+**Amended by #725 (2026-12; the owner chose option (c)).** A menu printed
+once in Hebrew and again in English sat on the threshold, and a few extra
+English lines made the whole of it `en` with no verdicts (Anastasia's PDF:
+52 Hebrew food dishes to 58 Latin). A menu with a Hebrew part of its own is
+now `he`: when more than half its counted dishes have no Hebrew letter, but
+its Hebrew dishes are at least `hebrewPartShare` (0.4;
+`HEBREW_PART_SHARE`) of them and at least `hebrewPartMinDishes` (3;
+`HEBREW_PART_MIN_DISHES`), `MenuScriptTally.bilingual` is true. Only that
+part is judged: `servedPartOf` / `served_part` withholds every dish but a
+notice line whose name and description have letters and no Hebrew one (its
+English copies, its drinks named in English, any dish in another script),
+and the engines judge the rest. The withheld names are added to the
+analysis's `unclassified`, so the menu screen lists them under "Not read",
+never judged. On the server `classify()` does it before the analysis cache
+(whose key is the Hebrew part's) and adds the names after the answer is
+counted; a second pass (D38) answers the whole menu with the names still
+listed. On the device the router sends the whole menu to the backend, which
+withholds them itself, and its rules judge the Hebrew part only.
+
+Why 40% and three. A menu printed in both languages sits near half, and its
+English half usually holds a few more lines (English-only specials, a
+description read as a dish); 40% leaves that margin. An English menu that
+names a dish or two in Hebrew sits far lower, and the floor of three keeps a
+small English menu with two Hebrew names English (`one_over_the_tie`, two of
+five, stays `en`); three is also how many priced lines the website reader
+takes as a menu (#577). A menu whose Hebrew dishes are more than half is
+untouched: its English-named dishes still go to Keton, as before. A purely
+English menu is `en` exactly as before. When Keton-en is served, the
+withheld dishes are the ones it will take.
+
 ### D41 — A dish's reason is written in every interface language; the app shows its own
 
 *(Amends §6.2, §6.3, §12 and D31. Issue #601; branch
@@ -5870,7 +5972,13 @@ request.
    analysis in the cache unless the device already holds that menu, and
    opens the ordinary menu screen at `venueRoutePath`. The menu screen
    reuses the stored analysis when it still applies, as for any cached
-   menu.
+   menu. *(#722: such a menu is addressed by its place's store key,
+   `place/<id>` (`isPlaceRef`). It is named by the restaurant's stored
+   name, which the card passes and the visit history then keeps, else
+   "Unnamed restaurant" as its pin; its source line reads "Restaurant
+   website" or the scan's own word; it offers no "open on" link; and it
+   never shows "Which restaurant is this?", since its restaurant is named
+   and placed already. The key itself is never shown.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and

@@ -14,7 +14,9 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    JSON-LD or on the page (:func:`is_platform_link`: Wolt, 10bis, Tabit,
    Ontopo; #603): their terms forbid copying their menus, so such a link is
    treated as absent and never fetched. A link to an image is never a menu
-   page either: the reader cannot read one (#716).
+   page either: the reader cannot read one (#716). Nor is a link whose text
+   or address names another kind of document (an accessibility statement,
+   terms, a privacy policy; #717).
 
    On a Hebrew page (:func:`page_language`), a link marked as another
    language (:func:`link_languages`) ranks below every menu-named link that
@@ -23,6 +25,12 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    same address without its language mark, when the page links it); with no
    twin the link is kept with ``own_text_first``, so the page's own text is
    read first. A page in any other language ranks its links as before.
+
+   On a page whose own address names the menu (a menu word in its path:
+   ``/menu/``, ``/תפריט-ערב/``), every link found is marked
+   ``own_text_first`` (#726): the page is the menu the person meant, read
+   before its tabs to the other menus, and the link is followed only when
+   the page's own text holds no menu.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -67,8 +75,9 @@ class MenuLinkFound:
     """The page links to its menu, a menu page or a PDF (step 2).
 
     ``own_text_first``: the page's own text, when it reads as a menu, is
-    taken before ``uri`` is fetched (#716): the page is Hebrew and ``uri``
-    is its menu in another language, with no Hebrew twin linked.
+    taken before ``uri`` is fetched: the page's own address names the menu
+    (#726), or the page is Hebrew and ``uri`` is its menu in another
+    language, with no Hebrew twin linked (#716).
     """
 
     uri: DartUri
@@ -111,9 +120,11 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     if categories is not None:
         return JsonLdMenuFound(categories)
 
+    # A menu page's own text is read before any link it has (#726).
+    menu_page = _path_names_menu(page_url)
     from_json_ld = menu_url_from(blocks, page_url)
     if from_json_ld is not None and not _same_page(from_json_ld, page_url):
-        return MenuLinkFound(from_json_ld)
+        return MenuLinkFound(from_json_ld, own_text_first=menu_page)
 
     page_links = links(html, page_url)
     languages = link_languages(page_links)
@@ -126,6 +137,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
             _same_page(link.uri, page_url)
             or is_platform_link(link.uri)
             or _is_image(link.uri)
+            or _names_non_menu_document(link)
         ):
             continue
         is_pdf = _is_pdf(link.uri)
@@ -148,9 +160,9 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     if best_other:
         twin = _hebrew_twin(best, page_links, languages, page_url)
         if twin is not None:
-            return MenuLinkFound(twin)
+            return MenuLinkFound(twin, own_text_first=menu_page)
         return MenuLinkFound(best.uri, own_text_first=True)
-    return MenuLinkFound(best.uri)
+    return MenuLinkFound(best.uri, own_text_first=menu_page)
 
 
 _NAMED_RANK: Final = 20
@@ -326,17 +338,25 @@ def _is_language_parameter(parameter: str) -> bool:
     )
 
 
+_NUMBER: Final = r"[0-9]{1,4}(?:[.,][0-9]{1,2})?"
+_SIZES: Final = rf"{_NUMBER}(?:{WS}*/{WS}*{_NUMBER})+"
+"""Two sizes' prices or more with a slash (``35/30``, #717)."""
 _PRICE_ONLY: Final = re.compile(
-    rf"^(?:(?:מחיר|price){WS}*:?{WS}*)?(?:{CURRENCY_SOURCE}{WS}*)?"
-    rf"[0-9]{{1,4}}(?:[.,][0-9]{{1,2}})?{WS}*(?:{CURRENCY_SOURCE})?\Z",
+    rf"^(?:(?:מחיר|price){WS}*:?{WS}*)?(?:"
+    rf"(?:{CURRENCY_SOURCE}{WS}*)?{_NUMBER}{WS}*(?:{CURRENCY_SOURCE})?"
+    rf"|{CURRENCY_SOURCE}{WS}*{_SIZES}{WS}*(?:{CURRENCY_SOURCE})?"
+    rf"|{_SIZES}{WS}*{CURRENCY_SOURCE})\Z",
     re.IGNORECASE | re.ASCII,
 )
+"""``WebsiteMenuLocator._priceOnly``: a line that is only a price; sizes'
+prices with a slash only with a currency (a bare ``16/12`` may be a date)."""
 # The separator is atomic, and tries the marks first: nothing after it can
 # start with whitespace or a mark, so giving any of it back never finds a
 # match (Dart's ``_trailingPrice`` answers the same), and a long run is
-# not re-scanned per character (#268).
+# not re-scanned per character (#268). A run of ``/`` is a separator too
+# (``קבב טלה // 62 ₪``, #718).
 _TRAILING_PRICE: Final = re.compile(
-    rf"(?>{WS}*[-–—:.…|]+{WS}*|{WS}+)(?:(?:מחיר|price){WS}*:?{WS}*)?"
+    rf"(?>{WS}*[-–—:.…|/]+{WS}*|{WS}+)(?:(?:מחיר|price){WS}*:?{WS}*)?"
     rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]{{1,4}}(?:[.,][0-9]{{1,2}})?"
     rf"(?:{WS}*{CURRENCY_SOURCE})?{WS}*\Z",
     re.IGNORECASE | re.ASCII,
@@ -376,11 +396,11 @@ _ADDRESS: Final = re.compile(
 #   spaces 4, a leading currency and space 2, whole part 1, fraction 2,
 #   currency and its space 2, trailing space 1; #480), so only the line's
 #   last ``_PRICE_RUNS`` runs are tried.
-_SEPARATOR_MARK: Final = "[-–—:.…|]"
+_SEPARATOR_MARK: Final = "[-–—:.…|/]"
 _SEPARATOR_RUN_START: Final = re.compile(
     rf"(?<!{WS}){WS}|(?<!{_SEPARATOR_MARK}){_SEPARATOR_MARK}"
 )
-_RUN: Final = re.compile(rf"{WS}+|{_SEPARATOR_MARK}+|[0-9]+|[^0-9{WS_CLASS}\-–—:.…|]+")
+_RUN: Final = re.compile(rf"{WS}+|{_SEPARATOR_MARK}+|[0-9]+|[^0-9{WS_CLASS}\-–—:.…|/]+")
 _PRICE_RUNS: Final = 16
 _ENDS_IN_DIGIT: Final = re.compile(r"[0-9\-–/]\Z")
 _BULLET: Final = re.compile(rf"^[-•*·▪►]+{WS}*")
@@ -585,16 +605,50 @@ def _from_name_then_price(page_lines: list[str]) -> tuple[list[str], _Evidence]:
 
 
 def _from_separate_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
+    """Dart ``_fromSeparatePrices``: ``name / description / price``, and a
+    run of at least ``minPricedLines`` prices right after as many lines
+    with none read as a column of names and a column of their prices
+    (#717)."""
     out: list[str] = []
-    evidence = _Evidence([line for line in page_lines if _PRICE_ONLY.search(line)])
+    is_price = [_PRICE_ONLY.search(line) is not None for line in page_lines]
+    evidence = _Evidence(
+        [
+            line
+            for line, price_only in zip(page_lines, is_price, strict=True)
+            if price_only
+        ]
+    )
+    min_column = vocabulary().website.min_priced_lines
     price = -1
     pending: list[str] = []
-    for line in page_lines:
-        if not _PRICE_ONLY.search(line):
+    index = 0
+    while index < len(page_lines):
+        line = page_lines[index]
+        if not is_price[index]:
             pending.append(line)
+            index += 1
             continue
-        price += 1
         block, pending = pending, []
+        # The run is counted only as far as one past the lines before it,
+        # so every line is looked at a bounded number of times (#268).
+        run = 1
+        while (
+            run <= len(block)
+            and index + run < len(page_lines)
+            and is_price[index + run]
+        ):
+            run += 1
+        if min_column <= run <= len(block):
+            names = len(block) - run
+            if names > 0 and _looks_like_header(block[names - 1]):
+                _emit_header(out, block[names - 1])
+            for name in block[names:]:
+                price += 1
+                _emit_dish(out, name, [], evidence, price)
+            index += run
+            continue
+        index += 1
+        price += 1
         if not block:
             continue
         if len(block) == 1:
@@ -654,7 +708,8 @@ def _from_inline_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
 def _inline_dish(line: str) -> tuple[str, str] | None:
     """The dish name in ``line`` and the price it ends in, when it ends in
     one, else ``None``. The name must hold a letter and must not itself end
-    in a digit or a dash."""
+    in a digit, a dash or a slash (``Coffee 12/15`` is no dish); a run of
+    slashes before the price is a separator (#718)."""
     match = _trailing_price(line)
     if match is None:
         return None
@@ -739,13 +794,29 @@ def _is_image(uri: DartUri) -> bool:
     return any(path.endswith(end) for end in vocabulary().website.image_extensions)
 
 
+def _names_non_menu_document(link: PageLink) -> bool:
+    """``WebsiteMenuLocator._namesNonMenuDocument``: whether ``link``'s text
+    or address names a document that is never a menu (#717)."""
+    text = _lower(link.text)
+    address = _lower(_decode_path(link.uri.path))
+    return any(
+        word in text or word in address
+        for word in vocabulary().website.non_menu_document_words
+    )
+
+
 def _lower(text: str) -> str:
     """Dart ``toLowerCase`` (one-to-one), fast for ASCII."""
     return text.lower() if text.isascii() else dart_lower(text)
 
 
 def _address_names_menu(link: PageLink) -> bool:
-    address = _lower(_decode_path(link.uri.path))
+    return _path_names_menu(link.uri)
+
+
+def _path_names_menu(uri: DartUri) -> bool:
+    """Whether ``uri``'s path, percent-decoded, holds one of the menu words."""
+    address = _lower(_decode_path(uri.path))
     return any(word in address for word in vocabulary().website.menu_words)
 
 

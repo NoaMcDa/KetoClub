@@ -302,10 +302,10 @@ cache, Keton, then the rule engine.
 | 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
-thread; a second waits its turn. A photographed page costs about 3 s of one
-desktop core with the `tessdata_fast` models (the default) and about 5 s
-with `tessdata_best`, and a dense page up to 8 s and 19 s (#571, "Which
-models"). Reading spends no bucket; Keton's is spent only by a
+thread; a second waits its turn. A photographed page costs about 5 s of one
+desktop core with the `tessdata_best` models (the default since
+2026-12-16), and a dense page up to 19 s (#571, "Which models";
+`tessdata_fast` took about 3 s and 8 s). Reading spends no bucket; Keton's is spent only by a
 Keton inference, as for a paste. The route never writes `stored_menus`.
 Pages are dropped: nothing stores them, and the one log line,
 `scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
@@ -373,41 +373,58 @@ that meets 10 minutes a page). The owner accepted Surya's licence on
 
 Tesseract is a system program, not a Python package, and it is optional:
 with none, `/v1/scan` still reads PDFs that carry text, and answers 503 to
-photographs. It needs the `heb` and `eng` models.
+photographs. It reads with the `tessdata_best` models for `heb` and `eng`
+(below), which are fetched separately.
 
-- **Windows:** install Tesseract 5 (the UB Mannheim installer, with the
-  Hebrew language data ticked), then in `.env`:
+- **Windows:** install Tesseract 5 (the UB Mannheim installer), then in
+  `.env`:
   ```
   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
   ```
-- **Debian or Ubuntu** (the container image installs it this way, #171):
+- **Debian or Ubuntu:**
   ```bash
-  apt install tesseract-ocr tesseract-ocr-heb
+  apt install tesseract-ocr
   ```
   then `TESSERACT_CMD=tesseract`.
-- **macOS:** `brew install tesseract tesseract-lang`, then
-  `TESSERACT_CMD=tesseract`.
+- **macOS:** `brew install tesseract`, then `TESSERACT_CMD=tesseract`.
 
-`TESSDATA_DIR` is needed only when the models live somewhere other than
-Tesseract's own folder.
-
-#### Which models: `tessdata_fast`, with `tessdata_best` as an option (#571)
-
-The documented default stays Tesseract's `tessdata_fast` models for `heb`
-and `eng` (5 MB), which Debian's `tesseract-ocr-heb` installs. The
-`tessdata_best` pair (19 MB, Apache-2.0) is an option, and the choice is
-the owner's to make. To use it, put the two files in a folder of their own
-(nothing else is needed there, and no code changes):
+Then fetch the models, once:
 
 ```bash
-mkdir tessdata_best
-curl -L -o tessdata_best/heb.traineddata \
-  https://github.com/tesseract-ocr/tessdata_best/raw/main/heb.traineddata
-curl -L -o tessdata_best/eng.traineddata \
-  https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
+cd backend
+uv run python tools/fetch_tessdata.py
 ```
 
-then `TESSDATA_DIR=<the full path of that folder>`.
+It downloads `heb.traineddata` and `eng.traineddata` (18 MiB) from a pinned
+commit of github.com/tesseract-ocr/tessdata_best (Apache-2.0), checks each
+against its sha256 in `app/reading/tessdata.py`, writes only what matches,
+and keeps what is already in place. They land in `backend/tessdata_best/`
+(git-ignored), the folder the server reads when `TESSDATA_DIR` is empty, so
+`.env` needs nothing more. `--dest <folder>` puts them elsewhere; then set
+`TESSDATA_DIR` to that folder. The container image holds them already
+("The container image").
+
+If `TESSDATA_DIR` is empty and `backend/tessdata_best/` lacks either file,
+the server logs `tesseract models=installed` once at startup and reads with
+the models Tesseract was installed with (`tessdata_fast` on Debian), so a
+setup from before #571 keeps reading photographs until the models are
+fetched.
+
+#### Which models: `tessdata_best` (#571, the owner's decision of 2026-12-16)
+
+Photographs are read with Tesseract's `tessdata_best` models for `heb` and
+`eng`, and with no others: "the photo reader is Tesseract best only"
+(`docs/SURYA_HOSTING.md`, `architecture.md` D36). The pins:
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `heb.traineddata` | 3,704,077 | `dbaa827aea6bc21215638447f17783a1004987c2d0bf5573d111fee397abdae5` |
+| `eng.traineddata` | 15,400,601 | `8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba` |
+
+both at commit `e2aad9b983032bb1beff9133104a67cdbb87ca4d` (tagged 4.1.0;
+neither file has changed since 2017), the same bytes #571 measured.
+`tessdata_fast` (5 MB, what Debian's `tesseract-ocr-heb` installs) was the
+default until then.
 
 **What was measured.** Inside this reader, on 2026-12-07 and 2026-12-08,
 Keton agreed with the clean transcription on 43.5% of the dishes of the
@@ -416,28 +433,22 @@ owner's 23 photos with `tessdata_best` against 41.3% with `tessdata_fast`
 table is in `docs/OCR_RESEARCH.md`, "`tessdata_best` inside the served
 reader".
 
-**Why `tessdata_fast` stays the default.** #571's rule was "at least 2
-points better on the photos and not worse on #505".
+**What it costs, and what is not established.** #571's own rule ("at least
+2 points better on the photos and not worse on #505") was met by one dish
+on the photos as given and not met at 1280 px (+1.5 points); the gain is
+within the noise of 23 photos (between -2.1 and +6.7 points when they are
+resampled), and `tessdata_best` shows about a tenth more lines that are not
+dishes (289 against 261). It keeps more green dishes green (14 lost against
+22). It takes 1.8 to 2 times as long: about 5.3 s a photographed page
+against 2.9 s on one desktop core.
 
-- On the photos as given the rule was met by one dish: 12 of 547, where it
-  needed 11. With the photos shrunk to 1280 px, the size the app shrinks an
-  oversize photograph to before sending it, the gain is +1.5 points and the
-  rule is not met.
-- The gain is not established: better on 9 photos and worse on 8; between
-  -2.1 and +6.7 points when the photos are resampled; gone below 2 points
-  without any one of 8 photos. `tessdata_best` also shows about a tenth
-  more lines that are not dishes on the photos (289 against 261).
-- It takes 1.8 to 2 times as long: about 5.3 s a photographed page against
-  2.9 s on one desktop core.
-- `OCR_PAGE_TIMEOUT_SECONDS` (30) holds for it on a quiet desktop core: the
-  slowest page measured took 19 s (7 s with `tessdata_fast`). On the same
-  machine under heavy load, 7 of 232 page reads with `tessdata_best` passed
-  30 s, against 1 with `tessdata_fast`, and a page past the timeout adds
-  nothing to the scan.
-
-**If you choose `tessdata_best`:** on a host whose cores are slower than a
-desktop's or shared (a free tier), also set `OCR_PAGE_TIMEOUT_SECONDS=60`.
-The app waits 120 s for a whole scan of up to six pages.
+**The page timeout.** `OCR_PAGE_TIMEOUT_SECONDS` (30) holds on a quiet
+desktop core: the slowest page measured took 19 s (7 s with
+`tessdata_fast`). On the same machine under heavy load, 7 of 232 page reads
+passed 30 s (1 with `tessdata_fast`), and a page past the timeout adds
+nothing to the scan. On a host whose cores are slower than a desktop's or
+shared (a free tier), set `OCR_PAGE_TIMEOUT_SECONDS=60`. The app waits
+120 s for a whole scan of up to six pages.
 
 The server logs `tesseract not found` once at startup when `TESSERACT_CMD`
 names nothing runnable, and reads as if it were empty. Check a setup with
@@ -1791,7 +1802,12 @@ from `python:3.12-slim-bookworm` pinned by digest (`uv` itself is installed
 with its hashes checked):
 the locked runtime dependencies (`uv sync --locked --no-dev`; no dev group,
 no `uv`, and the build fails if `torch` or `transformers` is there),
-Tesseract 5 with Hebrew and English (`TESSERACT_CMD=tesseract`, D33), and
+Tesseract 5 (`TESSERACT_CMD=tesseract`, D33) with the `tessdata_best`
+models for Hebrew and English and no others (#571: each added with `ADD
+--checksum` from the pinned commit, refused unless its sha256 is the pin in
+`app/reading/tessdata.py`, into `/srv/tessdata_best`, the folder the server
+reads when `TESSDATA_DIR` is empty; a dpkg filter keeps Debian's
+`tessdata_fast` and `osd` files out), and
 `app/`, run by one uvicorn worker on `$PORT` (8080 by default) as uid 10001,
 not root. The context is `backend/`, and `backend/.dockerignore` is an
 allow-list: only `pyproject.toml`, `uv.lock`, `app/` and
@@ -1890,8 +1906,10 @@ no bundle; then a wrong pin, a cut-short graph, no token and an unreachable
 host, each of which must fail naming the digests; then the right pin; then an
 application change, which must reuse every layer but `app/`'s and download
 nothing. Both images run with no network at all, and must answer
-`/v1/health` with Keton off and on. It also checks the user, Tesseract's two
-languages, that neither `torch`, `transformers` nor `uv` is in the image,
+`/v1/health` with Keton off and on. It also checks the user, the models
+(with `TESSDATA_DIR` empty the server reads `/srv/tessdata_best`, whose two
+files match the pins, Tesseract reads Hebrew and English from it, and no
+other `.traineddata` is in the image), that neither `torch`, `transformers` nor `uv` is in the image,
 that the token is in no file, history or setting, and the size budget. It
 needs Docker, `uv`, `openssl` and `python3`; CI runs it on every pull request
 as "Backend image (Docker)".
@@ -1900,8 +1918,15 @@ as "Backend image (Docker)".
 
 | Image | Uncompressed | Compressed | Ceiling the check enforces |
 |---|---|---|---|
-| No bundle, measured | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
-| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,121 MiB | about 683 MiB | none: no build here holds the real bundle |
+| No bundle, measured | 555 MiB (581,980,160 bytes) | 190 MiB (199,491,854 bytes) | 600 MiB, 210 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
+| No bundle, before #571 (Debian's `tessdata_fast` and `osd` in place of `tessdata_best`) | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB |
+| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,125 MiB | about 692 MiB | none: no build here holds the real bundle |
+
+The `tessdata_best` pair adds 18.2 MiB (15.2 MiB gzipped); leaving out
+Debian's own model files takes back about 15 MiB, so #571 cost 3.5 MiB
+uncompressed and 8.7 MiB compressed (the best models compress less). The
+compressed ceiling moved from 200 to 210 MiB to keep about a tenth for
+growth.
 
 Uncompressed is every file of the image's file system; compressed is the
 saved image through gzip, about what a registry stores. #537's budget (at
@@ -1977,8 +2002,8 @@ the full list with defaults and descriptions.
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
-| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
-| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
+| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the `tessdata_best` pair (#571, the owner's decision of 2026-12-16) in `backend/tessdata_best/`, which `tools/fetch_tessdata.py` fills and the image holds as `/srv/tessdata_best`; if that folder lacks either file, the models Tesseract was installed with, logged once at startup. See "Which models" |
+| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_best` the slowest page measured took 19 s on a quiet desktop core, so on a slower or shared core use `60` (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
 | `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |

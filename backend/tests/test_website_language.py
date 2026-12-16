@@ -58,7 +58,8 @@ def test_a_hebrew_menu_pages_en_switcher_is_kept_behind_its_own_text() -> None:
 def test_a_hebrew_menu_tab_beats_an_earlier_en_switcher() -> None:
     link = _link("language_switcher_before_hebrew_tab.html")
     assert link.uri.to_string() == "https://grill.example/menu/lunch/"
-    assert link.own_text_first is False
+    # A menu page's own text goes first (#726); this one holds none.
+    assert link.own_text_first is True
 
 
 def test_a_menu_link_beside_a_hebrew_one_is_the_english_copy() -> None:

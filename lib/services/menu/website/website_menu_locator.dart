@@ -32,9 +32,11 @@ final class MenuLinkFound extends MenuLocation {
   final Uri uri;
 
   /// Whether the page's own text, when it reads as a menu, is taken before
-  /// [uri] is fetched (#716): the page is Hebrew and [uri] is its menu in
-  /// another language, with no Hebrew twin linked. The link is still
-  /// followed when the page's text holds no menu.
+  /// [uri] is fetched: the page's own address names the menu (`/menu/`,
+  /// `/תפריט-ערב/`, #726), so it is the menu the person meant, or the page
+  /// is Hebrew and [uri] is its menu in another language, with no Hebrew
+  /// twin linked (#716). The link is still followed when the page's text
+  /// holds no menu.
   final bool ownTextFirst;
 
   /// Whether [uri] names a PDF.
@@ -68,7 +70,10 @@ final class NoMenuLink extends MenuLocation {
 ///    #603): their terms forbid copying their menus, so such a link is
 ///    treated as absent and never fetched. A link to an image
 ///    ([imageExtensions]) is never a menu page either: the reader cannot
-///    read one (#716).
+///    read one (#716). Nor is a link whose text or address names another
+///    kind of document ([nonMenuDocumentWords]: an accessibility
+///    statement, terms, a privacy policy; #717), which Israeli sites
+///    publish as a PDF on every page.
 ///
 ///    On a Hebrew page ([pageLanguage]), a link marked as another language
 ///    ([linkLanguages]) ranks below every menu-named link that is Hebrew
@@ -79,6 +84,13 @@ final class NoMenuLink extends MenuLocation {
 ///    language mark, when the page links it. With no twin, the link is kept
 ///    but marked [MenuLinkFound.ownTextFirst], so the page's own text is
 ///    read first. A page in any other language ranks its links as before.
+///
+///    On a page whose own address names the menu ([menuWords] in its path:
+///    `/menu/`, `/תפריט-ערב/`), every link found is marked
+///    [MenuLinkFound.ownTextFirst] (#726): a pasted menu page, or a seed
+///    row's chosen one, is the menu the person meant, read before its tabs
+///    to the other menus. The link is followed only when the page's own
+///    text holds no menu.
 /// 3. Nothing: the caller reads the page itself with [menuText].
 abstract final class WebsiteMenuLocator {
   /// Where [html], fetched from [pageUrl], keeps its menu.
@@ -87,9 +99,11 @@ abstract final class WebsiteMenuLocator {
     final categories = JsonLdMenuMapper.categoriesFrom(blocks);
     if (categories != null) return JsonLdMenuFound(categories);
 
+    // A menu page's own text is read before any link it has (#726).
+    final menuPage = _pathNamesMenu(pageUrl);
     final fromJsonLd = JsonLdMenuMapper.menuUrlFrom(blocks, pageUrl);
     if (fromJsonLd != null && !_samePage(fromJsonLd, pageUrl)) {
-      return MenuLinkFound(fromJsonLd);
+      return MenuLinkFound(fromJsonLd, ownTextFirst: menuPage);
     }
 
     final links = WebsiteHtml.links(html, pageUrl);
@@ -105,7 +119,8 @@ abstract final class WebsiteMenuLocator {
     for (final (index, link) in links.indexed) {
       if (_samePage(link.uri, pageUrl) ||
           isPlatformLink(link.uri) ||
-          _isImage(link.uri)) {
+          _isImage(link.uri) ||
+          _namesNonMenuDocument(link)) {
         continue;
       }
       final isPdf = link.uri.path.toLowerCase().endsWith('.pdf');
@@ -127,15 +142,15 @@ abstract final class WebsiteMenuLocator {
     if (bestOther) {
       final twin = _hebrewTwin(best, links, languages, pageUrl);
       return twin != null
-          ? MenuLinkFound(twin)
+          ? MenuLinkFound(twin, ownTextFirst: menuPage)
           : MenuLinkFound(best.uri, ownTextFirst: true);
     }
-    return MenuLinkFound(best.uri);
+    return MenuLinkFound(best.uri, ownTextFirst: menuPage);
   }
 
   /// What a menu-named link adds to its score in [locate]'s ranking: any
-  /// of them, in either language, beats a PDF nothing names (an
-  /// accessibility statement).
+  /// of them, in either language, beats a PDF nothing names (`today.pdf`;
+  /// an accessibility statement is no candidate at all, #717).
   static const int _namedRank = 20;
 
   /// What a link adds to its score in [locate]'s ranking unless it is
@@ -163,6 +178,29 @@ abstract final class WebsiteMenuLocator {
   static bool _isImage(Uri uri) {
     final path = uri.path.toLowerCase();
     return imageExtensions.any(path.endsWith);
+  }
+
+  /// Words that name a document other than a menu, in a link's text or
+  /// its address (#717): an accessibility statement (`הצהרת נגישות`, which
+  /// Israeli law has every site publish, often as a PDF), terms of use
+  /// (`תקנון`) and a privacy policy (`מדיניות פרטיות`). Such a link is
+  /// never a menu candidate, even when it is the page's only PDF, nor is
+  /// an accessibility toolbar's `תפריט נגישות`.
+  static const List<String> nonMenuDocumentWords = <String>[
+    'נגישות',
+    'accessibility',
+    'תקנון',
+    'terms',
+    'פרטיות',
+    'privacy',
+  ];
+
+  static bool _namesNonMenuDocument(PageLink link) {
+    final text = link.text.toLowerCase();
+    final address = _decodePath(link.uri.path).toLowerCase();
+    return nonMenuDocumentWords.any(
+      (word) => text.contains(word) || address.contains(word),
+    );
   }
 
   /// The language codes a link can be marked with (#716): an `hreflang`,
@@ -405,16 +443,38 @@ abstract final class WebsiteMenuLocator {
   /// A line that is only a price: an optional `מחיר:`/`price:` label, an
   /// optional currency, the number, an optional currency (one source with
   /// a paste's, [priceCurrencySource]: `₪`, `ש"ח`, `שקלים`, `shkalim`).
+  /// Two sizes' prices with a slash (`35/30 ש"ח`, #717) are one price
+  /// line too, but only with a currency: a bare `16/12` is as likely a
+  /// date.
   static final RegExp _priceOnly = RegExp(
     r'^(?:(?:מחיר|price)\s*:?\s*)?(?:'
-    '$priceCurrencySource'
-    r'\s*)?\d{1,4}(?:[.,]\d{1,2})?\s*(?:'
-    '$priceCurrencySource'
-    r')?$',
+    '(?:$priceCurrencySource'
+    r'\s*)?'
+    '$_amount'
+    r'\s*(?:'
+    '$priceCurrencySource)?'
+    '|$priceCurrencySource'
+    r'\s*'
+    '$_sizes'
+    r'\s*(?:'
+    '$priceCurrencySource)?'
+    '|$_sizes'
+    r'\s*'
+    '$priceCurrencySource)\$',
     caseSensitive: false,
   );
+
+  /// A price's number: `45`, `45.90`, `45,90`.
+  static const String _amount = r'\d{1,4}(?:[.,]\d{1,2})?';
+
+  /// Two sizes' prices or more with a slash: `35/30` (#717).
+  static const String _sizes = '$_amount(?:\\s*/\\s*$_amount)+';
+
+  /// A price ending a dish line, after a separator: whitespace, or a run of
+  /// the marks `-`, `–`, `—`, `:`, `.`, `…`, `|` and `/` with optional
+  /// whitespace around it (`פוקצ'ת הבית // 28 ₪`, #718).
   static final RegExp _trailingPrice = RegExp(
-    r'(?:\s+|\s*[-–—:.…|]+\s*)(?:(?:מחיר|price)\s*:?\s*)?(?:'
+    r'(?:\s+|\s*[-–—:.…|/]+\s*)(?:(?:מחיר|price)\s*:?\s*)?(?:'
     '$priceCurrencySource'
     r'\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*'
     '$priceCurrencySource'
@@ -429,7 +489,7 @@ abstract final class WebsiteMenuLocator {
   /// dash-like mark, and a match starting inside a run of either also
   /// starts at the run's first character, so only run starts are tried.
   static final RegExp _separatorRunStart = RegExp(
-    r'(?<!\s)\s|(?<![-–—:.…|])[-–—:.…|]',
+    r'(?<!\s)\s|(?<![-–—:.…|/])[-–—:.…|/]',
   );
 
   /// One maximal run of whitespace, marks, digits or anything else. A
@@ -437,7 +497,7 @@ abstract final class WebsiteMenuLocator {
   /// 3, a `מחיר:` label and its spaces 4, a leading currency and space 2,
   /// whole part 1, fraction 2, currency and its space 2, trailing space
   /// 1; #480), so only the line's last [_priceRuns] runs are tried.
-  static final RegExp _run = RegExp(r'\s+|[-–—:.…|]+|\d+|[^\d\s\-–—:.…|]+');
+  static final RegExp _run = RegExp(r'\s+|[-–—:.…|/]+|\d+|[^\d\s\-–—:.…|/]+');
   static const int _priceRuns = 16;
 
   /// `_trailingPrice.firstMatch(line)`, in linear time (#268): the same
@@ -497,7 +557,9 @@ abstract final class WebsiteMenuLocator {
   /// page whose prices sit on their own lines ("Caesar salad" /
   /// "romaine, parmesan" / "52") reads each price as closing a dish:
   /// the line before it is the description when there are two, and a
-  /// third line before those is a section header. A page whose prices end
+  /// third line before those is a section header; a run of names followed
+  /// by a run of as many prices is read pair by pair (#717). A page whose
+  /// prices end
   /// the dish line ("Caesar salad 52") reads each priced line as a dish,
   /// and the lines after it as its description, except a short last line
   /// (three words, no comma) right before the next dish, which is a
@@ -621,19 +683,53 @@ abstract final class WebsiteMenuLocator {
     return (out, evidence);
   }
 
+  /// A page read as `name / description / price`: each price closes the
+  /// line before it as a dish name, or the two lines before it as a name
+  /// and its description, with a third line before those as a section
+  /// header. A run of at least [minPricedLines] prices on their own lines
+  /// right after as many lines with none is a column (#717): the page
+  /// lists its dishes' names, then their prices in the same order, so the
+  /// run's prices close that many names, one each, and a short line before
+  /// the names is their header. Two sizes' prices on lines of their own
+  /// are no column (the run is too short), and nor are three after just a
+  /// name and its description (the run is longer than the lines before
+  /// it); three after a header, a name and a description would read as
+  /// one, the price of reading a column at all.
   static (List<String>, _Evidence) _fromSeparatePrices(List<String> lines) {
     final out = <String>[];
     final evidence = _Evidence(_pricesOnly(lines));
+    final isPrice = <bool>[for (final line in lines) _priceOnly.hasMatch(line)];
     var price = -1;
     var pending = <String>[];
-    for (final line in lines) {
-      if (!_priceOnly.hasMatch(line)) {
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (!isPrice[i]) {
         pending.add(line);
         continue;
       }
-      price += 1;
       final block = pending;
       pending = <String>[];
+      // The run is counted only as far as one past the lines before it,
+      // so every line is looked at a bounded number of times (#268).
+      var run = 1;
+      while (run <= block.length &&
+          i + run < lines.length &&
+          isPrice[i + run]) {
+        run += 1;
+      }
+      if (run >= minPricedLines && run <= block.length) {
+        final names = block.length - run;
+        if (names > 0 && _looksLikeHeader(block[names - 1])) {
+          _emitHeader(out, block[names - 1]);
+        }
+        for (final name in block.sublist(names)) {
+          price += 1;
+          _emitDish(out, name, const <String>[], evidence, price);
+        }
+        i += run - 1;
+        continue;
+      }
+      price += 1;
       if (block.isEmpty) continue;
       if (block.length == 1) {
         _emitDish(out, block[0], const <String>[], evidence, price);
@@ -710,9 +806,10 @@ abstract final class WebsiteMenuLocator {
 
   /// The dish name in [line] and the price it ends in, when it ends in
   /// one, else null. The name must hold a letter and must not itself end
-  /// in a digit or a dash, so "Sunday–Thursday 12–23" and "Tel 03-5551234"
-  /// are not dishes, and must not read as a street address ("Tel Aviv,
-  /// Dizengoff 99").
+  /// in a digit, a dash or a slash, so "Sunday–Thursday 12–23", "Tel
+  /// 03-5551234" and "Coffee 12/15" are not dishes, and must not read as a
+  /// street address ("Tel Aviv, Dizengoff 99"). A run of slashes between
+  /// the name and the price is a separator (`קבב טלה // 62 ₪`, #718).
   static (String, String)? _inlineDish(String line) {
     final match = _trailingPriceIn(line);
     if (match == null) return null;
@@ -777,8 +874,11 @@ abstract final class WebsiteMenuLocator {
   static String _clean(String line) =>
       line.replaceFirst(_bullet, '').replaceAll(_whitespace, ' ').trim();
 
-  static bool _addressNamesMenu(PageLink link) {
-    final address = _decodePath(link.uri.path).toLowerCase();
+  static bool _addressNamesMenu(PageLink link) => _pathNamesMenu(link.uri);
+
+  /// Whether [uri]'s path, percent-decoded, holds one of [menuWords].
+  static bool _pathNamesMenu(Uri uri) {
+    final address = _decodePath(uri.path).toLowerCase();
     return menuWords.any(address.contains);
   }
 

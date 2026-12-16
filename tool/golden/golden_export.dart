@@ -464,6 +464,8 @@ Map<String, Object?> _vocabulary() {
       'languageNames': _pairs(WebsiteMenuLocator.languageNames),
       'languageParameters': WebsiteMenuLocator.languageParameters,
       'imageExtensions': WebsiteMenuLocator.imageExtensions,
+      // The documents a link may name that are never a menu (#717).
+      'nonMenuDocumentWords': WebsiteMenuLocator.nonMenuDocumentWords,
       'minPricedLines': WebsiteMenuLocator.minPricedLines,
       'dishNameMaxWords': WebsiteMenuLocator.dishNameMaxWords,
       'dishDescriptionMaxChars': WebsiteMenuLocator.dishDescriptionMaxChars,
@@ -1100,6 +1102,8 @@ Map<String, Object?> _menuLanguages(_Inputs inputs) {
   };
   return <String, Object?>{
     'englishShareThreshold': englishShareThreshold,
+    'hebrewPartShare': hebrewPartShare,
+    'hebrewPartMinDishes': hebrewPartMinDishes,
     'menus': <Object?>[
       for (final MapEntry(key: name, value: menu) in menus.entries)
         _languageEntry(name, menu),
@@ -1117,5 +1121,7 @@ Map<String, Object?> _languageEntry(String name, Menu menu) {
     'otherScript': tally.otherScript,
     'foodOnly': tally.foodOnly,
     'language': menuLanguageOf(menu).name,
+    // #725: the dishes a bilingual menu sets aside from the engines.
+    'withheld': servedPartOf(menu).withheld,
   };
 }

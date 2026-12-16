@@ -1172,7 +1172,7 @@
     "located": {
       "isPdf": false,
       "kind": "link",
-      "ownTextFirst": false,
+      "ownTextFirst": true,
       "uri": "https://grill.example/menu/lunch/"
     },
     "menuText": null,
@@ -1451,6 +1451,216 @@
     "pageLanguage": "en",
     "reservesAi": false,
     "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #718): a Hebrew menu page whose dishes write their prices after a double slash, \"name // 28 ₪\", each with a description under it; a line of two prices with a slash and a phone number must not read as dishes. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>מסעדה לדוגמה - תפריט</title></head>\n<body>\n<header><a href=\"https://cafe-noir.example/\">ראשי</a><a href=\"https://cafe-noir.example/english-menu/\">English</a></header>\n<main><h1>תפריט</h1>\n<h2>פתיחים</h2>\n<p>לחם הבית // 24 ₪</p><p>עם חמאה מלוחה ושמן זית.</p>\n<p>סלט עגבניות // 46 ₪</p><p>עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.</p>\n<p>טרטר דג // 64 ₪</p><p>דג ים, צ'ילי ירוק ועשבים.</p>\n<h2>עיקריות</h2>\n<p>אנטריקוט 300 גרם // 168 ₪</p>\n<p>שיפודי עוף // 82 ₪</p><p>מוגש עם סלט ירוק וטחינה.</p>\n<p>כוס יין 35/30</p>\n</main>\n<footer><p>טלפון: 03-5551234</p></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ראשי English",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית // 24 ₪",
+      "עם חמאה מלוחה ושמן זית.",
+      "סלט עגבניות // 46 ₪",
+      "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+      "טרטר דג // 64 ₪",
+      "דג ים, צ'ילי ירוק ועשבים.",
+      "עיקריות",
+      "אנטריקוט 300 גרם // 168 ₪",
+      "שיפודי עוף // 82 ₪",
+      "מוגש עם סלט ירוק וטחינה.",
+      "כוס יין 35/30"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ראשי",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English",
+        "uri": "https://cafe-noir.example/english-menu/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/english-menu/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\n- עם חמאה מלוחה ושמן זית.\nסלט עגבניות\n- עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.\nטרטר דג\n- דג ים, צ'ילי ירוק ועשבים.\nעיקריות:\nאנטריקוט 300 גרם\nשיפודי עוף",
+    "name": "menu_page_double_slash_prices.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם חמאה מלוחה ושמן זית.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+              "id": "p2",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים, צ'ילי ירוק ועשבים.",
+              "id": "p3",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "אנטריקוט 300 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפודי עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "991ce92c",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://grill-house.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #717): an English homepage with no menu link whose only PDF is its accessibility statement (link text and Hebrew file name both say so), and whose Hebrew dish list is set as two columns: the dishes' names, then their prices in the same order, written ש”ח with a typographic quote, one of them two sizes' prices with a slash. -->\n<html lang=\"en-US\"><head><title>Grill House Example</title></head>\n<body>\n<main>\n<h2>About the restaurant</h2>\n<p>A family grill by the old port, serving the dishes of the north since 1990.</p>\n<h2>The restaurant menu</h2>\n<div class=\"names\">\n<p>חומוס עם גרגרים</p>\n<p>חציל קלוי עם טחינה</p>\n<p>סלט ירקות קצוץ</p>\n<p>כבד עוף על הפלנצ'ה</p>\n<p>שיפוד פרגית</p>\n</div>\n<div class=\"prices\">\n<p>32 ש”ח</p>\n<p>38 ש”ח</p>\n<p>34/28 ש”ח</p>\n<p>58 ש”ח</p>\n<p>72 ש”ח</p>\n</div>\n<h2>Reviews</h2>\n<p>Great service, fresh salads, we will come again.</p>\n</main>\n<footer><a href=\"https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf\">Accessibility statement</a></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "About the restaurant",
+      "A family grill by the old port, serving the dishes of the north since 1990.",
+      "The restaurant menu",
+      "חומוס עם גרגרים",
+      "חציל קלוי עם טחינה",
+      "סלט ירקות קצוץ",
+      "כבד עוף על הפלנצ'ה",
+      "שיפוד פרגית",
+      "32 ש”ח",
+      "38 ש”ח",
+      "34/28 ש”ח",
+      "58 ש”ח",
+      "72 ש”ח",
+      "Reviews",
+      "Great service, fresh salads, we will come again."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Accessibility statement",
+        "uri": "https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "The restaurant menu:\nחומוס עם גרגרים\nחציל קלוי עם טחינה\nסלט ירקות קצוץ\nכבד עוף על הפלנצ'ה\nשיפוד פרגית",
+    "name": "dish_column_with_accessibility_pdf.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס עם גרגרים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל קלוי עם טחינה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט ירקות קצוץ",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "כבד עוף על הפלנצ'ה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפוד פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "The restaurant menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9a4164cc",
+        "source": "scan"
+      }
+    }
   },
   {
     "anyCharacterReversed": false,
@@ -2028,7 +2238,7 @@
     "located": {
       "isPdf": false,
       "kind": "link",
-      "ownTextFirst": false,
+      "ownTextFirst": true,
       "uri": "https://cafe-noir.example/menu?x=1"
     },
     "menuText": null,
@@ -3082,6 +3292,108 @@
     },
     "menuText": null,
     "name": "inline_language_subdomain_and_iw",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<nav><a href=\"/menu/lunch/\">תפריט צהריים</a></nav><p>אנטריקוט 128</p><p>פילה דניס 112</p><p>סלט עגבניות 42</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "אנטריקוט 128",
+      "פילה דניס 112",
+      "סלט עגבניות 42"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט צהריים",
+        "uri": "https://cafe-noir.example/menu/lunch/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/menu/lunch/"
+    },
+    "menuText": "אנטריקוט\nפילה דניס\nסלט עגבניות",
+    "name": "inline_menu_page_reads_itself_first",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "פילה דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f8c265e4",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/menu/",
+    "html": "<script type=\"application/ld+json\">{\"@type\": \"Restaurant\", \"hasMenu\": \"/our-food\"}</script><p>ברוכים הבאים</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": "/our-food"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "ברוכים הבאים"
+    ],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_menu_page_json_ld_has_menu",
     "pageLanguage": "he",
     "reservesAi": false,
     "textMenu": null

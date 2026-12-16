@@ -30,9 +30,10 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 ///    the [Menu] directly; a menu link is fetched once (never a second
 ///    hop, and never one to Wolt, 10bis, Tabit or Ontopo, which the
 ///    locator skips as absent, #603); otherwise the page's own text is
-///    read. A link marked [MenuLinkFound.ownTextFirst] (a Hebrew page's
-///    menu in another language, #716) is fetched only when the page's own
-///    text holds no menu.
+///    read. A link marked [MenuLinkFound.ownTextFirst] (any link on a page
+///    whose own address names the menu, #726, or a Hebrew page's menu in
+///    another language, #716) is fetched only when the page's own text
+///    holds no menu.
 /// 3. Page text goes through [WebsiteMenuLocator.menuText] into the
 ///    paste path's [TextMenuSource.parse] (D18), so a site's prices are
 ///    dropped exactly as a paste's are.
@@ -124,8 +125,9 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
     }
     if (WebsiteHtml.isJavaScriptOnly(page.html)) return _jsOnly;
     if (location is MenuLinkFound) {
-      // A Hebrew page's own menu beats its link to the same menu in
-      // another language (#716); the link is the fallback then.
+      // A menu page's own menu beats its links to the others (#726), and
+      // a Hebrew page's own menu its link to the same menu in another
+      // language (#716); the link is the fallback then.
       if (location.ownTextFirst) {
         final own = _fromText(ref, page.html);
         if (own is MenuFetched) return own;

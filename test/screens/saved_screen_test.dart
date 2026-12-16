@@ -398,6 +398,40 @@ void main() {
       expect(find.textContaining('www.zozobra.co.il ·'), findsNothing);
     });
 
+    testWidgets('a menu opened from a map pin is titled by its stored name, '
+        'or as an unnamed restaurant, never by its place key (issue #722)', (
+      tester,
+    ) async {
+      // Arrange: two pins' menus, one visit named, one not.
+      const named = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+      const unnamed = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/osm:node/42',
+      );
+      final now = DateTime.now().toUtc();
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(named, now)), name: 'Example grill')
+        ..open(CachedMenu(menu: _menuWith(unnamed, now)));
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text(_en.mapUnnamedRestaurant), findsOneWidget);
+      expect(
+        find.text(
+          _en.menuSourceLine(_en.sourceWebsite, _en.savedOpenedJustNow),
+        ),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('place/'), findsNothing);
+    });
+
     testWidgets('a named website entry keeps its host as the label '
         '(issue #609)', (tester) async {
       // Arrange
