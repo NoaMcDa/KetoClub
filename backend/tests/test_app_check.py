@@ -273,6 +273,27 @@ def test_enforce_guards_the_profile_write_only() -> None:
     assert deleted.status_code == 204
 
 
+def test_enforce_guards_a_suggestion_but_not_its_reads() -> None:
+    """#662: sending one is a write; one's own list and the public read
+    are not."""
+    with _client("enforce-writes") as (client, _):
+        body = {"kind": "newRestaurant", "content": {"name": "Cafe Keto"}}
+        refused = client.post("/v1/suggestions", json=body, headers=_account(None))
+        sent = client.post("/v1/suggestions", json=body, headers=_account(_VALID))
+        mine = client.get("/v1/suggestions/mine", headers=_account(None))
+        shown = client.get(
+            "/v1/suggestions",
+            params={"source": "scan", "platform_id": "place/osm:node/1"},
+            headers=_headers(None),
+        )
+
+    assert refused.status_code == 401
+    assert refused.json()["reason"] == "appCheckRequired"
+    assert sent.status_code == 201
+    assert mine.status_code == 200
+    assert shown.status_code == 200
+
+
 def test_cors_lets_a_browser_send_the_header() -> None:
     with _client("monitor") as (client, _):
         response = client.options(

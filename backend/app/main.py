@@ -53,6 +53,7 @@ from app.routers import (
     restaurants,
     scan,
     scan_improvements,
+    suggestions,
     text_menu,
     website,
     website_menu,
@@ -310,6 +311,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.REPORT_RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.REPORT_RATE_LIMIT_PER_DAY,
     )
+    # Suggestions (#662): a signed-in diner's, their own bucket.
+    app.state.suggestion_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.SUGGESTION_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.SUGGESTION_RATE_LIMIT_PER_DAY,
+    )
     # App Check on the writes (D52): None when APP_CHECK_MODE is off, and
     # building it imports nothing. Tests swap a fake verifier.
     app.state.app_check = app_check_verifier_for(
@@ -447,6 +453,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if resolved_settings.MODERATION_ENABLED:
         app.include_router(reports.router, prefix="/v1")
         app.include_router(moderation_admin.router, prefix="/v1")
+        # Suggestions need an account to send (#649), so both switches.
+        if resolved_settings.ACCOUNTS_ENABLED:
+            app.include_router(suggestions.router, prefix="/v1")
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")
