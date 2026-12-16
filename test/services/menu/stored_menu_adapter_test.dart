@@ -191,6 +191,45 @@ void main() {
       expect(fetched.staleReason, isNull);
     });
 
+    test("answers the store's name for the restaurant beside the menu, "
+        'which names it nothing (issue #738)', () async {
+      // Arrange
+      final restaurants = FakeRestaurantMapService();
+      restaurants.details[_scan] = _detail(_scan, menu: _menu(_pasted));
+      final adapter = StoredMenuAdapter(MenuSource.scan, restaurants);
+
+      // Act
+      final result = await adapter.fetch(_scan);
+
+      // Assert: the menu stays as stored; the name rides beside it.
+      expect((result as MenuFetched).storedName, 'Example grill');
+      expect(result.menu.venueName, isNull);
+    });
+
+    test('a restaurant the store keeps with no name gives none', () async {
+      // Arrange
+      final restaurants = FakeRestaurantMapService();
+      final stored = _detail(_website, menu: _menu(_site));
+      restaurants.details[_website] = RestaurantDetail(
+        restaurant: Restaurant(
+          ref: _website,
+          latitude: stored.restaurant.latitude,
+          longitude: stored.restaurant.longitude,
+          dishCount: 1,
+          lastSeenAt: stored.restaurant.lastSeenAt,
+        ),
+        menu: stored.menu,
+        analysis: null,
+      );
+      final adapter = StoredMenuAdapter(MenuSource.website, restaurants);
+
+      // Act
+      final result = await adapter.fetch(_website);
+
+      // Assert
+      expect((result as MenuFetched).storedName, isNull);
+    });
+
     test('a stored menu with no analysis answers none', () async {
       // Arrange
       final restaurants = FakeRestaurantMapService();
@@ -337,7 +376,7 @@ void main() {
     });
   });
 
-  group('behind the repository (issue #736)', () {
+  group('behind the repository (issues #736, #738)', () {
     /// The repository `di.dart` builds: the stored-menu adapters first,
     /// then a website reader that must never see a place key.
     ({CachedMenuRepository repository, FakePlatformMenuAdapter website}) wired(
@@ -422,6 +461,63 @@ void main() {
         ),
       );
     });
+
+    for (final pin in <VenueRef>[_website, _scan]) {
+      test('a ${pin.source.name} pin menu a device never opened (a shared '
+          "link) is read from the store, named by the store's name, and "
+          'kept (issue #738)', () async {
+        // Arrange: nothing on the device.
+        final cache = FakeMenuCache();
+        final restaurants = FakeRestaurantMapService();
+        final analysis = _analysis();
+        restaurants.details[pin] = _detail(
+          pin,
+          menu: _menu(pin.source == MenuSource.scan ? _pasted : _site),
+          analysis: analysis,
+        );
+        final (:repository, :website) = wired(restaurants, cache);
+
+        // Act
+        final result = await repository.load(pin);
+
+        // Assert
+        expect(restaurants.reads, [pin]);
+        expect(website.fetchCalls, isEmpty);
+        final fetched = result as MenuFetched;
+        expect(fetched.fromCache, isFalse);
+        expect(fetched.menu.venueRef, pin);
+        expect(fetched.storedName, 'Example grill');
+        expect(fetched.analysis, analysis);
+        expect((await cache.read(pin))?.menu.venueRef, pin);
+      });
+    }
+
+    const failures = <(RestaurantMapFailureReason, MenuFetchFailureReason)>[
+      (
+        RestaurantMapFailureReason.notConfigured,
+        MenuFetchFailureReason.placeMenuNoServer,
+      ),
+      (
+        RestaurantMapFailureReason.notFound,
+        MenuFetchFailureReason.placeMenuNotFound,
+      ),
+    ];
+    for (final (failure, expected) in failures) {
+      test('a scanned pin menu a device never opened, when the store '
+          'answers ${failure.name}, is ${expected.name}, never '
+          '"no longer saved on this device" (issue #738)', () async {
+        // Arrange
+        final restaurants = FakeRestaurantMapService()
+          ..readFailure = RestaurantMapFailed(failure);
+        final (:repository, website: _) = wired(restaurants, FakeMenuCache());
+
+        // Act
+        final result = await repository.load(_scan);
+
+        // Assert
+        expect(result, MenuFetchFailed(reason: expected));
+      });
+    }
 
     test('a fresh pin menu is served from the device with no read', () async {
       // Arrange

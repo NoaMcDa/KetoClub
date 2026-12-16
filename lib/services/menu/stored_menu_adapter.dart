@@ -23,8 +23,10 @@ import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 /// menu re-addressed to the reference asked for, with the stored analysis
 /// on [MenuFetched.analysis] when there is one, so the repository keeps
 /// both and the menu screen shows that analysis rather than asking for
-/// another (D25's rule for an analysis that came with the fetch). The menu
-/// keeps the time it was read, so its age on the screen is the reading's.
+/// another (D25's rule for an analysis that came with the fetch), and the
+/// restaurant's stored name on [MenuFetched.storedName], which names the
+/// menu on a device that never opened it (issue #738). The menu keeps the
+/// time it was read, so its age on the screen is the reading's.
 ///
 /// **No fallback.** No device reader can stand in for the store, so every
 /// failure is the answer, each under its own reason (architecture.md §10):
@@ -80,7 +82,11 @@ final class StoredMenuAdapter implements PlatformMenuAdapter {
             reason: MenuFetchFailureReason.placeMenuUnreadable,
           );
         }
-        return MenuFetched(menu: menu, analysis: detail.analysis);
+        return MenuFetched(
+          menu: menu,
+          analysis: detail.analysis,
+          storedName: detail.restaurant.name,
+        );
       case RestaurantMapFailed(:final reason, :final statusCode):
         return MenuFetchFailed(
           reason: await _reasonFor(reason, statusCode),

@@ -5957,6 +5957,15 @@ request.
    store's failures are the answer, three of them its own
    (`placeMenuNotFound`, `placeMenuNoServer`, `placeMenuUnreadable`, §10),
    and with a copy kept it is shown with the reason.)*
+   *(#738: so a link to such a menu, `/venue/{scan|website}/place/<id>`,
+   opens on a device that never opened it: the device keeps nothing, the
+   adapter reads the store, and the menu is named by the restaurant's
+   stored name, carried beside it as `MenuFetched.storedName` rather than
+   on the menu, so it names the visit only when no opener's hint, earlier
+   visit or rename does. With no backend in the build the page says
+   `placeMenuNoServer` and with no stored menu `placeMenuNotFound`, never
+   `scanNotSaved`. `appLinkFor` gives a scanned pin's menu an app link,
+   which its failure page offers to copy.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and

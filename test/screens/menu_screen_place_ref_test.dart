@@ -269,6 +269,32 @@ void main() {
     });
   });
 
+  group('A map pin menu opened from a shared link (issue #738)', () {
+    for (final ref in <VenueRef>[_pinRef, _pinScanRef]) {
+      testWidgets('a ${ref.source.name} pin menu read from the store with no '
+          "hint is named by the store's name, in the header and Recent", (
+        tester,
+      ) async {
+        // Arrange
+        final rig = _Rig();
+
+        // Act
+        await rig.pump(
+          tester,
+          ref: ref,
+          hint: null,
+          result: MenuFetched(menu: _menu(ref), storedName: _stored),
+        );
+
+        // Assert
+        expect(_headerTitle(tester), _stored);
+        expect(find.text(_en.mapUnnamedRestaurant), findsNothing);
+        expect((await rig.history.read(ref))?.name, _stored);
+        expect(_anyStoreKey, findsNothing);
+      });
+    }
+  });
+
   group('A map pin menu read again from the store (issue #736)', () {
     for (final ref in <VenueRef>[_pinRef, _pinScanRef]) {
       testWidgets('a ${ref.source.name} pin menu offers Refresh, which reads '

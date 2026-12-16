@@ -158,7 +158,12 @@ final class CachedMenuRepository implements MenuRepository {
 
     final result = await adapter.fetch(ref);
     switch (result) {
-      case MenuFetched(menu: final fetched, :final analysis, :final dishesJob):
+      case MenuFetched(
+        menu: final fetched,
+        :final analysis,
+        :final dishesJob,
+        :final storedName,
+      ):
         // An analysis the adapter made while reading the menu (a website
         // PDF, D19; the backend's complete result, D25) is the freshest
         // there is; otherwise the cached one is kept only if the dish text
@@ -174,6 +179,8 @@ final class CachedMenuRepository implements MenuRepository {
           menu: fetched,
           analysis: analysis,
           dishesJob: dishesJob,
+          // The store's name for a map restaurant's menu (issue #738).
+          storedName: storedName,
         );
       case MenuFetchFailed(:final reason):
         if (cached != null) {

@@ -49,6 +49,25 @@ void main() {
       expect(appLinkFor(wolt, Uri()), isNull);
     });
 
+    test("is the app's own address for a scanned menu the map opened by "
+        "its restaurant's place, which any device reads from the store "
+        '(issue #738)', () {
+      // Act
+      final link = appLinkFor(
+        const VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/osm:node/42',
+        ),
+        Uri.parse('https://ketoclub.example/map'),
+      );
+
+      // Assert: the address `venueRefFromPath` reads back (#737).
+      expect(
+        link,
+        'https://ketoclub.example/venue/scan/place%2Fosm%3Anode%2F42',
+      );
+    });
+
     test('is null for a pasted or scanned menu, which only the device '
         'that keeps it can open', () {
       expect(
