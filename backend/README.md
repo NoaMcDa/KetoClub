@@ -1264,6 +1264,12 @@ reads headers. The reply is `Cache-Control: no-store`:
   never handed to the writer). With the log off nothing is counted. Every
   count is made on the event loop. (`index_failed` is gone with MongoDB,
   D47.)
+- **The menu store's write cap (D56).** `menu_store` holds
+  `{"near_cap": {"hour": 0, "day": 0}, "refused": {"hour": 0, "day": 0}}`:
+  each time a write brought a window to 80% of its cap (once per climb),
+  and each write the cap refused, by window. The snapshot also carries
+  `scan_improvements`, `menu_improvements`, `photo_reader` and `app_check`,
+  each described with its feature.
 - **Reset on restart.** The counters are in process memory (one process, one
   worker, like the rate limiters; #109); `started_at` says since when.
 - **Not the prediction log.** Keton's prediction log (#535) is the
@@ -1279,9 +1285,31 @@ An anonymous, shared store of the menus people open: one row per
 store", D47). **Rows are keyed by
 venue, never by install id.** `POST /v1/menus` requires
 `X-KetoClub-Install-Id` only to spend the per-install rate limiter (the
-`RATE_LIMIT_*` bucket); the id is then dropped. It is never
+`RATE_LIMIT_*` bucket) and, when the menu must be analysed, Keton's bucket;
+the id is then dropped. It is never
 stored, never passed to the store's service and never logged, not even
 truncated (D12, #164).
+
+**The analysis stored is the server's own, never the upload's (D55,
+#704).** An upload's `analysis` is checked and dropped. Beside the menu the
+store keeps `app.services.store_analysis.own_analysis`'s: Keton's analysis
+of that menu from the analysis cache (so an upload of a menu this server
+analysed costs no inference and stores exactly what the app was shown),
+else one Keton inference under the uploader's Keton bucket, slot and
+deadline, which the cache then keeps; made under the default options and
+stored without `options`. When only the rule engine could answer (Keton
+off, the default, or not loaded, the bucket empty, no slot in time, a
+failure) the menu is stored with no analysis. Never a language model. The
+operator's seed (`POST /v1/admin/seed-menus`, D49) keeps its own analysis.
+
+**A server-wide cap (D56, #705).** Every upload, whatever its install id,
+also spends `MENU_STORE_WRITES_PER_HOUR` (500 in any hour) and
+`MENU_STORE_WRITES_PER_DAY` (5,000 in any day), after its own bucket and
+before its analysis; `/v1/website-menu`'s stored copy spends it too, and the
+seed does not. Past either: 429 `storeRateLimited`. At 80% of either window
+one warning line, `menus store writes near cap window=<hour|day> used=<n>
+cap=<n>`, and the `menu_store` counters of `GET /v1/admin/metrics`. In
+memory, so a restart starts it again (#172).
 
 `POST /v1/menus` body:
 
@@ -1291,7 +1319,7 @@ truncated (D12, #164).
 | `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
 | `menu` | object | The client's normalised menu, read as the Dart `Menu.toJson` (#688): a malformed one is 422, as is one that lists no dish or whose `venueRef` is not this venue's (its `source` is `source`, and its `platformId` is `platform_id`, or, with a `place_id`, `platform_id` is `place/<place_id>`). `dish_count` counts its dishes |
-| `analysis` | object or null | Optional; read as the Dart `MenuAnalysed.toJson` (malformed is 422, and so is one placing a dish the menu does not list), stored without its `options`. The backend reads no score out of it, so the row's `score` stays null; its own food-only score is the map's (below) |
+| `analysis` | object or null | Optional; read as the Dart `MenuAnalysed.toJson` (malformed is 422, and so is one placing a dish the menu does not list), then **never stored**: the row gets the server's own analysis (D55, above). The row's `score` stays null; the map's food-only score is computed from the server's analysis (below) |
 | `latitude`, `longitude` | numbers, or null | Optional, together or not at all (#652): **the restaurant's** coordinates, never the device's. Must lie in Israel's box, latitude 29.4–33.4 and longitude 34.2–35.9 (the street search's `ISRAEL_BBOX`); anything else, a swapped pair or `0,0` included, is 422. A menu without them is stored as before and never shown on the map |
 | `address` | string ≤ 300, or null | Optional (#652) |
 | `place_id` | string ≤ 200, or null | Optional (#652): the place's id in the place search the client used |
@@ -1326,6 +1354,7 @@ served as stored.
 | 413 | `payloadTooLarge` | `POST`: `Content-Length` or the bytes read over `MENU_STORE_MAX_BODY_BYTES` (1 MiB), or a store document that would pass Firestore's 1 MiB (D47) |
 | 422 | (FastAPI's `detail`) | A body or path that does not validate, or a `NaN`/`Infinity` in the JSON; spends no quota |
 | 429 | `rateLimited` | `POST`: over `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` for this install |
+| 429 | `storeRateLimited` | `POST`: over `MENU_STORE_WRITES_PER_HOUR` / `MENU_STORE_WRITES_PER_DAY`, every client together (D56) |
 
 ```bash
 curl -sS localhost:8000/v1/menus \
@@ -1953,6 +1982,7 @@ the full list with defaults and descriptions.
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
+| `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | `500`, `5000` | At least 1. The server-wide cap on menu-store writes, every client and install id together (D56, #705): uploads to `POST /v1/menus` and the copy `/v1/website-menu` keeps, in any hour and any day (sliding). Past either: an upload is 429 `storeRateLimited` and a website read is not stored. Sized to Firestore's free 20,000 writes a day (4 to 6 an upload). At 80% of either, one warning line, `menus store writes near cap`. In memory; the seed is not counted |
 | `RESTAURANTS_ENABLED` | `true` | `false` → both `/v1/restaurants` routes are not mounted and answer 404 (#652) |
 | `RESTAURANTS_RATE_LIMIT_PER_MINUTE` | `60` | Area and restaurant reads per install id in any 60 s, both routes together; no daily cap |
 | `MAP_TILES_RATE_LIMIT_PER_MINUTE` | `240` | Tile and cluster reads per install id in any 60 s, both routes together (D47) |

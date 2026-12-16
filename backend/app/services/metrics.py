@@ -10,8 +10,10 @@ the answer (:data:`ANSWERS`), the menu source (:data:`SOURCES`, the
 ``MenuSourceName`` literal), the dish engine (:data:`DISH_ENGINES`), the
 verdict (:data:`VERDICTS`), the rules reason (:data:`RULES_REASONS`, the
 ``RulesReason`` literal), Keton's fallback cause (:data:`FALLBACK_CAUSES`),
-the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`) and the App
-Check status of a write (:data:`APP_CHECK_STATUSES`, D52). Every
+the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`), the App
+Check status of a write (:data:`APP_CHECK_STATUSES`, D52) and what the
+menu-store write cap did in which window (:data:`STORE_CAP_EVENTS`,
+:data:`STORE_CAP_WINDOWS`, D56). Every
 counter is created at zero when the object is built, and a value outside
 its set is dropped rather than added, so the snapshot's key set is fixed: no
 venue, dish, install id, fingerprint, URI or any other text a request or a
@@ -184,6 +186,21 @@ token was, counted while ``APP_CHECK_MODE`` is not ``off`` (D52)."""
 APP_CHECK_STATUSES: Final[tuple[AppCheckStatus, ...]] = get_args(AppCheckStatus)
 """Every :data:`AppCheckStatus`."""
 
+StoreCapWindow = Literal["hour", "day"]
+"""A window of the server-wide cap on menu-store writes (D56, #705):
+``MENU_STORE_WRITES_PER_HOUR`` or ``MENU_STORE_WRITES_PER_DAY``."""
+
+STORE_CAP_WINDOWS: Final[tuple[StoreCapWindow, ...]] = get_args(StoreCapWindow)
+"""Every :data:`StoreCapWindow`."""
+
+StoreCapEvent = Literal["near_cap", "refused"]
+"""What the write cap did (D56): a write brought a window to 80% of its cap
+(once per climb past it), or a write was refused because a window was
+full."""
+
+STORE_CAP_EVENTS: Final[tuple[StoreCapEvent, ...]] = get_args(StoreCapEvent)
+"""Every :data:`StoreCapEvent`."""
+
 
 PHOTO_READER_OUTCOMES: Final = ("surya", "truncated", "tesseract", "unread")
 """How a page the photo reader read was read (``app.reading.surya.Outcome``;
@@ -253,6 +270,10 @@ class Metrics:
         self._photo_reader: Callable[[], Mapping[str, Any]] | None = None
         # App Check on the writes (D52): one count per checked write.
         self._app_check: dict[str, int] = dict.fromkeys(APP_CHECK_STATUSES, 0)
+        # The server-wide cap on menu-store writes (D56).
+        self._store_cap: dict[str, dict[str, int]] = {
+            event: dict.fromkeys(STORE_CAP_WINDOWS, 0) for event in STORE_CAP_EVENTS
+        }
 
     def attach_photo_reader(self, snapshot: Callable[[], Mapping[str, Any]]) -> None:
         """Report the photo reader's counters (``SuryaCounters.snapshot``)
@@ -344,6 +365,12 @@ class Metrics:
         if status in self._app_check:
             self._app_check[status] += 1
 
+    def count_store_cap(self, event: str, window: str) -> None:
+        """One ``event`` of the menu-store write cap in ``window`` (D56)."""
+        row = self._store_cap.get(event)
+        if row is not None and window in row:
+            row[window] += 1
+
     def count_improvement(self, outcome: str, *, kind: str = "scan") -> None:
         """One scan improvement ended as ``outcome`` (#567); with ``kind``
         ``menu``, one menu job judging a Keton answer's dishes past
@@ -391,7 +418,8 @@ class Metrics:
                               "loop_guard_lines_removed",
                               "loop_guard_lines_shortened",
                               "skipped_too_small", "skipped_no_text"},
-             "app_check": {status: n}}
+             "app_check": {status: n},
+             "menu_store": {"near_cap": {window: n}, "refused": {window: n}}}
 
         ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
         write.
@@ -438,4 +466,5 @@ class Metrics:
             "menu_improvements": dict(self._menu_improvements),
             "photo_reader": photo_reader,
             "app_check": dict(self._app_check),
+            "menu_store": {event: dict(row) for event, row in self._store_cap.items()},
         }

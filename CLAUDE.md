@@ -843,6 +843,13 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
+- **Never store an upload's analysis (D55).** `POST /v1/menus` checks the
+  analysis it is sent and drops it; the row gets `own_analysis`'s (the
+  analysis cache's Keton analysis, else one Keton inference, else none). Only
+  the operator's seed stores what it sends. A test that uploads and expects
+  a stored analysis installs `tests/server_engine.py`'s stand-in engine. And
+  every store write spends the server-wide cap (D56, `StoreWriteCap`): a new
+  write path calls `app.state.store_write_cap.spend()` first.
 - **Any change to the Dart vocabulary, normaliser, rules or the corpus needs
   `flutter test --dart-define=UPDATE_GOLDEN=true test/golden` and a Python
   replay (`backend/check.sh`) (D25).** The corpus is 12 documents since D34

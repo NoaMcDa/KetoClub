@@ -322,6 +322,24 @@ def test_the_menu_store_is_not_written_when_disabled(web: respx.MockRouter) -> N
     assert rows == []
 
 
+def test_the_menu_store_is_not_written_once_the_write_cap_is_full(
+    web: respx.MockRouter, caplog: pytest.LogCaptureFixture
+) -> None:
+    """D56: the copy this route keeps spends the server-wide write cap;
+    once it is full the menu is answered and not stored."""
+    web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
+    with _client(settings(MENU_STORE_WRITES_PER_HOUR=1)) as test_client:
+        app: Any = test_client.app
+        assert app.state.store_write_cap.spend().allowed  # another write
+        response = _post(test_client)
+        rows = _stored(test_client)
+
+    assert response.status_code == 200
+    assert response.json()["analysis"] is not None
+    assert rows == []
+    assert "website_menu store refused=storeRateLimited window=hour" in caplog.text
+
+
 def test_a_store_failure_never_fails_the_read(
     app_client: TestClient,
     web: respx.MockRouter,

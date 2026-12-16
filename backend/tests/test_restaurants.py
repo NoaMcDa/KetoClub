@@ -2,8 +2,10 @@
 (#652): the shared menu store's restaurants, for a map.
 
 Every restaurant here is stored through ``POST /v1/menus``, as the app
-would store it. The install id is read for rate limiting only (D24): the
-privacy tests assert it reaches no response, no log record and no column.
+would store it, honestly: the server's engine is a stand-in that judges
+each menu as its upload says (``tests/server_engine.py``, D55). The install
+id is read for rate limiting only (D24): the privacy tests assert it
+reaches no response, no log record and no column.
 """
 
 import json
@@ -31,6 +33,7 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.places import ISRAEL_BBOX
+from tests.server_engine import judge_honestly, stand_in_engine
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
@@ -129,6 +132,7 @@ def _settings(**overrides: object) -> Settings:
 @contextmanager
 def _client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings=settings)) as client:
+        stand_in_engine(client)
         yield client
 
 
@@ -164,6 +168,8 @@ def _store(
             **body["menu"],
             "venueRef": {"source": source, "platformId": platform_id.strip()},
         }
+    # An honest upload: the server judges the menu as it says (D55).
+    judge_honestly(client, body)
     response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
     return response
 
