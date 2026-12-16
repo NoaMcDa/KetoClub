@@ -80,10 +80,11 @@ Rules:
 - **Scans are unlimited for everyone.** Menu analysis must cost nothing
   (#537), so Premium sells convenience, never the scan itself.
 - **Tips are personal and never pushy.** A "Support KetoClub" row on the
-  profile and About screens opens the owner's story. The app offers it on its
-  own only once, the first time a diner marks a dish "worked for me". Tips and
-  Premium never share a prompt. In the phone apps a tip is an in-app purchase,
-  as the stores require.
+  profile and About screens opens the owner's story. The app never offers it
+  on its own: the one-time card after a diner's first dish that "worked for
+  me" was dropped (owner decision, 2026-12-16). Tips and Premium never share a
+  prompt. In the phone apps a tip is an in-app purchase, as the stores
+  require.
 - **No pay-per-scan credits.** Paying each time discourages a daily habit.
 - **A long free trial.** Trials of 17 to 32 days convert 42.5% of the time,
   against 25.5% for trials under 4 days (RevenueCat, State of Subscription

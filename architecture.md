@@ -1373,7 +1373,6 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
-| `SupportOfferStore` | `shared_preferences` | one flag, `ketoclub_support_offered` (D51, #676): whether the one-time Support KetoClub card has been shown, or a tip given | until the app's storage is cleared; never leaves the device |
 | `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 | `MapTileCache` | `hive` (`map_tiles` box) | each map cell's last body, `ETag` and when the server last answered for it (D48): restaurant pins and counts every caller gets alike, nothing about the person | an entry not confirmed for 7 days is dropped; at most 400 entries, the oldest confirmed removed first |
 
@@ -6313,10 +6312,12 @@ further away than D44's pins. Nothing has run against a running backend:
 the client is proven against mocked HTTP, the cache against a temporary
 Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
 against fakes.
-### D51 — Support KetoClub: a personal tip jar, offered once
+### D51 — Support KetoClub: a personal tip jar, never offered unasked
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
-`claude/support-tip-jar`. Next to Premium (#664), never with it.)*
+`claude/support-tip-jar`. Next to Premium (#664), never with it. Amended
+on 2026-12-16, below: the one-time card is gone, and the title said
+"offered once" until then.)*
 
 **Why.** The owner wants diners who love KetoClub to be able to thank her
 with a "buy me a coffee", without ever being pushed, and without a tip
@@ -6350,16 +6351,17 @@ buying anything.
 3. **The web build links out instead**, to the owner's Buy Me a Coffee
    page, read from `--dart-define=KETOCLUB_TIP_URL=https://…` in `di.dart`
    only (`tipPageUrl`: https with a host, or nothing). **While it is empty
-   the web build takes no tips**: no row, no page, no card. A phone never
-   uses it, whatever it holds. A desktop build takes no tips either.
-4. **The app offers it on its own exactly once**: the first time a person
+   the web build takes no tips**: no row, no page. A phone never uses it,
+   whatever it holds. A desktop build takes no tips either.
+4. ~~**The app offers it on its own exactly once**: the first time a person
    marks a dish "worked for me" (D45's feedback sheet), a small card
    (`SupportOfferCard`, an `AppNotice.decision`) appears under the menu,
    with "Support KetoClub" and "Not now". `SupportOfferStore` (one
    `shared_preferences` flag) records the offer as made when the card
    appears, and a tip or a visit to the web page records it too, so after
    a dismissal, a tip or simply leaving the menu, the card never comes back.
-   One `SupportOfferController` per menu route.
+   One `SupportOfferController` per menu route.~~ Removed on 2026-12-16,
+   below.
 5. **Tips and Premium never share a prompt**, and a tip unlocks nothing:
    no code reads whether a person has tipped. `AppDependencies.tipJar` is
    null in a build that takes no tips, which hides everything above.
@@ -6367,9 +6369,23 @@ buying anything.
 **Cost.** No real purchase has been made: the products do not exist yet,
 and the wrapper is proven against a stand-in for the plugin only. A tip
 held for approval (Ask to Buy) is thanked as pending and never
-re-announced when it clears. The first-dish moment is the only unprompted
-offer, so a person who never marks a dish never hears of Support unless
-they open About.
+re-announced when it clears. Since the amendment below, the app never
+offers Support on its own, so a person hears of it only by opening About.
+
+**Amended on 2026-12-16** (the owner's decision, #676, #649): **keep only
+the row in About.** The one-time card that appeared the first time a person
+marked a dish "worked for me" is gone, with everything that served it:
+`SupportOfferCard`, `SupportOfferController`, `SupportOfferStore` and its
+`ketoclub_support_offered` flag, the `supportOffer*` strings in both ARB
+files, and their tests. Marking a dish now only records it (D45); a test
+pins that it brings nothing about Support. `TipJar` holds the channel
+alone, and neither a tip nor a visit to the web page records anything. An
+install that showed the card keeps the old flag in `shared_preferences`;
+nothing reads it, so it is left alone rather than cleared by new code. The
+Support page, its three tips, the web link and the About row are
+unchanged. Whether the profile row that item 1 plans for accounts still
+stands is left open: no profile screen exists, so nothing was built or
+removed for it.
 
 ### D52 — Ten security controls before the cloud goes live
 
