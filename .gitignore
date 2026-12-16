@@ -185,6 +185,10 @@ backend/data/
 # tools/fetch_model_bundle.py and pinned by checksum, never committed.
 backend/bundle/
 
+# Tesseract's tessdata_best models (#571): 18 MiB, fetched by
+# backend/tools/fetch_tessdata.py and pinned by sha256, never committed.
+backend/tessdata_best/
+
 # The map seed's work folder (D49, #674): downloaded place lists, menus read
 # from restaurants' websites, the report and the upload log. Nothing scraped
 # is committed. seed_work/ anywhere, in case the tool runs from the root.

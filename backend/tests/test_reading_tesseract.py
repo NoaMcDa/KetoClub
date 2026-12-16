@@ -11,10 +11,13 @@ from pathlib import Path
 import pytest
 
 from app.reading import pdf
+from app.reading import tesseract as tesseract_module
+from app.reading.tessdata import BEST_MODELS, DEFAULT_DIR
 from app.reading.tesseract import (
     MIN_CONFIDENCE,
     Tesseract,
     configured,
+    models_folder,
     parse_tsv,
     read_words,
 )
@@ -153,6 +156,79 @@ def test_a_command_that_runs_is_resolved_to_its_path() -> None:
     assert Path(tesseract.command).samefile(sys.executable)
     assert tesseract.tessdata_dir == "/models"
     assert tesseract.timeout_seconds == 9
+
+
+# --- which models: tessdata_best by default (#571) ------------------------------
+
+
+def _best_folder(folder: Path, names: tuple[str, ...] = tuple(BEST_MODELS)) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (folder / name).write_bytes(b"a stand-in model")
+    return folder
+
+
+def test_the_default_folder_is_tessdata_best_beside_app() -> None:
+    assert DEFAULT_DIR.name == "tessdata_best"
+    assert (DEFAULT_DIR.parent / "app" / "reading" / "tessdata.py").is_file()
+    assert set(BEST_MODELS) == {"heb.traineddata", "eng.traineddata"}
+
+
+def test_with_no_tessdata_dir_the_tessdata_best_folder_is_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    best = _best_folder(tmp_path / "tessdata_best")
+
+    assert models_folder("", best) == str(best)
+    assert models_folder("  ", best) == str(best)
+    assert "tesseract models" not in caplog.text
+
+
+def test_a_tessdata_dir_that_is_set_wins_over_the_default(tmp_path: Path) -> None:
+    best = _best_folder(tmp_path / "tessdata_best")
+
+    assert models_folder(" /models ", best) == "/models"
+    assert models_folder("/models", tmp_path / "missing") == "/models"
+
+
+@pytest.mark.parametrize("present", [(), ("heb.traineddata",), ("eng.traineddata",)])
+def test_without_both_best_models_tesseract_reads_its_own_with_a_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, present: tuple[str, ...]
+) -> None:
+    caplog.set_level(logging.WARNING)
+    folder = _best_folder(tmp_path / "user-name-in-path" / "tessdata_best", present)
+
+    assert models_folder("", folder) == ""
+    assert "tesseract models=installed" in caplog.text
+    assert "tools/fetch_tessdata.py" in caplog.text
+    # The line names no folder: a path may hold a user's name.
+    assert "user-name-in-path" not in caplog.text
+
+
+def test_configured_reads_the_default_folder_when_tessdata_dir_is_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    best = _best_folder(tmp_path / "tessdata_best")
+    monkeypatch.setattr(tesseract_module, "DEFAULT_DIR", best)
+
+    tesseract = configured(sys.executable, "", 9)
+
+    assert tesseract is not None
+    assert tesseract.tessdata_dir == str(best)
+    assert tesseract.arguments()[3:5] == ["--tessdata-dir", str(best)]
+
+
+def test_configured_falls_back_to_tesseracts_own_models(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract_module, "DEFAULT_DIR", tmp_path / "absent")
+
+    tesseract = configured(sys.executable, "", 9)
+
+    assert tesseract is not None
+    assert tesseract.tessdata_dir == ""
+    assert "--tessdata-dir" not in tesseract.arguments()
 
 
 # --- the real Tesseract, when this machine has one ------------------------------

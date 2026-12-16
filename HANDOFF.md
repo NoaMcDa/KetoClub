@@ -163,8 +163,17 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   structured by position (#569), merged with the first reading's dishes of
   every page not improved, and classified. The job queue and
   `GET /v1/scan/improvements/{id}` are #567's; the app polls and replaces
-  the first reading (#568, `ScanImprovementWatcher`). `tessdata_best` is an
-  option, `tessdata_fast` stays the default (#571).
+  the first reading (#568, `ScanImprovementWatcher`).
+- **Tesseract reads with `tessdata_best` only (#571, D36's amendment of
+  2026-12-16).** `backend/app/reading/tessdata.py` pins `heb` and `eng` by
+  sha256; with `TESSDATA_DIR` empty the server reads them from
+  `backend/tessdata_best/` (git-ignored; `uv run python
+  tools/fetch_tessdata.py` fills it), and when that folder lacks either file
+  it logs `tesseract models=installed` and reads with Tesseract's own
+  models. The image adds the pair with `ADD --checksum` as
+  `/srv/tessdata_best` and a dpkg filter keeps Debian's `tessdata_fast` and
+  `osd` files out. A change to the pins is a change to both the module and
+  the Dockerfile (`tests/test_image_files.py` fails otherwise).
 - **Keton from the worker thread.** `BackgroundClassifier` runs `classify`
   on the event loop (`run_coroutine_threadsafe`) under
   `ClassifyContext.background`: no install id, so no bucket, and a Keton
@@ -237,7 +246,8 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   small picture scaled up with a Lanczos filter first. Tesseract is optional
   (`TESSERACT_CMD`, `TESSDATA_DIR`, `OCR_PAGE_TIMEOUT_SECONDS`,
   `SCAN_MAX_CONCURRENT_READS`); with none, photographs are 503
-  `notConfigured` and PDFs with text are still read.
+  `notConfigured` and PDFs with text are still read. Its models are
+  `tessdata_best` since 2026-12-16 (#571; see D36 above).
 - **The structurer** (`structure.py`, pure): positioned words to a `Menu` —
   right-to-left lines, columns, prices joined by position, names told from
   descriptions by font or by shape, wrapped lines joined, headings as
@@ -404,7 +414,8 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   build fetches the pinned bundle and stops on any mismatch, and
   `backend/tools/check_image_build.sh` (CI's "Backend image (Docker)") builds
   and runs it with a stand-in bundle. The real bundle has never been built
-  into it, and no image has been pushed or deployed.
+  into it, and no image has been pushed or deployed. Its Tesseract reads
+  with the `tessdata_best` pair only, added by sha256 (#571).
 - **Not built:** #534 (mixed-language measurement; English
   is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
   Nothing is hosted, no real Firestore has been used (D47), the container

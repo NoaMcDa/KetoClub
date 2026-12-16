@@ -311,16 +311,23 @@ class Settings(BaseSettings):
     # empty. Windows: the full path to tesseract.exe; Debian: "tesseract",
     # after `apt install tesseract-ocr tesseract-ocr-heb`.
     TESSERACT_CMD: str = ""
-    # The directory holding heb.traineddata and eng.traineddata. Empty →
-    # Tesseract's own default (TESSDATA_PREFIX, or beside its install).
+    # The directory holding heb.traineddata and eng.traineddata. Empty (the
+    # default) → the tessdata_best pair, the owner's choice of 2026-12-16
+    # (#571, D36), from backend/tessdata_best (/srv/tessdata_best in the
+    # image), which tools/fetch_tessdata.py fills and app/reading/tessdata.py
+    # pins; if that folder lacks either file, Tesseract's own models
+    # (tessdata_fast on Debian), with a warning at startup.
     TESSDATA_DIR: str = ""
     # How long Tesseract may take over one page, in seconds. A page past it
     # adds nothing to the menu; the scan answers with what the others gave.
+    # With tessdata_best the slowest page measured took 19 s on a quiet
+    # desktop core (#571); on a slower or shared core set 60.
     OCR_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 30
     # How many scans are read at once across the server. A photographed page
-    # keeps one core busy for one to four seconds (#505, #506) and one scan's
-    # pages are read one after another, so a second scan waits its turn
-    # rather than competing for the same core.
+    # keeps one core busy for about five seconds with tessdata_best, a dense
+    # one up to twenty (#571), and one scan's pages are read one after
+    # another, so a second scan waits its turn rather than competing for the
+    # same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
     # The second reader for photographed pages (#561, #564): ``tesseract``
     # (the default) runs no Surya code at all; ``surya`` builds a Surya

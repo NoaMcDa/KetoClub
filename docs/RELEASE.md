@@ -27,8 +27,9 @@ release runbook (`docs/MODEL_RELEASE.md`).
 
 - [ ] `cd backend && cp .env.example .env` (if not already done). No key is
       needed. For Keton set `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH`;
-      for photographed pages install Tesseract and set `TESSERACT_CMD`
-      (`backend/README.md`).
+      for photographed pages install Tesseract, set `TESSERACT_CMD` and run
+      `uv run python tools/fetch_tessdata.py` for the `tessdata_best`
+      models (`backend/README.md`, "Installing Tesseract").
 - [ ] Start it: `uv sync && uv run uvicorn app.main:app --reload --port 8000`.
 - [ ] `curl -sS localhost:8000/v1/health` answers. (It no longer reports
       `llm_configured`, removed by D34.)

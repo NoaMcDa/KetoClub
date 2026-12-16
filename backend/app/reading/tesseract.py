@@ -8,7 +8,8 @@ one page to one core; the reader bounds how many pages run at once.
 
 Tesseract is optional: with no ``TESSERACT_CMD`` configured a photographed
 page cannot be read (``/v1/scan`` answers 503 ``notConfigured``), while a PDF
-with a text layer still can.
+with a text layer still can. Its models are ``tessdata_best`` by default
+(#571, :mod:`app.reading.tessdata`).
 """
 
 import logging
@@ -17,8 +18,10 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final, Protocol
 
+from app.reading.tessdata import DEFAULT_DIR, holds_models
 from app.reading.words import Word, without_bidi_marks
 
 logger = logging.getLogger("ketoclub.reading")
@@ -157,7 +160,8 @@ def parse_tsv(tsv: str) -> list[Word]:
 def configured(command: str, tessdata_dir: str, timeout: float) -> Tesseract | None:
     """The :class:`Tesseract` the settings name, or ``None`` when
     ``command`` is empty or names nothing that can be run (logged once):
-    photographed pages then cannot be read."""
+    photographed pages then cannot be read. Its models' folder is
+    :func:`models_folder`'s."""
     command = command.strip()
     if not command:
         return None
@@ -165,4 +169,24 @@ def configured(command: str, tessdata_dir: str, timeout: float) -> Tesseract | N
     if found is None:
         logger.warning("tesseract not found: TESSERACT_CMD names nothing runnable")
         return None
-    return Tesseract(found, tessdata_dir.strip(), timeout)
+    return Tesseract(found, models_folder(tessdata_dir), timeout)
+
+
+def models_folder(tessdata_dir: str, default: Path | None = None) -> str:
+    """The folder Tesseract reads its models from: ``tessdata_dir`` when it
+    is set; else ``default`` (:data:`~app.reading.tessdata.DEFAULT_DIR`, the
+    ``tessdata_best`` folder) when it holds both models (#571); else empty,
+    which is Tesseract's own models, logged once (the line names no folder:
+    its path may hold a user's name)."""
+    chosen = tessdata_dir.strip()
+    if chosen:
+        return chosen
+    folder = DEFAULT_DIR if default is None else default
+    if holds_models(folder):
+        return str(folder)
+    logger.warning(
+        "tesseract models=installed: TESSDATA_DIR is empty and the tessdata_best "
+        "folder lacks heb or eng, so Tesseract's own models read photographs "
+        "(tools/fetch_tessdata.py fetches tessdata_best)"
+    )
+    return ""

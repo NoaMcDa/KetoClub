@@ -79,7 +79,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
 | `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
-| `TESSERACT_CMD` | `tesseract` (installed in the image, Hebrew and English) | So `/v1/scan` reads photographs (D33) |
+| `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
 | `CORS_ORIGIN_REGEX` | The backend's localhost default unless `CORS_ORIGIN_REGEX` is exported | Only a web build needs it; set it to the web build's origin once there is one |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
@@ -89,7 +89,8 @@ The image is the backend's own, `backend/Dockerfile` (#171, #540;
 in `deploy/cloud-run/` is gone. Its build fetches and verifies the bundle
 itself and stops on any mismatch. It runs one uvicorn worker as uid 10001,
 listens on `$PORT` (8080 by default, Cloud Run's), holds Tesseract with
-Hebrew and English, and holds neither `torch` nor `transformers` (the build
+the `tessdata_best` models for Hebrew and English (pinned by sha256, #571;
+fetched from GitHub by the build), and holds neither `torch` nor `transformers` (the build
 fails if either is there). Its Docker `HEALTHCHECK` is for other hosts:
 Cloud Run ignores it, and `deploy_service.sh` keeps Cloud Run's default
 startup probe, a TCP connection to the port, which the server accepts only

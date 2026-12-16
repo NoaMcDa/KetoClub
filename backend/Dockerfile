@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # The KetoClub backend's container image (#171), with the pinned Keton
-# bundle fetched and verified by the build (#540). Host-neutral: it runs on
+# bundle fetched and verified by the build (#540) and Tesseract with the
+# tessdata_best models, pinned by sha256 (#571). Host-neutral: it runs on
 # any host that starts a Linux container and sets PORT; Cloud Run's
 # deploy/cloud-run/build_image.sh builds this file.
 #
@@ -130,16 +131,33 @@ SH
 
 # --- runtime: the image that runs ----------------------------------------
 FROM base AS runtime
-# Tesseract 5 with Hebrew and English, so /v1/scan reads photographs (D33):
-# Debian's tessdata_fast models, the documented default. And the user the
-# server runs as: not root, no home, no shell.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        tesseract-ocr tesseract-ocr-heb tesseract-ocr-eng \
+# Tesseract 5, so /v1/scan reads photographs (D33), and the user the server
+# runs as: not root, no home, no shell. Photographs are read with the
+# tessdata_best models only (below), so a dpkg filter keeps out Debian's
+# own: tesseract-ocr depends on tessdata_fast's eng and on osd, which
+# psm 3 never loads (15 MB).
+RUN echo 'path-exclude=/usr/share/tesseract-ocr/*/tessdata/*.traineddata' \
+        > /etc/dpkg/dpkg.cfg.d/ketoclub-tessdata \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 ketoclub \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
         --home-dir /nonexistent --shell /usr/sbin/nologin ketoclub
+# The tessdata_best models for Hebrew and English (#571; the owner's
+# decision of 2026-12-16, architecture.md D36): 18 MiB from one commit of
+# github.com/tesseract-ocr/tessdata_best (Apache-2.0), each refused unless
+# its sha256 is the pin in app/reading/tessdata.py (tests/test_image_files.py
+# keeps the two equal). /srv/tessdata_best is the folder the server reads
+# when TESSDATA_DIR is empty. A layer that changes only with the pins.
+ADD --chmod=644 \
+    --checksum=sha256:dbaa827aea6bc21215638447f17783a1004987c2d0bf5573d111fee397abdae5 \
+    https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e2aad9b983032bb1beff9133104a67cdbb87ca4d/heb.traineddata \
+    /srv/tessdata_best/heb.traineddata
+ADD --chmod=644 \
+    --checksum=sha256:8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba \
+    https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e2aad9b983032bb1beff9133104a67cdbb87ca4d/eng.traineddata \
+    /srv/tessdata_best/eng.traineddata
 # The bundle first, in a layer of its own: it changes only when the pin
 # does, so a new dependency or an application change neither fetches nor
 # uploads its 570 MiB again. Empty when the build had no bundle.

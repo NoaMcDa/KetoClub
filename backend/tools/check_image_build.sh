@@ -7,9 +7,10 @@
 #
 # It needs Docker with BuildKit, uv (CHECK_PYTHON=<python> to use another
 # interpreter with the backend's dev dependencies), openssl and python3. It
-# reaches no network but the base image's registry, Debian's mirror and
-# PyPI: the bundle is a few-kilobyte stand-in (tests/keton_bundle.py) on
-# 127.0.0.1, and every container runs with no network at all.
+# reaches no network but the base image's registry, Debian's mirror, PyPI
+# and GitHub's raw files (the pinned tessdata_best models, #571): the bundle
+# is a few-kilobyte stand-in (tests/keton_bundle.py) on 127.0.0.1, and
+# every container runs with no network at all.
 #
 # What it checks:
 #   1. With no bundle the build succeeds and the container answers
@@ -22,9 +23,11 @@
 #      Keton configured and the bundle's version.
 #   4. An application change neither downloads the bundle again nor
 #      rebuilds its layer.
-#   5. The image runs as a user, holds Tesseract with Hebrew and English,
-#      neither torch nor transformers nor uv, no token in any file, its
-#      history or its settings, and fits its size budget.
+#   5. The image runs as a user, holds Tesseract with the pinned
+#      tessdata_best models for Hebrew and English and no other model (the
+#      folder the server reads by default, #571), neither torch nor
+#      transformers nor uv, no token in any file, its history or its
+#      settings, and fits its size budget.
 #
 # KEEP_IMAGES=1 keeps the images it built (ketoclub-image-check:*).
 set -euo pipefail
@@ -362,13 +365,33 @@ inside() { docker run --rm --network none "${image}" "$@"; }
 [[ "$(inside ls /srv/bundle/keton | tr '\n' ' ')" == "model.onnx model_card.json tokenizer.json " ]] &&
   ok "the server's user reads the bundle's three files" || fail "the bundle cannot be read: $(inside ls -la /srv/bundle 2>&1)"
 [[ "$(inside id -u)" == "10001" ]] && ok "it runs as uid 10001, not root" || fail "it runs as $(inside id -u)"
-langs="$(inside tesseract --list-langs 2>&1)"
+# The models (#571): the server's own choice of folder, the files there
+# against the server's pins, Tesseract's languages from that folder, and no
+# other model anywhere Tesseract looks by itself.
+models="$(inside python -c 'from app.reading.tesseract import models_folder; print(models_folder(""))' 2>&1 || true)"
+[[ "${models}" == "/srv/tessdata_best" ]] && ok "with TESSDATA_DIR empty the server reads /srv/tessdata_best" ||
+  fail "with TESSDATA_DIR empty the server reads: ${models}"
+pins="$(inside python -c '
+import hashlib
+from app.reading.tessdata import BEST_MODELS, DEFAULT_DIR
+for name, pin in BEST_MODELS.items():
+    actual = hashlib.sha256((DEFAULT_DIR / name).read_bytes()).hexdigest()
+    print(name, "matches" if actual == pin else "differs")
+' 2>&1 || true)"
+[[ "${pins}" == $'heb.traineddata matches\neng.traineddata matches' ]] &&
+  ok "heb and eng are tessdata_best, by the server's sha256 pins" || fail "the models: ${pins}"
+langs="$(inside tesseract --tessdata-dir /srv/tessdata_best --list-langs 2>&1 || true)"
 [[ "${langs}" == *heb* && "${langs}" == *eng* ]] && ok "Tesseract reads Hebrew and English" ||
   fail "Tesseract lacks a language: ${langs}"
+others="$(docker run --rm --user 0 --network none "${image}" \
+  find / -xdev -name '*.traineddata' -not -path '/srv/tessdata_best/*' 2>&1 || true)"
+[[ -z "${others}" ]] && ok "no other Tesseract model (Debian's tessdata_fast is kept out)" ||
+  fail "other models in the image: ${others}"
 inside python -c "import importlib.util as u, sys; sys.exit(any(u.find_spec(m) for m in ('torch', 'transformers')))" &&
   ok "neither torch nor transformers" || fail "torch or transformers is in the image"
 inside sh -c 'command -v uv' >/dev/null && fail "uv is in the image" || ok "uv is not in the image"
-[[ "$(inside ls -A /srv | tr '\n' ' ')" == ".venv app bundle " ]] && ok "/srv holds only .venv, app and bundle" ||
+[[ "$(inside ls -A /srv | tr '\n' ' ')" == ".venv app bundle tessdata_best " ]] &&
+  ok "/srv holds only .venv, app, bundle and tessdata_best" ||
   fail "/srv holds $(inside ls -A /srv | tr '\n' ' ')"
 [[ "$(docker run --rm --network none "${repo}:nobundle-${run_id}" ls -A /srv/bundle)" == "" ]] &&
   ok "the image with no bundle has an empty /srv/bundle" || fail "the image with no bundle holds a bundle"

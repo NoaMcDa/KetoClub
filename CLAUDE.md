@@ -373,7 +373,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > both kept the first reading. Still open: #562 (can a free host read a page
 > fast enough; the gate for turning it on; `docs/SURYA_HOSTING.md` finds no
 > free place within 10 minutes a page). The owner accepted the licence on
-> 2026-12-08 (#563); nothing has run against a hosted Surya.
+> 2026-12-08 (#563); nothing has run against a hosted Surya. **Amended
+> 2026-12-16:** the owner decided Surya stays off and the photo reader is
+> Tesseract with the `tessdata_best` models only (#571). With `TESSDATA_DIR`
+> empty the server reads the pair from `backend/tessdata_best`
+> (`tools/fetch_tessdata.py` fills it; pinned by sha256 in
+> `app/reading/tessdata.py`), falling back to Tesseract's own models with a
+> startup warning when the folder is not there; the image adds the pair with
+> `ADD --checksum` as `/srv/tessdata_best` and keeps Debian's
+> `tessdata_fast` files out.
 >
 > **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
@@ -699,7 +707,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
 │   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
 │   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
-│   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader; D36 (off by
+│   │                          # Lanczos upscale), tesseract (subprocess, TSV), tessdata (the
+│   │                          # tessdata_best pins and folder, #571), reader; D36 (off by
 │   │                          # default): surya, surya_blocks (#564), loop_guard (#566),
 │   │                          # readable (#565), surya_structure (#569), lexicon_fix (#570)
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
@@ -707,7 +716,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
 │                              # keto_choice_measure, build_dish_text_fixture; #505/#506:
 │                              # ocr_read, ocr_eval (--served scores app.reading on #505's pages);
-│                              # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508)
+│                              # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
+│                              # fetch_tessdata (the tessdata_best models into tessdata_best/, #571)
 ├── tests/                     # respx-mocked; no real network call; fixtures/golden/ (12 documents);
 │                              # keton_bundle.py builds a stand-in bundle; fixtures/model/ (D31)
 └── check.sh                   # mirrors tool/check.sh; its own required CI job (replays the goldens)
@@ -1203,8 +1213,9 @@ up next.
   default.** Turning it on waits on #562 (where it can run for free; no free
   host has been measured, and desktop stand-in timings put every free place
   at or past 10 minutes a page, `docs/SURYA_HOSTING.md`). The owner accepted
-  Surya's licence on 2026-12-08 (#563).
-  `tessdata_best` stays an option, not the default (#571).
+  Surya's licence on 2026-12-08 (#563), and on 2026-12-16 decided that
+  Surya stays off and the photo reader is Tesseract with `tessdata_best`
+  only: since then that is the default (#571, D36's amendment).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.
@@ -1290,7 +1301,10 @@ Built, but not confirmed end to end, and not to be reported as done:
   never run in a Debian container (#171), and the reading cost per page
   (about 2 s on that laptop, while a GPU job ran) is unmeasured on a server.
   The quality numbers are `architecture.md` D33's; on photographs it still
-  loses dishes #505's rows reader found.
+  loses dishes #505's rows reader found. Since 2026-12-16 it reads with
+  `tessdata_best` (#571), measured inside the served reader on the same
+  desktop only; no Linux container has read a photograph with it, and the
+  page timeout's margin on a hosted core is unmeasured.
 - **No physical iOS or Android device has ever run this app.** Screen-brightness
   raising for the Waiter Card in particular is evidenced only by a mocked method
   channel and a fake, and the location-permission prompt (approximate/precise on
