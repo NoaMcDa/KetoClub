@@ -6428,7 +6428,7 @@ free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
 
-### D53 — One review queue: diners report, the owner decides within 48 hours
+### D57 — One review queue: diners report, the owner decides within 48 hours
 
 *(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
 `feature/moderation-and-suggestions`. The number may move if another
