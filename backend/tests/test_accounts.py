@@ -524,7 +524,15 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
             checked += 1
             assert reject_authorization in calls, route.path
 
-    assert sorted(set(readers)) == ["/admin/metrics", "/admin/seed-menus", "/me"]
+    assert sorted(set(readers)) == [
+        "/admin/contributions/{contribution_id}",
+        "/admin/contributions/{contribution_id}/review",
+        "/admin/log",
+        "/admin/metrics",
+        "/admin/queue",
+        "/admin/seed-menus",
+        "/me",
+    ]
     assert checked >= 10
 
 

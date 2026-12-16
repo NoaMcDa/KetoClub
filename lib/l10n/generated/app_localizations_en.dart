@@ -2594,6 +2594,226 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reportRestaurantAction => 'Report this restaurant';
+
+  @override
+  String get reportSheetTitle => 'What is wrong with it?';
+
+  @override
+  String get reportSheetIntro =>
+      'KetoClub\'s owner reviews every report. The report says nothing about you.';
+
+  @override
+  String get reportReasonIncorrect => 'Wrong place, name or menu';
+
+  @override
+  String get reportReasonClosed => 'Closed for good';
+
+  @override
+  String get reportReasonOffensive => 'Offensive or inappropriate';
+
+  @override
+  String get reportReasonSpam => 'Spam or advertising';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportSent => 'Thank you. The report is waiting for review.';
+
+  @override
+  String get reportFailureNotConfigured =>
+      'This version of KetoClub has no server, so it cannot send reports.';
+
+  @override
+  String get reportFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so the report was not sent. Try again later.';
+
+  @override
+  String get reportFailureTimeout =>
+      'KetoClub\'s server did not answer in time, so the report was not sent. Try again.';
+
+  @override
+  String get reportFailureRateLimited =>
+      'Too many reports from this device for now. Wait a while and try again.';
+
+  @override
+  String get reportFailureNotFound =>
+      'This is no longer on the map, so there is nothing to report.';
+
+  @override
+  String get reportFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.';
+
+  @override
+  String get reportFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.';
+
+  @override
+  String get moderationTitle => 'Review queue';
+
+  @override
+  String get moderationIntro =>
+      'Reports and contributions wait here for the owner\'s decision. Enter the operator token to open the queue. It stays in this page\'s memory and is forgotten when you leave.';
+
+  @override
+  String get moderationTokenLabel => 'Operator token';
+
+  @override
+  String get moderationUnlock => 'Open the queue';
+
+  @override
+  String get moderationLock => 'Lock the queue';
+
+  @override
+  String get moderationRefresh => 'Refresh';
+
+  @override
+  String get moderationShowLog => 'Log';
+
+  @override
+  String get moderationShowQueue => 'Queue';
+
+  @override
+  String moderationWaiting(int count) {
+    return 'Waiting: $count';
+  }
+
+  @override
+  String moderationOverdueCount(int count) {
+    return 'Overdue: $count';
+  }
+
+  @override
+  String moderationReviewWithin(int hours) {
+    return 'Decide within $hours hours';
+  }
+
+  @override
+  String get moderationEmpty => 'Nothing is waiting for review.';
+
+  @override
+  String get moderationMore =>
+      'More items are waiting. Decide on these to see the rest.';
+
+  @override
+  String get moderationKindRestaurantReport => 'Restaurant report';
+
+  @override
+  String moderationKindOther(String kind) {
+    return 'Contribution: $kind';
+  }
+
+  @override
+  String moderationReports(int count) {
+    return 'Reported $count times';
+  }
+
+  @override
+  String moderationAuthor(String nickname) {
+    return 'From $nickname';
+  }
+
+  @override
+  String get moderationAuthorAnonymous => 'From an anonymous contributor';
+
+  @override
+  String get moderationNoAccount => 'Sent without an account';
+
+  @override
+  String moderationWaitingSince(String date) {
+    return 'Waiting since $date';
+  }
+
+  @override
+  String moderationDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get moderationOverdue => 'Overdue';
+
+  @override
+  String get moderationActionTakeDown => 'Take off the map';
+
+  @override
+  String get moderationActionDismiss => 'Dismiss';
+
+  @override
+  String get moderationActionApprove => 'Approve';
+
+  @override
+  String get moderationActionReject => 'Reject';
+
+  @override
+  String get moderationActionRemove => 'Remove';
+
+  @override
+  String get moderationActionEdit => 'Edit';
+
+  @override
+  String get moderationTakeDownWarning =>
+      'Every menu of this restaurant is deleted from the map. Anyone can add it again later.';
+
+  @override
+  String get moderationNoteLabel => 'Note for the log (optional)';
+
+  @override
+  String get moderationConfirm => 'Confirm';
+
+  @override
+  String get moderationDone => 'Done.';
+
+  @override
+  String get moderationLogEmpty => 'Nothing is logged yet.';
+
+  @override
+  String moderationLogFailed(String reason) {
+    return 'The log could not be read. $reason';
+  }
+
+  @override
+  String get moderationFailureNotConfigured =>
+      'This version of KetoClub has no server, so there is no queue.';
+
+  @override
+  String get moderationFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, or it has no review queue.';
+
+  @override
+  String get moderationFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get moderationFailureTokenRejected => 'The server refused this token.';
+
+  @override
+  String get moderationFailureTooManyAttempts =>
+      'Too many wrong tokens. The server stopped listening for a while.';
+
+  @override
+  String get moderationFailureServerNotConfigured =>
+      'The server has no operator token set, so its queue is closed.';
+
+  @override
+  String get moderationFailureNotFound => 'This item is no longer there.';
+
+  @override
+  String get moderationFailureAlreadyDecided =>
+      'This item was already decided. Refresh to see the queue as it is now.';
+
+  @override
+  String get moderationFailureNotEditable =>
+      'This item cannot be changed that way.';
+
+  @override
+  String get moderationFailureBadResponse =>
+      'KetoClub\'s server answered in a way the app could not read.';
+
+  @override
   String get accountSectionTitle => 'Account';
 
   @override

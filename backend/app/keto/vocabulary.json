@@ -5848,8 +5848,51 @@
   "website": {
     "dishDescriptionMaxChars": 300,
     "dishNameMaxWords": 12,
+    "imageExtensions": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".webp",
+      ".avif",
+      ".svg"
+    ],
     "jsOnlyNoscriptTextChars": 200,
     "jsOnlyTextChars": 50,
+    "languageCodes": [
+      "he",
+      "iw",
+      "en",
+      "ar",
+      "ru",
+      "fr",
+      "es",
+      "de",
+      "it"
+    ],
+    "languageNames": [
+      [
+        "english",
+        "en"
+      ],
+      [
+        "אנגלית",
+        "en"
+      ],
+      [
+        "hebrew",
+        "he"
+      ],
+      [
+        "עברית",
+        "he"
+      ]
+    ],
+    "languageParameters": [
+      "lang",
+      "language",
+      "locale"
+    ],
     "menuWords": [
       "menu",
       "תפריט"
