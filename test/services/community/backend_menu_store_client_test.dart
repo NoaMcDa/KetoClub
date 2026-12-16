@@ -10,6 +10,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_app_logger.dart';
@@ -628,6 +629,23 @@ void main() {
       );
     });
 
+    test('a 429 naming storeRateLimited is rateLimited (D56): the store '
+        'took all it takes for now, which reads as any rate limit', () async {
+      // Act
+      final result = await _answering(
+        429,
+        body: _errorBody('storeRateLimited'),
+      ).upload(_upload());
+
+      // Assert
+      expect(
+        result,
+        equals(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.rateLimited),
+        ),
+      );
+    });
+
     test('a status mapped on its own ignores the body reason', () async {
       // Act
       final result = await _answering(
@@ -806,7 +824,7 @@ void main() {
       });
     });
 
-    test('defaults the timeout to 20 seconds', () {
+    test('defaults the timeout to that of a classify call (D55)', () {
       // Arrange
       final client = BackendMenuStoreClient(
         client: MockClient((_) async => http.Response('{}', 201)),
@@ -816,7 +834,8 @@ void main() {
       );
 
       // Assert
-      expect(client.timeout, equals(const Duration(seconds: 20)));
+      // The backend may analyse the menu before it stores it.
+      expect(client.timeout, equals(analysisRequestTimeout));
     });
   });
 

@@ -126,7 +126,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > egg and a lettuce leaf orbit a dashed ring (`KetoOrbit`,
 > `widgets/keto_foods.dart`, `LoaderColors`): round the KetoClub mark on the web
 > splash (`web/index.html`, inline SVG), with the status and a rotating line of
-> kitchen talk on Explore's first wait and the question sheet (`KetoLoader`),
+> kitchen talk on Explore's first wait and the question sheet (`KetoLoader`,
+> deleted by D61 with both waits),
 > and as a small strip on the menu's fetch and analysis (`KetoLoaderStrip`,
 > `AnalysisProgressRow`). Skeletons gain a light sweep (the quick score's
 > segmented progress went with it, D39). Reduced motion holds everything still, and a screen
@@ -412,8 +413,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > itself and asks `/v1/classify` for the analysis; the web build cannot read
 > either platform and says so on Explore. A Discovery card shows numbers only
 > for a menu this device already opened. `Dish.imageUrl` and `Venue.imageUrl`
-> are gone; `PhotoTile` is a placeholder. "Paste a Wolt link", the phone's own
+> are gone; `PhotoTile` was a placeholder (deleted by D61). "Paste a Wolt link", the phone's own
 > Wolt list and the open-data list are left for the owner (D39's last list).
+>
+> **D61 (2026-12-16, branch `feature/phone-like-browser-platforms`) has the
+> phone do what the browser does.** The owner: "We're removing the Wolt menus
+> from links on the phone: it becomes like in the browser. Don't change
+> Keton's training for now." No platform reads Wolt or 10bis: an
+> `UnreadPlatformAdapter` per source sends nothing and answers the new
+> reason `platformNotRead` ("Not available in KetoClub", with "Paste or scan
+> a menu" first), so a pasted or QR-scanned Wolt or 10bis link gets the same
+> page on a phone as in a browser. Explore is the browser's layout everywhere
+> (a website field, "Paste or scan a menu", the Continue row, the drinks
+> card) and lists no venues; the map's link reads "More ways to open a menu".
+> `WoltMenuAdapter`, `TenBisAdapter`, `WoltVenueSearchService`,
+> `WoltVenueMapper`, `VenueSearchService`, `wolt_headers.dart`, the `Venue`
+> class and the venue cards and grid are deleted; the Wolt and 10bis menu
+> mappers and their goldens stay for Keton's tooling. `blockedByBrowser`
+> stays for a website read in a browser with no backend.
 >
 > **The branch `claude/keton-epic` has been pushed and a draft pull request,
 > #573, opened on the owner's decision.** It is not merged.
@@ -459,10 +476,12 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   server with no Tesseract answers photographs 503 `notConfigured`, and with
   no backend the Scan tab's photos and PDFs say "not available yet". There
   are no menu questions any more.
-- **API Integration**: **Wolt and 10bis are read only by a phone, directly
-  (D17, D39).** The backend fetches nothing from either; the web build cannot
-  read them (neither sends CORS headers) and its adapters and venue search
-  answer `blockedByBrowser` without a request. A build with the URL asks the
+- **API Integration**: **Nothing reads Wolt or 10bis, on any platform (D39,
+  D61).** The backend fetches nothing from either, and since D61 neither does
+  a phone: `UnreadPlatformAdapter`, registered for both sources, answers
+  `platformNotRead` without a request, and there is no venue search. A
+  Wolt or 10bis menu opened before D61 still opens from the device cache
+  while fresh or pinned. A build with the URL asks the
   backend first for a website menu (`/v1/website-menu`), a scan and an
   analysis (`/v1/classify`), and falls back to the device (a website menu's
   reader, the rule engine; a scan to nothing, D32). No build calls Google or
@@ -512,9 +531,11 @@ KetoClub integrates with four restaurant platform APIs:
 | **Tabit** | Session token via QR | POS-level JSON (modifiers, kitchen groups) | Restaurant dine-in QR ordering |
 | **Ontopo** | Anonymous bearer token | PDF/S3-hosted links (OCR-capable) | Reservation platform with menu links |
 
-Key fetch patterns:
+Key fetch patterns (history for Wolt and 10bis: since D61 the app calls
+neither; the endpoints are kept here for the mappers' fixtures and
+`tool/record_wolt_fixture.sh`):
 - **Wolt**: `GET https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/{venue_slug}/assortment`
-  with the web-client header set (`lib/utils/wolt_headers.dart`; issue #168). The older
+  with the web-client header set (issue #168; `lib/utils/wolt_headers.dart`, deleted by D61). The older
   `restaurant-api.wolt.com/v4/venues/slug/{slug}/menu/data` answers every anonymous
   caller with `200` and an empty body and is no longer called
 - **10bis**: `GET https://www.10bis.co.il/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={restaurantId}&deliveryMethod=delivery`
@@ -596,7 +617,6 @@ lib/
 ├── utils/                     # constants (the keto vocabulary, and Keton's copy, which
 │                              # only the server reads, D31), text_normaliser,
 │                              # classification_rules, price_format, keto_score,
-│                              # wolt_headers (the web-client header set, #168),
 │                              # venue_route (venueRoutePath + VenueOpenHint {name, city},
 │                              # the venue route's arguments, D23),
 │                              # known_places (the cities the location picker offers, D26)
@@ -631,11 +651,12 @@ lib/
 │   │                          # photon/ (PhotonPlaceSearchService, HTTP, names
 │   │                          # photon.komoot.io; PhotonPlaceMapper, pure)
 │   ├── venue/                 # venue_ref_resolver (paste-a-URL, pure), qr_payload_router
-│   │                          # (a scanned QR payload → venue / unsupported / photograph, pure, #182),
-│   │                          # venue_search_service
-│   │                          # (interface), wolt/ (WoltVenueSearchService + mapper, issue #39),
-│   ├── menu/                  # platform_menu_adapter, menu_repository, wolt/ and tenbis/
-│   │                          # (each split HTTP-adapter + pure mapper; phones only, D39),
+│   │                          # (a scanned QR payload → venue / unsupported / photograph, pure, #182);
+│   │                          # the venue search and wolt/ were deleted by D61
+│   ├── menu/                  # platform_menu_adapter, menu_repository,
+│   │                          # unread_platform_adapter (Wolt and 10bis: sends nothing,
+│   │                          # answers platformNotRead, D61), wolt/ and tenbis/ (the pure
+│   │                          # mappers only, kept for the goldens and Keton's tooling),
 │   │                          # text/ (TextMenuSource: pasted text to a Menu, pure, D18),
 │   │                          # website/ (a restaurant's own site: locator, fetchers, D19),
 │   │                          # backend/ (BackendMenuAdapter: a website menu + analysis in
@@ -656,7 +677,7 @@ lib/
 │                              # page thumbnails behind "View pages")
 ├── widgets/                   # dish_card, status_badge, engine_chip, waiter_script_widget,
 │                              # verdict_counter_tiles, keto_score_badge, app_shell, failure_copy,
-│                              # venue_card, category_chips, photo_tile, offline_banner,
+│                              # category_chips, offline_banner,
 │                              # fetch_failure_action, analysis_progress_row, menu_search_field,
 │                              # note_editor_sheet, rules_reason_banner, scanned_pages_sheet,
 │                              # scanned_page_header, scanned_page_chips (a scan's pages on
@@ -669,8 +690,8 @@ lib/
 │                              # restaurant_map_view (the one file over flutter_map, D44),
 │                              # map_pin, restaurant_card, map_filters_sheet (D44)
 └── screens/                   # map (the first tab, D44), restaurant (a stored restaurant's
-                               # page, D44), venue_search (the Discovery screen, D13,
-                               # at /explore since D44), menu,
+                               # page, D44), venue_search (Explore, at /explore since
+                               # D44: a website field and the way to Scan; no list, D61), menu,
                                # waiter_card_sheet, settings (no key section since
                                # D32), saved (the Recent tab: the visit
                                # history joined to the cache, #48, #313, D23) and
@@ -756,8 +777,9 @@ flutter run -d chrome  # web; live menu fetching needs the backend running, see 
 flutter run -d <device>
 ```
 
-For live Wolt menus (and AI analysis) on the web build, run the backend first
-(`backend/README.md` has the full setup and a manual end-to-end check):
+For website menus, scans and Keton's analysis, run the backend first
+(`backend/README.md` has the full setup and a manual end-to-end check; no
+build reads Wolt or 10bis menus since D61):
 
 ```bash
 cd backend && cp .env.example .env   # settings: backend/README.md (no model key since D32)
@@ -770,7 +792,8 @@ flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
 ```
 
 With no backend running and no define set, the app still works exactly as the
-fully client-only version did (D11): iOS/Android fetch Wolt directly, and every
+fully client-only version did (D11), minus Wolt and 10bis, which no
+platform reads since D61, and every
 platform falls back to the on-device rule engine for classification. Since D32
 no build needs or accepts a model key, and the backend's analysis is Keton or
 its rules (`backend/README.md`).
@@ -803,11 +826,10 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   invoked on first use, as the Hive and preferences wiring does; `di_test` asserts it.
 - **A `ListView` builds lazily**, so widgets below the fold are absent from the element
   tree and `find.text` finds nothing. Scroll first, or use a `Column` for short screens.
-  The Discovery list is lazy too since D27 (`SliverVenueGrid`, #446). **And a
-  sliver wholly below the fold is "offstage" to a finder even when its children
-  are built** in the cache extent: `find.text` skips them unless you pass
-  `skipOffstage: false` or bring the list into view first (`showVenueList` in
-  `flow_support.dart`).
+  **And a sliver wholly below the fold is "offstage" to a finder even when its
+  children are built** in the cache extent: `find.text` skips them unless you
+  pass `skipOffstage: false` or bring the list into view first. (D27's lazy
+  Discovery list, `SliverVenueGrid`, went with Explore's list in D61.)
 - **A web flow test's imports must be same-directory or `package:`** — `flutter drive`
   roots the compile at the test file's own directory. Only `flutter drive` catches a
   violation; `flutter test` and `flutter build web --target=…` both pass regardless.
@@ -836,6 +858,13 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
+- **Never store an upload's analysis (D55).** `POST /v1/menus` checks the
+  analysis it is sent and drops it; the row gets `own_analysis`'s (the
+  analysis cache's Keton analysis, else one Keton inference, else none). Only
+  the operator's seed stores what it sends. A test that uploads and expects
+  a stored analysis installs `tests/server_engine.py`'s stand-in engine. And
+  every store write spends the server-wide cap (D56, `StoreWriteCap`): a new
+  write path calls `app.state.store_write_cap.spend()` first.
 - **Any change to the Dart vocabulary, normaliser, rules or the corpus needs
   `flutter test --dart-define=UPDATE_GOLDEN=true test/golden` and a Python
   replay (`backend/check.sh`) (D25).** The corpus is 12 documents since D34
@@ -866,19 +895,24 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   that reason, and a scan has no fallback at all. A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.
-- **Nothing fetches a menu to score a Discovery card (D39).** The quick
-  score is gone; a card's numbers come from `MenuRepository.cached` only. Do
-  not add a Wolt or 10bis route, proxy or upload back to the backend, and do
-  not read a platform's image URL: `RESTAURANT_SOURCES.md` §2.3.
+- **Nothing reads Wolt or 10bis, on any platform (D39, D61).** There is no
+  quick score, venue search or Discovery card; `UnreadPlatformAdapter`
+  answers `platformNotRead` for both sources and sends nothing. Do not add a
+  Wolt or 10bis route, proxy, adapter, upload or venue search back, on the
+  backend or the device, and do not read a platform's image URL:
+  `RESTAURANT_SOURCES.md` §2.3. A Wolt or 10bis link must reach the
+  not-read page, not `blockedByBrowser`, which is a website read in a
+  browser with no backend. The two menu mappers stay: the goldens and
+  Keton's tooling read them.
 - **A `KnownPlace.id` is stored on the device (D26); never change or reuse
   one.** A chosen street (D28) is stored beside it as
   `AppSettings.discoveryStreet`; the two are never both set, so write them
-  together (`VenueSearchController._saveChoice`).
+  together (`RestaurantMapController._saveChoice`, the map's picker; Explore
+  has no picker since D61).
 - **The picker sends nothing while the user types (D28).** The street search
   runs only from its explicit action; do not debounce it onto the text
   field. The Photon dedupe rule lives twice, in `photon_place_mapper.dart`
-  and the backend's port: change both together. And the distance filter is `radiusKm`, not a `DiscoveryChip`: do not
-  clear it where `_activeChips` is cleared.
+  and the backend's port: change both together.
 - **A menu reaches the shared store only once its restaurant is named
   (D46, #651).** `MenuController.namePlace(place, share: true)` uploads it
   keyed `place/<RestaurantPlace.id>` with `latitude`, `longitude`,
@@ -1138,10 +1172,11 @@ When reading research docs (m15/m16), note that prefixes indicate iteration/mile
 - **Phase 2**: geolocation and nearby search, plus the 10bis adapter → **Built.**
   `TenBisAdapter` is registered in `di.dart` (#134); `LocationService` (#37),
   the Wolt venue-search proxy (#123, #149) and `WoltVenueSearchService` (#39,
-  #150) back a real Discovery screen (#40, #154; `architecture.md` D13). What's
-  left is recordings, not code: the discovery fixtures are still
-  synthetic (#38) and the performance numbers (#65) need a real phone —
-  see "What is NOT verified yet". See `MILESTONE_CONVENTIONS.md` for the real
+  #150) back a real Discovery screen (#40, #154; `architecture.md` D13).
+  **D61 removed the platform half:** `TenBisAdapter`, `WoltMenuAdapter`,
+  `WoltVenueSearchService` and Explore's venue list are deleted, and the map
+  (D44) is the list of restaurants. The performance numbers (#65) still need
+  a real phone — see "What is NOT verified yet". See `MILESTONE_CONVENTIONS.md` for the real
   GitHub milestone names — they differ from earlier drafts of this document.
 - **Phase 3**: the backend (`backend_plan.md`) → **Foundations and hosted
   classification landed** (D11, D12: the Wolt CORS proxy and Gemini-backed
@@ -1174,8 +1209,9 @@ up next.
 
 ## What is NOT built yet
 
-- Tabit and Ontopo adapters. Wolt and 10bis ship; `MenuRepository` has an
-  adapter registered for each (`di.dart`). The `PlatformMenuAdapter`
+- Tabit and Ontopo adapters. Wolt and 10bis are not read either since D61:
+  `MenuRepository` has an `UnreadPlatformAdapter` registered for each
+  (`di.dart`), which answers `platformNotRead`. The `PlatformMenuAdapter`
   interface and its shared contract suite already exist, so a new platform is
   a new adapter plus a registration in `di.dart`.
 - **A reader on the device, or on a server without Tesseract.** Since D33
@@ -1278,19 +1314,19 @@ Built, but not confirmed end to end, and not to be reported as done:
   This environment still cannot reach `consumer-api.wolt.com`. The shape
   carries no currency (the mapper defaults to `ILS`) and every
   `subcategories` list in it is empty, so how the mapper flattens a populated
-  one is inferred, not observed. The app itself has not yet fetched a live
-  assortment on a phone.
-- **The Wolt discovery fixtures are still synthetic** (`wolt_pages_restaurants.json`,
-  `wolt_pages_search.json`; issue #38). Neither `consumer-api.wolt.com` nor
-  `restaurant-api.wolt.com` is reachable from this environment, so both were
-  hand-built from third-party documentation rather than recorded
-  (`test/fixtures/README.md`, `phase2_discovery_research.md` §2).
+  one is inferred, not observed. No app build ever fetched a live
+  assortment on a phone, and since D61 none will: the fixture serves the
+  mapper and the goldens only.
 - **The 10bis fixture is invented, in the real shape**
   (`tenbis_inventa_menu.json`, #468): 38 made-up dishes in the envelope and
   structure of one real `NextApi/GetRestaurantMenu` reply recorded from a
   laptop on 2026-11-13 and trimmed (the recording stays in git history). No
-  app build has fetched a live 10bis menu on a phone or through a running
-  backend yet.
+  app build fetched a live 10bis menu on a phone or through a running
+  backend, and since D61 none does.
+- **The not-read page (D61) is evidenced by tests and `flutter-tester`
+  flows only.** No phone has pasted a Wolt or 10bis link or scanned a QR
+  code naming one since the change, and no phone carrying a Wolt menu cached
+  before it has been upgraded to see the stale banner.
 - **Website menus (#181, D19) have never read a real restaurant site.** The
   locator, page reader and both fetchers are tested against synthetic HTML
   (`test/fixtures/website/`) and mocked HTTP only; no browser has run the web
@@ -1329,33 +1365,21 @@ Built, but not confirmed end to end, and not to be reported as done:
   SQLite; no app build has posted a menu to a running backend, from a browser
   or a phone, and the upload rule in `MenuController.open` is evidenced by
   fakes only.
-- **The Wolt `city` field (D24, #311) is empty in real replies; the city
-  comes from the address (#549).** The field name `city` was observed live on
-  2026-12-07 and was `""` for all 333 venues near Herzliya. A venue's city is
-  now Wolt's `city` when it is not blank, else the end of its `address`
-  (`WoltVenueMapper.cityFromAddress` and the backend's `city_from_address`).
-  143 of those 333 addresses have no comma and still give none. The discovery
-  fixtures are still synthetic (#38).
 - **No backend-served result has run end to end (D25).** No menu, classification,
   scan or website read has gone through the D25 routes against a live backend
   with live Wolt (and, before D32, Gemini): the routes are proven against respx-mocked
   upstreams and the Dart clients against fakes, the Python port against the
   golden corpus. In particular, whether Wolt answers a server's IP as it answers
   a phone's is unobserved, and a non-2xx from Wolt is 502 `platformChanged`,
-  which does **not** fall back to the phone. The `wolt_venues` golden replays
-  synthetic payloads (#38).
-- **The location picker and distance filter (D26, #443) are evidenced by
-  fakes only.** No phone or browser has run the picker, and no live Wolt
-  search has been made at a bundled city centre, so whether Wolt answers a
-  centre with as full a list as it does a residential address is unobserved.
-  The 42 coordinates are approximate centres, checked only to lie inside
-  Israel. The new flow (`discovery_choose_location_flow_test.dart`) passed
-  under `flutter-tester`.
+  which does **not** fall back to the phone. (The Wolt routes are gone since
+  D39 and no platform reads Wolt since D61, so this is history.)
+- **The location picker (D26, #443) is evidenced by fakes only.** No phone
+  or browser has run it; since D61 it serves the map alone. The 42
+  coordinates are approximate centres, checked only to lie inside Israel.
 - **No street search (D28, #449) has run in a real browser or on a device.**
   The Photon mapper is tested against two replies recorded from a laptop
   (`test/fixtures/photon/`), both HTTP clients against a mocked client, and
-  the picker, controller and flow (`discovery_choose_street_flow_test.dart`,
-  `flutter-tester` only) against fakes. Both clients have run against live
+  the picker and controller against fakes. Both clients have run against live
   services only from a throwaway `flutter test` on a laptop (the backend
   client through a local backend to Photon, the direct one to Photon; see
   D28), and Photon's CORS header was checked with a script, not from a
@@ -1433,7 +1457,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D52, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D61, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

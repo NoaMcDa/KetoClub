@@ -1539,15 +1539,17 @@ void main() {
       (MenuSource.wolt, 'some-venue', 'Wolt', 'Some Venue'),
       (MenuSource.tenbis, '38716', '10bis', null),
     ]) {
-      testWidgets('a $platform link a browser cannot read is a titled page '
-          'whose way out is the Scan tab (issues #575, #606)', (tester) async {
+      testWidgets('a $platform link KetoClub does not read is a titled page '
+          'whose way out is the Scan tab (issues #575, #606, D61)', (
+        tester,
+      ) async {
         // Arrange
         final ref = VenueRef(source: source, platformId: id);
         final repository = FakeMenuRepository()
           ..stub(
             ref,
             const MenuFetchFailed(
-              reason: MenuFetchFailureReason.blockedByBrowser,
+              reason: MenuFetchFailureReason.platformNotRead,
             ),
           );
         final controller = _controllerFor(repository: repository);
@@ -1584,18 +1586,23 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(_en.fetchFailedBlockedByBrowserTitle),
+            matching: find.text(_en.fetchFailedPlatformNotReadTitle),
           ),
           findsOneWidget,
         );
         expect(find.text(id), findsNothing);
         if (name != null) expect(find.text(name), findsOneWidget);
-        final message = _en.fetchFailedBlockedByBrowser(platform);
+        final message = _en.fetchFailedPlatformNotRead(platform);
         expect(find.text(message), findsOneWidget);
         expect(message, isNot(contains('block')));
+        expect(message, isNot(contains('browser')));
         expect(find.text(_en.actionRetry), findsNothing);
         expect(find.byIcon(Icons.settings), findsNothing);
-        expect(find.byIcon(Icons.public_off), findsOneWidget);
+        expect(find.byIcon(Icons.link_off), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
 
         // Act
         await tester.tap(find.text(_en.actionOpenScan));
@@ -1605,6 +1612,36 @@ void main() {
         expect(pushedNames, contains('/scan'));
       });
     }
+
+    testWidgets('a website a browser could not read keeps its own page, '
+        'apart from the not-read page (D61)', (tester) async {
+      // Arrange: the one cause left for blockedByBrowser, a site read from
+      // a browser with no backend.
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.mezcal.co.il/',
+      );
+      final repository = FakeMenuRepository()
+        ..stub(
+          ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.blockedByBrowser,
+          ),
+        );
+
+      // Act
+      await _pump(tester, _controllerFor(repository: repository), ref: ref);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(find.text(_en.fetchFailedPlatformNotReadTitle), findsNothing);
+      expect(find.byIcon(Icons.public_off), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, _en.actionOpenScan),
+        findsOneWidget,
+      );
+    });
 
     group('Copy link on a page that could not open (issues #606, #623)', () {
       /// The texts `Clipboard.setData` was handed, or null to let the
@@ -1636,7 +1673,7 @@ void main() {
         WidgetTester tester,
         VenueRef ref, {
         VenueOpenHint? hint,
-        MenuFetchFailureReason reason = MenuFetchFailureReason.blockedByBrowser,
+        MenuFetchFailureReason reason = MenuFetchFailureReason.platformNotRead,
       }) async {
         final repository = FakeMenuRepository()
           ..stub(ref, MenuFetchFailed(reason: reason));
@@ -1655,7 +1692,7 @@ void main() {
         WidgetTester tester,
         VenueRef ref, {
         VenueOpenHint? hint,
-        MenuFetchFailureReason reason = MenuFetchFailureReason.blockedByBrowser,
+        MenuFetchFailureReason reason = MenuFetchFailureReason.platformNotRead,
       }) async {
         await open(tester, ref, hint: hint, reason: reason);
         await tester.tap(find.text(_en.actionCopyLink));
@@ -1810,15 +1847,13 @@ void main() {
       }
     });
 
-    testWidgets('the Hebrew browser page names the restaurant, Explore and '
-        'the link (issue #606)', (tester) async {
+    testWidgets('the Hebrew not-read page names the restaurant, Explore and '
+        'the link (issue #606, D61)', (tester) async {
       // Arrange
       final repository = FakeMenuRepository()
         ..stub(
           _ref,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.blockedByBrowser,
-          ),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.platformNotRead),
         );
       final he = AppLocalizationsHe();
 
@@ -1834,7 +1869,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(he.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(find.text(he.fetchFailedPlatformNotReadTitle), findsOneWidget);
       expect(find.text('V1'), findsOneWidget);
       expect(find.text(he.actionBackToExplore), findsOneWidget);
       expect(find.text(he.actionCopyLink), findsOneWidget);
@@ -1873,15 +1908,13 @@ void main() {
       expect(find.byIcon(Icons.settings), findsNothing);
     });
 
-    testWidgets('under Hebrew the blocked page puts a hyphen between the '
-        'prefix and the platform (issue #575)', (tester) async {
+    testWidgets('under Hebrew the not-read page puts a hyphen between the '
+        'prefix and the platform (issue #575, D61)', (tester) async {
       // Arrange
       final repository = FakeMenuRepository()
         ..stub(
           _ref,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.blockedByBrowser,
-          ),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.platformNotRead),
         );
       final controller = _controllerFor(repository: repository);
 
@@ -1891,7 +1924,7 @@ void main() {
 
       // Assert: "מ‑Wolt", never "מWolt".
       final he = AppLocalizationsHe();
-      final message = he.fetchFailedBlockedByBrowser('Wolt');
+      final message = he.fetchFailedPlatformNotRead('Wolt');
       expect(find.text(message), findsOneWidget);
       expect(message, contains('מ‑Wolt'));
       expect(message, isNot(contains('מWolt')));
@@ -5264,7 +5297,7 @@ void main() {
             ..stub(
               _ref,
               const MenuFetchFailed(
-                reason: MenuFetchFailureReason.blockedByBrowser,
+                reason: MenuFetchFailureReason.platformNotRead,
               ),
             ),
         );
@@ -5276,7 +5309,7 @@ void main() {
 
         // Assert
         final message = fetchFailureMessage(
-          MenuFetchFailureReason.blockedByBrowser,
+          MenuFetchFailureReason.platformNotRead,
           _en,
           platform: 'Wolt',
         );

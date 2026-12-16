@@ -57,10 +57,12 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] says
 ///   asking again gets the same answer: no dishes in the PDF, no reader
 ///   on this server, too large, a language KetoClub does not read, or no
-///   consent (issue #637)) and
+///   consent (issue #637)),
 ///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
-///   will ever succeed, issue #575): "Paste or scan a menu" first, since
-///   the menu is still there to be copied or photographed.
+///   will ever succeed, issue #575) and
+///   [MenuFetchFailureReason.platformNotRead] (Wolt and 10bis, read on no
+///   device, D61): "Paste or scan a menu" first, since the menu is still
+///   there to be copied or photographed.
 ///
 /// "Paste or scan a menu" is offered only when [onOpenScan] is given,
 /// "Copy link" only when [onCopyLink] is, and a way back beside another
@@ -201,7 +203,8 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.jsOnlyPage ||
       MenuFetchFailureReason.websiteTooLarge ||
       MenuFetchFailureReason.websitePageNotFound ||
-      MenuFetchFailureReason.blockedByBrowser => scanFirst,
+      MenuFetchFailureReason.blockedByBrowser ||
+      MenuFetchFailureReason.platformNotRead => scanFirst,
     };
     if (buttons.length == 1) return buttons.single;
     return Wrap(

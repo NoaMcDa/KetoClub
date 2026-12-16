@@ -152,6 +152,21 @@ operations are billed per document, so a flood of map reads past the free
 quota is billed until the kill switch closes the service (closing it stops
 the reads too, since only the service reads Firestore). Not estimated here.
 
+**Writes have a cap of their own (D56, #705).** Every write to the menu
+store, an upload to `POST /v1/menus` or the copy `/v1/website-menu` keeps,
+spends one server-wide cap, whatever install id it carries:
+`MENU_STORE_WRITES_PER_HOUR` **500** and `MENU_STORE_WRITES_PER_DAY`
+**5,000**, the owner's figures, sized to the free quota of 20,000 writes a
+day. At 4 to 6 writes an upload, a day at the cap is **20,000 to 30,000
+writes**: inside the free quota at the low end, up to half of it again at
+the high end. An upload whose menu the analysis cache does not hold adds one
+cache write (D55), and with `PREDICTION_LOG_ENABLED` one prediction
+document. Past the cap an upload is 429 `storeRateLimited` and a website
+read is answered without being stored. At 80% of either window the backend
+logs one warning line, `menus store writes near cap window=<hour|day>`, the
+line to match when an alert is wanted (section 12). The cap lives in the
+instance's memory, like every limit below.
+
 ### The worst month (issue #666's figure, recomputed)
 
 One instance busy every second of the month, at 1 vCPU and 2 GiB:
@@ -197,7 +212,8 @@ day)**. Requests stay inside the free 2 million at every level shown.
 
 ## 4. The rate limits the backend already has
 
-All in `backend/app/config.py` and `backend/README.md`; none was changed.
+All in `backend/app/config.py` and `backend/README.md`; none was changed
+for the deploy. The server-wide write cap came later (D56).
 
 | Limit | Value | What happens past it |
 |---|---|---|
@@ -206,6 +222,7 @@ All in `backend/app/config.py` and `backend/README.md`; none was changed.
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 100 (`KETON_MAX_DISHES`) | The rest get the rule engine's verdict |
 | Menu store uploads per install | 5 a minute, 40 a day (`RATE_LIMIT_*`) | 429 |
+| Menu store writes, every client together (D56) | 500 an hour, 5,000 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
 | Website fetches | 10 a minute per install, 6 a minute per site | 429 |
 | Street searches per install | 20 a minute | 429 |
 | Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |
@@ -640,6 +657,11 @@ alerts to it. Thresholds are constants in `config.sh`.
 | **ketoclub 429 flood** | More than **100** replies `429` in 5 minutes | Cloud Run's `run.googleapis.com/request_count`, `response_code="429"`: the backend's own rate limits and Cloud Run's "no available instance" both count |
 | **ketoclub 5xx burst** | More than **20** replies `5xx` in 5 minutes | The same metric, `response_code_class="5xx"` |
 | **Budget** | 50%, 90% and 100% of the month's budget | The cost cap's budget (step 7), with the channel added to its recipients; at 100% the kill switch acts too |
+
+Not made yet: an alert on the menu store's write cap (D56). The backend
+logs `menus store writes near cap window=<hour|day> used=<n> cap=<n>` once
+each time a window reaches 80% of its cap; a log-match condition on
+`menus store writes near cap`, made like the admin-block one, would be free.
 
 **What they cost.** Alerting is free today. "Starting no sooner than
 September 1, 2027", Cloud Monitoring charges "$0.35 per month for each

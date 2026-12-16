@@ -64,10 +64,10 @@ String unnamedVenueName(VenueRef ref) {
 }
 
 /// What the screen that opens a venue already knows about it, passed as the
-/// venue route's `arguments` (issue #307): the name a venue card or a Recent
-/// row shows, and the venue's city when known. No documented menu payload
-/// names the venue, so without a hint the menu header falls back to the
-/// slug. A deep link carries none.
+/// venue route's `arguments` (issue #307): the name a map card, the
+/// Continue row or a Recent row shows, and the venue's city when known.
+/// No documented menu payload names the venue, so without a hint the menu
+/// header falls back to the slug. A deep link carries none.
 ///
 /// A link the user pasted rides along as [link] (issue #606), so a menu
 /// that cannot be opened here can offer the very link to copy, and the tab

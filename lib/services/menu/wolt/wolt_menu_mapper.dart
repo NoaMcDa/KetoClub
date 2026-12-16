@@ -72,8 +72,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// - Unknown keys anywhere, including a top-level `_fixture_note`, are
 ///   ignored: only the keys named above are ever read.
 /// - [Menu.venueName] is always null: the assortment payload does not
-///   carry the venue's name. The Discovery screen already knows it when
-///   the user arrived from a venue card.
+///   carry the venue's name.
 ///
 /// **A shop is not a menu (issue #476).** A `loading_strategy` of
 /// `partial` is how Wolt answers for a supermarket, pet shop or other

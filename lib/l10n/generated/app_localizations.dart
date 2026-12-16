@@ -215,19 +215,7 @@ abstract class AppLocalizations {
   /// **'Find a restaurant'**
   String get venueSearchLabel;
 
-  /// No description provided for @venueSearchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search by name, or paste a Wolt or website link'**
-  String get venueSearchHint;
-
-  /// No description provided for @venueSearchInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.'**
-  String get venueSearchInvalid;
-
-  /// The Explore field's label in a web browser, where it opens a restaurant's own website and searches nothing (issue #574).
+  /// The Explore field's label, on every device: it opens a restaurant's own website and searches nothing (issue #574; on a phone too since D61). The Web in the key is its history.
   ///
   /// In en, this message translates to:
   /// **'Restaurant\'s website'**
@@ -473,29 +461,23 @@ abstract class AppLocalizations {
   /// **'Your position'**
   String get termsLocationHeading;
 
-  /// Terms of use, on a phone: the nearby search goes from the phone to Wolt (D17, D26, D39).
+  /// Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44).
   ///
   /// In en, this message translates to:
-  /// **'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.'**
-  String get termsLocationPhone;
+  /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
+  String get termsLocationMap;
 
-  /// Terms of use, on a phone with KetoClub's server (D28).
+  /// Terms of use, on any device with KetoClub's server (D28).
   ///
   /// In en, this message translates to:
   /// **'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.'**
   String get termsStreetSearchServer;
 
-  /// Terms of use, on a phone with no server (D28).
+  /// Terms of use, on any device with no server (D28).
   ///
   /// In en, this message translates to:
   /// **'A street search sends what you type to Photon, an OpenStreetMap search service.'**
   String get termsStreetSearchDirect;
-
-  /// Terms of use, in a web browser, which lists no restaurants (D39).
-  ///
-  /// In en, this message translates to:
-  /// **'In a web browser the app never asks for your position, so it is sent nowhere.'**
-  String get termsLocationWeb;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -779,11 +761,23 @@ abstract class AppLocalizations {
   /// **'Not available in a browser'**
   String get fetchFailedBlockedByBrowserTitle;
 
-  /// A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575). Names no phone app: none is released (issue #604).
+  /// A restaurant's own website opened in a web browser with no KetoClub server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).
   ///
   /// In en, this message translates to:
   /// **'KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedBlockedByBrowser(String platform);
+
+  /// No description provided for @fetchFailedPlatformNotReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available in KetoClub'**
+  String get fetchFailedPlatformNotReadTitle;
+
+  /// A Wolt or 10bis link, pasted or scanned as a QR code: KetoClub reads neither platform, on a phone or in a browser (architecture.md D61). Names no device: the page is the same on every one. {platform} is Wolt or 10bis.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
+  String fetchFailedPlatformNotRead(String platform);
 
   /// No description provided for @fetchFailedNotFound.
   ///
@@ -820,36 +814,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
   String get fetchFailedBackendUnavailable;
-
-  /// No description provided for @venueSearchFailedOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'No connection, so KetoClub could not search for restaurants.'**
-  String get venueSearchFailedOffline;
-
-  /// No description provided for @venueSearchFailedTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'Wolt took too long to answer the search. Try again in a moment.'**
-  String get venueSearchFailedTimeout;
-
-  /// No description provided for @venueSearchFailedRateLimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many searches in a row. Wait a minute, then try again.'**
-  String get venueSearchFailedRateLimited;
-
-  /// No description provided for @venueSearchFailedPlatformChanged.
-  ///
-  /// In en, this message translates to:
-  /// **'Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.'**
-  String get venueSearchFailedPlatformChanged;
-
-  /// The restaurant list asked for in a web browser (D39). Names no phone app: none is released (issue #604).
-  ///
-  /// In en, this message translates to:
-  /// **'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.'**
-  String get venueSearchFailedBlockedByBrowser;
 
   /// No description provided for @analysisNotConfigured.
   ///
@@ -1421,25 +1385,13 @@ abstract class AppLocalizations {
   /// **'Where to eat'**
   String get discoveryTitle;
 
-  /// No description provided for @discoveryEmptyTitle.
+  /// Explore's opening line, on every device: it lists no restaurants and no device opens Wolt or 10bis menus (architecture.md D39, D61, issues #574, #607), above the two ways in. Names no browser.
   ///
   /// In en, this message translates to:
-  /// **'Find somewhere to eat'**
-  String get discoveryEmptyTitle;
-
-  /// No description provided for @discoveryEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.'**
-  String get discoveryEmptyBody;
-
-  /// Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in.
-  ///
-  /// In en, this message translates to:
-  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.'**
+  /// **'KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.'**
   String get discoveryWebBody;
 
-  /// Web Explore: the heading of the card holding the website field (issue #607).
+  /// Explore, on every device since D61: the heading of the card holding the website field (issue #607).
   ///
   /// In en, this message translates to:
   /// **'From the restaurant\'s website'**
@@ -1451,7 +1403,7 @@ abstract class AppLocalizations {
   /// **'Enter its address and KetoClub looks for the menu there.'**
   String get discoveryWebWebsiteBody;
 
-  /// Web Explore: the heading of the card leading to the Scan tab (issue #607).
+  /// Explore, on every device since D61: the heading of the card leading to the Scan tab (issue #607).
   ///
   /// In en, this message translates to:
   /// **'From the menu itself'**
@@ -1469,53 +1421,11 @@ abstract class AppLocalizations {
   /// **'Ordering a drink? Bar and coffee guide'**
   String get discoveryDrinksGuideCard;
 
-  /// No description provided for @discoveryLookingAround.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking around'**
-  String get discoveryLookingAround;
-
-  /// Above the results of a search by name made with no location (issue #466): the city the search was made around.
-  ///
-  /// In en, this message translates to:
-  /// **'Searching around {place}. Choose a location to search somewhere else.'**
-  String discoveryNameSearchAround(String place);
-
   /// No description provided for @discoveryAroundYou.
   ///
   /// In en, this message translates to:
   /// **'Your location'**
   String get discoveryAroundYou;
-
-  /// No description provided for @discoveryLocationInvite.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to use your location'**
-  String get discoveryLocationInvite;
-
-  /// No description provided for @discoveryUseLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Use my location'**
-  String get discoveryUseLocation;
-
-  /// No description provided for @discoveryChipKetoEightPlus.
-  ///
-  /// In en, this message translates to:
-  /// **'Keto 8+'**
-  String get discoveryChipKetoEightPlus;
-
-  /// No description provided for @discoveryChipKetoEightPlusHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs scores first: they appear as the list is scored, or when you open a restaurant.'**
-  String get discoveryChipKetoEightPlusHint;
-
-  /// No description provided for @discoveryChipOpenNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Open now'**
-  String get discoveryChipOpenNow;
 
   /// No description provided for @discoveryChooseLocation.
   ///
@@ -1523,23 +1433,11 @@ abstract class AppLocalizations {
   /// **'Choose a location'**
   String get discoveryChooseLocation;
 
-  /// No description provided for @discoveryChipAnyDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'Any distance'**
-  String get discoveryChipAnyDistance;
-
   /// No description provided for @discoveryChipWithinKm.
   ///
   /// In en, this message translates to:
   /// **'Within {km} km'**
   String discoveryChipWithinKm(int km);
-
-  /// No description provided for @discoveryChipDistanceTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter by distance'**
-  String get discoveryChipDistanceTooltip;
 
   /// No description provided for @locationPickerTitle.
   ///
@@ -1900,114 +1798,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Named {name}. This app has no map to share with, so the menu stays on this device.'**
   String namePlaceDoneKeptNoStore(String name);
-
-  /// No description provided for @discoveryLocating.
-  ///
-  /// In en, this message translates to:
-  /// **'Finding your location…'**
-  String get discoveryLocating;
-
-  /// No description provided for @discoverySearching.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking for restaurants…'**
-  String get discoverySearching;
-
-  /// No description provided for @discoveryLocationDeniedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Location is off for KetoClub'**
-  String get discoveryLocationDeniedTitle;
-
-  /// No description provided for @discoveryLocationDeniedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow location to see restaurants near you, or search by name instead.'**
-  String get discoveryLocationDeniedBody;
-
-  /// No description provided for @discoveryLocationDeniedForeverBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Location access is turned off for KetoClub. You can turn it back on in your device\'s settings, or search by name instead.'**
-  String get discoveryLocationDeniedForeverBody;
-
-  /// No description provided for @discoveryLocationUnavailableTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not find your location'**
-  String get discoveryLocationUnavailableTitle;
-
-  /// No description provided for @discoveryLocationServicesOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Your device\'s location is turned off. Turn it on and try again, or search by name instead.'**
-  String get discoveryLocationServicesOff;
-
-  /// No description provided for @discoveryLocationInsecureContext.
-  ///
-  /// In en, this message translates to:
-  /// **'This page cannot ask for your location because it is not on a secure (https) connection. Search by name instead.'**
-  String get discoveryLocationInsecureContext;
-
-  /// No description provided for @discoveryLocationTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'Finding your location took too long. Try again, or search by name instead.'**
-  String get discoveryLocationTimeout;
-
-  /// No description provided for @discoveryLocationUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This device could not provide a location. Search by name instead.'**
-  String get discoveryLocationUnsupported;
-
-  /// No description provided for @discoveryTypeNameInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a name instead'**
-  String get discoveryTypeNameInstead;
-
-  /// No description provided for @discoveryOpenSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Settings'**
-  String get discoveryOpenSettings;
-
-  /// No description provided for @discoveryTurnOnLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on location'**
-  String get discoveryTurnOnLocation;
-
-  /// No description provided for @discoveryOpenSettingsUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This device could not open its settings from here. Allow location for KetoClub in your browser\'s or device\'s settings, then try again.'**
-  String get discoveryOpenSettingsUnavailable;
-
-  /// No description provided for @discoveryNoResultsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No restaurants found'**
-  String get discoveryNoResultsTitle;
-
-  /// No description provided for @discoveryNoResultsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Try a different name, or clear the search.'**
-  String get discoveryNoResultsBody;
-
-  /// No description provided for @discoveryClearSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear search'**
-  String get discoveryClearSearch;
-
-  /// No description provided for @discoveryNoChipResults.
-  ///
-  /// In en, this message translates to:
-  /// **'No restaurant in this list matches that filter.'**
-  String get discoveryNoChipResults;
 
   /// No description provided for @loadingTalkCarbs.
   ///
@@ -2627,7 +2417,7 @@ abstract class AppLocalizations {
   /// **'Read a moment ago'**
   String get websiteRateLimitedTitle;
 
-  /// The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
+  /// The titles above, from fetchFailedOfflineTitle to this one (fetchFailedBlockedByBrowserTitle, fetchFailedScanNotSavedTitle and fetchFailedPlatformNotReadTitle sit beside their messages): the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
   ///
   /// In en, this message translates to:
   /// **'PDF menu not read'**
@@ -3653,10 +3443,10 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server sent something the app cannot read.'**
   String get mapFailureBadResponse;
 
-  /// No description provided for @mapExploreLink.
+  /// The map's link to Explore, whose page reads a restaurant's website or leads to the Scan tab (architecture.md D61). It named Wolt and 10bis until no device listed their venues.
   ///
   /// In en, this message translates to:
-  /// **'Search Wolt and 10bis nearby'**
+  /// **'More ways to open a menu'**
   String get mapExploreLink;
 
   /// No description provided for @mapFiltersTitle.

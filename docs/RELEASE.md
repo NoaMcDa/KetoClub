@@ -32,8 +32,9 @@ release runbook (`docs/MODEL_RELEASE.md`).
 - [ ] Start it: `uv sync && uv run uvicorn app.main:app --reload --port 8000`.
 - [ ] `curl -sS localhost:8000/v1/health` answers. (It no longer reports
       `llm_configured`, removed by D34.)
-- [ ] Open a Wolt menu through the backend and check the engine chip: "Keton
-      0.4" with Keton configured, "Rules" with `CLASSIFIER_ENGINE=off`.
+- [ ] Open a pasted menu or a restaurant's website through the backend and
+      check the engine chip: "Keton 0.4" with Keton configured, "Rules" with
+      `CLASSIFIER_ENGINE=off`. (No device reads a Wolt menu since D61.)
 - [ ] `backend/check.sh` passes locally (mirrors the `backend` CI job).
 - [ ] CI's "Backend image (Docker)" job is green: it builds and runs
       `backend/Dockerfile` with a stand-in bundle
@@ -48,7 +49,7 @@ release runbook (`docs/MODEL_RELEASE.md`).
 ### Phones with and without a backend
 
 - [ ] On a real iPhone and a real Android phone, with no
-      `KETOCLUB_BACKEND_URL` define: open a Wolt menu and see rules verdicts,
+      `KETOCLUB_BACKEND_URL` define: paste a menu and see rules verdicts,
       the engine chip reading "Rules". There is no key field in Settings
       (D32).
 - [ ] With the define pointing at a reachable backend: the same menu reads
@@ -128,8 +129,8 @@ adapter or mapper, and carry any change of shape into the invented fixtures.
 ### Gates
 
 - [ ] `test/architecture/import_rules_test.dart` passes: the boundary test
-      that keeps Wolt's consumer-assortment path inside
-      `wolt_adapter.dart` and the retired `menu/data` path out of `lib/`,
+      that keeps every Wolt and 10bis menu and venue address out of
+      `lib/` (D61), and the retired `menu/data` path with them,
       `/v1/chat` inside `backend_chat_client.dart`, and
       `KETOCLUB_BACKEND_URL` inside `di.dart` only, and asserts `openrouter`,
       `sk-or-` and `googleapis.com` appear nowhere in `lib/`.
@@ -204,8 +205,8 @@ there, or every request from the phone is 400 `invalidHost`.
 
 | Flow | Steps | What "pass" looks like | Platforms |
 |---|---|---|---|
-| Paste a Wolt link | Open the app, paste a real Wolt venue URL | Menu loads, dishes are classified, engine chip reads "Keton 0.4" (or "Rules") when the backend is up | All four targets |
-| Paste a 10bis link | Paste a real 10bis venue URL or restaurant id | Until #46 (`TenBisAdapter`) ships: fails with "KetoClub cannot read menus from this site yet." After #46: a live menu loads like Wolt's | All four targets |
+| Paste a Wolt or 10bis link | Paste a real Wolt or 10bis venue URL into Explore's field, or scan a table QR code holding one | The page "Not available in KetoClub" says KetoClub does not open that platform's menus, with "Paste or scan a menu" first and "Copy link"; nothing is sent to Wolt or 10bis (D61) | All four targets |
+| Paste a menu | Scan tab → paste a menu's text | Menu loads, dishes are classified, engine chip reads "Keton 0.4" (or "Rules") | All four targets |
 | Saved tab offline | Open a menu, let it cache, turn off networking (airplane mode on a phone, DevTools offline on web), open the Saved tab | The cached menu opens and reads normally with no network error | All four targets |
 | Settings: appearance | Settings → Appearance, switch Light / Dark / System | The whole app re-themes immediately, choice persists across a restart | All four targets |
 | Settings: language | Settings → Language, switch English / Hebrew / System | UI text switches language and layout direction (see RTL row); choice persists across a restart | All four targets |
@@ -248,9 +249,9 @@ and undo what was published if one slipped through.
 
 | Limitation | Detail |
 |---|---|
-| Discovery not built | No nearby venue search or geolocation. Paste-a-link is the only way in. Blocked on finding a Wolt venue-search endpoint (`architecture.md` §17.2) |
+| No Wolt or 10bis menus | KetoClub opens no Wolt or 10bis menu on any device (D39, D61): a link to one says so and points to the Scan tab and the restaurant's own website. The map lists restaurants from OpenStreetMap |
 | 10bis fixture is invented | `test/fixtures/tenbis_inventa_menu.json` is an invented 38-dish menu in the shape of a real reply (#468); no build has fetched a live 10bis menu on a phone yet |
-| Mobile without the backend define is rules-only | iOS and Android call Wolt directly for menus, but analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
+| Mobile without the backend define is rules-only | Analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |
 
 Also worth a line if still true at release time: no human has reviewed the
@@ -280,9 +281,9 @@ DevTools network panel; on a phone, use a real 4G connection with Wi-Fi off.
 Time from the tap that opens the menu to the frame where verdicts appear
 (the DevTools Performance view, or a screen recording, both work).
 
-- **Cold fetch**: Settings → "Clear saved menus", then open the menu. Since
-  architecture.md D39 the phone always reads Wolt itself; the backend has no
-  Wolt proxy or cache, and the web build reads no Wolt menu.
+- **Cold fetch**: Settings → "Clear saved menus", then open the menu. Use
+  a restaurant's website or a pasted menu: since architecture.md D61 no
+  device reads a Wolt menu.
 - **Hive-cached open**: reopen the same menu within 24 hours without
   clearing anything. This is the one held to the 3 s budget. It measures
   a cached *analysis* only when `MenuController.open` reuses one (#57):

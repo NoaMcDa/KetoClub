@@ -1248,8 +1248,7 @@ void main() {
           else
             _en.settingsConsentBodyOnDevice,
         ]);
-        expect(find.text(_en.termsLocationPhone), findsNothing);
-        expect(find.text(_en.termsLocationWeb), findsNothing);
+        expect(find.text(_en.termsLocationMap), findsNothing);
       });
     }
 

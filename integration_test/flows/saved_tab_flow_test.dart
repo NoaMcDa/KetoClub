@@ -21,14 +21,15 @@ import 'package:ketoclub/widgets/keto_score_badge.dart';
 
 import 'flow_support.dart';
 
-/// The Wolt venue page the user pastes (architecture.md §6.5 Tier A).
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/vitrina-lilinblum';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://vitrina-lilinblum.example';
 
-/// The [VenueRef] [_woltUrl] resolves to.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'vitrina-lilinblum',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// The English strings this test reads expected copy from, computed the
@@ -118,7 +119,7 @@ void main() {
         await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
-        await enterText(tester, _woltUrl);
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the menu opened.
@@ -202,7 +203,7 @@ void main() {
         await pumpAppOnExplore(tester, fakes);
 
         // Act: open the venue, come back, and visit Recent.
-        await enterText(tester, _woltUrl);
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
         await tester.pageBack();
         await tester.pumpAndSettle();
@@ -261,7 +262,9 @@ void main() {
         expect(find.text('Vitrina'), findsOneWidget);
         expect(find.textContaining(_openedPrefix), findsOneWidget);
         expect(
-          find.textContaining(_en.sourceWithCity('Wolt', 'Tel Aviv')),
+          find.textContaining(
+            _en.sourceWithCity('vitrina-lilinblum.example', 'Tel Aviv'),
+          ),
           findsOneWidget,
         );
         expect(find.text(_en.savedNotOnDevice), findsNothing);

@@ -66,8 +66,9 @@ import 'package:provider/provider.dart';
 /// a [ThemeModeController], the Map tab's [RestaurantMapController] and
 /// the Explore page's [VenueSearchController] for the lifetime of the
 /// app, each created once in `initState` rather than rebuilt on every
-/// `build`. The last two live here, not in their routes, so the search,
-/// the results and the filters survive a tab switch (issues #233, #653). A
+/// `build`. The last two live here, not in their routes, so Explore's field
+/// and the map's area, filters and search survive a tab switch (issues
+/// #233, #653). A
 /// `StatelessWidget` has no such hook — `provider`'s `create` runs once per
 /// *provider*, but there would be nothing to host that provider above
 /// without a place to call `dispose` — so this mirrors why `SettingsScreen`
@@ -99,15 +100,12 @@ class _KetoClubAppState extends State<KetoClubApp> {
       widget.dependencies.settingsStore,
     );
     final dependencies = widget.dependencies;
+    // Explore's field and Continue row (D61: it lists no venues); the
+    // repository is read for the row's name only, never fetched.
     _venueSearch = VenueSearchController(
       dependencies.settingsStore,
-      // Card numbers are read from the device cache only, never fetched
-      // (D39).
       dependencies.menuRepository,
-      locationService: dependencies.locationService,
-      venueSearchService: dependencies.venueSearchService,
       visitHistory: dependencies.visitHistory,
-      placeSearchService: dependencies.placeSearchService,
     );
     // The map's restaurants, filters and view survive a tab switch, as
     // Explore's search does (issues #233, #653).
@@ -286,11 +284,7 @@ Route<void>? generateRoute(
           child: Scaffold(
             appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.navExplore))),
             // The app-lifetime VenueSearchController (issue #233).
-            body: VenueSearchScreen(
-              connectivity: dependencies.connectivity,
-              locationService: dependencies.locationService,
-              backendConfigured: dependencies.backendConfigured,
-            ),
+            body: VenueSearchScreen(connectivity: dependencies.connectivity),
           ),
         );
       },
@@ -538,9 +532,9 @@ Route<void>? generateRoute(
           scannedPages: dependencies.scannedPages,
           child: MenuScreen(
             ref: ref,
-            // A venue card or a Recent row passes the name and city it
-            // already shows (see VenueSearchScreen._openVenue); a deep
-            // link carries none.
+            // The Continue row, a Recent row or a map card passes the
+            // name and city it already shows (see
+            // VenueSearchScreen._openVenue); a deep link carries none.
             hint: hint,
             screenBrightness: dependencies.screenBrightness,
             connectivity: dependencies.connectivity,

@@ -1,8 +1,9 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25, D32;
-// D39; issue #557): the app depends on no language model. A Wolt link opens
-// a menu the device reads from Wolt and Keton places on KetoClub's server,
-// and every request the app makes goes to that server or to Wolt: none to
-// a model's API, none to the removed `/v1/chat`, none carrying a key.
+// D39, D61; issue #557): the app depends on no language model. A
+// restaurant's website opens a menu KetoClub's server reads and Keton
+// places, and every request the app makes goes to that server: none to a
+// model's API, none to the removed `/v1/chat`, none carrying a key. (The
+// link was a Wolt one until D61 stopped every device reading Wolt.)
 // Settings has no key section, and says what leaves the device in words
 // that name no model provider, with a backend and without one.
 //
@@ -28,9 +29,8 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The Wolt venue page the user pastes.
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/keton-kitchen';
+/// The restaurant website the user pastes.
+const String _site = 'https://keton-kitchen.example';
 
 /// The one dish on the menu.
 const String _dishName = 'Grilled Salmon';
@@ -38,10 +38,7 @@ const String _dishName = 'Grilled Salmon';
 /// The venue's menu, fetched at the flow clock's time so the cache counts
 /// it fresh.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(
-    source: MenuSource.wolt,
-    platformId: 'keton-kitchen',
-  ),
+  venueRef: const VenueRef(source: MenuSource.website, platformId: _site),
   currency: 'ILS',
   fetchedAt: FlowFakeClock().now(),
   categories: const <MenuCategory>[
@@ -95,19 +92,18 @@ void main() {
 
   group('No language model flow (D32)', () {
     testWidgets(
-      'a Wolt link opens a menu Keton placed on the server, and no request '
-      'goes anywhere but the backend and Wolt, to /v1/chat, or with a key',
+      "a restaurant's website opens a menu Keton placed on the server, and "
+      'no request goes anywhere but the backend, to /v1/chat, or with a key',
       (tester) async {
-        // Setup: a build with a backend: the device reads the menu from
-        // Wolt and the backend classifies it with Keton (D39).
+        // Setup: a build with a backend, which reads the site's menu and
+        // classifies it with Keton (D25).
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
         wireBackendBuild(fakes, network.client);
         await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open it.
-        await enterText(tester, _woltUrl);
-        await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
+        await openLinkOnExplore(tester, _site);
 
         // Assert: the dish is placed, by Keton.
         expect(find.text(_dishName), findsOneWidget);
@@ -115,11 +111,11 @@ void main() {
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
 
-        // Assert: the backend classified it; nothing else was asked, nothing
-        // went to the removed chat route, and no request carried a key or
-        // credentials of any kind — only the anonymous install id.
-        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
-        expect(network.pathsTo(flowWoltHost), hasLength(1));
+        // Assert: the backend read and classified it; nothing else was
+        // asked, nothing went to the removed chat route, and no request
+        // carried a key or credentials of any kind — only the anonymous
+        // install id.
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/website-menu']);
         expect(network.strayHosts, isEmpty);
         for (final request in network.requests) {
           expect(request.url.path, isNot('/v1/chat'));
