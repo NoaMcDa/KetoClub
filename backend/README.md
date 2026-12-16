@@ -1563,8 +1563,8 @@ provider and a patched firebase-admin; nothing reaches Google.
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus`, `PUT /v1/me` and `POST /v1/reports`, and on
-nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports` and
+`POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -1618,6 +1618,37 @@ the operator's note, never a contribution's words or who sent it.
   status, 422 `notEditable` for an edit of a kind with no content rules.
   An item shows its author's nickname only, never a uid.
 - `MODERATION_ENABLED=false` unmounts both routers (404).
+
+### Suggestions (#662)
+
+A signed-in diner suggests a change; each suggestion is a contribution
+that waits in the same queue, and changes nothing until the owner approves
+it. Mounted when both `MODERATION_ENABLED` and `ACCOUNTS_ENABLED` are on.
+
+- `POST /v1/suggestions` (signed in: Firebase ID token plus install id;
+  App Check on writes): `{"kind", "restaurant"?: {"source",
+  "platform_id"}, "content"}`. 201 with the suggestion as its author sees
+  it. The kinds and their content (`app/moderation/kinds.py`, which also
+  rules the owner's edits): `waiterLine` `{dish_id, dish_name, text}` (5 to
+  300 characters, the dish on the restaurant's stored menu), `outdatedMenu`
+  `{note?}`, `placeCorrection` `{name?, address?, city?}` (at least one),
+  `newRestaurant` `{name, address?, city?, link?, note?}` (no restaurant;
+  an `https` link). Text is NFC-normalised and its whitespace collapsed;
+  control characters are refused. 422 names the broken rule
+  (`textTooShort`, `dishNotFound`, `nothingToChange`, ...), 404
+  `restaurantNotFound`, 429 over `SUGGESTION_RATE_LIMIT_PER_MINUTE` /
+  `_PER_DAY` per install.
+- `GET /v1/suggestions/mine` (signed in): the person's own, newest first,
+  with their status.
+- `GET /v1/suggestions?source=&platform_id=` (no account, no
+  `Authorization`): what approved suggestions show about a restaurant: its
+  waiter lines with the author's nickname (none when anonymous), and
+  `outdated: {count, since}` while approved `outdatedMenu` suggestions are
+  newer than its latest menu.
+- Approving a `placeCorrection` sets the given name, address or city on
+  every menu of the restaurant (`MenuRepository.correct_place`) and the
+  tile cache forgets its cells; approving a `newRestaurant` only records
+  it. `DELETE /v1/me` deletes every contribution its person sent.
 
 ## Running locally
 
@@ -1688,10 +1719,11 @@ buckets (D59), beside the per-install buckets: a light read
 (`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
 reads are the map's tiles and clusters, `GET /v1/restaurants` and a
 restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
-/v1/me`, the health check and the schema and docs pages; the heavy ones
-are the analyses (`/v1/classify`, `/v1/text-menu`), `/v1/scan`, the
-website routes, the street search, every write (`POST /v1/menus`, `POST
-/v1/reports`, `PUT` and `DELETE /v1/me`), every operator route under
+/v1/me`, `GET /v1/suggestions` and `/mine`, the health check and the
+schema and docs pages; the heavy ones are the analyses (`/v1/classify`,
+`/v1/text-menu`), `/v1/scan`, the website routes, the street search,
+every write (`POST /v1/menus`, `POST /v1/reports`, `POST
+/v1/suggestions`, `PUT` and `DELETE /v1/me`), every operator route under
 `/v1/admin` (reads too: each is a try at `ADMIN_TOKEN`), and any request
 no route answers. Each route's bucket is
 written down once, in `ROUTE_BUCKETS`; `tests/test_security_hardening.py`

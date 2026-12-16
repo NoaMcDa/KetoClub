@@ -66,7 +66,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator, Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 from pydantic import ValidationError
@@ -81,6 +81,7 @@ from app.store.base import (
     Cluster,
     MenuSummary,
     Pin,
+    PlaceCorrected,
     StoredMenuRecord,
     StoreFullError,
     TakenDown,
@@ -494,6 +495,43 @@ async def _take_down(transaction: Transaction, rid: str) -> TakenDown:
     return TakenDown(menus=len(menus), cells=tiles.cells)
 
 
+async def _correct_place(
+    transaction: Transaction, rid: str, fields: Mapping[str, str]
+) -> PlaceCorrected:
+    """The one transaction that sets ``fields`` (``venue_name``,
+    ``address``, ``city``) on every menu of restaurant ``rid`` and redraws
+    its restaurant document and pin (#662)."""
+    rpath = restaurant_path(rid)
+    restaurant = (await transaction.get_many([rpath]))[rpath]
+    if restaurant is None:
+        return PlaceCorrected(menus=0)
+    menus = dict(restaurant.get("menus") or {})
+    paths = {source: menu_path(rid, source) for source in sorted(menus)}
+    found = await transaction.get_many(list(paths.values())) if paths else {}
+    changed: dict[str, Document] = {}
+    for source, path in paths.items():
+        stored = found.get(path)
+        if stored is None:
+            continue
+        document = dict(stored)
+        document.update(fields)
+        changed[path] = _checked(path, document)
+        menus[source] = _summary_json(document)
+    pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
+    tiles = _TileChange(rid, restaurant.get("cell"), pin)
+    await tiles.read(transaction)
+
+    # Every read is done: from here on, only writes.
+    for path, document in changed.items():
+        transaction.set(path, document)
+    restaurant_doc = _restaurant_doc(
+        restaurant, menus, pin, restaurant.get("updated_at") or datetime.now(UTC)
+    )
+    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    tiles.write(transaction)
+    return PlaceCorrected(menus=len(changed), cells=tiles.cells)
+
+
 def _restaurant_doc(
     previous: Mapping[str, Any],
     menus: dict[str, Any],
@@ -668,6 +706,31 @@ class FirestoreMenus:
 
         async def body(transaction: Transaction) -> TakenDown:
             return await _take_down(transaction, rid)
+
+        return await self._documents.transaction(body)
+
+    async def correct_place(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        name: str | None = None,
+        address: str | None = None,
+        city: str | None = None,
+    ) -> PlaceCorrected:
+        rid = restaurant_id(source, platform_id)
+        fields = {
+            key: value
+            for key, value in (
+                ("venue_name", name),
+                ("address", address),
+                ("city", city),
+            )
+            if value is not None
+        }
+
+        async def body(transaction: Transaction) -> PlaceCorrected:
+            return await _correct_place(transaction, rid, fields)
 
         return await self._documents.transaction(body)
 

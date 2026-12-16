@@ -58,6 +58,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/scan/improvements/{job_id}"): "light",
     ("GET", "/v1/me"): "light",
+    ("GET", "/v1/suggestions"): "light",
+    ("GET", "/v1/suggestions/mine"): "light",
     ("GET", "/openapi.json"): "light",
     ("GET", "/docs"): "light",
     ("GET", "/docs/oauth2-redirect"): "light",
@@ -73,6 +75,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/places/search"): "heavy",
     ("POST", "/v1/menus"): "heavy",
     ("POST", "/v1/reports"): "heavy",
+    ("POST", "/v1/suggestions"): "heavy",
     ("PUT", "/v1/me"): "heavy",
     ("DELETE", "/v1/me"): "heavy",
     # Heavy too: the operator's routes, reads included. One person uses

@@ -493,6 +493,10 @@ class Settings(BaseSettings):
     # within 48 hours (#649). The queue shows each item's due time and
     # whether it is overdue.
     MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+    # Suggestions from signed-in diners (#662): per install id, on top of
+    # the account routes' own limit.
+    SUGGESTION_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    SUGGESTION_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
 
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's
@@ -563,13 +567,14 @@ class Settings(BaseSettings):
     # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
     # The light reads: the map's tiles and clusters (a screen asks for up
     # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
-    # the health check and the other cheap GETs.
+    # GET /v1/suggestions (and /mine), the health check and the other
+    # cheap GETs.
     IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
     # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
     # a website read, a street search, every write (POST /v1/menus,
-    # POST /v1/reports, PUT and DELETE /v1/me), every operator route under
-    # /v1/admin (each one a try at ADMIN_TOKEN), and any request no route
-    # answers.
+    # POST /v1/reports, POST /v1/suggestions, PUT and DELETE /v1/me), every
+    # operator route under /v1/admin (each one a try at ADMIN_TOKEN), and
+    # any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
     # Which X-Forwarded-For entry, counted from the right, is the client's
     # address (D52, app/services/client_ip.py). A client may write its own

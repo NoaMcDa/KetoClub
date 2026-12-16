@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/moderation.dart';
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/state/moderation_controller.dart';
@@ -132,6 +133,53 @@ void main() {
     expect(find.text('Hamosad'), findsOneWidget, reason: 'c1 has a name too');
     expect(find.text(_en.moderationWaiting(1)), findsOneWidget);
     expect(find.text(_en.moderationDone), findsOneWidget);
+  });
+
+  testWidgets('a suggestion shows what it says, and approving a '
+      'correction warns that it changes the map (issue #662)', (tester) async {
+    client.items = <ModerationItem>[
+      ModerationItem(
+        id: 's1',
+        kind: 'waiterLine',
+        status: ContributionStatus.pending,
+        restaurant: const VenueRef(source: MenuSource.scan, platformId: 'p1'),
+        content: const <String, Object?>{
+          'dish_id': 'd1',
+          'dish_name': 'Entrecote',
+          'text': 'Salad instead of fries',
+        },
+        author: null,
+        fromAccount: true,
+        reports: 0,
+        reportReasons: const <String, int>{},
+        queuedAt: DateTime.utc(2026, 12, 14, 9),
+        dueAt: DateTime.utc(2026, 12, 16, 9),
+        overdue: false,
+      ),
+      fakeModerationItem(
+        id: 's2',
+        kind: 'placeCorrection',
+        fromAccount: true,
+        reports: 0,
+      ),
+    ];
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+
+    expect(find.text(_en.suggestKindWaiterLine), findsOneWidget);
+    expect(find.text(_en.moderationForDish('Entrecote')), findsOneWidget);
+    expect(find.text('Salad instead of fries'), findsOneWidget);
+    expect(find.text(_en.suggestKindPlaceCorrection), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('moderation-approve-s2')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('moderation-approve-s2')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(_en.moderationCorrectionWarning), findsOneWidget);
   });
 
   testWidgets('cancelling the dialog sends nothing', (tester) async {
