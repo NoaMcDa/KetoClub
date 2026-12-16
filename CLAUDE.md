@@ -260,11 +260,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > (`ketoclub.tip.small|medium|large`, written once in `TipSize`;
 > `StoreTipStore` is the one file over `in_app_purchase`); the web build links
 > to the owner's Buy Me a Coffee page from `KETOCLUB_TIP_URL`, and takes no
-> tips while it is empty. The app offers it on its own once: a card under the
-> menu the first time a dish is marked "worked for me", recorded in
-> `SupportOfferStore` when it appears, never shown again. Tips and Premium
-> never share a prompt. No store product exists and no real purchase has run
-> (`docs/TIPS_SETUP.md`).
+> tips while it is empty. The About row is the only way in: the app never
+> offers it on its own (the owner removed the one-time "worked for me" card
+> on 2026-12-16, D51's amendment). Tips and Premium never share a prompt. No
+> store product exists and no real purchase has run (`docs/TIPS_SETUP.md`).
+>
 > **D60 (2026-12-16, branch `chore/launch-config-decisions`) sets the
 > launch defaults the owner chose:** a $10 monthly budget whose kill switch
 > shuts the Cloud Run service down (reversible, billing never detached;
