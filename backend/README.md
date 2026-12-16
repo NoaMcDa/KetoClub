@@ -1680,7 +1680,9 @@ type only, since a message can quote request content.
 
 ## The container image (#171, #540)
 
-`backend/Dockerfile` builds the backend into one host-neutral Linux image:
+`backend/Dockerfile` builds the backend into one host-neutral Linux image,
+from `python:3.12-slim-bookworm` pinned by digest (`uv` itself is installed
+with its hashes checked):
 the locked runtime dependencies (`uv sync --locked --no-dev`; no dev group,
 no `uv`, and the build fails if `torch` or `transformers` is there),
 Tesseract 5 with Hebrew and English (`TESSERACT_CMD=tesseract`, D33), and

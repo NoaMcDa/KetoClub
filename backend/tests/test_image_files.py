@@ -119,3 +119,17 @@ def test_the_image_runs_one_worker_as_a_user_with_its_health_route() -> None:
     assert "tesseract-ocr-heb" in runtime
     assert "uv sync --locked --no-dev" in "\n".join(_stage("deps"))
     assert '("torch", "transformers")' in "\n".join(_stage("deps"))
+
+
+def test_the_base_and_uv_are_pinned_to_their_bytes() -> None:
+    # docs/SECURITY.md: a tag can be moved and a package index can serve
+    # other bytes, so the base is pinned by digest and uv by its hashes.
+    text = DOCKERFILE.read_text(encoding="utf-8")
+    base = re.search(r"^ARG PYTHON_IMAGE=(\S+)$", text, flags=re.MULTILINE)
+    assert base is not None
+    assert re.fullmatch(r"\S+:3\.12-slim-bookworm@sha256:[0-9a-f]{64}", base[1])
+    deps = "\n".join(_stage("deps"))
+    assert "--require-hashes" in deps
+    assert re.search(r"^uv==\d+\.\d+\.\d+ \\$", deps, flags=re.MULTILINE)
+    assert len(re.findall(r"--hash=sha256:[0-9a-f]{64}", deps)) == 2
+    assert not re.search(r"pip install [^\n]*\buv==", deps)

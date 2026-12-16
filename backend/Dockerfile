@@ -21,7 +21,12 @@
 # backend/README.md, "The container image", explains every input and the
 # size budget; backend/tools/check_image_build.sh checks the build end to end.
 
-ARG PYTHON_IMAGE=mirror.gcr.io/library/python:3.12-slim-bookworm
+# The base is pinned by digest as well as tag (docs/SECURITY.md): the tag
+# says which image it is, the digest makes every build use the same bytes.
+# The digest is the multi-platform index's, looked up on 2026-12-16; to move
+# to a newer patch release, read the index's Docker-Content-Digest for the
+# tag and replace it here.
+ARG PYTHON_IMAGE=mirror.gcr.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 # --- base: Python, shared by every stage ---------------------------------
 # Docker Hub's official image through Google's mirror of it, which Cloud
@@ -39,8 +44,17 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/srv/.venv
-# uv lives in this stage only; the image that runs never holds it.
-RUN pip install --no-cache-dir --root-user-action=ignore uv==0.11.32
+# uv lives in this stage only; the image that runs never holds it. Its
+# wheels are checked against PyPI's sha256 for uv 0.11.32 on Linux x86-64
+# and aarch64 (docs/SECURITY.md); pip refuses anything else.
+COPY <<'REQ' /tmp/uv-requirements.txt
+uv==0.11.32 \
+    --hash=sha256:3da76cd4e2697de30928b8a8524bd39183ac1e08cb7e72833807c022b7cba6c4 \
+    --hash=sha256:be0799f1ad70c755d10de5aaf46af94199d4f16a992f90278f2662350cd3f4fe
+REQ
+RUN pip install --no-cache-dir --root-user-action=ignore --require-hashes \
+      --only-binary=:all: --no-deps -r /tmp/uv-requirements.txt \
+ && rm /tmp/uv-requirements.txt
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,id=ketoclub-uv,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
