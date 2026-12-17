@@ -1,13 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/premium/preview_entitlement.dart';
 
 void main() {
   group('PremiumPlan (issue #664)', () {
-    test('holds the owner-confirmed prices: ₪49 a year, ₪9.90 a month', () {
-      expect(PremiumPlan.yearly.plannedAgorot, 4900);
+    test('holds the owner-confirmed prices: ₪49.90 a year (the store point '
+        'nearest ₪49), ₪9.90 a month', () {
+      expect(PremiumPlan.yearly.plannedAgorot, 4990);
       expect(PremiumPlan.monthly.plannedAgorot, 990);
-      expect(PremiumPlan.yearly.plannedShekels, 49);
+      expect(PremiumPlan.yearly.plannedShekels, closeTo(49.9, 1e-9));
       expect(PremiumPlan.monthly.plannedShekels, closeTo(9.9, 1e-9));
     });
 
@@ -107,10 +109,54 @@ void main() {
       expect(await entitlement.restore(), isA<PremiumActive>());
     });
 
+    test('a yearly purchase starts the seven-day trial, a monthly one its '
+        'first month (owner, 2026-12-17)', () async {
+      // Arrange
+      final now = DateTime.utc(2027, 2, 3);
+      final yearly = PreviewEntitlement(clock: _FixedClock(now));
+      final monthly = PreviewEntitlement(clock: _FixedClock(now));
+
+      // Act
+      await yearly.purchase(PremiumPlan.yearly);
+      await monthly.purchase(PremiumPlan.monthly);
+
+      // Assert
+      expect(PremiumPlan.yearly.trialDays, 7);
+      expect(PremiumPlan.monthly.trialDays, 0);
+      expect(
+        yearly.subscription,
+        PremiumSubscription(
+          plan: PremiumPlan.yearly,
+          renewsAt: now.add(const Duration(days: 7)),
+          inTrial: true,
+        ),
+      );
+      expect(
+        monthly.subscription,
+        PremiumSubscription(
+          plan: PremiumPlan.monthly,
+          renewsAt: now.add(const Duration(days: 30)),
+          inTrial: false,
+        ),
+      );
+      expect(PreviewEntitlement().subscription, isNull);
+      expect(const NullEntitlement().subscription, isNull);
+    });
+
     test('a new instance, as after a restart, has forgotten it', () async {
       await PreviewEntitlement().purchase(PremiumPlan.yearly);
 
       expect(PreviewEntitlement().isPremium, isFalse);
     });
   });
+}
+
+/// A clock stopped at [_now].
+final class _FixedClock implements Clock {
+  new(this._now);
+
+  final DateTime _now;
+
+  @override
+  DateTime now() => _now;
 }

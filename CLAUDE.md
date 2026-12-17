@@ -303,7 +303,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > "Added from" filters and Recent's Keep (offline use) open the paywall
 > (`/premium`, `PaywallScreen`, draft copy in both languages) on the free
 > plan; sync waits for #658. No billing API is called and no store product
-> exists. Tips and Premium never share a prompt.
+> exists. Tips and Premium never share a prompt. **The owner's decisions of
+> 2026-12-17:** Premium switches on only together with sync (#658); a
+> 7-day store trial on the yearly plan, reminded two days before it
+> charges; ₪49.90 a year (the Apple point nearest ₪49; ₪49.00 if App
+> Store Connect has it) and ₪9.90 a month, with a founders' price kept by
+> the stores' price preservation; the paywall opens unasked only at four
+> milestones (`utils/paywall_milestones.dart`), each once ever, at most 3
+> a year, 14 days apart, only from the map or Recent
+> (`widgets/premium_prompts.dart`), never on a day the Support page
+> showed; cancel any time, a renewal reminder 30–60 days before a yearly
+> renewal, "Manage subscription" in Settings; a lawyer's consult before
+> launch (`docs/RELEASE.md`). The gates stay as built.
 > **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
 > tiles and clusters, restaurants, stored menus, a scan's status, health,
 > the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),

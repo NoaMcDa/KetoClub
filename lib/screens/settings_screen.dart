@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
+import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
@@ -69,6 +70,9 @@ const Key aboutReportKey = Key('settingsAboutReport');
 /// The Premium group's row (issue #664), which opens the paywall at
 /// [premiumRoutePath]; only in a build that sells Premium.
 const Key settingsPremiumKey = Key('settingsPremium');
+
+/// The Premium group's "Manage subscription" row (D53), with Premium on.
+const Key settingsManageSubscriptionKey = Key('settingsManageSubscription');
 
 /// The confirm button of the "Clear saved menus?" dialog (issue #596).
 const Key clearCacheConfirmKey = Key('settingsClearCacheConfirm');
@@ -280,7 +284,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The "Premium" group (issue #664, D53): one row, opening the paywall at
   /// [premiumRoutePath], which says what Premium adds and holds Subscribe
-  /// and Restore purchases.
+  /// and Restore purchases. With Premium on, the row says when the trial
+  /// ends or the subscription renews, and a second row opens the store's
+  /// own page to manage or cancel it, as both stores require.
   Widget _premiumSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -296,18 +302,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               key: settingsPremiumKey,
               leading: const Icon(Icons.workspace_premium_outlined),
               title: Text(l10n.premiumTitle),
-              subtitle: Text(
-                premium.isPremium
-                    ? l10n.premiumSettingsActive
-                    : l10n.premiumSettingsHint,
-              ),
+              subtitle: Text(_premiumStatus(l10n, premium)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pushNamed(context, premiumRoutePath),
             ),
+            if (premium.isPremium)
+              ListTile(
+                key: settingsManageSubscriptionKey,
+                leading: const Icon(Icons.manage_accounts_outlined),
+                title: Text(l10n.premiumManageSubscription),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => unawaited(
+                  openManageSubscription(context, widget.externalLinkOpener),
+                ),
+              ),
           ],
         ),
       ],
     );
+  }
+
+  /// The Premium row's second line: off, on, or on with the date the
+  /// trial ends or the subscription renews.
+  String _premiumStatus(AppLocalizations l10n, PremiumController premium) {
+    if (!premium.isPremium) return l10n.premiumSettingsHint;
+    final subscription = premium.subscription;
+    if (subscription == null) return l10n.premiumSettingsActive;
+    final date = premiumDate(l10n, subscription.renewsAt);
+    return subscription.inTrial
+        ? l10n.premiumSettingsTrialEnds(date)
+        : l10n.premiumSettingsRenews(date);
   }
 
   /// The "About" group (issue #258), last on the screen: the version and

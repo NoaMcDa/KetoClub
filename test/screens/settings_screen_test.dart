@@ -15,6 +15,7 @@ import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/locale_controller.dart';
@@ -23,6 +24,7 @@ import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
@@ -1447,6 +1449,67 @@ void main() {
       // Assert
       expect(find.text(_en.premiumSettingsActive), findsOneWidget);
       expect(find.text(_en.premiumSettingsHint), findsNothing);
+    });
+
+    testWidgets('with Premium on, says when the trial ends and opens the '
+        "store's page to manage or cancel it (D53)", (tester) async {
+      // Arrange
+      final ends = DateTime(2027, 4, 2, 10);
+      final entitlement = FakeEntitlement()
+        ..isPremium = true
+        ..subscription = PremiumSubscription(
+          plan: PremiumPlan.yearly,
+          renewsAt: ends,
+          inTrial: true,
+        );
+      final opener = FakeExternalLinkOpener();
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(entitlement),
+        externalLinkOpener: opener,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsManageSubscriptionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.text(_en.premiumSettingsTrialEnds(premiumDate(_en, ends))),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.tap(find.byKey(settingsManageSubscriptionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(opener.openCalls.single.host, 'play.google.com');
+    });
+
+    testWidgets('a renewing subscription says when it renews; the free plan '
+        'has no manage row', (tester) async {
+      final renews = DateTime(2027, 9, 1, 10);
+      final entitlement = FakeEntitlement()
+        ..isPremium = true
+        ..subscription = PremiumSubscription(
+          plan: PremiumPlan.yearly,
+          renewsAt: renews,
+          inTrial: false,
+        );
+      await _pump(tester, _controllerFor(), premium: premiumOver(entitlement));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+
+      expect(
+        find.text(_en.premiumSettingsRenews(premiumDate(_en, renews))),
+        findsOneWidget,
+      );
+
+      entitlement.isPremium = false;
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(settingsManageSubscriptionKey), findsNothing);
     });
   });
 }

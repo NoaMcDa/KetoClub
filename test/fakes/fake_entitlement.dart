@@ -53,6 +53,10 @@ final class FakeEntitlement implements Entitlement {
   @override
   bool get isPremium => _premium;
 
+  /// What [subscription] answers; set directly by the test.
+  @override
+  PremiumSubscription? subscription;
+
   /// Sets [isPremium] as the store would report it, announcing the change
   /// on [changes] (a renewal, a lapse, an approved pending purchase).
   set isPremium(bool value) {

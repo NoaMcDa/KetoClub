@@ -69,6 +69,7 @@ import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
+import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
@@ -802,6 +803,10 @@ AppDependencies buildDependencies() {
     // KetoClub Premium (issue #664, D53): sells nothing unless the build
     // asks for the preview, so the default app gates nothing.
     entitlement: entitlementFor(_configuredPremium),
+    // Read and written only when Premium is sold; on the device only.
+    paywallHistory: PrefsPaywallHistoryStore(
+      load: SharedPreferences.getInstance,
+    ),
     // "I ordered this and it worked", as a count (issue #656): sends only
     // when the person shares a dish that worked, and reads counts only of
     // a menu on the map. No account, and never an `Authorization` header.

@@ -16,8 +16,9 @@ const _holders = <String>{
 
 /// Every file allowed to import one of [_holders]: the holders
 /// themselves, the dependency set, the composition root, the Settings
-/// controller (which clears it), the routes, and the screens and widgets
-/// that show it.
+/// controller (which clears it), the routes, the screens and widgets
+/// that show it, and Premium's milestone recorder, which only counts the
+/// liked restaurants on the device (D53).
 const _allowedImporters = <String>{
   ..._holders,
   'state/app_dependencies.dart',
@@ -28,6 +29,7 @@ const _allowedImporters = <String>{
   'screens/saved_screen.dart',
   'widgets/dish_feedback_sheet.dart',
   'widgets/my_places_lists.dart',
+  'widgets/premium_prompts.dart',
 };
 
 /// What a file that touches My places must never import: an HTTP client,

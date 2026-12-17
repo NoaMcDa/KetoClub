@@ -3126,7 +3126,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get paywallBilling =>
-      'החיוב נעשה דרך App Store או Google Play. המינוי מתחדש אוטומטית עד שמבטלים אותו בהגדרות החשבון בחנות, לפחות 24 שעות לפני סוף התקופה.';
+      'החיוב נעשה דרך App Store או Google Play. פרימיום הוא עסקה מתמשכת ללא תקופה קצובה: הוא מתחדש עד שמבטלים, ואפשר לבטל בכל עת בהגדרות החשבון בחנות. ב-14 הימים הראשונים מקבלים החזר מלא; אחר כך, החזר על החלק שלא נוצל. נזכיר לכם 30 עד 60 יום לפני חידוש שנתי.';
 
   @override
   String get paywallPreview =>
@@ -3158,6 +3158,78 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get paywallFailedStoreError => 'החנות דיווחה על בעיה ברכישה. נסו שוב.';
+
+  @override
+  String paywallTrialThenPerYear(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days ימים חינם',
+      two: 'יומיים חינם',
+      one: 'יום אחד חינם',
+    );
+    return '$_temp0, ואחר כך $price לשנה';
+  }
+
+  @override
+  String get paywallTrialTerms =>
+      'תקופת הניסיון בחינם היא במסלול השנתי. נזכיר לכם יומיים לפני שהיא נגמרת; מבטלים לפני כן ולא מחויבים בכלום.';
+
+  @override
+  String get paywallMilestoneSecondDevice =>
+      'התחברתם גם במכשיר נוסף. עם פרימיום ההיסטוריה שלכם זהה בכולם.';
+
+  @override
+  String get paywallMilestoneThirdMenuDay =>
+      'פתחתם תפריטים בשלושה ימים שונים. פרימיום שומר את התפריטים שתבחרו, לפתיחה גם בלי חיבור.';
+
+  @override
+  String get paywallMilestoneFifthPlace =>
+      'חמישה מקומות ב\"המקומות שלי\". פרימיום מגבה אותם, כך שטלפון חדש מתחיל איתם.';
+
+  @override
+  String get paywallMilestoneOffline =>
+      'התפריט הזה לא נטען בלי חיבור. עם פרימיום, התפריטים ששמרתם נפתחים גם בלי חיבור.';
+
+  @override
+  String premiumReminderTrialTitle(String date) {
+    return 'תקופת הניסיון בחינם נגמרת ב-$date';
+  }
+
+  @override
+  String premiumReminderTrialBody(String price) {
+    return 'אחר כך יחויבו $price לשנה דרך החנות. מבטלים לפני כן ולא מחויבים בכלום.';
+  }
+
+  @override
+  String premiumReminderRenewalTitle(String date) {
+    return 'פרימיום מתחדש ב-$date';
+  }
+
+  @override
+  String premiumReminderRenewalBody(String price) {
+    return '$price לשנה נוספת יחויבו דרך החנות. אפשר לבטל בכל עת לפני כן.';
+  }
+
+  @override
+  String get premiumReminderDismiss => 'הבנתי';
+
+  @override
+  String get premiumManageSubscription => 'ניהול המינוי';
+
+  @override
+  String get premiumManageFailed =>
+      'לא הצלחנו לפתוח את דף המינויים של החנות. אפשר לפתוח אותו מהגדרות החשבון באפליקציית החנות.';
+
+  @override
+  String premiumSettingsTrialEnds(String date) {
+    return 'ניסיון בחינם עד $date';
+  }
+
+  @override
+  String premiumSettingsRenews(String date) {
+    return 'מתחדש ב-$date';
+  }
 
   @override
   String get dishConfirmShare => 'שיתוף עם סועדים אחרים';

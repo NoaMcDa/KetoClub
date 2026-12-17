@@ -1,4 +1,5 @@
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -159,6 +160,10 @@ final class FakeAppDependencies {
   /// `FakeEntitlement` to drive the gates and the paywall.
   Entitlement entitlement = const NullEntitlement();
 
+  /// Where the unasked paywall's milestones and the reminders are kept
+  /// (D53): in memory, empty, so nothing opens unasked unless seeded.
+  MemoryPaywallHistoryStore paywallHistory = MemoryPaywallHistoryStore();
+
   /// The shared dish confirmations (issue #656); unconfigured by default,
   /// as in a build with no backend, so no menu shows a count or the share
   /// switch.
@@ -211,6 +216,7 @@ final class FakeAppDependencies {
     mapTileService: mapTileService,
     tipJar: tipJar,
     entitlement: entitlement,
+    paywallHistory: paywallHistory,
     dishConfirmations: dishConfirmations,
     reportClient: reportClient,
     moderationClient: moderationClient,

@@ -7,6 +7,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/state/premium_controller.dart';
+import 'package:ketoclub/utils/paywall_milestones.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -69,6 +70,20 @@ String paywallReasonText(AppLocalizations l10n, PremiumFeature reason) =>
       PremiumFeature.advancedFilters => l10n.paywallReasonFilters,
     };
 
+/// The line naming the milestone that opened the paywall unasked.
+String paywallMilestoneText(
+  AppLocalizations l10n,
+  PaywallMilestone milestone,
+) => switch (milestone) {
+  PaywallMilestone.secondDeviceSignIn => l10n.paywallMilestoneSecondDevice,
+  PaywallMilestone.thirdMenuDay => l10n.paywallMilestoneThirdMenuDay,
+  PaywallMilestone.fifthSavedPlace => l10n.paywallMilestoneFifthPlace,
+  PaywallMilestone.offlineMenuFailure => l10n.paywallMilestoneOffline,
+};
+
+/// The paywall's line about the free trial.
+const Key paywallTrialTermsKey = Key('paywallTrialTerms');
+
 /// What Premium adds, one line per [PremiumFeature], in the paywall's order.
 String paywallFeatureText(AppLocalizations l10n, PremiumFeature feature) =>
     switch (feature) {
@@ -90,7 +105,9 @@ String paywallPlanName(AppLocalizations l10n, PremiumPlan plan) =>
     };
 
 /// [plan]'s price line: the store's own [storePrice] once it has answered,
-/// else the owner's planned price in the UI's own format.
+/// else the owner's planned price in the UI's own format. A plan with a
+/// free trial says so first, as the stores require: how long it is free,
+/// then what it costs.
 String paywallPlanPrice(
   AppLocalizations l10n,
   PremiumPlan plan, {
@@ -100,6 +117,10 @@ String paywallPlanPrice(
   final price =
       storePrice ?? formatPrice(plan.plannedShekels, localeTag: localeTag);
   return switch (plan) {
+    PremiumPlan.yearly when plan.trialDays > 0 => l10n.paywallTrialThenPerYear(
+      plan.trialDays,
+      price,
+    ),
     PremiumPlan.yearly => l10n.paywallPricePerYear(price),
     PremiumPlan.monthly => l10n.paywallPricePerMonth(price),
   };
@@ -121,13 +142,17 @@ String paywallPlanPrice(
 ///
 /// Opened by a gate ([reason] set), it closes itself once Premium is
 /// active, so the action that opened it goes ahead; opened from Settings
-/// it stays and says so.
+/// or at a [milestone] it stays and says so.
 class PaywallScreen extends StatefulWidget {
-  /// Creates the paywall, opened for [reason] or from Settings (null).
-  const new({this.reason, super.key});
+  /// Creates the paywall, opened for [reason], at [milestone], or from
+  /// Settings (both null).
+  const new({this.reason, this.milestone, super.key});
 
-  /// The gate that opened the paywall, or null from Settings.
+  /// The gate that opened the paywall, or null.
   final PremiumFeature? reason;
+
+  /// The milestone that opened the paywall unasked, or null.
+  final PaywallMilestone? milestone;
 
   @override
   State<PaywallScreen> createState() => _PaywallScreenState();
@@ -165,6 +190,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     final premium = context.watch<PremiumController>();
     final result = premium.lastResult;
     final reason = widget.reason;
+    final milestone = widget.milestone;
     final busy = premium.busy;
     final active = premium.isPremium;
     final localeTag = Localizations.localeOf(context).toLanguageTag();
@@ -184,9 +210,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (reason != null) ...[
+              if (reason != null || milestone != null) ...[
                 Text(
-                  paywallReasonText(l10n, reason),
+                  reason != null
+                      ? paywallReasonText(l10n, reason)
+                      : paywallMilestoneText(l10n, milestone!),
                   key: paywallReasonKey,
                   style: theme.textTheme.titleMedium,
                 ),
@@ -225,6 +253,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       ? null
                       : (plan) => setState(() => _plan = plan),
                 ),
+                if (PremiumPlan.values.any((plan) => plan.trialDays > 0)) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.paywallTrialTerms,
+                    key: paywallTrialTermsKey,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 FilledButton(
                   key: paywallSubscribeKey,

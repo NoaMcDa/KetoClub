@@ -3134,7 +3134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallBilling =>
-      'Billed through the App Store or Google Play. It renews automatically until you cancel it in your store account\'s settings, at least 24 hours before the period ends.';
+      'Billed through the App Store or Google Play. Premium is a continuing subscription with no fixed term: it renews until you cancel, and you can cancel any time in your store account. In the first 14 days you get a full refund; after that, a refund for the unused part. We remind you 30 to 60 days before a yearly renewal.';
 
   @override
   String get paywallPreview =>
@@ -3170,6 +3170,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paywallFailedStoreError =>
       'The store reported a problem with the purchase. Try again.';
+
+  @override
+  String paywallTrialThenPerYear(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days free',
+      one: '1 day free',
+    );
+    return '$_temp0, then $price a year';
+  }
+
+  @override
+  String get paywallTrialTerms =>
+      'The free trial is on the yearly plan. We remind you two days before it ends; cancel before then and nothing is charged.';
+
+  @override
+  String get paywallMilestoneSecondDevice =>
+      'You\'re signed in on another device too. Premium keeps your history the same on all of them.';
+
+  @override
+  String get paywallMilestoneThirdMenuDay =>
+      'You\'ve opened menus on three different days. Premium keeps the menus you choose, to open with no connection.';
+
+  @override
+  String get paywallMilestoneFifthPlace =>
+      'Five places in My places. Premium backs them up, so a new phone starts with them.';
+
+  @override
+  String get paywallMilestoneOffline =>
+      'That menu couldn\'t load without a connection. With Premium, the menus you keep open offline.';
+
+  @override
+  String premiumReminderTrialTitle(String date) {
+    return 'Your free trial ends on $date';
+  }
+
+  @override
+  String premiumReminderTrialBody(String price) {
+    return 'Then $price a year is charged through your store. Cancel before then and nothing is charged.';
+  }
+
+  @override
+  String premiumReminderRenewalTitle(String date) {
+    return 'Premium renews on $date';
+  }
+
+  @override
+  String premiumReminderRenewalBody(String price) {
+    return '$price for another year is charged through your store. You can cancel any time before then.';
+  }
+
+  @override
+  String get premiumReminderDismiss => 'Got it';
+
+  @override
+  String get premiumManageSubscription => 'Manage subscription';
+
+  @override
+  String get premiumManageFailed =>
+      'The store\'s subscriptions page couldn\'t open. Open it from your store app\'s account settings.';
+
+  @override
+  String premiumSettingsTrialEnds(String date) {
+    return 'Free trial until $date';
+  }
+
+  @override
+  String premiumSettingsRenews(String date) {
+    return 'Renews on $date';
+  }
 
   @override
   String get dishConfirmShare => 'Share with other diners';

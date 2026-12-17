@@ -1,8 +1,53 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/premium/premium_reminders.dart';
+import 'package:ketoclub/services/storage/paywall_history_store.dart';
+import 'package:ketoclub/utils/paywall_milestones.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
+
+/// What the map or Recent should show on opening, unasked
+/// ([PremiumController.takePrompt]): a reminder before a charge, or the
+/// paywall for a milestone.
+@immutable
+sealed class PremiumPrompt {
+  /// Const base constructor for the cases below.
+  const new();
+}
+
+/// The paywall, opened for [milestone].
+final class MilestonePrompt extends PremiumPrompt {
+  /// Creates the prompt.
+  const new(this.milestone);
+
+  /// The milestone it opens for.
+  final PaywallMilestone milestone;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MilestonePrompt && other.milestone == milestone;
+
+  @override
+  int get hashCode => milestone.hashCode;
+}
+
+/// A reminder before a charge.
+final class ReminderPrompt extends PremiumPrompt {
+  /// Creates the prompt.
+  const new(this.reminder);
+
+  /// The reminder.
+  final PremiumReminder reminder;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReminderPrompt && other.reminder == reminder;
+
+  @override
+  int get hashCode => reminder.hashCode;
+}
 
 /// App-lifetime state for KetoClub Premium (issue #664, architecture.md
 /// D53): whether it is sold and active, the store's prices, and the
@@ -16,14 +61,30 @@ import 'package:ketoclub/utils/premium_gates.dart';
 /// reports later (an approved pending purchase, a renewal) arrives through
 /// [Entitlement.changes].
 ///
+/// It also keeps the unasked paywall's milestones and the reminders before
+/// a charge (D53, the owner's decisions of 2026-12-17): screens report
+/// what happened ([noteMenuOpened], [noteMilestone], [noteTipShown]) and
+/// the map and Recent ask [takePrompt] when they open. In a build that
+/// sells nothing every one of these does nothing, with no I/O.
+///
 /// Never throws: the [Entitlement] answers results, never exceptions.
 final class PremiumController extends ChangeNotifier {
-  /// Creates the controller over [_entitlement].
-  new(this._entitlement) {
+  /// Creates the controller over [_entitlement], keeping the milestones in
+  /// [history] and reading the time from `clock`.
+  new(
+    this._entitlement, {
+    PaywallHistoryStore history = const NoPaywallHistoryStore(),
+    this._clock = const SystemClock(),
+  }) : _historyStore = history {
     _changes = _entitlement.changes.listen((_) => _notify());
   }
 
   final Entitlement _entitlement;
+  final PaywallHistoryStore _historyStore;
+  final Clock _clock;
+  Future<PaywallHistory>? _history;
+  Future<void> _updates = Future<void>.value();
+  Future<PremiumPrompt?>? _prompting;
 
   StreamSubscription<bool>? _changes;
   Future<void>? _check;
@@ -42,6 +103,9 @@ final class PremiumController extends ChangeNotifier {
 
   /// Whether Premium is active, as last read from the store.
   bool get isPremium => _entitlement.isPremium;
+
+  /// The active subscription, as last read, or null.
+  PremiumSubscription? get subscription => _entitlement.subscription;
 
   /// What the gates in [PremiumGates] decide with.
   PremiumAccess get access =>
@@ -93,6 +157,74 @@ final class PremiumController extends ChangeNotifier {
     if (_lastResult == null) return;
     _lastResult = null;
     _notify();
+  }
+
+  /// Records that a menu was opened now; the third separate day reaches
+  /// [PaywallMilestone.thirdMenuDay].
+  Future<void> noteMenuOpened() {
+    final now = _clock.now();
+    return _update((history) => PaywallPolicy.menuOpened(history, now));
+  }
+
+  /// Records that [milestone] was reached. Its paywall waits for the next
+  /// time the map or Recent opens ([takePrompt]).
+  Future<void> noteMilestone(PaywallMilestone milestone) =>
+      _update((history) => PaywallPolicy.reach(history, milestone));
+
+  /// Records that the Support KetoClub page was shown now: no unasked
+  /// paywall opens for the rest of the day.
+  Future<void> noteTipShown() {
+    final now = _clock.now();
+    return _update((history) => PaywallPolicy.tipShown(history, now));
+  }
+
+  /// What the map or Recent should show now, unasked, or null; once
+  /// answered, it is recorded as shown. A reminder before a charge comes
+  /// first; otherwise a milestone's paywall when [PaywallPolicy.due]
+  /// allows one. Null in a build that sells nothing, with no I/O. Calls
+  /// made while one is in flight join it, so two screens never show the
+  /// same prompt.
+  Future<PremiumPrompt?> takePrompt() {
+    if (!sellsPremium) return Future<PremiumPrompt?>.value();
+    return _prompting ??= _takePrompt().whenComplete(() => _prompting = null);
+  }
+
+  Future<PremiumPrompt?> _takePrompt() async {
+    await ensureChecked();
+    await _updates;
+    final history = await _readHistory();
+    final now = _clock.now();
+    final reminder = PremiumReminders.due(
+      _entitlement.subscription,
+      now: now,
+      reminded: history.reminded,
+    );
+    if (reminder != null) {
+      await _update(
+        (current) =>
+            current.copyWith(reminded: {...current.reminded, reminder.key}),
+      );
+      return ReminderPrompt(reminder);
+    }
+    final milestone = PaywallPolicy.due(history, access: access, now: now);
+    if (milestone == null) return null;
+    await _update((current) => PaywallPolicy.shownFor(current, milestone, now));
+    return MilestonePrompt(milestone);
+  }
+
+  Future<PaywallHistory> _readHistory() => _history ??= _historyStore.read();
+
+  /// Applies [change] to the history and keeps it, one change at a time.
+  /// A no-op in a build that sells nothing.
+  Future<void> _update(PaywallHistory Function(PaywallHistory) change) {
+    if (!sellsPremium) return Future<void>.value();
+    return _updates = _updates.then((_) async {
+      final before = await _readHistory();
+      final after = change(before);
+      if (after == before) return;
+      _history = Future<PaywallHistory>.syncValue(after);
+      await _historyStore.write(after);
+    });
   }
 
   /// Runs [call] unless one is in flight already, which is then joined, so

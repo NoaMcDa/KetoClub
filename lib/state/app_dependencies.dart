@@ -30,6 +30,7 @@ import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
+import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -112,7 +113,9 @@ class AppDependencies {
   /// #676, D51).
   /// [entitlement] defaults to [NullEntitlement], a build that sells no
   /// Premium and so gates nothing; `di.dart` passes the preview store when
-  /// the build asks for it (issue #664, D53).
+  /// the build asks for it (issue #664, D53). [paywallHistory] defaults to
+  /// [NoPaywallHistoryStore], which keeps nothing: the unasked paywall's
+  /// milestones and the reminders are read only when Premium is sold.
   ///
   /// [dishConfirmations] defaults to [NoDishConfirmationClient], which is
   /// never configured and sends nothing, so no menu shows a count or the
@@ -157,6 +160,7 @@ class AppDependencies {
     this.accountHints = const NoAccountHintStore(),
     this.tipJar,
     this.entitlement = const NullEntitlement(),
+    this.paywallHistory = const NoPaywallHistoryStore(),
     this.dishConfirmations = const NoDishConfirmationClient(),
     this.reportClient = const NoReportClient(),
     this.moderationClient = const NoModerationClient(),
@@ -311,6 +315,10 @@ class AppDependencies {
   /// #664, D53). [NullEntitlement] in every build until the owner turns
   /// Premium on: nothing is gated and no Premium surface shows.
   final Entitlement entitlement;
+
+  /// Where the device keeps the unasked paywall's milestones and the
+  /// reminders already given (D53).
+  final PaywallHistoryStore paywallHistory;
 
   /// "I ordered this and it worked", shared as a count (issue #656): reads
   /// how many diners each dish of a restaurant on the map worked for, and

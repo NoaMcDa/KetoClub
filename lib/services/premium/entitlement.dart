@@ -16,21 +16,36 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-/// The two Premium plans (owner's decision, 2026-12-13, #649): about ₪49 a
-/// year or ₪9.90 a month.
+/// The two Premium plans (owner's decisions of 2026-12-13, #649, and
+/// 2026-12-17): ₪49.90 a year or ₪9.90 a month.
 ///
 /// Each is one auto-renewing subscription in App Store Connect and Google
 /// Play Console, under [productId]; this enum is the one place those ids
 /// are written. The ids are a default the owner can change before she
 /// creates the products: change them here and in both stores together.
+///
+/// **The yearly price.** The owner asked for ₪49 a year at the nearest
+/// price point Apple really offers. Israeli App Store prices end in .90
+/// (Carb Manager ₪99.90, Lifesum ₪173.90, HappyCow ₪14.90), and ₪49.00
+/// could not be confirmed as a point without App Store Connect, so the
+/// default is ₪49.90 in both stores. If App Store Connect offers ₪49.00,
+/// change [plannedAgorot] here and both stores together
+/// (`docs/RELEASE.md`).
+///
+/// **Founders' price.** Whoever subscribes in the first three months
+/// keeps the price for as long as the subscription lasts: the stores'
+/// own price preservation (Apple: "preserve prices for existing
+/// subscribers"; Google Play: existing subscribers stay on their price by
+/// default). Nothing in the app does it; it is how a later price change is
+/// made in the stores (`docs/RELEASE.md`).
 enum PremiumPlan {
-  /// About ₪49 a year.
-  yearly('ketoclub.premium.yearly', 4900),
+  /// ₪49.90 a year, with a free trial of [trialDays] days.
+  yearly('ketoclub.premium.yearly', 4990, trialDays: 7),
 
-  /// About ₪9.90 a month.
-  monthly('ketoclub.premium.monthly', 990);
+  /// ₪9.90 a month, no free trial.
+  monthly('ketoclub.premium.monthly', 990, trialDays: 0);
 
-  new(this.productId, this.plannedAgorot);
+  new(this.productId, this.plannedAgorot, {required this.trialDays});
 
   /// The subscription's id in both stores.
   final String productId;
@@ -39,6 +54,12 @@ enum PremiumPlan {
   /// shows until the store answers with its own localized price, which
   /// always wins.
   final int plannedAgorot;
+
+  /// The free trial's length in days, 0 for none (owner, 2026-12-17: seven
+  /// days). A store setting, an introductory offer on the product: the
+  /// store runs it and charges when it ends unless it was cancelled. The
+  /// paywall states it; changing it means changing the store's offer too.
+  final int trialDays;
 
   /// [plannedAgorot] in shekels.
   double get plannedShekels => plannedAgorot / 100;
@@ -50,6 +71,43 @@ enum PremiumPlan {
     }
     return null;
   }
+}
+
+/// The active subscription as the store reports it: which [plan], when it
+/// next charges ([renewsAt]), and whether that charge ends a free trial
+/// ([inTrial]). What the reminders before a charge read
+/// (`premium_reminders.dart`).
+@immutable
+final class PremiumSubscription {
+  /// Creates the record.
+  const new({
+    required this.plan,
+    required this.renewsAt,
+    required this.inTrial,
+  });
+
+  /// The plan subscribed to.
+  final PremiumPlan plan;
+
+  /// When the store next charges, unless it is cancelled before.
+  final DateTime renewsAt;
+
+  /// Whether the subscription is in its free trial, which [renewsAt] ends.
+  final bool inTrial;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PremiumSubscription &&
+      other.plan == plan &&
+      other.renewsAt == renewsAt &&
+      other.inTrial == inTrial;
+
+  @override
+  int get hashCode => Object.hash(plan, renewsAt, inTrial);
+
+  @override
+  String toString() =>
+      'PremiumSubscription($plan, renews $renewsAt, trial: $inTrial)';
 }
 
 /// Why the store could not do what was asked. Each reason has its own copy
@@ -152,6 +210,10 @@ abstract interface class Entitlement {
   /// [purchase] or [restore] says otherwise.
   bool get isPremium;
 
+  /// The active subscription, as last read, or null when there is none
+  /// or the store does not say.
+  PremiumSubscription? get subscription;
+
   /// Every change of [isPremium], as the new value. A broadcast stream;
   /// listening to it performs no I/O.
   Stream<bool> get changes;
@@ -190,6 +252,9 @@ final class NullEntitlement implements Entitlement {
 
   @override
   bool get isPremium => false;
+
+  @override
+  PremiumSubscription? get subscription => null;
 
   @override
   Stream<bool> get changes => const Stream<bool>.empty();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 
 /// A stand-in store for previewing KetoClub Premium before any store
@@ -15,11 +16,15 @@ import 'package:ketoclub/services/premium/entitlement.dart';
 /// uses it to try the gates and the paywall's copy; tests use it as the
 /// app's own fake.
 final class PreviewEntitlement implements Entitlement {
-  /// Creates the entitlement, without Premium.
-  new();
+  /// Creates the entitlement, without Premium. `clock` dates the
+  /// subscription a purchase starts, so the reminders before a charge can
+  /// be previewed too.
+  new({this._clock = const SystemClock()});
 
+  final Clock _clock;
   final StreamController<bool> _changes = StreamController<bool>.broadcast();
   bool _premium = false;
+  PremiumSubscription? _subscription;
 
   @override
   bool get sellsPremium => true;
@@ -29,6 +34,11 @@ final class PreviewEntitlement implements Entitlement {
 
   @override
   bool get isPremium => _premium;
+
+  /// The subscription this session's purchase started: the plan's free
+  /// trial when it has one, else its first period (365 or 30 days).
+  @override
+  PremiumSubscription? get subscription => _subscription;
 
   @override
   Stream<bool> get changes => _changes.stream;
@@ -44,6 +54,15 @@ final class PreviewEntitlement implements Entitlement {
   @override
   Future<EntitlementResult> purchase(PremiumPlan plan) async {
     if (!_premium) {
+      final trial = plan.trialDays > 0;
+      final period = trial
+          ? Duration(days: plan.trialDays)
+          : Duration(days: plan == PremiumPlan.yearly ? 365 : 30);
+      _subscription = PremiumSubscription(
+        plan: plan,
+        renewsAt: _clock.now().add(period),
+        inTrial: trial,
+      );
       _premium = true;
       _changes.add(true);
     }

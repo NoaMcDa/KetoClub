@@ -8,6 +8,7 @@ import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/paywall_milestones.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:provider/provider.dart';
@@ -36,6 +37,7 @@ Future<_Harness> _pump(
   WidgetTester tester, {
   FakeEntitlement? entitlement,
   PremiumFeature? reason,
+  PaywallMilestone? milestone,
   Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = const Size(420, 1800);
@@ -57,7 +59,8 @@ Future<_Harness> _pump(
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => PaywallScreen(reason: reason),
+                  builder: (_) =>
+                      PaywallScreen(reason: reason, milestone: milestone),
                 ),
               ),
               child: const Text(_open),
@@ -100,9 +103,14 @@ void main() {
       expect(find.text(_en.paywallFeatureSoon), findsOneWidget);
       expect(find.text(_en.paywallFreeForever), findsOneWidget);
       expect(
-        find.text(_en.paywallPricePerYear(formatPrice(49, localeTag: 'en'))),
+        find.text(
+          _en.paywallTrialThenPerYear(7, formatPrice(49.9, localeTag: 'en')),
+        ),
         findsOneWidget,
       );
+      // The trial's terms sit under the plans (owner, 2026-12-17).
+      expect(find.byKey(paywallTrialTermsKey), findsOneWidget);
+      expect(find.text(_en.paywallTrialTerms), findsOneWidget);
       expect(
         find.text(_en.paywallPricePerMonth(formatPrice(9.9, localeTag: 'en'))),
         findsOneWidget,
@@ -148,7 +156,10 @@ void main() {
       await _pump(tester, entitlement: entitlement);
 
       // Assert
-      expect(find.text(_en.paywallPricePerYear('€12.99')), findsOneWidget);
+      expect(
+        find.text(_en.paywallTrialThenPerYear(7, '€12.99')),
+        findsOneWidget,
+      );
       expect(
         find.text(_planned(_en, PremiumPlan.monthly, 'en')),
         findsOneWidget,
@@ -174,6 +185,18 @@ void main() {
         // Assert
         expect(find.byKey(paywallReasonKey), findsOneWidget);
         expect(find.text(paywallReasonText(_en, reason)), findsOneWidget);
+      });
+    }
+
+    for (final milestone in PaywallMilestone.values) {
+      testWidgets('opened at the ${milestone.name} milestone, says why', (
+        tester,
+      ) async {
+        // Arrange and act
+        await _pump(tester, milestone: milestone);
+
+        // Assert
+        expect(find.text(paywallMilestoneText(_en, milestone)), findsOneWidget);
       });
     }
 
@@ -332,6 +355,11 @@ void main() {
 
         expect(outcomes, hasLength(results.length));
         expect(reasons, hasLength(PremiumFeature.values.length));
+        final milestones = {
+          for (final milestone in PaywallMilestone.values)
+            paywallMilestoneText(l10n, milestone),
+        };
+        expect(milestones, hasLength(PaywallMilestone.values.length));
         expect(features, hasLength(PremiumFeature.values.length));
         expect(plans, hasLength(PremiumPlan.values.length));
       }

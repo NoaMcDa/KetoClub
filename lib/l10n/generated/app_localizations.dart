@@ -4748,7 +4748,7 @@ abstract class AppLocalizations {
   /// DRAFT copy (issue #664). The renewal terms the stores require next to a subscription.
   ///
   /// In en, this message translates to:
-  /// **'Billed through the App Store or Google Play. It renews automatically until you cancel it in your store account\'s settings, at least 24 hours before the period ends.'**
+  /// **'Billed through the App Store or Google Play. Premium is a continuing subscription with no fixed term: it renews until you cancel, and you can cancel any time in your store account. In the first 14 days you get a full refund; after that, a refund for the unused part. We remind you 30 to 60 days before a yearly renewal.'**
   String get paywallBilling;
 
   /// Shown only in a build that previews Premium with no store (issue #664), never in a store build.
@@ -4804,6 +4804,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The store reported a problem with the purchase. Try again.'**
   String get paywallFailedStoreError;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). The yearly plan's price line when it has a free trial.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{1 day free} other{{days} days free}}, then {price} a year'**
+  String paywallTrialThenPerYear(int days, String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'The free trial is on the yearly plan. We remind you two days before it ends; cancel before then and nothing is charged.'**
+  String get paywallTrialTerms;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: sign-in on a second device.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re signed in on another device too. Premium keeps your history the same on all of them.'**
+  String get paywallMilestoneSecondDevice;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: the third day with a menu opened.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve opened menus on three different days. Premium keeps the menus you choose, to open with no connection.'**
+  String get paywallMilestoneThirdMenuDay;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: the fifth liked restaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Five places in My places. Premium backs them up, so a new phone starts with them.'**
+  String get paywallMilestoneFifthPlace;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: a menu failed to load offline.
+  ///
+  /// In en, this message translates to:
+  /// **'That menu couldn\'t load without a connection. With Premium, the menus you keep open offline.'**
+  String get paywallMilestoneOffline;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). A reminder before the trial's first charge; not a paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free trial ends on {date}'**
+  String premiumReminderTrialTitle(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Then {price} a year is charged through your store. Cancel before then and nothing is charged.'**
+  String premiumReminderTrialBody(String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). A reminder 30 to 60 days before a yearly renewal; not a paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium renews on {date}'**
+  String premiumReminderRenewalTitle(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'{price} for another year is charged through your store. You can cancel any time before then.'**
+  String premiumReminderRenewalBody(String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Closes a reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get premiumReminderDismiss;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Opens the store's own subscriptions page, where Premium is cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get premiumManageSubscription;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'The store\'s subscriptions page couldn\'t open. Open it from your store app\'s account settings.'**
+  String get premiumManageFailed;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial until {date}'**
+  String premiumSettingsTrialEnds(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Renews on {date}'**
+  String premiumSettingsRenews(String date);
 
   /// No description provided for @dishConfirmShare.
   ///

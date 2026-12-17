@@ -18,6 +18,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/utils/paywall_milestones.dart';
+import 'package:ketoclub/widgets/premium_prompts.dart';
 
 import 'flow_support.dart';
 
@@ -119,13 +121,52 @@ void main() {
       expect(find.byType(PaywallScreen), findsNothing);
       expect(find.text(_en.savedKept), findsOneWidget);
 
-      // Act: Settings now says Premium is on.
+      // Act: Settings now says Premium is on, in its seven-day trial.
       await tapAndSettle(tester, navDestination(_en.navSettings));
-      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+      await tester.ensureVisible(find.byKey(settingsManageSubscriptionKey));
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.premiumSettingsActive), findsOneWidget);
+      // Assert: when the trial ends, and where to cancel it.
+      expect(
+        find.text(
+          _en.premiumSettingsTrialEnds(
+            premiumDate(_en, DateTime.now().add(const Duration(days: 7))),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(settingsManageSubscriptionKey), findsOneWidget);
+    });
+
+    testWidgets('a milestone reached earlier opens the paywall unasked, '
+        'once, and never again (D53)', (tester) async {
+      // Setup: a menu failed to load offline in an earlier session.
+      final fakes = _previewWithRecentMenu();
+      fakes.paywallHistory.history = PaywallPolicy.reach(
+        PaywallHistory.empty,
+        PaywallMilestone.offlineMenuFailure,
+      );
+
+      // Act: the app opens on the map.
+      await pumpApp(tester, fakes);
+
+      // Assert: the paywall, saying which moment opened it.
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      expect(find.text(_en.paywallMilestoneOffline), findsOneWidget);
+      expect(find.byKey(paywallTrialTermsKey), findsOneWidget);
+
+      // Act: continue on the free plan, then visit Recent and the map.
+      await tester.ensureVisible(find.byKey(paywallContinueFreeKey));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byKey(paywallContinueFreeKey));
+      await tapAndSettle(tester, navDestination(_en.navSaved));
+      await tapAndSettle(tester, navDestination(_en.mapNavLabel));
+
+      // Assert: it was shown once, and is not shown again.
+      expect(find.byType(PaywallScreen), findsNothing);
+      expect(fakes.paywallHistory.history.shown, {
+        PaywallMilestone.offlineMenuFailure,
+      });
     });
   });
 }
