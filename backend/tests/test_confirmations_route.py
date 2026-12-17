@@ -1,8 +1,8 @@
 """``POST /v1/confirmations`` and ``GET /v1/confirmations/{source}/{id}``
 (#656): "I ordered this and it worked", as a count.
 
-Every restaurant is stored through ``POST /v1/menus`` as the app stores a
-named menu (D46). The install id is read for rate limiting and the marks
+Every restaurant is put straight into the store, as a named menu (D46)
+is kept. The install id is read for rate limiting and the marks
 only: the privacy tests assert it reaches no response, no log record, no
 table and no document.
 """
@@ -10,6 +10,7 @@ table and no document.
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -65,18 +66,27 @@ def _store(
     *,
     at: tuple[float, float] | None = TEL_AVIV,
 ) -> None:
-    body: dict[str, Any] = {
-        "source": "scan",
-        "platform_id": platform_id,
-        "venue_name": "Hamosad",
-        "city": "תל אביב",
-        "menu": {**menu(), "venueRef": {"source": "scan", "platformId": platform_id}},
-        "analysis": MIXED,
-    }
-    if at is not None:
-        body["latitude"], body["longitude"] = at
-    response = client.post("/v1/menus", json=body, headers=_headers())
-    assert response.status_code == 201, response.text
+    # Straight into the store: since #736 an upload needs an account, and
+    # how a menu gets on the map is not what these tests are about.
+    assert client.portal is not None
+    store = client.app.state.store  # type: ignore[attr-defined]
+    latitude, longitude = at if at is not None else (None, None)
+    client.portal.call(
+        lambda: store.menus.upsert(
+            source="scan",
+            platform_id=platform_id,
+            venue_name="Hamosad",
+            city="תל אביב",
+            menu={
+                **menu(),
+                "venueRef": {"source": "scan", "platformId": platform_id},
+            },
+            analysis=MIXED,
+            now=datetime.now(UTC),
+            latitude=latitude,
+            longitude=longitude,
+        )
+    )
 
 
 def _confirm(
