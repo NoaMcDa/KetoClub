@@ -89,6 +89,9 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/admin/contributions/{contribution_id}"): "heavy",
     ("POST", "/v1/admin/contributions/{contribution_id}/review"): "heavy",
     ("GET", "/v1/admin/log"): "heavy",
+    ("POST", "/v1/admin/contributions/{contribution_id}/author-trust"): "heavy",
+    ("GET", "/v1/admin/trusted"): "heavy",
+    ("DELETE", "/v1/admin/trusted/{handle}"): "heavy",
 }
 """Every route's per-address bucket, by method and path template exactly
 as the route is mounted (``/v1`` included). A ``HEAD`` is looked up as

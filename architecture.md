@@ -7303,6 +7303,60 @@ Wolt venues around them. They paste, photograph or scan the menu, open the
 restaurant's own website, or use the map. D17's and D39's phone paths, and
 D13, D26, D27 and D28 where they describe Explore's list, are history.
 
+### D62 — Store trust: a replacement waits for the owner, uploads need an account, trust is given by hand
+
+**Decision (the owner, 2026-12-16).** Three rules on top of the store (D55,
+D56) and the review queue (D57, D58):
+
+1. **A replacement waits.** An upload to `POST /v1/menus` that would change
+   a restaurant already on the map (`Store.menus.restaurant` finds it) is
+   not stored. It joins the review queue as a `menuReplacement`
+   contribution, the answer is **202** `{"queued": true}`, and the menu on
+   the map stays until the owner approves it on `/admin`. "Would change"
+   means another menu, or a venue name, address, place id or coordinates the
+   body gives that differ from the stored ones; the same menu again is a
+   sighting and is stored as before. A first menu of a place is stored at
+   once, as before. The queue item holds the upload as sent, the server's
+   own analysis made when it arrived (D55, never the uploader's), and a
+   summary (`venue_name`, `dish_count`). Approving it writes the upload and
+   that analysis through the same path as a live upload
+   (`app.routers.menus.put_menu`); rejecting or removing it changes nothing.
+   It cannot be edited (`notEditable`). The uploader's own
+   `/v1/suggestions/mine` lists it with its summary only.
+2. **Uploads need an account.** `POST /v1/menus` takes `require_user`
+   (D50) in place of `reject_authorization`: 401 `unauthorized` with no
+   valid Firebase ID token, 503 `notConfigured` on a server with no Firebase
+   project. The uid keys the queue item's author and nothing else; it is
+   never logged, and no answer carries it. The app asks
+   `AuthService.idToken` as the upload is about to go: with no one signed
+   in it sends nothing (`MenuStoreFailureReason.signedOut`), the menu stays
+   on the device, and "Which restaurant is this?" says to sign in
+   (`PlaceKeptReason.signedOut`). A queued replacement reads "already has a
+   menu on the map, so yours goes to KetoClub for review"
+   (`PlaceSentForReview`).
+3. **Trust is given by hand.** The owner marks an account trusted on
+   `/admin`, from a contribution it sent
+   (`POST /v1/admin/contributions/{id}/author-trust {"trusted": bool}`),
+   lists them (`GET /v1/admin/trusted`) and un-marks one
+   (`DELETE /v1/admin/trusted/{handle}`). Nothing marks an account
+   automatically. A trusted account's menu replacements are stored at once,
+   and its suggestions (D58) are approved as they arrive, with what
+   approval changes applied first and the log noting `trusted contributor`.
+   The account record keeps `trusted_at` (a nullable `user_accounts`
+   column, which `add_missing_columns` adds to an older table; `trusted`
+   and `trusted_at` on the Firestore `users/{uid}` document, kept across a
+   profile save). The admin routes name an account by an opaque `handle`
+   (32 hex characters of a SHA-256 of the uid) and its shown nickname,
+   never its uid. All three routes are `ADMIN_TOKEN`'s and in the heavy
+   per-address bucket (`ROUTE_BUCKETS`, D59); the one with a body reads it
+   through the capped reader.
+
+**Cost.** An upload is one or two more store reads (whether the place is on
+the map; the uploader's record when it is), so the map's read budget for an
+upload is six reads, not four. Every uploader needs an account, so a person
+who never signs in contributes nothing to the map. A trusted account is
+trusted with everything it sends until the owner un-marks it.
+
 ---
 
 ## 15. Testing strategy

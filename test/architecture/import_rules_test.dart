@@ -403,6 +403,9 @@ const _boundaries = <_Boundary>[
     // A signed-in diner's suggestions (issue #662), the account client's
     // Firebase ID token, never on the public read.
     'services/community/suggestion_client.dart',
+    // An upload to the shared menu store (D62): only a signed-in account
+    // uploads, with its Firebase ID token; never on the lookup.
+    'services/community/menu_store_client.dart',
   }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),

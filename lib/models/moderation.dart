@@ -63,6 +63,11 @@ enum ReviewAction {
 /// never shown to anyone.
 const String restaurantReportKind = 'restaurantReport';
 
+/// The kind of an upload that would replace the menu of a restaurant
+/// already on the map (architecture.md D62): it waits for the owner, and
+/// the menu on the map stays until she approves it.
+const String menuReplacementKind = 'menuReplacement';
+
 /// One contribution as the operator's review queue shows it (issue #660).
 /// Never names who sent it beyond the nickname they chose to show
 /// ([author]).
@@ -82,6 +87,7 @@ final class ModerationItem {
     required this.queuedAt,
     required this.dueAt,
     required this.overdue,
+    this.authorTrusted = false,
   });
 
   /// The server's id for it.
@@ -108,6 +114,9 @@ final class ModerationItem {
   /// Whether a signed-in contributor sent it.
   final bool fromAccount;
 
+  /// Whether the owner marked its sender's account trusted (D62).
+  final bool authorTrusted;
+
   /// How many diners reported it.
   final int reports;
 
@@ -126,6 +135,9 @@ final class ModerationItem {
 
   /// Whether it is a restaurant's report.
   bool get isRestaurantReport => kind == restaurantReportKind;
+
+  /// Whether it is a menu that would replace one on the map (D62).
+  bool get isMenuReplacement => kind == menuReplacementKind;
 
   /// The text field [content] holds under [key], or null.
   String? text(String key) {
@@ -177,6 +189,7 @@ final class ModerationItem {
       queuedAt: queuedAt,
       dueAt: dueAt,
       overdue: overdue,
+      authorTrusted: json['author_trusted'] == true,
     );
   }
 
@@ -199,6 +212,7 @@ final class ModerationItem {
       other.id == id &&
       other.status == status &&
       other.reports == reports &&
+      other.authorTrusted == authorTrusted &&
       mapEquals(other.content, content);
 
   @override
@@ -322,3 +336,51 @@ final class ModerationLogEntry {
 
 DateTime? _time(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toUtc() : null;
+
+/// An account the owner marked trusted (architecture.md D62), as the admin
+/// page names it: an opaque [handle] and the nickname it shows, never its
+/// uid.
+@immutable
+final class TrustedAccount {
+  /// An account as the backend answered it.
+  const new({
+    required this.handle,
+    required this.nickname,
+    required this.trusted,
+  });
+
+  /// The server's opaque name for the account.
+  final String handle;
+
+  /// The nickname it shows, or null (anonymous).
+  final String? nickname;
+
+  /// Whether it is trusted now.
+  final bool trusted;
+
+  /// The account read from the route's JSON, or null when it is not that
+  /// shape. Never throws.
+  static TrustedAccount? tryFrom(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final handle = json['handle'];
+    final nickname = json['nickname'];
+    final trusted = json['trusted'];
+    if (handle is! String || handle.isEmpty || trusted is! bool) return null;
+    if (nickname != null && nickname is! String) return null;
+    return TrustedAccount(
+      handle: handle,
+      nickname: nickname as String?,
+      trusted: trusted,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrustedAccount &&
+      other.handle == handle &&
+      other.nickname == nickname &&
+      other.trusted == trusted;
+
+  @override
+  int get hashCode => Object.hash(handle, nickname, trusted);
+}

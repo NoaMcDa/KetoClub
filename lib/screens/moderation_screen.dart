@@ -233,11 +233,14 @@ class _QueueView extends StatelessWidget {
               busy: controller.isBusy(item.id),
               onReview: (action, note) =>
                   controller.review(item, action, note: note),
+              onTrust: (trusted) =>
+                  controller.setAuthorTrust(item, trusted: trusted),
             ),
         if (queue != null && queue.more) ...[
           const SizedBox(height: 12),
           Text(l10n.moderationMore, textAlign: TextAlign.center),
         ],
+        if (queue != null) _TrustedSection(controller: controller),
       ],
     );
   }
@@ -248,12 +251,16 @@ class _QueueCard extends StatelessWidget {
     required this.item,
     required this.busy,
     required this.onReview,
+    required this.onTrust,
     super.key,
   });
 
   final ModerationItem item;
   final bool busy;
   final Future<bool> Function(ReviewAction action, String? note) onReview;
+
+  /// Marks (true) or un-marks (false) the sender's account trusted (D62).
+  final Future<bool> Function(bool trusted) onTrust;
 
   Future<void> _decide(BuildContext context, ReviewAction action) async {
     final l10n = AppLocalizations.of(context)!;
@@ -297,7 +304,8 @@ class _QueueCard extends StatelessWidget {
     final theme = Theme.of(context);
     final when = DateFormat.yMMMd(l10n.localeName).add_Hm();
     final restaurant = item.restaurant;
-    final name = item.text('name');
+    final name = item.text('name') ?? item.text('venue_name');
+    final dishCount = item.content['dish_count'];
     final place = [
       item.text('address'),
       item.text('city'),
@@ -342,6 +350,7 @@ class _QueueCard extends StatelessWidget {
               Text(name, style: theme.textTheme.titleMedium),
             ],
             if (place.isNotEmpty) Text(place),
+            if (dishCount is int) Text(l10n.moderationDishCount(dishCount)),
             if (dish != null) ...[
               const SizedBox(height: 4),
               Text(
@@ -379,6 +388,13 @@ class _QueueCard extends StatelessWidget {
                   : l10n.moderationNoAccount,
               style: theme.textTheme.bodySmall,
             ),
+            if (item.authorTrusted)
+              Text(
+                l10n.moderationTrusted,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
             Text(
               l10n.moderationWaitingSince(when.format(item.queuedAt.toLocal())),
               style: theme.textTheme.bodySmall,
@@ -416,11 +432,68 @@ class _QueueCard extends StatelessWidget {
                         : () => _decide(context, ReviewAction.remove),
                     child: Text(_label(l10n, ReviewAction.remove)),
                   ),
+                // D62: the owner marks a contributor trusted by hand.
+                if (item.fromAccount)
+                  TextButton(
+                    key: ValueKey<String>('moderation-trust-${item.id}'),
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(onTrust(!item.authorTrusted)),
+                    child: Text(
+                      item.authorTrusted
+                          ? l10n.moderationUntrust
+                          : l10n.moderationTrust,
+                    ),
+                  ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The accounts the owner marked trusted (D62), read when opened, each
+/// with a way to stop trusting it.
+class _TrustedSection extends StatelessWidget {
+  const new({required this.controller});
+
+  final ModerationController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final trusted = controller.trusted;
+    final failure = controller.trustFailure;
+    return ExpansionTile(
+      key: const ValueKey<String>('moderation-trusted'),
+      tilePadding: EdgeInsets.zero,
+      title: Text(l10n.moderationTrustedTitle),
+      subtitle: Text(l10n.moderationTrustedIntro),
+      onExpansionChanged: (open) {
+        if (open) unawaited(controller.loadTrusted());
+      },
+      children: [
+        if (failure != null)
+          AppNotice.info(
+            icon: Icons.error_outline,
+            message: moderationFailureCopy(l10n, failure),
+          ),
+        if (trusted != null && trusted.isEmpty)
+          Text(l10n.moderationTrustedEmpty),
+        if (trusted != null)
+          for (final account in trusted)
+            ListTile(
+              key: ValueKey<String>('moderation-trusted-${account.handle}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(account.nickname ?? l10n.moderationTrustedAnonymous),
+              trailing: TextButton(
+                onPressed: () => unawaited(controller.untrust(account)),
+                child: Text(l10n.moderationUntrust),
+              ),
+            ),
+      ],
     );
   }
 }

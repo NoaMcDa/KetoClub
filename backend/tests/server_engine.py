@@ -65,3 +65,36 @@ def judge_honestly(client: TestClient, body: Any) -> None:
     engine = client.app.state.store_analysis  # type: ignore[attr-defined]
     if isinstance(engine, StandInEngine) and isinstance(body, dict):
         engine.judges(body.get("menu"), body.get("analysis"))
+
+
+UPLOADER_TOKEN = "uploader.id.token"
+"""The ID token :func:`sign_in` accepts."""
+
+UPLOADER_UID = "uploader-uid"
+"""The uid :data:`UPLOADER_TOKEN` signs in as."""
+
+
+def sign_in(client: TestClient) -> dict[str, str]:
+    """Signs a menu uploader in on ``client``'s app (D62: an upload needs an
+    account): a stand-in Firebase that accepts :data:`UPLOADER_TOKEN`, and
+    the ``Authorization`` header that sends it."""
+    from tests.test_accounts import FakeIdentity
+
+    identity = client.app.state.identity  # type: ignore[attr-defined]
+    if not isinstance(identity, FakeIdentity):
+        identity = FakeIdentity()
+        client.app.state.identity = identity  # type: ignore[attr-defined]
+    identity.tokens[UPLOADER_TOKEN] = UPLOADER_UID
+    return {"Authorization": f"Bearer {UPLOADER_TOKEN}"}
+
+
+def trust_uploader(client: TestClient, trusted: bool = True) -> None:
+    """Marks the :func:`sign_in` uploader trusted, as the owner does on the
+    admin page (D62)."""
+    from datetime import UTC, datetime
+
+    users = client.app.state.users  # type: ignore[attr-defined]
+    now = datetime.now(UTC)
+    assert client.portal is not None
+    client.portal.call(users.get_or_create, UPLOADER_UID, now)
+    client.portal.call(users.set_trusted, UPLOADER_UID, trusted, now)

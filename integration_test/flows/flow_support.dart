@@ -861,10 +861,14 @@ final class FlowFakeMenuStoreClient implements MenuStoreClient {
   /// sets it.
   StoredMenuLookup lookupResult = const StoredMenuAbsent();
 
+  /// What every upload answers: stored as new until a flow sets it (a
+  /// replacement waiting for review, or no one signed in; D62).
+  MenuStoreResult result = const MenuStored(created: true);
+
   @override
   Future<MenuStoreResult> upload(MenuUpload upload) async {
     uploads.add(upload);
-    return const MenuStored(created: true);
+    return result;
   }
 
   @override

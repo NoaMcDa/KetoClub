@@ -98,6 +98,13 @@ REPORT_REASONS: Final[tuple[str, ...]] = get_args(ReportReason)
 RESTAURANT_REPORT: Final = "restaurantReport"
 """The kind of a restaurant's report: one per restaurant, never shown."""
 
+MENU_REPLACEMENT: Final = "menuReplacement"
+"""The kind of an upload that would replace the menu of a restaurant
+already on the map (D62): it waits here, and the menu on the map stays,
+until the operator approves it. Its content is the upload itself
+(``upload``), the server's own analysis of it (``analysis``, D55) and a
+summary (``venue_name``, ``dish_count``). It cannot be edited."""
+
 REVIEW_HOURS: Final = 48
 """The owner reviews within 48 hours (#649): a queue item is due then."""
 
@@ -1066,6 +1073,7 @@ def contribution_repository_for(store: Store) -> ContributionRepository:
 
 __all__ = [
     "CONTRIBUTIONS",
+    "MENU_REPLACEMENT",
     "MODERATION_LOG",
     "REPORT_REASONS",
     "RESTAURANT_REPORT",

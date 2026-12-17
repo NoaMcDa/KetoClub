@@ -1137,5 +1137,26 @@
   "dishConfirmFailureRejected": "השרת של קטוקלאב דחה את המנה הזו, ולכן היא לא שותפה.",
   "dishConfirmFailureAppNotVerified": "השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן זה לא שותף. עדכנו את האפליקציה.",
   "dishConfirmFailureNotOffered": "השרת של קטוקלאב עדיין לא סופר מנות משותפות.",
-  "dishConfirmFailureBadResponse": "משהו השתבש בשרת של קטוקלאב, ולכן זה לא שותף."
+  "dishConfirmFailureBadResponse": "משהו השתבש בשרת של קטוקלאב, ולכן זה לא שותף.",
+  "namePlaceShareFailedSignedOut": "השם נשמר. כדי לשתף תפריטים במפה צריך להתחבר; עד אז התפריט נשאר במכשיר הזה.",
+  "namePlaceDoneSentForReview": "תודה! ל{name} כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של קטוקלאב. התפריט הנוכחי נשאר עד שיאושר.",
+  "@namePlaceDoneSentForReview": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptSignedOut": "נשמר בשם {name}. כדי להוסיף תפריטים למפה צריך להתחבר; התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptSignedOut": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "moderationKindMenuReplacement": "תפריט חדש למקום שכבר במפה",
+  "moderationDishCount": "{count} מנות",
+  "@moderationDishCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "moderationTrusted": "תורם/ת מהימן/ה",
+  "moderationTrust": "לסמן כמהימן/ה",
+  "moderationUntrust": "להסיר סימון מהימנות",
+  "moderationTrustedTitle": "תורמים מהימנים",
+  "moderationTrustedIntro": "ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.",
+  "moderationTrustedEmpty": "עדיין אין אף אחד מהימן.",
+  "moderationTrustedAnonymous": "תורם/ת אנונימי/ת"
 }

@@ -112,7 +112,9 @@ def _headers(app_check_token: str | None = None, **extra: str) -> dict[str, str]
 
 def _upload(client: TestClient, token: str | None) -> httpx.Response:
     response: httpx.Response = client.post(
-        "/v1/menus", json=_MENU_BODY, headers=_headers(token)
+        "/v1/menus",
+        json=_MENU_BODY,
+        headers=_headers(token, Authorization=f"Bearer {_ID_TOKEN}"),
     )
     return response
 

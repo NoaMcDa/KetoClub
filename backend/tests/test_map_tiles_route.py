@@ -21,7 +21,7 @@ from app.config import Settings
 from app.main import create_app
 from app.store import geohash
 from app.store.base import StoreFullError
-from tests.server_engine import judge_honestly, stand_in_engine
+from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
 from tests.store_support import ALL_GREEN, HAIFA, JAFFA, MIXED, TEL_AVIV, menu
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -89,7 +89,9 @@ def _store(
     body.update(extra)
     # An honest upload: the server judges the menu as it says (D55).
     judge_honestly(client, body)
-    response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
+    response: httpx.Response = client.post(
+        "/v1/menus", json=body, headers={**_HEADERS, **sign_in(client)}
+    )
     return response
 
 
@@ -307,6 +309,8 @@ def test_an_upload_forgets_the_cells_it_changed(client: TestClient) -> None:
 def test_a_move_forgets_the_old_cell_too(client: TestClient) -> None:
     _store(client, "scan/a")
     assert len(_tile(client).json()["pins"]) == 1
+    # A move is a replacement: only a trusted uploader's goes live (D62).
+    trust_uploader(client)
 
     _store(client, "scan/a", at=HAIFA)
 

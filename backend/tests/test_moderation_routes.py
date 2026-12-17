@@ -303,6 +303,9 @@ def test_every_queue_route_is_guarded_by_require_admin() -> None:
         "/admin/contributions/{contribution_id}",
         "/admin/contributions/{contribution_id}/review",
         "/admin/log",
+        "/admin/contributions/{contribution_id}/author-trust",
+        "/admin/trusted",
+        "/admin/trusted/{handle}",
     }
 
 

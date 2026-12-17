@@ -237,4 +237,129 @@ void main() {
       ModerationFailureReason.notConfigured,
     );
   });
+
+  group('trusted contributors (D62)', () {
+    final account = <String, Object?>{
+      'handle': '0123456789abcdef0123456789abcdef',
+      'nickname': 'Noa',
+      'trusted': true,
+      'trusted_at': '2026-12-16T09:00:00Z',
+    };
+
+    test('marks a sender trusted by its contribution', () async {
+      // Arrange
+      final requests = <http.Request>[];
+      final client = _build(
+        MockClient((request) async {
+          requests.add(request);
+          return http.Response(jsonEncode(account), 200);
+        }),
+      );
+
+      // Act
+      final result = await client.setAuthorTrust(_token, 'abc', trusted: true);
+
+      // Assert
+      final done = (result as ModerationDone<TrustedAccount>).value;
+      expect(done.nickname, 'Noa');
+      expect(done.trusted, isTrue);
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.path, '/root/v1/admin/contributions/abc/author-trust');
+      expect(jsonDecode(request.body), <String, Object?>{'trusted': true});
+    });
+
+    test('lists the trusted accounts and unmarks one', () async {
+      // Arrange
+      final requests = <http.Request>[];
+      final client = _build(
+        MockClient((request) async {
+          requests.add(request);
+          return request.method == 'GET'
+              ? http.Response(
+                  jsonEncode(<String, Object?>{
+                    'accounts': <Object?>[account, 'not an account'],
+                  }),
+                  200,
+                )
+              : http.Response(
+                  jsonEncode(<String, Object?>{...account, 'trusted': false}),
+                  200,
+                );
+        }),
+      );
+
+      // Act
+      final listed = await client.trustedAccounts(_token);
+      final removed = await client.untrust(
+        _token,
+        '0123456789abcdef0123456789abcdef',
+      );
+
+      // Assert
+      final accounts = (listed as ModerationDone<List<TrustedAccount>>).value;
+      expect(accounts.single.handle, '0123456789abcdef0123456789abcdef');
+      expect(
+        (removed as ModerationDone<TrustedAccount>).value.trusted,
+        isFalse,
+      );
+      expect(requests.last.method, 'DELETE');
+      expect(
+        requests.last.url.path,
+        '/root/v1/admin/trusted/0123456789abcdef0123456789abcdef',
+      );
+    });
+
+    test('an unknown account is notFound, a bad body badResponse', () async {
+      // Act
+      final missing = await _answering(
+        404,
+        _error('accountNotFound'),
+      ).untrust(_token, 'x');
+      final garbled = await _answering(200, '[]').trustedAccounts(_token);
+      final unreadable = await _answering(200)
+          .setAuthorTrust(_token, 'abc', trusted: false);
+      final none = await _build(
+        MockClient((_) async => http.Response('{}', 200)),
+        noBase: true,
+      ).trustedAccounts(_token);
+
+      // Assert
+      expect(
+        (missing as ModerationFailed<TrustedAccount>).reason,
+        ModerationFailureReason.notFound,
+      );
+      expect(
+        (garbled as ModerationFailed<List<TrustedAccount>>).reason,
+        ModerationFailureReason.badResponse,
+      );
+      expect(
+        (unreadable as ModerationFailed<TrustedAccount>).reason,
+        ModerationFailureReason.badResponse,
+      );
+      expect(
+        (none as ModerationFailed<List<TrustedAccount>>).reason,
+        ModerationFailureReason.notConfigured,
+      );
+    });
+
+    test('a build with no backend sends nothing', () async {
+      // Arrange
+      const client = NoModerationClient();
+
+      // Act & Assert
+      expect(
+        await client.setAuthorTrust(_token, 'abc', trusted: true),
+        isA<ModerationFailed<TrustedAccount>>(),
+      );
+      expect(
+        await client.trustedAccounts(_token),
+        isA<ModerationFailed<List<TrustedAccount>>>(),
+      );
+      expect(
+        await client.untrust(_token, 'h'),
+        isA<ModerationFailed<TrustedAccount>>(),
+      );
+    });
+  });
 }
