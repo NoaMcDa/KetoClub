@@ -3366,6 +3366,16 @@ often appear on neither.
   menu the person meant; its tabs to the lunch or wine menu are followed only
   when its own text holds no menu. A page whose address does not name the
   menu (a homepage, `/about/`) still follows its best link first.
+- **Amended by #735 (2026-12).** On a page whose prices end each dish line,
+  the last line before the next dish was a header whenever there were two
+  lines or more, so a description wrapped onto a second line gave a header
+  made of its tail. That line is now a header only when it looks like one
+  (three words at most, no comma), does not end with a full stop, and does
+  not follow a line ending in a comma; otherwise it joins the description.
+  A price may also be for a weight (`פריים ריב // 65 ₪ ל100 ג'`, `ל-100
+  גרם`, `לק"ג`, `per 100g`, `/kg`): such a line is a priced dish, where
+  before it was swallowed into the dish above, heading and all. A price
+  for a glass or a person is not read. Pasted menus (D18) are unchanged.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
