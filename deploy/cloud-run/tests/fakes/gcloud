@@ -20,7 +20,7 @@ case "$*" in
 "auth list"*) echo "owner@example.com" ;;
 "projects describe"*) echo "123456789" ;;
 "billing projects describe"*) echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC" ;;
-"billing accounts describe"*) echo "ILS" ;;
+"billing accounts describe"*) echo "${FAKE_CURRENCY-USD}" ;;
 "billing budgets list"*) echo "${FAKE_BUDGET:-}" ;;
 "run services describe"*"--format json"*)
   [[ -n "${FAKE_DEPLOYED:-}" ]] || exit 1

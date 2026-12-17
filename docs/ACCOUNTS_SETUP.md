@@ -20,8 +20,9 @@ Apple), and the app ids already in the repository: Android
    the existing Google Cloud project (so Firebase and Cloud Run share one
    project id). Analytics is not needed; leave it off.
 2. **Build → Authentication → Get started.**
-3. **Settings → Authorized domains**: `localhost` is there already. Add the
-   web build's own domain once it has one.
+3. **Settings → Authorized domains**: `localhost` is there already. Add
+   the web build's: `ketoclub.pages.dev` (Cloudflare Pages, D60) and its
+   custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
 ## 2. Turn on the two providers
 
@@ -187,8 +188,10 @@ phone can still mint tokens.
   Apple DeviceCheck key). In Xcode, Runner → Signing & Capabilities →
   **+ App Attest**, environment `production` for a store build.
 - **Web**: **reCAPTCHA v3**. Create a v3 site key for the web build's
-  domain (and `localhost`) at <https://www.google.com/recaptcha/admin>,
-  paste its secret into Firebase, and keep the **site key** for the build.
+  domains, `ketoclub.pages.dev`, the custom domain and `localhost`, at
+  <https://www.google.com/recaptcha/admin>, paste its secret into Firebase,
+  and keep the **site key** for the build (on Cloudflare Pages, the
+  variable `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY`, `docs/DEPLOY_WEB.md`).
 - Leave **Enforcement** off for Authentication and Firestore in the
   console: the backend decides, below.
 - **Debug builds** use the debug providers. The first run prints a debug
@@ -219,13 +222,17 @@ the write still goes out and the backend decides.
 
 **On the backend**, `APP_CHECK_MODE` (needs `FIREBASE_PROJECT_ID`):
 
-1. Ship the builds with App Check on, and set `APP_CHECK_MODE=monitor`.
+1. Ship the builds with App Check on, and set `APP_CHECK_MODE=monitor`
+   (the Cloud Run deploy's default since the owner's decision of
+   2026-12-16, D60).
    `GET /v1/admin/metrics` then counts each write's token under
    `app_check`: `valid`, `invalid`, `missing`, `unavailable`. Nothing is
    refused.
-2. Once old app versions have aged out and `missing` and `invalid` are
-   near zero (only scripts and very old installs), set
-   `APP_CHECK_MODE=enforce-writes`: a write without a valid token is
+2. About two weeks after launch, once old app versions have aged out and
+   `missing` and `invalid` are near zero (only scripts and very old
+   installs), set `APP_CHECK_MODE=enforce-writes`
+   (`docs/DEPLOY_CLOUD_RUN.md` section 15: the dates, reading the
+   counters, the switch): a write without a valid token is
    `401 appCheckRequired` (the app says it could not confirm it is the
    official app, and keeps the person signed in).
 3. `APP_CHECK_MODE=off` is the kill switch: the header is not even read.

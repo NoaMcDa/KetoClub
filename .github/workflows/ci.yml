@@ -81,13 +81,17 @@ jobs:
   deploy-scripts:
     # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
     # shellcheck, unit tests and a run against a stand-in gcloud. No Google
-    # credentials and no network.
+    # credentials and no network. Also the web build's Cloudflare Pages
+    # build script and its _headers writer (#707, D60), against a stand-in
+    # flutter. The job keeps its name: branch protection may require it.
     name: Cloud Run deploy scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Run the deploy checks
         run: deploy/cloud-run/check.sh
+      - name: Run the Cloudflare Pages checks
+        run: deploy/cloudflare-pages/check.sh
 
   backend-image:
     # The backend's container image (#171, #540): backend/Dockerfile built
