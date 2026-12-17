@@ -125,9 +125,13 @@ Future<void> _openWorked(WidgetTester tester, {required int index}) async {
 
 /// Turns the share switch on and saves.
 Future<void> _shareAndSave(WidgetTester tester) async {
+  // The switch starts on (D54); it is only tapped if a test left it off.
   await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
-  await tester.tap(find.byKey(dishFeedbackShareKey));
-  await tester.pumpAndSettle();
+  final share = tester.widget<SwitchListTile>(find.byKey(dishFeedbackShareKey));
+  if (!share.value) {
+    await tester.tap(find.byKey(dishFeedbackShareKey));
+    await tester.pumpAndSettle();
+  }
   await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
   await tester.tap(find.text(_en.myPlacesFeedbackSave));
   await tester.pumpAndSettle();

@@ -34,8 +34,9 @@ uid, install id or address.
 **Who wrote it.** ``author_uid`` is the signed-in contributor's Firebase
 uid (D50) or None (a report is anonymous). It is never in a response or a
 log line: answers name the author by the nickname they chose, or not at
-all. ``delete_by_author`` deletes a person's contributions with their
-account (the owner's Firestore spec).
+all. ``unname_author`` keeps a deleted account's contributions and
+removes their author (the owner's decision of 2026-12-16, D50/D58): with
+no ``author_uid`` they read as anonymous, and no nickname can reach them.
 
 :class:`ContributionRepository` is the interface.
 :class:`SqlContributionRepository` keeps the ``contributions`` and
@@ -65,7 +66,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
 
-from sqlalchemy import DateTime, Engine, Integer, String, Text, delete, select
+from sqlalchemy import DateTime, Engine, Integer, String, Text, select, update
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from starlette.concurrency import run_in_threadpool
 
@@ -455,9 +456,9 @@ class ContributionRepository(Protocol):
         """The log, newest first: every entry, or one contribution's."""
         ...
 
-    async def delete_by_author(self, uid: str) -> int:
-        """Deletes every contribution ``uid`` wrote; how many. Their log
-        entries stay: they hold no content."""
+    async def unname_author(self, uid: str) -> int:
+        """Removes ``uid`` from every contribution it wrote, which stays,
+        anonymous, in whatever status it has; how many. Idempotent."""
         ...
 
 
@@ -709,15 +710,17 @@ class SqlContributionRepository:
 
         return await run_in_threadpool(_read)
 
-    async def delete_by_author(self, uid: str) -> int:
-        def _delete() -> int:
+    async def unname_author(self, uid: str) -> int:
+        def _unname() -> int:
             with Session(self._engine) as session, session.begin():
                 result = session.execute(
-                    delete(ContributionRow).where(ContributionRow.author_uid == uid)
+                    update(ContributionRow)
+                    .where(ContributionRow.author_uid == uid)
+                    .values(author_uid=None)
                 )
                 return int(getattr(result, "rowcount", 0) or 0)
 
-        return await run_in_threadpool(_delete)
+        return await run_in_threadpool(_unname)
 
     # --- in a worker thread ---
 
@@ -1003,23 +1006,31 @@ class DocumentContributionRepository:
         entries.sort(key=lambda entry: entry.at, reverse=True)
         return entries[:limit]
 
-    async def delete_by_author(self, uid: str) -> int:
+    async def unname_author(self, uid: str) -> int:
         query = Query(
             CONTRIBUTIONS, limit=_DELETE_PAGE, where=(Where("author_uid", "==", uid),)
         )
-        deleted = 0
+        unnamed = 0
         while True:
             page = await self._documents.query(query)
             paths = [path for path, _ in page.documents]
             if not paths:
-                return deleted
+                return unnamed
 
-            async def body(transaction: Transaction, paths: list[str] = paths) -> None:
-                for path in paths:
-                    transaction.delete(path)
+            async def body(transaction: Transaction, paths: list[str] = paths) -> int:
+                found = await transaction.get_many(paths)
+                changed = 0
+                for path, document in found.items():
+                    if document is None or document.get("author_uid") != uid:
+                        continue
+                    transaction.set(path, {**document, "author_uid": None})
+                    changed += 1
+                return changed
 
-            await self._documents.transaction(body)
-            deleted += len(paths)
+            changed = await self._documents.transaction(body)
+            if changed == 0:
+                return unnamed
+            unnamed += changed
 
     async def _change(self, contribution_id: str, change: Any) -> Contribution | None:
         path = contribution_path(contribution_id)

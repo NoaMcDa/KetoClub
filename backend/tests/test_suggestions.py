@@ -359,8 +359,13 @@ def test_the_public_read_refuses_authorization(client: TestClient) -> None:
 # --- deleting the account -------------------------------------------------------
 
 
-def test_deleting_the_account_deletes_its_suggestions(client: TestClient) -> None:
+def test_deleting_the_account_keeps_its_suggestions_unnamed(
+    client: TestClient,
+) -> None:
     _put_restaurant(client)
+    client.put(
+        "/v1/me", headers=_SIGNED_IN, json={"nickname": "Noa", "anonymous": False}
+    )
     made = _suggest(
         client, {"kind": "waiterLine", "restaurant": _PLACE, "content": _LINE}
     ).json()
@@ -368,9 +373,13 @@ def test_deleting_the_account_deletes_its_suggestions(client: TestClient) -> Non
 
     assert client.delete("/v1/me", headers=_SIGNED_IN).status_code == 204
 
-    assert _shown(client)["waiter_lines"] == []
+    [line] = _shown(client)["waiter_lines"]
+    assert line["id"] == made["id"]
+    assert line["text"] == "Salad instead of fries"
+    assert line["author"] != "Noa"
     read = client.get(f"/v1/admin/contributions/{made['id']}", headers=_ADMIN)
-    assert read.status_code == 404
+    assert read.status_code == 200
+    assert "Noa" not in read.text
 
 
 # --- the content rules ---------------------------------------------------------

@@ -600,12 +600,13 @@ class Settings(BaseSettings):
     # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
     # The light reads: the map's tiles and clusters (a screen asks for up
     # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
-    # GET /v1/suggestions (and /mine), the health check and the other
-    # cheap GETs.
+    # GET /v1/suggestions (and /mine), GET /v1/confirmations, the health
+    # check and the other cheap GETs.
     IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
     # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
     # a website read, a street search, every write (POST /v1/menus,
-    # POST /v1/reports, POST /v1/suggestions, PUT and DELETE /v1/me), every
+    # POST /v1/reports, POST /v1/suggestions, POST /v1/confirmations, PUT
+    # and DELETE /v1/me), every
     # operator route under /v1/admin (each one a try at ADMIN_TOKEN), and
     # any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120

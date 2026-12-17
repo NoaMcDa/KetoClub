@@ -373,6 +373,7 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("GET", "/v1/me", "light"),
         ("GET", "/v1/suggestions", "light"),
         ("GET", "/v1/suggestions/mine", "light"),
+        ("GET", "/v1/confirmations/{source}/{platform_id:path}", "light"),
         ("POST", "/v1/classify", "heavy"),
         ("POST", "/v1/menus", "heavy"),
         ("PUT", "/v1/me", "heavy"),
@@ -381,6 +382,7 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("POST", "/v1/places/search", "heavy"),
         ("POST", "/v1/reports", "heavy"),
         ("POST", "/v1/suggestions", "heavy"),
+        ("POST", "/v1/confirmations", "heavy"),
         # The operator's routes, reads included: each is a try at the token.
         ("GET", "/v1/admin/metrics", "heavy"),
         ("GET", "/v1/admin/queue", "heavy"),

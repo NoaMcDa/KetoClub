@@ -2459,14 +2459,17 @@ class _MenuScreenState extends State<MenuScreen> {
   /// line said to the waiter (the dish's own script to start from), a
   /// note and the usual-order switch, kept on the device through the
   /// [PlaceMemoryController].
-  Future<void> _openFeedback(MenuController controller, DishRow row) {
+  Future<void> _openFeedback(MenuController controller, DishRow row) async {
     final memory = _memory;
-    if (memory == null) return Future<void>.value();
+    if (memory == null) return;
     final earlier = memory.outcomeFor(row);
     // Shared as a count only for a menu on the map, with a backend (#656).
     final confirmations = _confirmations;
     final canShare = confirmations != null && confirmations.canConfirm;
-    return showKetoClubSheet<void>(
+    // The share switch starts where the person last left it (D54).
+    final initialShare = !canShare || await confirmations.shareByDefault();
+    if (!mounted) return;
+    await showKetoClubSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (_) => DishFeedbackSheet(
@@ -2490,6 +2493,10 @@ class _MenuScreenState extends State<MenuScreen> {
             : () => unawaited(memory.clearFeedback(row)),
         onShare: canShare
             ? () => unawaited(_shareDish(confirmations, row))
+            : null,
+        initialShare: initialShare,
+        onShareChoice: canShare
+            ? (share) => unawaited(confirmations.rememberShare(share))
             : null,
       ),
     );

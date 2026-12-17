@@ -35,10 +35,12 @@ const Key dishFeedbackShareKey = ValueKey<String>('dishFeedbackShare');
 /// The answer stays on the device: this sheet only collects it and hands
 /// it to [onSave]. With [onShare], a dish that worked can also be shared
 /// with other diners as a count (issue #656): the mockup's "Share with
-/// other diners" switch, off each time the sheet opens, so nothing leaves
-/// the device unless the person turns it on for this dish. Only that it
-/// worked is shared; the waiter line and the note never are. The mockup's
-/// "The verdict on this dish is wrong" link needs #543 and is not built.
+/// other diners" switch, which starts at [initialShare] (on, until the
+/// person saves with it off: the owner's decision of 2026-12-16, D54) and
+/// whose choice on Save goes to [onShareChoice] to be remembered. Only
+/// that it worked is shared; the waiter line and the note never are. The
+/// mockup's "The verdict on this dish is wrong" link needs #543 and is not
+/// built.
 class DishFeedbackSheet extends StatefulWidget {
   /// Creates a sheet for [dishName], seeded with what was said before.
   const new({
@@ -50,6 +52,8 @@ class DishFeedbackSheet extends StatefulWidget {
     this.initialUsual = false,
     this.onClear,
     this.onShare,
+    this.initialShare = true,
+    this.onShareChoice,
     super.key,
   });
 
@@ -81,6 +85,13 @@ class DishFeedbackSheet extends StatefulWidget {
   /// switch, as in a build with no backend or for a menu not on the map.
   final VoidCallback? onShare;
 
+  /// Where the share switch starts (D54); on by default.
+  final bool initialShare;
+
+  /// Called on Save with the share switch's position, when the switch is
+  /// shown and the dish worked, so the next sheet starts there (D54).
+  final ValueChanged<bool>? onShareChoice;
+
   @override
   State<DishFeedbackSheet> createState() => _DishFeedbackSheetState();
 }
@@ -88,7 +99,7 @@ class DishFeedbackSheet extends StatefulWidget {
 class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
   late bool? _worked = widget.initialWorked;
   late bool _usual = widget.initialUsual;
-  bool _share = false;
+  late bool _share = widget.initialShare;
   late final TextEditingController _line = TextEditingController(
     text: widget.initialWaiterLine ?? '',
   );
@@ -112,6 +123,7 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
       note: _note.text.trim(),
       asUsual: worked && _usual,
     ));
+    if (worked && widget.onShare != null) widget.onShareChoice?.call(_share);
     if (worked && _share) widget.onShare?.call();
     Navigator.of(context).pop();
   }

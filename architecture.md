@@ -6297,7 +6297,9 @@ server's data (the Firestore spec).
    the Firebase Auth user through firebase-admin, 204. A deletion whose
    Firebase half fails answers 503 `identityUnavailable` with the row
    already gone, and can be repeated. No answer carries the uid, and
-   every answer is `Cache-Control: no-store`.
+   every answer is `Cache-Control: no-store`. *(Amended 2026-12-16, the
+   owner's decision: a deleted account's contributions are kept, unnamed;
+   see D58 rule 5.)*
 3. **`require_user` is the one way a route needs an account**
    (`backend/app/accounts/dependencies.py`): a valid install id (400), the
    account bucket (`ACCOUNT_RATE_LIMIT_PER_MINUTE`, 20, spent before the
@@ -6353,8 +6355,8 @@ server's data (the Firestore spec).
 
 **Cost.** The server now holds data about people, so the privacy policy and
 consent copy (#659) must say so before release; deletion removes the row
-and the Firebase user, but contributions, once built, must decide whether
-they are deleted or kept anonymous. The SQL `UserRepository` serves local
+and the Firebase user; contributions are kept anonymous (the owner's
+decision of 2026-12-16, D58 rule 5). The SQL `UserRepository` serves local
 development and tests; a Firestore implementation (`users/{uid}`) follows
 once D47's store layer lands. No real Firebase project exists yet, so no
 real sign-in, token verification or user deletion has run: every path is
@@ -6631,8 +6633,11 @@ and suggesting a change, so confirming a dish needs none.
    menu kept to the person, a Wolt or 10bis menu, or a build with no
    backend names nothing to the server: not even its counts are asked for.
 2. **Sharing is a switch on "How was the dish?"** (D45's sheet),
-   "Share with other diners", off every time the sheet opens, enabled only
-   for "It worked". Only that the dish worked is sent: `{source,
+   "Share with other diners", enabled only for "It worked". *(Amended
+   2026-12-16, the owner's decision: it starts **on**, and the device
+   remembers the last choice saved with it, `AppSettings.shareConfirmations`,
+   read and written through `DishConfirmationController`; it was "off
+   every time the sheet opens".)* The switch's hint says both. Only that the dish worked is sent: `{source,
    platform_id, category, dish}`, never the waiter line or the note. The
    sheet's privacy line says so while the switch is on. The dish card shows
    "N diners say it worked" and the menu's header "N diners shared what
@@ -6665,7 +6670,11 @@ and suggesting a change, so confirming a dish needs none.
 **Cost.** The marks carry no secret: anyone holding both the database and
 an install id could test whether that install confirmed a given dish. A
 confirmation cannot be taken back, and a repeat from a reinstalled app
-counts again. The contributions queue of the Firestore spec (`uid`,
+counts again. A confirmation has no author, so deleting an account
+leaves it as it was (the owner's decision of 2026-12-16, D58 rule 5: a
+contributor's work is kept, unnamed). On by default means a diner who
+never looks at the switch shares that a dish worked; the hint says so on
+every sheet. The contributions queue of the Firestore spec (`uid`,
 moderation) is not used: an anonymous count has no author to moderate.
 
 **Not verified.** Nothing has run against a deployed backend or Firestore
@@ -6884,8 +6893,16 @@ the map ("Edits to an existing restaurant wait in the review queue",
    `newRestaurant` is only recorded: the owner adds the restaurant.
 4. **The public read** `GET /v1/suggestions?source=&platform_id=` needs no
    account and refuses `Authorization`, as the other public reads do.
-5. **Deleting an account deletes its suggestions** (`DELETE /v1/me`); the
-   moderation log keeps no words and no author, so it stays.
+5. **Deleting an account keeps its contributions, unnamed** (`DELETE
+   /v1/me`; amended by the owner's decision of 2026-12-16, which replaced
+   "deletes its suggestions"). The profile and the Firebase user are
+   deleted; every suggestion, waiter line and report the person wrote
+   stays in its status with its `author_uid` cleared
+   (`ContributionRepository.unname_author`, SQL and Firestore, one
+   contract test), so it reads as "anonymous" and no nickname can reach
+   it, and "My suggestions" of a new account never lists it. The
+   moderation log keeps no words and no author, so it stays. The
+   delete-confirmation copy says what stays.
 
 **Cost.** Nothing a month. Each suggestion spends one write; a restaurant
 page spends one more read for what is shown.

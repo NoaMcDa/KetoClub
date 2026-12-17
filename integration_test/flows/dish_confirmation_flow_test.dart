@@ -151,8 +151,12 @@ Future<void> _shareFirstDish(WidgetTester tester, {bool marked = false}) async {
         : find.byTooltip(_en.myPlacesFeedbackAction).first,
   );
   await tapAndSettle(tester, find.byKey(dishFeedbackWorkedKey));
+  // The share switch starts on (D54): Save shares.
   await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
-  await tapAndSettle(tester, find.byKey(dishFeedbackShareKey));
+  expect(
+    tester.widget<SwitchListTile>(find.byKey(dishFeedbackShareKey)).value,
+    isTrue,
+  );
   await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
   await tapAndSettle(tester, find.text(_en.myPlacesFeedbackSave));
 }

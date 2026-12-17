@@ -2935,7 +2935,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';
@@ -3032,7 +3032,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'Adds you to the count of diners this dish worked for. Nothing that names you is sent.';
+      'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.';
 
   @override
   String get dishConfirmPrivacyShared =>

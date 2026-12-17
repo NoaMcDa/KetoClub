@@ -4,6 +4,7 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 
 /// The stored menu a confirmation of a dish on the menu at [ref] is
 /// counted for (issue #656), or null when it can have none, which hides
@@ -42,10 +43,13 @@ VenueRef? confirmationTarget(
 ///
 /// Never throws: the client promises not to.
 final class DishConfirmationController extends ChangeNotifier {
-  /// Creates a controller over [_client].
-  new(this._client);
+  /// Creates a controller over [_client]. [_settings] keeps the last
+  /// choice of the share switch (D54); with none, the switch starts on
+  /// and nothing is remembered.
+  new(this._client, [this._settings]);
 
   final DishConfirmationClient _client;
+  final SettingsStore? _settings;
 
   VenueRef? _target;
   DishConfirmations _counts = DishConfirmations.none;
@@ -76,6 +80,24 @@ final class DishConfirmationController extends ChangeNotifier {
 
   /// How many diners [row]'s dish worked for.
   int dinersFor(DishRow row) => _counts.dinersFor(row.category, row.dish.name);
+
+  /// Whether "Share with other diners" starts on (D54, the owner's
+  /// decision of 2026-12-16): on, until the person saves with it off; then
+  /// the last choice saved.
+  Future<bool> shareByDefault() async {
+    final settings = _settings;
+    if (settings == null) return true;
+    return (await settings.read()).shareConfirmations;
+  }
+
+  /// Remembers [share] as the switch's start for the next dish.
+  Future<void> rememberShare(bool share) async {
+    final settings = _settings;
+    if (settings == null) return;
+    await settings.update(
+      (latest) => latest.copyWith(shareConfirmations: share),
+    );
+  }
 
   /// Makes [target] the stored menu the counts are of, and reads its
   /// counts when it is a new one. The same [target] again does nothing;

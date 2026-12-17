@@ -519,8 +519,10 @@ Route<void>? generateRoute(
           // How many diners each dish worked for, and the share that adds
           // one (issue #656); reads nothing until the menu is on the map.
           ChangeNotifierProvider<DishConfirmationController>(
-            create: (context) =>
-                DishConfirmationController(dependencies.dishConfirmations),
+            create: (context) => DishConfirmationController(
+              dependencies.dishConfirmations,
+              dependencies.settingsStore,
+            ),
           ),
           // Follows a scan's better reading while this menu is open (issue
           // #568); disposed with the route, so no timer outlives it.

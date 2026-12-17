@@ -2932,7 +2932,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון, הכינוי וההצעות שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
@@ -3025,7 +3025,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח.';
+      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
 
   @override
   String get dishConfirmPrivacyShared =>

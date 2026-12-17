@@ -160,8 +160,9 @@ commit of their own once the project exists:
    Account → Sign in → Continue with Google.
 3. Pick a nickname, Save; the backend's `user_accounts` row shows it.
 4. Sign out, sign in again: the nickname is still there.
-5. Delete account: the row is gone, and the user is gone from Firebase →
-   Authentication → Users.
+5. Delete account: the row is gone, the user is gone from Firebase →
+   Authentication → Users, and the person's suggestions stay with no
+   `author_uid` (shown as "anonymous"; the owner's decision of 2026-12-16).
 6. Repeat on an iPhone with Apple, and on Android with Google.
 
 Until this has been done, accounts are proven against fakes and a patched

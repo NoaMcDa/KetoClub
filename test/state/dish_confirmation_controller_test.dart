@@ -9,6 +9,7 @@ import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 
 import '../fakes/fake_dish_confirmation_client.dart';
+import '../fakes/fake_settings_store.dart';
 
 /// A restaurant the person picked, inside the map's area.
 const RestaurantPlace _place = RestaurantPlace(
@@ -255,6 +256,37 @@ void main() {
       // Assert
       expect(notified, 1);
       expect(result, isA<DishConfirmed>());
+    });
+  });
+  group('DishConfirmationController share switch (D54)', () {
+    test('starts on, then remembers the last choice', () async {
+      // Arrange
+      final settings = FakeSettingsStore();
+      final controller = DishConfirmationController(
+        FakeDishConfirmationClient(),
+        settings,
+      );
+
+      // Act / Assert
+      expect(await controller.shareByDefault(), isTrue);
+      await controller.rememberShare(false);
+      expect(await controller.shareByDefault(), isFalse);
+      expect((await settings.read()).shareConfirmations, isFalse);
+      await controller.rememberShare(true);
+      expect(await controller.shareByDefault(), isTrue);
+    });
+
+    test('with no settings store it starts on and remembers nothing', () async {
+      // Arrange
+      final controller = DishConfirmationController(
+        FakeDishConfirmationClient(),
+      );
+
+      // Act
+      await controller.rememberShare(false);
+
+      // Assert
+      expect(await controller.shareByDefault(), isTrue);
     });
   });
 }

@@ -200,10 +200,11 @@ void main() {
   });
 
   group('DishFeedbackSheet share switch (issue #656)', () {
-    testWidgets('is off when the sheet opens, waits for "It worked", and '
-        'turned on calls onShare once on Save', (tester) async {
+    testWidgets('starts on, waits for "It worked", and Save shares once '
+        'and reports the choice (D54)', (tester) async {
       // Arrange
       final saved = <DishFeedback>[];
+      final choices = <bool>[];
       var shared = 0;
       await _open(
         tester,
@@ -211,10 +212,12 @@ void main() {
           dishName: 'Entrecote',
           onSave: saved.add,
           onShare: () => shared++,
+          onShareChoice: choices.add,
         ),
       );
       SwitchListTile share() =>
           tester.widget<SwitchListTile>(find.byKey(dishFeedbackShareKey));
+      // Nothing is shared until the dish worked.
       expect(share().value, isFalse);
       expect(share().onChanged, isNull);
       expect(find.text(_en.myPlacesFeedbackPrivacy), findsOneWidget);
@@ -222,11 +225,8 @@ void main() {
       // Act
       await tester.tap(find.byKey(dishFeedbackWorkedKey));
       await tester.pump();
-      await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
-      await tester.tap(find.byKey(dishFeedbackShareKey));
-      await tester.pump();
 
-      // Assert: the privacy line now says what leaves the device.
+      // Assert: on at once, and the privacy line says what leaves.
       expect(share().value, isTrue);
       expect(find.text(_en.dishConfirmPrivacyShared), findsOneWidget);
       expect(find.text(_en.myPlacesFeedbackPrivacy), findsNothing);
@@ -239,10 +239,14 @@ void main() {
       // Assert
       expect(saved.single.worked, isTrue);
       expect(shared, 1);
+      expect(choices, [true]);
     });
 
-    testWidgets('left off, Save shares nothing', (tester) async {
+    testWidgets('turned off, Save shares nothing and reports off', (
+      tester,
+    ) async {
       // Arrange
+      final choices = <bool>[];
       var shared = 0;
       await _open(
         tester,
@@ -251,20 +255,46 @@ void main() {
           initialWorked: true,
           onSave: (_) {},
           onShare: () => shared++,
+          onShareChoice: choices.add,
         ),
       );
 
       // Act
+      await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
+      await tester.tap(find.byKey(dishFeedbackShareKey));
+      await tester.pump();
       await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
       await tester.tap(find.text(_en.myPlacesFeedbackSave));
       await tester.pumpAndSettle();
 
       // Assert
       expect(shared, 0);
+      expect(choices, [false]);
     });
 
-    testWidgets('a dish that did not work is never shared, even after the '
-        'switch was turned on', (tester) async {
+    testWidgets('starts where initialShare says', (tester) async {
+      // Act
+      await _open(
+        tester,
+        DishFeedbackSheet(
+          dishName: 'Entrecote',
+          initialWorked: true,
+          initialShare: false,
+          onSave: (_) {},
+          onShare: () {},
+        ),
+      );
+
+      // Assert
+      await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
+      expect(
+        tester.widget<SwitchListTile>(find.byKey(dishFeedbackShareKey)).value,
+        isFalse,
+      );
+    });
+
+    testWidgets('a dish that did not work is never shared, though the switch '
+        'started on', (tester) async {
       // Arrange
       var shared = 0;
       await _open(
@@ -276,9 +306,6 @@ void main() {
           onShare: () => shared++,
         ),
       );
-      await tester.ensureVisible(find.byKey(dishFeedbackShareKey));
-      await tester.tap(find.byKey(dishFeedbackShareKey));
-      await tester.pump();
 
       // Act
       await tester.ensureVisible(find.byKey(dishFeedbackDidNotWorkKey));

@@ -4418,7 +4418,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.'**
+  /// **'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.
@@ -4574,7 +4574,7 @@ abstract class AppLocalizations {
   /// No description provided for @dishConfirmShareHint.
   ///
   /// In en, this message translates to:
-  /// **'Adds you to the count of diners this dish worked for. Nothing that names you is sent.'**
+  /// **'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.'**
   String get dishConfirmShareHint;
 
   /// No description provided for @dishConfirmPrivacyShared.
