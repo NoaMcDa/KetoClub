@@ -453,11 +453,6 @@ Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
 (`docs/RUNNING.md`). Per-flavour URLs are #174. The web build is built and
 served by Cloudflare Pages with that URL as a variable: `docs/DEPLOY_WEB.md`.
 
-### Step 11. Two weeks after launch: enforce App Check
-
-Write the launch date in the operations log of your choice, and the date 14
-days later beside it. On that date, section 15.
-
 ### Step 11. Measure Keton's first pass on Cloud Run (D59)
 
 `KETON_MAX_DISHES` was raised from 100 to 110 on numbers from one
@@ -511,6 +506,11 @@ Also read `GET /v1/admin/metrics` (with `ADMIN_TOKEN`): `keton.inference_seconds
 is every real menu's inference time since the instance started, and
 `keton.fallbacks.queue_timeout` counts the requests that waited past the
 deadline.
+
+### Step 12. Two weeks after launch: enforce App Check
+
+Write the launch date in the operations log of your choice, and the date 14
+days later beside it. On that date, section 15.
 
 ## 7. Reopening after the switch fired
 
