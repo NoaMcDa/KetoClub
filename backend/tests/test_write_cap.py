@@ -20,6 +20,7 @@ from app.config import Settings
 from app.main import create_app
 from app.services.metrics import Metrics
 from app.services.write_cap import StoreWriteCap
+from tests.server_engine import sign_in
 
 _HOUR = 3600.0
 _DAY = 86400.0
@@ -218,7 +219,7 @@ def _upload(client: TestClient, n: int) -> httpx.Response:
             "longitude": 34.78,
             "menu": _menu(platform_id),
         },
-        headers={"X-KetoClub-Install-Id": secrets.token_hex(16)},
+        headers={"X-KetoClub-Install-Id": secrets.token_hex(16), **sign_in(client)},
     )
     return response
 
@@ -312,6 +313,7 @@ def test_an_upload_the_install_bucket_refuses_spends_no_cap() -> None:
     install = {"X-KetoClub-Install-Id": "fedcba9876543210fedcba9876543210"}
     with _client(RATE_LIMIT_PER_MINUTE=1, MENU_STORE_WRITES_PER_HOUR=2) as client:
         body = {"source": "scan", "platform_id": "scan/a", "menu": _menu("scan/a")}
+        install = {**install, **sign_in(client)}
         first = client.post("/v1/menus", json=body, headers=install)
         again = client.post("/v1/menus", json=body, headers=install)
         app: Any = client.app

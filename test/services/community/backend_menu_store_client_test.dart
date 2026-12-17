@@ -5,6 +5,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
@@ -14,6 +15,7 @@ import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_app_logger.dart';
+import '../../fakes/fake_auth_service.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
@@ -83,6 +85,7 @@ BackendMenuStoreClient _build(
   FakeInstallIdStore? store,
   FakeAppLogger? logger,
   FakeAppCheckTokenProvider? appCheck,
+  FakeAuthService? auth,
   Duration timeout = const Duration(seconds: 20),
 }) => BackendMenuStoreClient(
   client: transport,
@@ -90,8 +93,13 @@ BackendMenuStoreClient _build(
   installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   logger: logger ?? FakeAppLogger(),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
+  authService: auth ?? _signedIn(),
   timeout: timeout,
 );
+
+/// An auth service with someone signed in (D62: uploads need an account).
+FakeAuthService _signedIn() =>
+    FakeAuthService()..current = const AuthUser('uid-uploader');
 
 /// Builds a client whose transport always answers [body] with [status].
 BackendMenuStoreClient _answering(
@@ -363,7 +371,7 @@ void main() {
       );
     });
 
-    test('sends the install id, read per call, and no Authorization', () async {
+    test('sends the install id, read per call, and the ID token', () async {
       // Arrange
       final headers = <Map<String, String>>[];
       final store = FakeInstallIdStore(installId: _installId);
@@ -386,11 +394,92 @@ void main() {
           sent[BackendMenuStoreClient.installIdHeader],
           equals(_installId),
         );
-        expect(
-          sent.keys.map((key) => key.toLowerCase()),
-          isNot(contains('authorization')),
-        );
+        expect(sent['Authorization'], equals('Bearer fake-id-token'));
       }
+    });
+
+    test('sends nothing while nobody is signed in (D62)', () async {
+      // Arrange
+      var sent = 0;
+      final client = _build(
+        MockClient((request) async {
+          sent++;
+          return http.Response('{}', 201);
+        }),
+        auth: FakeAuthService(),
+      );
+
+      // Act
+      final result = await client.upload(_upload());
+
+      // Assert
+      expect(
+        result,
+        equals(const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut)),
+      );
+      expect(sent, equals(0));
+    });
+
+    test('a build with no sign-in sends nothing either (D62)', () async {
+      // Arrange
+      var sent = 0;
+      final client = _build(
+        MockClient((request) async {
+          sent++;
+          return http.Response('{}', 201);
+        }),
+        auth: FakeAuthService(isConfigured: false),
+      );
+
+      // Act
+      final result = await client.upload(_upload());
+
+      // Assert
+      expect(
+        result,
+        equals(const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut)),
+      );
+      expect(sent, equals(0));
+    });
+
+    test('202 is a replacement waiting for review (D62)', () async {
+      // Arrange
+      final client = _build(
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode(<String, Object?>{
+              'created': false,
+              'submission_count': 1,
+              'queued': true,
+            }),
+            202,
+          ),
+        ),
+      );
+
+      // Act
+      final result = await client.upload(_upload());
+
+      // Assert
+      expect(result, equals(const MenuQueuedForReview()));
+    });
+
+    test('a 401 that is not App Check is signedOut (D62)', () async {
+      // Arrange
+      final client = _build(
+        MockClient(
+          (request) async => http.Response(_errorBody('unauthorized'), 401),
+        ),
+      );
+
+      // Act
+      final result = await client.upload(_upload());
+
+      // Assert
+      expect(
+        result,
+        equals(const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut)),
+      );
     });
 
     test('an upload carries the App Check token (D52); a lookup never '
@@ -603,7 +692,7 @@ void main() {
     }
 
     test('a 401 naming appCheckRequired is appNotVerified (D52); any '
-        'other 401 is a bad response', () async {
+        'other 401 is signedOut (D62)', () async {
       // Act
       final refused = await _answering(
         401,
@@ -623,9 +712,7 @@ void main() {
       );
       expect(
         other,
-        equals(
-          const MenuStoreFailed(reason: MenuStoreFailureReason.badResponse),
-        ),
+        equals(const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut)),
       );
     });
 
@@ -831,6 +918,7 @@ void main() {
         baseUrl: _base,
         installIdStore: FakeInstallIdStore(),
         logger: FakeAppLogger(),
+        authService: _signedIn(),
       );
 
       // Assert

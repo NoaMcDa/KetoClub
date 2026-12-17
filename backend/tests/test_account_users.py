@@ -87,7 +87,13 @@ async def test_a_document_holds_only_the_profile() -> None:
     await users.save_profile("u1", "Noa", False, _NOW)
 
     assert documents.documents == {
-        "users/u1": {"nickname": "Noa", "anonymous": False, "created_at": _NOW}
+        "users/u1": {
+            "nickname": "Noa",
+            "anonymous": False,
+            "created_at": _NOW,
+            "trusted": False,
+            "trusted_at": None,
+        }
     }
 
 

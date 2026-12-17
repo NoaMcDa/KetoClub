@@ -675,6 +675,7 @@ AppDependencies buildDependencies() {
       baseUrl: backendBase,
       installIdStore: installIdStore,
       logger: logger,
+      authService: authService,
       appCheck: appCheck,
     ),
     // Whether menus, scans and searches go to the backend first (D25);

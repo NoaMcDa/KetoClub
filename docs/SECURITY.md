@@ -211,16 +211,37 @@ frontend (`# syntax=`) is pinned by version and digest too, and comes
 from `mirror.gcr.io` like the base, so the build pulls nothing from Docker
 Hub (the same test keeps it).*
 
+## Store trust (D62, 2026-12-16)
+
+- `POST /v1/menus` takes `require_user`: the upload carries the person's
+  Firebase ID token (`Authorization: Bearer`), checked with revocation as
+  every write is (D52). The uid keys a queued replacement's author only; it
+  is never logged, and no answer carries it.
+- An upload that would change a restaurant already on the map is held in
+  the review queue (`menuReplacement`) and stored only when the owner
+  approves it; the stored analysis is still the server's own (D55).
+- The owner marks trusted accounts by hand: three `ADMIN_TOKEN` routes
+  (`/v1/admin/contributions/{id}/author-trust`, `/v1/admin/trusted`,
+  `/v1/admin/trusted/{handle}`), in the heavy per-address bucket, the body
+  read through the capped reader. They name an account by an opaque handle
+  (a SHA-256 of the uid, cut to 32 hex characters) and its shown nickname.
+
 ## Still open
 
 Known, accepted for now, and not built:
 
 - **Cloud Run's request log keeps addresses** (#706).
-- **An upload's menu and place are still the uploader's word.** Since D55
-  the verdicts on the map are the server's own, but anyone can still post a
-  menu that is not the restaurant's, or name the wrong place (#660 is the
-  review queue). Since D56 a script can also fill the write cap and keep
-  honest uploads out until its window moves: the bill comes first.
+- **A first menu is still the uploader's word.** Since D55 the verdicts
+  on the map are the server's own. Since D62 an upload needs a signed-in
+  account, and one that would replace a restaurant's menu or move it waits
+  for the owner unless she marked its sender trusted; but the first menu
+  of a new place still goes live at once, so a signed-in person can still
+  put a wrong menu or a wrong place on the map, until a report (D57) takes
+  it down. Since D56 a script can also fill the write cap and keep honest
+  uploads out until its window moves: the bill comes first.
+- **A trusted account is trusted with everything** (D62): its suggestions
+  and replacements skip the queue until the owner un-marks it. A stolen
+  trusted account can change the map without review.
 
 - **A flood can still slow the one instance.** The per-IP limit refuses a
   flood but still has to answer it, and Cloud Armor, which would stop it in

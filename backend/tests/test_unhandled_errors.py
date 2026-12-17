@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.services.menu_store import score_of
+from tests.server_engine import sign_in
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
@@ -175,7 +176,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_a_422_not_a_500(
             ' [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},'
             ' "analysis": {"score": -1' + "0" * 400 + "}}"
         ),
-        headers={**_HEADERS, "Content-Type": "application/json"},
+        headers={**_HEADERS, **sign_in(client), "Content-Type": "application/json"},
     )
 
     assert response.status_code == 422

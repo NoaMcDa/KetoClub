@@ -64,6 +64,7 @@ String moderationFailureCopy(
 /// The label of an item's [kind] in the operator's queue.
 String moderationKindLabel(AppLocalizations l10n, String kind) {
   if (kind == restaurantReportKind) return l10n.moderationKindRestaurantReport;
+  if (kind == menuReplacementKind) return l10n.moderationKindMenuReplacement;
   final suggestion = SuggestionKind.tryParse(kind);
   return suggestion == null
       ? l10n.moderationKindOther(kind)

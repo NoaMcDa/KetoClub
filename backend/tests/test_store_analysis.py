@@ -26,6 +26,7 @@ from app.keto.score import VerdictCounts
 from app.model.runtime_state import ModelReady
 from app.store import geohash
 from tests.analysis_support import client, settings
+from tests.server_engine import sign_in
 from tests.test_classify_keton import FakeRuntime
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
@@ -115,7 +116,9 @@ def _upload(
         "analysis": analysis,
     }
     response: httpx.Response = test_client.post(
-        "/v1/menus", json=body, headers=_headers(install_id)
+        "/v1/menus",
+        json=body,
+        headers={**_headers(install_id), **sign_in(test_client)},
     )
     return response
 

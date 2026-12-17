@@ -3,11 +3,13 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
@@ -34,7 +36,9 @@ abstract interface class MenuStoreClient {
   /// may skip building a [MenuUpload] altogether.
   bool get isConfigured;
 
-  /// Sends [upload] to the menu store: exactly one request, no retries.
+  /// Sends [upload] to the menu store: exactly one request, no retries,
+  /// and none at all while nobody is signed in
+  /// ([MenuStoreFailureReason.signedOut], architecture.md D62).
   ///
   /// Never throws; every failure is a [MenuStoreFailed] naming why.
   Future<MenuStoreResult> upload(MenuUpload upload);
@@ -240,6 +244,24 @@ sealed class MenuStoreResult {
   const new();
 }
 
+/// The upload would replace the menu of a restaurant already on the map,
+/// so it waits for KetoClub's review (HTTP 202, architecture.md D62): the
+/// menu on the map stays until the owner approves it.
+@immutable
+final class MenuQueuedForReview extends MenuStoreResult {
+  /// Creates the answer.
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is MenuQueuedForReview;
+
+  @override
+  int get hashCode => (MenuQueuedForReview).hashCode;
+
+  @override
+  String toString() => 'MenuQueuedForReview()';
+}
+
 /// The menu store accepted the upload.
 @immutable
 final class MenuStored extends MenuStoreResult {
@@ -320,6 +342,12 @@ enum MenuStoreFailureReason {
   /// The backend answered with any other status, or a success status
   /// this client does not expect.
   badResponse,
+
+  /// Nobody is signed in, or the backend refused the sign-in (401): only
+  /// a signed-in account uploads to the shared store (architecture.md
+  /// D62). Nothing was sent when nobody was signed in; the menu stays on
+  /// this device.
+  signedOut,
 }
 
 /// The [MenuStoreFailureReason]s a backend error body's `reason` may name
@@ -341,11 +369,14 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
 /// [MenuStoreClient] backed by KetoClub's own backend: one
 /// `POST {base}/v1/menus` per [upload].
 ///
-/// **No credentials on the device.** This client sends no
-/// `Authorization` header and no key of any kind; the only identifying
-/// value it sends is the anonymous install id, as
-/// `X-KetoClub-Install-Id`, read from the store on every call and used
-/// by the backend for rate-limiting alone (architecture.md D8). An
+/// **A signed-in account uploads (architecture.md D62).** An [upload]
+/// carries the person's Firebase ID token as `Authorization: Bearer`,
+/// asked of [AuthService.idToken] as the write is about to go; with no one
+/// signed in nothing is sent and the answer is
+/// [MenuStoreFailureReason.signedOut]. No key of any kind is sent, and the
+/// anonymous install id, as `X-KetoClub-Install-Id`, read from the store
+/// on every call, is used by the backend for rate-limiting alone
+/// (architecture.md D8). [lookup] sends neither the token nor the id. An
 /// [upload] also carries a Firebase App Check token, as [appCheckHeader],
 /// when the build has one (D52): it names the app, not the person, and
 /// [lookup] never sends it. A 401 `appCheckRequired` is
@@ -381,6 +412,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     required this.baseUrl,
     required InstallIdStore installIdStore,
     required AppLogger logger,
+    required AuthService authService,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     this.timeout = analysisRequestTimeout,
   }) : // See the constructor doc for why this is not an initializing
@@ -393,6 +425,9 @@ final class BackendMenuStoreClient implements MenuStoreClient {
        // Same reason as `_client` above.
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore,
+       // Same reason as `_client` above.
+       // ignore: prefer_initializing_formals
+       _authService = authService,
        // Same reason as `_client` above.
        // ignore: prefer_initializing_formals
        _logger = logger;
@@ -411,6 +446,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   final InstallIdStore _installIdStore;
   final AppLogger _logger;
   final AppCheckTokenProvider _appCheck;
+  final AuthService _authService;
 
   @override
   bool get isConfigured => baseUrl != null;
@@ -435,6 +471,16 @@ final class BackendMenuStoreClient implements MenuStoreClient {
       return _fail(MenuStoreFailureReason.tooLarge);
     }
 
+    // D62: only a signed-in account uploads; with none, nothing is sent.
+    final String bearer;
+    switch (await _authService.idToken()) {
+      case IdToken(:final value):
+        bearer = value;
+      case NoIdToken(reason: AuthFailureReason.network):
+        return _fail(MenuStoreFailureReason.backendUnreachable);
+      case NoIdToken():
+        return _fail(MenuStoreFailureReason.signedOut);
+    }
     final installId = await _installIdStore.id();
     // Asked for only now, as the write is about to go (D52); none is none.
     final appCheckToken = await _appCheck.token();
@@ -446,6 +492,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
             headers: <String, String>{
               'Content-Type': 'application/json',
               installIdHeader: installId,
+              'Authorization': 'Bearer $bearer',
               appCheckHeader: ?appCheckToken,
             },
             body: body,
@@ -464,6 +511,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     return switch (statusCode) {
       201 => const MenuStored(created: true),
       200 => const MenuStored(created: false),
+      202 => const MenuQueuedForReview(),
       429 => _fail(MenuStoreFailureReason.rateLimited, statusCode),
       413 => _fail(MenuStoreFailureReason.tooLarge, statusCode),
       400 || 422 => _fail(MenuStoreFailureReason.rejected, statusCode),
@@ -471,6 +519,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
         MenuStoreFailureReason.appNotVerified,
         statusCode,
       ),
+      401 => _fail(MenuStoreFailureReason.signedOut, statusCode),
       _ => _fail(_reasonFrom(response), statusCode),
     };
   }

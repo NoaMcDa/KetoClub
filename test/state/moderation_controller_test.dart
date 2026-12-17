@@ -180,4 +180,61 @@ void main() {
     expect(controller.failure, isNull);
     expect(client.tokens, <String>[fakeOperatorToken]);
   });
+
+  group('trusted contributors (D62)', () {
+    test('marking a sender reads the queue and the list again', () async {
+      // Arrange
+      client.items = <ModerationItem>[
+        fakeModerationItem(id: 'c1', author: 'Noa', fromAccount: true),
+      ];
+      await controller.unlock(fakeOperatorToken);
+
+      // Act
+      final done = await controller.setAuthorTrust(
+        controller.queue!.items.single,
+        trusted: true,
+      );
+
+      // Assert
+      expect(done, isTrue);
+      expect(controller.queue!.items.single.authorTrusted, isTrue);
+      expect(controller.trusted!.single.nickname, 'Noa');
+
+      // Act
+      final undone = await controller.untrust(controller.trusted!.single);
+
+      // Assert
+      expect(undone, isTrue);
+      expect(controller.trusted, isEmpty);
+    });
+
+    test('a refusal is kept in its own words', () async {
+      // Arrange
+      client.items = <ModerationItem>[fakeModerationItem(id: 'r1')];
+      await controller.unlock(fakeOperatorToken);
+
+      // Act
+      final done = await controller.setAuthorTrust(
+        controller.queue!.items.single,
+        trusted: true,
+      );
+
+      // Assert
+      expect(done, isFalse);
+      expect(controller.trustFailure, ModerationFailureReason.notEditable);
+    });
+
+    test('a refused token locks the queue again', () async {
+      // Arrange
+      await controller.unlock(fakeOperatorToken);
+      client.token = 'another';
+
+      // Act
+      await controller.loadTrusted();
+
+      // Assert
+      expect(controller.phase, ModerationPhase.locked);
+      expect(controller.trusted, isNull);
+    });
+  });
 }

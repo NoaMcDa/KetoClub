@@ -3437,6 +3437,34 @@ void main() {
         expect(outcome, const PlaceNamedAndShared(created: false));
       });
 
+      test('a replacement waiting for review says so (D62)', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(const MenuQueuedForReview());
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceSentForReview());
+        expect(controller.place, _place);
+      });
+
+      test('signed out, the menu is named on the device only (D62)', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut),
+        );
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.signedOut));
+        expect(controller.place, _place);
+      });
+
       test('a failed upload keeps the place and reports its reason', () async {
         // Arrange
         final controller = await openStorable();

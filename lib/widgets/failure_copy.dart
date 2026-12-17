@@ -259,6 +259,7 @@ String placeShareFailureMessage(
   MenuStoreFailureReason.appNotVerified =>
     l10n.namePlaceShareFailedAppNotVerified,
   MenuStoreFailureReason.badResponse => l10n.namePlaceShareFailedBadResponse,
+  MenuStoreFailureReason.signedOut => l10n.namePlaceShareFailedSignedOut,
 };
 
 /// What the menu screen says once the "Which restaurant is this?" step
@@ -273,6 +274,7 @@ String? placeNamingMessage(
 ) => switch (outcome) {
   PlaceNamedAndShared(created: true) => l10n.namePlaceDoneShared(name),
   PlaceNamedAndShared(created: false) => l10n.namePlaceDoneReplaced(name),
+  PlaceSentForReview() => l10n.namePlaceDoneSentForReview(name),
   PlaceShareFailed() => null,
   PlaceNamedOnDevice(:final reason) => switch (reason) {
     PlaceKeptReason.notShared => l10n.namePlaceDoneKeptNotShared(name),
@@ -280,5 +282,6 @@ String? placeNamingMessage(
     PlaceKeptReason.languageNotServed => l10n.namePlaceDoneKeptLanguage(name),
     PlaceKeptReason.outsideMap => l10n.namePlaceDoneKeptOutsideMap(name),
     PlaceKeptReason.noStore => l10n.namePlaceDoneKeptNoStore(name),
+    PlaceKeptReason.signedOut => l10n.namePlaceDoneKeptSignedOut(name),
   },
 };

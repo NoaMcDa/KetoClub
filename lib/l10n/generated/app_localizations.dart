@@ -4564,6 +4564,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong on KetoClub\'s server. Try again.'**
   String get accountFailureBadResponse;
+
+  /// No description provided for @namePlaceShareFailedSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. Sign in to share menus on the map; until then the menu stays on this device.'**
+  String get namePlaceShareFailedSignedOut;
+
+  /// No description provided for @namePlaceDoneSentForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks! {name} already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.'**
+  String namePlaceDoneSentForReview(String name);
+
+  /// No description provided for @namePlaceDoneKeptSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Sign in to put menus on the map; the menu stays on this device.'**
+  String namePlaceDoneKeptSignedOut(String name);
+
+  /// No description provided for @moderationKindMenuReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'New menu for a place on the map'**
+  String get moderationKindMenuReplacement;
+
+  /// No description provided for @moderationDishCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} dishes'**
+  String moderationDishCount(int count);
+
+  /// No description provided for @moderationTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contributor'**
+  String get moderationTrusted;
+
+  /// No description provided for @moderationTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust this contributor'**
+  String get moderationTrust;
+
+  /// No description provided for @moderationUntrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop trusting'**
+  String get moderationUntrust;
+
+  /// No description provided for @moderationTrustedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contributors'**
+  String get moderationTrustedTitle;
+
+  /// No description provided for @moderationTrustedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Their suggestions and new menus skip the queue. Only you add or remove someone here.'**
+  String get moderationTrustedIntro;
+
+  /// No description provided for @moderationTrustedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is trusted yet.'**
+  String get moderationTrustedEmpty;
+
+  /// No description provided for @moderationTrustedAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'An anonymous contributor'**
+  String get moderationTrustedAnonymous;
 }
 
 class _AppLocalizationsDelegate

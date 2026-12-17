@@ -37,10 +37,23 @@ Under ``APP_CHECK_MODE=enforce-writes`` (D52) the POST also needs a valid
 Firebase App Check token in ``X-Firebase-AppCheck``: 401
 ``appCheckRequired`` without one (``app.services.app_check``), before the
 body is read. The GET never reads the header.
+**Uploads need an account, and replacements wait (D62):** the POST takes
+``require_user`` (``Authorization: Bearer <Firebase ID token>``; 401
+``unauthorized`` without one, 503 ``notConfigured`` when the server has no
+Firebase project). An upload that would change a restaurant already on
+the map (another menu, or another name, address, place or coordinates) is
+not stored: unless the owner marked its
+sender trusted on the admin page, it joins the review queue as a
+``menuReplacement`` and the answer is 202 with ``queued: true``. The menu
+on the map stays until the owner approves it
+(``app.routers.moderation_admin``). A first menu of a place, or the same
+menu again, is stored as before. The uid keys the queue item's author and
+nothing else; it is never logged.
 ``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
 otherwise both routes are a plain 404.
 """
 
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -50,9 +63,16 @@ from fastapi import APIRouter, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.accounts.dependencies import SignedInUser, require_user
+from app.accounts.users import UserRepository
 from app.errors import BackendError
 from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import Menu, MenuAnalysed, to_json
+from app.moderation.contributions import (
+    MENU_REPLACEMENT,
+    ContributionRepository,
+    Target,
+)
 from app.routers.admin import require_admin
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
@@ -73,7 +93,7 @@ from app.services.classify import (
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
 from app.services.write_cap import StoreWriteCap
-from app.store.base import Store, StoreFullError
+from app.store.base import Store, StoredMenuRecord, StoreFullError, Upserted
 
 router = APIRouter()
 
@@ -150,12 +170,18 @@ def _unserved_language(menu: Menu) -> MenuLanguage | None:
     response_model=MenuStoredResponse,
     status_code=status.HTTP_201_CREATED,
     # App Check (D52): counted under monitor, required under
-    # enforce-writes (401 appCheckRequired), nothing under off.
-    dependencies=[Depends(reject_authorization), Depends(check_app_check)],
+    # enforce-writes (401 appCheckRequired), nothing under off. A signed-in
+    # account is required (D62, ``require_user``).
+    dependencies=[Depends(check_app_check)],
     responses={
         status.HTTP_200_OK: {
             "model": MenuStoredResponse,
             "description": "The menu was already stored and has been refreshed",
+        },
+        status.HTTP_202_ACCEPTED: {
+            "model": MenuStoredResponse,
+            "description": "It would replace a menu on the map: it waits for"
+            " the owner's review (D62)",
         },
         **_POST_ERRORS,
         **{code: {"model": ErrorResponse} for code in (401, 503)},
@@ -166,8 +192,10 @@ async def store_menu(
     request: Request,
     response: Response,
     install_id: Annotated[str, Depends(require_install_id)],
+    user: Annotated[SignedInUser, Depends(require_user)],
 ) -> MenuStoredResponse:
-    """Insert (201) or refresh (200) the stored menu for the body's venue."""
+    """Insert (201), refresh (200) or queue for review (202, D62) the stored
+    menu for the body's venue."""
     settings = request.app.state.settings
     raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
@@ -194,26 +222,95 @@ async def store_menu(
     # From here on the install id is out of scope: nothing below can store
     # or log it.
     del install_id
+
+    # D62: an upload that would replace the menu of a restaurant already on
+    # the map waits in the review queue, unless its sender is trusted; the
+    # menu on the map stays until the owner approves. The same menu again
+    # is a sighting, not a replacement.
+    store: Store = request.app.state.store
+    current = await store.menus.restaurant(body.source, body.platform_id)
+    if current is not None and _replaces(current, body):
+        users: UserRepository = request.app.state.users
+        account = await users.get(user.uid)
+        if account is None or not account.trusted:
+            return await _queue_replacement(
+                request, response, body, analysis, user.uid, current.submission_count
+            )
     return await _upsert(request, response, body, analysis=analysis, origin=body.origin)
 
 
-async def _upsert(
+def _replaces(current: StoredMenuRecord, body: MenuUploadRequest) -> bool:
+    """Whether ``body`` would change what the map shows of ``current`` (D62):
+    another menu, or a name, address, place or coordinates it gives that
+    differ from the stored ones (a field it leaves out changes nothing)."""
+    try:
+        if json.loads(current.menu_json) != to_json(body.menu):
+            return True
+    except ValueError:
+        return True
+    given = {
+        "venue_name": body.venue_name,
+        "address": body.address,
+        "place_id": body.place_id,
+        "latitude": body.latitude,
+        "longitude": body.longitude,
+    }
+    return any(
+        value is not None and value != getattr(current, name)
+        for name, value in given.items()
+    )
+
+
+def shared_analysis(analysis: MenuAnalysed | None) -> dict[str, Any] | None:
+    """``analysis`` as the store keeps it: without its ``options`` (the limit
+    and toggles it was made under), as the D25 routes store it (#688)."""
+    if analysis is None:
+        return None
+    shared = to_json(analysis)
+    shared.pop("options", None)
+    return shared
+
+
+async def _queue_replacement(
     request: Request,
     response: Response,
     body: MenuUploadRequest,
-    *,
     analysis: MenuAnalysed | None,
-    origin: str | None,
+    uid: str,
+    submission_count: int,
 ) -> MenuStoredResponse:
-    """Store ``body``'s menu with ``analysis`` beside it and ``origin`` as
-    its pin's mark: 201 created, 200 refreshed. Shared by the public upload
-    (the server's own analysis, D55) and the operator's seed (its own)."""
-    # The analysis is stored without its ``options`` (the limit and toggles
-    # it was made under), as the D25 routes store it (#688).
-    shared: dict[str, Any] | None = None
-    if analysis is not None:
-        shared = to_json(analysis)
-        shared.pop("options", None)
+    """Puts a replacement in the review queue (D62): 202, nothing stored."""
+    contributions: ContributionRepository = request.app.state.contributions
+    await contributions.add(
+        kind=MENU_REPLACEMENT,
+        author_uid=uid,
+        target=Target(source=body.source, platform_id=body.platform_id),
+        content={
+            "venue_name": body.venue_name,
+            "dish_count": len(body.menu.all_dishes()),
+            "upload": json.loads(body.model_dump_json()),
+            "analysis": shared_analysis(analysis),
+        },
+        now=datetime.now(UTC),
+    )
+    logger.info("menus store source=%s queued=replacement", body.source)
+    response.status_code = status.HTTP_202_ACCEPTED
+    return MenuStoredResponse(
+        created=False, submission_count=submission_count, queued=True
+    )
+
+
+async def put_menu(
+    request: Request,
+    body: MenuUploadRequest,
+    *,
+    shared: dict[str, Any] | None,
+    origin: str | None,
+) -> Upserted:
+    """Writes ``body``'s menu with ``shared`` (an analysis as the store
+    keeps it) and forgets the map cells it changed. Raises the 422 or 413
+    the routes answer. Also used when the owner approves a queued
+    replacement (D62)."""
     store: Store = request.app.state.store
     try:
         stored = await store.menus.upsert(
@@ -237,7 +334,23 @@ async def _upsert(
         raise BackendError(413, "payloadTooLarge") from None
     # The map cells this upload changed are read again on their next ask.
     request.app.state.map_tile_cache.forget(stored.cells)
+    return stored
 
+
+async def _upsert(
+    request: Request,
+    response: Response,
+    body: MenuUploadRequest,
+    *,
+    analysis: MenuAnalysed | None,
+    origin: str | None,
+) -> MenuStoredResponse:
+    """Store ``body``'s menu with ``analysis`` beside it and ``origin`` as
+    its pin's mark: 201 created, 200 refreshed. Shared by the public upload
+    (the server's own analysis, D55) and the operator's seed (its own)."""
+    stored = await put_menu(
+        request, body, shared=shared_analysis(analysis), origin=origin
+    )
     logger.info(
         "menus store source=%s created=%s analysis=%s",
         body.source,
