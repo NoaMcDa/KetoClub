@@ -286,4 +286,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_en.moderationWaiting(2)), findsOneWidget);
   });
+
+  testWidgets('a menu replacement shows its restaurant and dish count, and '
+      'the owner marks and unmarks its sender trusted (D62)', (tester) async {
+    client.items = <ModerationItem>[
+      fakeModerationItem(
+        id: 'm1',
+        kind: menuReplacementKind,
+        author: 'Noa',
+        fromAccount: true,
+        reports: 0,
+        content: const <String, Object?>{
+          'venue_name': 'Hamosad',
+          'dish_count': 12,
+        },
+      ),
+    ];
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+
+    expect(find.text(_en.moderationKindMenuReplacement), findsOneWidget);
+    expect(find.text('Hamosad'), findsOneWidget);
+    expect(find.text(_en.moderationDishCount(12)), findsOneWidget);
+    expect(find.text(_en.moderationTrusted), findsNothing);
+
+    final trust = find.byKey(const ValueKey<String>('moderation-trust-m1'));
+    await tester.ensureVisible(trust);
+    await tester.tap(trust);
+    await tester.pumpAndSettle();
+
+    expect(client.trustChanges.single, (target: 'm1', trusted: true));
+    expect(find.text(_en.moderationTrusted), findsOneWidget);
+
+    final section = find.byKey(const ValueKey<String>('moderation-trusted'));
+    await tester.ensureVisible(section);
+    await tester.tap(find.text(_en.moderationTrustedTitle));
+    await tester.pumpAndSettle();
+    final row = find.byKey(
+      const ValueKey<String>('moderation-trusted-handle-m1'),
+    );
+    expect(row, findsOneWidget);
+
+    await tester.ensureVisible(row);
+    await tester.tap(
+      find.descendant(of: row, matching: find.text(_en.moderationUntrust)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(client.trusted, isEmpty);
+    expect(find.text(_en.moderationTrustedEmpty), findsOneWidget);
+  });
+
+  testWidgets('a report has no sender to trust (D62)', (tester) async {
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+
+    expect(
+      find.byKey(const ValueKey<String>('moderation-trust-r1')),
+      findsNothing,
+    );
+  });
 }

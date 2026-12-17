@@ -3047,4 +3047,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'Something went wrong on KetoClub\'s server. Try again.';
+
+  @override
+  String get namePlaceShareFailedSignedOut =>
+      'The name is saved. Sign in to share menus on the map; until then the menu stays on this device.';
+
+  @override
+  String namePlaceDoneSentForReview(String name) {
+    return 'Thanks! $name already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.';
+  }
+
+  @override
+  String namePlaceDoneKeptSignedOut(String name) {
+    return 'Named $name. Sign in to put menus on the map; the menu stays on this device.';
+  }
+
+  @override
+  String get moderationKindMenuReplacement => 'New menu for a place on the map';
+
+  @override
+  String moderationDishCount(int count) {
+    return '$count dishes';
+  }
+
+  @override
+  String get moderationTrusted => 'Trusted contributor';
+
+  @override
+  String get moderationTrust => 'Trust this contributor';
+
+  @override
+  String get moderationUntrust => 'Stop trusting';
+
+  @override
+  String get moderationTrustedTitle => 'Trusted contributors';
+
+  @override
+  String get moderationTrustedIntro =>
+      'Their suggestions and new menus skip the queue. Only you add or remove someone here.';
+
+  @override
+  String get moderationTrustedEmpty => 'Nobody is trusted yet.';
+
+  @override
+  String get moderationTrustedAnonymous => 'An anonymous contributor';
 }

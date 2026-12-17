@@ -10,8 +10,8 @@ import 'package:ketoclub/services/place/restaurant_search_service.dart';
 /// What naming a menu's restaurant came to (issue #651): the answer of
 /// `MenuController.namePlace`.
 ///
-/// Not constructed directly; use [PlaceNamedOnDevice], [PlaceNamedAndShared]
-/// or [PlaceShareFailed].
+/// Not constructed directly; use [PlaceNamedOnDevice], [PlaceNamedAndShared],
+/// [PlaceSentForReview] or [PlaceShareFailed].
 @immutable
 sealed class PlaceNamingOutcome {
   /// Subclasses only.
@@ -39,6 +39,10 @@ enum PlaceKeptReason {
 
   /// This build has no menu store to share with.
   noStore,
+
+  /// Nobody is signed in: only a signed-in account shares a menu with
+  /// everyone (architecture.md D62), so the menu stays on the device.
+  signedOut,
 }
 
 /// The menu is named after the place on this device only, for [reason].
@@ -80,6 +84,24 @@ final class PlaceNamedAndShared extends PlaceNamingOutcome {
 
   @override
   String toString() => 'PlaceNamedAndShared(created: $created)';
+}
+
+/// The menu is named and sent, but the place already has a menu on the map,
+/// so this one waits for KetoClub's review (architecture.md D62): the menu
+/// on the map stays until the owner approves it.
+@immutable
+final class PlaceSentForReview extends PlaceNamingOutcome {
+  /// Creates the outcome.
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is PlaceSentForReview;
+
+  @override
+  int get hashCode => (PlaceSentForReview).hashCode;
+
+  @override
+  String toString() => 'PlaceSentForReview()';
 }
 
 /// The menu is named on the device, but the upload did not land, for

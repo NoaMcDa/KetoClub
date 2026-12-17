@@ -38,6 +38,7 @@ from app.accounts.dependencies import SignedInUser, require_user
 from app.accounts.users import UserRepository
 from app.errors import BackendError
 from app.moderation.contributions import (
+    MENU_REPLACEMENT,
     Contribution,
     ContributionRepository,
     Target,
@@ -49,6 +50,7 @@ from app.moderation.kinds import (
     ContentProblem,
     clean_content,
 )
+from app.routers.moderation_admin import approve_now
 from app.routers.reports import ReportedRestaurant
 from app.schemas import ErrorResponse, MenuStoreSource, PlatformId
 from app.services.app_check import check_app_check
@@ -150,7 +152,12 @@ def _mine(contribution: Contribution) -> MySuggestion:
         restaurant=None
         if target is None
         else SuggestionTarget(source=target.source, platform_id=target.platform_id),
-        content=dict(contribution.content),
+        # A queued menu replacement (D62) shows its summary, not the menu.
+        content={
+            key: contribution.content.get(key) for key in ("venue_name", "dish_count")
+        }
+        if contribution.kind == MENU_REPLACEMENT
+        else dict(contribution.content),
         created_at=contribution.created_at,
         reviewed_at=contribution.reviewed_at,
     )
@@ -223,6 +230,10 @@ async def suggest(
         now=datetime.now(UTC),
     )
     logger.info("suggestion submitted kind=%s", body.kind)
+    # D62: a trusted account's suggestion skips the queue.
+    account = await request.app.state.users.get(user.uid)
+    if account is not None and account.trusted:
+        made = await approve_now(request, made)
     return _mine(made)
 
 

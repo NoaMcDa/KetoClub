@@ -39,6 +39,8 @@ class ModerationController extends ChangeNotifier {
   ModerationQueue? _queue;
   List<ModerationLogEntry>? _log;
   ModerationFailureReason? _logFailure;
+  List<TrustedAccount>? _trusted;
+  ModerationFailureReason? _trustFailure;
   final Set<String> _busy = <String>{};
   bool _disposed = false;
 
@@ -64,6 +66,12 @@ class ModerationController extends ChangeNotifier {
   /// Why the log could not be read, if it could not.
   ModerationFailureReason? get logFailure => _logFailure;
 
+  /// The accounts the owner marked trusted (D62), once read.
+  List<TrustedAccount>? get trusted => _trusted;
+
+  /// Why the trusted accounts could not be read or changed, if not.
+  ModerationFailureReason? get trustFailure => _trustFailure;
+
   /// Whether an action on [itemId] is on its way.
   bool isBusy(String itemId) => _busy.contains(itemId);
 
@@ -81,6 +89,8 @@ class ModerationController extends ChangeNotifier {
     _token = null;
     _queue = null;
     _log = null;
+    _trusted = null;
+    _trustFailure = null;
     _failure = null;
     _actionFailure = null;
     _logFailure = null;
@@ -170,6 +180,77 @@ class ModerationController extends ChangeNotifier {
     _notify();
   }
 
+  /// Marks (or, with [trusted] false, un-marks) the account that sent
+  /// [item] trusted (D62): its suggestions and menu replacements then skip
+  /// the queue. Reads the queue and the trusted accounts again after. True
+  /// when the backend took it.
+  Future<bool> setAuthorTrust(
+    ModerationItem item, {
+    required bool trusted,
+  }) async {
+    final token = _token;
+    if (token == null || _busy.contains(item.id)) return false;
+    _busy.add(item.id);
+    _trustFailure = null;
+    _notify();
+    final result = await _client.setAuthorTrust(
+      token,
+      item.id,
+      trusted: trusted,
+    );
+    if (_disposed) return false;
+    _busy.remove(item.id);
+    return await _afterTrust(result);
+  }
+
+  /// Un-marks the trusted [account] (D62). True when the backend took it.
+  Future<bool> untrust(TrustedAccount account) async {
+    final token = _token;
+    if (token == null) return false;
+    _trustFailure = null;
+    _notify();
+    final result = await _client.untrust(token, account.handle);
+    if (_disposed) return false;
+    return await _afterTrust(result);
+  }
+
+  /// Reads the trusted accounts (D62).
+  Future<void> loadTrusted() async {
+    final token = _token;
+    if (token == null) return;
+    _trustFailure = null;
+    _notify();
+    final result = await _client.trustedAccounts(token);
+    if (_disposed || _token != token) return;
+    switch (result) {
+      case ModerationDone(:final value):
+        _trusted = value;
+      case ModerationFailed(:final reason) when _refusesToken(reason):
+        _refuse(reason);
+      case ModerationFailed(:final reason):
+        _trustFailure = reason;
+    }
+    _notify();
+  }
+
+  Future<bool> _afterTrust(ModerationResult<TrustedAccount> result) async {
+    switch (result) {
+      case ModerationDone():
+        _log = null;
+        await refresh();
+        await loadTrusted();
+        return true;
+      case ModerationFailed(:final reason) when _refusesToken(reason):
+        _refuse(reason);
+        _notify();
+        return false;
+      case ModerationFailed(:final reason):
+        _trustFailure = reason;
+        _notify();
+        return false;
+    }
+  }
+
   /// Puts [updated] where the item [id] was, or takes it out of the queue
   /// when it no longer waits.
   void _replace(String id, ModerationItem updated) {
@@ -193,6 +274,7 @@ class ModerationController extends ChangeNotifier {
     _token = null;
     _queue = null;
     _log = null;
+    _trusted = null;
     _actionFailure = null;
     _logFailure = null;
     _busy.clear();

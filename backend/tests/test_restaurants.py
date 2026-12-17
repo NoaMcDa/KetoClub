@@ -33,7 +33,7 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.places import ISRAEL_BBOX
-from tests.server_engine import judge_honestly, stand_in_engine
+from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
@@ -170,7 +170,9 @@ def _store(
         }
     # An honest upload: the server judges the menu as it says (D55).
     judge_honestly(client, body)
-    response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
+    response: httpx.Response = client.post(
+        "/v1/menus", json=body, headers={**_HEADERS, **sign_in(client)}
+    )
     return response
 
 
@@ -477,8 +479,22 @@ def test_a_null_place_never_erases_a_stored_one(client: TestClient) -> None:
     assert restaurant["place_id"] == "osm:1"
 
 
-def test_a_later_upload_moves_the_place(client: TestClient) -> None:
+def test_a_later_upload_waits_for_review_before_it_moves_the_place(
+    client: TestClient,
+) -> None:
+    """D62: moving a restaurant on the map is a replacement: it waits."""
     _store(client, "scan/abc", at=_TEL_AVIV)
+    queued = _store(client, "scan/abc", at=_HAIFA, address="הנמל 2")
+
+    assert queued.status_code == 202
+    assert queued.json()["queued"] is True
+    restaurant = _area(client).json()["restaurants"][0]
+    assert (restaurant["latitude"], restaurant["longitude"]) == _TEL_AVIV
+
+
+def test_a_trusted_uploader_moves_the_place(client: TestClient) -> None:
+    _store(client, "scan/abc", at=_TEL_AVIV)
+    trust_uploader(client)
     _store(client, "scan/abc", at=_HAIFA, address="הנמל 2")
 
     restaurant = _area(client).json()["restaurants"][0]
@@ -515,7 +531,7 @@ def test_an_infinite_latitude_is_422(client: TestClient) -> None:
     response = client.post(
         "/v1/menus",
         content=raw,
-        headers={**_HEADERS, "Content-Type": "application/json"},
+        headers={**_HEADERS, **sign_in(client), "Content-Type": "application/json"},
     )
     assert response.status_code == 422
 

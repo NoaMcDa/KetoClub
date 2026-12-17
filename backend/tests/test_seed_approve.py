@@ -27,6 +27,7 @@ from app.seed.candidates import PLATFORM_WEBSITE, Candidate
 from app.seed.report import COLUMNS
 from app.store import geohash
 from tests.analysis_support import settings
+from tests.server_engine import sign_in
 
 _BACKEND = "https://backend.example.org"
 _TOKEN = "operator-token-for-tests-of-32-characters"
@@ -415,7 +416,9 @@ def test_only_the_operator_route_marks_a_pin_seed(tmp_path: Path) -> None:
     install = {"X-KetoClub-Install-Id": "fedcba9876543210fedcba9876543210"}
     with TestClient(create_app(settings=settings(ADMIN_TOKEN=_TOKEN))) as backend:
         public = backend.post(
-            "/v1/menus", json={**body, "origin": "seed"}, headers=install
+            "/v1/menus",
+            json={**body, "origin": "seed"},
+            headers={**install, **sign_in(backend)},
         )
         no_token = backend.post(SEED_ROUTE, json=body)
         wrong = backend.post(

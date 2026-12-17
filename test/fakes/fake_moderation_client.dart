@@ -13,7 +13,13 @@ ModerationItem fakeModerationItem({
   bool overdue = false,
   String? author,
   bool fromAccount = false,
+  bool authorTrusted = false,
   int reports = 1,
+  Map<String, Object?> content = const <String, Object?>{
+    'name': 'Hamosad',
+    'address': 'Herzl 5',
+    'city': 'Tel Aviv',
+  },
 }) => ModerationItem(
   id: id,
   kind: kind,
@@ -22,13 +28,10 @@ ModerationItem fakeModerationItem({
     source: MenuSource.scan,
     platformId: 'place/osm:node/42',
   ),
-  content: const <String, Object?>{
-    'name': 'Hamosad',
-    'address': 'Herzl 5',
-    'city': 'Tel Aviv',
-  },
+  content: content,
   author: author,
   fromAccount: fromAccount,
+  authorTrusted: authorTrusted,
   reports: reports,
   reportReasons: <String, int>{if (reports > 0) 'spam': reports},
   queuedAt: DateTime.utc(2026, 12, 14, 9),
@@ -61,6 +64,14 @@ final class FakeModerationClient implements ModerationClient {
 
   /// When set, [log] fails with it.
   ModerationFailureReason? logFailure;
+
+  /// The trusted accounts (D62).
+  List<TrustedAccount> trusted = <TrustedAccount>[];
+
+  /// The trust changes asked for, in order: a contribution id or a handle,
+  /// and the new state.
+  final List<({String target, bool trusted})> trustChanges =
+      <({String target, bool trusted})>[];
 
   /// Every token a call carried, in order.
   final List<String> tokens = <String>[];
@@ -143,5 +154,83 @@ final class FakeModerationClient implements ModerationClient {
     final failure = logFailure;
     if (failure != null) return ModerationFailed(failure);
     return ModerationDone(List<ModerationLogEntry>.unmodifiable(entries));
+  }
+
+  @override
+  Future<ModerationResult<TrustedAccount>> setAuthorTrust(
+    String token,
+    String contributionId, {
+    required bool trusted,
+  }) async {
+    if (!_accepts(token)) {
+      return const ModerationFailed(ModerationFailureReason.tokenRejected);
+    }
+    trustChanges.add((target: contributionId, trusted: trusted));
+    final index = items.indexWhere((item) => item.id == contributionId);
+    if (index < 0) {
+      return const ModerationFailed(ModerationFailureReason.notFound);
+    }
+    final item = items[index];
+    if (!item.fromAccount) {
+      return const ModerationFailed(ModerationFailureReason.notEditable);
+    }
+    final account = TrustedAccount(
+      handle: 'handle-${item.id}',
+      nickname: item.author,
+      trusted: trusted,
+    );
+    this.trusted = <TrustedAccount>[
+      for (final each in this.trusted)
+        if (each.handle != account.handle) each,
+      if (trusted) account,
+    ];
+    items = <ModerationItem>[
+      for (final each in items)
+        if (each.id != item.id)
+          each
+        else
+          fakeModerationItem(
+            id: item.id,
+            kind: item.kind,
+            author: item.author,
+            fromAccount: true,
+            authorTrusted: trusted,
+            reports: item.reports,
+            content: item.content,
+          ),
+    ];
+    return ModerationDone(account);
+  }
+
+  @override
+  Future<ModerationResult<List<TrustedAccount>>> trustedAccounts(
+    String token,
+  ) async {
+    if (!_accepts(token)) {
+      return const ModerationFailed(ModerationFailureReason.tokenRejected);
+    }
+    return ModerationDone(List<TrustedAccount>.unmodifiable(trusted));
+  }
+
+  @override
+  Future<ModerationResult<TrustedAccount>> untrust(
+    String token,
+    String handle,
+  ) async {
+    if (!_accepts(token)) {
+      return const ModerationFailed(ModerationFailureReason.tokenRejected);
+    }
+    trustChanges.add((target: handle, trusted: false));
+    final found = trusted.where((each) => each.handle == handle).firstOrNull;
+    if (found == null) {
+      return const ModerationFailed(ModerationFailureReason.notFound);
+    }
+    trusted = <TrustedAccount>[
+      for (final each in trusted)
+        if (each.handle != handle) each,
+    ];
+    return ModerationDone(
+      TrustedAccount(handle: handle, nickname: found.nickname, trusted: false),
+    );
   }
 }

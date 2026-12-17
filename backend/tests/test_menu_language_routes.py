@@ -31,6 +31,7 @@ from app.services.scan import in_other_script
 from app.services.scan_improve import ImproveProgress
 from tests.analysis_support import HEADERS, client, keton_settings
 from tests.reading_support import FakeTesseract, TextLine, text_pdf
+from tests.server_engine import sign_in
 
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _UNSUPPORTED = {"reason": "unsupportedLanguage", "status_code": 422}
@@ -378,7 +379,7 @@ def _store(test_client: TestClient, menu: dict[str, Any]) -> httpx.Response:
             },
             "analysis": None,
         },
-        headers=HEADERS,
+        headers={**HEADERS, **sign_in(test_client)},
     )
 
 

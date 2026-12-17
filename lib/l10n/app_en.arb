@@ -1374,5 +1374,26 @@
   "accountFailureNicknameReserved": "KetoClub keeps that nickname. Choose another.",
   "accountFailureNicknameRequired": "Choose a nickname, or stay anonymous.",
   "accountFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app. Update the app, then try again.",
-  "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again."
+  "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again.",
+  "namePlaceShareFailedSignedOut": "The name is saved. Sign in to share menus on the map; until then the menu stays on this device.",
+  "namePlaceDoneSentForReview": "Thanks! {name} already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.",
+  "@namePlaceDoneSentForReview": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptSignedOut": "Named {name}. Sign in to put menus on the map; the menu stays on this device.",
+  "@namePlaceDoneKeptSignedOut": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "moderationKindMenuReplacement": "New menu for a place on the map",
+  "moderationDishCount": "{count} dishes",
+  "@moderationDishCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "moderationTrusted": "Trusted contributor",
+  "moderationTrust": "Trust this contributor",
+  "moderationUntrust": "Stop trusting",
+  "moderationTrustedTitle": "Trusted contributors",
+  "moderationTrustedIntro": "Their suggestions and new menus skip the queue. Only you add or remove someone here.",
+  "moderationTrustedEmpty": "Nobody is trusted yet.",
+  "moderationTrustedAnonymous": "An anonymous contributor"
 }

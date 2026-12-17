@@ -1230,6 +1230,10 @@ final class MenuController extends ChangeNotifier {
     _lastUpload = pending.then((_) {});
     return switch (await pending) {
       MenuStored(:final created) => PlaceNamedAndShared(created: created),
+      MenuQueuedForReview() => const PlaceSentForReview(),
+      // D62: with nobody signed in nothing was sent; the name is kept.
+      MenuStoreFailed(reason: MenuStoreFailureReason.signedOut) =>
+        const PlaceNamedOnDevice(PlaceKeptReason.signedOut),
       MenuStoreFailed(:final reason) => PlaceShareFailed(reason),
     };
   }

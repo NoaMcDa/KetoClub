@@ -38,6 +38,20 @@ abstract interface class ModerationClient {
     String? contributionId,
     int limit = 100,
   });
+
+  /// Marks (or, with [trusted] false, un-marks) the account that sent the
+  /// contribution [contributionId] trusted (D62).
+  Future<ModerationResult<TrustedAccount>> setAuthorTrust(
+    String token,
+    String contributionId, {
+    required bool trusted,
+  });
+
+  /// The accounts the owner marked trusted (D62).
+  Future<ModerationResult<List<TrustedAccount>>> trustedAccounts(String token);
+
+  /// Un-marks the trusted account [handle] (D62).
+  Future<ModerationResult<TrustedAccount>> untrust(String token, String handle);
 }
 
 /// Why a moderation call did not succeed. Every reason has its own copy.
@@ -218,6 +232,63 @@ final class BackendModerationClient implements ModerationClient {
     );
   }
 
+  @override
+  Future<ModerationResult<TrustedAccount>> setAuthorTrust(
+    String token,
+    String contributionId, {
+    required bool trusted,
+  }) async => _account(
+    await _send(
+      'POST',
+      token,
+      '/contributions/${Uri.encodeComponent(contributionId)}/author-trust',
+      body: <String, Object?>{'trusted': trusted},
+    ),
+  );
+
+  @override
+  Future<ModerationResult<List<TrustedAccount>>> trustedAccounts(
+    String token,
+  ) async {
+    final sent = await _send('GET', token, '/trusted');
+    if (sent is ModerationFailureReason) return ModerationFailed(sent);
+    final response = sent as http.Response;
+    if (response.statusCode != 200) {
+      return ModerationFailed(_failure(response));
+    }
+    final decoded = _decode(response.bodyBytes);
+    final raw = decoded is Map<String, Object?> ? decoded['accounts'] : null;
+    if (raw is! List<Object?>) {
+      return const ModerationFailed(ModerationFailureReason.badResponse);
+    }
+    return ModerationDone(
+      List<TrustedAccount>.unmodifiable(<TrustedAccount>[
+        for (final element in raw) ?TrustedAccount.tryFrom(element),
+      ]),
+    );
+  }
+
+  @override
+  Future<ModerationResult<TrustedAccount>> untrust(
+    String token,
+    String handle,
+  ) async => _account(
+    await _send('DELETE', token, '/trusted/${Uri.encodeComponent(handle)}'),
+  );
+
+  /// One trust route's answer as a [TrustedAccount].
+  static ModerationResult<TrustedAccount> _account(Object sent) {
+    if (sent is ModerationFailureReason) return ModerationFailed(sent);
+    final response = sent as http.Response;
+    if (response.statusCode != 200) {
+      return ModerationFailed(_failure(response));
+    }
+    final account = TrustedAccount.tryFrom(_decode(response.bodyBytes));
+    return account == null
+        ? const ModerationFailed(ModerationFailureReason.badResponse)
+        : ModerationDone(account);
+  }
+
   /// One request: the response, or the [ModerationFailureReason] it never
   /// came back as.
   Future<Object> _send(
@@ -260,6 +331,7 @@ final class BackendModerationClient implements ModerationClient {
       (429, _) => ModerationFailureReason.tooManyAttempts,
       (503, 'notConfigured') => ModerationFailureReason.serverNotConfigured,
       (404, 'contributionNotFound') => ModerationFailureReason.notFound,
+      (404, 'accountNotFound') => ModerationFailureReason.notFound,
       (404, _) => ModerationFailureReason.backendUnreachable,
       (409, _) => ModerationFailureReason.alreadyDecided,
       (422, _) => ModerationFailureReason.notEditable,
@@ -317,4 +389,22 @@ final class NoModerationClient implements ModerationClient {
     String? contributionId,
     int limit = 100,
   }) async => const ModerationFailed(ModerationFailureReason.notConfigured);
+
+  @override
+  Future<ModerationResult<TrustedAccount>> setAuthorTrust(
+    String token,
+    String contributionId, {
+    required bool trusted,
+  }) async => const ModerationFailed(ModerationFailureReason.notConfigured);
+
+  @override
+  Future<ModerationResult<List<TrustedAccount>>> trustedAccounts(
+    String token,
+  ) async => const ModerationFailed(ModerationFailureReason.notConfigured);
+
+  @override
+  Future<ModerationResult<TrustedAccount>> untrust(
+    String token,
+    String handle,
+  ) async => const ModerationFailed(ModerationFailureReason.notConfigured);
 }

@@ -1119,5 +1119,26 @@
   "accountFailureNicknameReserved": "הכינוי הזה שמור לקטוקלאב. כדאי לבחור כינוי אחר.",
   "accountFailureNicknameRequired": "צריך לבחור כינוי, או להישאר אנונימי.",
   "accountFailureAppNotVerified": "השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב. עדכנו את האפליקציה ונסו שוב.",
-  "accountFailureBadResponse": "משהו השתבש בשרת של קטוקלאב. נסו שוב."
+  "accountFailureBadResponse": "משהו השתבש בשרת של קטוקלאב. נסו שוב.",
+  "namePlaceShareFailedSignedOut": "השם נשמר. כדי לשתף תפריטים במפה צריך להתחבר; עד אז התפריט נשאר במכשיר הזה.",
+  "namePlaceDoneSentForReview": "תודה! ל{name} כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של קטוקלאב. התפריט הנוכחי נשאר עד שיאושר.",
+  "@namePlaceDoneSentForReview": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptSignedOut": "נשמר בשם {name}. כדי להוסיף תפריטים למפה צריך להתחבר; התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptSignedOut": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "moderationKindMenuReplacement": "תפריט חדש למקום שכבר במפה",
+  "moderationDishCount": "{count} מנות",
+  "@moderationDishCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "moderationTrusted": "תורם/ת מהימן/ה",
+  "moderationTrust": "לסמן כמהימן/ה",
+  "moderationUntrust": "להסיר סימון מהימנות",
+  "moderationTrustedTitle": "תורמים מהימנים",
+  "moderationTrustedIntro": "ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.",
+  "moderationTrustedEmpty": "עדיין אין אף אחד מהימן.",
+  "moderationTrustedAnonymous": "תורם/ת אנונימי/ת"
 }

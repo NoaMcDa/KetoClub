@@ -464,6 +464,7 @@ void main() {
     List<PlaceNamingOutcome> outcomes() => [
       const PlaceNamedAndShared(created: true),
       const PlaceNamedAndShared(created: false),
+      const PlaceSentForReview(),
       for (final reason in PlaceKeptReason.values) PlaceNamedOnDevice(reason),
     ];
 

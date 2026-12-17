@@ -476,10 +476,10 @@ def test_routes_before_d50_still_refuse_an_authorization_header(
     client, identity = account
     headers = {**_HEADERS}
     restaurants = client.get("/v1/restaurants?bbox=34,32,35,33", headers=headers)
-    menus = client.post("/v1/menus", headers=headers, json={})
+    stored = client.get("/v1/menus/website/x", headers=headers)
 
     assert restaurants.status_code == 400
-    assert menus.status_code == 400
+    assert stored.status_code == 400
     assert identity.verified == []
 
 
@@ -526,12 +526,17 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
 
     assert sorted(set(readers)) == [
         "/admin/contributions/{contribution_id}",
+        "/admin/contributions/{contribution_id}/author-trust",
         "/admin/contributions/{contribution_id}/review",
         "/admin/log",
         "/admin/metrics",
         "/admin/queue",
         "/admin/seed-menus",
+        "/admin/trusted",
+        "/admin/trusted/{handle}",
         "/me",
+        # D62: an upload to the shared store needs an account.
+        "/menus",
         "/suggestions",
         "/suggestions/mine",
     ]
@@ -601,4 +606,4 @@ def test_the_users_table_has_no_column_for_an_install_id_or_an_email(
         column["name"] for column in inspect(engine).get_columns("user_accounts")
     }
 
-    assert columns == {"uid", "nickname", "anonymous", "created_at"}
+    assert columns == {"uid", "nickname", "anonymous", "created_at", "trusted_at"}

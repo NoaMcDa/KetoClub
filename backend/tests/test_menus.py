@@ -27,10 +27,12 @@ from app.config import Settings
 from app.main import create_app
 from app.routers import menus
 from app.services import menu_store
-from tests.server_engine import judge_honestly, stand_in_engine
+from tests.server_engine import UPLOADER_TOKEN, judge_honestly, sign_in, stand_in_engine
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
+_UPLOAD = {**_HEADERS, "Authorization": f"Bearer {UPLOADER_TOKEN}"}
+"""An upload's headers: the install id and a signed-in account (D62)."""
 
 
 def _dish(dish_id: str, name: str) -> dict[str, Any]:
@@ -112,6 +114,7 @@ def _settings(**overrides: object) -> Settings:
 def _client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings=settings)) as client:
         stand_in_engine(client)
+        sign_in(client)
         yield client
 
 
@@ -149,7 +152,7 @@ def _post(
     response: httpx.Response = client.post(
         "/v1/menus",
         json=sent,
-        headers=_HEADERS if headers is None else headers,
+        headers=_UPLOAD if headers is None else headers,
     )
     return response
 
@@ -204,7 +207,7 @@ def test_first_post_creates_a_row(menus_client: TestClient) -> None:
     response = _post(menus_client)
 
     assert response.status_code == 201
-    assert response.json() == {"created": True, "submission_count": 1}
+    assert response.json() == {"created": True, "submission_count": 1, "queued": False}
     rows = _rows(menus_client)
     assert len(rows) == 1
     assert rows[0]["source"] == "website"
@@ -223,7 +226,7 @@ def test_second_post_refreshes_the_row(menus_client: TestClient, clock: _Clock) 
     response = _post(menus_client)
 
     assert response.status_code == 200
-    assert response.json() == {"created": False, "submission_count": 2}
+    assert response.json() == {"created": False, "submission_count": 2, "queued": False}
     second = _rows(menus_client)[0]
     assert second["first_seen_at"] == first["first_seen_at"]
     assert second["last_seen_at"] > first["last_seen_at"]
@@ -318,7 +321,7 @@ def test_an_empty_upload_never_reaches_the_store(menus_client: TestClient) -> No
     response = _post(
         menus_client,
         {"source": "website", "platform_id": "inventa", "menu": {}},
-        headers={"X-KetoClub-Install-Id": "0123456789abcdef0123456789abcdef"},
+        headers=_UPLOAD,
     )
 
     assert response.status_code == 422
@@ -376,7 +379,7 @@ def test_malformed_json_is_422(menus_client: TestClient) -> None:
     response = menus_client.post(
         "/v1/menus",
         content=b"{not json",
-        headers={**_HEADERS, "Content-Type": "application/json"},
+        headers={**_UPLOAD, "Content-Type": "application/json"},
     )
     assert response.status_code == 422
 
@@ -387,7 +390,7 @@ def test_nan_in_the_menu_is_422(menus_client: TestClient) -> None:
         content=(
             b'{"source":"website","platform_id":"x","menu":{"categories":[],"v":NaN}}'
         ),
-        headers={**_HEADERS, "Content-Type": "application/json"},
+        headers={**_UPLOAD, "Content-Type": "application/json"},
     )
     assert response.status_code == 422
     assert _rows(menus_client) == []
@@ -420,11 +423,13 @@ def test_missing_or_malformed_install_id_is_400(
     assert _rows(menus_client) == []
 
 
-def test_an_authorization_header_is_400(menus_client: TestClient) -> None:
-    response = _post(menus_client, headers={**_HEADERS, "Authorization": "Bearer x"})
+def test_an_upload_without_an_account_is_401(menus_client: TestClient) -> None:
+    """D62: only a signed-in account uploads to the shared store."""
+    for headers in (_HEADERS, {**_HEADERS, "Authorization": "Bearer x"}):
+        response = _post(menus_client, headers=headers)
 
-    assert response.status_code == 400
-    assert response.json() == {"reason": "badResponse", "status_code": 400}
+        assert response.status_code == 401
+        assert response.json() == {"reason": "unauthorized", "status_code": 401}
     assert _rows(menus_client) == []
 
 
@@ -460,7 +465,7 @@ def test_an_oversized_chunked_body_is_413() -> None:
         response = client.post(
             "/v1/menus",
             content=chunks(),
-            headers={**_HEADERS, "Content-Type": "application/json"},
+            headers={**_UPLOAD, "Content-Type": "application/json"},
         )
 
         assert "content-length" not in response.request.headers
@@ -474,7 +479,7 @@ def test_a_body_at_the_cap_is_accepted() -> None:
         response = client.post(
             "/v1/menus",
             content=raw,
-            headers={**_HEADERS, "Content-Type": "application/json"},
+            headers={**_UPLOAD, "Content-Type": "application/json"},
         )
         assert response.status_code == 201
 

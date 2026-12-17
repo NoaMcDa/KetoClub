@@ -237,10 +237,14 @@ class MenuUploadRequest(BaseModel):
 
 
 class MenuStoredResponse(BaseModel):
-    """A successful ``POST /v1/menus``: 201 when the row is new, else 200."""
+    """A successful ``POST /v1/menus``: 201 when the row is new, 200 when
+    refreshed, 202 when it waits in the review queue (D62)."""
 
     created: bool
     submission_count: int
+    queued: bool = False
+    """True when the upload would replace the menu of a restaurant on the
+    map and waits for the owner (D62): nothing changed on the map."""
 
 
 class StoredMenuResponse(BaseModel):

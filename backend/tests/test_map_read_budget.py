@@ -23,6 +23,7 @@ from app.main import create_app
 from app.store import geohash
 from app.store.documents import CountingDocuments, InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
+from tests.server_engine import sign_in
 from tests.store_support import JAFFA, MIXED, TEL_AVIV, menu
 
 _HEADERS = {"X-KetoClub-Install-Id": "0123456789abcdef0123456789abcdef"}
@@ -69,7 +70,9 @@ def _store(client: TestClient, platform_id: str, at: tuple[float, float]) -> Non
         "latitude": at[0],
         "longitude": at[1],
     }
-    response = client.post("/v1/menus", json=body, headers=_HEADERS)
+    response = client.post(
+        "/v1/menus", json=body, headers={**_HEADERS, **sign_in(client)}
+    )
     assert response.status_code == 201, response.text
 
 
@@ -163,7 +166,9 @@ def test_an_upload_reads_and_writes_a_bounded_set(
 
     _store(client, "place/a", TEL_AVIV)
 
-    # Restaurant and menu, then one tile and one cluster cell.
-    assert documents.count.reads - reads == 4
+    # Whether the place is already on the map (D62: a replacement waits
+    # for review): its menu and restaurant. Then the upsert's own:
+    # restaurant and menu, then one tile and one cluster cell.
+    assert documents.count.reads - reads == 6
     # The menu, the restaurant, the tile and the cluster cell.
     assert documents.count.writes - writes == 4

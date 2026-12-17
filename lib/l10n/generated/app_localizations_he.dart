@@ -3040,4 +3040,48 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
+
+  @override
+  String get namePlaceShareFailedSignedOut =>
+      'השם נשמר. כדי לשתף תפריטים במפה צריך להתחבר; עד אז התפריט נשאר במכשיר הזה.';
+
+  @override
+  String namePlaceDoneSentForReview(String name) {
+    return 'תודה! ל$name כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של קטוקלאב. התפריט הנוכחי נשאר עד שיאושר.';
+  }
+
+  @override
+  String namePlaceDoneKeptSignedOut(String name) {
+    return 'נשמר בשם $name. כדי להוסיף תפריטים למפה צריך להתחבר; התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String get moderationKindMenuReplacement => 'תפריט חדש למקום שכבר במפה';
+
+  @override
+  String moderationDishCount(int count) {
+    return '$count מנות';
+  }
+
+  @override
+  String get moderationTrusted => 'תורם/ת מהימן/ה';
+
+  @override
+  String get moderationTrust => 'לסמן כמהימן/ה';
+
+  @override
+  String get moderationUntrust => 'להסיר סימון מהימנות';
+
+  @override
+  String get moderationTrustedTitle => 'תורמים מהימנים';
+
+  @override
+  String get moderationTrustedIntro =>
+      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.';
+
+  @override
+  String get moderationTrustedEmpty => 'עדיין אין אף אחד מהימן.';
+
+  @override
+  String get moderationTrustedAnonymous => 'תורם/ת אנונימי/ת';
 }
