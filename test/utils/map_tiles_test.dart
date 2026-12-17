@@ -48,4 +48,70 @@ void main() {
       expect(a, isNot(c));
     });
   });
+
+  group('MapTileSource.fromServer (D63)', () {
+    const template = 'https://tiles.example.org/{z}/{x}/{y}.png';
+
+    test("accepts the backend's source, trimmed", () {
+      // Act
+      final source = MapTileSource.fromServer(
+        urlTemplate: ' $template ',
+        attribution: ' © Example ',
+        userAgentPackageName: 'club.keto.test',
+      );
+
+      // Assert
+      expect(source, isNotNull);
+      expect(source!.urlTemplate, template);
+      expect(source.attribution, '© Example');
+      expect(source.userAgentPackageName, 'club.keto.test');
+    });
+
+    test('accepts a subdomain placeholder', () {
+      expect(
+        MapTileSource.isUsableServedTemplate(
+          'https://{s}.tiles.example.org/{z}/{x}/{y}@2x.png',
+        ),
+        isTrue,
+      );
+    });
+
+    for (final bad in <String>[
+      '',
+      'http://tiles.example.org/{z}/{x}/{y}.png',
+      'https://tiles.example.org/{z}/{x}.png',
+      'https://tiles.example.org/{x}/{y}.png',
+      'https://tiles.example.org/{z}/{y}.png',
+      'https:///{z}/{x}/{y}.png',
+      'https://user@evil.example/{z}/{x}/{y}.png',
+      'https://tiles.example.org/{z}/{x}/{y} .png',
+      'javascript:alert(1)//{z}{x}{y}',
+      'https://t.example/${'a' * MapTileSource.maxServedTemplateLength}{z}{x}{y}',
+    ]) {
+      test(
+        'refuses the template ${bad.length > 60 ? bad.substring(0, 60) : bad}',
+        () {
+          expect(MapTileSource.isUsableServedTemplate(bad), isFalse);
+          expect(
+            MapTileSource.fromServer(urlTemplate: bad, attribution: '© x'),
+            isNull,
+          );
+        },
+      );
+    }
+
+    test('refuses a source with no credit, or too long a one', () {
+      expect(
+        MapTileSource.fromServer(urlTemplate: template, attribution: '  '),
+        isNull,
+      );
+      expect(
+        MapTileSource.fromServer(
+          urlTemplate: template,
+          attribution: 'x' * (MapTileSource.maxServedAttributionLength + 1),
+        ),
+        isNull,
+      );
+    });
+  });
 }

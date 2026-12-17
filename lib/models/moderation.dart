@@ -88,6 +88,7 @@ final class ModerationItem {
     required this.dueAt,
     required this.overdue,
     this.authorTrusted = false,
+    this.flagged = false,
   });
 
   /// The server's id for it.
@@ -116,6 +117,11 @@ final class ModerationItem {
 
   /// Whether the owner marked its sender's account trusted (D62).
   final bool authorTrusted;
+
+  /// Whether it was reported and is still shown while it waits
+  /// (architecture.md D63): approving it keeps it, rejecting or removing
+  /// it takes it down.
+  final bool flagged;
 
   /// How many diners reported it.
   final int reports;
@@ -190,6 +196,7 @@ final class ModerationItem {
       dueAt: dueAt,
       overdue: overdue,
       authorTrusted: json['author_trusted'] == true,
+      flagged: json['flagged'] == true,
     );
   }
 
@@ -213,6 +220,7 @@ final class ModerationItem {
       other.status == status &&
       other.reports == reports &&
       other.authorTrusted == authorTrusted &&
+      other.flagged == flagged &&
       mapEquals(other.content, content);
 
   @override

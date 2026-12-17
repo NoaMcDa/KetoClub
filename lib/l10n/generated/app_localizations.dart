@@ -3905,6 +3905,18 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get moderationActionEdit;
 
+  /// No description provided for @moderationActionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep shown'**
+  String get moderationActionKeep;
+
+  /// No description provided for @moderationStillShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Still shown: reported by someone you have not marked trusted, so it stays until you decide'**
+  String get moderationStillShown;
+
   /// No description provided for @moderationTakeDownWarning.
   ///
   /// In en, this message translates to:

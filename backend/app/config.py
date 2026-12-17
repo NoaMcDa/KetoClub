@@ -75,6 +75,34 @@ def parse_sources(
     return frozenset(cast(MenuSourceName, name) for name in names)
 
 
+MAP_TILE_TEMPLATE_MAX_LENGTH = 512
+"""The longest tile URL template ``MAP_TILE_URL_TEMPLATE`` may be; the app
+refuses a longer one too (``lib/utils/map_tiles.dart``)."""
+
+MAP_TILE_ATTRIBUTION_MAX_LENGTH = 200
+"""The longest tile credit; the app refuses a longer one too."""
+
+
+def map_tile_template_problem(template: str) -> str | None:
+    """What is wrong with a tile URL template, or None: it must be
+    ``https`` with a host, carry ``{z}``, ``{x}`` and ``{y}``, hold no
+    whitespace and be at most :data:`MAP_TILE_TEMPLATE_MAX_LENGTH`
+    characters. The app checks the same rules."""
+    if len(template) > MAP_TILE_TEMPLATE_MAX_LENGTH:
+        return f"is longer than {MAP_TILE_TEMPLATE_MAX_LENGTH} characters"
+    if any(character.isspace() for character in template):
+        return "holds whitespace"
+    if not template.lower().startswith("https://"):
+        return "must start with https://"
+    host = template[len("https://") :].split("/", 1)[0]
+    if not host or "@" in host:
+        return "has no host"
+    for placeholder in ("{z}", "{x}", "{y}"):
+        if placeholder not in template:
+            return f"has no {placeholder}"
+    return None
+
+
 class Settings(BaseSettings):
     """Typed, validated configuration for the KetoClub backend.
 
@@ -480,6 +508,15 @@ class Settings(BaseSettings):
     # it changed at once; another instance's (there is at most one on
     # Cloud Run, #666) shows within this time.
     MAP_TILES_CACHE_SECONDS: Annotated[float, Field(ge=0)] = 600
+    # The map's background tiles (D63): what GET /v1/map/config tells the
+    # app, so the provider changes without an app update. Empty (the
+    # default): the route answers nulls and the app uses its own source
+    # (OpenStreetMap's tiles, or the build's KETOCLUB_MAP_TILE_URL). Set:
+    # an https template with {z}, {x} and {y}, and the credit the provider
+    # requires, which must be set too (checked at startup). On the web the
+    # new host must also be in the build's CSP (KETOCLUB_MAP_TILE_ALT_URLS).
+    MAP_TILE_URL_TEMPLATE: str = ""
+    MAP_TILE_ATTRIBUTION: str = ""
 
     # --- Dish confirmations (#656) ----------------------------------------------
     # POST /v1/confirmations and GET /v1/confirmations/{source}/{id}: "I
@@ -527,6 +564,11 @@ class Settings(BaseSettings):
     # within 48 hours (#649). The queue shows each item's due time and
     # whether it is overdue.
     MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+    # The owner's reminder (D63): POST /v1/moderation/overdue-check, called
+    # daily by Cloud Scheduler, reads the queue at most this often in each
+    # instance and logs one line the email alert matches when anything is
+    # overdue.
+    MODERATION_REMINDER_MIN_INTERVAL_SECONDS: Annotated[int, Field(ge=1)] = 3600
     # Suggestions from signed-in diners (#662): per install id, on top of
     # the account routes' own limit.
     SUGGESTION_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
@@ -692,6 +734,27 @@ class Settings(BaseSettings):
         if self.APP_CHECK_MODE != "off" and not self.FIREBASE_PROJECT_ID.strip():
             raise ValueError(
                 f"APP_CHECK_MODE={self.APP_CHECK_MODE} needs FIREBASE_PROJECT_ID"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _map_tiles_are_usable(self) -> "Settings":
+        """Refuses a ``MAP_TILE_URL_TEMPLATE`` the app could not use at
+        startup (D63): not ``https``, without ``{z}``, ``{x}`` and ``{y}``,
+        longer than :data:`MAP_TILE_TEMPLATE_MAX_LENGTH`, or with no
+        ``MAP_TILE_ATTRIBUTION`` (a provider's credit is always shown)."""
+        template = self.MAP_TILE_URL_TEMPLATE.strip()
+        if not template:
+            return self
+        problem = map_tile_template_problem(template)
+        if problem is not None:
+            raise ValueError(f"MAP_TILE_URL_TEMPLATE {problem}")
+        attribution = self.MAP_TILE_ATTRIBUTION.strip()
+        if not attribution or len(attribution) > MAP_TILE_ATTRIBUTION_MAX_LENGTH:
+            raise ValueError(
+                "MAP_TILE_URL_TEMPLATE needs MAP_TILE_ATTRIBUTION, the "
+                f"provider's credit (1 to {MAP_TILE_ATTRIBUTION_MAX_LENGTH} "
+                "characters)"
             )
         return self
 

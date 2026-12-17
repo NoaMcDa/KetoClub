@@ -151,6 +151,7 @@ else
 fi
 expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/keton'$"
 expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"
+expect "the app keeps its own map tiles by default (D63)" "^MAP_TILE_URL_TEMPLATE: ''$"
 expect "against this project's Firebase" "^FIREBASE_PROJECT_ID: 'test-project'$"
 has_line "the web build's Pages origins, https only" "CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$'"
 fresh
@@ -254,6 +255,12 @@ expect "5xx are counted by class" 'metric.labels.response_code_class=\\"5xx\\"'
 expect "more than 20" '"thresholdValue": 20,'
 expect "in 5 minutes" '"alignmentPeriod": "300s"'
 expect "each policy emails the new channel" '"projects/test-project/notificationChannels/c-new"'
+expect "enables Cloud Scheduler" "services enable .*cloudscheduler.googleapis.com"
+expect "the report policy is created" "policies create --project test-project --policy-from-file .*report-received.json"
+expect "the overdue policy is created" "policies create --project test-project --policy-from-file .*queue-overdue.json"
+expect "reports are matched on their warning line" 'severity>=WARNING AND \(textPayload:\\"moderation report received\\"'
+expect "overdue items are matched on their warning line" 'textPayload:\\"moderation overdue items\\"'
+expect "the reminder job is created, daily, against the service" "scheduler jobs create http ketoclub-moderation-reminder --project test-project --location europe-west1 --schedule 0 9 \\* \\* \\* --time-zone Asia/Jerusalem --uri https://ketoclub-backend-123456789.me-west1.run.app/v1/moderation/overdue-check --http-method POST"
 absent "no budget yet: none updated" "budgets update"
 if grep -q "install_cost_cap.sh" "${work}/err"; then
   echo "  ok: says to install the cap"
@@ -271,9 +278,14 @@ expect "an existing channel is updated" "beta monitoring channels update project
 absent "no second channel" "beta monitoring channels create"
 expect "existing policies are updated" "policies update projects/test-project/alertPolicies/p-1 .*--policy-from-file"
 absent "no second policy" "policies create"
+expect "the reminder job is created when there is none" "scheduler jobs create http ketoclub-moderation-reminder"
 expect "the budget emails the channel, and keeps its topic" "budgets update b-1 .*--notifications-rule-pubsub-topic projects/test-project/topics/ketoclub-budget --notifications-rule-monitoring-notification-channels projects/test-project/notificationChannels/c-1$"
 expect "a test admin-block line, when asked" "logging write ketoclub-alert-test admin blocked \(a test from alerts_setup.sh\) .*--monitored-resource-type cloud_run_revision .*service_name=ketoclub-backend"
 absent "the address is on no command line" "^gcloud .*${address}"
+fresh
+FAKE_REMINDER_JOB=1 ALERT_EMAIL="${address}" "${scripts}/alerts_setup.sh" >/dev/null
+expect "an existing reminder job is updated" "scheduler jobs update http ketoclub-moderation-reminder"
+absent "no second reminder job" "scheduler jobs create"
 
 echo "== test_cost_cap.sh"
 fresh

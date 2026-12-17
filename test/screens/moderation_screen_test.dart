@@ -346,4 +346,33 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('a reported contribution still shown says so and is kept '
+      'with no warning (D63)', (tester) async {
+    client.items = <ModerationItem>[
+      fakeModerationItem(
+        id: 'c1',
+        kind: 'placeCorrection',
+        status: ContributionStatus.approved,
+        flagged: true,
+        content: const <String, Object?>{'name': 'Hamosad'},
+      ),
+    ];
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+
+    expect(find.text(_en.moderationStillShown), findsOneWidget);
+    expect(find.text(_en.moderationActionKeep), findsOneWidget);
+    expect(find.text(_en.moderationActionApprove), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('moderation-approve-c1')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_en.moderationCorrectionWarning), findsNothing);
+    await tester.tap(find.byKey(moderationConfirmKey));
+    await tester.pumpAndSettle();
+
+    expect(client.reviews.single.action, ReviewAction.approve);
+  });
 }

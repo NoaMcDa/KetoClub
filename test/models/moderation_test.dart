@@ -49,6 +49,20 @@ void main() {
       expect(item.queuedAt, DateTime.utc(2026, 12, 14, 9));
       expect(item.dueAt, DateTime.utc(2026, 12, 16, 9));
       expect(item.overdue, isTrue);
+      expect(item.flagged, isFalse, reason: 'absent from an older backend');
+    });
+
+    test('reads a reported item still on show (D63)', () {
+      final item = ModerationItem.tryFrom(<String, Object?>{
+        ..._itemJson(),
+        'kind': 'waiterLine',
+        'status': 'approved',
+        'flagged': true,
+      })!;
+
+      expect(item.status, ContributionStatus.approved);
+      expect(item.flagged, isTrue);
+      expect(item, isNot(ModerationItem.tryFrom(_itemJson())));
     });
 
     test('keeps a kind this build does not know, and no restaurant', () {

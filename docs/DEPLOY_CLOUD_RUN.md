@@ -418,9 +418,11 @@ ALERT_TEST=yes deploy/cloud-run/alerts_setup.sh '<the owner's email address>'
 ```
 
 The address is typed here (or exported as `ALERT_EMAIL`) and never written
-to git. This creates one email notification channel and three alerting
-policies, and adds the channel to the budget, so the 50%, 90% and 100%
-emails reach that address too. `ALERT_TEST=yes` writes one made-up
+to git. This creates one email notification channel and five alerting
+policies, adds the channel to the budget, so the 50%, 90% and 100%
+emails reach that address too, and makes the review queue's daily reminder
+job in Cloud Scheduler (D63; it needs the service from step 6, so run the
+script again if it warns that none is deployed). `ALERT_TEST=yes` writes one made-up
 admin-block line to the service's log: an email titled "ketoclub admin
 blocked" should arrive within minutes. Section 12 explains each alert.
 Safe to run again.
@@ -707,7 +709,7 @@ gcloud beta monitoring channels list --filter 'displayName="ketoclub-owner-email
 
 or delete the whole project: `gcloud projects delete ketoclub-prod`.
 
-## 12. Email alerts (D52)
+## 12. Email alerts (D52, D63)
 
 `deploy/cloud-run/alerts_setup.sh` (step 7b) makes one email notification
 channel, `ketoclub-owner-email`, for the address it is given, and these
@@ -719,6 +721,8 @@ alerts to it. Thresholds are constants in `config.sh`.
 | **ketoclub 429 flood** | More than **100** replies `429` in 5 minutes | Cloud Run's `run.googleapis.com/request_count`, `response_code="429"`: the backend's own rate limits and Cloud Run's "no available instance" both count |
 | **ketoclub 5xx burst** | More than **20** replies `5xx` in 5 minutes | The same metric, `response_code_class="5xx"` |
 | **Budget** | 50%, 90% and 100% of the month's budget | The cost cap's budget (step 7), with the channel added to its recipients; at 100% the kill switch acts too |
+| **ketoclub report received** (D63) | A diner reported a restaurant or a contribution. The line says the target, the contribution's kind, the reason and `hidden=True` when a contributor you marked trusted reported it (it is hidden until you decide) or `hidden=False` (it is still shown). At most one email each 5 minutes | Log match on the service's `WARNING` lines: `moderation report received` |
+| **ketoclub review queue overdue** (D63) | Something in the review queue has waited more than 48 hours. The line says how many and how long the oldest has waited. Once a day while anything is overdue | Log match on `moderation overdue items`, which the backend writes only when the Cloud Scheduler job `ketoclub-moderation-reminder` (09:00 Asia/Jerusalem, `REMINDER_SCHEDULE` in `config.sh`) posts to `/v1/moderation/overdue-check` |
 
 Not made yet: an alert on the menu store's write cap (D56). The backend
 logs `menus store writes near cap window=<hour|day> used=<n> cap=<n>` once
@@ -730,7 +734,7 @@ September 1, 2027", Cloud Monitoring charges "$0.35 per month for each
 metric reference in an alerting policy" and "$0.50 per 1,000,000 points
 returned"; "Log-match conditions return no points"
 ([observability pricing](https://cloud.google.com/products/observability/pricing),
-read 2026-12-13). So the admin-block alert and the budget emails stay free,
+read 2026-12-13). So the three log-match alerts and the budget emails stay free,
 and the two request-count alerts would cost about **$0.70 a month**
 (**estimate**; their points returned, one series each every evaluation,
 are far below a million a month). A count cannot be a log match, which
@@ -750,6 +754,25 @@ switch.
 - *5xx burst*: the backend is failing. `gcloud run services logs read
   ketoclub-backend --region me-west1`.
 - *Budget*: as section 1.
+- *report received*: open `/admin` in the app. A reported contribution
+  you keep ("Keep") stays shown; "Reject" or "Remove" takes it down. Many
+  reports within 5 minutes send one email; the queue shows them all.
+- *review queue overdue*: open `/admin`; the overdue items are marked.
+
+**The reminder job.** Cloud Scheduler gives each billing account three
+jobs a month free ([Cloud Scheduler pricing](https://cloud.google.com/scheduler/pricing));
+this is the project's only one, so it costs nothing (an extra job is
+$0.10 a month). Its daily call wakes the service if it sleeps, a cold
+start within the free tier. The route needs no credential: it answers
+`204` to anyone, says nothing about what it found, and reads the queue at
+most once an hour in each instance
+(`MODERATION_REMINDER_MIN_INTERVAL_SECONDS`), so a stranger calling it
+spends at most a few store reads an hour. While the kill switch has the
+service closed the job's calls are refused and no reminder comes.
+**Not verified:** nothing has run on Google Cloud; whether
+`europe-west1` (`SCHEDULER_REGION`) is the best location for the job, and
+whether Cloud Scheduler reaches a `*.run.app` URL on its first try, are
+unobserved.
 
 Monitoring closes a request-count incident once its count is back under
 the line, and an admin-block one 30 minutes after it opened

@@ -9,6 +9,7 @@ import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/state/map_tile_source_controller.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/utils/restaurant_route.dart';
@@ -85,7 +86,12 @@ class _MapScreenState extends State<MapScreen> {
     final controller = context.read<RestaurantMapController>();
     _search = TextEditingController(text: controller.query);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(controller.load());
+      if (!mounted) return;
+      unawaited(controller.load());
+      // Where the tiles come from now (D63): asked once, as the map is
+      // first drawn.
+      final tiles = context.read<MapTileSourceController?>();
+      if (tiles != null) unawaited(tiles.load());
     });
   }
 
@@ -232,6 +238,10 @@ class _MapScreenState extends State<MapScreen> {
   }) {
     final selected = controller.selected;
     final notice = _notice(controller, l10n, inList: false);
+    // The backend's tile source once it has answered (D63), else the
+    // build's own.
+    final tiles =
+        context.watch<MapTileSourceController?>()?.source ?? widget.tiles;
     return Stack(
       children: [
         Positioned.fill(
@@ -239,7 +249,7 @@ class _MapScreenState extends State<MapScreen> {
             restaurants: controller.visible,
             clusters: controller.clusters,
             selected: selected,
-            tiles: widget.tiles,
+            tiles: tiles,
             point: controller.point,
             moveGeneration: controller.moveGeneration,
             initialCentre: controller.usesTiles
@@ -299,7 +309,7 @@ class _MapScreenState extends State<MapScreen> {
           start: 12,
           end: 12,
           // Above the tiles' attribution, which must stay readable.
-          bottom: widget.tiles == null ? 12 : 30,
+          bottom: tiles == null ? 12 : 30,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

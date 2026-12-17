@@ -147,6 +147,24 @@ class PolicyTest(unittest.TestCase):
         self.assertIn("https://tiles.example.net", connect)
         self.assertNotIn("https://tile.openstreetmap.org", connect)
 
+    def test_names_the_tile_servers_the_backend_may_switch_to(self) -> None:
+        env = {
+            **BASE,
+            "KETOCLUB_MAP_TILE_ALT_URLS": (
+                "https://tiles.example.net/{z}/{x}/{y}.png, "
+                "https://{s}.maps.example.org/{z}/{x}/{y}.png"
+            ),
+        }
+        connect = directives(wh.policy(env, []))["connect-src"]
+        self.assertIn("https://tile.openstreetmap.org", connect)
+        self.assertIn("https://tiles.example.net", connect)
+        self.assertIn("https://*.maps.example.org", connect)
+
+    def test_an_alternative_tile_server_must_be_https(self) -> None:
+        env = {**BASE, "KETOCLUB_MAP_TILE_ALT_URLS": "http://tiles.example.net/{z}"}
+        with self.assertRaises(wh.ConfigError):
+            wh.policy(env, [])
+
     def test_firebase_adds_its_sdk_hashes_and_auth_frame(self) -> None:
         d = directives(wh.policy(FIREBASE, ["'sha256-AAA='"]))
         self.assertIn("https://www.gstatic.com/firebasejs/", d["script-src"])

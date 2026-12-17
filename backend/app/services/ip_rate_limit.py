@@ -53,6 +53,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/health"): "light",
     ("GET", "/v1/map/tiles/{cell}"): "light",
     ("GET", "/v1/map/clusters/{cell4}"): "light",
+    # The map's tile source (D63): a constant answer from the settings.
+    ("GET", "/v1/map/config"): "light",
     ("GET", "/v1/restaurants"): "light",
     ("GET", "/v1/restaurants/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
@@ -76,6 +78,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/places/search"): "heavy",
     ("POST", "/v1/menus"): "heavy",
     ("POST", "/v1/reports"): "heavy",
+    # The owner's daily reminder (D63): reads the queue, at most hourly.
+    ("POST", "/v1/moderation/overdue-check"): "heavy",
     ("POST", "/v1/suggestions"): "heavy",
     ("POST", "/v1/confirmations"): "heavy",
     ("PUT", "/v1/me"): "heavy",

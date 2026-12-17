@@ -59,8 +59,8 @@ readonly MENU_STORE_WRITES_PER_DAY=3300
 readonly REQUEST_LOG_EXCLUSION=ketoclub-no-request-log
 
 # --- Email alerts (D52, control 8) ---------------------------------------------
-# alerts_setup.sh: one email notification channel for the owner and three
-# alerting policies. The address itself is never here or anywhere in git:
+# alerts_setup.sh: one email notification channel for the owner, five
+# alerting policies and the review queue's daily reminder job (D63). The address itself is never here or anywhere in git:
 # it is given to the script as an argument or as $ALERT_EMAIL.
 ALERT_CHANNEL_NAME="${ALERT_CHANNEL_NAME:-ketoclub-owner-email}"
 ALERT_POLICY_PREFIX="${ALERT_POLICY_PREFIX:-ketoclub}"
@@ -72,6 +72,21 @@ readonly ALERT_ADMIN_BLOCK_TEXT="admin blocked"
 readonly ALERT_429_THRESHOLD=100
 readonly ALERT_5XX_THRESHOLD=20
 readonly ALERT_WINDOW=300s
+# The review queue (D57, D63): the backend's warning line for every report
+# (app/routers/reports.py, REPORT_ALERT_TEXT) and its daily line when an item
+# waits past 48 hours (app/routers/moderation_reminder.py,
+# OVERDUE_ALERT_TEXT). A backend test pins both equal to these.
+readonly ALERT_REPORT_TEXT="moderation report received"
+readonly ALERT_OVERDUE_TEXT="moderation overdue items"
+# The Cloud Scheduler job that asks the backend once a day whether anything
+# is overdue (POST /v1/moderation/overdue-check). Cloud Scheduler gives each
+# billing account three jobs free; this is the project's only one. The job
+# only calls a URL, so its region need not be the service's: europe-west1
+# is a long-standing Cloud Scheduler location.
+REMINDER_JOB_NAME="${REMINDER_JOB_NAME:-ketoclub-moderation-reminder}"
+REMINDER_SCHEDULE="${REMINDER_SCHEDULE:-0 9 * * *}"
+REMINDER_TIME_ZONE="${REMINDER_TIME_ZONE:-Asia/Jerusalem}"
+SCHEDULER_REGION="${SCHEDULER_REGION:-europe-west1}"
 
 # --- Firebase and App Check (D50, D52, D60) --------------------------------------
 # The Firebase project whose sign-in and App Check tokens the backend
@@ -87,6 +102,17 @@ FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID-${PROJECT_ID}}"
 # enforce-writes in a reviewed commit and redeploy (docs/DEPLOY_CLOUD_RUN.md,
 # "App Check: from monitor to enforce-writes").
 APP_CHECK_MODE="${APP_CHECK_MODE:-monitor}"
+
+# --- The map's tiles (D63) ----------------------------------------------------
+# What GET /v1/map/config tells the app: switch the map's tile provider
+# without an app update. Empty (the default): the app uses its own source
+# (OpenStreetMap's tiles). Set both, here or in the deploy workflow's
+# repository variables of the same names, and deploy again. The backend
+# refuses to start with a template that is not https with {z}, {x} and {y},
+# or with no credit. On the web the new host must be in the build's CSP
+# first (KETOCLUB_MAP_TILE_ALT_URLS, docs/DEPLOY_WEB.md).
+MAP_TILE_URL_TEMPLATE="${MAP_TILE_URL_TEMPLATE:-}"
+MAP_TILE_ATTRIBUTION="${MAP_TILE_ATTRIBUTION:-}"
 
 # --- The web build's origins (Cloudflare Pages, D60) --------------------------------
 # The browser origins the backend answers (its CORS_ORIGIN_REGEX). The web
@@ -183,7 +209,9 @@ BACKEND_DIR="$(cd "${DEPLOY_DIR}/../../backend" && pwd)"
 
 export MAX_INSTANCES MIN_INSTANCES CPU MEMORY CONCURRENCY REQUEST_TIMEOUT
 export FIRESTORE_BACKUP_RETENTION ALERT_ADMIN_BLOCK_TEXT ALERT_429_THRESHOLD \
-  ALERT_5XX_THRESHOLD ALERT_WINDOW MENU_STORE_WRITES_PER_HOUR \
+  ALERT_5XX_THRESHOLD ALERT_WINDOW ALERT_REPORT_TEXT ALERT_OVERDUE_TEXT \
+  REMINDER_JOB_NAME REMINDER_SCHEDULE REMINDER_TIME_ZONE SCHEDULER_REGION \
+  MENU_STORE_WRITES_PER_HOUR \
   MENU_STORE_WRITES_PER_DAY REQUEST_LOG_EXCLUSION
 export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   RUNTIME_SA_NAME CAP_SA_NAME BUILDER_SA_NAME BUDGET_TOPIC BUDGET_NAME \
@@ -192,5 +220,6 @@ export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   BUNDLE_VERSION \
   BUNDLE_SHA256 BUNDLE_PATH_IN_IMAGE KILL_SWITCH_MODE KILL_SWITCH_DRY_RUN \
   BUDGET_AMOUNT BUDGET_CURRENCY FIREBASE_PROJECT_ID APP_CHECK_MODE \
+  MAP_TILE_URL_TEMPLATE MAP_TILE_ATTRIBUTION \
   PAGES_PROJECT WEB_DOMAIN CORS_ORIGIN_REGEX \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR

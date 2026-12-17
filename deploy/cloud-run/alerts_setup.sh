@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Email alerts to the owner (D52, control 8): one email notification
-# channel and three alerting policies, and the channel added to the cost
-# cap's budget. Safe to run again: it updates what exists. Run from Cloud
+# Email alerts to the owner (D52, control 8; D63): one email notification
+# channel, five alerting policies, the channel added to the cost cap's
+# budget, and one Cloud Scheduler job for the review queue's reminder. Safe to run again: it updates what exists. Run from Cloud
 # Shell after install_cost_cap.sh:
 #
 #   deploy/cloud-run/alerts_setup.sh owner@example.com
@@ -23,12 +23,27 @@
 #   5xx burst       more than 20 replies 5xx in 5 minutes
 #   budget          50%, 90% and 100% of the monthly budget (the thresholds
 #                   install_cost_cap.sh sets; at 100% the kill switch acts)
+#   report          a log-match condition on the backend's warning line for
+#                   every diner's report (D63): whether it hid what was
+#                   reported, never who sent it or what it says; at most
+#                   one email in each 5 minutes
+#   overdue         a log-match condition on the backend's warning line when
+#                   a queue item waits past 48 hours (D63). The line is
+#                   written only when asked: the Cloud Scheduler job
+#                   (REMINDER_JOB_NAME in config.sh) posts to
+#                   /v1/moderation/overdue-check once a day, so the reminder
+#                   comes daily while anything is late
+#
+# Cloud Scheduler gives each billing account three jobs a month free; this
+# is the project's only one. Without a deployed service the job is skipped
+# with a warning: run the script again after deploy_service.sh.
 #
 # Alerting is free until at least 2027-09-01; then each metric reference
 # costs $0.35 a month, so the two request-count policies would cost $0.70.
-# The log-match policy and the budget emails reference no metric.
+# The three log-match policies and the budget emails reference no metric.
 #
-# Needs: Owner (or Monitoring Editor) on the project, `gcloud beta`
+# Needs: Owner (or Monitoring Editor and Cloud Scheduler Admin) on the
+# project, `gcloud beta`
 # (installed in Cloud Shell), and for the budget Billing Account
 # Administrator or Costs Manager.
 set -euo pipefail
@@ -47,10 +62,11 @@ gcloud beta --help >/dev/null 2>&1 ||
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-say "enabling Cloud Monitoring and Cloud Logging"
+say "enabling Cloud Monitoring, Cloud Logging and Cloud Scheduler"
 gcloud services enable --project "${PROJECT_ID}" \
   monitoring.googleapis.com \
-  logging.googleapis.com
+  logging.googleapis.com \
+  cloudscheduler.googleapis.com
 
 say "email channel ${ALERT_CHANNEL_NAME}"
 (
@@ -82,11 +98,22 @@ say "alerting policies"
 # right. Its name is the policy's display name.
 python3 - "${work}" "${channel}" "${SERVICE}" "${ALERT_POLICY_PREFIX}" \
   "${ALERT_ADMIN_BLOCK_TEXT}" "${ALERT_429_THRESHOLD}" "${ALERT_5XX_THRESHOLD}" \
-  "${ALERT_WINDOW}" <<'PY'
+  "${ALERT_WINDOW}" "${ALERT_REPORT_TEXT}" "${ALERT_OVERDUE_TEXT}" <<'PY'
 import json
 import sys
 
-work, channel, service, prefix, admin_text, limit_429, limit_5xx, window = sys.argv[1:]
+(
+    work,
+    channel,
+    service,
+    prefix,
+    admin_text,
+    limit_429,
+    limit_5xx,
+    window,
+    report_text,
+    overdue_text,
+) = sys.argv[1:]
 service_filter = (
     'resource.type="cloud_run_revision" '
     f'AND resource.labels.service_name="{service}"'
@@ -129,6 +156,34 @@ def request_count(name, label, value, limit, what):
             }
         ],
         "alertStrategy": {"autoClose": "1800s"},
+        "notificationChannels": [channel],
+        "userLabels": {"app": "ketoclub"},
+    }
+
+
+def log_match(name, text, what, content):
+    """A policy that emails once a warning line of the service's log
+    carries ``text``, at most once in 5 minutes."""
+    return {
+        "displayName": f"{prefix} {name}",
+        "documentation": {"mimeType": "text/markdown", "content": content},
+        "combiner": "OR",
+        "conditions": [
+            {
+                "displayName": what,
+                "conditionMatchedLog": {
+                    "filter": (
+                        f"{service_filter} AND severity>=WARNING AND ("
+                        f'textPayload:"{text}" '
+                        f'OR jsonPayload.message:"{text}")'
+                    ),
+                },
+            }
+        ],
+        "alertStrategy": {
+            "notificationRateLimit": {"period": "300s"},
+            "autoClose": "1800s",
+        },
         "notificationChannels": [channel],
         "userLabels": {"app": "ketoclub"},
     }
@@ -181,6 +236,30 @@ policies = {
         limit_5xx,
         "The backend is failing; read its logs.",
     ),
+    "report-received": log_match(
+        "report received",
+        report_text,
+        "the backend logged a diner's report",
+        (
+            "A diner reported a restaurant or a contribution (D63). "
+            "\"hidden=True\" means a contributor you trust reported it "
+            "and it is hidden until you decide; otherwise it is still "
+            "shown. Open the review queue on /admin. The log line names "
+            "no one and quotes nothing. More reports within 5 minutes "
+            "send no second email."
+        ),
+    ),
+    "queue-overdue": log_match(
+        "review queue overdue",
+        overdue_text,
+        "the backend logged overdue queue items",
+        (
+            "Something in the review queue has waited more than 48 hours "
+            "(D57, D63): the line says how many and how long the oldest "
+            "has waited. Open the review queue on /admin. This reminder "
+            "comes once a day while anything is overdue."
+        ),
+    ),
 }
 with open(f"{work}/policies", "w", encoding="utf-8") as listing:
     for key, policy in policies.items():
@@ -226,6 +305,29 @@ else
   warn "no budget ${BUDGET_NAME} found (or no billing role to read it): run install_cost_cap.sh, which adds this channel to it"
 fi
 
+say "the review queue's daily reminder (Cloud Scheduler)"
+# The job posts to the backend's reminder route, which logs the overdue
+# line the queue-overdue policy matches. It needs no credential: the route
+# answers 204 to anyone and reads the queue at most once an hour.
+service_url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+  --region "${REGION}" --format 'value(status.url)' 2>/dev/null || true)"
+if [[ -z "${service_url}" ]]; then
+  warn "no service ${SERVICE} deployed yet: run deploy_service.sh, then this script again, for the reminder job"
+else
+  reminder_uri="${service_url%/}/v1/moderation/overdue-check"
+  job_action=create
+  if gcloud scheduler jobs describe "${REMINDER_JOB_NAME}" --project "${PROJECT_ID}" \
+    --location "${SCHEDULER_REGION}" >/dev/null 2>&1; then
+    job_action=update
+  fi
+  gcloud scheduler jobs "${job_action}" http "${REMINDER_JOB_NAME}" \
+    --project "${PROJECT_ID}" --location "${SCHEDULER_REGION}" \
+    --schedule "${REMINDER_SCHEDULE}" --time-zone "${REMINDER_TIME_ZONE}" \
+    --uri "${reminder_uri}" --http-method POST \
+    --attempt-deadline 60s --max-retry-attempts 1 --format none
+  echo "reminder job ${job_action}d: ${REMINDER_SCHEDULE} (${REMINDER_TIME_ZONE})"
+fi
+
 if [[ "${ALERT_TEST:-}" == "yes" ]]; then
   say "a test: one made-up admin-block line in the service's log"
   # Matches the admin-blocked policy, so an email should arrive within
@@ -239,7 +341,8 @@ fi
 
 say "done"
 cat <<EOF
-The channel and three policies are in Monitoring, Alerting. To see an
+The channel and five policies are in Monitoring, Alerting, and the
+reminder job is in Cloud Scheduler. To see an
 email arrive, run again with ALERT_TEST=yes: it writes one made-up
 admin-block line, and the email should come within minutes
 (docs/DEPLOY_CLOUD_RUN.md, "Email alerts").

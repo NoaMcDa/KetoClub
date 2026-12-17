@@ -333,7 +333,11 @@ def test_the_operator_can_edit_a_suggestion_by_its_rules(client: TestClient) -> 
     assert broken.json()["reason"] == "textTooShort"
 
 
-def test_a_reported_waiter_line_is_hidden_again(client: TestClient) -> None:
+def test_a_reported_waiter_line_stays_until_the_owner_decides(
+    client: TestClient,
+) -> None:
+    """D63: a report from anyone the owner has not trusted queues the line
+    and leaves it on show."""
     _put_restaurant(client)
     made = _suggest(
         client, {"kind": "waiterLine", "restaurant": _PLACE, "content": _LINE}
@@ -344,6 +348,30 @@ def test_a_reported_waiter_line_is_hidden_again(client: TestClient) -> None:
         "/v1/reports",
         json={"contribution_id": made["id"], "reason": "offensive"},
         headers=_PUBLIC,
+    )
+
+    assert report.status_code == 202
+    assert len(_shown(client)["waiter_lines"]) == 1
+    [item] = client.get("/v1/admin/queue", headers=_ADMIN).json()["items"]
+    assert item["flagged"] is True
+
+
+def test_a_trusted_reporter_hides_a_waiter_line_at_once(client: TestClient) -> None:
+    _put_restaurant(client)
+    made = _suggest(
+        client, {"kind": "waiterLine", "restaurant": _PLACE, "content": _LINE}
+    ).json()
+    _approve(client, made["id"])
+    users = client.app.state.users  # type: ignore[attr-defined]
+    now = datetime.now(UTC)
+    assert client.portal is not None
+    client.portal.call(users.get_or_create, _UID, now)
+    client.portal.call(users.set_trusted, _UID, True, now)
+
+    report = client.post(
+        "/v1/reports",
+        json={"contribution_id": made["id"], "reason": "offensive"},
+        headers=_SIGNED_IN,
     )
 
     assert report.status_code == 202

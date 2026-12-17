@@ -13,6 +13,13 @@ passes to Flutter as ``--dart-define``s:
 ``KETOCLUB_MAP_TILE_URL``
     The map's tiles; OpenStreetMap's own when empty, as in the app
     (``lib/utils/map_tiles.dart``). Tiles are fetched, so ``connect-src``.
+``KETOCLUB_MAP_TILE_ALT_URLS``
+    More tile servers the backend may switch the map to without a new
+    build (``GET /v1/map/config``, D63), separated by spaces or commas:
+    each one's origin is allowed too. A server the policy does not name
+    draws no tiles in a browser, so name one here, and redeploy the web
+    build's headers, before setting it as the backend's
+    ``MAP_TILE_URL_TEMPLATE``.
 ``KETOCLUB_FIREBASE_API_KEY``, ``_APP_ID``, ``_SENDER_ID``, ``_PROJECT_ID``
     All four set: the build can sign contributors in (D50), so the policy
     allows the Firebase JS SDK, Google's sign-in scripts and Firebase Auth's
@@ -258,11 +265,17 @@ def policy(env: Mapping[str, str], script_hashes: list[str]) -> str:
             "no analysis and no scans"
         )
     tiles = _value(env, "KETOCLUB_MAP_TILE_URL") or OSM_TILES
+    alternatives = [
+        origin(url, what="KETOCLUB_MAP_TILE_ALT_URLS")
+        for url in re.split(r"[\s,]+", _value(env, "KETOCLUB_MAP_TILE_ALT_URLS"))
+        if url
+    ]
     script = ["'self'", "'wasm-unsafe-eval'"]
     connect = [
         "'self'",
         origin(backend, what="KETOCLUB_BACKEND_URL"),
         origin(tiles, what="KETOCLUB_MAP_TILE_URL"),
+        *alternatives,
         PHOTON,
         FALLBACK_FONTS,
         "blob:",

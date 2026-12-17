@@ -269,7 +269,8 @@ class _QueueCard extends StatelessWidget {
       context: context,
       builder: (_) => _ConfirmDialog(
         title: _label(l10n, action),
-        warning: action != ReviewAction.approve
+        // Keeping a flagged one changes nothing on the map (D63).
+        warning: action != ReviewAction.approve || item.flagged
             ? null
             : item.isRestaurantReport
             ? l10n.moderationTakeDownWarning
@@ -292,6 +293,7 @@ class _QueueCard extends StatelessWidget {
       l10n.moderationActionTakeDown,
     ReviewAction.reject when item.isRestaurantReport =>
       l10n.moderationActionDismiss,
+    ReviewAction.approve when item.flagged => l10n.moderationActionKeep,
     ReviewAction.approve => l10n.moderationActionApprove,
     ReviewAction.reject => l10n.moderationActionReject,
     ReviewAction.remove => l10n.moderationActionRemove,
@@ -379,6 +381,13 @@ class _QueueCard extends StatelessWidget {
               Text(l10n.moderationReports(item.reports)),
               if (reasons.isNotEmpty) Text(reasons),
             ],
+            if (item.flagged)
+              Text(
+                l10n.moderationStillShown,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
             const SizedBox(height: 8),
             Text(
               author != null

@@ -4,11 +4,13 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 
 import '../../fakes/fake_app_check_token_provider.dart';
+import '../../fakes/fake_auth_service.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
@@ -26,11 +28,13 @@ BackendReportClient _build(
   bool noBase = false,
   FakeInstallIdStore? store,
   FakeAppCheckTokenProvider? appCheck,
+  FakeAuthService? auth,
 }) => BackendReportClient(
   client: transport,
   baseUrl: noBase ? null : _base,
   installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
+  authService: auth ?? FakeAuthService(),
   timeout: const Duration(seconds: 1),
 );
 
@@ -165,5 +169,62 @@ void main() {
       const ReportFailed(ReportFailureReason.timeout).hashCode,
       ReportFailureReason.timeout.hashCode,
     );
+  });
+
+  group('a signed-in reporter (D63)', () {
+    Future<http.Request> sent(
+      FakeAuthService auth,
+      Future<ReportResult> Function(BackendReportClient) report,
+    ) async {
+      final requests = <http.Request>[];
+      final client = _build(
+        MockClient((request) async {
+          requests.add(request);
+          return http.Response('{"received": true}', 202);
+        }),
+        auth: auth,
+      );
+      expect(await report(client), isA<ReportSent>());
+      return requests.single;
+    }
+
+    test("a contribution's report carries the ID token", () async {
+      final auth = FakeAuthService()
+        ..current = const AuthUser('uid-1')
+        ..token = 'id-token';
+
+      final request = await sent(
+        auth,
+        (client) => client.reportContribution('c1', ReportReason.spam),
+      );
+
+      expect(request.headers['Authorization'], 'Bearer id-token');
+    });
+
+    test("a restaurant's report never does", () async {
+      final auth = FakeAuthService()..current = const AuthUser('uid-1');
+
+      final request = await sent(
+        auth,
+        (client) => client.reportRestaurant(_place, ReportReason.closed),
+      );
+
+      final names = request.headers.keys.map((name) => name.toLowerCase());
+      expect(names, isNot(contains('authorization')));
+    });
+
+    test('signed out, or with no sign-in at all, it is sent without', () async {
+      for (final auth in <FakeAuthService>[
+        FakeAuthService(),
+        FakeAuthService(isConfigured: false),
+      ]) {
+        final request = await sent(
+          auth,
+          (client) => client.reportContribution('c1', ReportReason.spam),
+        );
+        final names = request.headers.keys.map((name) => name.toLowerCase());
+        expect(names, isNot(contains('authorization')));
+      }
+    });
   });
 }

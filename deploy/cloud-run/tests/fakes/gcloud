@@ -38,4 +38,5 @@ case "$*" in
 "beta monitoring channels list"*) echo "${FAKE_CHANNEL:-}" ;;
 "beta monitoring channels create"*) echo "projects/test-project/notificationChannels/c-new" ;;
 "monitoring policies list"*) echo "${FAKE_POLICY:-}" ;;
+"scheduler jobs describe"*) [[ -n "${FAKE_REMINDER_JOB:-}" ]] || exit 1 ;;
 esac

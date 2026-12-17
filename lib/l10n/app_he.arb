@@ -1004,6 +1004,8 @@
   "moderationActionReject": "דחייה",
   "moderationActionRemove": "הסרה",
   "moderationActionEdit": "עריכה",
+  "moderationActionKeep": "השארה מוצגת",
+  "moderationStillShown": "עדיין מוצג: דווח על ידי מי שלא סימנת כאמין, ולכן נשאר עד שתחליטי",
   "moderationTakeDownWarning": "כל התפריטים של המסעדה הזו יימחקו מהמפה. כל אחד יוכל להוסיף אותה שוב בהמשך.",
   "moderationNoteLabel": "הערה ליומן (לא חובה)",
   "moderationConfirm": "אישור",

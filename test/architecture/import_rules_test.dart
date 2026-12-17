@@ -295,6 +295,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/map/clusters/', {
     'services/restaurant/backend_map_tile_client.dart',
   }),
+  // The map's tile source, switchable on the backend (D63): one client.
+  _Boundary('/v1/map/config', {
+    'services/restaurant/map_tile_config_client.dart',
+  }),
   _Boundary('package:flutter_map/', {'widgets/restaurant_map_view.dart'}),
   _Boundary('KETOCLUB_MAP_TILE_URL', {'di.dart'}),
   _Boundary('tile.openstreetmap.org', {'utils/map_tiles.dart'}),
@@ -406,6 +410,9 @@ const _boundaries = <_Boundary>[
     // An upload to the shared menu store (D62): only a signed-in account
     // uploads, with its Firebase ID token; never on the lookup.
     'services/community/menu_store_client.dart',
+    // A signed-in diner's report of a contribution (D63): the token says
+    // only whether the owner trusts the reporter; never on a restaurant's.
+    'services/community/report_client.dart',
   }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),

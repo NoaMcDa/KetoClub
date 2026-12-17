@@ -45,6 +45,10 @@ jobs:
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       MODEL_BUNDLE_URL: ${{ vars.MODEL_BUNDLE_URL }}
+      # The map's tile source the app is told (D63); empty keeps the app's
+      # own. Set both repository variables and run this workflow to switch.
+      MAP_TILE_URL_TEMPLATE: ${{ vars.MAP_TILE_URL_TEMPLATE }}
+      MAP_TILE_ATTRIBUTION: ${{ vars.MAP_TILE_ATTRIBUTION }}
     steps:
       - uses: actions/checkout@v7
         with:
