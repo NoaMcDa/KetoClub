@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -116,10 +118,54 @@ class UnclassifiedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    return _NeutralPill(
+      icon: Icons.help_outline,
+      label: l10n.unclassifiedBadge,
+      semanticLabel: l10n.pillSemanticLabel(l10n.unclassifiedBadge),
+    );
+  }
+}
+
+/// The neutral "Still checking" pill beside a verdict that is not final
+/// yet (issue #578, architecture.md D38): a dish past the server's limit,
+/// given the rules' verdict in the first answer while Keton judges it in
+/// the background. Same shape as [UnclassifiedBadge], with an hourglass,
+/// so it is never colour alone; a screen reader hears that the verdict
+/// may still change.
+class ProvisionalBadge extends StatelessWidget {
+  /// Creates the badge.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return _NeutralPill(
+      icon: Icons.hourglass_top,
+      label: l10n.provisionalBadge,
+      semanticLabel: l10n.provisionalBadgeSemanticLabel,
+    );
+  }
+}
+
+/// A pill in the neutral surface colours: [icon] and the upper-cased
+/// [label], read by a screen reader as [semanticLabel] alone.
+class _NeutralPill extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.label,
+    required this.semanticLabel,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final foreground = theme.colorScheme.onSurfaceVariant;
     return Semantics(
-      label: l10n.pillSemanticLabel(l10n.unclassifiedBadge),
+      label: semanticLabel,
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -135,10 +181,10 @@ class UnclassifiedBadge extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.help_outline, size: 12, color: foreground),
+                Icon(icon, size: 12, color: foreground),
                 const SizedBox(width: 5),
                 Text(
-                  l10n.unclassifiedBadge.toUpperCase(),
+                  label.toUpperCase(),
                   style: TextStyle(
                     color: foreground,
                     fontWeight: FontWeight.w800,

@@ -28,23 +28,158 @@ jobs:
     name: Backend (FastAPI)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - name: Run the backend gate
         run: backend/check.sh
 
+  firestore-emulator:
+    # The store contract (D47) against Google's Firestore emulator: the SQL
+    # store, the in-memory stand-in and the real client in one run, so the
+    # two stores cannot drift. The emulator is a local Java process; no
+    # Google account, no network beyond fetching it.
+    name: Backend store on the Firestore emulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Fetch the emulator
+        run: npx --yes firebase-tools@15.39.0 setup:emulators:firestore
+      - name: Start the emulator
+        run: |
+          jar="$(ls "${HOME}"/.cache/firebase/emulators/cloud-firestore-emulator-*.jar | head -n 1)"
+          java -jar "${jar}" --host=127.0.0.1 --port=8686 >"${RUNNER_TEMP}/emulator.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl --silent --fail http://127.0.0.1:8686/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "${RUNNER_TEMP}/emulator.log"
+          exit 1
+      - name: Run the store suites against it
+        working-directory: backend
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8686
+          # Fail, never skip, if the emulator cannot be reached.
+          FIRESTORE_EMULATOR_REQUIRED: "1"
+        run: |
+          uv sync --locked
+          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py -rs
+
+  deploy-scripts:
+    # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
+    # shellcheck, unit tests and a run against a stand-in gcloud. No Google
+    # credentials and no network. Also the web build's Cloudflare Pages
+    # build script and its _headers writer (#707, D60), against a stand-in
+    # flutter. The job keeps its name: branch protection may require it.
+    name: Cloud Run deploy scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the deploy checks
+        run: deploy/cloud-run/check.sh
+      - name: Run the Cloudflare Pages checks
+        run: deploy/cloudflare-pages/check.sh
+
+  backend-image:
+    # The backend's container image (#171, #540): backend/Dockerfile built
+    # with no bundle, with a stand-in Keton bundle fetched over https from
+    # 127.0.0.1 (right pin, wrong pin, cut graph, no token, no host), and
+    # run with no network. Prints the image's size against its budget. No
+    # registry, no Google account, no real bundle.
+    name: Backend image (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Build, break and run the image
+        run: backend/tools/check_image_build.sh
+
+  security:
+    # D52, control 9 (docs/SECURITY.md): secrets anywhere in the git history,
+    # and published vulnerabilities in the backend's and the app's locked
+    # dependencies. Any finding fails the job. A known false positive goes in
+    # an allow list with its reason: .gitleaks.toml, the pip-audit list in
+    # its step below, or osv-scanner.toml. Each tool is pinned to one release
+    # and the two downloaded binaries are checked against their sha256.
+    name: Security scanning
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      OSV_SCANNER_VERSION: 2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+      PIP_AUDIT_VERSION: 2.10.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Every commit of every branch, not just the tip: a secret that was
+          # committed and then deleted is still public.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Secrets in the git history (gitleaks)
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/gitleaks.tar.gz"
+          curl -sSfL -o "${archive}" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}" gitleaks
+          # --redact keeps a found secret out of the public log.
+          "${RUNNER_TEMP}/gitleaks" git --config .gitleaks.toml --redact \
+            --verbose --no-banner .
+      - name: Vulnerable backend dependencies (pip-audit over backend/uv.lock)
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          requirements="${RUNNER_TEMP}/backend-requirements.txt"
+          # Every locked package, the dev group included, pinned with hashes.
+          uv export --frozen --all-groups --no-emit-project \
+            --format requirements-txt >"${requirements}"
+          # The allow list: one --ignore-vuln <id> per known false positive,
+          # with its reason on the line above. Empty on 2026-12-13.
+          ignored=()
+          uvx "pip-audit==${PIP_AUDIT_VERSION}" --disable-pip --require-hashes \
+            --progress-spinner off --desc -r "${requirements}" "${ignored[@]}"
+      - name: Vulnerable app dependencies (osv-scanner over pubspec.lock)
+        run: |
+          set -euo pipefail
+          scanner="${RUNNER_TEMP}/osv-scanner"
+          curl -sSfL -o "${scanner}" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  ${scanner}" | sha256sum --check --strict
+          chmod +x "${scanner}"
+          # Exit 1 on a finding, 127 when the OSV database cannot be reached:
+          # both fail the job, so a scan that did not run never passes.
+          "${scanner}" scan source --config osv-scanner.toml --lockfile pubspec.lock
+
   quality:
     name: Format and analyze
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Check formatting
@@ -58,11 +193,11 @@ jobs:
     name: Unit and architecture tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Generate the all-imports helper so untested files count as zero coverage
@@ -73,7 +208,7 @@ jobs:
         run: tool/coverage_gate.sh coverage/lcov.info
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lcov
           path: coverage/lcov.info
@@ -98,11 +233,11 @@ jobs:
     env:
       FLOW_SHARDS: 4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       # Use the runner image's own Chrome and the ChromeDriver built for it.
       # Installing a second browser is what used to break this job: ChromeDriver
@@ -168,8 +303,8 @@ jobs:
       matrix:
         target: [web, apk, apk-release]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         if: startsWith(matrix.target, 'apk')
         with:
           distribution: temurin
@@ -177,7 +312,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Build web
@@ -196,11 +331,11 @@ jobs:
     name: Build iOS (no codesign)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign

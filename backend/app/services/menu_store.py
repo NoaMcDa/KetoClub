@@ -6,32 +6,58 @@ it. The route requires an install id for rate limiting only and never passes
 it in (D12, #164), so no signature below has a parameter that could carry
 one.
 
-The read/write shape is ``app.services.chat_cache``'s: sync functions over a
-session obtained from ``app.db.get_session``, called from the async route
-through ``run_in_threadpool``. Timestamps are stored naive UTC, the
-``MenuCache.fetched_at`` convention, and ``now`` is always passed in so
-tests move time without sleeping.
+**No Wolt, 10bis, Tabit or Ontopo menu is stored (architecture.md D39,
+#603).** Those sources are not :data:`app.schemas.MenuStoreSource` values, so
+an upload naming one is refused before it reaches here, and
+:func:`delete_platform_rows` removes any row an older server stored, once at
+startup.
+
+The read/write shape is ``app.services.analysis_cache``'s: sync functions
+over a session obtained from ``app.db.get_session``, called from the async
+route through ``run_in_threadpool``. Timestamps are stored naive UTC, and
+``now`` is always passed in so tests move time without sleeping.
+
+**Behind the store interface (D47).** The SQL functions here are the SQL
+store's (``app.store.sql``); routes and services reach them only through
+``app.store.base.MenuRepository``. The pure helpers (``to_json``,
+``served_analysis``, ``counts_version``...) serve both stores.
+
+**The map (#652).** A row may carry its restaurant's place (coordinates,
+address, place id), which only an upload supplies. Every write also reduces
+the served analysis to food-only counts and a score through
+:meth:`app.keto.score.VerdictCounts.of` (D21) and keeps them on the row, so
+:func:`in_area` filters and orders in SQL; :func:`refresh_counts` redoes that
+at startup for every row written under older keto code.
 """
 
+import hashlib
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
-from typing import Any
+from functools import cache
+from pathlib import Path
+from typing import Any, Final
 
-from sqlalchemy import Engine
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import Engine, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.keto.models import AnalysisEngine, Menu, MenuAnalysed
+from app.keto.score import VerdictCounts
 from app.models import StoredMenu
+from app.store.base import Area as Area
+
+_ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
 
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
     """Run ``fn`` over one session obtained from ``get_session``.
 
-    Duplicated from ``app.services.chat_cache`` rather than shared, for the
-    reason given there: the services stay independent of one another.
+    Duplicated from ``app.services.analysis_cache`` rather than shared: the
+    services stay independent of one another.
     """
     generator = get_session(engine)
     session = next(generator)
@@ -103,6 +129,96 @@ def score_of(analysis: dict[str, Any] | None) -> float | None:
     return as_float if math.isfinite(as_float) else None
 
 
+_KETO_DIR: Final = Path(__file__).resolve().parent.parent / "keto"
+
+
+@cache
+def counts_version() -> str:
+    """A fingerprint of the code the food-only counts are computed with.
+
+    The SHA-256 of every source file and ``vocabulary.json`` in
+    ``app/keto`` (sorted by name), cut to 16 hex characters. Any change
+    there, the dish-kind vocabulary or the score weights included, gives a
+    new version, so :func:`refresh_counts` recomputes every row at the next
+    start. It over-triggers on a change that moves no count, which costs
+    one pass over the table and nothing else.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(_KETO_DIR.glob("*")):
+        if path.suffix in {".py", ".json"}:
+            digest.update(path.name.encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def food_counts(menu_json: str, analysis_json: str | None) -> VerdictCounts | None:
+    """The food-only verdict counts of a stored row (D21), or None.
+
+    The analysis is the one ``GET`` serves (:func:`served_analysis`), so a
+    retired engine counts nothing. None when there is no such analysis, or
+    when the menu or the analysis does not read as the Dart ``Menu`` /
+    ``MenuAnalysed`` (an upload is stored as-is and need not); the counts
+    are :meth:`VerdictCounts.of`'s, never a formula of this module's.
+    """
+    analysis = served_analysis(analysis_json)
+    if analysis is None:
+        return None
+    try:
+        menu = Menu.model_validate(from_json(menu_json))
+        analysed = MenuAnalysed.model_validate(analysis)
+    except ValidationError:
+        return None
+    return VerdictCounts.of(menu, analysed)
+
+
+def _set_counts(row: StoredMenu) -> None:
+    """Recompute ``row``'s food-only columns from its menu and analysis."""
+    counts = food_counts(row.menu_json, row.analysis_json)
+    row.food_green = None if counts is None else counts.green
+    row.food_yellow = None if counts is None else counts.yellow
+    row.food_hidden_carb_yellow = None if counts is None else counts.hidden_carb_yellow
+    row.food_red = None if counts is None else counts.red
+    row.food_score = None if counts is None else counts.score
+    row.counts_version = counts_version()
+
+
+def stored_counts(row: StoredMenu) -> VerdictCounts | None:
+    """The food-only counts :func:`_set_counts` kept on ``row``, or None."""
+    if (
+        row.food_green is None
+        or row.food_yellow is None
+        or row.food_hidden_carb_yellow is None
+        or row.food_red is None
+    ):
+        return None
+    return VerdictCounts(
+        green=row.food_green,
+        yellow=row.food_yellow,
+        hidden_carb_yellow=row.food_hidden_carb_yellow,
+        red=row.food_red,
+    )
+
+
+def is_weaker_upload(
+    *,
+    dish_count: int,
+    analysis_json: str | None,
+    stored_dish_count: int,
+    stored_analysis_json: str | None,
+) -> bool:
+    """Whether an upload of a menu with ``dish_count`` dishes and
+    ``analysis_json`` is weaker than the stored row, and so must leave its
+    menu and analysis alone, only counting as a sighting (#688).
+
+    Weaker is a menu with no dishes where the row has some, or no analysis
+    where the row has one ``GET`` serves (:func:`served_analysis`; a retired
+    engine's (#557) counts as none). Both stores apply this one rule.
+    """
+    if dish_count == 0 < stored_dish_count:
+        return True
+    return analysis_json is None and served_analysis(stored_analysis_json) is not None
+
+
 def _existing(session: Session, source: str, platform_id: str) -> StoredMenu | None:
     """The stored row for the key, if any. A seam for the insert-race test."""
     return session.get(StoredMenu, (source, platform_id))
@@ -118,15 +234,29 @@ def upsert(
     menu: dict[str, Any],
     analysis: dict[str, Any] | None,
     now: datetime,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    address: str | None = None,
+    place_id: str | None = None,
+    origin: str | None = None,
 ) -> tuple[bool, int]:
     """Insert or refresh the row for ``(source, platform_id)``.
 
     Returns ``(created, submission_count)``. A new row starts with
     ``first_seen_at = last_seen_at = now`` and a count of 1. An existing row
     keeps ``first_seen_at``, moves ``last_seen_at`` to ``now`` and counts one
-    more upload; its ``menu_json`` and ``dish_count`` are always replaced,
-    while ``venue_name``, ``city``, ``analysis_json`` and ``score`` are
-    replaced only when this upload carries an analysis (or a name, a city).
+    more upload. The menu and its analysis are replaced together, so a
+    stored analysis always describes the stored menu (#688): an upload with
+    an analysis replaces ``menu_json``, ``dish_count``, ``analysis_json``
+    and ``score``; one without replaces the menu only while the row has no
+    served analysis either (:func:`is_weaker_upload`), dropping a retired
+    one (#557) with it; and a menu with no dishes never replaces one with
+    some. ``venue_name`` and ``city`` are replaced whenever this upload
+    carries them. The place (#652) is kept the same way: ``latitude`` and
+    ``longitude`` are replaced together when this upload carries them,
+    ``address`` and ``place_id`` each when it carries one, and ``origin``
+    (D47) likewise. The food-only counts are recomputed from the row as
+    written.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
@@ -142,32 +272,55 @@ def upsert(
     def _write(session: Session) -> tuple[bool, int]:
         row = _existing(session, source, platform_id)
         if row is None:
-            session.add(
-                StoredMenu(
-                    source=source,
-                    platform_id=platform_id,
-                    venue_name=venue_name,
-                    city=city,
-                    menu_json=menu_json,
-                    analysis_json=analysis_json,
-                    dish_count=dish_count,
-                    score=score,
-                    first_seen_at=stamp,
-                    last_seen_at=stamp,
-                    submission_count=1,
-                )
+            row = StoredMenu(
+                source=source,
+                platform_id=platform_id,
+                venue_name=venue_name,
+                city=city,
+                menu_json=menu_json,
+                analysis_json=analysis_json,
+                dish_count=dish_count,
+                score=score,
+                first_seen_at=stamp,
+                last_seen_at=stamp,
+                submission_count=1,
+                latitude=latitude if longitude is not None else None,
+                longitude=longitude if latitude is not None else None,
+                address=address,
+                place_id=place_id,
+                origin=origin,
             )
+            _set_counts(row)
+            session.add(row)
             session.flush()
             return True, 1
-        row.menu_json = menu_json
-        row.dish_count = dish_count
+        # A weaker upload only counts as a sighting: replacing the menu alone
+        # would empty the row or pair the new menu with an analysis of the
+        # old one (#688).
+        if not is_weaker_upload(
+            dish_count=dish_count,
+            analysis_json=analysis_json,
+            stored_dish_count=row.dish_count,
+            stored_analysis_json=row.analysis_json,
+        ):
+            row.menu_json = menu_json
+            row.dish_count = dish_count
+            row.analysis_json = analysis_json
+            row.score = score
         if venue_name is not None:
             row.venue_name = venue_name
         if city is not None:
             row.city = city
-        if analysis_json is not None:
-            row.analysis_json = analysis_json
-            row.score = score
+        if latitude is not None and longitude is not None:
+            row.latitude = latitude
+            row.longitude = longitude
+        if address is not None:
+            row.address = address
+        if place_id is not None:
+            row.place_id = place_id
+        if origin is not None:
+            row.origin = origin
+        _set_counts(row)
         row.last_seen_at = stamp
         row.submission_count += 1
         count = row.submission_count
@@ -196,6 +349,133 @@ def get(engine: Engine, source: str, platform_id: str) -> StoredMenu | None:
     return _run_in_session(engine, _read)
 
 
+_REFRESH_BATCH: Final = 200
+
+
+def refresh_counts(engine: Engine) -> int:
+    """Recompute the food-only columns of every row whose
+    ``counts_version`` is not :func:`counts_version`; return how many.
+
+    Runs once, at startup: it fills the columns of rows stored before
+    #652 added them, and of every row after a change to the keto code or
+    vocabulary. Rows are read in batches of 200 keys.
+    """
+    current = counts_version()
+    stale = or_(
+        StoredMenu.counts_version.is_(None), StoredMenu.counts_version != current
+    )
+    with Session(engine) as session:
+        keys = session.execute(
+            select(StoredMenu.source, StoredMenu.platform_id).where(stale)
+        ).all()
+    for start in range(0, len(keys), _REFRESH_BATCH):
+        with Session(engine) as session, session.begin():
+            for source, platform_id in keys[start : start + _REFRESH_BATCH]:
+                row = session.get(StoredMenu, (source, platform_id))
+                if row is not None:
+                    _set_counts(row)
+    return len(keys)
+
+
+def in_area(
+    engine: Engine,
+    area: Area,
+    *,
+    min_score: float | None,
+    verdict: str | None,
+    sources: Sequence[str],
+    limit: int,
+    offset: int,
+) -> list[StoredMenu]:
+    """Rows inside ``area``, detached, best ``food_score`` first.
+
+    Only rows with both coordinates are ever answered. ``min_score`` keeps
+    rows whose food score is at least it (so a row with no score is left
+    out); ``verdict`` keeps rows with at least one food dish of that verdict
+    (``orderAsIs``: green, ``modifiable``: yellow); ``sources``, when not
+    empty, keeps those sources. Rows with no score come last, then newer
+    first, then by key, so a page boundary is stable. At most ``limit``
+    rows after skipping ``offset``.
+    """
+    statement = (
+        select(StoredMenu)
+        .where(
+            StoredMenu.latitude.is_not(None),
+            StoredMenu.longitude.is_not(None),
+            StoredMenu.latitude.between(area.south, area.north),
+            StoredMenu.longitude.between(area.west, area.east),
+        )
+        .order_by(
+            StoredMenu.food_score.is_(None),
+            StoredMenu.food_score.desc(),
+            StoredMenu.last_seen_at.desc(),
+            StoredMenu.source,
+            StoredMenu.platform_id,
+        )
+        .limit(limit)
+        .offset(offset)
+    )
+    if min_score is not None:
+        statement = statement.where(StoredMenu.food_score >= min_score)
+    if verdict == "orderAsIs":
+        statement = statement.where(StoredMenu.food_green > 0)
+    elif verdict == "modifiable":
+        statement = statement.where(StoredMenu.food_yellow > 0)
+    if sources:
+        statement = statement.where(StoredMenu.source.in_(sources))
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
+
+    return _run_in_session(engine, _read)
+
+
+def located_in(engine: Engine, area: Area, *, limit: int) -> list[StoredMenu]:
+    """Rows with coordinates inside ``area`` (edges included), detached, at
+    most ``limit``, in key order: what a map tile or cluster cell is built
+    from (D47). No filter, no score order: the tile holds every pin."""
+    statement = (
+        select(StoredMenu)
+        .where(
+            StoredMenu.latitude.is_not(None),
+            StoredMenu.longitude.is_not(None),
+            StoredMenu.latitude.between(area.south, area.north),
+            StoredMenu.longitude.between(area.west, area.east),
+        )
+        .order_by(StoredMenu.source, StoredMenu.platform_id)
+        .limit(limit)
+    )
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
+
+    return _run_in_session(engine, _read)
+
+
+def with_platform_ids(engine: Engine, platform_ids: Sequence[str]) -> list[StoredMenu]:
+    """Every row whose ``platform_id`` is one of ``platform_ids``, under any
+    source, detached: the other menus of the places a tile holds (D47)."""
+    if not platform_ids:
+        return []
+    statement = select(StoredMenu).where(
+        StoredMenu.platform_id.in_(sorted(set(platform_ids)))
+    )
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
+
+    return _run_in_session(engine, _read)
+
+
 def from_json(text: str) -> dict[str, Any]:
     """A stored ``menu_json``/``analysis_json`` back as an object.
 
@@ -204,3 +484,42 @@ def from_json(text: str) -> dict[str, Any]:
     """
     value = json.loads(text)
     return value if isinstance(value, dict) else {}
+
+
+def served_analysis(text: str | None) -> dict[str, Any] | None:
+    """A stored ``analysis_json`` as ``GET /v1/menus/...`` serves it.
+
+    None when there is none, and None when it names an ``engine`` this
+    server no longer has (#557): a ``kind`` that is neither ``rules`` nor
+    ``model``, or one whose fields do not validate. An analysis with no
+    ``engine`` key is served as stored: the upload never required one.
+    """
+    if text is None:
+        return None
+    analysis = from_json(text)
+    if "engine" in analysis:
+        try:
+            _ENGINE.validate_python(analysis["engine"])
+        except ValidationError:
+            return None
+    return analysis
+
+
+RETIRED_SOURCES: Final[tuple[str, ...]] = ("wolt", "tenbis", "tabit", "ontopo")
+"""Sources the store no longer keeps (architecture.md D39, #603): Wolt's,
+10bis's, Tabit's and Ontopo's terms forbid copying and storing their
+content."""
+
+
+def delete_platform_rows(engine: Engine) -> int:
+    """Delete every stored menu whose source is in :data:`RETIRED_SOURCES`.
+
+    Runs once, at startup, so a database an older server filled with Wolt,
+    10bis, Tabit or Ontopo menus keeps none of them. Returns how many rows
+    went.
+    """
+    with Session(engine) as session, session.begin():
+        result = session.execute(
+            delete(StoredMenu).where(StoredMenu.source.in_(RETIRED_SOURCES))
+        )
+        return int(getattr(result, "rowcount", 0) or 0)

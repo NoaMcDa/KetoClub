@@ -15,6 +15,15 @@ enum PagePickFailureReason {
   /// The picker failed for any other reason (a plugin error, a file that
   /// could not be read). Trying again may work.
   failed,
+
+  /// Nothing picked was a photograph KetoClub can send: a text file, a
+  /// GIF, a HEIC, or a file named `.jpg` whose bytes are no picture (issue
+  /// #588). The way out is another file.
+  notAnImage,
+
+  /// The file picked as a PDF is not one: its bytes do not begin as a PDF
+  /// does (issue #588).
+  notAPdf,
 }
 
 /// What one [PagePicker] call collected. Sealed: [PagesPicked] or
@@ -30,16 +39,23 @@ sealed class PagePickResult {
 }
 
 /// The pages the user picked, in their order; empty when the user
-/// cancelled or nothing picked was a page KetoClub sends on.
+/// cancelled. A pick where nothing was a page KetoClub sends on is a
+/// [PagePickFailed] instead (issue #588).
 final class PagesPicked extends PagePickResult {
-  /// Creates the result for [pages].
-  const new(this.pages);
+  /// Creates the result for [pages], with [skipped] files left out because
+  /// they were not photographs.
+  const new(this.pages, {this.skipped = 0});
 
   /// A cancelled picker: no page, and nothing to tell the user.
   static const PagesPicked none = PagesPicked(<ScannedPage>[]);
 
   @override
   final List<ScannedPage> pages;
+
+  /// How many of the files picked were left out because they were not
+  /// photographs (issue #588), so the Scan tab can say so beside the pages
+  /// that were added. Zero for most picks.
+  final int skipped;
 }
 
 /// The picker could not collect a page, for [reason].

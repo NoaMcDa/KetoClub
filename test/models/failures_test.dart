@@ -12,16 +12,23 @@ void main() {
         'platformChanged',
         'unsupportedSource',
         'backendUnreachable',
+        'backendUnavailable',
         'scanNotSaved',
         'menuNotFound',
         'disallowedByRobots',
         'jsOnlyPage',
         'websiteUnreachable',
+        'websiteRefused',
         'websiteTooLarge',
         'websiteRateLimited',
         'backendRateLimited',
         'websitePdfUnread',
         'notARestaurant',
+        'websitePageNotFound',
+        'platformNotRead',
+        'placeMenuNotFound',
+        'placeMenuNoServer',
+        'placeMenuUnreadable',
       ];
 
       // Act
@@ -44,9 +51,10 @@ void main() {
         'noDishesFound',
         'backendUnreachable',
         'consentWithheld',
-        'apiKeyMissing',
-        'apiKeyRejected',
         'unavailable',
+        'tooLarge',
+        'unsupportedLanguage',
+        'otherLanguage',
       ];
 
       // Act

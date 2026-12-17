@@ -6,6 +6,8 @@
 
 import 'dart:math' as math;
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
@@ -210,6 +212,19 @@ void main() {
     test('ink3 on the background was 4.02:1, now 5.08:1 (issue #64)', () {
       final ratio = _contrastRatio(AppTokens.darkInk3, background);
       expect(ratio, closeTo(5.08, 0.05));
+    });
+
+    // QA round 2 (#619) thought the dark "Skip" pill looked faint by eye.
+    // Its 10px capitals are small text, so 4.5:1 is the bar; measured in
+    // a release web build's screenshot, it draws exactly these two tokens
+    // (#FF968A on #461D1A).
+    test('the Skip pill, red ink on its pill, measures 6.88:1 (issue '
+        '#619)', () {
+      expect(colors.red.pill, AppTokens.darkRedTint);
+      expect(colors.red.ink, AppTokens.darkRedInk);
+      final ratio = _contrastRatio(colors.red.ink, colors.red.pill);
+      expect(ratio, closeTo(6.88, 0.05));
+      expect(ratio, greaterThanOrEqualTo(_aaMinimum));
     });
   });
 }

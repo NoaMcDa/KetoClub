@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# Deploys (or redeploys) the backend to Cloud Run with the cap's settings
+# (#666): at most one instance, none when idle, CPU only while a request is
+# served. Run from Cloud Shell after build_image.sh.
+#
+#   deploy/cloud-run/deploy_service.sh            # the image build_image.sh pushed last
+#   IMAGE=<full image url> deploy/cloud-run/deploy_service.sh
+#
+# Optional environment (defaults in config.sh):
+#   WEB_DOMAIN          the web build's custom domain; the browser origins
+#                       admitted are then the Cloudflare Pages site
+#                       (PAGES_PROJECT, its previews) and this domain (D60)
+#   CORS_ORIGIN_REGEX   replaces those origins whole
+#   APP_CHECK_MODE      monitor (the default at launch, D60), enforce-writes
+#                       or off
+#   FIREBASE_PROJECT_ID the Firebase project (this project by default);
+#                       empty needs APP_CHECK_MODE=off
+#   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
+#
+# A redeploy makes the service public again (--allow-unauthenticated): if
+# the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
+# before running this.
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+require_project
+
+image="${IMAGE:-}"
+if [[ -z "${image}" && -f "${DEPLOY_DIR}/.last_image" ]]; then
+  image="$(cat "${DEPLOY_DIR}/.last_image")"
+fi
+[[ -n "${image}" ]] || die "no image: run build_image.sh first, or set IMAGE"
+# The backend refuses to start on either mistake; stop before a revision
+# that cannot serve is deployed.
+case "${APP_CHECK_MODE}" in
+off | monitor | enforce-writes) ;;
+*) die "APP_CHECK_MODE must be off, monitor or enforce-writes" ;;
+esac
+if [[ "${APP_CHECK_MODE}" != "off" && -z "${FIREBASE_PROJECT_ID// /}" ]]; then
+  die "APP_CHECK_MODE=${APP_CHECK_MODE} needs FIREBASE_PROJECT_ID; deploy with APP_CHECK_MODE=off to run without Firebase"
+fi
+gcloud firestore databases describe --project "${PROJECT_ID}" \
+  --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
+  die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
+
+# The hosts the backend's Host check admits (ALLOWED_HOSTS, #271): the
+# deterministic run.app URL, every URL the service already has, and any
+# custom domain.
+hosts="${SERVICE}-$(project_number).${REGION}.run.app"
+service_urls() {
+  local described
+  described="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+    --region "${REGION}" --format json 2>/dev/null)" || return 0 # not deployed yet
+  python3 -c '
+import json, sys
+from urllib.parse import urlparse
+service = json.load(sys.stdin)
+urls = [service.get("status", {}).get("url", "")]
+annotation = service.get("metadata", {}).get("annotations", {}).get("run.googleapis.com/urls")
+if annotation:
+    urls += json.loads(annotation)
+print(",".join(sorted({urlparse(u).hostname for u in urls if u})))
+' <<<"${described}"
+}
+existing="$(service_urls)"
+extra="${EXTRA_ALLOWED_HOSTS:-}"
+for host in ${existing//,/ } ${extra//,/ }; do
+  [[ ",${hosts}," == *",${host},"* ]] || hosts="${hosts},${host}"
+done
+
+# Container settings. Secrets are mounted from Secret Manager, never put
+# here. Every value is the backend's own setting (backend/README.md).
+env_file="$(mktemp)"
+trap 'rm -f "${env_file}"' EXIT
+{
+  if [[ "${image}" == *-nobundle ]]; then
+    echo "CLASSIFIER_ENGINE: 'off'"
+  else
+    echo "CLASSIFIER_ENGINE: 'keton'"
+    echo "MODEL_BUNDLE_PATH: $(yaml_quote "${BUNDLE_PATH_IN_IMAGE}")"
+    echo "MODEL_BUNDLE_VERSION: $(yaml_quote "${BUNDLE_VERSION}")"
+    echo "MODEL_BUNDLE_SHA256: $(yaml_quote "${BUNDLE_SHA256}")"
+  fi
+  # One vCPU: one thread, one dish a run, one inference at a time (#532, #552).
+  echo "MODEL_THREADS: '1'"
+  echo "MODEL_BATCH_SIZE: '1'"
+  echo "MODEL_MAX_CONCURRENT_INFERENCES: '1'"
+  # The second pass (D38) runs after the answer is sent; with CPU only
+  # during requests it would barely run, so it is off here. Open decision.
+  echo "KETON_BACKGROUND_TAIL: 'false'"
+  # The store is Firestore (D47): the menus, the map, the analysis cache
+  # and Keton's prediction log (90 days, TTL) outlive the instance.
+  echo "STORE_BACKEND: 'firestore'"
+  echo "FIRESTORE_PROJECT: $(yaml_quote "${PROJECT_ID}")"
+  echo "FIRESTORE_DATABASE: $(yaml_quote "${FIRESTORE_DATABASE}")"
+  echo "PREDICTION_LOG_ENABLED: 'true'"
+  # Menu-store writes, every client together, inside Firestore's free
+  # 20,000 writes a day (D56, D60).
+  echo "MENU_STORE_WRITES_PER_HOUR: '${MENU_STORE_WRITES_PER_HOUR}'"
+  echo "MENU_STORE_WRITES_PER_DAY: '${MENU_STORE_WRITES_PER_DAY}'"
+  echo "TESSERACT_CMD: 'tesseract'"
+  # tessdata_best's slowest page took 19 s on a quiet desktop core (#571);
+  # a Cloud Run vCPU is likely slower, so a page may take 60 s here (the
+  # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
+  echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
+  echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
+  # The web build on Cloudflare Pages and its custom domain (D60).
+  echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
+  # Sign-in and App Check tokens are checked against this project (D50,
+  # D52); App Check counts at launch and refuses nothing (D60).
+  echo "FIREBASE_PROJECT_ID: $(yaml_quote "${FIREBASE_PROJECT_ID}")"
+  echo "APP_CHECK_MODE: $(yaml_quote "${APP_CHECK_MODE}")"
+  # The map's tile source the app is told (D63); empty keeps the app's own.
+  echo "MAP_TILE_URL_TEMPLATE: $(yaml_quote "${MAP_TILE_URL_TEMPLATE}")"
+  echo "MAP_TILE_ATTRIBUTION: $(yaml_quote "${MAP_TILE_ATTRIBUTION}")"
+} >"${env_file}"
+
+secrets=()
+# The prediction log needs no secret since D47: it is in Firestore.
+secret_pairs=("ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}")
+for pair in "${secret_pairs[@]}"; do
+  secret="${pair#*=}"
+  if secret_exists "${secret}"; then
+    gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
+      --member "serviceAccount:${RUNTIME_SA}" \
+      --role roles/secretmanager.secretAccessor --format none
+    secrets+=("${pair}:latest")
+  else
+    echo "secret ${secret} not found: ${pair%%=*} keeps its default"
+  fi
+done
+secret_flags=()
+if ((${#secrets[@]})); then
+  secret_flags=(--set-secrets "$(
+    IFS=,
+    echo "${secrets[*]}"
+  )")
+else
+  secret_flags=(--clear-secrets)
+fi
+
+say "deploying ${image}"
+# Cloud Run's own request log keeps every caller's IP and full URL (#706).
+# The owner turned it off (2026-12-16, D60): the _Default sink drops it, so
+# it is never stored. The service's own stdout/stderr lines (the admin-block
+# alert matches them) are kept, and the 429/5xx alerts read the
+# request_count metric, which an exclusion does not touch.
+request_log_filter='resource.type="cloud_run_revision" AND log_id("run.googleapis.com/requests")'
+exclusions="$(gcloud logging sinks describe _Default --project "${PROJECT_ID}" \
+  --format 'value(exclusions.name)' 2>/dev/null || true)"
+if [[ "${exclusions}" == *"${REQUEST_LOG_EXCLUSION}"* ]]; then
+  say "the request log is already excluded (${REQUEST_LOG_EXCLUSION})"
+else
+  say "excluding Cloud Run's request log from storage (#706)"
+  gcloud logging sinks update _Default --project "${PROJECT_ID}" \
+    --add-exclusion "name=${REQUEST_LOG_EXCLUSION},filter=${request_log_filter}"
+fi
+
+gcloud run deploy "${SERVICE}" \
+  --project "${PROJECT_ID}" \
+  --region "${REGION}" \
+  --image "${image}" \
+  --service-account "${RUNTIME_SA}" \
+  --cpu "${CPU}" \
+  --memory "${MEMORY}" \
+  --concurrency "${CONCURRENCY}" \
+  --timeout "${REQUEST_TIMEOUT}" \
+  --min-instances "${MIN_INSTANCES}" \
+  --max-instances "${MAX_INSTANCES}" \
+  --max "${MAX_INSTANCES}" \
+  --cpu-throttling \
+  --cpu-boost \
+  --execution-environment gen2 \
+  --ingress all \
+  --allow-unauthenticated \
+  --env-vars-file "${env_file}" \
+  "${secret_flags[@]}" \
+  --labels app=ketoclub,cost-cap=on
+
+# A first deploy can add a URL that was not known before it.
+after="$(service_urls)"
+missing=""
+for host in ${after//,/ }; do
+  [[ ",${hosts}," == *",${host},"* ]] || missing="${missing},${host}"
+done
+if [[ -n "${missing}" ]]; then
+  say "admitting the new URL's host${missing}"
+  gcloud run services update "${SERVICE}" --project "${PROJECT_ID}" \
+    --region "${REGION}" --update-env-vars "^@^ALLOWED_HOSTS=${hosts}${missing}"
+fi
+
+url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+  --region "${REGION}" --format 'value(status.url)')"
+say "health check (the first request starts an instance: allow a minute)"
+curl --silent --show-error --max-time 240 "${url}/v1/health" && echo
+say "deployed: ${url}"
+echo "Build the app with --dart-define=KETOCLUB_BACKEND_URL=${url}"

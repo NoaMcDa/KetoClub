@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# A stand-in gcloud for smoke_test.sh: logs each call to $FAKE_LOG and
+# answers the few reads the scripts make. Never reaches Google.
+set -euo pipefail
+echo "gcloud $*" >>"${FAKE_LOG}"
+# A file named on the command line (an environment file, a policy, a
+# channel) is copied into the log, so the smoke test can read what it says.
+for arg in "$@"; do
+  if [[ -f "${arg}" ]]; then
+    {
+      echo "--- file"
+      cat "${arg}"
+      echo
+    } >>"${FAKE_LOG}"
+  fi
+done
+service_json='{"metadata":{"annotations":{"run.googleapis.com/urls":"[\"https://ketoclub-backend-123456789.me-west1.run.app\",\"https://ketoclub-backend-xyz-zf.a.run.app\"]"}},"status":{"url":"https://ketoclub-backend-123456789.me-west1.run.app"}}'
+case "$*" in
+"config get-value project"*) echo "test-project" ;;
+"auth list"*) echo "owner@example.com" ;;
+"projects describe"*) echo "123456789" ;;
+"billing projects describe"*) echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC" ;;
+"billing accounts describe"*) echo "${FAKE_CURRENCY-USD}" ;;
+"billing budgets list"*) echo "${FAKE_BUDGET:-}" ;;
+"run services describe"*"--format json"*)
+  [[ -n "${FAKE_DEPLOYED:-}" ]] || exit 1
+  echo "${service_json}"
+  ;;
+"run services describe"*"status.url"*) echo "https://ketoclub-backend-123456789.me-west1.run.app" ;;
+"run services describe"*) echo "ketoclub-backend" ;;
+"auth print-access-token"*) echo "fake-token" ;;
+"firestore databases describe"*) [[ -n "${FAKE_FIRESTORE:-}" ]] || exit 1 ;;
+"secrets describe ketoclub-admin-token"*) ;;
+"secrets describe"* | "iam service-accounts describe"* | "artifacts repositories describe"* | "pubsub topics describe"*) exit 1 ;;
+"functions describe"*) echo "KILL_SWITCH_DRY_RUN=${FAKE_DRY_RUN:-false};KILL_SWITCH_MODE=${FAKE_MODE:-close-service};TARGET_PROJECT=test-project" ;;
+"firestore backups schedules list"*) echo "${FAKE_SCHEDULE:-}" ;;
+"beta --help"*) [[ -z "${FAKE_NO_BETA:-}" ]] || exit 1 ;;
+"beta monitoring channels list"*) echo "${FAKE_CHANNEL:-}" ;;
+"beta monitoring channels create"*) echo "projects/test-project/notificationChannels/c-new" ;;
+"monitoring policies list"*) echo "${FAKE_POLICY:-}" ;;
+"scheduler jobs describe"*) [[ -n "${FAKE_REMINDER_JOB:-}" ]] || exit 1 ;;
+esac

@@ -9,11 +9,15 @@ import 'package:ketoclub/utils/constants.dart';
 /// form, and its prefixed form (`החלה`) is itself an ordinary word
 /// ("commencement"); `משמרים` is "preservatives"; `הפוך` collides with
 /// "to flip" (e.g. `להפוך`); `מחלבה` is "dairy" (issue #273), so `חלבה`
-/// and its spelled-out particles are prefix-free too. All of them are
-/// excluded from the prefix half of the generated Hebrew trigger tests
-/// below.
+/// and its spelled-out particles are prefix-free too; so are `חלה`'s
+/// other forms, since `מחלת`/`מחלות` is "disease" (issue #694). All of
+/// them are excluded from the prefix half of the generated Hebrew trigger
+/// tests below.
 const Set<String> _noPrefixTriggers = <String>{
   'חלה',
+  'חלת',
+  'חלות',
+  "חלה'ס",
   'שמרים',
   'הפוך',
   'חלבה',
@@ -319,6 +323,26 @@ void main() {
       // Assert: the strict no-prefix pattern means the prefixed form is
       // simply a different word to this trigger, exactly as intended.
       expect(result.isNonKeto, isFalse);
+    });
+
+    test("חלה'ס is red and labelled חלה, whatever the geresh "
+        '(issue #694)', () {
+      for (final text in <String>["חלה'ס עוף", 'חלה׳ס עוף', 'חלה’ס עוף']) {
+        // Act
+        final result = ClassificationRules.match(text);
+        // Assert
+        expect(result.isNonKeto, isTrue, reason: text);
+        expect(result.baseLabel, equals('חלה'), reason: text);
+      }
+    });
+
+    test('מחלה, מחלות, מחלת and החלת are not challah (issue #694)', () {
+      for (final word in <String>['מחלה', 'מחלות', 'מחלת', 'החלת']) {
+        // Act
+        final result = ClassificationRules.match(_heText(word));
+        // Assert
+        expect(result.isNonKeto, isFalse, reason: word);
+      }
     });
   });
 
@@ -630,7 +654,7 @@ void main() {
     });
 
     test('a removal option value does not add its sentence', () {
-      // Arrange: the real hamosad burger — the only "אלף האיים" is the
+      // Arrange: a Wolt-shaped burger — the only "אלף האיים" is the
       // option to leave it off.
       final burger = dish(
         name: 'המבורגר',
@@ -868,7 +892,7 @@ void main() {
       // Act
       final en = ClassificationRules.match('Burger');
       final he = ClassificationRules.match('המבורגר');
-      final cheese = ClassificationRules.match("צ'יזבורגר המוסד");
+      final cheese = ClassificationRules.match("צ'יזבורגר אינבנטה");
       // Assert
       expect(en.instructions, equals([carbModifiersEn['burger']]));
       expect(he.instructions, equals([carbModifiersHe['המבורגר']]));

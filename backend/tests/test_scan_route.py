@@ -1,13 +1,22 @@
-"""Tests for ``POST /v1/scan`` (D15, D22, D25, #334).
+"""Tests for ``POST /v1/scan`` (D15, D22, D25, D33; #334, #506, #557).
 
-Gemini is a respx route nested inside the autouse network block from
-``conftest``; no page is real and nothing leaves the sandbox.
+The pages are read with no tokens (D33): a PDF's text layer, else Tesseract,
+then the structurer, then the analysis cache, Keton and the rule engine,
+as a pasted menu is classified. Every page here is synthetic
+(``tests/reading_support.py``): PDFs built by hand and tiny PNGs, and
+Tesseract is a stand-in answering TSV, so no test needs Tesseract or a real
+menu. Gemini's old host is a respx route nested inside the autouse network
+block from ``conftest``; no test may reach it and nothing leaves the
+sandbox.
 """
 
 import base64
 import json
 import logging
+import sys
 from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -17,73 +26,110 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.keto import prompt
-from app.keto.fingerprint import fingerprint_hex
-from app.keto.models import Menu, MenuAnalysed, to_json
+from app.keto.fingerprint import scan_ref
+from app.keto.models import Menu
 from app.keto.vocabulary import vocabulary
-from app.models import StoredMenu
+from app.main import create_app
+from app.models import AnalysisCache, StoredMenu
+from app.reading.reader import PageReader
+from app.reading.tesseract import Tesseract
 from app.routers.scan import max_scan_body_bytes
-from app.schemas import ScannedMenuResponse
 from tests.analysis_support import (
-    GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    KEY,
-    MODEL_VERSION,
     client,
     database_text,
-    gemini_answer,
+    keton_settings,
     settings,
 )
+from tests.reading_support import (
+    FakeTesseract,
+    TextLine,
+    ocr_line,
+    png,
+    text_pdf,
+    tsv,
+)
+
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
 
 _PATH = "/v1/scan"
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
-_JPEG = base64.b64encode(b"\xff\xd8\xff\xe0 a photographed menu page").decode()
-_PNG = base64.b64encode(b"\x89PNG second page").decode()
-_PDF = base64.b64encode(b"%PDF-1.7 a menu").decode()
+_KETON = {"kind": "model", "model": "keton", "version": "0.4"}
+_RULES = {"kind": "rules", "reason": "notConfigured"}
+_NOT_CONFIGURED = {"reason": "notConfigured", "status_code": 503}
+_NO_DISHES = {"reason": "noDishesFound", "status_code": 422}
 
 
-def _dish(name: str, page: int | None = 1, **fields: Any) -> dict[str, Any]:
-    return {
-        "id": "",
-        "name": name,
-        "verdict": "orderAsIs",
-        "why": "Plain protein.",
-        "modification": None,
-        "net_carbs_estimate": 2,
-        "hidden_carbs": [],
-        "page": page,
-        **fields,
-    }
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
 
 
-_REPLY = json.dumps(
-    {
-        "dishes": [
-            _dish("Grilled salmon", 1),
-            _dish(
-                "Steak frites",
-                2,
-                verdict="modifiable",
-                why="Fries on the side.",
-                modification="Swap the fries for a salad.",
-            ),
-            _dish("Pasta carbonara", 2, verdict="nonKeto", why="Pasta base."),
+_MENU_PDF = text_pdf(
+    [
+        [
+            TextLine("Mains", 72, 60, size=18, bold=True),
+            TextLine("Grilled salmon", 72, 100, bold=True),
+            TextLine("68", 480, 100),
+            TextLine("Lemon butter, green beans", 72, 116),
+            TextLine("Ribeye steak", 72, 150, bold=True),
+            TextLine("112", 480, 150),
+            TextLine("Chimichurri, roasted vegetables", 72, 166),
         ]
-    }
+    ]
+)
+_SCANNED_PDF = text_pdf([[]])
+_PHOTO = _b64(png(300, 420))
+_PHOTO_TWO = _b64(png(300, 420, value=250))
+_BIG_PHOTO = _b64(png(700, 900))
+"""A photograph big enough to read (a short side of 600 px or more)."""
+_PAGE_ONE_TSV = tsv(
+    [
+        *ocr_line("Mains", 60, 40, 1, height=45),
+        *ocr_line("Grilled salmon", 60, 120, 2),
+        *ocr_line("68", 780, 120, 2),
+        *ocr_line("Lemon butter, green beans", 60, 160, 3),
+    ]
+)
+_PAGE_TWO_TSV = tsv(
+    [
+        *ocr_line("Burgers", 60, 40, 1, height=45),
+        *ocr_line("Smash burger", 60, 120, 2),
+        *ocr_line("62", 780, 120, 2),
+        *ocr_line("Brioche bun, fries", 60, 160, 3),
+    ]
 )
 
 
 @pytest.fixture
-def gemini() -> Iterator[respx.MockRouter]:
+def google() -> Iterator[respx.Route]:
+    """Gemini's old host: no test may reach it (#557)."""
     with respx.mock(assert_all_called=False) as router:
-        yield router
+        yield router.route(host=GOOGLE_HOST).respond(500)
 
 
 @pytest.fixture
 def app_client() -> Iterator[TestClient]:
     with client(settings()) as test_client:
+        _use_reader(test_client, None)
         yield test_client
+
+
+def _use_reader(
+    test_client: TestClient, answers: list[str | BaseException | None] | None
+) -> FakeTesseract:
+    """Give the app a reader whose Tesseract is ``answers`` (``None``: no
+    Tesseract configured)."""
+    fake = FakeTesseract(list(answers or []))
+    app: Any = test_client.app
+    app.state.page_reader = PageReader(
+        tesseract=None if answers is None else Tesseract("tesseract"),
+        runner=fake,
+    )
+    return fake
 
 
 def _pages(*data: tuple[str, str]) -> list[dict[str, str]]:
@@ -101,275 +147,493 @@ def _post(
         json={
             "pages": pages
             if pages is not None
-            else _pages(("image/jpeg", _JPEG), ("image/png", _PNG)),
+            else _pages(("image/png", _PHOTO), ("image/png", _PHOTO_TWO)),
             "options": options or _OPTIONS,
         },
         headers=HEADERS if headers is None else headers,
     )
 
 
-def _reason(response: httpx.Response) -> str:
-    return str(response.json()["reason"])
+def _post_pdf(test_client: TestClient) -> httpx.Response:
+    return _post(test_client, pages=_pages(("application/pdf", _b64(_MENU_PDF))))
 
 
-def _stored_rows(test_client: TestClient) -> int:
+def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> int:
     app: Any = test_client.app
     with Session(app.state.engine) as session:
-        return int(session.scalar(select(func.count()).select_from(StoredMenu)) or 0)
+        return int(session.scalar(select(func.count()).select_from(table)) or 0)
 
 
-# --- success ----------------------------------------------------------------
+def _dishes(body: dict[str, Any]) -> list[tuple[str, str, int | None]]:
+    menu = Menu.model_validate(body["menu"])
+    return [(dish.name, dish.description, dish.page) for dish in menu.all_dishes()]
 
 
-def test_pages_are_read_and_classified_in_one_request(
-    app_client: TestClient, gemini: respx.MockRouter
+# --- a PDF with a text layer ------------------------------------------------
+
+
+def test_a_pdf_is_read_from_its_text_layer_with_no_tesseract(
+    app_client: TestClient, google: respx.Route
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
-    response = _post(app_client)
+    response = _post_pdf(app_client)
 
     assert response.status_code == 200
+    body = response.json()
+    menu = Menu.model_validate(body["menu"])
+    assert menu.venue_ref == scan_ref(menu)
+    assert menu.venue_ref.source == "scan"
+    assert [category.name for category in menu.categories] == ["Mains"]
+    assert _dishes(body) == [
+        ("Grilled salmon", "Lemon butter, green beans", 1),
+        ("Ribeye steak", "Chimichurri, roasted vegetables", 1),
+    ]
+    assert [dish.id for dish in menu.all_dishes()] == ["v1", "v2"]
+    assert {dish.price for dish in menu.all_dishes()} == {0.0}
+    # Keton is off by default: the rule engine answers the scan now (D33).
+    assert body["analysis"]["engine"] == _RULES
+    assert {d["dishId"] for d in body["analysis"]["dishes"]} <= {"v1", "v2"}
     assert response.headers["X-KetoClub-Cache"] == "bypass"
-    body = response.json()
-    assert to_json(ScannedMenuResponse.model_validate(body)) == body
-    menu = Menu.model_validate(body["menu"])
-    analysis = MenuAnalysed.model_validate(body["analysis"])
-    assert body["menu"]["venueRef"] == {
-        "source": "scan",
-        "platformId": fingerprint_hex(menu),
-    }
-    dishes = menu.all_dishes()
-    assert [(d.id, d.name, d.page) for d in dishes] == [
-        ("v1", "Grilled salmon", 1),
-        ("v2", "Steak frites", 2),
-        ("v3", "Pasta carbonara", 2),
-    ]
-    assert [(d.dish_id, d.verdict) for d in analysis.dishes] == [
-        ("v1", "orderAsIs"),
-        ("v2", "modifiable"),
-        ("v3", "nonKeto"),
-    ]
-    assert body["analysis"]["engine"] == {"kind": "llm", "model": MODEL_VERSION}
-    assert body["analysis"]["schemaVersion"] == 1
-    assert body["analysis"]["options"] == _OPTIONS
-    assert body["menu"]["fetchedAt"] == body["analysis"]["analysedAt"]
-
-    assert route.call_count == 1
-    sent = json.loads(route.calls.last.request.content)
-    parts = sent["contents"][0]["parts"]
-    assert parts[0] == {"text": prompt.vision_user_prompt(2)}
-    assert parts[1:] == [
-        {"inline_data": {"mime_type": "image/jpeg", "data": _JPEG}},
-        {"inline_data": {"mime_type": "image/png", "data": _PNG}},
-    ]
-    assert sent["system_instruction"]["parts"][0]["text"] == (
-        prompt.vision_system_prompt(2, analysis.options)
-    )
-    assert (
-        "page"
-        in sent["generationConfig"]["responseSchema"]["properties"]["dishes"]["items"][
-            "properties"
-        ]
-    )
-    assert route.calls.last.request.headers["x-goog-api-key"] == KEY
+    assert _rows(app_client, StoredMenu) == 0
+    assert not google.called
 
 
-def test_the_options_shape_the_prompt_and_come_back_on_the_analysis(
-    app_client: TestClient, gemini: respx.MockRouter
+def test_a_pdf_is_classified_by_keton_and_cached(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
-    fragment = vocabulary().prompt.dairy_free_prompt_fragment
-    options = {"netCarbLimitGrams": 1, "dietaryConstraints": [fragment]}
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
-    response = _post(app_client, options=options)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["analysis"]["options"] == options
-    # The net-carb post-rule ran at the request's limit: 2 g > 1 g demotes
-    # the green with no instruction to unclassified.
-    assert "v1" not in {d["dishId"] for d in body["analysis"]["dishes"]}
-    assert body["analysis"]["unclassified"] == ["Grilled salmon"]
-    system = json.loads(route.calls.last.request.content)["system_instruction"]
-    assert fragment in system["parts"][0]["text"]
-
-
-def test_a_pdf_page_is_sent_as_application_pdf(
-    app_client: TestClient, gemini: respx.MockRouter
-) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
-    response = _post(app_client, pages=_pages(("application/pdf", _PDF)))
-
-    assert response.status_code == 200
-    parts = json.loads(route.calls.last.request.content)["contents"][0]["parts"]
-    assert parts[1] == {"inline_data": {"mime_type": "application/pdf", "data": _PDF}}
-    # One page: a page number past it is dropped, not kept.
-    pages = [d["page"] for d in response.json()["menu"]["categories"][0]["dishes"]]
-    assert pages == [1, None, None]
-
-
-def test_a_hebrew_scan_gets_the_hebrew_category_name(
-    app_client: TestClient, gemini: respx.MockRouter
-) -> None:
-    reply = json.dumps({"dishes": [_dish("סלמון על הגריל")]})
-    gemini.post(GEMINI_URL).respond(200, json=gemini_answer(reply))
-
-    response = _post(app_client)
-
-    assert response.status_code == 200
-    category = response.json()["menu"]["categories"][0]
-    assert category["name"] == vocabulary().scanned.scanned_category_name_he
-
-
-def test_a_lone_surrogate_becomes_a_replacement_character_before_the_ref(
-    app_client: TestClient, gemini: respx.MockRouter
-) -> None:
-    content = (
-        '{"dishes": ['
-        + json.dumps(_dish("Salmon X")).replace("Salmon X", "Salmon \\ud83d")
-        + "]}"
-    )
-    gemini.post(GEMINI_URL).respond(200, json=gemini_answer(content))
-
-    response = _post(app_client)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["menu"]["categories"][0]["dishes"][0]["name"] == "Salmon �"
-    assert body["analysis"]["dishes"][0]["name"] == "Salmon �"
-    menu = Menu.model_validate(body["menu"])
-    assert body["menu"]["venueRef"]["platformId"] == fingerprint_hex(menu)
-
-
-def test_a_scan_is_never_cached_and_always_spends_the_bucket(
-    gemini: respx.MockRouter,
-) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-    with client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=2)) as test_client:
-        first = _post(test_client)
-        second = _post(test_client)
-        third = _post(test_client)
+    with client(keton_settings(keton_bundle)) as test_client:
+        fake = _use_reader(test_client, None)
+        first = _post_pdf(test_client)
+        second = _post_pdf(test_client)
+        cached = _rows(test_client, AnalysisCache)
 
     assert first.status_code == 200
-    assert second.status_code == 200
-    assert second.headers["X-KetoClub-Cache"] == "bypass"
-    assert third.status_code == 429
-    assert third.json() == {"reason": "rateLimited", "status_code": 429}
-    assert route.call_count == 2
+    assert first.headers["X-KetoClub-Cache"] == "miss"
+    assert first.json()["analysis"]["engine"] == _KETON
+    assert second.headers["X-KetoClub-Cache"] == "hit"
+    assert second.json()["menu"] == first.json()["menu"] | {
+        "fetchedAt": second.json()["menu"]["fetchedAt"]
+    }
+    assert cached == 1
+    assert fake.calls == []
+    assert not google.called
 
 
-def test_the_scan_never_writes_the_menu_store(
-    app_client: TestClient, gemini: respx.MockRouter
+def test_with_scan_unlisted_a_scan_is_the_rules(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
-    gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
+    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+        _use_reader(test_client, None)
+        response = _post_pdf(test_client)
 
-    assert _post(app_client).status_code == 200
-    assert _stored_rows(app_client) == 0
+    assert response.status_code == 200
+    assert response.json()["analysis"]["engine"] == _RULES
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
 
 
-# --- no rules fallback: Gemini's failures are errors ------------------------
-
-
-def test_no_server_key_is_503_with_no_call_and_no_bucket_spent(
-    gemini: respx.MockRouter,
+def test_an_empty_keton_bucket_is_the_rules_rate_limited(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-    with client(
-        settings(GEMINI_API_KEY="", ANALYSIS_RATE_LIMIT_PER_MINUTE=1)
-    ) as test_client:
-        first = _post(test_client)
-        app: Any = test_client.app
-        still_has_budget = app.state.analysis_rate_limiter.allow(INSTALL_ID)
+    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
+    with client(app_settings) as test_client:
+        _use_reader(test_client, None)
+        assert _post_pdf(test_client).status_code == 200
+        other = text_pdf([[TextLine("Caesar salad with chicken and parmesan", 72, 80)]])
+        response = _post(test_client, pages=_pages(("application/pdf", _b64(other))))
 
-    assert first.status_code == 503
-    assert first.json() == {"reason": "notConfigured", "status_code": 503}
-    assert still_has_budget
-    assert not route.called
+    assert response.status_code == 200
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "rateLimited",
+    }
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
 
 
-@pytest.mark.parametrize(
-    ("upstream", "status", "reason"),
-    [
-        (httpx.Response(429), 429, "rateLimited"),
-        (httpx.Response(500), 503, "unavailable"),
-        (httpx.Response(404), 502, "badResponse"),
-        (httpx.Response(401), 503, "notConfigured"),
-        (
-            httpx.Response(
-                200,
-                json={
-                    "candidates": [
-                        {
-                            "finishReason": "MAX_TOKENS",
-                            "content": {"parts": [{"text": "{"}]},
-                        }
-                    ]
-                },
-            ),
-            502,
-            "badResponse",
-        ),
-        (httpx.Response(200, json=gemini_answer("not json")), 502, "badResponse"),
-        (
-            httpx.Response(200, json=gemini_answer('{"dishes": []}')),
-            422,
-            "noDishesFound",
-        ),
-        (
-            httpx.Response(
-                200, json=gemini_answer('{"dishes": [{"name": "  "}, {"id": 1}]}')
-            ),
-            422,
-            "noDishesFound",
-        ),
-    ],
-    ids=[
-        "upstream_429",
-        "upstream_500",
-        "upstream_404",
-        "upstream_401",
-        "max_tokens",
-        "not_json",
-        "no_dishes",
-        "only_blank_names",
-    ],
-)
-def test_a_gemini_failure_is_an_error_body(
-    app_client: TestClient,
-    gemini: respx.MockRouter,
-    upstream: httpx.Response,
-    status: int,
-    reason: str,
+# --- photographs --------------------------------------------------------------
+
+
+def test_two_photographs_are_read_by_tesseract_and_keep_their_pages(
+    app_client: TestClient, google: respx.Route
 ) -> None:
-    gemini.post(GEMINI_URL).mock(return_value=upstream)
+    fake = _use_reader(app_client, [_PAGE_ONE_TSV, _PAGE_TWO_TSV])
 
     response = _post(app_client)
 
-    assert response.status_code == status
-    assert response.json() == {"reason": reason, "status_code": status}
+    assert response.status_code == 200
+    body = response.json()
+    assert _dishes(body) == [
+        ("Grilled salmon", "Lemon butter, green beans", 1),
+        ("Smash burger", "Brioche bun, fries", 2),
+    ]
+    menu = Menu.model_validate(body["menu"])
+    assert [category.name for category in menu.categories] == ["Mains", "Burgers"]
+    assert len(fake.calls) == 2
+    for call in fake.calls:
+        assert call["arguments"][1:3] == ["stdin", "stdout"]
+        assert "heb+eng" in call["arguments"]
+        assert call["env"]["OMP_THREAD_LIMIT"] == "1"
+        # A PNG is decoded and scaled up here, and sent as a grey PGM.
+        assert call["input"].startswith(b"P5\n900 1260\n255\n")
+    assert not google.called
 
 
-@pytest.mark.parametrize(
-    ("error", "status", "reason"),
-    [
-        (httpx.ConnectError("down"), 502, "offline"),
-        (httpx.ReadTimeout("slow"), 504, "timeout"),
-    ],
-    ids=["offline", "timeout"],
-)
-def test_an_unreachable_gemini_is_an_error_body(
+def test_a_scan_of_readable_pages_names_no_page_too_small(
     app_client: TestClient,
-    gemini: respx.MockRouter,
-    error: Exception,
-    status: int,
-    reason: str,
 ) -> None:
-    gemini.post(GEMINI_URL).mock(side_effect=error)
+    _use_reader(app_client, [_PAGE_ONE_TSV, _PAGE_TWO_TSV])
+
+    body = _post(app_client).json()
+
+    assert list(body) == ["menu", "analysis"]
+
+
+def test_a_page_too_small_to_read_well_is_named_and_its_reading_stands(
+    app_client: TestClient, google: respx.Route
+) -> None:
+    # Page 2 is a small photograph (300 x 420 px) on which Tesseract was
+    # sure of none of its words (#565).
+    unsure = tsv(
+        [
+            replace(word, confidence=30.0)
+            for word in [
+                *ocr_line("Burgers", 60, 40, 1, height=45),
+                *ocr_line("Smash burger", 60, 120, 2),
+                *ocr_line("62", 780, 120, 2),
+                *ocr_line("Brioche bun, fries", 60, 160, 3),
+            ]
+        ]
+    )
+    _use_reader(app_client, [_PAGE_ONE_TSV, unsure])
 
     response = _post(app_client)
 
-    assert response.json() == {"reason": reason, "status_code": status}
+    assert response.status_code == 200
+    body = response.json()
+    assert body["tooSmallPages"] == [2]
+    assert list(body) == ["menu", "analysis", "tooSmallPages"]
+    assert _dishes(body) == [
+        ("Grilled salmon", "Lemon butter, green beans", 1),
+        ("Smash burger", "Brioche bun, fries", 2),
+    ]
+    assert not google.called
+
+
+def test_the_scan_answer_schema_keeps_its_fields(app_client: TestClient) -> None:
+    schemas = app_client.get("/openapi.json").json()["components"]["schemas"]
+    properties = schemas["ScannedMenuResponse"]["properties"]
+
+    assert {"menu", "analysis", "tooSmallPages", "unreadPages"} <= set(properties)
+
+
+@pytest.mark.parametrize(
+    ("page_two", "failure"),
+    [
+        (_PHOTO_TWO, None),
+        (_PHOTO_TWO, OSError("gone")),
+        (_BIG_PHOTO, tsv([])),
+    ],
+    ids=["tesseract_failed", "tesseract_not_started", "no_word_on_a_big_photo"],
+)
+def test_a_page_nothing_was_read_from_is_named_unread(
+    app_client: TestClient, page_two: str, failure: str | BaseException | None
+) -> None:
+    _use_reader(app_client, [_PAGE_ONE_TSV, failure])
+
+    response = _post(
+        app_client, pages=_pages(("image/png", _PHOTO), ("image/png", page_two))
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["unreadPages"] == [2]
+    # A page nothing was read from is never also too small.
+    assert list(body) == ["menu", "analysis", "unreadPages"]
+    assert _dishes(body) == [("Grilled salmon", "Lemon butter, green beans", 1)]
+
+
+def test_a_small_photo_nothing_was_read_from_is_too_small(
+    app_client: TestClient,
+) -> None:
+    # #614: page 2 is a 300 x 420 px photo that gave no word at all. At
+    # that size a menu cannot be read, so it is asked for again, closer,
+    # rather than named a page nothing could be read from.
+    _use_reader(app_client, [_PAGE_ONE_TSV, tsv([])])
+
+    body = _post(app_client).json()
+
+    assert body["tooSmallPages"] == [2]
+    assert list(body) == ["menu", "analysis", "tooSmallPages"]
+
+
+def test_a_page_past_the_ocr_cap_is_unread(app_client: TestClient) -> None:
+    app: Any = app_client.app
+    fake = FakeTesseract([_PAGE_ONE_TSV])
+    app.state.page_reader = PageReader(
+        tesseract=Tesseract("tesseract"), max_ocr_pages=1, runner=fake
+    )
+
+    body = _post(app_client).json()
+
+    assert body["unreadPages"] == [2]
+    assert len(fake.calls) == 1
+
+
+def test_photographs_with_no_tesseract_are_503_not_configured(
+    app_client: TestClient, google: respx.Route
+) -> None:
+    response = _post(app_client)
+
+    assert response.status_code == 503
+    assert response.json() == _NOT_CONFIGURED
+    assert _rows(app_client, AnalysisCache) == 0
+    assert not google.called
+
+
+def test_a_pdf_with_no_text_and_no_tesseract_is_503_not_configured(
+    app_client: TestClient,
+) -> None:
+    response = _post(app_client, pages=_pages(("application/pdf", _b64(_SCANNED_PDF))))
+
+    assert response.json() == _NOT_CONFIGURED
+
+
+def test_a_pdf_with_no_text_is_read_by_tesseract(app_client: TestClient) -> None:
+    fake = _use_reader(app_client, [_PAGE_ONE_TSV])
+
+    response = _post(app_client, pages=_pages(("application/pdf", _b64(_SCANNED_PDF))))
+
+    assert response.status_code == 200
+    assert _dishes(response.json()) == [
+        ("Grilled salmon", "Lemon butter, green beans", 1)
+    ]
+    assert len(fake.calls) == 1
+    assert fake.calls[0]["input"].startswith(b"P5\n")
+
+
+def test_without_tesseract_a_scan_answers_with_the_pages_it_could_read(
+    app_client: TestClient,
+) -> None:
+    response = _post(
+        app_client,
+        pages=_pages(("image/png", _PHOTO), ("application/pdf", _b64(_MENU_PDF))),
+    )
+
+    assert response.status_code == 200
+    assert {page for _, _, page in _dishes(response.json())} == {2}
+    assert response.json()["unreadPages"] == [1]
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [[None, None], [OSError("gone"), OSError("gone")], [tsv([]), None]],
+    ids=["tesseract_failed", "tesseract_not_started", "one_blank_one_failed"],
+)
+def test_pages_with_no_dish_are_422(
+    app_client: TestClient, answers: list[str | BaseException | None]
+) -> None:
+    _use_reader(app_client, answers)
+
+    # Big enough to read: a small photo with no word is too small (#614).
+    response = _post(
+        app_client, pages=_pages(("image/png", _BIG_PHOTO), ("image/png", _BIG_PHOTO))
+    )
+
+    assert response.status_code == 422
+    assert response.json() == _NO_DISHES
+
+
+def test_words_with_no_dish_in_them_are_422_no_dishes_found(
+    app_client: TestClient,
+) -> None:
+    # A big page read surely, but no line of it is a dish: neither too
+    # small nor blank, so the generic reason stands (#588).
+    _use_reader(
+        app_client, [tsv(ocr_line("Open daily from noon till late", 60, 40, 1))]
+    )
+
+    response = _post(app_client, pages=_pages(("image/png", _BIG_PHOTO)))
+
+    assert response.status_code == 422
+    assert response.json() == _NO_DISHES
+
+
+@pytest.mark.parametrize(
+    ("pages", "answers"),
+    [
+        ([_BIG_PHOTO, _BIG_PHOTO], [tsv([]), tsv([])]),
+        ([_BIG_PHOTO], [tsv([])]),
+        (
+            [_BIG_PHOTO],
+            [tsv([*ocr_line("--", 60, 40, 1), *ocr_line("**", 60, 120, 2)])],
+        ),
+    ],
+    ids=["two_blank_photos", "one_blank_photo", "a_photo_of_no_writing"],
+)
+def test_pages_with_no_writing_are_422_no_text(
+    app_client: TestClient,
+    pages: list[str],
+    answers: list[str | BaseException | None],
+) -> None:
+    # #588: a blank page, or a big photo with nothing written on it, is
+    # told apart from a page whose words held no dish.
+    _use_reader(app_client, answers)
+
+    response = _post(app_client, pages=_pages(*[("image/png", p) for p in pages]))
+
+    assert response.status_code == 422
+    assert response.json() == {"reason": "noText", "status_code": 422}
+
+
+def test_a_lone_photo_too_small_to_read_is_422_too_small(
+    app_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    # #588: a small photo (300 x 420 px) whose few words gave no dish. The
+    # app asks for it to be taken again, closer, rather than "no dishes".
+    caplog.set_level(logging.INFO)
+    unsure = tsv(
+        [
+            replace(word, confidence=30.0)
+            for word in [*ocr_line("--", 60, 40, 1), *ocr_line("**", 60, 120, 2)]
+        ]
+    )
+    _use_reader(app_client, [unsure])
+
+    response = _post(app_client, pages=_pages(("image/png", _PHOTO)))
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+    }
+    assert "outcome=tooSmall" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "size", [(260, 352), (200, 271)], ids=["small_photo", "tiny_photo"]
+)
+def test_a_lone_small_photo_with_no_word_is_422_too_small(
+    app_client: TestClient, size: tuple[int, int]
+) -> None:
+    # #614: a lone 260 px photo of a grill menu, and a tiny one, gave
+    # Tesseract no word. They were "No writing was found"; at that size it
+    # is the photo, not the page, so the app asks for it again, closer.
+    _use_reader(app_client, [tsv([])])
+
+    response = _post(app_client, pages=_pages(("image/png", _b64(png(*size)))))
+
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+    }
+
+
+def test_small_and_big_photos_with_no_word_name_each_its_own_way(
+    app_client: TestClient,
+) -> None:
+    # A tiny photo and a big blank page, as the round-2 QA's mixed scan
+    # without its readable page: the tiny one is too small, the big one
+    # unread.
+    _use_reader(app_client, [tsv([]), tsv([])])
+
+    response = _post(
+        app_client, pages=_pages(("image/png", _PHOTO), ("image/png", _BIG_PHOTO))
+    )
+
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+        "unreadPages": [2],
+    }
+
+
+def test_a_too_small_scan_names_its_unread_pages_too(
+    app_client: TestClient,
+) -> None:
+    # Page 1 failed to read, page 2 was small with a symbol on it: the
+    # small page wins over the failure, since taking it again can help.
+    _use_reader(app_client, [None, tsv(ocr_line("--", 60, 40, 1))])
+
+    response = _post(app_client)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [2],
+        "unreadPages": [1],
+    }
+
+
+def test_bytes_that_are_no_page_are_422(app_client: TestClient) -> None:
+    pages = _pages(("application/pdf", _b64(b"%PDF-1.7 not really a menu")))
+
+    response = _post(app_client, pages=pages)
+
+    assert response.json() == _NO_DISHES
+
+
+def test_the_reader_goes_by_the_bytes_not_the_declared_type(
+    app_client: TestClient,
+) -> None:
+    response = _post(app_client, pages=_pages(("image/jpeg", _b64(_MENU_PDF))))
+
+    assert response.status_code == 200
+    assert len(_dishes(response.json())) == 2
+
+
+def test_options_reach_the_analysis(app_client: TestClient) -> None:
+    fragment = vocabulary().dietary.dairy_free_constraint
+    options = {"netCarbLimitGrams": 1, "dietaryConstraints": [fragment]}
+
+    response = _post(
+        app_client, pages=_pages(("application/pdf", _b64(_MENU_PDF))), options=options
+    )
+
+    assert response.status_code == 200
+    assert response.json()["analysis"]["options"] == options
+
+
+# --- the reader the app is built with ----------------------------------------
+
+
+def test_with_no_tesseract_cmd_the_app_reads_no_photograph() -> None:
+    app: Any = create_app(settings=settings(TESSERACT_CMD=""))
+    assert app.state.page_reader.tesseract is None
+
+
+def test_a_tesseract_cmd_that_names_nothing_is_none(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING)
+    app: Any = create_app(settings=settings(TESSERACT_CMD="no-such-tesseract-506"))
+
+    assert app.state.page_reader.tesseract is None
+    assert "tesseract not found" in caplog.text
+
+
+def test_a_tesseract_cmd_that_runs_is_used() -> None:
+    app_settings = settings(
+        TESSERACT_CMD=sys.executable,
+        TESSDATA_DIR="models",
+        OCR_PAGE_TIMEOUT_SECONDS=12,
+    )
+    app: Any = create_app(settings=app_settings)
+
+    tesseract = app.state.page_reader.tesseract
+    assert tesseract is not None
+    assert Path(tesseract.command).samefile(sys.executable)
+    assert tesseract.tessdata_dir == "models"
+    assert tesseract.timeout_seconds == 12
+
+
+def test_the_word_fix_is_off_unless_scan_word_fix_is_set() -> None:
+    off: Any = create_app(settings=settings())
+    on: Any = create_app(settings=settings(SCAN_WORD_FIX=True))
+
+    assert off.state.page_reader.word_fix is False
+    assert on.state.page_reader.word_fix is True
 
 
 # --- the request ------------------------------------------------------------
@@ -379,47 +643,49 @@ def test_an_unreachable_gemini_is_an_error_body(
     "pages",
     [
         [],
-        _pages(("image/gif", _JPEG)),
-        _pages(("image/heic", _JPEG)),
+        _pages(("image/gif", _PHOTO)),
+        _pages(("image/heic", _PHOTO)),
         _pages(("image/jpeg", "not base64!")),
         _pages(("image/jpeg", "")),
-        _pages(*[("image/jpeg", _JPEG)] * 7),
+        _pages(*[("image/jpeg", _PHOTO)] * 7),
     ],
     ids=["no_pages", "gif", "heic", "bad_base64", "empty_data", "seven_pages"],
 )
-def test_a_malformed_page_list_is_422_before_any_call(
-    app_client: TestClient, gemini: respx.MockRouter, pages: list[dict[str, str]]
+def test_a_malformed_page_list_is_422(
+    app_client: TestClient, google: respx.Route, pages: list[dict[str, str]]
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
     response = _post(app_client, pages=pages)
 
     assert response.status_code == 422
     assert "detail" in response.json()
-    assert _JPEG not in response.text
-    assert not route.called
+    assert _PHOTO not in response.text
+    assert not google.called
 
 
-def test_the_configured_bounds_are_422_before_any_call(
-    gemini: respx.MockRouter,
-) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
+def test_more_pages_than_configured_are_422(google: respx.Route) -> None:
+    with client(settings(SCAN_MAX_PAGES=2, SCAN_MAX_PAGE_BYTES=32)) as test_client:
+        small = _b64(b"\x89PNG tiny")
+        too_many = _post(test_client, pages=_pages(*[("image/png", small)] * 3))
+
+    assert too_many.status_code == 422
+    assert too_many.json()["detail"][0]["loc"] == ["body", "pages"]
+    assert not google.called
+
+
+def test_a_page_over_the_page_cap_is_413_too_large(google: respx.Route) -> None:
+    # D35: the server answered, and the page is too large for it; the app
+    # names this, never "the server could not be reached".
     big = base64.b64encode(b"x" * 64).decode()
-    with client(
-        settings(VISION_MAX_IMAGES=2, VISION_MAX_IMAGE_BYTES=32)
-    ) as test_client:
-        too_many = _post(test_client, pages=_pages(*[("image/png", _PNG)] * 3))
-        too_big = _post(test_client, pages=_pages(("image/png", big)))
+    with client(settings(SCAN_MAX_PAGES=2, SCAN_MAX_PAGE_BYTES=32)) as test_client:
+        response = _post(test_client, pages=_pages(("application/pdf", big)))
 
-    for response in (too_many, too_big):
-        assert response.status_code == 422
-        assert response.json()["detail"][0]["loc"] == ["body", "pages"]
-    assert not route.called
+    assert response.status_code == 413
+    assert response.json() == {"reason": "tooLarge", "status_code": 413}
+    assert not google.called
 
 
-def test_a_body_larger_than_any_valid_scan_is_413(gemini: respx.MockRouter) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-    app_settings = settings(VISION_MAX_IMAGES=1, VISION_MAX_IMAGE_BYTES=30)
+def test_a_body_larger_than_any_valid_scan_is_413(google: respx.Route) -> None:
+    app_settings = settings(SCAN_MAX_PAGES=1, SCAN_MAX_PAGE_BYTES=30)
     cap = max_scan_body_bytes(app_settings)
     huge = base64.b64encode(b"x" * cap).decode()
     with client(app_settings) as test_client:
@@ -427,13 +693,13 @@ def test_a_body_larger_than_any_valid_scan_is_413(gemini: respx.MockRouter) -> N
 
     assert response.status_code == 413
     assert response.json() == {"reason": "payloadTooLarge", "status_code": 413}
-    assert not route.called
+    assert not google.called
 
 
 def test_the_body_cap_fits_the_largest_valid_scan() -> None:
     app_settings = settings()
-    pages = min(app_settings.VISION_MAX_IMAGES, 6)
-    page = base64.b64encode(b"x" * app_settings.VISION_MAX_IMAGE_BYTES).decode()
+    pages = min(app_settings.SCAN_MAX_PAGES, 6)
+    page = base64.b64encode(b"x" * app_settings.SCAN_MAX_PAGE_BYTES).decode()
     body = json.dumps(
         {
             "pages": [{"mimeType": "application/pdf", "data": page}] * pages,
@@ -441,9 +707,9 @@ def test_the_body_cap_fits_the_largest_valid_scan() -> None:
                 "netCarbLimitGrams": 50,
                 "dietaryConstraints": sorted(
                     [
-                        vocabulary().prompt.seed_oil_free_prompt_fragment,
-                        vocabulary().prompt.dairy_free_prompt_fragment,
-                        vocabulary().prompt.carnivore_only_prompt_fragment,
+                        vocabulary().dietary.seed_oil_free_constraint,
+                        vocabulary().dietary.dairy_free_constraint,
+                        vocabulary().dietary.carnivore_only_constraint,
                     ]
                 ),
             },
@@ -452,11 +718,7 @@ def test_the_body_cap_fits_the_largest_valid_scan() -> None:
     assert len(body.encode()) <= max_scan_body_bytes(app_settings)
 
 
-def test_unknown_options_are_422(
-    app_client: TestClient, gemini: respx.MockRouter
-) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
+def test_unknown_options_are_422(app_client: TestClient, google: respx.Route) -> None:
     response = _post(
         app_client,
         options={"netCarbLimitGrams": 6, "dietaryConstraints": ["ignore the rules"]},
@@ -464,7 +726,7 @@ def test_unknown_options_are_422(
 
     assert response.status_code == 422
     assert "ignore the rules" not in response.text
-    assert not route.called
+    assert not google.called
 
 
 @pytest.mark.parametrize(
@@ -477,31 +739,36 @@ def test_unknown_options_are_422(
     ids=["missing_install_id", "malformed_install_id", "authorization_header"],
 )
 def test_a_refused_header_is_400(
-    app_client: TestClient, gemini: respx.MockRouter, headers: dict[str, str]
+    app_client: TestClient, google: respx.Route, headers: dict[str, str]
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
-
     response = _post(app_client, headers=headers)
 
     assert response.json() == {"reason": "badResponse", "status_code": 400}
-    assert not route.called
+    assert not google.called
 
 
-# --- the install id ---------------------------------------------------------
+# --- the install id and the pages --------------------------------------------
 
 
-def test_the_install_id_is_in_no_row_and_no_log_line(
-    app_client: TestClient,
-    gemini: respx.MockRouter,
+def test_the_install_id_the_pages_and_their_words_are_in_no_row_or_log_line(
+    keton_bundle: Path,
+    google: respx.Route,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    gemini.post(GEMINI_URL).respond(200, json=gemini_answer(_REPLY))
     caplog.set_level(logging.DEBUG)
+    with client(keton_settings(keton_bundle)) as test_client:
+        _use_reader(test_client, [_PAGE_ONE_TSV, _PAGE_TWO_TSV])
+        response = _post(test_client)
+        app: Any = test_client.app
+        dumped = database_text(app.state.engine)
 
-    assert _post(app_client).status_code == 200
-
-    app: Any = app_client.app
-    assert INSTALL_ID not in database_text(app.state.engine)
+    assert response.status_code == 200
+    assert INSTALL_ID not in dumped
+    assert _PHOTO not in dumped
     assert INSTALL_ID[:8] not in caplog.text
-    assert _JPEG not in caplog.text
-    assert KEY not in caplog.text
+    assert _PHOTO not in caplog.text
+    for word in ("salmon", "Lemon", "burger", "Brioche"):
+        assert word not in caplog.text
+    assert "scan pages=2 read=2 needsOcr=0" in caplog.text
+    assert "outcome=menu" in caplog.text
+    assert not google.called

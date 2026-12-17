@@ -359,7 +359,7 @@ menu_controller_test 1645 (keep one of the two).
 
 **test_config.py**
 - 6 `test_defaults_match_documented_values` — A (19 literals; does not read `.env.example`)
-- 29, 35 `test_llm_configured_is_false/true …` — A/D of test_health 13/24
+- 29, 35 `test_llm_configured_is_false/true …` — A/D of test_health 13/24 (removed, D34: `llm_configured` no longer exists)
 - 41 `test_get_settings_is_cached` — C (`lru_cache`)
 **test_db.py**
 - 12 `test_sqlite_engine_enables_wal_journal_mode` — E (accepts `memory`, so the listener could be deleted)

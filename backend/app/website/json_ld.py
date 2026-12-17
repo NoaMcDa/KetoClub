@@ -15,6 +15,7 @@ from app.keto.models import Dish, MenuCategory
 from app.keto.text_menu import scrub_lone_surrogates
 from app.keto.vocabulary import vocabulary
 from app.website.html import DartUri, UriFormatError
+from app.website.platform_hosts import is_platform_link
 
 
 def categories_from(blocks: list[Any]) -> list[MenuCategory] | None:
@@ -81,7 +82,11 @@ def categories_from(blocks: list[Any]) -> list[MenuCategory] | None:
 
 def menu_url_from(blocks: list[Any], base: DartUri) -> DartUri | None:
     """The first menu page a ``hasMenu`` (or a ``Menu``'s own ``url``) points
-    to, resolved against ``base``, or ``None`` when there is none."""
+    to, resolved against ``base``, or ``None`` when there is none.
+
+    A URL on a delivery or reservation platform (:func:`is_platform_link`:
+    Wolt, 10bis, Tabit, Ontopo; #603) is skipped as if the markup did not
+    have it, so the next one is taken."""
     for node in _all_nodes(blocks):
         for target in _list(node.get("hasMenu")):
             if isinstance(target, dict):
@@ -105,7 +110,9 @@ def _http_uri(value: str | None, base: DartUri) -> DartUri | None:
         resolved = base.resolve(value)
     except UriFormatError:
         return None
-    return resolved if resolved.scheme in ("http", "https") else None
+    if resolved.scheme not in ("http", "https"):
+        return None
+    return None if is_platform_link(resolved) else resolved
 
 
 def _all_nodes(blocks: list[Any]) -> Iterator[dict[str, Any]]:

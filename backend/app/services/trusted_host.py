@@ -4,8 +4,8 @@
 The backend listens on localhost and relies on CORS to keep web pages out.
 DNS rebinding gets around CORS: a page on ``evil.example`` points its own
 name at 127.0.0.1, and the browser then treats ``http://evil.example:8000``
-as the page's own origin, so it may call ``/v1/chat`` on the server's Gemini
-key, or ``/v1/website/fetch``, without any cross-origin check. The one thing
+as the page's own origin, so it may call ``/v1/website/fetch`` or the
+analysis routes without any cross-origin check. The one thing
 such a request cannot hide is its ``Host`` header, which still says
 ``evil.example``.
 

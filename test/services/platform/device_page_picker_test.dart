@@ -224,7 +224,8 @@ void main() {
         );
       });
 
-      test('drops an unsupported type but keeps the others', () async {
+      test('leaves an unsupported type out, counts it, and keeps the others '
+          '(#588)', () async {
         // Arrange
         final picker = DevicePagePicker(
           imagePicker: _FakeImagePicker(
@@ -237,27 +238,76 @@ void main() {
         );
 
         // Act
-        final pages = (await picker.pickImages()).pages;
+        final picked = await picker.pickImages();
 
         // Assert
-        expect(pages.single.mimeType, ScannedPage.jpeg);
+        expect(picked, isA<PagesPicked>());
+        expect(picked.pages.single.mimeType, ScannedPage.jpeg);
+        expect((picked as PagesPicked).skipped, 2);
       });
 
-      test(
-        'falls back to the file extension when no type is declared',
-        () async {
-          final picker = DevicePagePicker(
-            imagePicker: _FakeImagePicker(
-              library: [_xfile(Uint8List(2), name: 'scan.PNG')],
-            ),
-          );
+      test('accepts a known extension when no type is declared', () async {
+        final picker = DevicePagePicker(
+          imagePicker: _FakeImagePicker(
+            library: [_xfile(_pngBytes, name: 'scan.PNG')],
+          ),
+        );
 
-          expect(
-            (await picker.pickImages()).pages.single.mimeType,
-            ScannedPage.png,
-          );
-        },
-      );
+        expect(
+          (await picker.pickImages()).pages.single.mimeType,
+          ScannedPage.png,
+        );
+      });
+
+      test('the bytes decide: a text file named .jpg is no photo, and a '
+          'PNG declared as JPEG is a PNG (#588)', () async {
+        // Arrange
+        final text = Uint8List.fromList('Steak 89'.codeUnits);
+        final picker = DevicePagePicker(
+          imagePicker: _FakeImagePicker(
+            library: [
+              _xfile(text, name: 'menu.jpg', mimeType: 'image/jpeg'),
+              _xfile(_pngBytes, name: 'menu2.jpg', mimeType: 'image/jpeg'),
+            ],
+          ),
+        );
+
+        // Act
+        final picked = await picker.pickImages() as PagesPicked;
+
+        // Assert
+        expect(picked.pages.single.mimeType, ScannedPage.png);
+        expect(picked.skipped, 1);
+      });
+
+      test('nothing picked is a photo: notAnImage, never a silent empty '
+          'pick (#588)', () async {
+        final picker = DevicePagePicker(
+          imagePicker: _FakeImagePicker(
+            library: [
+              _xfile(Uint8List.fromList('a,b'.codeUnits), name: 'menu.txt'),
+            ],
+          ),
+        );
+
+        expect(
+          await picker.pickImages(),
+          const PagePickFailed(PagePickFailureReason.notAnImage),
+        );
+      });
+
+      test('a photograph that is no picture is notAnImage (#588)', () async {
+        final picker = DevicePagePicker(
+          imagePicker: _FakeImagePicker(
+            photo: _xfile(Uint8List(8), mimeType: 'image/jpeg'),
+          ),
+        );
+
+        expect(
+          await picker.takePhoto(),
+          const PagePickFailed(PagePickFailureReason.notAnImage),
+        );
+      });
 
       test('sniffs the bytes when there is no type and no extension', () async {
         // Arrange
@@ -273,24 +323,28 @@ void main() {
         );
 
         // Act
-        final pages = (await picker.pickImages()).pages;
+        final picked = await picker.pickImages() as PagesPicked;
 
         // Assert
-        expect(pages.map((p) => p.mimeType), [
+        expect(picked.pages.map((p) => p.mimeType), [
           ScannedPage.jpeg,
           ScannedPage.png,
           ScannedPage.webp,
         ]);
+        expect(picked.skipped, 1);
       });
 
-      test('drops an empty file', () async {
+      test('an empty file is no photo', () async {
         final picker = DevicePagePicker(
           imagePicker: _FakeImagePicker(
             library: [_xfile(Uint8List(0), name: 'empty.jpg')],
           ),
         );
 
-        expect((await picker.pickImages()).pages, isEmpty);
+        expect(
+          await picker.pickImages(),
+          const PagePickFailed(PagePickFailureReason.notAnImage),
+        );
       });
     });
 
@@ -317,28 +371,62 @@ void main() {
         expect((await picker.pickPdf()).pages, isEmpty);
       });
 
-      test('answers empty for a file that is not a pdf', () async {
+      test('a file named .pdf that is no PDF is notAPdf (#588)', () async {
         final picker = DevicePagePicker(
-          pdfPick: () async => _FakePlatformFile('menu.docx', _pdfBytes),
+          pdfPick: () async => _FakePlatformFile(
+            'menu.pdf',
+            Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 1, 2]),
+          ),
         );
 
-        expect((await picker.pickPdf()).pages, isEmpty);
-      });
-
-      test('answers empty for a file with no extension', () async {
-        final picker = DevicePagePicker(
-          pdfPick: () async => _FakePlatformFile('menu', _pdfBytes),
+        expect(
+          await picker.pickPdf(),
+          const PagePickFailed(PagePickFailureReason.notAPdf),
         );
-
-        expect((await picker.pickPdf()).pages, isEmpty);
       });
 
-      test('answers empty for an empty file', () async {
+      test('the bytes decide: a PDF with no extension, or white space '
+          'before its header, is a PDF', () async {
+        for (final bytes in <Uint8List>[
+          _pdfBytes,
+          Uint8List.fromList([0x0A, 0x20, ..._pdfBytes]),
+        ]) {
+          final picker = DevicePagePicker(
+            pdfPick: () async => _FakePlatformFile('menu', bytes),
+          );
+
+          expect((await picker.pickPdf()).pages.single.isPdf, isTrue);
+        }
+      });
+
+      test('an empty file is notAPdf', () async {
         final picker = DevicePagePicker(
           pdfPick: () async => _FakePlatformFile('menu.pdf', Uint8List(0)),
         );
 
-        expect((await picker.pickPdf()).pages, isEmpty);
+        expect(
+          await picker.pickPdf(),
+          const PagePickFailed(PagePickFailureReason.notAPdf),
+        );
+      });
+
+      test('isPdf reads only the header', () {
+        expect(
+          DevicePagePicker.isPdf(Uint8List.fromList('%PDF-'.codeUnits)),
+          isTrue,
+        );
+        expect(
+          DevicePagePicker.isPdf(Uint8List.fromList('%PDF'.codeUnits)),
+          isFalse,
+        );
+        expect(
+          DevicePagePicker.isPdf(Uint8List.fromList('  \t'.codeUnits)),
+          isFalse,
+        );
+        expect(
+          DevicePagePicker.isPdf(Uint8List.fromList('x%PDF-'.codeUnits)),
+          isFalse,
+        );
       });
 
       test('answers empty when the bytes cannot be read', () async {

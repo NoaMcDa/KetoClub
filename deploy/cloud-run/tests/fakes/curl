@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# A stand-in curl for smoke_test.sh: the health check answers 200, then
+# 403 once (the switch closed the service), then 200 again.
+set -euo pipefail
+echo "curl $*" >>"${FAKE_LOG}"
+# Firestore's security rules (firestore_setup.sh): a new ruleset has a
+# name, and the release exists when $FAKE_RELEASE is set.
+case "$*" in
+*"/releases/cloud.firestore"*"%{http_code}"* | *"%{http_code}"*"/releases/cloud.firestore"*)
+  if [[ -n "${FAKE_RELEASE:-}" ]]; then printf 200; else printf 404; fi
+  exit 0
+  ;;
+*"/rulesets"*)
+  echo '{"name":"projects/test-project/rulesets/r-1"}'
+  exit 0
+  ;;
+esac
+if [[ "$*" != *"%{http_code}"* ]]; then
+  echo '{"status":"ok"}'
+  exit 0
+fi
+count_file="${FAKE_LOG}.curl"
+count="$(cat "${count_file}" 2>/dev/null || echo 0)"
+echo $((count + 1)) >"${count_file}"
+if ((count == 1)); then printf 403; else printf 200; fi

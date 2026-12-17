@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/place.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
@@ -85,7 +84,7 @@ final class BackendPlaceSearchService implements PlaceSearchService {
             headers: <String, String>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
-              BackendChatClient.installIdHeader: installId,
+              installIdHeader: installId,
             },
             body: jsonEncode(<String, Object?>{
               'query': q,

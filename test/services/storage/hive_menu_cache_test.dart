@@ -1,3 +1,9 @@
+// The cache entry pinned here byte for byte is written as adjacent string
+// literals that concatenate into one compact document; adding whitespace
+// between them would change the bytes these tests pin.
+// ignore_for_file: missing_whitespace_between_adjacent_strings
+
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -81,9 +87,129 @@ void main() {
       },
     );
 
+    test('an entry string written before the Keton fields reads back equal '
+        '(issue #514)', () async {
+      // Arrange: the exact string a cache wrote before ModelEngine and the
+      // five optional dish fields existed.
+      const before =
+          '{"menu":{"venueRef":{"source":"wolt","platformId":"x"},'
+          '"currency":"ILS","fetchedAt":"2026-01-01T00:00:00.000Z",'
+          '"categories":[],"venueName":null},'
+          '"analysis":{"kind":"analysed","dishes":[{"dishId":"d1",'
+          '"name":"Steak","verdict":"modifiable","why":"Fries side",'
+          '"modification":"Swap the fries for salad",'
+          '"hiddenCarbs":[{"source":"marinade",'
+          '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
+          '"unclassified":[],"engine":{"kind":"rules","reason":"offline"},'
+          '"analysedAt":"2026-01-01T12:00:00.000Z","options":null,'
+          '"schemaVersion":1}}';
+      final box = await _openTestBox();
+      await box.put(woltRef.cacheKey, before);
+      final cache = _buildCache();
+
+      // Act
+      final result = await cache.read(woltRef);
+
+      // Assert
+      expect(
+        result,
+        equals(
+          CachedMenu(
+            menu: _menuFor(woltRef),
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[
+                AnalysedDish(
+                  dishId: 'd1',
+                  name: 'Steak',
+                  verdict: DishVerdict.modifiable,
+                  why: 'Fries side',
+                  modification: 'Swap the fries for salad',
+                  hiddenCarbs: <HiddenCarb>[
+                    HiddenCarb(
+                      source: 'marinade',
+                      certainty: HiddenCarbCertainty.suspected,
+                      waiterQuestion: 'Any sugar?',
+                    ),
+                  ],
+                ),
+              ],
+              unclassified: const <String>[],
+              engine: const RulesEngine(
+                reason: MenuAnalysisFailureReason.offline,
+              ),
+              analysedAt: DateTime.utc(2026, 1, 1, 12),
+              schemaVersion: 1,
+            ),
+          ),
+        ),
+      );
+      expect(jsonEncode(result!.toJson()), equals(before));
+    });
+
+    test('an entry a language model analysed before D32 reads as its menu '
+        'with no analysis, so the menu is analysed again', () async {
+      // Arrange: the exact string a cache wrote for such an entry, net-carb
+      // estimate included.
+      const before =
+          '{"menu":{"venueRef":{"source":"wolt","platformId":"x"},'
+          '"currency":"ILS","fetchedAt":"2026-01-01T00:00:00.000Z",'
+          '"categories":[],"venueName":null},'
+          '"analysis":{"kind":"analysed","dishes":[{"dishId":"d1",'
+          '"name":"Steak","verdict":"modifiable","why":"Fries side",'
+          '"modification":"Swap the fries for salad",'
+          '"netCarbsEstimate":4.0,"hiddenCarbs":[]}],'
+          '"unclassified":[],"engine":{"kind":"llm","model":"m"},'
+          '"analysedAt":"2026-01-01T12:00:00.000Z","options":null,'
+          '"schemaVersion":1}}';
+      final box = await _openTestBox();
+      await box.put(woltRef.cacheKey, before);
+      final cache = _buildCache();
+
+      // Act
+      final result = await cache.read(woltRef);
+
+      // Assert: the menu is kept; the analysis is stale.
+      expect(result, equals(CachedMenu(menu: _menuFor(woltRef))));
+    });
+
+    test('an entry stamped ModelEngine round-trips (issue #514)', () async {
+      // Arrange
+      final cache = _buildCache();
+      final entry = CachedMenu(
+        menu: _menuFor(woltRef),
+        analysis: MenuAnalysed(
+          dishes: const <AnalysedDish>[
+            AnalysedDish(
+              dishId: 'd1',
+              name: 'Salmon',
+              verdict: DishVerdict.modifiable,
+              why: 'Rice side',
+              modification: 'Swap the rice for salad',
+              ruleCode: 'carb_side',
+              facts: <String>['fish', 'rice'],
+              flags: <String>['side_swap'],
+              confidence: 0.87,
+              unsure: true,
+            ),
+          ],
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
+          analysedAt: DateTime.utc(2026, 1, 1, 12),
+          schemaVersion: 1,
+        ),
+      );
+
+      // Act
+      await cache.write(entry);
+      final result = await cache.read(woltRef);
+
+      // Assert
+      expect(result, equals(entry));
+    });
+
     test('write drops an entry JSON cannot carry instead of throwing '
         '(issue #478)', () async {
-      // Arrange: an estimate built directly, past the parser's guard.
+      // Arrange: a confidence built directly, past the reader's guard.
       final cache = _buildCache();
       final entry = CachedMenu(
         menu: _menuFor(woltRef),
@@ -94,11 +220,11 @@ void main() {
               name: 'Steak',
               verdict: DishVerdict.nonKeto,
               why: 'Breaded',
-              netCarbsEstimate: double.infinity,
+              confidence: double.infinity,
             ),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test/model'),
+          engine: const ModelEngine(model: 'test/model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -445,7 +571,7 @@ void main() {
               ),
             ],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'm'),
+            engine: const ModelEngine(model: 'm', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),
@@ -492,7 +618,7 @@ void main() {
                 ),
               ],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'm'),
+              engine: const ModelEngine(model: 'm', version: '0.4'),
               analysedAt: DateTime.utc(2026),
             ),
           ),
@@ -523,7 +649,7 @@ void main() {
           analysis: MenuAnalysed(
             dishes: const <AnalysedDish>[],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'm'),
+            engine: const ModelEngine(model: 'm', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),

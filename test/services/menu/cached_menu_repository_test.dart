@@ -654,7 +654,7 @@ void main() {
       final analysis = MenuAnalysed(
         dishes: const <AnalysedDish>[],
         unclassified: const <String>['A'],
-        engine: const LlmEngine(model: 'vision'),
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
         analysedAt: _epoch,
       );
       adapter.queueResult(MenuFetched(menu: menu, analysis: analysis));
@@ -668,6 +668,33 @@ void main() {
       final cached = await cache.read(websiteRef);
       expect(cached?.menu, menu);
       expect(cached?.analysis, analysis);
+    });
+
+    test('passes on the dishes job that came with the fetch (D38)', () async {
+      // Arrange
+      final adapter = FakePlatformMenuAdapter();
+      final repository = CachedMenuRepository(
+        adapters: [adapter],
+        cache: FakeMenuCache(),
+        clock: FakeClock(_epoch),
+      );
+      const ref = VenueRef(source: MenuSource.wolt, platformId: 'long-menu');
+      final menu = _menuWith(ref, _epoch);
+      final analysis = MenuAnalysed(
+        dishes: const <AnalysedDish>[],
+        unclassified: const <String>[],
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
+        analysedAt: _epoch,
+      );
+      adapter.queueResult(
+        MenuFetched(menu: menu, analysis: analysis, dishesJob: 'job-1'),
+      );
+
+      // Act
+      final result = await repository.load(ref, forceRefresh: true);
+
+      // Assert
+      expect((result as MenuFetched).dishesJob, 'job-1');
     });
   });
 }

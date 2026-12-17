@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -39,7 +41,7 @@ class DrinksGuideScreen extends StatelessWidget {
     final skip = isHebrew ? drinkGuideSkipHe : drinkGuideSkipEn;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.drinksGuideTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.drinksGuideTitle))),
       body: ContentWidth(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -244,7 +246,11 @@ class _DrinkRow extends StatelessWidget {
           ),
           if (script != null) ...[
             const SizedBox(height: 10),
-            WaiterScriptWidget(script: script),
+            WaiterScriptWidget(
+              script: script,
+              // Five rows each have a Copy button: each names its drink.
+              copySemanticLabel: l10n.drinksGuideCopySemanticLabel(entry.name),
+            ),
           ],
         ],
       ),

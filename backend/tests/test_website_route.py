@@ -257,6 +257,22 @@ def test_a_failing_robots_txt_refuses_to_fetch(
     assert not page.called
 
 
+def test_a_bot_wall_in_place_of_robots_txt_is_a_refusal(
+    site_client: TestClient, web: respx.MockRouter
+) -> None:
+    # #617: a 503 that is Cloudflare's challenge, not a failing server.
+    web.get(_ROBOTS).mock(
+        return_value=httpx.Response(503, headers={"cf-mitigated": "challenge"})
+    )
+    page = web.get(_HOME).mock(return_value=_html())
+
+    response = _post(site_client)
+
+    assert response.status_code == 502
+    assert _reason(response) == "siteRefused"
+    assert not page.called
+
+
 def test_an_unreachable_robots_txt_is_offline_or_timeout(
     site_client: TestClient, web: respx.MockRouter
 ) -> None:
@@ -372,6 +388,34 @@ def test_the_per_install_limit_refuses(settings: Settings) -> None:
     ):
         _no_robots(web)
         web.get(_HOME).mock(return_value=_html())
+        assert _post(client).status_code == 200
+        assert _reason(_post(client)) == "rateLimited"
+
+
+def test_a_refused_url_spends_no_install_budget(settings: Settings) -> None:
+    """#690: a URL refused before any fetch never counts against the
+    install's bucket, so a run of them is never throttled and a good URL
+    after them is still fetched."""
+    settings.WEBSITE_RATE_LIMIT_PER_MINUTE = 1
+    app = _build(
+        settings,
+        {"localhost": ["127.0.0.1"], "169.254.169.254": ["169.254.169.254"]},
+    )
+    refused = [
+        "http://localhost/",
+        "http://169.254.169.254/latest/meta-data/",
+        "file:///etc/passwd",
+        "ftp://x/",
+        "https://cafe.example:8080/",
+    ]
+    with TestClient(app) as client, respx.mock(assert_all_called=False) as web:
+        _no_robots(web)
+        web.get(_HOME).mock(return_value=_html())
+        for _ in range(3):
+            for url in refused:
+                response = _post(client, url)
+                assert response.status_code == 400
+                assert _reason(response) == "invalidUrl"
         assert _post(client).status_code == 200
         assert _reason(_post(client)) == "rateLimited"
 
@@ -502,7 +546,17 @@ def test_a_resolver_error_is_offline(settings: Settings) -> None:
         (httpx.Response(404), 404, "notFound"),
         (httpx.Response(410), 404, "notFound"),
         (httpx.Response(500), 502, "upstreamStatus"),
-        (httpx.Response(403), 502, "upstreamStatus"),
+        (httpx.Response(503), 502, "upstreamStatus"),
+        # #617: a site that answered and turned the reader away.
+        (httpx.Response(401), 502, "siteRefused"),
+        (httpx.Response(403), 502, "siteRefused"),
+        (httpx.Response(429), 502, "siteRefused"),
+        (httpx.Response(451), 502, "siteRefused"),
+        (
+            httpx.Response(503, headers={"cf-mitigated": "challenge"}),
+            502,
+            "siteRefused",
+        ),
         (
             httpx.Response(
                 200, content=b"\x89PNG", headers={"content-type": "image/png"}

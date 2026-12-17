@@ -1,0 +1,24 @@
+# The build context of backend/Dockerfile (#171, #540) is backend/. Only
+# what the image needs is admitted; everything else stays out.
+*
+!pyproject.toml
+!uv.lock
+!app
+!tools/fetch_model_bundle.py
+
+# Never in the image, even inside an admitted folder (#540). Each is out
+# already through the first line; listed so that stays true if the list
+# above grows. ml/ is outside this context and listed for the same reason.
+**/.env
+**/.env.*
+**/*.db
+**/*.db-journal
+**/*.db-shm
+**/*.db-wal
+.venv/
+data/
+bundle/
+tessdata_best/
+ml/
+**/__pycache__/
+**/*.py[cod]

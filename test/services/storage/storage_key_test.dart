@@ -27,7 +27,7 @@ void main() {
     source: MenuSource.website,
     platformId: 'https://cafe.co.il/menu?utm_source=ig&fbclid=${'a' * 300}',
   );
-  const shortRef = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+  const shortRef = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
 
   group('storageKeyFor (issue #280)', () {
     test('keeps a short key unchanged', () {

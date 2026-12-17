@@ -1,6 +1,6 @@
 /// The scan path's router: the consent and connectivity rules the text
-/// router applies, in front of the vision engine, with no rules fallback
-/// behind it (architecture.md §6.2, D15; issue #89).
+/// router applies, in front of KetoClub's server's page reader, with no
+/// rules fallback behind it (architecture.md §6.2, D33; issue #89).
 library;
 
 import 'package:flutter/foundation.dart';
@@ -10,33 +10,32 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 
-/// Decides, per scan, whether the vision engine may be asked at all
-/// (architecture.md §6.2).
+/// Decides, per scan, whether KetoClub's server may be asked to read it
+/// at all (architecture.md §6.2).
 ///
 /// Mirrors `RoutingMenuClassifier`'s first two rules, in the same order:
 ///
-/// 1. **No consent.** When the user has not allowed AI analysis,
+/// 1. **No consent.** When the user has not allowed analysis,
 ///    [MenuAnalysisFailureReason.consentWithheld] — neither
-///    [_connectivity] nor [_vision] is consulted, so no page leaves the
+///    [_connectivity] nor [_reader] is consulted, so no page leaves the
 ///    device.
 /// 2. **The `Connectivity` pre-check (D10).** A `false` reading is
 ///    [MenuAnalysisFailureReason.offline] without a request spent.
-/// 3. **The vision engine**, whose result — a read, or a chat failure
-///    mapped one to one onto [MenuAnalysisFailureReason], or
-///    [MenuAnalysisFailureReason.noDishesFound] for a transcription with
-///    no dish — is returned as it is.
+/// 3. **The reader**, whose result — a read, or a failure named by a
+///    [MenuAnalysisFailureReason], [MenuAnalysisFailureReason.noDishesFound]
+///    for a read with no dish — is returned as it is.
 ///
 /// Unlike the text router there is no rules fallback: the heuristic needs
-/// dish text, and a photograph has none until the model reads it. Every
+/// dish text, and a photograph has none until the server reads it. Every
 /// failure therefore reaches the caller as a [ScannedMenuFailed], whose
 /// copy `failure_copy.dart` already has.
 @immutable
 final class RoutingScannedMenuClassifier implements ScannedMenuClassifier {
-  /// Creates a router in front of `vision` that pre-checks `connectivity`
+  /// Creates a router in front of `reader` that pre-checks `connectivity`
   /// before ever calling it.
-  const new({required this._vision, required this._connectivity});
+  const new({required this._reader, required this._connectivity});
 
-  final ScannedMenuClassifier _vision;
+  final ScannedMenuClassifier _reader;
   final Connectivity _connectivity;
 
   @override
@@ -55,6 +54,6 @@ final class RoutingScannedMenuClassifier implements ScannedMenuClassifier {
       // request — and the quota it would spend — is skipped.
       return const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline);
     }
-    return await _vision.classify(scan, options: options);
+    return await _reader.classify(scan, options: options);
   }
 }

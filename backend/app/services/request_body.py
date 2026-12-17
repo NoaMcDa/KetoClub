@@ -5,7 +5,15 @@ route runs; one with a size cap (``POST /v1/menus``'s 1 MiB, ``POST
 /v1/classify``'s 768 KiB) reads it here instead, so an oversized body is a
 413 ``payloadTooLarge`` before anything parses it, and a body that does not
 validate is FastAPI's usual 422 shape.
+
+Every route with a body reads it this way (#689; ``PUT /v1/me`` too, which
+otherwise had its body parsed whole before its credentials were checked);
+``json_body_openapi`` declares the schema such a route no longer declares
+as a parameter. ``tests/test_body_caps.py`` fails on any route that lets
+FastAPI parse its body.
 """
+
+from typing import Any
 
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
@@ -32,6 +40,19 @@ async def read_capped_body(request: Request, max_bytes: int) -> bytes:
             raise BackendError(413, "payloadTooLarge")
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+def json_body_openapi(model: type[BaseModel]) -> dict[str, Any]:
+    """``openapi_extra`` naming ``model`` as a route's JSON request body,
+    for a route that reads its body by hand."""
+    return {
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": model.model_json_schema(by_alias=True)}
+            },
+        }
+    }
 
 
 def parse_body[M: BaseModel](model: type[M], raw: bytes) -> M:

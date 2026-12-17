@@ -16,12 +16,14 @@ AnalysedDish _placed(
   Dish dish,
   DishVerdict verdict, {
   bool hiddenCarb = false,
+  double? confidence,
 }) => AnalysedDish(
   dishId: dish.id,
   name: dish.name,
   verdict: verdict,
   why: 'why',
   modification: verdict == DishVerdict.modifiable ? 'swap' : null,
+  confidence: confidence,
   hiddenCarbs: hiddenCarb
       ? const <HiddenCarb>[
           HiddenCarb(
@@ -36,7 +38,7 @@ AnalysedDish _placed(
 MenuAnalysed _analysis(List<AnalysedDish> dishes) => MenuAnalysed(
   dishes: dishes,
   unclassified: const <String>[],
-  engine: const LlmEngine(model: 'm'),
+  engine: const ModelEngine(model: 'm', version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 
@@ -115,6 +117,49 @@ void main() {
       expect(counts.score, isNull);
     });
 
+    test('while the rest is checked, a verdict with no confidence is in no '
+        'count and not in the score; a drink is not counted as checked '
+        '(issue #605)', () {
+      // Arrange: Keton judged the steak, the salad and the water (a
+      // confidence each); the rules gave the rest a quick verdict.
+      final analysis = _analysis([
+        _placed(steak, DishVerdict.orderAsIs, confidence: 0.9),
+        _placed(schnitzel, DishVerdict.modifiable),
+        _placed(pasta, DishVerdict.nonKeto),
+        _placed(salad, DishVerdict.modifiable, confidence: 0.8),
+        _placed(cola, DishVerdict.nonKeto),
+        _placed(water, DishVerdict.orderAsIs, confidence: 0.7),
+      ]);
+
+      // Act
+      final checking = VerdictCounts.of(
+        menu,
+        analysis,
+        leaveOutUnconfirmed: true,
+      );
+
+      // Assert: the steak and the salad counted, the schnitzel and the
+      // pasta still being checked, the drinks nowhere.
+      expect(
+        checking,
+        const VerdictCounts(
+          green: 1,
+          yellow: 1,
+          hiddenCarbYellow: 0,
+          red: 0,
+          stillChecking: 2,
+        ),
+      );
+      expect(checking.total, 2);
+      // 10 * (1 + 0.5 * 1) / 2 = 7.5
+      expect(checking.score, 7.5);
+      // Asked to count every verdict, as everywhere else: all four.
+      expect(
+        VerdictCounts.of(menu, analysis),
+        const VerdictCounts(green: 1, yellow: 2, hiddenCarbYellow: 0, red: 1),
+      );
+    });
+
     test('an empty analysis is zero', () {
       expect(VerdictCounts.of(menu, _analysis(const [])), VerdictCounts.zero);
       expect(VerdictCounts.zero.score, isNull);
@@ -122,7 +167,7 @@ void main() {
   });
 
   group('VerdictCounts', () {
-    test('is a value: equal by its four counts', () {
+    test('is a value: equal by its five counts', () {
       const a = VerdictCounts(green: 1, yellow: 2, hiddenCarbYellow: 1, red: 3);
       const b = VerdictCounts(green: 1, yellow: 2, hiddenCarbYellow: 1, red: 3);
       const c = VerdictCounts(green: 1, yellow: 2, hiddenCarbYellow: 0, red: 3);
@@ -130,6 +175,16 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(c));
       expect(a.toString(), contains('hiddenCarbYellow: 1'));
+      const d = VerdictCounts(
+        green: 1,
+        yellow: 2,
+        hiddenCarbYellow: 1,
+        red: 3,
+        stillChecking: 4,
+      );
+      expect(a, isNot(d));
+      expect(a.hashCode, isNot(d.hashCode));
+      expect(d.toString(), contains('stillChecking: 4'));
     });
 
     test('rejects more hidden-carb yellows than yellows', () {

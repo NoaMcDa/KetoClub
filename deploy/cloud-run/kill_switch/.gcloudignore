@@ -1,0 +1,4 @@
+# Only the function's own files are uploaded.
+test_*.py
+__pycache__/
+.gcloudignore

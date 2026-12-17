@@ -1,0 +1,225 @@
+[
+  {
+    "name": "not an object",
+    "input": ["סלטים", "סלט קיסר"],
+    "error": "(dish)"
+  },
+  {
+    "name": "category missing",
+    "input": {"name": "סלט קיסר", "description": "", "options": []},
+    "error": "category"
+  },
+  {
+    "name": "name missing",
+    "input": {"category": "סלטים", "description": "", "options": []},
+    "error": "name"
+  },
+  {
+    "name": "description missing",
+    "input": {"category": "סלטים", "name": "סלט קיסר", "options": []},
+    "error": "description"
+  },
+  {
+    "name": "options missing",
+    "input": {"category": "סלטים", "name": "סלט קיסר", "description": ""},
+    "error": "options"
+  },
+  {
+    "name": "group label missing",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [{"required": false, "values": []}]
+    },
+    "error": "options.0.label"
+  },
+  {
+    "name": "group required missing",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [{"label": "תוספות", "values": []}]
+    },
+    "error": "options.0.required"
+  },
+  {
+    "name": "group values missing",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [{"label": "תוספות", "required": false}]
+    },
+    "error": "options.0.values"
+  },
+  {
+    "name": "value name missing",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [
+        {"label": "תוספות", "required": false, "values": [{"paid": true}]}
+      ]
+    },
+    "error": "options.0.values.0.name"
+  },
+  {
+    "name": "value paid missing",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [
+        {
+          "label": "תוספות",
+          "required": false,
+          "values": [{"name": "חזה עוף"}]
+        }
+      ]
+    },
+    "error": "options.0.values.0.paid"
+  },
+  {
+    "name": "an unknown key on the dish",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [],
+      "price": 52
+    },
+    "error": "(dish)"
+  },
+  {
+    "name": "an unknown key on a group",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [
+        {"label": "תוספות", "required": false, "values": [], "min": 0}
+      ]
+    },
+    "error": "options.0"
+  },
+  {
+    "name": "an unknown key on a value",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "",
+      "options": [
+        {
+          "label": "תוספות",
+          "required": false,
+          "values": [{"name": "חזה עוף", "paid": true, "price": 12}]
+        }
+      ]
+    },
+    "error": "options.0.values.0"
+  },
+  {
+    "name": "a blank name",
+    "input": {
+      "category": "סלטים",
+      "name": "  ",
+      "description": "",
+      "options": []
+    },
+    "error": "name"
+  },
+  {
+    "name": "a blank category",
+    "input": {
+      "category": "",
+      "name": "Caesar salad",
+      "description": "",
+      "options": []
+    },
+    "error": "category"
+  },
+  {
+    "name": "a null description",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": null,
+      "options": []
+    },
+    "error": "description"
+  },
+  {
+    "name": "null options",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": "",
+      "options": null
+    },
+    "error": "options"
+  },
+  {
+    "name": "required as a string",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": "",
+      "options": [{"label": "Extras", "required": "yes", "values": []}]
+    },
+    "error": "options.0.required"
+  },
+  {
+    "name": "required as a number",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": "",
+      "options": [{"label": "Extras", "required": 1, "values": []}]
+    },
+    "error": "options.0.required"
+  },
+  {
+    "name": "paid as a number",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": "",
+      "options": [
+        {
+          "label": "Extras",
+          "required": false,
+          "values": [
+            {"name": "Croutons", "paid": false},
+            {"name": "Chicken breast", "paid": 0}
+          ]
+        }
+      ]
+    },
+    "error": "options.0.values.1.paid"
+  },
+  {
+    "name": "a value that is a bare string",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar salad",
+      "description": "",
+      "options": [
+        {"label": "Extras", "required": false, "values": ["Croutons"]}
+      ]
+    },
+    "error": "options.0.values.0"
+  },
+  {
+    "name": "a lone surrogate in name",
+    "input": {
+      "category": "Salads",
+      "name": "Caesar \ud800 salad",
+      "description": "",
+      "options": []
+    },
+    "error": "name"
+  }
+]

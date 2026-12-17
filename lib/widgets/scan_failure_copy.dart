@@ -1,5 +1,6 @@
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 
 /// The message for a scan that produced no menu (architecture.md §10, D15;
 /// issue #82).
@@ -9,13 +10,19 @@ import 'package:ketoclub/models/failures.dart';
 /// rule engine needs text the pages do not have, so nothing is shown at
 /// all. These sentences say instead that the pages are kept.
 ///
-/// [directToGoogle] is true on iOS and Android, where the user's own key
-/// can reach Google (D17), and [backendConfigured] when the build has a
-/// KetoClub backend, which every platform asks first (D25). Together they
-/// change only [MenuAnalysisFailureReason.notConfigured]: with a backend
-/// it means the server has no model set up to read pages; without one, on
-/// web, that there is no server to send them through, and on a phone that
-/// scanning is unavailable on this build.
+/// [MenuAnalysisFailureReason.notConfigured] says reading photographs is
+/// not available yet (D32): a build with no backend has no reader at all,
+/// and a KetoClub server with no Tesseract answers it to photographs (D33,
+/// #506). The Scan tab offers no Retry for it, nor for
+/// [MenuAnalysisFailureReason.unsupportedLanguage] (D40) or
+/// [MenuAnalysisFailureReason.otherLanguage] (issue #632): the same pages
+/// are in the same language the next time.
+///
+/// A [MenuAnalysisFailureReason.noDishesFound] the server explained
+/// ([problem], issue #588) has its own sentence: a page too small to read,
+/// or no writing on any page. [pageCount] is how many pages the scan holds,
+/// so one page is "this page" and several "these pages" (issue #587);
+/// without it the copy speaks of several.
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its scan copy here is a compile error, never a silently collapsed
@@ -23,28 +30,29 @@ import 'package:ketoclub/models/failures.dart';
 String scanFailureMessage(
   MenuAnalysisFailureReason reason,
   AppLocalizations l10n, {
-  required bool directToGoogle,
-  bool backendConfigured = false,
+  ScanReadProblem? problem,
+  int pageCount = 2,
 }) => switch (reason) {
-  MenuAnalysisFailureReason.notConfigured =>
-    backendConfigured
-        ? l10n.scanScreenFailureServerNotConfigured
-        : directToGoogle
-        ? l10n.scanScreenFailureNotConfigured
-        : l10n.scanScreenFailureNeedsServer,
+  MenuAnalysisFailureReason.notConfigured => l10n.scanScreenPhotosNotAvailable,
   MenuAnalysisFailureReason.offline => l10n.scanScreenFailureOffline,
   MenuAnalysisFailureReason.timeout => l10n.scanScreenFailureTimeout,
   MenuAnalysisFailureReason.rateLimited => l10n.scanScreenFailureRateLimited,
   MenuAnalysisFailureReason.badResponse => l10n.scanScreenFailureBadResponse,
   MenuAnalysisFailureReason.unavailable => l10n.scanScreenFailureUnavailable,
-  MenuAnalysisFailureReason.noDishesFound =>
-    l10n.scanScreenFailureNoDishesFound,
+  MenuAnalysisFailureReason.noDishesFound => switch (problem) {
+    null => l10n.scanScreenFailureNoDishesFound,
+    ScanReadProblem.tooSmall => l10n.scanScreenFailureTooSmall(pageCount),
+    ScanReadProblem.noText => l10n.scanScreenFailureNoText(pageCount),
+  },
   MenuAnalysisFailureReason.backendUnreachable =>
     l10n.scanScreenFailureBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld =>
     l10n.scanScreenFailureConsentWithheld,
-  MenuAnalysisFailureReason.apiKeyMissing =>
-    l10n.scanScreenFailureApiKeyMissing,
-  MenuAnalysisFailureReason.apiKeyRejected =>
-    l10n.scanScreenFailureApiKeyRejected,
+  MenuAnalysisFailureReason.tooLarge => l10n.scanScreenFailureTooLarge(
+    pageCount,
+  ),
+  MenuAnalysisFailureReason.unsupportedLanguage =>
+    l10n.scanScreenFailureUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage =>
+    l10n.scanScreenFailureOtherLanguage,
 };

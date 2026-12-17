@@ -1,8 +1,8 @@
 /// The heuristic (rules) classifier's vocabulary matcher
 /// (`vocabulary_spec.md`; architecture.md §6.2).
 ///
-/// [ClassificationRules.match] is the entire fallback engine: no HTTP, no
-/// LLM, on-device, in milliseconds. It runs the bilingual vocabulary in
+/// [ClassificationRules.match] is the entire fallback engine: no HTTP,
+/// on-device, in milliseconds. It runs the bilingual vocabulary in
 /// `constants.dart` over one dish's text and returns what it found.
 library;
 
@@ -51,9 +51,15 @@ const String _hePrefixes = 'בהוכלמש';
 /// `allowPrefix`. `חלבה`'s two commonest particles (`וחלבה`, `בחלבה`)
 /// are entries of their own, also prefix-free; `החלבה` deliberately is
 /// not, so the golden exporter's ה-prefix probe still finds `חלבה`
-/// prefix-free. Applied to both [_compileBasesHe] and [_compileCarbHe].
+/// prefix-free. `חלה`'s construct, plural and geresh forms are
+/// prefix-free like it (issue #694): with a particle, `מחלת`, `מחלות` and
+/// `החלת` are "disease of", "diseases" and "applying". Applied to both
+/// [_compileBasesHe] and [_compileCarbHe].
 const Set<String> _noPrefixHebrewTriggers = <String>{
   'חלה',
+  'חלת',
+  'חלות',
+  "חלה'ס",
   'שמרים',
   'הפוך',
   'חלבה',

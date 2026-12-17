@@ -1,0 +1,196 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/map_tile.dart';
+import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/screens/map_screen.dart';
+import 'package:ketoclub/services/restaurant/map_tile_service.dart';
+import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/widgets/map_cluster_bubble.dart';
+import 'package:ketoclub/widgets/map_pin.dart';
+import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:provider/provider.dart';
+
+import '../fakes/fake_location_service.dart';
+import '../fakes/fake_map_tile_service.dart';
+import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_restaurant_map_service.dart';
+import '../fakes/fake_settings_store.dart';
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+
+/// A grill in central Tel Aviv, and the bubble that counts it.
+final TilePin _grill = samplePin(
+  'place_1',
+  name: 'Example grill',
+  score: 8.6,
+  latitude: 32.075,
+);
+
+const MapCluster _bubble = MapCluster(
+  cell: 'sv8wr',
+  count: 14,
+  latitude: 32.075,
+  longitude: 34.78,
+);
+
+/// All of Israel.
+const MapArea _country = MapArea(
+  west: 34.2,
+  south: 29.4,
+  east: 35.9,
+  north: 33.4,
+);
+
+/// Pumps a [MapScreen] over a real controller reading [tiles], with
+/// [service] behind it.
+Future<RestaurantMapController> _pump(
+  WidgetTester tester, {
+  required FakeMapTileService tiles,
+  FakeRestaurantMapService? service,
+}) async {
+  tester.view.physicalSize = const Size(420, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final controller = RestaurantMapController(
+    service ?? FakeRestaurantMapService(),
+    FakeSettingsStore(),
+    FakeLocationService(),
+    FakeMenuRepository(),
+    debounce: Duration.zero,
+    tiles: tiles,
+  );
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    ChangeNotifierProvider<RestaurantMapController>.value(
+      value: controller,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MapScreen(tiles: null),
+      ),
+    ),
+  );
+  await _settle(tester);
+  return controller;
+}
+
+/// A few frames a millisecond apart, never `pumpAndSettle` (a loader may
+/// be showing).
+Future<void> _settle(WidgetTester tester) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+}
+
+void main() {
+  group('MapScreen with tiles (D48)', () {
+    testWidgets('opens on Tel Aviv as count bubbles, and a bubble zooms in '
+        'to the pins', (tester) async {
+      // Arrange
+      final tiles = FakeMapTileService(
+        heldPins: [_grill],
+        heldClusters: const [_bubble],
+      );
+
+      // Act
+      final controller = await _pump(tester, tiles: tiles);
+
+      // Assert: a handful of cluster cells, and the bubble.
+      expect(controller.showsClusters, isTrue);
+      expect(tiles.clusterCalls, contains('sv8w'));
+      expect(tiles.clusterCalls.length, lessThanOrEqualTo(12));
+      expect(find.byType(MapClusterBubble), findsOneWidget);
+      expect(find.byType(MapPin), findsNothing);
+
+      // Act
+      await tester.tap(find.text('14'));
+      await _settle(tester);
+
+      // Assert
+      expect(controller.showsClusters, isFalse);
+      expect(tiles.pinCalls, contains('sv8wr'));
+      expect(find.byType(MapClusterBubble), findsNothing);
+      expect(
+        find.descendant(of: find.byType(MapPin), matching: find.text('8.6')),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.tap(find.text('8.6'));
+      await _settle(tester);
+
+      // Assert
+      expect(find.byType(RestaurantCard), findsOneWidget);
+      expect(find.text('Example grill'), findsOneWidget);
+    });
+
+    testWidgets('the List says to zoom in while bubbles show', (tester) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        tiles: FakeMapTileService(heldClusters: const [_bubble]),
+      );
+
+      // Act
+      controller.setView(MapView.list);
+      await _settle(tester);
+
+      // Assert
+      expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+      expect(find.byType(RestaurantCard), findsNothing);
+    });
+
+    testWidgets('the whole country says only the middle is counted', (
+      tester,
+    ) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        tiles: FakeMapTileService(heldClusters: const [_bubble]),
+      );
+
+      // Act
+      controller.setArea(_country, zoom: 7);
+      await _settle(tester);
+
+      // Assert
+      expect(controller.truncated, isTrue);
+      expect(find.text(_en.mapClustersTruncated), findsOneWidget);
+    });
+
+    testWidgets('no bubble in view invites the first scan', (tester) async {
+      // Act
+      await _pump(tester, tiles: FakeMapTileService());
+
+      // Assert
+      expect(find.text(_en.mapEmptyArea), findsOneWidget);
+    });
+
+    testWidgets("an older backend shows the restaurants route's pins", (
+      tester,
+    ) async {
+      // Arrange
+      final tiles = FakeMapTileService()
+        ..failAll = const MapTileFailed(MapTileFailureReason.routeMissing);
+      final service = FakeRestaurantMapService(
+        restaurants: <Restaurant>[
+          sampleRestaurant('bbox', name: 'From bbox', latitude: 32.075),
+        ],
+      );
+
+      // Act
+      final controller = await _pump(tester, tiles: tiles, service: service);
+
+      // Assert
+      expect(controller.usesTiles, isFalse);
+      expect(service.areaCalls, hasLength(1));
+      expect(find.byType(MapPin), findsOneWidget);
+    });
+  });
+}

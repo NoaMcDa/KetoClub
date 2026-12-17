@@ -1,0 +1,303 @@
+#!/usr/bin/env bash
+# Runs every deploy script against stand-ins for gcloud, curl and sleep
+# (tests/fakes/) and checks the calls they make (#666). No Google account,
+# no network, nothing deployed: it catches a broken script and pins the
+# cap's settings, not Google's answers.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+scripts="$(cd "${here}/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+export PATH="${here}/fakes:${PATH}"
+export FAKE_LOG="${work}/calls.log"
+failures=0
+
+expect() {
+  local what="$1" pattern="$2"
+  if grep -qE -- "${pattern}" "${FAKE_LOG}"; then
+    echo "  ok: ${what}"
+  else
+    echo "  FAILED: ${what} (no call matches ${pattern})"
+    failures=$((failures + 1))
+  fi
+}
+refuses() {
+  local what="$1"
+  shift
+  if "$@" >"${work}/out" 2>&1; then
+    echo "  FAILED: ${what} (it ran)"
+    failures=$((failures + 1))
+  else
+    echo "  ok: ${what}"
+  fi
+}
+absent() {
+  local what="$1" pattern="$2"
+  if grep -qE -- "${pattern}" "${FAKE_LOG}"; then
+    echo "  FAILED: ${what} (a call matches ${pattern})"
+    failures=$((failures + 1))
+  else
+    echo "  ok: ${what}"
+  fi
+}
+# One whole line, read as text, not as a pattern (a regex in the log).
+has_line() {
+  local what="$1" line="$2"
+  if grep -qxF -- "${line}" "${FAKE_LOG}"; then
+    echo "  ok: ${what}"
+  else
+    echo "  FAILED: ${what} (no line is ${line})"
+    failures=$((failures + 1))
+  fi
+}
+fresh() { : >"${FAKE_LOG}" && rm -f "${FAKE_LOG}.curl"; }
+
+echo "== setup.sh"
+fresh
+"${scripts}/setup.sh" >/dev/null
+expect "enables Cloud Run" "services enable .*run.googleapis.com"
+expect "keeps two images" "set-cleanup-policies ketoclub .*--no-dry-run"
+expect "creates the service's identity" "iam service-accounts create ketoclub-backend"
+
+echo "== firestore_setup.sh"
+fresh
+"${scripts}/firestore_setup.sh" >/dev/null
+expect "enables Firestore and its rules" "services enable .*firestore.googleapis.com firebaserules.googleapis.com"
+expect "creates the database in Tel Aviv" "firestore databases create .*--database \(default\) --location me-west1 --type firestore-native"
+expect "the service gets Firestore's user role" "add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role roles/datastore.user"
+expect "uploads the deny-all rules" "curl .*--data @.*ruleset.json https://firebaserules.googleapis.com/v1/projects/test-project/rulesets"
+expect "releases them for the database" "curl .*--data @.*release.json https://firebaserules.googleapis.com/v1/projects/test-project/releases$"
+expect "the menu is not indexed" "firestore indexes fields update menu_json .*--collection-group menus --disable-indexes --async"
+expect "the pins are not indexed" "firestore indexes fields update pins .*--collection-group map_tiles --disable-indexes"
+expect "the counts refresh has its group index" "curl .*--request PATCH .*--data @.*field-5.json https://firestore.googleapis.com/v1/projects/test-project/databases/\(default\)/collectionGroups/menus/fields/counts_version\?updateMask=indexConfig"
+expect "the analysis cache expires" "firestore fields ttls update expires_at .*--collection-group analysis_cache --enable-ttl"
+expect "predictions expire" "firestore fields ttls update expires_at .*--collection-group predictions --enable-ttl"
+expect "a new database is born protected" "firestore databases create .*--type firestore-native --delete-protection"
+expect "delete protection is on" "firestore databases update --project test-project --database \(default\) --delete-protection"
+expect "a weekly backup, on Sunday, kept 4 weeks" "firestore backups schedules create --project test-project --database \(default\) --recurrence weekly --day-of-week SUN --retention 4w$"
+absent "no schedule is updated when there is none" "firestore backups schedules update"
+if grep -q "fake-token" "${FAKE_LOG}"; then
+  echo "  FAILED: the access token reached a command line"
+  failures=$((failures + 1))
+else
+  echo "  ok: the access token stays in a header file"
+fi
+fresh
+FAKE_FIRESTORE=1 FAKE_RELEASE=1 "${scripts}/firestore_setup.sh" >/dev/null
+expect "an existing database is kept" "firestore databases describe"
+if grep -q "firestore databases create" "${FAKE_LOG}"; then
+  echo "  FAILED: an existing database was created again"
+  failures=$((failures + 1))
+else
+  echo "  ok: no second database"
+fi
+expect "an existing release is updated" "curl .*--request PATCH .*releases/cloud.firestore$"
+expect "an existing database is protected too" "firestore databases update .*--delete-protection"
+fresh
+FAKE_FIRESTORE=1 FAKE_RELEASE=1 \
+  FAKE_SCHEDULE="projects/test-project/databases/(default)/backupSchedules/s-1" \
+  "${scripts}/firestore_setup.sh" >/dev/null
+expect "an existing weekly schedule keeps 4 weeks" "firestore backups schedules update .*--backup-schedule s-1 --retention 4w$"
+absent "no second weekly schedule" "firestore backups schedules create"
+
+echo "== build_image.sh"
+fresh
+token="hf_smokeTestTokenNotReal0123456789"
+MODEL_BUNDLE_URL="https://huggingface.co/owner/keton/resolve/keton-0.5.1" \
+  MODEL_BUNDLE_TOKEN="${token}" "${scripts}/build_image.sh" >/dev/null
+expect "builds backend/Dockerfile from backend/" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile .* -t me-west1-docker.pkg.dev/test-project/ketoclub/backend:[^ ]*-keton-0.5.1 .*/backend$"
+expect "the build fetches from the given URL" "docker build .*--build-arg MODEL_BUNDLE_URL=https://huggingface.co/owner/keton/resolve/keton-0.5.1 "
+expect "and verifies against the pin in config.sh" "docker build .*--build-arg MODEL_BUNDLE_VERSION=0.5.1 --build-arg MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f "
+expect "the token goes as a build secret" "docker build .*--secret id=model_bundle_token,env=MODEL_BUNDLE_TOKEN "
+expect "the token reaches docker's environment" "^docker env: MODEL_BUNDLE_TOKEN is set$"
+absent "the token is on no command line" "${token}"
+expect "pushes the image" "^docker push me-west1-docker.pkg.dev/test-project/ketoclub/backend:"
+fresh
+NO_BUNDLE=1 NO_PUSH=1 "${scripts}/build_image.sh" >/dev/null
+expect "no bundle: a plain build, tagged nobundle" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile -t [^ ]*-nobundle .*/backend$"
+absent "no bundle: no bundle argument" "MODEL_BUNDLE_URL"
+absent "not pushed with NO_PUSH" "^docker push"
+refuses "a bundle needs its URL" env -u MODEL_BUNDLE_URL NO_PUSH=1 \
+  MODEL_BUNDLE_TOKEN=x "${scripts}/build_image.sh"
+rm -f "${scripts}/.last_image"
+
+echo "== deploy_service.sh"
+fresh
+refuses "no Firestore database yet" env \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  FAKE_DEPLOYED=1 FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
+expect "at most one instance" "run deploy .*--max-instances 1 .*--max 1 "
+expect "none when idle" "run deploy .*--min-instances 0 "
+expect "CPU only during requests" "run deploy .*--cpu-throttling "
+expect "1 vCPU, 2 GiB" "run deploy .*--cpu 1 --memory 2Gi "
+expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f'$"
+expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"
+expect "an existing secret is mounted" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest"
+expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
+expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
+expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
+expect "menu-store writes capped by the hour (D56)" "^MENU_STORE_WRITES_PER_HOUR: '500'$"
+expect "and by Firestore's free writes a day (D60)" "^MENU_STORE_WRITES_PER_DAY: '3300'$"
+expect "a photographed page may take a minute on a vCPU (#571)" "^OCR_PAGE_TIMEOUT_SECONDS: '60'$"
+expect "Cloud Run's request log is never stored (#706)" "^gcloud logging sinks update _Default .*--add-exclusion name=ketoclub-no-request-log,filter=resource.type=\"cloud_run_revision\" AND log_id\(\"run.googleapis.com/requests\"\)"
+if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
+  echo "  FAILED: a MongoDB or SQL setting is still deployed"
+  failures=$((failures + 1))
+else
+  echo "  ok: no MongoDB or SQL setting"
+fi
+expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/keton'$"
+expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"
+expect "the app keeps its own map tiles by default (D63)" "^MAP_TILE_URL_TEMPLATE: ''$"
+expect "against this project's Firebase" "^FIREBASE_PROJECT_ID: 'test-project'$"
+has_line "the web build's Pages origins, https only" "CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$'"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  WEB_DOMAIN=app.keto-club.example APP_CHECK_MODE=enforce-writes FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+has_line "the custom domain beside the Pages origins" "CORS_ORIGIN_REGEX: '^https://(([a-z0-9-]+\.)?ketoclub\.pages\.dev|app\.keto-club\.example)$'"
+expect "App Check enforced when asked" "^APP_CHECK_MODE: 'enforce-writes'$"
+fresh
+refuses "an unknown App Check mode" env APP_CHECK_MODE=strict FAKE_FIRESTORE=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+refuses "App Check with no Firebase project" env FIREBASE_PROJECT_ID='' FAKE_FIRESTORE=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  FIREBASE_PROJECT_ID='' APP_CHECK_MODE=off FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "no Firebase: App Check off" "^APP_CHECK_MODE: 'off'$"
+expect "no Firebase: no project" "^FIREBASE_PROJECT_ID: ''$"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-nobundle" \
+  FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
+expect "no bundle: Keton off" "^CLASSIFIER_ENGINE: 'off'$"
+fresh
+# The cap's values are constants in config.sh: the environment cannot raise
+# them (#666).
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  MAX_INSTANCES=5 MIN_INSTANCES=2 CPU=4 MEMORY=8Gi FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "the environment cannot raise the instance cap" "run deploy .*--cpu 1 --memory 2Gi .*--min-instances 0 --max-instances 1 --max 1 "
+
+echo "== install_cost_cap.sh"
+fresh
+refuses "a currency sign in the amount" env BUDGET_AMOUNT=USD5 "${scripts}/install_cost_cap.sh"
+refuses "a USD budget on an account billed in shekels" env FAKE_CURRENCY=ILS \
+  "${scripts}/install_cost_cap.sh"
+refuses "disable-billing live without confirmation" \
+  env BUDGET_AMOUNT=5 KILL_SWITCH_MODE=disable-billing "${scripts}/install_cost_cap.sh"
+fresh
+"${scripts}/install_cost_cap.sh" >"${work}/out"
+expect "the owner's budget: 10 a month (D60)" "budgets create .*--budget-amount 10 "
+if grep -q "100% of 10 USD" "${work}/out" && grep -q "shuts ketoclub-backend down" "${work}/out"; then
+  echo "  ok: says \$10 and that the switch shuts the service down"
+else
+  echo "  FAILED: the summary does not say 10 USD and shut down"
+  failures=$((failures + 1))
+fi
+fresh
+FAKE_CURRENCY=ILS BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 "${scripts}/install_cost_cap.sh" >/dev/null
+expect "an amount in the account's own currency" "budgets create .*--budget-amount 37 "
+fresh
+BUDGET_AMOUNT=5 "${scripts}/install_cost_cap.sh" >/dev/null
+expect "alerts at 50, 90 and 100%" "budgets create .*--threshold-rule percent=0.50 --threshold-rule percent=0.90 --threshold-rule percent=1.00"
+expect "the budget counts this project, after credits" "budgets create .*--filter-projects projects/test-project --credit-types-treatment include-all-credits"
+expect "the budget publishes to the topic" "budgets create .*--notifications-rule-pubsub-topic projects/test-project/topics/ketoclub-budget"
+expect "the switch listens on the topic" "functions deploy ketoclub-cost-cap .*--trigger-topic ketoclub-budget"
+expect "the switch closes the service, for real" "functions deploy .*KILL_SWITCH_MODE=close-service,KILL_SWITCH_DRY_RUN=false,"
+expect "the switch may change only the service" "run services add-iam-policy-binding ketoclub-backend .*--role roles/run.admin"
+fresh
+FAKE_BUDGET="billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" BUDGET_AMOUNT=7.50 \
+  "${scripts}/install_cost_cap.sh" >/dev/null
+expect "an existing budget is updated" "budgets update b-1 .*--budget-amount 7.50 "
+fresh
+BUDGET_AMOUNT=5 KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true \
+  "${scripts}/install_cost_cap.sh" >/dev/null
+expect "disable-billing gets Project Billing Manager" "add-iam-policy-binding test-project .*roles/billing.projectManager"
+expect "disable-billing installs in dry run" "KILL_SWITCH_MODE=disable-billing,KILL_SWITCH_DRY_RUN=true,"
+
+fresh
+FAKE_CHANNEL="projects/test-project/notificationChannels/c-1" BUDGET_AMOUNT=5 \
+  "${scripts}/install_cost_cap.sh" >/dev/null
+expect "the budget also emails the owner's channel" "budgets create .*--notifications-rule-monitoring-notification-channels projects/test-project/notificationChannels/c-1"
+fresh
+BUDGET_AMOUNT=5 "${scripts}/install_cost_cap.sh" >/dev/null
+absent "no channel yet: the budget names none" "budgets create .*--notifications-rule-monitoring-notification-channels"
+
+echo "== alerts_setup.sh"
+address="alerts-owner@example.org"
+fresh
+refuses "no address" "${scripts}/alerts_setup.sh"
+refuses "not an address" "${scripts}/alerts_setup.sh" "not an address"
+refuses "no gcloud beta" env FAKE_NO_BETA=1 "${scripts}/alerts_setup.sh" "${address}"
+fresh
+"${scripts}/alerts_setup.sh" "${address}" >/dev/null 2>"${work}/err"
+expect "enables Monitoring and Logging" "services enable .*monitoring.googleapis.com logging.googleapis.com"
+expect "creates the email channel from a file" "beta monitoring channels create --project test-project --channel-content-from-file .*channel.json"
+expect "the channel is an email channel" '"type": "email"'
+expect "the channel holds the address" "\"email_address\": \"${address}\""
+absent "the address is on no command line" "^gcloud .*${address}"
+expect "the admin-block policy is created" "policies create --project test-project --policy-from-file .*admin-blocked.json"
+expect "the 429 policy is created" "policies create --project test-project --policy-from-file .*too-many-429.json"
+expect "the 5xx policy is created" "policies create --project test-project --policy-from-file .*too-many-5xx.json"
+expect "admin blocks are matched in the service's log" 'conditionMatchedLog'
+expect "on the admin-block text or event" 'textPayload:\\"admin blocked\\" OR jsonPayload.event=\\"admin blocked\\"'
+expect "at most one admin-block email in 5 minutes" '"period": "300s"'
+expect "429s are counted by Cloud Run" 'metric.type=\\"run.googleapis.com/request_count\\" AND metric.labels.response_code=\\"429\\"'
+expect "more than 100" '"thresholdValue": 100,'
+expect "5xx are counted by class" 'metric.labels.response_code_class=\\"5xx\\"'
+expect "more than 20" '"thresholdValue": 20,'
+expect "in 5 minutes" '"alignmentPeriod": "300s"'
+expect "each policy emails the new channel" '"projects/test-project/notificationChannels/c-new"'
+expect "enables Cloud Scheduler" "services enable .*cloudscheduler.googleapis.com"
+expect "the report policy is created" "policies create --project test-project --policy-from-file .*report-received.json"
+expect "the overdue policy is created" "policies create --project test-project --policy-from-file .*queue-overdue.json"
+expect "reports are matched on their warning line" 'severity>=WARNING AND \(textPayload:\\"moderation report received\\"'
+expect "overdue items are matched on their warning line" 'textPayload:\\"moderation overdue items\\"'
+expect "the reminder job is created, daily, against the service" "scheduler jobs create http ketoclub-moderation-reminder --project test-project --location europe-west1 --schedule 0 9 \\* \\* \\* --time-zone Asia/Jerusalem --uri https://ketoclub-backend-123456789.me-west1.run.app/v1/moderation/overdue-check --http-method POST"
+absent "no budget yet: none updated" "budgets update"
+if grep -q "install_cost_cap.sh" "${work}/err"; then
+  echo "  ok: says to install the cap"
+else
+  echo "  FAILED: no word about the missing budget"
+  failures=$((failures + 1))
+fi
+absent "no test line unless asked" "logging write"
+fresh
+FAKE_CHANNEL="projects/test-project/notificationChannels/c-1" \
+  FAKE_POLICY="projects/test-project/alertPolicies/p-1" \
+  FAKE_BUDGET="billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" \
+  ALERT_EMAIL="${address}" ALERT_TEST=yes "${scripts}/alerts_setup.sh" >/dev/null
+expect "an existing channel is updated" "beta monitoring channels update projects/test-project/notificationChannels/c-1 .*--channel-content-from-file"
+absent "no second channel" "beta monitoring channels create"
+expect "existing policies are updated" "policies update projects/test-project/alertPolicies/p-1 .*--policy-from-file"
+absent "no second policy" "policies create"
+expect "the reminder job is created when there is none" "scheduler jobs create http ketoclub-moderation-reminder"
+expect "the budget emails the channel, and keeps its topic" "budgets update b-1 .*--notifications-rule-pubsub-topic projects/test-project/topics/ketoclub-budget --notifications-rule-monitoring-notification-channels projects/test-project/notificationChannels/c-1$"
+expect "a test admin-block line, when asked" "logging write ketoclub-alert-test admin blocked \(a test from alerts_setup.sh\) .*--monitored-resource-type cloud_run_revision .*service_name=ketoclub-backend"
+absent "the address is on no command line" "^gcloud .*${address}"
+fresh
+FAKE_REMINDER_JOB=1 ALERT_EMAIL="${address}" "${scripts}/alerts_setup.sh" >/dev/null
+expect "an existing reminder job is updated" "scheduler jobs update http ketoclub-moderation-reminder"
+absent "no second reminder job" "scheduler jobs create"
+
+echo "== test_cost_cap.sh"
+fresh
+"${scripts}/test_cost_cap.sh" >/dev/null
+expect "publishes an over-budget notification" 'pubsub topics publish ketoclub-budget .*"costAmount":2.00,.*"budgetAmount":1.00'
+expect "reopens the service after the test" "run services add-iam-policy-binding ketoclub-backend .*--member allUsers --role roles/run.invoker"
+fresh
+refuses "a live disable-billing switch is not tested" \
+  env FAKE_MODE=disable-billing "${scripts}/test_cost_cap.sh"
+
+if ((failures)); then
+  echo "${failures} smoke check(s) failed"
+  exit 1
+fi
+echo "All smoke checks passed."

@@ -26,6 +26,8 @@ final class MenuFetched extends MenuFetchResult {
     this.fromCache = false,
     this.staleReason,
     this.analysis,
+    this.dishesJob,
+    this.storedName,
   });
 
   /// The menu, fresh or cached.
@@ -41,14 +43,30 @@ final class MenuFetched extends MenuFetchResult {
   final MenuFetchFailureReason? staleReason;
 
   /// The verdicts for [menu], when the adapter produced them while reading
-  /// it: a website's PDF menu, transcribed and classified by the vision
-  /// path in one request (architecture.md D6, D19), or the menu and its
+  /// it: a website's PDF menu, read and classified by KetoClub's server in
+  /// one request (architecture.md D6, D19, D33), or the menu and its
   /// analysis KetoClub's backend answered with together (D25). The
   /// repository caches it beside [menu], so the menu screen reuses it
-  /// rather than spending a second model call, and passes it on, so the
+  /// rather than classifying it again, and passes it on, so the
   /// menu screen knows it came with the fetch. Null for every other fetch,
   /// a cached menu included.
   final MenuAnalysed? analysis;
+
+  /// The opaque id of the background job KetoClub's server started to
+  /// judge the dishes past its per-request limit (architecture.md D38),
+  /// when [analysis] came with the fetch and left those dishes to the rule
+  /// engine; null otherwise. The menu screen follows it and swaps the
+  /// better verdicts in.
+  final String? dishesJob;
+
+  /// The restaurant's name as KetoClub's shared menu store keeps it, when
+  /// [menu] was read from the store by its restaurant's place
+  /// (`StoredMenuAdapter`, issue #738): the name for a menu that names
+  /// itself nothing, which a device that never opened it (a shared link)
+  /// learns nowhere else. The menu screen names the visit by it only when
+  /// nothing else names it. Null for every other fetch, a cached menu
+  /// included.
+  final String? storedName;
 
   @override
   bool operator ==(Object other) =>
@@ -56,10 +74,19 @@ final class MenuFetched extends MenuFetchResult {
       other.menu == menu &&
       other.fromCache == fromCache &&
       other.staleReason == staleReason &&
-      other.analysis == analysis;
+      other.analysis == analysis &&
+      other.dishesJob == dishesJob &&
+      other.storedName == storedName;
 
   @override
-  int get hashCode => Object.hash(menu, fromCache, staleReason, analysis);
+  int get hashCode => Object.hash(
+    menu,
+    fromCache,
+    staleReason,
+    analysis,
+    dishesJob,
+    storedName,
+  );
 
   @override
   String toString() =>

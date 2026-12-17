@@ -153,12 +153,17 @@ the three verdict tiles, the Filters row, the category chips, then each dish
 card (its note button, then the amber disclosure). Pinned by
 `menu_screen_test.dart`, group "keyboard navigation".
 
-**Explore search autofocus.** The Explore search field takes focus on open
-on the web build on a desktop platform, where search is the main path and
-location is often unavailable. It never autofocuses on iOS or Android, nor in
-a phone's browser, so no keyboard pops up unasked. `VenueSearchScreen
-.autofocusSearch` is null by default (that rule) and a test forces either
-branch; see `venue_search_screen_test.dart`, group "search autofocus".
+**Explore search autofocus.** Off everywhere since #594: on the desktop web
+build it took focus on every reload and every return to Explore, which put a
+caret in the field unasked and sent a keyboard user's first Tab past the
+navigation. `VenueSearchScreen.autofocusSearch` defaults to false; see
+`venue_search_screen_test.dart`, group "search autofocus".
+
+**Rail first, then the page (#594).** Beside the navigation rail (840px and
+wider) Tab visits the four destinations, then the page; `AppShell` makes each
+a traversal group of its own. Icon buttons draw a 2px accent ring on keyboard
+focus (`iconButtonTheme`), and Explore's title and the menu's venue name are
+semantic headings, as every app bar title already is.
 
 Not covered: a real browser's Tab key and focus ring have not been observed;
 the evidence is `flutter test` with `sendKeyEvent` only.

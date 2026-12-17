@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from app.keto.models import ANALYSIS_SCHEMA_VERSION
 from app.keto.normaliser import normalise
 from app.keto.patterns import (
     dart_regexp_escape,
@@ -23,6 +24,7 @@ from app.keto.patterns import (
 )
 from app.keto.score import keto_score
 from app.keto.vocabulary import VOCABULARY_PATH, parse_vocabulary, vocabulary
+from app.model import word_bank
 
 _GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "vocabulary.json"
 _RAW: dict[str, Any] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
@@ -65,9 +67,20 @@ def test_every_section_loads_to_exactly_the_golden_value(key: str) -> None:
 def test_the_vocabulary_is_loaded_once_and_frozen() -> None:
     assert vocabulary() is vocabulary()
     with pytest.raises(AttributeError):
-        vocabulary().caps.max_why_length = 1  # type: ignore[misc]
+        vocabulary().caps.max_modification_length = 1  # type: ignore[misc]
     with pytest.raises(TypeError):
         vocabulary().trigger_suppresses["x"] = ()  # type: ignore[index]
+
+
+def test_the_analysis_schema_version_is_the_dart_one() -> None:
+    # ``MenuAnalysed.currentSchemaVersion``, which the exporter writes: an
+    # analysis the server stamps must be one the client keeps.
+    assert ANALYSIS_SCHEMA_VERSION == vocabulary().caps.analysis_schema_version
+
+
+def test_the_why_cap_is_the_word_banks() -> None:
+    # Keton's named ``why`` falls back to the template past this length.
+    assert vocabulary().caps.max_why_length == word_bank.MAX_WHY_UNITS
 
 
 def test_ordered_pairs_keep_the_dart_order() -> None:
@@ -166,8 +179,10 @@ def _with(raw: dict[str, Any], value: Any, *path: str) -> dict[str, Any]:
     [
         pytest.param([], id="not-an-object"),
         pytest.param(_without(_RAW, "caps"), id="missing-section"),
-        pytest.param(_with(_RAW, "6", "caps", "maxWhyLength"), id="string-int"),
-        pytest.param(_with(_RAW, True, "caps", "maxWhyLength"), id="bool-int"),
+        pytest.param(
+            _with(_RAW, "6", "caps", "maxModificationLength"), id="string-int"
+        ),
+        pytest.param(_with(_RAW, True, "caps", "maxModificationLength"), id="bool-int"),
         pytest.param(_with(_RAW, "x", "nonKetoBasesEn"), id="string-list"),
         pytest.param(_with(_RAW, [1], "nonKetoBasesEn"), id="int-in-list"),
         pytest.param(_with(_RAW, [["a"]], "carbModifiersEn"), id="short-pair"),
@@ -177,6 +192,7 @@ def _with(raw: dict[str, Any], value: Any, *path: str) -> dict[str, Any]:
             id="string-bool",
         ),
         pytest.param(_with(_RAW, "0.5", "ketoScoreWeights", "yellow"), id="str-num"),
+        pytest.param(_with(_RAW, 1, "dietary", "dairyFreeConstraint"), id="int-string"),
     ],
 )
 def test_a_malformed_vocabulary_is_refused(broken: Any) -> None:

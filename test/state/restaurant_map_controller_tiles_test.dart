@@ -1,0 +1,401 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/map_tile.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/restaurant/map_tile_service.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/utils/map_cells.dart';
+import 'package:ketoclub/utils/map_filters.dart';
+
+import '../fakes/fake_location_service.dart';
+import '../fakes/fake_map_tile_service.dart';
+import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_restaurant_map_service.dart';
+import '../fakes/fake_settings_store.dart';
+
+/// A few streets of Tel Aviv: two 5-character cells, `sv8wr` and its
+/// northern neighbour `sv8wx`.
+const MapArea _streets = MapArea(
+  west: 34.77,
+  south: 32.07,
+  east: 34.79,
+  north: 32.09,
+);
+
+/// Somewhere else in Tel Aviv's 4-character cell.
+const MapArea _nextStreets = MapArea(
+  west: 34.7,
+  south: 32.12,
+  east: 34.71,
+  north: 32.13,
+);
+
+/// All of Israel.
+const MapArea _country = MapArea(
+  west: 34.2,
+  south: 29.4,
+  east: 35.9,
+  north: 33.4,
+);
+
+/// Lets every pending timer and microtask run.
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+void main() {
+  late FakeRestaurantMapService service;
+  late FakeMapTileService tiles;
+  late FakeMenuRepository repository;
+  late RestaurantMapController controller;
+
+  RestaurantMapController build() => controller = RestaurantMapController(
+    service,
+    FakeSettingsStore(),
+    FakeLocationService(),
+    repository,
+    debounce: Duration.zero,
+    tiles: tiles,
+  );
+
+  setUp(() {
+    service = FakeRestaurantMapService(
+      restaurants: <Restaurant>[sampleRestaurant('bbox', name: 'From bbox')],
+    );
+    tiles = FakeMapTileService(
+      heldPins: <TilePin>[
+        samplePin('place_1', name: 'Grill', score: 8.6),
+        samplePin('place_2', name: 'Pasta', score: 3.4, green: 0),
+        samplePin('place_3', name: 'Unscored', score: null),
+        samplePin('place_4', name: 'Sushi', score: 6.4, latitude: 32.085),
+        samplePin('place_far', latitude: 32.8, longitude: 35.05),
+      ],
+      heldClusters: const <MapCluster>[
+        MapCluster(cell: 'sv8wr', count: 3, latitude: 32.07, longitude: 34.78),
+        MapCluster(cell: 'sv8wx', count: 1, latitude: 32.085, longitude: 34.78),
+      ],
+    );
+    repository = FakeMenuRepository();
+    build();
+  });
+
+  tearDown(() => controller.dispose());
+
+  group('RestaurantMapController with tiles (D48)', () {
+    test('reads the pins of the cells in view, best score first', () async {
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(controller.usesTiles, isTrue);
+      expect(controller.phase, MapPhase.ready);
+      expect(controller.showsClusters, isFalse);
+      expect(tiles.pinCalls.toSet(), {'sv8wr', 'sv8wx'});
+      expect(controller.restaurants.map((r) => r.name), [
+        'Grill',
+        'Sushi',
+        'Pasta',
+        'Unscored',
+      ]);
+      expect(service.areaCalls, isEmpty);
+    });
+
+    test('asks at most a dozen cells', () async {
+      // Act
+      controller.setArea(_country, zoom: 14);
+      await _settle();
+
+      // Assert
+      expect(tiles.pinCalls, isEmpty);
+      expect(tiles.clusterCalls.length, lessThanOrEqualTo(mapMaxCells));
+      expect(controller.truncated, isTrue);
+    });
+
+    test('filters run on the device over the pins of every cell', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Act
+      controller.setFilters(const MapFilters(minScore: 5, orderAsIsOnly: true));
+
+      // Assert
+      expect(controller.visible.map((r) => r.name), ['Grill', 'Sushi']);
+      expect(tiles.pinCalls, hasLength(2));
+    });
+
+    test('a pin of a cell asked twice is one restaurant', () async {
+      // Arrange
+      tiles.heldPins = [samplePin('place_1'), samplePin('place_1')];
+
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(controller.restaurants, hasLength(1));
+    });
+
+    test('at zoom 11 shows count bubbles and no pins', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      controller.select(controller.restaurants.first);
+
+      // Act
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isTrue);
+      expect(tiles.clusterCalls, ['sv8w']);
+      expect(controller.clusters, hasLength(2));
+      expect(controller.clusterTotal, 4);
+      expect(controller.restaurants, isEmpty);
+      expect(controller.selected, isNull);
+    });
+
+    test('a move within the same cells asks nothing more', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Act
+      controller.setArea(_nextStreets, zoom: 10.5);
+      await _settle();
+
+      // Assert
+      expect(tiles.clusterCalls, ['sv8w']);
+    });
+
+    test('a quick run of moves reads only where the map rests', () async {
+      // Arrange
+      controller.dispose();
+      controller =
+          RestaurantMapController(
+              service,
+              FakeSettingsStore(),
+              FakeLocationService(),
+              repository,
+              debounce: const Duration(milliseconds: 20),
+              tiles: tiles,
+            )
+            // Act
+            ..setArea(_country, zoom: 7)
+            ..setArea(_streets, zoom: 15);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      // Assert
+      expect(tiles.clusterCalls, isEmpty);
+      expect(tiles.pinCalls.toSet(), {'sv8wr', 'sv8wx'});
+    });
+
+    test('an answer for a view the map has left is dropped', () async {
+      // Arrange
+      final gate = Completer<void>();
+      tiles.gate = gate.future;
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      tiles.gate = null;
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Act
+      gate.complete();
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isTrue);
+      expect(controller.restaurants, isEmpty);
+    });
+
+    test('a failed cell shows the others with the failure and Retry', () async {
+      // Arrange
+      tiles.failures['sv8wx'] = const MapTileFailed(
+        MapTileFailureReason.rateLimited,
+        statusCode: 429,
+      );
+
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(controller.phase, MapPhase.failed);
+      expect(controller.failure, RestaurantMapFailureReason.rateLimited);
+      expect(controller.restaurants.map((r) => r.name), contains('Grill'));
+
+      // Act: the server answers again.
+      tiles.failures.clear();
+      await controller.retry();
+
+      // Assert
+      expect(controller.phase, MapPhase.ready);
+      expect(controller.restaurants.map((r) => r.name), contains('Sushi'));
+    });
+
+    test('a failed view is read again when the map reports it again', () async {
+      // Arrange
+      tiles.failAll = const MapTileFailed(MapTileFailureReason.timeout);
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+      tiles.failAll = null;
+
+      // Act
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Assert
+      expect(controller.phase, MapPhase.ready);
+      expect(tiles.clusterCalls, ['sv8w', 'sv8w']);
+    });
+
+    for (final (reason, expected) in [
+      (
+        MapTileFailureReason.notConfigured,
+        RestaurantMapFailureReason.notConfigured,
+      ),
+      (MapTileFailureReason.timeout, RestaurantMapFailureReason.timeout),
+      (
+        MapTileFailureReason.backendUnreachable,
+        RestaurantMapFailureReason.backendUnreachable,
+      ),
+      (
+        MapTileFailureReason.rateLimited,
+        RestaurantMapFailureReason.rateLimited,
+      ),
+      (
+        MapTileFailureReason.badResponse,
+        RestaurantMapFailureReason.badResponse,
+      ),
+    ]) {
+      test('a tile ${reason.name} reads as the map ${expected.name}', () async {
+        // Arrange
+        tiles.failAll = MapTileFailed(reason);
+
+        // Act
+        controller.setArea(_streets, zoom: 11);
+        await _settle();
+
+        // Assert
+        expect(controller.failure, expected);
+      });
+    }
+
+    test('an older backend (404) is read by area from then on', () async {
+      // Arrange
+      tiles.failAll = const MapTileFailed(
+        MapTileFailureReason.routeMissing,
+        statusCode: 404,
+      );
+
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(controller.usesTiles, isFalse);
+      expect(controller.phase, MapPhase.ready);
+      expect(service.areaCalls.single.area, _streets);
+      expect(controller.restaurants.single.name, 'From bbox');
+
+      // Act: the next view goes straight to the area route.
+      controller.setArea(_country, zoom: 7);
+      await _settle();
+      await controller.retry();
+
+      // Assert
+      expect(tiles.pinCalls, hasLength(2));
+      expect(tiles.clusterCalls, isEmpty);
+      expect(service.areaCalls, hasLength(3));
+    });
+
+    test('a 404 for count bubbles falls back too', () async {
+      // Arrange
+      tiles.failAll = const MapTileFailed(MapTileFailureReason.routeMissing);
+
+      // Act
+      controller.setArea(_streets, zoom: 9);
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isFalse);
+      expect(controller.clusters, isEmpty);
+      expect(service.areaCalls, hasLength(1));
+    });
+
+    test('Retry reads the same cells again', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Act
+      await controller.retry();
+
+      // Assert
+      expect(tiles.clusterCalls, ['sv8w', 'sv8w']);
+    });
+
+    test(
+      "opening a pin keeps its stored menu under the pin's address",
+      () async {
+        // Arrange
+        controller.setArea(_streets, zoom: 15);
+        await _settle();
+        final pin = controller.restaurants.first;
+        const stored = VenueRef(source: MenuSource.scan, platformId: 'fp');
+        service.details[pin.ref] = RestaurantDetail(
+          restaurant: sampleRestaurant('fp'),
+          menu: Menu(
+            venueRef: stored,
+            currency: 'ILS',
+            fetchedAt: DateTime.utc(2026, 12),
+            categories: const <MenuCategory>[],
+          ),
+          analysis: null,
+        );
+
+        // Act
+        final result = await controller.prepareMenu(pin);
+
+        // Assert
+        expect(result, isA<MenuReady>());
+        expect(service.reads.single, pin.ref);
+        expect((await repository.cached(pin.ref))?.menu.venueRef, pin.ref);
+      },
+    );
+
+    test('a build with tiles and no restaurants service is configured', () {
+      // Arrange
+      controller.dispose();
+      service = FakeRestaurantMapService(isConfigured: false);
+      build();
+
+      // Act and assert
+      expect(controller.isConfigured, isTrue);
+    });
+
+    test(
+      'with no tiles service the map reads whole areas, as before',
+      () async {
+        // Arrange
+        controller.dispose();
+        tiles = FakeMapTileService(isConfigured: false);
+        build();
+
+        // Act
+        controller.setArea(_streets, zoom: 11);
+        await _settle();
+
+        // Assert
+        expect(controller.usesTiles, isFalse);
+        expect(tiles.pinCalls, isEmpty);
+        expect(tiles.clusterCalls, isEmpty);
+        expect(service.areaCalls, hasLength(1));
+      },
+    );
+  });
+}

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/main.dart' as app;
-import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/screens/map_screen.dart';
 
 void main() {
   group('main', () {
@@ -11,10 +11,8 @@ void main() {
       app.main();
       await tester.pump();
 
-      // Assert: the logo mark carries the name as its semantics label.
-      final handle = tester.ensureSemantics();
-      expect(find.bySemanticsLabel(appName), findsOneWidget);
-      handle.dispose();
+      // Assert: the first tab is the restaurant map (issue #653).
+      expect(find.byType(MapScreen), findsOneWidget);
     });
   });
 }

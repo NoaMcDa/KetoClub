@@ -11,7 +11,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 import '../../fakes/fake_install_id_store.dart';
@@ -30,7 +29,7 @@ final DateTime _analysedAt = DateTime.utc(2026, 10, 8, 12);
 
 /// A two-dish menu, the one most tests send.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 8),
   categories: const <MenuCategory>[
@@ -61,7 +60,7 @@ final Menu _menu = Menu(
 const ClassificationOptions _steered = ClassificationOptions(
   estimationConsentGiven: true,
   netCarbLimitGrams: 9,
-  dietaryConstraints: <String>[dairyFreePromptFragment],
+  dietaryConstraints: <String>[dairyFreeConstraint],
 );
 
 /// An analysis of [menu]'s dishes, every one green, made by [engine]
@@ -69,7 +68,7 @@ const ClassificationOptions _steered = ClassificationOptions(
 MenuAnalysed _analysisOf(
   Menu menu, {
   AnalysisOptionsSnapshot? options,
-  AnalysisEngine engine = const LlmEngine(model: 'gemini-test'),
+  AnalysisEngine engine = const ModelEngine(model: 'keton', version: '0.4'),
 }) => MenuAnalysed(
   dishes: <AnalysedDish>[
     for (final dish in menu.allDishes)
@@ -84,7 +83,7 @@ MenuAnalysed _analysisOf(
   engine: engine,
   analysedAt: _analysedAt,
   options: options,
-  schemaVersion: MenuResponseParser.schemaVersion,
+  schemaVersion: MenuAnalysed.currentSchemaVersion,
 );
 
 /// A fake server's handler that analyses whatever menu it is sent, under
@@ -238,7 +237,7 @@ void main() {
         body['options'],
         equals(<String, Object?>{
           'netCarbLimitGrams': 9,
-          'dietaryConstraints': <Object?>[dairyFreePromptFragment],
+          'dietaryConstraints': <Object?>[dairyFreeConstraint],
         }),
       );
     });
@@ -283,29 +282,40 @@ void main() {
       expect(backendInstallIdHeader, equals('X-KetoClub-Install-Id'));
     });
 
-    test('announces the llm engine once, before the request '
-        'resolves', () async {
-      // Arrange
-      final heard = <ClassifyingEngine>[];
-      final gate = Completer<http.Response>();
-      final classifier = _build(MockClient((_) => gate.future));
+    test(
+      'announces no engine, neither while the request is in flight nor '
+      'after it resolves: only the reply names the engine (issue #528)',
+      () async {
+        // Arrange
+        final heard = <ClassifyingEngine>[];
+        final gate = Completer<http.Response>();
+        var requests = 0;
+        final classifier = _build(
+          MockClient((_) {
+            requests++;
+            return gate.future;
+          }),
+        );
 
-      // Act
-      final pending = classifier.classify(
-        _menu,
-        options: ClassificationOptions(onEngineStarted: heard.add),
-      );
+        // Act
+        final pending = classifier.classify(
+          _menu,
+          options: ClassificationOptions(onEngineStarted: heard.add),
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      // Assert
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
-      gate.complete(http.Response('{}', 200));
-      await pending;
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
-    });
+        // Assert: the request is on its way, and nothing was announced.
+        expect(requests, equals(1));
+        expect(heard, isEmpty);
+        gate.complete(http.Response('{}', 200));
+        await pending;
+        expect(heard, isEmpty);
+      },
+    );
   });
 
   group('BackendMenuClassifier success', () {
-    test("returns the server's llm analysis", () async {
+    test("returns the server's Keton analysis", () async {
       // Arrange
       final served = _analysisOf(_menu, options: _steered.snapshot);
       final classifier = _answering(
@@ -322,7 +332,8 @@ void main() {
 
     test('returns a rules-stamped analysis as it came, not as a '
         'failure', () async {
-      // Arrange: the server's Gemini call failed, so it ran its own rules.
+      // Arrange: Keton could not answer on the server, so it ran its own
+      // rules.
       final served = _analysisOf(
         _menu,
         options: _steered.snapshot,
@@ -344,6 +355,32 @@ void main() {
       );
     });
 
+    test('reads an analysis stamped with the Keton model engine '
+        '(issue #514)', () async {
+      // Arrange: the engine as the wire carries it, not built in Dart.
+      final served = _analysisOf(_menu, options: _steered.snapshot).toJson()
+        ..['engine'] = <String, Object?>{
+          'kind': 'model',
+          'model': 'keton',
+          'version': '0.4',
+        };
+      final classifier = _answering(
+        jsonEncode(<String, Object?>{'analysis': served}),
+        200,
+      );
+
+      // Act
+      final result = await classifier.classify(_menu, options: _steered);
+
+      // Assert
+      expect(result, isA<MenuAnalysed>());
+      expect(
+        (result as MenuAnalysed).engine,
+        equals(const ModelEngine(model: 'keton', version: '0.4')),
+      );
+      expect(result.dishes, hasLength(2));
+    });
+
     final unreadable = <String, String>{
       'a non-JSON body': 'not json',
       'a JSON array': '[]',
@@ -362,7 +399,7 @@ void main() {
             ),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'm'),
+          engine: const ModelEngine(model: 'm', version: '0.4'),
           analysedAt: _analysedAt,
         ).toJson(),
       }),
@@ -388,6 +425,74 @@ void main() {
     }
   });
 
+  group('BackendMenuClassifier second pass (D38)', () {
+    /// Classifies [_menu] against a server answering [extra] beside a
+    /// Keton analysis, and answers the job ids the observer heard.
+    Future<(MenuAnalysis, List<String>)> heard(
+      Map<String, Object?> extra, {
+      int status = 200,
+    }) async {
+      final heard = <String>[];
+      final served = _analysisOf(_menu, options: _steered.snapshot);
+      final classifier = _answering(
+        jsonEncode(<String, Object?>{'analysis': served.toJson(), ...extra}),
+        status,
+      );
+      final options = ClassificationOptions(
+        estimationConsentGiven: true,
+        netCarbLimitGrams: 9,
+        dietaryConstraints: const <String>[dairyFreeConstraint],
+        onDishesJobQueued: heard.add,
+      );
+      final result = await classifier.classify(_menu, options: options);
+      return (result, heard);
+    }
+
+    test('a dishes job is told to the observer, the analysis returned '
+        'as it came', () async {
+      final (result, jobs) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{
+          'id': 'job-7',
+          'state': 'queued',
+          'kind': 'dishes',
+        },
+      });
+
+      expect(result, _analysisOf(_menu, options: _steered.snapshot));
+      expect(jobs, <String>['job-7']);
+    });
+
+    test('no ticket, or one that is not a dishes job, tells nothing', () async {
+      final (_, none) = await heard(const <String, Object?>{});
+      final (_, pages) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': 'job-8', 'state': 'queued'},
+      });
+      final (_, broken) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': '', 'kind': 'dishes'},
+      });
+
+      expect(none, isEmpty);
+      expect(pages, isEmpty);
+      expect(broken, isEmpty);
+    });
+
+    test('an answer this client refuses tells nothing', () async {
+      final (result, jobs) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': 'job-9', 'kind': 'dishes'},
+      }, status: 503);
+
+      expect(result, isA<MenuAnalysisFailed>());
+      expect(jobs, isEmpty);
+    });
+
+    test('the observer takes no part in equality', () {
+      expect(
+        ClassificationOptions(onDishesJobQueued: (_) {}),
+        const ClassificationOptions(),
+      );
+    });
+  });
+
   group('BackendMenuClassifier error bodies', () {
     const named = <(String, int, MenuAnalysisFailureReason)>[
       ('notConfigured', 503, MenuAnalysisFailureReason.notConfigured),
@@ -399,6 +504,10 @@ void main() {
       ('badResponse', 400, MenuAnalysisFailureReason.backendUnreachable),
       ('unavailable', 503, MenuAnalysisFailureReason.unavailable),
       ('noDishesFound', 422, MenuAnalysisFailureReason.noDishesFound),
+      // A 413 is the server's answer, never "could not be reached" (D35).
+      ('tooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('payloadTooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('somethingElse', 413, MenuAnalysisFailureReason.tooLarge),
     ];
     for (final (name, status, reason) in named) {
       test('$status $name maps to $reason', () async {
@@ -413,16 +522,45 @@ void main() {
       });
     }
 
-    final untrusted = <String, (String, int)>{
-      'payloadTooLarge': (_errorBody('payloadTooLarge', 413), 413),
+    // A server error naming nothing this client trusts: the server answered
+    // that it cannot work now, which is not "could not be reached" (issue
+    // #608). The router answers it with the rules, as it does an
+    // unreachable server.
+    final serverErrors = <String, (String, int)>{
       'an unknown name': (_errorBody('somethingNew', 500), 500),
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),
         502,
       ),
+      'a non-string reason': ('{"reason": 7, "status_code": 500}', 500),
+      'a non-JSON body': ('<html>Bad gateway</html>', 502),
+      'an empty 503': ('{}', 503),
+    };
+    for (final MapEntry(key: label, value: (body, status))
+        in serverErrors.entries) {
+      test('$label at $status is unavailable (issue #608)', () async {
+        // Arrange
+        final classifier = _answering(body, status);
+
+        // Act
+        final result = await classifier.classify(_menu);
+
+        // Assert
+        expect(
+          result,
+          equals(
+            const MenuAnalysisFailed(
+              reason: MenuAnalysisFailureReason.unavailable,
+            ),
+          ),
+        );
+      });
+    }
+
+    final untrusted = <String, (String, int)>{
       'client-only consentWithheld': (_errorBody('consentWithheld', 400), 400),
-      'client-only apiKeyMissing': (_errorBody('apiKeyMissing', 400), 400),
-      'client-only apiKeyRejected': (_errorBody('apiKeyRejected', 400), 400),
+      'the retired apiKeyMissing': (_errorBody('apiKeyMissing', 400), 400),
+      'the retired apiKeyRejected': (_errorBody('apiKeyRejected', 400), 400),
       "FastAPI's 422 detail": (
         jsonEncode(<String, Object?>{
           'detail': <Object?>[
@@ -431,8 +569,7 @@ void main() {
         }),
         422,
       ),
-      'a non-string reason': ('{"reason": 7, "status_code": 500}', 500),
-      'a non-JSON body': ('<html>Bad gateway</html>', 502),
+      'a non-JSON 404': ('<html>Not Found</html>', 404),
       'a missing route (404 detail)': ('{"detail": "Not Found"}', 404),
       'a 404 naming a wire reason': (_errorBody('badResponse', 404), 404),
     };
@@ -573,7 +710,7 @@ void main() {
       });
     });
 
-    test('the default timeout is the LLM request budget', () {
+    test('the default timeout is the analysis request budget', () {
       // Arrange & Act
       final classifier = BackendMenuClassifier(
         client: _echoServer(),
@@ -582,7 +719,7 @@ void main() {
       );
 
       // Assert
-      expect(classifier.timeout, equals(llmRequestTimeout));
+      expect(classifier.timeout, equals(analysisRequestTimeout));
       expect(classifier.baseUrl, equals(_base));
     });
   });
@@ -605,6 +742,7 @@ void main() {
           'reason': reason.name,
         }, statusCode: 502);
         final wire = <MenuAnalysisFailureReason>{
+          MenuAnalysisFailureReason.tooLarge,
           MenuAnalysisFailureReason.notConfigured,
           MenuAnalysisFailureReason.offline,
           MenuAnalysisFailureReason.timeout,
@@ -612,22 +750,66 @@ void main() {
           MenuAnalysisFailureReason.badResponse,
           MenuAnalysisFailureReason.unavailable,
           MenuAnalysisFailureReason.noDishesFound,
+          MenuAnalysisFailureReason.unsupportedLanguage,
+          MenuAnalysisFailureReason.otherLanguage,
         };
+        // A name it does not trust, at a server error, is the server
+        // saying it cannot work now (issue #608).
         expect(
           mapped,
           equals(
             wire.contains(reason)
                 ? reason
-                : MenuAnalysisFailureReason.backendUnreachable,
+                : MenuAnalysisFailureReason.unavailable,
           ),
           reason: reason.name,
         );
       }
+      // The server answered an error with no reason it trusts (issue
+      // #608): unavailable, never "could not be reached".
+      for (final status in <int>[500, 502, 503, 504]) {
+        expect(
+          backendFailureReasonFrom(null, statusCode: status),
+          equals(MenuAnalysisFailureReason.unavailable),
+          reason: '$status',
+        );
+        expect(
+          backendFailureReasonFrom(<String, Object?>{}, statusCode: status),
+          equals(MenuAnalysisFailureReason.unavailable),
+          reason: '$status {}',
+        );
+      }
+      // Any other status naming no trusted reason did not serve the
+      // request at all (issue #471).
+      for (final status in <int>[401, 409, 422]) {
+        expect(
+          backendFailureReasonFrom(<String, Object?>{
+            'detail': 'x',
+          }, statusCode: status),
+          equals(MenuAnalysisFailureReason.backendUnreachable),
+          reason: '$status',
+        );
+      }
       expect(
-        backendFailureReasonFrom(null, statusCode: 502),
-        equals(MenuAnalysisFailureReason.backendUnreachable),
+        backendFailureReasonFrom(null, statusCode: 413),
+        equals(MenuAnalysisFailureReason.tooLarge),
       );
-      for (final status in <int>[400, 404, 413]) {
+      // A menu in a language no engine answers yet (D40) is the server's
+      // 422, an answer the fallback chain does not pass on.
+      expect(
+        backendFailureReasonFrom(<String, Object?>{
+          'reason': 'unsupportedLanguage',
+        }, statusCode: 422),
+        equals(MenuAnalysisFailureReason.unsupportedLanguage),
+      );
+      // Neither Hebrew nor English (#632): its own 422, its own copy.
+      expect(
+        backendFailureReasonFrom(<String, Object?>{
+          'reason': 'otherLanguage',
+        }, statusCode: 422),
+        equals(MenuAnalysisFailureReason.otherLanguage),
+      );
+      for (final status in <int>[400, 404]) {
         expect(
           backendFailureReasonFrom(<String, Object?>{
             'reason': 'rateLimited',

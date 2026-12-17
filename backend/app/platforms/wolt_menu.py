@@ -10,7 +10,14 @@ The payload is three flat sibling collections, ``categories``, ``items`` and
 currency is ``ILS`` unless a non-empty top-level ``currency`` says otherwise;
 a category's ``item_ids`` come first, then its (recursive) subcategories'; an
 unknown ``item_id`` or ``option_id`` is skipped; the first category to claim
-a dish id keeps it; ``venueName`` is always null.
+a dish id keeps it; ``venueName`` is always null; ``images`` is never read
+(D39).
+
+Since #516 an option group also carries ``paid`` (per value, true when its
+``price`` is a number above 0) and ``required`` (per dish, from the dish's own
+``multi_choice_config.total_range.min >= 1``, null when that is missing or not
+a number). Because ``required`` is per dish, every dish gets its own
+``DishOption``; the group table's entry is never shared.
 """
 
 from typing import Any
@@ -108,6 +115,7 @@ def _try_build_option_group(raw: object) -> tuple[str, DishOption] | None:
     if not isinstance(raw_values, list):
         return None
     values: list[str] = []
+    paid: list[bool] = []
     for raw_value in raw_values:
         if not isinstance(raw_value, dict):
             return None
@@ -115,7 +123,23 @@ def _try_build_option_group(raw: object) -> tuple[str, DishOption] | None:
         if not isinstance(value_name, str) or not value_name:
             return None
         values.append(value_name)
-    return option_id, DishOption(name=name, values=values)
+        price = raw_value.get("price")
+        paid.append(is_num(price) and price > 0)
+    return option_id, DishOption(name=name, values=values, paid=paid)
+
+
+def _try_read_required(raw_item_option: dict[str, Any]) -> bool | None:
+    """Whether the dish must choose from the group (#516):
+    ``multi_choice_config.total_range.min >= 1`` on the dish's own reference,
+    null when anything on the way is missing or malformed."""
+    config = raw_item_option.get("multi_choice_config")
+    if not isinstance(config, dict):
+        return None
+    total_range = config.get("total_range")
+    if not isinstance(total_range, dict):
+        return None
+    minimum = total_range.get("min")
+    return minimum >= 1 if is_num(minimum) else None
 
 
 def _try_build_item(raw: object, option_groups: dict[str, DishOption]) -> Dish | None:
@@ -150,29 +174,23 @@ def _try_build_item(raw: object, option_groups: dict[str, DishOption]) -> Dish |
         if group is None:
             continue
         label = raw_item_option.get("name")
-        if isinstance(label, str) and label and label != group.name:
-            options.append(DishOption(name=label, values=group.values))
-        else:
-            options.append(group)
+        # A new DishOption per dish, never the shared group: ``required`` is
+        # this dish's own minimum (#516).
+        options.append(
+            DishOption(
+                name=label if isinstance(label, str) and label else group.name,
+                values=group.values,
+                required=_try_read_required(raw_item_option),
+                paid=group.paid,
+            )
+        )
     return Dish(
         id=item_id,
         name=name,
         description=raw_description if isinstance(raw_description, str) else "",
         price=raw_price / 100,
         options=options,
-        image_url=_try_read_image_url(raw.get("images")),
     )
-
-
-def _try_read_image_url(raw_images: object) -> str | None:
-    """The first image's ``url`` when it is a non-empty string, else null."""
-    if not isinstance(raw_images, list) or not raw_images:
-        return None
-    first: Any = raw_images[0]
-    if not isinstance(first, dict):
-        return None
-    url = first.get("url")
-    return url if isinstance(url, str) and url else None
 
 
 def _try_build_category(

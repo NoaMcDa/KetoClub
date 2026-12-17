@@ -3,8 +3,8 @@
 Each class here is the Python twin of one Dart model in ``lib/models/``:
 ``menu.dart`` (``Menu``, ``MenuCategory``, ``Dish``, ``DishOption``),
 ``analysis.dart`` (``MenuAnalysed``, ``AnalysedDish``, ``HiddenCarb``,
-``LlmEngine``/``RulesEngine``, ``AnalysisOptionsSnapshot``) and
-``venue.dart`` (``VenueRef``, ``Venue``). The contract is that
+``RulesEngine``/``ModelEngine``, ``AnalysisOptionsSnapshot``) and
+``venue.dart`` (``VenueRef``). The contract is that
 ``to_json(Model.model_validate(x)) == x`` for every ``x`` a Dart ``toJson``
 wrote, down to key order and ``json.dumps`` bytes:
 
@@ -12,22 +12,24 @@ wrote, down to key order and ``json.dumps`` bytes:
   ``toJson`` map literal writes them, and pydantic dumps in declaration
   order. Reordering a field here is a wire change.
 * **No key is ever omitted.** Every Dart ``toJson`` in these files writes
-  every key, null or not (``Dish.imageUrl``/``page``, ``Menu.venueName``,
-  ``AnalysedDish.modification``/``netCarbsEstimate``,
-  ``MenuAnalysed.options``, every optional ``Venue`` field), so ``to_json``
-  never passes ``exclude_none``.
-* **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``,
-  ``AnalysedDish.netCarbsEstimate``, ``Venue.latitude``/``longitude``/
-  ``platformRating``) are ``float`` here: an incoming ``5`` is read as
-  ``5.0`` and written back as ``5.0``. That is what the Dart VM writes too
-  (``jsonEncode(5.0)`` is ``"5.0"``); only a Dart web build writes ``5``,
-  and both Dart readers accept either, since they read ``num``. A JSON
+  every key, null or not (``Dish.page``, ``Menu.venueName``,
+  ``AnalysedDish.modification``, ``MenuAnalysed.options``), so ``to_json``
+  never passes ``exclude_none``. The named exceptions are the five
+  optional Keton fields of ``AnalysedDish`` (#514), which both sides write
+  only when set, after ``hiddenCarbs``, and its ``whyByLanguage`` (#601),
+  written only when set, after ``why``; ``AnalysedDish`` drops them itself.
+* **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``)
+  are ``float`` here:
+  an incoming ``5`` is read as ``5.0`` and written back as ``5.0``. That is
+  what the Dart VM writes too (``jsonEncode(5.0)`` is ``"5.0"``); only a
+  Dart web build writes ``5``, and both Dart readers accept either, since
+  they read ``num``. A JSON
   integer in a ``double`` position therefore does not round-trip byte for
   byte; its value does. Nor does a non-zero double under ``1e-4`` in
   magnitude, or one of at least ``1e16``: Python's ``repr`` switches to an
   exponent there (``1e-05``) where Dart's ``toString`` does not
-  (``0.00001``), so the same value is spelled differently. No price,
-  coordinate, rating or carb estimate falls in that range.
+  (``0.00001``), so the same value is spelled differently. No price falls
+  in that range.
 * **Timestamps stay strings.** ``Menu.fetchedAt`` and
   ``MenuAnalysed.analysedAt`` are kept exactly as the Dart
   ``DateTime.toIso8601String()`` wrote them (checked to parse, never
@@ -35,32 +37,37 @@ wrote, down to key order and ``json.dumps`` bytes:
 
 Reading mirrors each Dart ``tryFrom``: the same fields are required, the
 same are non-empty, and the same few are read tolerantly (a missing or
-malformed ``Dish.imageUrl``/``page`` reads as null, a missing
+malformed ``Dish.page`` reads as null, a missing
 ``hiddenCarbs`` as empty with malformed entries dropped, a missing or
 non-int ``schemaVersion`` as 0). Types are strict, as Dart's ``is`` checks
 are: ``"5"`` is not a number and ``true`` is not an int. The one deliberate
 difference is ``extra="forbid"``: a Dart ``tryFrom`` ignores unknown keys,
 but on this wire an unknown key means the two sides have drifted, and that
-should fail loudly here rather than be dropped.
+should fail loudly here rather than be dropped. The one key accepted and
+dropped is ``Dish.imageUrl``, which app builds from before D39 still send.
 
 Python names are snake_case; the camelCase JSON names come from the
 ``to_camel`` alias generator rather than a per-field ``alias=``, because a
 type checker reads an explicit ``alias`` as the ``__init__`` keyword (PEP
-681) and would make ``Dish(imageUrl=...)`` the only spelling mypy accepts.
-Both ``Dish(image_url=...)`` and ``Dish.model_validate({"imageUrl": ...})``
+681) and would make ``Menu(venueName=...)`` the only spelling mypy accepts.
+Both ``Menu(venue_name=...)`` and ``Menu.model_validate({"venueName": ...})``
 work at runtime.
 """
 
+import math
 from datetime import datetime
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, assert_never
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictInt,
     ValidationError,
+    ValidationInfo,
     field_validator,
+    model_serializer,
     model_validator,
 )
 from pydantic.alias_generators import to_camel
@@ -122,6 +129,7 @@ FailureReason = Literal[
     "apiKeyMissing",
     "apiKeyRejected",
     "unavailable",
+    "tooLarge",
 ]
 """The Dart ``MenuAnalysisFailureReason`` names: a ``RulesEngine.reason``."""
 
@@ -157,19 +165,51 @@ class VenueRef(WireModel):
 
 
 class DishOption(WireModel):
-    """Dart ``DishOption``: ``{name, values}``."""
+    """Dart ``DishOption``: ``{name, values, required, paid}``.
+
+    ``required`` (whether the diner must choose from the group) and ``paid``
+    (whether each value costs extra, parallel to ``values``) are facts only
+    Wolt supplies today (#516); every other source leaves both null. Both are
+    read tolerantly, as Dart does: ``required`` is null unless it is a bool,
+    ``paid`` is null unless it is a list of bools as long as ``values``. A
+    wrong type never fails the entry, and an entry written before these
+    fields existed reads with both null. Both are always written, null
+    included.
+    """
 
     name: NonEmptyStr
     values: list[str]
+    required: bool | None = None
+    paid: list[bool] | None = None
+
+    @field_validator("required", mode="before")
+    @classmethod
+    def _tolerant_required(cls, value: object) -> object:
+        return value if isinstance(value, bool) else None
+
+    @field_validator("paid", mode="before")
+    @classmethod
+    def _tolerant_paid(cls, value: object, info: ValidationInfo) -> object:
+        values = info.data.get("values")
+        if not isinstance(value, list) or not isinstance(values, list):
+            return None
+        if len(value) != len(values):
+            return None
+        if not all(isinstance(entry, bool) for entry in value):
+            return None
+        return value
 
 
 class Dish(WireModel):
-    """Dart ``Dish``: ``{id, name, description, price, options, imageUrl, page}``.
+    """Dart ``Dish``: ``{id, name, description, price, options, page}``.
 
-    ``description`` is ``""`` (never null) when absent or null. ``image_url``
-    and ``page`` are read tolerantly, as Dart does: anything but a non-empty
-    string, or an int of at least 1, reads as null. Both are always written,
-    null included.
+    ``description`` is ``""`` (never null) when absent or null. ``page`` is
+    read tolerantly, as Dart does: anything but an int of at least 1 reads
+    as null. It is always written, null included.
+
+    A dish carries no photo (architecture.md D39). An ``imageUrl`` key, which
+    app builds from before D39 send, is accepted and dropped, as Dart's
+    ``Dish.tryFrom`` ignores it; any other unknown key is still refused.
     """
 
     id: NonEmptyStr
@@ -177,7 +217,6 @@ class Dish(WireModel):
     description: str = ""
     price: Annotated[float, Field(ge=0)]
     options: list[DishOption]
-    image_url: str | None = None
     page: Annotated[int, Field(ge=1)] | None = None
 
     @field_validator("description", mode="before")
@@ -185,10 +224,12 @@ class Dish(WireModel):
     def _null_description_is_empty(cls, value: object) -> object:
         return "" if value is None else value
 
-    @field_validator("image_url", mode="before")
+    @model_validator(mode="before")
     @classmethod
-    def _tolerant_image_url(cls, value: object) -> object:
-        return value if isinstance(value, str) and value else None
+    def _drop_retired_image_url(cls, value: object) -> object:
+        if isinstance(value, dict) and "imageUrl" in value:
+            return {key: item for key, item in value.items() if key != "imageUrl"}
+        return value
 
     @field_validator("page", mode="before")
     @classmethod
@@ -254,23 +295,116 @@ class HiddenCarb(WireModel):
         return value
 
 
+_KETON_DISH_FIELDS: Final = ("rule_code", "facts", "flags", "confidence", "unsure")
+"""The five optional Keton fields of ``AnalysedDish`` (#514), in wire order."""
+
+_OPTIONAL_DISH_FIELDS: Final = ("why_by_language", *_KETON_DISH_FIELDS)
+"""The fields of ``AnalysedDish`` written only when set: ``why_by_language``
+(#601) and the five Keton fields.
+
+The named exception to "no key is ever omitted": each is written only when
+set, as Dart's ``toJson`` does, so a dish without them keeps the bytes it had
+before they existed (the goldens and every cached analysis)."""
+
+
+def _reason_map_or_none(value: object) -> dict[str, str] | None:
+    """``value`` when it is a non-empty map of non-empty strings by non-empty
+    key, else None (Dart ``_tryReasonMap``, #601)."""
+    if not isinstance(value, dict) or not value:
+        return None
+    for key, text in value.items():
+        if not isinstance(key, str) or not key:
+            return None
+        if not isinstance(text, str) or not text:
+            return None
+    return dict(value)
+
+
+def _string_list_or_none(value: object) -> list[str] | None:
+    """``value`` when it is a list of strings, else None (Dart
+    ``_tryStringList``)."""
+    if isinstance(value, list) and all(isinstance(entry, str) for entry in value):
+        return value
+    return None
+
+
 class AnalysedDish(WireModel):
-    """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, modification,
-    netCarbsEstimate, hiddenCarbs}``.
+    """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, whyByLanguage,
+    modification, hiddenCarbs}``, then the optional Keton fields
+    ``{ruleCode, facts, flags, confidence, unsure}`` (#514).
+
+    ``why`` is the reason in the menu's language. ``why_by_language`` (#601,
+    D41) is the same reason in each interface language, keyed by language
+    code (:data:`app.keto.language.REASON_LANGUAGES`); the app shows the one
+    it is displayed in. Both engines set it on every dish they write; it is
+    None on a dish written before #601.
 
     ``modification`` is a non-empty string exactly when ``verdict`` is
     ``modifiable`` and null otherwise, the invariant Dart's ``tryFrom``
     enforces. ``hidden_carbs`` reads absent, null or non-list as empty and
-    drops each malformed entry silently, as Dart does (§9.4).
+    drops each malformed entry silently, as Dart does.
+
+    The five Keton fields are read tolerantly, as Dart does: a malformed
+    value (an empty ``ruleCode``, a list with a non-string entry, a
+    ``confidence`` that is not a finite number from 0 to 1, an ``unsure``
+    that is not a bool) reads as None and the dish is kept. Each is left out
+    of ``to_json`` when None (``_KETON_DISH_FIELDS``). ``why_by_language``
+    is read the same way: a value that is not a non-empty map of non-empty
+    strings reads as None, and it is left out when None.
     """
 
     dish_id: NonEmptyStr
     name: NonEmptyStr
     verdict: Verdict
     why: NonEmptyStr
+    why_by_language: dict[str, str] | None = None
     modification: str | None = None
-    net_carbs_estimate: float | None = None
     hidden_carbs: list[HiddenCarb] = Field(default_factory=list)
+    rule_code: str | None = None
+    facts: list[str] | None = None
+    flags: list[str] | None = None
+    confidence: float | None = None
+    unsure: bool | None = None
+
+    @field_validator("why_by_language", mode="before")
+    @classmethod
+    def _tolerant_why_by_language(cls, value: object) -> object:
+        return _reason_map_or_none(value)
+
+    @field_validator("rule_code", mode="before")
+    @classmethod
+    def _tolerant_rule_code(cls, value: object) -> object:
+        return value if isinstance(value, str) and value else None
+
+    @field_validator("facts", "flags", mode="before")
+    @classmethod
+    def _tolerant_name_list(cls, value: object) -> object:
+        return _string_list_or_none(value)
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _tolerant_confidence(cls, value: object) -> object:
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return None
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            return None
+        return float(value)
+
+    @field_validator("unsure", mode="before")
+    @classmethod
+    def _tolerant_unsure(cls, value: object) -> object:
+        return value if isinstance(value, bool) else None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_optional_fields(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        for name in _OPTIONAL_DISH_FIELDS:
+            if getattr(self, name) is None:
+                data.pop(to_camel(name), None)
+                data.pop(name, None)
+        return data
 
     @field_validator("hidden_carbs", mode="before")
     @classmethod
@@ -300,13 +434,6 @@ class AnalysedDish(WireModel):
         return self
 
 
-class LlmEngine(WireModel):
-    """Dart ``LlmEngine``: ``{kind: "llm", model}``."""
-
-    kind: Literal["llm"] = "llm"
-    model: NonEmptyStr
-
-
 class RulesEngine(WireModel):
     """Dart ``RulesEngine``: ``{kind: "rules", reason}``."""
 
@@ -314,14 +441,45 @@ class RulesEngine(WireModel):
     reason: FailureReason
 
 
-AnalysisEngine = Annotated[LlmEngine | RulesEngine, Field(discriminator="kind")]
-"""Dart's sealed ``AnalysisEngine``, told apart by ``kind``."""
+class ModelEngine(WireModel):
+    """Dart ``ModelEngine``: ``{kind: "model", model, version}`` (#514).
+
+    KetoClub's own trained dish classifier, Keton:
+    ``{"kind": "model", "model": "keton", "version": "0.4"}``.
+    """
+
+    kind: Literal["model"] = "model"
+    model: NonEmptyStr
+    version: NonEmptyStr
+
+
+AnalysisEngine = Annotated[RulesEngine | ModelEngine, Field(discriminator="kind")]
+"""Dart's sealed ``AnalysisEngine``, told apart by ``kind``. Any other kind
+(an analysis an engine this server no longer has wrote) fails validation."""
+
+
+def counts_as_analysis(engine: RulesEngine | ModelEngine) -> bool:
+    """Dart ``AnalysisEngine.countsAsAnalysis`` (#518).
+
+    Whether a result from ``engine`` counts as an analysis: served from the
+    analysis cache and stored in the shared menu store. True for a Keton
+    result; a rules result never counts (D24, D25). Exhaustive: a third
+    engine kind fails mypy here.
+    """
+    match engine:
+        case RulesEngine():
+            return False
+        case ModelEngine():
+            return True
+        case _:
+            assert_never(engine)
 
 
 class AnalysisOptionsSnapshot(WireModel):
     """Dart ``AnalysisOptionsSnapshot``: ``{netCarbLimitGrams,
     dietaryConstraints}``. An absent or null ``dietaryConstraints`` reads as
-    empty."""
+    empty. For a Keton result (#526) the snapshot records what was asked,
+    not what was applied: no toggle and no carb limit changes its dishes."""
 
     net_carb_limit_grams: StrictInt
     dietary_constraints: list[str] = Field(default_factory=list)
@@ -330,6 +488,13 @@ class AnalysisOptionsSnapshot(WireModel):
     @classmethod
     def _null_constraints_are_none(cls, value: object) -> object:
         return [] if value is None else value
+
+
+ANALYSIS_SCHEMA_VERSION: Final = 1
+"""The schema version of every analysis this server writes: Dart
+``MenuAnalysed.currentSchemaVersion`` (#213), pinned to it by the golden
+vocabulary's ``caps.analysisSchemaVersion``. A cached analysis at another
+version is never reused."""
 
 
 class MenuAnalysed(WireModel):
@@ -357,37 +522,3 @@ class MenuAnalysed(WireModel):
     @classmethod
     def _tolerant_schema_version(cls, value: object) -> object:
         return value if _is_int(value) else 0
-
-
-# --- venue.dart ----------------------------------------------------------------
-
-
-class Venue(WireModel):
-    """Dart ``Venue``: ``{ref, name, address, latitude, longitude, sourceUrl,
-    cuisineTags, isOnline, imageUrl, shortDescription, platformRating,
-    estimateMinutes, city}``.
-
-    Only ``ref`` and a non-empty ``name`` are required. Every other field
-    may be absent or null (``cuisine_tags`` then reads as empty) and is
-    always written; a present value of the wrong type fails the whole venue,
-    as ``Venue.tryFrom`` does.
-    """
-
-    ref: VenueRef
-    name: NonEmptyStr
-    address: str | None = None
-    latitude: float | None = None
-    longitude: float | None = None
-    source_url: str | None = None
-    cuisine_tags: list[str] = Field(default_factory=list)
-    is_online: bool | None = None
-    image_url: str | None = None
-    short_description: str | None = None
-    platform_rating: float | None = None
-    estimate_minutes: StrictInt | None = None
-    city: str | None = None
-
-    @field_validator("cuisine_tags", mode="before")
-    @classmethod
-    def _null_tags_are_none(cls, value: object) -> object:
-        return [] if value is None else value

@@ -1,16 +1,16 @@
-/// Distances between points on the Earth, for nearby venue search
-/// (`phase2_discovery_research.md` §5, issue #39).
+/// Distances between points on the Earth, for the restaurant map's
+/// distances and filter (issue #653; first written for the nearby venue
+/// search of `phase2_discovery_research.md` §5, issue #39, gone with D61).
 ///
-/// Pure functions only. Distance is deliberately not a field on `Venue`:
-/// it depends on where the user is, so it is computed from the search
-/// position when shown, and a cached venue list stays valid when the user
+/// Pure functions only. Distance is deliberately not a field on a
+/// restaurant: it depends on where the user is, so it is computed from the
+/// map's position when shown, and a loaded list stays valid when the user
 /// moves.
 library;
 
 import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
-import 'package:ketoclub/models/venue.dart';
 
 /// The Earth's mean radius in kilometres (IUGG), the radius the haversine
 /// formula below assumes.
@@ -62,7 +62,7 @@ enum DistanceUnit {
 /// `venueCardDistanceKm`) wraps it.
 typedef DistanceLabel = ({DistanceUnit unit, String value});
 
-/// How [km] reads on a venue card (issue #230): metres under one
+/// How [km] reads on a restaurant card (issue #230): metres under one
 /// kilometre ("350"), kilometres to one decimal from there ("1.2"), the
 /// number written with [locale]'s digits and decimal separator.
 ///
@@ -89,50 +89,6 @@ DistanceLabel formatDistance(double km, {required String locale}) {
       decimalDigits: 1,
     ).format(safeKm),
   );
-}
-
-/// [venues] reordered nearest first from ([latitude], [longitude]).
-///
-/// Venues without both coordinates cannot be placed, so they follow every
-/// located venue. The sort is stable: two venues at the same distance,
-/// and all the unlocated ones, keep the order the platform gave them,
-/// which is its own relevance ranking. [venues] itself is not modified.
-List<Venue> sortNearestFirst(
-  List<Venue> venues, {
-  required double latitude,
-  required double longitude,
-}) {
-  final keyed =
-      <({int index, double? km, Venue venue})>[
-        for (var i = 0; i < venues.length; i++)
-          (
-            index: i,
-            km: _distanceTo(venues[i], latitude, longitude),
-            venue: venues[i],
-          ),
-      ]..sort((a, b) {
-        final aKm = a.km;
-        final bKm = b.km;
-        if (aKm != null && bKm != null) {
-          final byDistance = aKm.compareTo(bKm);
-          if (byDistance != 0) return byDistance;
-        } else if (aKm != null) {
-          return -1;
-        } else if (bKm != null) {
-          return 1;
-        }
-        return a.index.compareTo(b.index);
-      });
-  return <Venue>[for (final entry in keyed) entry.venue];
-}
-
-/// The distance from ([latitude], [longitude]) to [venue], or null when
-/// the venue has no position.
-double? _distanceTo(Venue venue, double latitude, double longitude) {
-  final venueLat = venue.latitude;
-  final venueLon = venue.longitude;
-  if (venueLat == null || venueLon == null) return null;
-  return distanceKm(latitude, longitude, venueLat, venueLon);
 }
 
 double _radians(double degrees) => degrees * math.pi / 180;

@@ -19,6 +19,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
@@ -33,10 +34,10 @@ const String backendInstallIdHeader = 'X-KetoClub-Install-Id';
 ///
 /// The client-only reasons are deliberately absent:
 /// [MenuAnalysisFailureReason.backendUnreachable] describes the client
-/// failing to reach the server at all, and `consentWithheld`,
-/// `apiKeyMissing` and `apiKeyRejected` describe this device. A body
-/// claiming one of them is not a body this client trusts, and reads as
-/// [MenuAnalysisFailureReason.badResponse] instead.
+/// failing to reach the server at all, and `consentWithheld` describes
+/// this device. A body claiming one of them is not a body this client
+/// trusts: [backendFailureReasonFrom] reads it as
+/// [MenuAnalysisFailureReason.backendUnreachable].
 const Set<MenuAnalysisFailureReason> _wireReasons = <MenuAnalysisFailureReason>{
   MenuAnalysisFailureReason.notConfigured,
   MenuAnalysisFailureReason.offline,
@@ -45,6 +46,11 @@ const Set<MenuAnalysisFailureReason> _wireReasons = <MenuAnalysisFailureReason>{
   MenuAnalysisFailureReason.badResponse,
   MenuAnalysisFailureReason.unavailable,
   MenuAnalysisFailureReason.noDishesFound,
+  MenuAnalysisFailureReason.tooLarge,
+  // A menu in a language no engine answers yet (D40): 422.
+  MenuAnalysisFailureReason.unsupportedLanguage,
+  // A menu in neither Hebrew nor English (issue #632): 422.
+  MenuAnalysisFailureReason.otherLanguage,
 };
 
 /// The route [path] (which starts with `/`) under [base], whether or not
@@ -71,37 +77,46 @@ Object? decodeBackendBody(http.Response response) {
 /// The statuses that mean the backend did not take the request at all,
 /// whatever their body says (issue #471): 404, a backend without the
 /// route (one checked out before D25, or a route not mounted); 400, a
-/// refused request such as a missing install id; 413, a request over the
-/// server's size cap, which the device's own engine does not have.
-const Set<int> _notServedStatuses = <int>{400, 404, 413};
+/// refused request such as a missing install id.
+///
+/// A 413 is not one of them (architecture.md D35): the server answered,
+/// and the request is too large for it, which is
+/// [MenuAnalysisFailureReason.tooLarge] and never "the server could not be
+/// reached".
+const Set<int> _notServedStatuses = <int>{400, 404};
 
 /// The reason an error response from KetoClub's backend names, mapped by
 /// name onto [MenuAnalysisFailureReason] (`backend_plan.md` §3.3).
 ///
 /// [decoded] is the body as [decodeBackendBody] read it and [statusCode]
-/// the response's status. A 400, 404 or 413 ([_notServedStatuses]), and
-/// any error body that names no reason this client trusts — a non-JSON
-/// body, FastAPI's `{"detail": …}`, `payloadTooLarge`, an unknown name or
-/// a client-only one — is [MenuAnalysisFailureReason.backendUnreachable]:
-/// the backend did not answer this request, so a fallback chain tries the
-/// device's own engine, as menus and venue search do against the same
-/// server (issue #471). Nothing else from the body reaches the caller.
+/// the response's status. A 413, whatever its body (the server's
+/// `payloadTooLarge` and `tooLarge`, or a proxy's page), is
+/// [MenuAnalysisFailureReason.tooLarge] (D35). A 400 or 404
+/// ([_notServedStatuses]), and any other error body that names no reason
+/// this client trusts — a non-JSON body, FastAPI's `{"detail": …}`, an
+/// unknown name or a client-only one — is the backend not serving this
+/// request (issue #471): a server error (any 5xx: a 503 from the server or
+/// a proxy in front of it) is [MenuAnalysisFailureReason.unavailable],
+/// since the server did answer (issue #608), and anything else
+/// [MenuAnalysisFailureReason.backendUnreachable]. The two are handled
+/// alike everywhere — the rules answer, and the user may retry — and only
+/// read differently. Nothing else from the body reaches the caller.
 MenuAnalysisFailureReason backendFailureReasonFrom(
   Object? decoded, {
   required int statusCode,
 }) {
-  if (_notServedStatuses.contains(statusCode)) {
-    return MenuAnalysisFailureReason.backendUnreachable;
-  }
-  if (decoded is! Map<String, Object?>) {
-    return MenuAnalysisFailureReason.backendUnreachable;
-  }
+  if (statusCode == 413) return MenuAnalysisFailureReason.tooLarge;
+  final notServed = statusCode >= 500
+      ? MenuAnalysisFailureReason.unavailable
+      : MenuAnalysisFailureReason.backendUnreachable;
+  if (_notServedStatuses.contains(statusCode)) return notServed;
+  if (decoded is! Map<String, Object?>) return notServed;
   final name = decoded['reason'];
-  if (name is! String) return MenuAnalysisFailureReason.backendUnreachable;
+  if (name is! String) return notServed;
   for (final reason in _wireReasons) {
     if (reason.name == name) return reason;
   }
-  return MenuAnalysisFailureReason.backendUnreachable;
+  return notServed;
 }
 
 /// The `options` object of a D25 analysis request: `{netCarbLimitGrams,
@@ -122,26 +137,38 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// — is [MenuAnalysisFailureReason.backendUnreachable], and exceeding
 /// [timeout] is [MenuAnalysisFailureReason.timeout].
 ///
-/// **The server's own fallback stands.** A Gemini failure on the server
+/// **The server's own fallback stands.** When Keton cannot answer on the
+/// server — no bundle loaded, its bucket empty, the kill switch on — that
 /// is not an error: the server answers 200 with its ported rule engine's
 /// analysis stamped `{"kind": "rules", "reason": …}`, and that analysis is
 /// returned as it came. Only an empty analysis bucket (429 `rateLimited`),
 /// a menu with no dish (422 `noDishesFound`) and refusals of the request
 /// itself arrive as errors; each is mapped by its `reason` name, and a
-/// request the backend did not serve (404, 400, 413, or no reason named)
-/// is [MenuAnalysisFailureReason.backendUnreachable]
+/// request the backend did not serve (404, 400, or no reason named) is
+/// [MenuAnalysisFailureReason.backendUnreachable], or
+/// [MenuAnalysisFailureReason.unavailable] when it answered a server error
+/// (issue #608), and a request too large
+/// for it (413) is [MenuAnalysisFailureReason.tooLarge]
 /// ([backendFailureReasonFrom], issue #471).
+///
+/// **The second pass (D38).** When Keton judged only the first dishes of a
+/// long menu, the answer also names a background job judging the rest
+/// (`improvement`, `kind: "dishes"`); its id goes to
+/// [ClassificationOptions.onDishesJobQueued], and the analysis returned is
+/// the first answer, the rule engine's verdicts for those dishes in it.
 ///
 /// **No credentials, and no consent check.** The request carries the
 /// anonymous install id as [backendInstallIdHeader] and never an
 /// `Authorization` header. Calling the route *is* the consent
 /// (`backend_plan.md` §3.3), so this class must sit behind a router that
-/// asks for consent first, as `RoutingMenuClassifier` does for its LLM
-/// slot.
+/// asks for consent first, as `RoutingMenuClassifier` does for its
+/// backend slot.
 ///
-/// Announces [ClassifyingEngine.llm] through
-/// [ClassificationOptions.onEngineStarted] as it starts a request — not
-/// when there is no backend to ask. Never throws.
+/// **Announces no engine** through [ClassificationOptions.onEngineStarted]
+/// (issue #528): which engine answers — Keton or the server's rule engine
+/// — is known only from the reply's stamp, so the progress line keeps its
+/// neutral "Analysing the menu…" while the server works rather than
+/// naming an engine it cannot know yet. Never throws.
 @immutable
 final class BackendMenuClassifier implements MenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/classify` through
@@ -155,7 +182,7 @@ final class BackendMenuClassifier implements MenuClassifier {
     required this._client,
     required this.baseUrl,
     required this._installIdStore,
-    this.timeout = llmRequestTimeout,
+    this.timeout = analysisRequestTimeout,
   });
 
   /// The route this classifier posts to.
@@ -181,9 +208,6 @@ final class BackendMenuClassifier implements MenuClassifier {
         reason: MenuAnalysisFailureReason.notConfigured,
       );
     }
-    // Announced before any await, as the on-device engines do (#65).
-    options.onEngineStarted?.call(ClassifyingEngine.llm);
-
     final http.Response response;
     try {
       final installId = await _installIdStore.id();
@@ -212,11 +236,18 @@ final class BackendMenuClassifier implements MenuClassifier {
         reason: MenuAnalysisFailureReason.backendUnreachable,
       );
     }
-    return _read(response, menu);
+    return _read(response, menu, options);
   }
 
   /// The analysis [response] carries for [menu], or the failure it names.
-  static MenuAnalysis _read(http.Response response, Menu menu) {
+  /// A job judging the dishes past the server's limit, named beside an
+  /// analysis this client accepts (D38), is told to
+  /// [ClassificationOptions.onDishesJobQueued].
+  static MenuAnalysis _read(
+    http.Response response,
+    Menu menu,
+    ClassificationOptions options,
+  ) {
     final statusCode = response.statusCode;
     final decoded = decodeBackendBody(response);
     if (statusCode < 200 || statusCode >= 300) {
@@ -229,6 +260,12 @@ final class BackendMenuClassifier implements MenuClassifier {
       return const MenuAnalysisFailed(
         reason: MenuAnalysisFailureReason.badResponse,
       );
+    }
+    final ticket = decoded is Map<String, Object?>
+        ? ScanImprovementTicket.tryFrom(decoded['improvement'])
+        : null;
+    if (ticket != null && ticket.kind == ImprovementKind.dishes) {
+      options.onDishesJobQueued?.call(ticket.id);
     }
     return analysis;
   }

@@ -1,0 +1,602 @@
+"""The store contract (D47): one suite, every implementation.
+
+Each test runs against the SQL store, the Firestore store over the
+in-memory documents, and the Firestore store over the real client against
+the emulator (only when ``FIRESTORE_EMULATOR_HOST`` is set; skipped
+otherwise). A behaviour the routes rely on is pinned here once, so the two
+stores cannot drift apart.
+"""
+
+import math
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+
+from app.keto.models import MenuAnalysed
+from app.store import geohash
+from app.store.base import Area, Pin, Store, restaurant_id
+from tests.store_support import (
+    ALL_GREEN,
+    ALL_RED,
+    HAIFA,
+    JAFFA,
+    MIXED,
+    STORE_KINDS,
+    TEL_AVIV,
+    menu,
+    open_store,
+)
+
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+CENTRE = Area(west=34.7, south=31.9, east=34.9, north=32.2)  # not Haifa
+
+
+@pytest.fixture(params=STORE_KINDS)
+async def store(request: pytest.FixtureRequest) -> AsyncIterator[Store]:
+    async with open_store(request.param) as opened:
+        yield opened
+
+
+async def _put(
+    store: Store,
+    platform_id: str,
+    *,
+    source: str = "scan",
+    at: tuple[float, float] | None = TEL_AVIV,
+    analysis: dict[str, Any] | None = MIXED,
+    now: datetime = NOW,
+    venue_name: str | None = "Hamosad",
+    city: str | None = "Tel Aviv",
+    origin: str | None = None,
+    address: str | None = None,
+    place_id: str | None = None,
+    menu_json: dict[str, Any] | None = None,
+) -> Any:
+    return await store.menus.upsert(
+        source=source,
+        platform_id=platform_id,
+        venue_name=venue_name,
+        city=city,
+        menu=menu() if menu_json is None else menu_json,
+        analysis=analysis,
+        now=now,
+        latitude=None if at is None else at[0],
+        longitude=None if at is None else at[1],
+        address=address,
+        place_id=place_id,
+        origin=origin,
+    )
+
+
+def _cell(at: tuple[float, float]) -> str:
+    return geohash.encode(at[0], at[1], geohash.TILE_PRECISION)
+
+
+# --- menus ---------------------------------------------------------------------
+
+
+async def test_a_new_menu_is_created_and_read_back(store: Store) -> None:
+    result = await _put(store, "scan/abc", address="Dizengoff 1", place_id="p1")
+
+    assert result.created is True
+    assert result.submission_count == 1
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert (record.source, record.platform_id) == ("scan", "scan/abc")
+    assert (record.venue_name, record.city) == ("Hamosad", "Tel Aviv")
+    assert (record.address, record.place_id) == ("Dizengoff 1", "p1")
+    assert (record.latitude, record.longitude) == TEL_AVIV
+    assert record.dish_count == 4
+    assert record.counts is not None
+    assert (record.counts.green, record.counts.yellow, record.counts.red) == (1, 1, 1)
+    assert record.food_score is not None
+    assert record.first_seen_at == NOW
+    assert record.last_seen_at == NOW
+    assert record.submission_count == 1
+    assert record.analysis_json is not None
+    assert '"orderAsIs"' in record.analysis_json
+    assert "venueRef" in record.menu_json
+
+
+async def test_a_second_upload_merges_by_the_shared_rules(store: Store) -> None:
+    await _put(store, "scan/abc", address="Dizengoff 1", origin="paste")
+    later = NOW + timedelta(hours=1)
+
+    result = await _put(
+        store,
+        "scan/abc",
+        at=None,
+        analysis=None,
+        now=later,
+        venue_name=None,
+        city=None,
+    )
+
+    assert result.created is False
+    assert result.submission_count == 2
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    # Kept: the name, city, place, origin and analysis of the first upload.
+    assert (record.venue_name, record.city) == ("Hamosad", "Tel Aviv")
+    assert (record.latitude, record.longitude) == TEL_AVIV
+    assert record.address == "Dizengoff 1"
+    assert record.origin == "paste"
+    assert record.analysis_json is not None
+    # Moved on: the times and the count.
+    assert record.first_seen_at == NOW
+    assert record.last_seen_at == later
+    assert record.submission_count == 2
+
+
+async def test_a_weaker_upload_never_replaces_the_menu(store: Store) -> None:
+    """#688: a menu and its analysis are replaced together. An upload with no
+    analysis where one is stored, or with no dishes where some are, only
+    counts as a sighting."""
+    await _put(store, "scan/abc")
+    other = {**menu(), "categories": menu()["categories"][:1]}
+    empty = {**menu(), "categories": []}
+
+    await _put(store, "scan/abc", analysis=None, menu_json=other)
+    await _put(store, "scan/abc", analysis=MIXED, menu_json=empty)
+
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert record.dish_count == 4
+    assert record.analysis_json is not None
+    assert record.submission_count == 3
+
+
+async def test_a_retired_analysis_never_holds_a_menu_back(store: Store) -> None:
+    """#688 on top of #557: an analysis no engine of this server wrote is
+    served as none, so a newer menu replaces it, and it goes too."""
+    retired = {**MIXED, "engine": {"kind": "llm", "model": "x"}}
+    await _put(store, "scan/abc", analysis=retired)
+    other = {**menu(), "categories": menu()["categories"][:1]}
+
+    await _put(store, "scan/abc", analysis=None, menu_json=other)
+
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert record.dish_count == 3
+    assert record.analysis_json is None
+
+
+async def test_a_later_analysis_replaces_the_counts(store: Store) -> None:
+    await _put(store, "scan/abc", analysis=MIXED)
+    await _put(store, "scan/abc", analysis=ALL_GREEN, now=NOW + timedelta(minutes=1))
+
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert record.counts is not None
+    assert record.counts.green == 3
+    assert record.food_score == 10.0
+
+
+async def test_nan_is_refused_and_nothing_is_written(store: Store) -> None:
+    bad = dict(MIXED, score=math.nan)
+
+    with pytest.raises(ValueError):
+        await _put(store, "scan/nan", analysis=bad)
+
+    assert await store.menus.get("scan", "scan/nan") is None
+
+
+async def test_a_missing_menu_reads_as_none(store: Store) -> None:
+    assert await store.menus.get("scan", "scan/none") is None
+    assert await store.menus.restaurant("scan", "scan/none") is None
+
+
+async def test_the_restaurant_page_needs_coordinates(store: Store) -> None:
+    await _put(store, "scan/here")
+    await _put(store, "scan/nowhere", at=None)
+
+    here = await store.menus.restaurant("scan", "scan/here")
+    assert here is not None
+    assert here.platform_id == "scan/here"
+    assert await store.menus.restaurant("scan", "scan/nowhere") is None
+
+
+async def test_two_sources_of_one_place_are_two_menus(store: Store) -> None:
+    await _put(store, "place/osm:node/1", source="website", analysis=ALL_GREEN)
+    await _put(store, "place/osm:node/1", source="scan", analysis=ALL_RED)
+
+    website = await store.menus.get("website", "place/osm:node/1")
+    scan = await store.menus.get("scan", "place/osm:node/1")
+    assert website is not None and website.counts is not None
+    assert scan is not None and scan.counts is not None
+    assert (website.counts.green, scan.counts.green) == (3, 0)
+
+
+# --- the area query (GET /v1/restaurants) ----------------------------------------
+
+
+async def test_in_area_orders_by_food_score_then_newest(store: Store) -> None:
+    await _put(store, "scan/mixed", analysis=MIXED)
+    await _put(store, "scan/green", analysis=ALL_GREEN, at=JAFFA)
+    await _put(store, "scan/none", analysis=None)
+    await _put(store, "scan/red-old", analysis=ALL_RED)
+    await _put(store, "scan/red-new", analysis=ALL_RED, now=NOW + timedelta(hours=1))
+    await _put(store, "scan/haifa", analysis=ALL_GREEN, at=HAIFA)
+    await _put(store, "scan/unlocated", analysis=ALL_GREEN, at=None)
+
+    found = await store.menus.in_area(
+        CENTRE, min_score=None, verdict=None, sources=(), limit=50, offset=0
+    )
+
+    assert [summary.platform_id for summary in found] == [
+        "scan/green",
+        "scan/mixed",
+        "scan/red-new",
+        "scan/red-old",
+        "scan/none",
+    ]
+
+
+async def test_in_area_filters_and_pages(store: Store) -> None:
+    await _put(store, "scan/mixed", analysis=MIXED)
+    await _put(store, "scan/green", analysis=ALL_GREEN)
+    await _put(store, "scan/red", analysis=ALL_RED)
+    await _put(store, "place/w1", source="website", analysis=ALL_GREEN)
+
+    def ids(found: list[Any]) -> list[str]:
+        return [summary.platform_id for summary in found]
+
+    async def area(**filters: Any) -> list[str]:
+        query: dict[str, Any] = {
+            "min_score": None,
+            "verdict": None,
+            "sources": (),
+            "limit": 50,
+            "offset": 0,
+        }
+        query.update(filters)
+        return ids(await store.menus.in_area(CENTRE, **query))
+
+    assert set(await area(min_score=5.0)) == {"scan/mixed", "scan/green", "place/w1"}
+    assert set(await area(verdict="orderAsIs")) == {
+        "scan/mixed",
+        "scan/green",
+        "place/w1",
+    }
+    assert await area(verdict="modifiable") == ["scan/mixed"]
+    assert await area(sources=("website",)) == ["place/w1"]
+    everything = await area()
+    assert await area(limit=2) == everything[:2]
+    assert await area(limit=2, offset=2) == everything[2:4]
+
+
+# --- tiles and clusters --------------------------------------------------------
+
+
+async def test_a_tile_holds_its_pins_in_the_wire_shape(store: Store) -> None:
+    await _put(store, "place/osm:node/123", analysis=MIXED, origin="paste")
+
+    pins = await store.tiles.tile(_cell(TEL_AVIV))
+
+    assert len(pins) == 1
+    pin = pins[0]
+    assert pin.id == "place_osm:node%2F123"
+    assert pin.id == restaurant_id("scan", "place/osm:node/123")
+    assert pin.name == "Hamosad"
+    assert (pin.lat, pin.lng) == TEL_AVIV
+    assert pin.green == 1
+    assert pin.score is not None
+    assert pin.source == "paste"
+    assert set(pin.as_json()) == {
+        "id",
+        "name",
+        "lat",
+        "lng",
+        "score",
+        "green",
+        "source",
+    }
+
+
+async def test_an_empty_or_far_tile_has_no_pins(store: Store) -> None:
+    await _put(store, "scan/a")
+
+    assert await store.tiles.tile(_cell(HAIFA)) == []
+    assert await store.tiles.tile("00000") == []
+    assert await store.tiles.clusters("0000") == []
+
+
+async def test_a_menu_with_no_analysis_has_no_score(store: Store) -> None:
+    await _put(store, "scan/a", analysis=None, venue_name=None, address="Herzl 5")
+
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+
+    assert pin.score is None
+    assert pin.green == 0
+    assert pin.name == "Herzl 5"
+    assert pin.source == "scan"
+
+
+async def test_a_menu_with_no_place_is_not_on_the_map(store: Store) -> None:
+    result = await _put(store, "scan/a", at=None)
+
+    assert result.cells == frozenset()
+    assert await store.tiles.tile(_cell(TEL_AVIV)) == []
+
+
+async def test_pins_are_sorted_by_id(store: Store) -> None:
+    for name in ("scan/c", "scan/a", "scan/b"):
+        await _put(store, name)
+
+    pins = await store.tiles.tile(_cell(TEL_AVIV))
+
+    assert [pin.id for pin in pins] == sorted(pin.id for pin in pins)
+    assert len(pins) == 3
+
+
+async def test_one_place_under_two_sources_is_one_pin_the_newest(
+    store: Store,
+) -> None:
+    await _put(store, "place/p1", source="website", analysis=ALL_GREEN)
+    await _put(
+        store,
+        "place/p1",
+        source="scan",
+        analysis=ALL_RED,
+        now=NOW + timedelta(minutes=5),
+        venue_name="Hamosad (scan)",
+    )
+
+    pins = await store.tiles.tile(_cell(TEL_AVIV))
+
+    assert len(pins) == 1
+    assert pins[0].id == "place_p1"
+    assert pins[0].name == "Hamosad (scan)"
+    assert pins[0].green == 0
+    assert pins[0].source == "scan"
+
+    # The website menu seen again later takes the pin back.
+    await _put(
+        store,
+        "place/p1",
+        source="website",
+        analysis=ALL_GREEN,
+        now=NOW + timedelta(minutes=10),
+    )
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert (pin.green, pin.source) == (3, "website")
+
+
+async def test_a_moved_restaurant_leaves_its_old_tile(store: Store) -> None:
+    first = await _put(store, "scan/a", at=TEL_AVIV)
+    moved = await _put(store, "scan/a", at=HAIFA, now=NOW + timedelta(minutes=1))
+
+    assert _cell(TEL_AVIV) in first.cells
+    assert _cell(TEL_AVIV)[:4] in first.cells
+    assert {_cell(TEL_AVIV), _cell(HAIFA)} <= moved.cells
+    assert {_cell(TEL_AVIV)[:4], _cell(HAIFA)[:4]} <= moved.cells
+    assert await store.tiles.tile(_cell(TEL_AVIV)) == []
+    assert [pin.id for pin in await store.tiles.tile(_cell(HAIFA))] == [
+        "ref_scan_scan%2Fa"
+    ]
+    assert await store.tiles.clusters(_cell(TEL_AVIV)[:4]) == []
+
+
+async def test_clusters_count_and_average_each_child(store: Store) -> None:
+    base = _cell(TEL_AVIV)
+    west, south, east, north = geohash.bounds(base)
+    inside = ((south + north) / 2, (west + east) / 2)
+    await _put(store, "scan/a", at=TEL_AVIV)
+    await _put(store, "scan/b", at=inside)
+    await _put(store, "scan/c", at=JAFFA)
+
+    clusters = await store.tiles.clusters(base[:4])
+
+    by_cell = {cluster.cell: cluster for cluster in clusters}
+    assert [cluster.cell for cluster in clusters] == sorted(by_cell)
+    assert by_cell[base].count == 2
+    assert by_cell[base].lat == pytest.approx((TEL_AVIV[0] + inside[0]) / 2)
+    assert by_cell[base].lng == pytest.approx((TEL_AVIV[1] + inside[1]) / 2)
+    if _cell(JAFFA)[:4] == base[:4]:
+        assert by_cell[_cell(JAFFA)].count == 1
+    assert sum(cluster.count for cluster in clusters) == (
+        3 if _cell(JAFFA)[:4] == base[:4] else 2
+    )
+
+
+async def test_tile_and_cluster_agree(store: Store) -> None:
+    await _put(store, "scan/a", at=TEL_AVIV)
+    await _put(store, "scan/b", at=JAFFA)
+
+    for at in (TEL_AVIV, JAFFA):
+        cell = _cell(at)
+        pins: list[Pin] = await store.tiles.tile(cell)
+        clusters = {c.cell: c for c in await store.tiles.clusters(cell[:4])}
+        assert clusters[cell].count == len(pins)
+
+
+# --- taking a restaurant down (#660) --------------------------------------------
+
+
+async def test_take_down_removes_a_place_under_every_source(store: Store) -> None:
+    await _put(store, "place/osm:node/9", source="scan")
+    await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
+    await _put(store, "scan/other", at=JAFFA)
+
+    gone = await store.menus.take_down("scan", "place/osm:node/9")
+
+    assert gone.menus == 2
+    assert _cell(TEL_AVIV) in gone.cells
+    assert _cell(TEL_AVIV)[: geohash.CLUSTER_PRECISION] in gone.cells
+    assert await store.menus.get("scan", "place/osm:node/9") is None
+    assert await store.menus.get("website", "place/osm:node/9") is None
+    assert await store.menus.restaurant("website", "place/osm:node/9") is None
+    pins = await store.tiles.tile(_cell(TEL_AVIV)) + await store.tiles.tile(
+        _cell(JAFFA)
+    )
+    assert {pin.id for pin in pins} == {restaurant_id("scan", "scan/other")}
+    clusters = await store.tiles.clusters(_cell(JAFFA)[: geohash.CLUSTER_PRECISION])
+    assert sum(cluster.count for cluster in clusters) == 1
+
+
+async def test_take_down_of_a_key_that_is_not_a_place_removes_that_menu(
+    store: Store,
+) -> None:
+    await _put(store, "scan/a")
+    await _put(store, "scan/a", source="website")
+
+    gone = await store.menus.take_down("scan", "scan/a")
+
+    assert gone.menus == 1
+    assert await store.menus.get("scan", "scan/a") is None
+    assert await store.menus.get("website", "scan/a") is not None
+
+
+async def test_take_down_of_nothing_changes_nothing(store: Store) -> None:
+    await _put(store, "scan/a")
+
+    gone = await store.menus.take_down("scan", "scan/missing")
+
+    assert gone.menus == 0
+    assert gone.cells == frozenset()
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
+async def test_a_menu_taken_down_can_be_uploaded_again(store: Store) -> None:
+    await _put(store, "place/osm:node/9")
+    await store.menus.take_down("scan", "place/osm:node/9")
+
+    again = await _put(store, "place/osm:node/9")
+
+    assert again.created is True
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
+# --- correcting a restaurant's name or place (#662) -----------------------------
+
+
+async def test_correct_place_renames_a_place_under_every_source(store: Store) -> None:
+    await _put(store, "place/osm:node/9", source="scan", address="Herzl 5")
+    await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
+    before = await store.menus.get("scan", "place/osm:node/9")
+
+    corrected = await store.menus.correct_place(
+        "website", "place/osm:node/9", name="Hamosad Bar", city="Jaffa"
+    )
+
+    assert corrected.menus == 2
+    assert _cell(TEL_AVIV) in corrected.cells
+    for source in ("scan", "website"):
+        record = await store.menus.get(source, "place/osm:node/9")
+        assert record is not None
+        assert record.venue_name == "Hamosad Bar"
+        assert record.city == "Jaffa"
+    scan = await store.menus.get("scan", "place/osm:node/9")
+    assert scan is not None and before is not None
+    assert scan.address == "Herzl 5", "a field not given is kept"
+    assert scan.menu_json == before.menu_json
+    assert scan.last_seen_at == before.last_seen_at
+    assert scan.submission_count == before.submission_count
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert pin.name == "Hamosad Bar"
+    summaries = await store.menus.in_area(
+        CENTRE,
+        min_score=None,
+        verdict=None,
+        sources=(),
+        limit=10,
+        offset=0,
+    )
+    assert {summary.venue_name for summary in summaries} == {"Hamosad Bar"}
+
+
+async def test_correct_place_of_a_key_that_is_not_a_place_changes_that_menu(
+    store: Store,
+) -> None:
+    await _put(store, "scan/a")
+    await _put(store, "scan/a", source="website")
+
+    corrected = await store.menus.correct_place("scan", "scan/a", address="Dizengoff 1")
+
+    assert corrected.menus == 1
+    scan = await store.menus.get("scan", "scan/a")
+    website = await store.menus.get("website", "scan/a")
+    assert scan is not None and website is not None
+    assert scan.address == "Dizengoff 1"
+    assert website.address is None
+
+
+async def test_correct_place_of_nothing_changes_nothing(store: Store) -> None:
+    corrected = await store.menus.correct_place("scan", "scan/missing", name="X")
+
+    assert corrected.menus == 0
+    assert corrected.cells == frozenset()
+
+
+# --- the analysis cache --------------------------------------------------------
+
+
+async def test_the_analysis_cache_reads_what_it_wrote(store: Store) -> None:
+    analysis = MenuAnalysed.model_validate(ALL_GREEN)
+
+    assert await store.analysis_cache.read("k1", 3600, NOW) is None
+    await store.analysis_cache.write("k1", analysis, NOW)
+
+    fresh = await store.analysis_cache.read("k1", 3600, NOW + timedelta(minutes=59))
+    assert fresh == analysis
+    stale = await store.analysis_cache.read("k1", 3600, NOW + timedelta(minutes=61))
+    assert stale is None
+    assert await store.analysis_cache.read("k2", 3600, NOW) is None
+
+
+async def test_the_analysis_cache_replaces_an_entry(store: Store) -> None:
+    await store.analysis_cache.write("k", MenuAnalysed.model_validate(ALL_RED), NOW)
+    later = NOW + timedelta(hours=2)
+    await store.analysis_cache.write("k", MenuAnalysed.model_validate(MIXED), later)
+
+    read = await store.analysis_cache.read("k", 3600, later)
+    assert read == MenuAnalysed.model_validate(MIXED)
+
+
+# --- the prediction log --------------------------------------------------------
+
+
+def _prediction(at: datetime, marker: str) -> dict[str, Any]:
+    return {
+        "bundle_version": "0.5.1",
+        "source": "scan",
+        "created_at": at,
+        "expires_at": at + timedelta(days=90),
+        "dishes": [
+            {
+                "key": marker,
+                "input": {"name": "סטייק"},
+                "output": {"verdict": "orderAsIs"},
+                "verdict": "orderAsIs",
+                "unsure": False,
+            }
+        ],
+    }
+
+
+async def test_predictions_read_back_oldest_first_across_pages(store: Store) -> None:
+    for minute in (3, 1, 4, 0, 2):
+        await store.predictions.add(
+            _prediction(NOW + timedelta(minutes=minute), str(minute))
+        )
+
+    documents = [document async for document in store.predictions.read_all(page_size=2)]
+
+    assert [document["dishes"][0]["key"] for document in documents] == [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+    ]
+    first = documents[0]
+    assert first["created_at"] == NOW
+    assert first["expires_at"] == NOW + timedelta(days=90)
+    assert first["bundle_version"] == "0.5.1"
+    assert first["dishes"][0]["input"] == {"name": "סטייק"}
+
+
+async def test_no_predictions_read_as_none(store: Store) -> None:
+    assert [document async for document in store.predictions.read_all()] == []

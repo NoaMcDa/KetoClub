@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Interface only: `di.dart` is the only file that constructs a concrete
 /// implementation. Nothing here — and nothing past this seam — ever sends
-/// the ID anywhere but the `X-KetoClub-Install-Id` header (#102).
+/// the ID anywhere but the [installIdHeader] header (#102).
 abstract interface class InstallIdStore {
   /// The install's ID: 32 lowercase hex characters.
   ///
@@ -33,6 +33,11 @@ abstract interface class InstallIdStore {
   /// unpersisted ID rather than an error.
   Future<String> id();
 }
+
+/// The header that carries the install ID on a request to KetoClub's
+/// backend (`backend_plan.md` §3.4), and the only place it is ever sent.
+/// Read by every client of the backend's own routes.
+const String installIdHeader = 'X-KetoClub-Install-Id';
 
 /// The shared_preferences key the install ID is stored under.
 const String _installIdStorageKey = 'ketoclub_install_id';

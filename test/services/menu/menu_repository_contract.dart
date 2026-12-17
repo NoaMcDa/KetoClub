@@ -185,6 +185,23 @@ void runMenuRepositoryContract(
       await expectLater(repository.remove(refItRejects), completes);
     });
 
+    test('restore puts a removed menu back with its pin '
+        '(issue #640)', () async {
+      // Arrange
+      await repository.store(_scanMenu);
+      final before = (await repository.cached(_scanMenu.venueRef))!;
+      await repository.remove(_scanMenu.venueRef);
+
+      // Act
+      await repository.restore(before, pinned: true);
+
+      // Assert
+      expect(await repository.cached(_scanMenu.venueRef), before);
+      final saved = await repository.savedMenus();
+      expect(saved.single.ref, _scanMenu.venueRef);
+      expect(saved.single.pinned, isTrue);
+    });
+
     test('remove leaves savedMenus resolvable afterwards', () async {
       // Act
       await repository.remove(refItHandles);

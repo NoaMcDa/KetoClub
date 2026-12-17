@@ -99,7 +99,6 @@ def photon() -> Iterator[respx.MockRouter]:
 def _client(**overrides: Any) -> TestClient:
     settings = Settings(
         DATABASE_URL="sqlite:///:memory:",
-        GEMINI_API_KEY="",
         ADMIN_TOKEN="",
         **overrides,
     )
@@ -334,6 +333,43 @@ def test_mapping_rules() -> None:
     ]
     assert map_photon_places([]) is None
     assert map_photon_places({"features": {}}) is None
+
+
+def test_a_number_is_not_a_street_name() -> None:
+    """#599: OSM names some streets only by a number ("1240"); a house on
+    one, or on no street, goes by its own name and drops the number, and a
+    feature with no name holding a letter is dropped."""
+    mall = _house("1240", "3", city="Tel Aviv", lon=34.70)
+    mall["properties"]["name"] = "Dizengoff Center"
+    no_street = _house(None, city="Tel Aviv", lon=34.71)
+    no_street["properties"]["name"] = "בית העם"
+    unnamed = _house("1240", "4", city="Tel Aviv", lon=34.72)
+    number_named = _house(" 12 ", city="Tel Aviv", lon=34.73)
+    number_named["properties"]["name"] = "77"
+    numbered_street = _street("1240", city="Tel Aviv", lon=34.74)
+    street_with_a_number = _street("רחוב 1240", lon=34.75)
+    named_house = _house("Herzl", "5", city="Tel Aviv", lon=34.76)
+    named_house["properties"]["name"] = "Donkey"
+
+    places = map_photon_places(
+        _collection(
+            mall,
+            no_street,
+            unnamed,
+            number_named,
+            numbered_street,
+            street_with_a_number,
+            named_house,
+        )
+    )
+
+    assert places is not None
+    assert [(p.label, p.street, p.housenumber) for p in places] == [
+        ("Dizengoff Center, Tel Aviv", "Dizengoff Center", None),
+        ("בית העם, Tel Aviv", "בית העם", None),
+        ("רחוב 1240, תל אביב-יפו", "רחוב 1240", None),
+        ("Herzl 5, Tel Aviv", "Herzl", "5"),
+    ]
 
 
 def test_an_empty_result_is_an_empty_list(

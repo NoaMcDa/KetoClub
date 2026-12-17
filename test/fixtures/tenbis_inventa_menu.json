@@ -1,0 +1,3719 @@
+{
+  "_fixture_note": {
+    "restaurant_id": 900001,
+    "endpoint": "GET https://www.10bis.co.il/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId=900001&deliveryMethod=delivery",
+    "invented": "2026-12-08. An INVENTED menu in the shape of 10bis's NextApi/GetRestaurantMenu reply: no restaurant 900001 is meant, and every category, dish, description, choice, sub, price, id and image URL (example.invalid) was made up. The envelope, keys, nesting, types and counts are those of a real reply (19 categories, one of them empty, 38 dishes, some with an empty dishImageUrl or no choices), so TenBisMenuMapper and the goldens exercise the real shape.",
+    "purpose": "The 10bis menu TenBisMenuMapper is tested against (issues #44, #468) and the golden corpus maps (tenbis_menu, D25). Replaced the earlier real recording on the owner's decision of 2026-12-08; see test/fixtures/README.md."
+  },
+  "Errors": null,
+  "Success": true,
+  "Data": {
+    "resId": 900001,
+    "categoriesList": [
+      {
+        "categoryID": 610001,
+        "categoryDesc": "",
+        "categoryName": "סנדוויצ'ים ",
+        "dishList": [
+          {
+            "dishId": 4100001,
+            "dishName": "לחמניית גבינה צהובה",
+            "dishDescription": "לחמניית בריוש, חסה, מלפפון, גבינה צהובה וחמאה.",
+            "dishPrice": 32,
+            "categoryID": 610001,
+            "choices": [
+              {
+                "choiceId": 730001,
+                "isForced": false,
+                "textBeforeChoosing": "לחם בלי גלוטן - סנדוויצ'ים",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200001,
+                    "price": 0,
+                    "name": "לחמנייה בלי גלוטן",
+                    "catalogId": "b4331382249c2cc0953ca3c5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730002,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200002,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200003,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200004,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200005,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200006,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200007,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730003,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200008,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200009,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200010,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200011,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200012,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200013,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200014,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200015,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200016,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730004,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200017,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200018,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/924703a8-ff35-5ab2-7c3c-d7847080ea74.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100002,
+            "dishName": "באגט הודו מעושן",
+            "dishDescription": "באגט כפרי, ממרח חרדל, הודו מעושן, חסה, מלפפון חמוץ",
+            "dishPrice": 32,
+            "categoryID": 610001,
+            "choices": [
+              {
+                "choiceId": 730005,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200019,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200020,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200021,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200022,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200023,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200024,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730006,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200025,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200026,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730007,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200027,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200028,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200029,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200030,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200031,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200032,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200033,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200034,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200035,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610002,
+        "categoryDesc": "",
+        "categoryName": "סלטים טריים ",
+        "dishList": [
+          {
+            "dishId": 4100003,
+            "dishName": "סלט קישואים ועוף",
+            "dishDescription": "רצועות חזה עוף צלוי, אטריות קישוא, בצל סגול, עלי רוקט, פטרוזיליה, נענע, בצל ירוק ברוטב שמן זית ולימון.",
+            "dishPrice": 87,
+            "categoryID": 610002,
+            "choices": [
+              {
+                "choiceId": 730008,
+                "isForced": true,
+                "textBeforeChoosing": "עוף או טופו?",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200036,
+                    "price": 0,
+                    "name": "עוף",
+                    "catalogId": "507d3123df6f0fb5bcc87f8f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200037,
+                    "price": 0,
+                    "name": "טופו",
+                    "catalogId": "8c0a9a0910983b3249e2096c",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730009,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: סלט קישואים",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200038,
+                    "price": 0,
+                    "name": "בלי כוסברה",
+                    "catalogId": "WO_97d30f39f49f0d464aa0f25e",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200039,
+                    "price": 0,
+                    "name": "בלי בצל ירוק",
+                    "catalogId": "WO_d622df765e3e494eb473aa7f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200040,
+                    "price": 0,
+                    "name": "בלי נענע",
+                    "catalogId": "WO_3923af6b303a8696ea9e4dba",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200041,
+                    "price": 0,
+                    "name": "בלי פטרוזלייה",
+                    "catalogId": "WO_48f4442e2b86bb2332612b42",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200042,
+                    "price": 0,
+                    "name": "בלי בצל סגול",
+                    "catalogId": "WO_09f3d8ba2b3f6b11e8a3cbd4",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200043,
+                    "price": 0,
+                    "name": "בלי רוטב שמן זית לימן",
+                    "catalogId": "WO_60b6ffacae721e82cb7348f7",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730010,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף לסלט",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200044,
+                    "price": 4,
+                    "name": "עוד רוטב",
+                    "catalogId": "49709b945b3ba952a102a959",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200045,
+                    "price": 11,
+                    "name": "טחינה בצד",
+                    "catalogId": "c2e447a42212ae47c4d390ee",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200046,
+                    "price": 11,
+                    "name": "לחמניית כוסמין וחמאה",
+                    "catalogId": "b636531296de1c9be518ffbd",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200047,
+                    "price": 20,
+                    "name": "עוד עוף",
+                    "catalogId": "4a22bab9e12c72700278af6a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200048,
+                    "price": 16,
+                    "name": "עוד טופו",
+                    "catalogId": "9e441b44f90dd9936155f4a5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200049,
+                    "price": 20,
+                    "name": "נתח סלמון",
+                    "catalogId": "58a6b22ebfacb516bdbc8a22",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200050,
+                    "price": 11,
+                    "name": "ביצה קשה",
+                    "catalogId": "f9f433824c25a32960edab4c",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200051,
+                    "price": 22,
+                    "name": "חביתה",
+                    "catalogId": "a729af397081c8cd96497c0b",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730011,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200052,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200053,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200054,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200055,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200056,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200057,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200058,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200059,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200060,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/fcf98b49-ceee-4a56-a064-44f599820cd6.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100004,
+            "dishName": "סלט אטריות אורז",
+            "dishDescription": "אטריות אורז, גזר, עלי בזיליקום, עלי רוקט, כוסברה, צ׳ילי,  ג׳ינג׳ר, בוטנים קלויים, ליים, סויה וסילאן.",
+            "dishPrice": 82,
+            "categoryID": 610002,
+            "choices": [
+              {
+                "choiceId": 730012,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: סלט אטריות אורז",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200061,
+                    "price": 0,
+                    "name": "בלי רוקט",
+                    "catalogId": "WO_2fdf051a1e8c51d63c11b067",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730013,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף לסלט",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200062,
+                    "price": 4,
+                    "name": "עוד רוטב",
+                    "catalogId": "49709b945b3ba952a102a959",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200063,
+                    "price": 11,
+                    "name": "טחינה בצד",
+                    "catalogId": "c2e447a42212ae47c4d390ee",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200064,
+                    "price": 11,
+                    "name": "לחמניית כוסמין וחמאה",
+                    "catalogId": "b636531296de1c9be518ffbd",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200065,
+                    "price": 20,
+                    "name": "עוד עוף",
+                    "catalogId": "4a22bab9e12c72700278af6a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200066,
+                    "price": 16,
+                    "name": "עוד טופו",
+                    "catalogId": "9e441b44f90dd9936155f4a5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200067,
+                    "price": 20,
+                    "name": "נתח סלמון",
+                    "catalogId": "58a6b22ebfacb516bdbc8a22",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200068,
+                    "price": 11,
+                    "name": "ביצה קשה",
+                    "catalogId": "f9f433824c25a32960edab4c",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200069,
+                    "price": 22,
+                    "name": "חביתה",
+                    "catalogId": "a729af397081c8cd96497c0b",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730014,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200070,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200071,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200072,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200073,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200074,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200075,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200076,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200077,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200078,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730015,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200079,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200080,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200081,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200082,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200083,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200084,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/67fbf3a5-5136-fe32-6013-b5b59511fae0.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610003,
+        "categoryDesc": "",
+        "categoryName": "טוסטים חמים ",
+        "dishList": [
+          {
+            "dishId": 4100005,
+            "dishName": "טוסט קטן",
+            "dishDescription": "לחם לבן, גבינה צהובה וחמאה. מוגש עם רוטב עגבניות קטן.\nאפשר לבקש סלט ירקות במקום סלט כרוב",
+            "dishPrice": 65,
+            "categoryID": 610003,
+            "choices": [
+              {
+                "choiceId": 730016,
+                "isForced": true,
+                "textBeforeChoosing": "סלט ליד הטוסט",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200085,
+                    "price": 0,
+                    "name": "סלט כרוב",
+                    "catalogId": "c6b7cb1545d11623f269fbd1",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200086,
+                    "price": 0,
+                    "name": "סלט ירוק",
+                    "catalogId": "3de3721a58e331040f7c2f1f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200087,
+                    "price": 0,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "b7e61ab5adb2fc57031183be",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730017,
+                "isForced": false,
+                "textBeforeChoosing": "ממרח בצד",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200088,
+                    "price": 0,
+                    "name": "ממרח שום",
+                    "catalogId": "78e692c44c7c97c438e46fce",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730018,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200089,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200090,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200091,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200092,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200093,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200094,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730019,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200095,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200096,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200097,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200098,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200099,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200100,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200101,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200102,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200103,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730020,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200104,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200105,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/e9322c1c-49ea-de16-6792-938171abd159.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100006,
+            "dishName": "טוסט עגבניות ומוצרלה",
+            "dishDescription": "לחם לבן, מוצרלה, פרמז'ן, עגבניה, בזיליקום, ממרח עגבניות מיובשות ופסטו.",
+            "dishPrice": 82,
+            "categoryID": 610003,
+            "choices": [
+              {
+                "choiceId": 730021,
+                "isForced": true,
+                "textBeforeChoosing": "סלט ליד הטוסט",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200106,
+                    "price": 0,
+                    "name": "סלט כרוב",
+                    "catalogId": "c6b7cb1545d11623f269fbd1",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200107,
+                    "price": 0,
+                    "name": "סלט ירוק",
+                    "catalogId": "3de3721a58e331040f7c2f1f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200108,
+                    "price": 0,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "b7e61ab5adb2fc57031183be",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730022,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: טוסט עגבניות",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200109,
+                    "price": 0,
+                    "name": "בלי עגבניה",
+                    "catalogId": "WO_86c9d58031c4341e26d453a5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200110,
+                    "price": 0,
+                    "name": "בלי בזיליקום",
+                    "catalogId": "WO_8d478162c0c81d586b546b49",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200111,
+                    "price": 0,
+                    "name": "בלי פסטו",
+                    "catalogId": "WO_8493e09e10270c19f3ce4f37",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200112,
+                    "price": 0,
+                    "name": "בלי ממרח עגבניות",
+                    "catalogId": "WO_68ee1bd46ec4c5ebf886cae7",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730023,
+                "isForced": false,
+                "textBeforeChoosing": "ממרח בצד",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200113,
+                    "price": 0,
+                    "name": "ממרח שום",
+                    "catalogId": "78e692c44c7c97c438e46fce",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730024,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200114,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200115,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200116,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200117,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200118,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200119,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730025,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200120,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200121,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200122,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200123,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200124,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200125,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200126,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200127,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200128,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730026,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200129,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200130,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/0c78a39f-7d50-05f4-90f7-1aadb9ae7c44.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610004,
+        "categoryDesc": "",
+        "categoryName": "פסטה ",
+        "dishList": [
+          {
+            "dishId": 4100007,
+            "dishName": "פפרדלה רוזה",
+            "dishDescription": "פפרדלה ברוטב עגבניות ושמנת, עם הרבה פרמז׳ן",
+            "dishPrice": 87,
+            "categoryID": 610004,
+            "choices": [
+              {
+                "choiceId": 730027,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200131,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200132,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200133,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200134,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200135,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200136,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730028,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200137,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200138,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200139,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200140,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200141,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200142,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200143,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200144,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200145,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730029,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200146,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200147,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/58366fcd-b62a-4de9-3a48-3312d7608574.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100008,
+            "dishName": "ספגטי פומודורו",
+            "dishDescription": "ספגטי ברוטב עגבניות , שמן זית, פרמז'ן ובזיליקום",
+            "dishPrice": 87,
+            "categoryID": 610004,
+            "choices": [
+              {
+                "choiceId": 730030,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200148,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200149,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200150,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200151,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200152,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200153,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730031,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200154,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200155,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200156,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200157,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200158,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200159,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200160,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200161,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200162,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730032,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 99,
+                "subs": [
+                  {
+                    "subId": 8200163,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200164,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/5bc0b488-4d1f-8eb7-886a-39aaa905c33e.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610005,
+        "categoryDesc": "",
+        "categoryName": "פיצות הבית",
+        "dishList": [
+          {
+            "dishId": 4100009,
+            "dishName": "פיצה חריפה",
+            "dishDescription": "מוצרלה, סלמי חריף ובצל סגול",
+            "dishPrice": 81,
+            "categoryID": 610005,
+            "choices": [
+              {
+                "choiceId": 730033,
+                "isForced": false,
+                "textBeforeChoosing": "עוד סלמי",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200165,
+                    "price": 20,
+                    "name": "עוד סלמי",
+                    "catalogId": "a4b854dbc646585ea8354e1f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730034,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: פיצה חריפה",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200166,
+                    "price": 0,
+                    "name": "בלי בצל ירוק",
+                    "catalogId": "WO_62956b8cc7d5fe46e3c37ac0",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730035,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200167,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200168,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200169,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200170,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200171,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200172,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730036,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200173,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200174,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200175,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200176,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200177,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200178,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200179,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200180,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200181,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730037,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200182,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200183,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/ea73619a-5aa9-c7fb-eeb4-be2dfb0809c2.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100010,
+            "dishName": "פיצה עגבניות",
+            "dishDescription": "מוצרלה, עגבניות שרי ושמן זית",
+            "dishPrice": 76,
+            "categoryID": 610005,
+            "choices": [
+              {
+                "choiceId": 730038,
+                "isForced": false,
+                "textBeforeChoosing": "עוד סלמי",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200184,
+                    "price": 20,
+                    "name": "עוד סלמי",
+                    "catalogId": "a4b854dbc646585ea8354e1f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730039,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: פיצה עגבניות",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200185,
+                    "price": 0,
+                    "name": "בלי בזיליקום",
+                    "catalogId": "WO_33c6591bd1c9eba100ac7409",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730040,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200186,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200187,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200188,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200189,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200190,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200191,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730041,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200192,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200193,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200194,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200195,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200196,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200197,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200198,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200199,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200200,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730042,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200201,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200202,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/9647d5c0-788f-5d82-9426-1502594a0f7e.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610006,
+        "categoryDesc": "",
+        "categoryName": "מרקי היום ",
+        "dishList": [
+          {
+            "dishId": 4100011,
+            "dishName": "מרק ירקות",
+            "dishDescription": "מרק ירקות סמיך.\nחלבי (מכיל שמנת)\nמגיע עם לחמנייה קטנה.",
+            "dishPrice": 51,
+            "categoryID": 610006,
+            "choices": [
+              {
+                "choiceId": 730043,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: מרק ירקות",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200203,
+                    "price": 0,
+                    "name": "בלי בצל ירוק",
+                    "catalogId": "WO_3a315b6f919deef92d380265",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730044,
+                "isForced": false,
+                "textBeforeChoosing": "לחם ליד המרק",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200204,
+                    "price": 0,
+                    "name": "בלי לחמנייה",
+                    "catalogId": "WO_cee00f5b56efda001c12a4d8",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200205,
+                    "price": 0,
+                    "name": "לחמנייה בלי גלוטן",
+                    "catalogId": "4cb84bfb93af9dfbbeee2891",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730045,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200206,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200207,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200208,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200209,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200210,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200211,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200212,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200213,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200214,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730046,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200215,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200216,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/02b8b651-da73-e45c-c1d8-c04bcdf2a0d7.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100012,
+            "dishName": "מרק אפונה",
+            "dishDescription": "מגיע עם לחמנייה קטנה.",
+            "dishPrice": 51,
+            "categoryID": 610006,
+            "choices": [
+              {
+                "choiceId": 730047,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: מרק אפונה",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200217,
+                    "price": 0,
+                    "name": "בלי פטרוזיליה",
+                    "catalogId": "WO_bd0ccc244231594bf2db070f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730048,
+                "isForced": false,
+                "textBeforeChoosing": "לחם ליד המרק",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200218,
+                    "price": 0,
+                    "name": "בלי לחמנייה",
+                    "catalogId": "WO_cee00f5b56efda001c12a4d8",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200219,
+                    "price": 0,
+                    "name": "לחמנייה בלי גלוטן",
+                    "catalogId": "4cb84bfb93af9dfbbeee2891",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730049,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200220,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200221,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200222,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200223,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200224,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200225,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200226,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200227,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200228,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730050,
+                "isForced": false,
+                "textBeforeChoosing": "להוסיף סלט?",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200229,
+                    "price": 16,
+                    "name": "סלט ירוק",
+                    "catalogId": "532",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200230,
+                    "price": 24,
+                    "name": "סלט ירקות קצוץ",
+                    "catalogId": "534",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/064fa3cd-29a7-4db3-5431-df79dd32e83b.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610007,
+        "categoryDesc": "",
+        "categoryName": "צלי בתנור ",
+        "dishList": [
+          {
+            "dishId": 4100013,
+            "dishName": "צלי בקר בלחמנייה",
+            "dishDescription": "לחמניית כוסמין, צלי בקר עם בצל מטוגן, איולי חריף, כרוב חמוץ ומלפפון חמוץ. מוגש עם תפו\"א צלויים, אבוקדו, איולי צ׳ילי ואיולי חריף.",
+            "dishPrice": 90,
+            "categoryID": 610007,
+            "choices": [
+              {
+                "choiceId": 730051,
+                "isForced": true,
+                "textBeforeChoosing": "תוספת לצלי",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200231,
+                    "price": 0,
+                    "name": "תפוחי אדמה צלויים",
+                    "catalogId": "0ce43f973782f6b9cb0818bd",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200232,
+                    "price": 0,
+                    "name": "סלט ירוק",
+                    "catalogId": "a0dd03c05fa56081fe508cdf",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730052,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים ותוספות לצלי",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200233,
+                    "price": 0,
+                    "name": "בלי בצל מטוגן",
+                    "catalogId": "WO_635619cda97d5f9b5dd90d9a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200234,
+                    "price": 0,
+                    "name": "בלי כרוב חמוץ",
+                    "catalogId": "WO_a3d6e366a341069598e9decf",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200235,
+                    "price": 0,
+                    "name": "בלי מלפפון חמוץ",
+                    "catalogId": "WO_cea9d9ee5d8addb2952776a3",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200236,
+                    "price": 0,
+                    "name": "בלי איולי חריף",
+                    "catalogId": "WO_c7182267fa0c8bc639d83659",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200237,
+                    "price": 7,
+                    "name": "עוד ביצת עין",
+                    "catalogId": "8b38cbba5f41b65730955c40",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730053,
+                "isForced": false,
+                "textBeforeChoosing": "לחם בלי גלוטן - סנדוויצ'ים",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200238,
+                    "price": 0,
+                    "name": "לחמנייה בלי גלוטן",
+                    "catalogId": "b4331382249c2cc0953ca3c5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730054,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200239,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200240,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200241,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200242,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200243,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200244,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730055,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200245,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200246,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200247,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200248,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200249,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200250,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200251,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200252,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200253,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/daccabb0-e8b3-f20c-af27-a03102a2a81a.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100014,
+            "dishName": "צלי עוף בלחמנייה",
+            "dishDescription": "רצועות עוף בתיבול הבית, איולי צ׳ילי, בצל מטוגן, עגבניה וחסה.  \nמגיע עם תוספת לבחירה, אבוקדו ואיולי צ׳ילי",
+            "dishPrice": 90,
+            "categoryID": 610007,
+            "choices": [
+              {
+                "choiceId": 730056,
+                "isForced": true,
+                "textBeforeChoosing": "תוספת לצלי",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200254,
+                    "price": 0,
+                    "name": "תפוחי אדמה צלויים",
+                    "catalogId": "0ce43f973782f6b9cb0818bd",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200255,
+                    "price": 0,
+                    "name": "סלט ירוק",
+                    "catalogId": "a0dd03c05fa56081fe508cdf",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730057,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים ותוספות לעוף",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200256,
+                    "price": 0,
+                    "name": "בלי בצל מטוגן",
+                    "catalogId": "WO_b9d13bddc44ea87505500c43",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200257,
+                    "price": 0,
+                    "name": "בלי אבוקדו",
+                    "catalogId": "WO_85ef6eabac4b3fc46753d19d",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200258,
+                    "price": 0,
+                    "name": "בלי צ'ילי",
+                    "catalogId": "WO_d85301cbdf8e0324853193b6",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200259,
+                    "price": 0,
+                    "name": "בלי חסה",
+                    "catalogId": "WO_5d5e369393dc76ef6da6c14f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200260,
+                    "price": 0,
+                    "name": "בלי עגבנייה",
+                    "catalogId": "WO_9080e49417daa4fdbd2c50b2",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200261,
+                    "price": 7,
+                    "name": "עוד ביצת עין",
+                    "catalogId": "af71bffa56fec2c795300933",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200262,
+                    "price": 4,
+                    "name": "עוד איולי צ'ילי",
+                    "catalogId": "f064461cf4388e70b7f6c616",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200263,
+                    "price": 6,
+                    "name": "ת. אבוקדו",
+                    "catalogId": "0785c674452e4a93bc632354",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200264,
+                    "price": 16,
+                    "name": "עוד תפוחי אדמה צלויים",
+                    "catalogId": "ba8de7f1062bd7883a367372",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730058,
+                "isForced": false,
+                "textBeforeChoosing": "לחם בלי גלוטן - סנדוויצ'ים",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200265,
+                    "price": 0,
+                    "name": "לחמנייה בלי גלוטן",
+                    "catalogId": "b4331382249c2cc0953ca3c5",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730059,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו משקה",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200266,
+                    "price": 12,
+                    "name": "מים מינרליים",
+                    "catalogId": "502",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200267,
+                    "price": 12,
+                    "name": "סודה",
+                    "catalogId": "504",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200268,
+                    "price": 15,
+                    "name": "קולה",
+                    "catalogId": "506",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200269,
+                    "price": 15,
+                    "name": "קולה דיאט",
+                    "catalogId": "508",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200270,
+                    "price": 15,
+                    "name": "לימונדה מוגזת",
+                    "catalogId": "510",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200271,
+                    "price": 15,
+                    "name": "לימונדה מוגזת דיאט",
+                    "catalogId": "512",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730060,
+                "isForced": false,
+                "textBeforeChoosing": "בחרו קינוח",
+                "maxPicksAllowed": 20,
+                "subs": [
+                  {
+                    "subId": 8200272,
+                    "price": 38,
+                    "name": "פרוסת עוגת וניל",
+                    "catalogId": "514",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200273,
+                    "price": 38,
+                    "name": "פרוסת עוגת גבינה",
+                    "catalogId": "516",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200274,
+                    "price": 38,
+                    "name": "פרוסת עוגת שוקולד",
+                    "catalogId": "518",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200275,
+                    "price": 38,
+                    "name": "פונדנט שוקולד",
+                    "catalogId": "520",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200276,
+                    "price": 40,
+                    "name": "מיני עוגת גבינה שרופה",
+                    "catalogId": "522",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200277,
+                    "price": 38,
+                    "name": "עוגת גבינה ללא סוכר",
+                    "catalogId": "524",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200278,
+                    "price": 38,
+                    "name": "כוס טירמיסו",
+                    "catalogId": "526",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200279,
+                    "price": 26,
+                    "name": "טארט אגסים",
+                    "catalogId": "528",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200280,
+                    "price": 24,
+                    "name": "עוגיית שוקולד צ'יפס אישית 50 גר'",
+                    "catalogId": "530",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/dda30c70-d163-c1f3-8364-7342de965f13.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610008,
+        "categoryDesc": "",
+        "categoryName": "מעדנים ",
+        "dishList": [
+          {
+            "dishId": 4100015,
+            "dishName": "רוטב יוגורט",
+            "dishDescription": "",
+            "dishPrice": 31,
+            "categoryID": 610008,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/63f8795c-5179-3ef0-123d-506cba586dd0.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100016,
+            "dishName": "חצילים קלויים בטחינה",
+            "dishDescription": "",
+            "dishPrice": 32,
+            "categoryID": 610008,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610009,
+        "categoryDesc": "",
+        "categoryName": "מאפי בוקר ",
+        "dishList": [
+          {
+            "dishId": 4100017,
+            "dishName": "קרואסון פיסטוק",
+            "dishDescription": "",
+            "dishPrice": 26,
+            "categoryID": 610009,
+            "choices": [
+              {
+                "choiceId": 730061,
+                "isForced": true,
+                "textBeforeChoosing": "לחמם את המאפה?",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200281,
+                    "price": 0,
+                    "name": "לחמם",
+                    "catalogId": "076bb281e377a83671a7422a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200282,
+                    "price": 0,
+                    "name": "לא לחמם",
+                    "catalogId": "992dbabb14db1cb3ec869b32",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200283,
+                    "price": 0,
+                    "name": "חם מאוד",
+                    "catalogId": "10a3d7ceb522b093aadeff6a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730062,
+                "isForced": false,
+                "textBeforeChoosing": "מרכיבים: קרואסון פיסטוק",
+                "maxPicksAllowed": 999,
+                "subs": [
+                  {
+                    "subId": 8200284,
+                    "price": 0,
+                    "name": "בלי אבקת סוכר",
+                    "catalogId": "WO_da5100feff396e12abd6390e",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/c58217bf-3d57-52c3-46c3-938887b66a2e.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100018,
+            "dishName": "מארז שבלולי קינמון",
+            "dishDescription": "",
+            "dishPrice": 58,
+            "categoryID": 610009,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610010,
+        "categoryDesc": "",
+        "categoryName": "מהתנור ",
+        "dishList": [
+          {
+            "dishId": 4100019,
+            "dishName": "מארז עוגיות חמאה",
+            "dishDescription": "",
+            "dishPrice": 54,
+            "categoryID": 610010,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/b781101a-f507-8971-b748-2387a5584d6d.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100020,
+            "dishName": "מארז ריבועי שוקולד",
+            "dishDescription": "",
+            "dishPrice": 58,
+            "categoryID": 610010,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610011,
+        "categoryDesc": "",
+        "categoryName": "פוקאצ'ה ובייגלה ",
+        "dishList": [
+          {
+            "dishId": 4100021,
+            "dishName": "לחם זיתים",
+            "dishDescription": "לחם קלוע עם זיתים ירוקים וגבינה צהובה.",
+            "dishPrice": 32,
+            "categoryID": 610011,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/0eea2143-c892-4b56-72ce-b73d42ecbf75.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100022,
+            "dishName": "פוקאצ'ה עגבניות",
+            "dishDescription": "רוטב עגבניות,עגבניות שרי, מוצרלה ועלי אורגנו",
+            "dishPrice": 31,
+            "categoryID": 610011,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/0e5c5669-95b9-cb6b-8a02-65378bd6f15b.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610012,
+        "categoryDesc": "",
+        "categoryName": "עוגות שמרים ",
+        "dishList": [
+          {
+            "dishId": 4100023,
+            "dishName": "עוגת שמרים תפוחים",
+            "dishDescription": "",
+            "dishPrice": 58,
+            "categoryID": 610012,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/4ee773ac-4219-ab1c-ee4e-317c796f932f.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100024,
+            "dishName": "עוגת שמרים זיתים",
+            "dishDescription": "",
+            "dishPrice": 58,
+            "categoryID": 610012,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/dddc614a-96a4-59f1-2b7e-35b1c80d0238.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610013,
+        "categoryDesc": "",
+        "categoryName": "פטיסרי ",
+        "dishList": [
+          {
+            "dishId": 4100025,
+            "dishName": "טירמיסו גדול",
+            "dishDescription": "",
+            "dishPrice": 76,
+            "categoryID": 610013,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/8c29b43d-f0cd-e606-68c8-cf97146642af.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100026,
+            "dishName": "עוגת שכבות",
+            "dishDescription": "",
+            "dishPrice": 164,
+            "categoryID": 610013,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/b803751d-d03f-0dd7-605e-bafddc81f012.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610014,
+        "categoryDesc": "",
+        "categoryName": "לחמי מחמצת ",
+        "dishList": [
+          {
+            "dishId": 4100027,
+            "dishName": "לחם מחמצת",
+            "dishDescription": "",
+            "dishPrice": 35,
+            "categoryID": 610014,
+            "choices": [
+              {
+                "choiceId": 730063,
+                "isForced": true,
+                "textBeforeChoosing": "לפרוס את הלחם?",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200285,
+                    "price": 0,
+                    "name": "לפרוס",
+                    "catalogId": "0f656d342b9e4e951cbe513b",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200286,
+                    "price": 0,
+                    "name": "שלם",
+                    "catalogId": "3aee2eab92c929b0eebb3669",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730064,
+                "isForced": true,
+                "textBeforeChoosing": "אריזה",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200287,
+                    "price": 0,
+                    "name": "אריזה אחת",
+                    "catalogId": "4932b20c30568327fc342940",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200288,
+                    "price": 0,
+                    "name": "שתי אריזות",
+                    "catalogId": "adfa355a5ff5cdaa15839743",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/c8b3f9cc-bb02-570b-d54e-070df40b051b.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100028,
+            "dishName": "שש לחמניות קטנות",
+            "dishDescription": "",
+            "dishPrice": 32,
+            "categoryID": 610014,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610015,
+        "categoryDesc": "",
+        "categoryName": "מתוקים ",
+        "dishList": [
+          {
+            "dishId": 4100029,
+            "dishName": "עוגת גבינה ללא סוכר",
+            "dishDescription": "",
+            "dishPrice": 38,
+            "categoryID": 610015,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/4b35ba92-1a07-fbf9-5a94-280914761195.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100030,
+            "dishName": "פונדנט שוקולד",
+            "dishDescription": "",
+            "dishPrice": 38,
+            "categoryID": 610015,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/68981a6d-44d1-ab92-1424-946c40ac2d81.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610016,
+        "categoryDesc": "",
+        "categoryName": "מהמקפיא ",
+        "dishList": [
+          {
+            "dishId": 4100031,
+            "dishName": "פיצה קפואה",
+            "dishDescription": "",
+            "dishPrice": 31,
+            "categoryID": 610016,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/6503c1aa-eeaf-e220-9dca-612e4ae86b2f.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100032,
+            "dishName": "בורקס תרד קפוא",
+            "dishDescription": "מאפה בצק עלים עם תרד וגבינה",
+            "dishPrice": 94,
+            "categoryID": 610016,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610017,
+        "categoryDesc": "",
+        "categoryName": "שתייה קלה ",
+        "dishList": [
+          {
+            "dishId": 4100033,
+            "dishName": "לימונדה דיאט",
+            "dishDescription": "",
+            "dishPrice": 15,
+            "categoryID": 610017,
+            "choices": [
+              {
+                "choiceId": 730065,
+                "isForced": true,
+                "textBeforeChoosing": "קרח?",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200289,
+                    "price": 0,
+                    "name": "הרבה קרח",
+                    "catalogId": "a971e241a994a56ac827ec9d",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200290,
+                    "price": 0,
+                    "name": "עם קרח",
+                    "catalogId": "a9c20d31410c82750114838a",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200291,
+                    "price": 0,
+                    "name": "קצת קרח",
+                    "catalogId": "0ad3a05ea526c8dd8a9e2155",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200292,
+                    "price": 0,
+                    "name": "בלי קרח",
+                    "catalogId": "038ad5b8c08191672f062e6b",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200293,
+                    "price": 0,
+                    "name": "קרח בנפרד",
+                    "catalogId": "dbaf01e5af8cc71b6b1cf7f3",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              },
+              {
+                "choiceId": 730066,
+                "isForced": true,
+                "textBeforeChoosing": "לימון?",
+                "maxPicksAllowed": 1,
+                "subs": [
+                  {
+                    "subId": 8200294,
+                    "price": 0,
+                    "name": "בלי לימון",
+                    "catalogId": "36020d954188a8b1a018312f",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  },
+                  {
+                    "subId": 8200295,
+                    "price": 0,
+                    "name": "עם לימון",
+                    "catalogId": "682aa0d9ab9e5255e6b7a107",
+                    "ageRestricted": false,
+                    "restrictionAge": ""
+                  }
+                ]
+              }
+            ],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/e5ce819f-d206-ce3c-3237-9d91ea3bb38b.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100034,
+            "dishName": "תה קר אפרסק",
+            "dishDescription": "",
+            "dishPrice": 15,
+            "categoryID": 610017,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610018,
+        "categoryDesc": "",
+        "categoryName": "יינות ובירות",
+        "dishList": [
+          {
+            "dishId": 4100035,
+            "dishName": "ויניה דוגמה פרוסקו | מבעבע | איטליה",
+            "dishDescription": "",
+            "dishPrice": 109,
+            "categoryID": 610018,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100036,
+            "dishName": "קאווה הדוגמה כשר | מבעבע | ספרד",
+            "dishDescription": "",
+            "dishPrice": 98,
+            "categoryID": 610018,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      },
+      {
+        "categoryID": 610019,
+        "categoryDesc": "",
+        "categoryName": "קפה",
+        "dishList": [
+          {
+            "dishId": 4100037,
+            "dishName": "מארז 100 קפסולות קפה",
+            "dishDescription": "",
+            "dishPrice": 292,
+            "categoryID": 610019,
+            "choices": [],
+            "dishImageUrl": "https://example.invalid/tenbis/images/dishes/ef9ab8b9-6c77-f349-9425-0a1274e1efbb.jpg",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          },
+          {
+            "dishId": 4100038,
+            "dishName": "קפה קר | בקבוק",
+            "dishDescription": "",
+            "dishPrice": 22,
+            "categoryID": 610019,
+            "choices": [],
+            "dishImageUrl": "",
+            "isPopularDish": false,
+            "dishPopularityScore": 0,
+            "enableComment": true,
+            "ageRestricted": false,
+            "restrictionAge": "",
+            "pricePerMeasurementUnit": 0,
+            "measurementUnit": 0,
+            "measurementUnitScale": 0
+          }
+        ],
+        "categoryType": "None"
+      }
+    ]
+  },
+  "ShoppingCartGuid": "00000000-0000-0000-0000-000000000000"
+}

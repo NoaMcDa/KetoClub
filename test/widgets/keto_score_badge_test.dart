@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -26,6 +28,16 @@ Future<void> _pump(
 
 void main() {
   group('KetoScoreBadge', () {
+    testWidgets('the inline label is 11px, readable beside the number on a '
+        'Recent row (issue #591)', (tester) async {
+      // Arrange & Act
+      await _pump(tester, const KetoScoreBadge(score: 6.2, inline: true));
+
+      // Assert
+      final label = tester.widget<Text>(find.text('KETO SCORE'));
+      expect(label.style?.fontSize, 11);
+    });
+
     testWidgets('build renders nothing when score is null — never a '
         'fallback 0.0', (tester) async {
       // Arrange & Act

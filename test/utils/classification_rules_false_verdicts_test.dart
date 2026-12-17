@@ -77,13 +77,13 @@ void main() {
     });
 
     test('truffle-parmesan fries are the carb itself, so red', () {
-      // The real hamosad dish: once bare קריספי stopped making it red, a
+      // A Wolt-style dish: once bare קריספי stopped making it red, a
       // fries dish was told to swap its chips.
       _expectRed(
         ClassificationRules.matchDish(
           _dishNamed(
-            "צ'יפס פרמז'ן כמהין",
-            description: "קריספי צ'יפס מוקפץ בשמן כמהין פלפל שחור ופרמז'ן",
+            "צ'יפס שום ופרמז'ן",
+            description: "קריספי צ'יפס מוקפץ בשמן שום, פלפל שחור ופרמז'ן",
           ),
         ),
         label: "צ'יפס",

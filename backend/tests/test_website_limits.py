@@ -12,6 +12,7 @@ The issue's reproductions, each now a test:
 """
 
 import asyncio
+import base64
 import gzip
 import time
 import tracemalloc
@@ -167,6 +168,91 @@ def test_a_page_gzip_bomb_is_refused_without_being_inflated() -> None:
     assert response.status_code == 413
     assert response.json()["reason"] == "tooLarge"
     assert peak < 8 * _MIB
+
+
+@pytest.mark.parametrize(
+    "content_type", ["application/pdf", "application/octet-stream"]
+)
+def test_a_gzip_pdf_may_be_larger_than_a_page(
+    web: respx.MockRouter, content_type: str
+) -> None:
+    pdf = b"%PDF-1.7\n" + b"0" * (256 * 1024)
+    web.get(_ROBOTS).mock(return_value=httpx.Response(404))
+    web.get(_HOME).mock(
+        return_value=httpx.Response(
+            200,
+            content=gzip.compress(pdf),
+            headers={"content-type": content_type, "content-encoding": "gzip"},
+        )
+    )
+
+    with TestClient(_build(_settings(WEBSITE_MAX_HTML_BYTES=64 * 1024))) as client:
+        response = _post(client)
+
+    assert response.status_code == 200
+    assert response.json()["kind"] == "pdf"
+    assert base64.b64decode(response.json()["body"]) == pdf
+
+
+def test_a_gzip_pdf_over_its_cap_is_too_large(web: respx.MockRouter) -> None:
+    pdf = b"%PDF-1.7\n" + b"0" * (256 * 1024)
+    web.get(_ROBOTS).mock(return_value=httpx.Response(404))
+    web.get(_HOME).mock(
+        return_value=httpx.Response(
+            200,
+            content=gzip.compress(pdf),
+            headers={"content-type": "application/pdf", "content-encoding": "gzip"},
+        )
+    )
+
+    with TestClient(_build(_settings(WEBSITE_MAX_PDF_BYTES=128 * 1024))) as client:
+        response = _post(client)
+
+    assert response.status_code == 413
+    assert response.json()["reason"] == "tooLarge"
+
+
+def test_a_tiny_gzip_body_is_inflated_whole_past_its_first_bytes(
+    web: respx.MockRouter,
+) -> None:
+    # A few compressed bytes that inflate to a long run: the head is read
+    # first, and what zlib still holds must not be lost after it.
+    page = "<html><body>" + " " * 5000 + _MENU_PAGE[12:]
+    web.get(_ROBOTS).mock(return_value=httpx.Response(404))
+    web.get(_HOME).mock(
+        return_value=httpx.Response(
+            200,
+            content=gzip.compress(page.encode()),
+            headers={"content-type": "text/html", "content-encoding": "gzip"},
+        )
+    )
+
+    with TestClient(_build(_settings())) as client:
+        response = _post(client)
+
+    assert response.status_code == 200
+    assert response.json()["body"] == page
+
+
+@pytest.mark.parametrize(
+    ("coding", "wbits"),
+    [("gzip", zlib.MAX_WBITS | 16), ("deflate", zlib.MAX_WBITS), ("deflate", -15)],
+)
+def test_the_decoder_keeps_what_it_has_not_inflated_for_the_next_call(
+    coding: str, wbits: int
+) -> None:
+    # Raw deflate can end with output held inside zlib and no input left
+    # over: has_more must still say so.
+    body = b"<" + b" " * 100_000
+    deflater = zlib.compressobj(9, zlib.DEFLATED, wbits)
+    decoder = _BodyDecoder(coding)
+
+    pieces = [decoder.decode(deflater.compress(body) + deflater.flush(), 4)]
+    while decoder.has_more:
+        pieces.append(decoder.decode(b"", 63))
+
+    assert len(pieces[0]) == 5
+    assert b"".join(pieces) == body
 
 
 def test_a_gzip_page_under_its_cap_reads_as_before(web: respx.MockRouter) -> None:

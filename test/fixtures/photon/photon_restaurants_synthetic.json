@@ -1,0 +1,206 @@
+{
+  "_fixture_note": "Synthetic: invented places in the shape of a Photon reply to `osm_tag=amenity` (issue #651). No real restaurant is meant; the keys and nesting are those of test/fixtures/photon/photon_herzl_tel_aviv_default.json, recorded 2026-11-12. Photon was not reachable from the environment that wrote this file.",
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1001,
+        "osm_key": "amenity",
+        "osm_value": "restaurant",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill",
+        "street": "דוגמה",
+        "housenumber": "12",
+        "city": "תל אביב",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.7701,
+          32.0701
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1002,
+        "osm_key": "amenity",
+        "osm_value": "restaurant",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill",
+        "street": "דוגמה",
+        "housenumber": "12",
+        "city": "תל אביב",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.7703,
+          32.0702
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1003,
+        "osm_key": "amenity",
+        "osm_value": "cafe",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill, the port branch",
+        "street": "הנמל",
+        "housenumber": "3",
+        "city": "תל אביב",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.7731,
+          32.0971
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1004,
+        "osm_key": "amenity",
+        "osm_value": "bank",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Bank",
+        "street": "דוגמה",
+        "housenumber": "14",
+        "city": "תל אביב",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.7705,
+          32.0703
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1005,
+        "osm_key": "amenity",
+        "osm_value": "fast_food",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill and Bar",
+        "street": "הראשי",
+        "housenumber": "48",
+        "district": "הרצליה פיתוח",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.8001,
+          32.1601
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "R",
+        "osm_id": 1006,
+        "osm_key": "amenity",
+        "osm_value": "restaurant",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill",
+        "city": "חיפה",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.99,
+          32.79
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1007,
+        "osm_key": "amenity",
+        "osm_value": "restaurant",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "1240",
+        "street": "דוגמה",
+        "housenumber": "1",
+        "city": "חיפה",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.99,
+          32.8
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1008,
+        "osm_key": "amenity",
+        "osm_value": "restaurant",
+        "type": "house",
+        "countrycode": "JO",
+        "name": "Example Grill Amman",
+        "city": "Amman",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.9,
+          31.95
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1009,
+        "osm_key": "amenity",
+        "osm_value": "bar",
+        "type": "house",
+        "countrycode": "IL",
+        "name": "Example Grill rooftop",
+        "country": "ישראל"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.78,
+          32.08
+        ]
+      }
+    }
+  ]
+}

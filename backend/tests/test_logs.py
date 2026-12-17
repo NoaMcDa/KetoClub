@@ -23,7 +23,6 @@ _MODULE_LOGGERS = (
     "ketoclub.places",
     "ketoclub.request",
     "ketoclub.scan",
-    "ketoclub.venue_menus",
     "ketoclub.website",
     "ketoclub.website_menu",
     "ketoclub.errors",
