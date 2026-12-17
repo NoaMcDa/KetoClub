@@ -729,6 +729,111 @@ Tiramisu'''
       expect(text, isNull);
     });
 
+    test('a description wrapped onto a second line is one description, and '
+        'the heading after it is still a heading (#735)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        _fixture('menu_page_wrapped_descriptions.html'),
+      );
+
+      // Assert
+      expect(
+        text,
+        '''
+ראשונות:
+לחם הבית
+- בציפוי שמן זית ומלח ים.
+קרפצ'יו בקר
+- פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן
+סלט עלים
+- חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול
+טרטר דג
+- דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.
+ריזוטו פטריות
+- פטריות יער, ירקות שורש, יין לבן ופרמזן.
+עיקריות:
+אנטריקוט על העצם
+- נתח מיושן על הגריל
+פילה בקר 250 גרם
+שיפודי פרגית'''
+            .trim(),
+      );
+    });
+
+    test('the last of several lines between dishes is a heading only when '
+        'shaped like one (#735)', () {
+      // Act: a long tail, a tail after an open comma, a lone line and a
+      // tail ending a sentence, then a real heading after a two-line
+      // description.
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Steak 90</p><p>Aged thirty days on the bone</p>'
+        '<p>served with chimichurri and fries</p>'
+        '<p>Salad 40</p><p>Lettuce, radish, walnuts,</p><p>and feta</p>'
+        '<p>Burger 60</p><p>House sauce.</p>'
+        '<p>Soup 30</p><p>Roasted tomato and basil</p><p>with cream.</p>'
+        '<p>Fish 80</p><p>Sea bass, lemon,</p><p>capers and herbs</p>'
+        '<p>Desserts</p><p>Tiramisu 40</p>',
+      );
+
+      // Assert
+      expect(
+        text,
+        '''
+Steak
+- Aged thirty days on the bone served with chimichurri and fries
+Salad
+- Lettuce, radish, walnuts, and feta
+Burger
+- House sauce.
+Soup
+- Roasted tomato and basil with cream.
+Fish
+- Sea bass, lemon, capers and herbs
+Desserts:
+Tiramisu'''
+            .trim(),
+      );
+    });
+
+    test('a price for a weight ends a dish line (#735)', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        "<p>פריים ריב // 65 ₪ ל100 ג'</p><p>אסאדו 58 ₪ ל-100 גרם</p>"
+        '<p>נקניקיות 120 לק"ג</p><p>Prime rib 65 NIS per 100g</p>'
+        '<p>Brisket 60 / 100 g.</p><p>Sausages 110 per kg</p>',
+      );
+      // A weight with no price before it, or a price for anything but a
+      // weight, is still no priced line.
+      final notWeights = WebsiteMenuLocator.menuText(
+        '<p>Steak 300 גרם</p><p>Wine 35 per glass</p>'
+        '<p>Platter 90 ל2</p><p>Salad 42</p><p>Soup 30</p>',
+      );
+
+      // Assert
+      expect(text, 'פריים ריב\nאסאדו\nנקניקיות\nPrime rib\nBrisket\nSausages');
+      expect(notWeights, isNull);
+    });
+
+    test('a price using every optional part is still found after a long '
+        'name (#735, #268)', () {
+      // Arrange: a label, currencies on both sides, a fraction and a
+      // weight, each part with the whitespace it may carry: as many runs
+      // as a match can span.
+      const price =
+          ' \u2003// \u2003מחיר \u2003: \u2003₪ \u20031.25 \u2003₪ \u2003ל '
+          '\u2003- \u2003100 \u2003גר. \u2003';
+      // One word of many runs, so the name still reads as a dish's.
+      const name = 'Dish1x2y3z4w5v6u7t8s9r';
+
+      // Act
+      final text = WebsiteMenuLocator.menuText(
+        '<p>Steak$price</p><p>Salad$price</p><p>$name$price</p>',
+      );
+
+      // Assert
+      expect(text, 'Steak\nSalad\n$name');
+    });
+
     test('a column of names, then a column of their prices, reads as '
         'pairs (#717)', () {
       // Act
@@ -896,6 +1001,7 @@ Soup'''
         'name_price_description_menu.html',
         'price_label_menu.html',
         'menu_page_double_slash_prices.html',
+        'menu_page_wrapped_descriptions.html',
       ]) {
         expect(WebsiteMenuLocator.menuText(_fixture(name)), isNotNull);
       }

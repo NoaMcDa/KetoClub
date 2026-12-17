@@ -2672,6 +2672,10 @@ const Map<String, String> websiteFixtureBases = <String, String>{
   // A column of names then their prices, beside an accessibility
   // statement PDF that is never the menu (#717).
   'dish_column_with_accessibility_pdf.html': 'https://grill-house.example/',
+  // Descriptions wrapped onto a second line, a real heading after one,
+  // and a dish priced per weight, "// 62 ₪ ל100 ג'" (#735).
+  'menu_page_wrapped_descriptions.html':
+      'https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/',
 };
 
 /// Inline website cases lifted from `website_menu_locator_test.dart` and
@@ -2837,6 +2841,31 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
         '<p>Kebab 50</p><p>With tahini, salad</p><p>Grill</p>'
         '<p>Steak 90</p><p>Aged 30 days</p><p>From the farm</p>'
         '<p>Desserts</p><p>Tiramisu 40</p><p>Classic</p>',
+    baseUrl: websiteHome,
+  ),
+  // #735: the last of several lines between dishes is a heading only when
+  // shaped like one, does not end a sentence and follows no open comma.
+  (
+    name: 'inline_prices_wrapped_descriptions',
+    html:
+        '<p>Steak 90</p><p>Aged thirty days on the bone</p>'
+        '<p>served with chimichurri and fries</p>'
+        '<p>Salad 40</p><p>Lettuce, radish, walnuts,</p><p>and feta</p>'
+        '<p>Burger 60</p><p>House sauce.</p>'
+        '<p>Soup 30</p><p>Roasted tomato and basil</p><p>with cream.</p>'
+        '<p>Fish 80</p><p>Sea bass, lemon,</p><p>capers and herbs</p>'
+        '<p>Desserts</p><p>Tiramisu 40</p>',
+    baseUrl: websiteHome,
+  ),
+  // #735: a price for a weight ends a dish line; a bare weight, a price
+  // for a glass and one for two people do not.
+  (
+    name: 'inline_prices_per_weight',
+    html:
+        "<p>פריים ריב // 65 ₪ ל100 ג'</p><p>אסאדו 58 ₪ ל-100 גרם</p>"
+        '<p>נקניקיות 120 לק"ג</p><p>Prime rib 65 NIS per 100g</p>'
+        '<p>Brisket 60 / 100 g.</p><p>Sausages 110 per kg</p>'
+        '<p>Steak 300 גרם</p><p>Wine 35 per glass</p><p>Platter 90 ל2</p>',
     baseUrl: websiteHome,
   ),
   (
