@@ -4601,6 +4601,300 @@ abstract class AppLocalizations {
   /// **'Something went wrong on KetoClub\'s server. Try again.'**
   String get accountFailureBadResponse;
 
+  /// DRAFT copy, not yet signed off by the owner (issue #664). The paywall's title and the Settings row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub Premium'**
+  String get premiumTitle;
+
+  /// DRAFT copy (issue #664). The Settings group holding the KetoClub Premium row.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premiumSectionTitle;
+
+  /// DRAFT copy (issue #664). The small lock mark beside a control the free plan locks.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premiumMark;
+
+  /// DRAFT copy (issue #664). Under the Settings row, while Premium is not active.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced history, offline menus and advanced filters'**
+  String get premiumSettingsHint;
+
+  /// DRAFT copy (issue #664). Under the Settings row, while Premium is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium is on'**
+  String get premiumSettingsActive;
+
+  /// DRAFT copy (issue #664). Why the paywall opened: the sync gate.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing your history across devices is part of Premium.'**
+  String get paywallReasonSync;
+
+  /// DRAFT copy (issue #664). Why the paywall opened: Recent's Keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping a menu to open offline is part of Premium.'**
+  String get paywallReasonOffline;
+
+  /// DRAFT copy (issue #664). Why the paywall opened: an advanced map filter.
+  ///
+  /// In en, this message translates to:
+  /// **'This filter is part of Premium.'**
+  String get paywallReasonFilters;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
+  String get paywallIntro;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'What Premium adds'**
+  String get paywallFeaturesHeading;
+
+  /// DRAFT copy (issue #664). Synced history (#658), not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your history backed up, and on all your devices'**
+  String get paywallFeatureSync;
+
+  /// DRAFT copy (issue #664). Offline use: Recent's Keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep menus to open with no connection'**
+  String get paywallFeatureOffline;
+
+  /// DRAFT copy (issue #664). Advanced filters.
+  ///
+  /// In en, this message translates to:
+  /// **'More filters on the map'**
+  String get paywallFeatureFilters;
+
+  /// DRAFT copy (issue #664). Under a Premium feature that is not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get paywallFeatureSoon;
+
+  /// DRAFT copy (issue #664). The owner's public promise: the community and scans stay free (#649).
+  ///
+  /// In en, this message translates to:
+  /// **'Always free: the map, every menu and every scan, what to say to the waiter, and everything the community adds.'**
+  String get paywallFreeForever;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan'**
+  String get paywallPlansHeading;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get paywallPlanYearly;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get paywallPlanMonthly;
+
+  /// DRAFT copy (issue #664). The store's price, or the owner's planned price until the store answers.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a year'**
+  String paywallPricePerYear(String price);
+
+  /// DRAFT copy (issue #664). The store's price, or the owner's planned price until the store answers.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a month'**
+  String paywallPricePerMonth(String price);
+
+  /// What a screen reader says for a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan}, {price}'**
+  String paywallPlanLabel(String plan, String price);
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get paywallSubscribe;
+
+  /// DRAFT copy (issue #664). The stores require a way to restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get paywallRestore;
+
+  /// DRAFT copy (issue #664). Closes the paywall; the action that opened it does not go ahead.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with the free plan'**
+  String get paywallContinueFree;
+
+  /// DRAFT copy (issue #664). The renewal terms the stores require next to a subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed through the App Store or Google Play. Premium is a continuing subscription with no fixed term: it renews until you cancel, and you can cancel any time in your store account. In the first 14 days you get a full refund; after that, a refund for the unused part. We remind you 30 to 60 days before a yearly renewal.'**
+  String get paywallBilling;
+
+  /// Shown only in a build that previews Premium with no store (issue #664), never in a store build.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview: no store is connected, so nothing is charged. Subscribing turns Premium on until the app restarts.'**
+  String get paywallPreview;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Premium is on. Thank you!'**
+  String get paywallActive;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'No Premium subscription was found for this store account.'**
+  String get paywallRestoredNone;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase was cancelled, so nothing was charged.'**
+  String get paywallCancelled;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchase is waiting for the store to approve it. Premium turns on once it does.'**
+  String get paywallPending;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'Premium isn\'t sold in this version of KetoClub.'**
+  String get paywallFailedNotSold;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'The store can\'t be reached on this device right now, so nothing was charged.'**
+  String get paywallFailedStoreUnavailable;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'This plan isn\'t on sale in the store yet, so nothing was charged.'**
+  String get paywallFailedProductNotFound;
+
+  /// DRAFT copy (issue #664).
+  ///
+  /// In en, this message translates to:
+  /// **'The store reported a problem with the purchase. Try again.'**
+  String get paywallFailedStoreError;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). The yearly plan's price line when it has a free trial.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{1 day free} other{{days} days free}}, then {price} a year'**
+  String paywallTrialThenPerYear(int days, String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'The free trial is on the yearly plan. We remind you two days before it ends; cancel before then and nothing is charged.'**
+  String get paywallTrialTerms;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: sign-in on a second device.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re signed in on another device too. Premium keeps your history the same on all of them.'**
+  String get paywallMilestoneSecondDevice;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: the third day with a menu opened.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve opened menus on three different days. Premium keeps the menus you choose, to open with no connection.'**
+  String get paywallMilestoneThirdMenuDay;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: the fifth liked restaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Five places in My places. Premium backs them up, so a new phone starts with them.'**
+  String get paywallMilestoneFifthPlace;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Why the paywall opened unasked: a menu failed to load offline.
+  ///
+  /// In en, this message translates to:
+  /// **'That menu couldn\'t load without a connection. With Premium, the menus you keep open offline.'**
+  String get paywallMilestoneOffline;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). A reminder before the trial's first charge; not a paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free trial ends on {date}'**
+  String premiumReminderTrialTitle(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Then {price} a year is charged through your store. Cancel before then and nothing is charged.'**
+  String premiumReminderTrialBody(String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). A reminder 30 to 60 days before a yearly renewal; not a paywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium renews on {date}'**
+  String premiumReminderRenewalTitle(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'{price} for another year is charged through your store. You can cancel any time before then.'**
+  String premiumReminderRenewalBody(String price);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Closes a reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get premiumReminderDismiss;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17). Opens the store's own subscriptions page, where Premium is cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get premiumManageSubscription;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'The store\'s subscriptions page couldn\'t open. Open it from your store app\'s account settings.'**
+  String get premiumManageFailed;
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial until {date}'**
+  String premiumSettingsTrialEnds(String date);
+
+  /// DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).
+  ///
+  /// In en, this message translates to:
+  /// **'Renews on {date}'**
+  String premiumSettingsRenews(String date);
+
   /// No description provided for @dishConfirmShare.
   ///
   /// In en, this message translates to:

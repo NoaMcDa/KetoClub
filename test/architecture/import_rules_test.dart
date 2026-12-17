@@ -52,6 +52,8 @@ const serviceRank = <String, int>{
   'account': 0,
   // Support KetoClub's tip jar (issue #676, D51).
   'support': 0,
+  // KetoClub Premium's entitlement (issue #664, D53).
+  'premium': 0,
   'menu': 1,
   'classifier': 1,
 };
@@ -415,6 +417,10 @@ const _boundaries = <_Boundary>[
     'services/support/store_tip_store.dart',
   }),
   _Boundary('KETOCLUB_TIP_URL', {'di.dart'}),
+  // KetoClub Premium (issue #664, D53): whether a build sells it is read
+  // in the composition root only, and no file sells it through a store
+  // yet (the store plugin stays in the tip wrapper above).
+  _Boundary('KETOCLUB_PREMIUM', {'di.dart'}),
   // The secure storage plugin held the user's Gemini key (D17); it went
   // with the key (D32), and nothing may bring it back unannounced.
   _Boundary('package:flutter_secure_storage/', <String>{}),

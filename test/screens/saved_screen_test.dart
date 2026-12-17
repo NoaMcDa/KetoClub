@@ -15,9 +15,11 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
@@ -25,6 +27,7 @@ import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
+import '../fakes/fake_entitlement.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_visit_history_store.dart';
 
@@ -179,30 +182,37 @@ Future<void> _pump(
   ValueChanged<Object?>? onNavigateArguments,
   ThemeData? theme,
   List<NavigatorObserver> navigatorObservers = const <NavigatorObserver>[],
+  PremiumController? premium,
 }) {
-  return tester.pumpWidget(
-    MaterialApp(
-      theme: theme,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: locale,
-      navigatorObservers: navigatorObservers,
-      onGenerateRoute: (settings) => MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) {
-          if (settings.name != '/') {
-            onNavigate?.call(settings.name!);
-            onNavigateArguments?.call(settings.arguments);
-          }
-          return settings.name == '/'
-              ? ChangeNotifierProvider<SavedController>.value(
-                  value: controller,
-                  child: const SavedScreen(),
-                )
-              : Text('pushed:${settings.name}');
-        },
-      ),
+  final app = MaterialApp(
+    theme: theme,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: locale,
+    navigatorObservers: navigatorObservers,
+    onGenerateRoute: (settings) => MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) {
+        if (settings.name != '/') {
+          onNavigate?.call(settings.name!);
+          onNavigateArguments?.call(settings.arguments);
+        }
+        return settings.name == '/'
+            ? ChangeNotifierProvider<SavedController>.value(
+                value: controller,
+                child: const SavedScreen(),
+              )
+            : Text('pushed:${settings.name}');
+      },
     ),
+  );
+  return tester.pumpWidget(
+    premium == null
+        ? app
+        : ChangeNotifierProvider<PremiumController>.value(
+            value: premium,
+            child: app,
+          ),
   );
 }
 
@@ -2232,6 +2242,104 @@ void main() {
         cacheExpiryLabel(now.subtract(const Duration(hours: 19)), now, he),
         he.savedExpiresHours(5),
       );
+    });
+  });
+
+  group('Keep behind Premium (issue #664)', () {
+    /// A Recent list of one cached Wolt menu, with [premium] above it.
+    Future<({_Harness h, List<String> pushed, List<Object?> arguments})>
+    pumpWith(
+      WidgetTester tester,
+      FakeEntitlement entitlement, {
+      bool pinned = false,
+    }) async {
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+      if (pinned) {
+        await h.repository.pin(_woltRef);
+        h.repository.pinCalls.clear();
+      }
+      final premium = PremiumController(entitlement);
+      addTearDown(premium.dispose);
+      final pushed = <String>[];
+      final arguments = <Object?>[];
+      await _pump(
+        tester,
+        h.controller,
+        premium: premium,
+        onNavigate: pushed.add,
+        onNavigateArguments: arguments.add,
+      );
+      await tester.pumpAndSettle();
+      return (h: h, pushed: pushed, arguments: arguments);
+    }
+
+    testWidgets('on the free plan, Keep opens the paywall and keeps nothing', (
+      tester,
+    ) async {
+      // Arrange
+      final world = await pumpWith(tester, FakeEntitlement());
+
+      // Act
+      await tester.tap(_keepButton(_en.savedKeep));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(world.pushed, <String>['/premium']);
+      expect(world.arguments, <Object?>[PremiumFeature.offlineUse]);
+      expect(world.h.repository.pinCalls, isEmpty);
+    });
+
+    testWidgets('with Premium, Keep keeps at once', (tester) async {
+      // Arrange
+      final entitlement = FakeEntitlement()..isPremium = true;
+      final world = await pumpWith(tester, entitlement);
+
+      // Act
+      await tester.tap(_keepButton(_en.savedKeep));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(world.pushed, isEmpty);
+      expect(world.h.repository.pinCalls.single, (ref: _woltRef, pinned: true));
+    });
+
+    testWidgets('a kept menu can always be let go on the free plan', (
+      tester,
+    ) async {
+      // Arrange: kept before Premium lapsed.
+      final world = await pumpWith(tester, FakeEntitlement(), pinned: true);
+
+      // Act
+      await tester.tap(_keepButton(_en.savedUnkeep));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(world.pushed, isEmpty);
+      expect(world.h.repository.pinCalls.single, (
+        ref: _woltRef,
+        pinned: false,
+      ));
+    });
+
+    testWidgets('a build that sells nothing keeps as before', (tester) async {
+      // Arrange
+      final world = await pumpWith(
+        tester,
+        FakeEntitlement(sellsPremium: false),
+      );
+
+      // Act
+      await tester.tap(_keepButton(_en.savedKeep));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(world.pushed, isEmpty);
+      expect(world.h.repository.pinCalls.single.pinned, isTrue);
     });
   });
 }

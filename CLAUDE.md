@@ -294,6 +294,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
 > uid or email in a log line or record. Nothing has run on real Google
 > Cloud.
+> **D53 (#664, `feature/premium-groundwork`) lays KetoClub Premium's
+> groundwork, off by default.** `Entitlement` (`services/premium/`) with
+> `NullEntitlement` (sells nothing: every build, so nothing is gated) and
+> `PreviewEntitlement` (`--dart-define=KETOCLUB_PREMIUM=preview`, read in
+> `di.dart` only: sells Premium, charges nothing, forgets on restart). The
+> gates live in `utils/premium_gates.dart`: the map's "order as-is" and
+> "Added from" filters and Recent's Keep (offline use) open the paywall
+> (`/premium`, `PaywallScreen`, draft copy in both languages) on the free
+> plan; sync waits for #658. No billing API is called and no store product
+> exists. Tips and Premium never share a prompt. **The owner's decisions of
+> 2026-12-17:** Premium switches on only together with sync (#658); a
+> 7-day store trial on the yearly plan, reminded two days before it
+> charges; ₪49.90 a year (the Apple point nearest ₪49; ₪49.00 if App
+> Store Connect has it) and ₪9.90 a month, with a founders' price kept by
+> the stores' price preservation; the paywall opens unasked only at four
+> milestones (`utils/paywall_milestones.dart`), each once ever, at most 3
+> a year, 14 days apart, only from the map or Recent
+> (`widgets/premium_prompts.dart`), never on a day the Support page
+> showed; cancel any time, a renewal reminder 30–60 days before a yearly
+> renewal, "Manage subscription" in Settings; a lawyer's consult before
+> launch (`docs/RELEASE.md`). The gates stay as built.
 > **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
 > tiles and clusters, restaurants, stored menus, a scan's status, health,
 > the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),
@@ -655,6 +676,8 @@ lib/
 │   ├── support/               # Support KetoClub's tips (D51): tip_store (TipSize and its
 │   │                          # product ids, TipStore, sealed TipResult, TipChannel,
 │   │                          # TipJar), store_tip_store (the one file over in_app_purchase)
+│   ├── premium/               # KetoClub Premium (D53): entitlement (PremiumPlan and its
+│   │                          # product ids, Entitlement, NullEntitlement), preview_entitlement
 │   ├── restaurant/            # the map's restaurants (D44): restaurant_map_service
 │   │                          # (interface + sealed results), backend_restaurant_map_service
 │   │                          # (names /v1/restaurants); D48: map_tile_service (interfaces),
@@ -1293,6 +1316,10 @@ Built, but not confirmed end to end, and not to be reported as done:
   plugin only; no sandbox purchase has run on any device, and the web
   build's Buy Me a Coffee link has no address yet. `docs/TIPS_SETUP.md` is
   the person-run check.
+- **No Premium purchase exists (D53, #664).** There are no store products
+  and no store-backed `Entitlement`; the gates and the paywall have run
+  against `FakeEntitlement` and `PreviewEntitlement` only, under
+  `flutter-tester`. The paywall's copy is a draft.
 - **The restaurant map (D44) has run against fakes only.** No build has
   read `GET /v1/restaurants` from a running backend (the route is on
   another branch, #652), no phone has shown the map, and no tile has been
