@@ -12,6 +12,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
@@ -793,17 +794,20 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
         MenuFetchFailureReason.platformNotRead => Icons.link_off,
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
+        MenuFetchFailureReason.placeMenuNoServer => Icons.map_outlined,
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||
         MenuFetchFailureReason.websitePageNotFound ||
-        MenuFetchFailureReason.notARestaurant => Icons.search_off,
+        MenuFetchFailureReason.notARestaurant ||
+        MenuFetchFailureReason.placeMenuNotFound => Icons.search_off,
         MenuFetchFailureReason.disallowedByRobots ||
         MenuFetchFailureReason.websiteRefused => Icons.block,
         MenuFetchFailureReason.platformChanged ||
         MenuFetchFailureReason.unsupportedSource ||
         MenuFetchFailureReason.jsOnlyPage ||
         MenuFetchFailureReason.websiteTooLarge ||
-        MenuFetchFailureReason.websitePdfUnread => Icons.menu_book,
+        MenuFetchFailureReason.websitePdfUnread ||
+        MenuFetchFailureReason.placeMenuUnreadable => Icons.menu_book,
       };
 
   /// Puts [link] on the clipboard and says so, or says that it could not
@@ -1481,8 +1485,9 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ),
         // A pasted menu has no platform to ask again, so a refresh would
-        // only re-serve the same cache entry.
-        if (widget.ref.source != MenuSource.scan)
+        // only re-serve the same cache entry; a map restaurant's scanned
+        // menu is read again from the store (issue #736).
+        if (_hasLiveCopy)
           IconButton(
             icon: const Icon(Icons.refresh, size: 16),
             tooltip: l10n.actionRefreshMenu,
@@ -1499,6 +1504,14 @@ class _MenuScreenState extends State<MenuScreen> {
       ],
     );
   }
+
+  /// Whether the menu has a copy somewhere other than this device to be
+  /// read again from: a platform's, a website's, or for a scanned menu the
+  /// map opened by its restaurant's place ([isPlaceRef]), the shared
+  /// store's (issue #736). A pasted or scanned menu of the user's own has
+  /// none.
+  bool get _hasLiveCopy =>
+      widget.ref.source != MenuSource.scan || isPlaceRef(widget.ref);
 
   /// The "open on {platform}" icon action beside the source line (issue
   /// #53): opens `VenueRefResolver.platformUrl` for `widget.ref` in an
@@ -1795,12 +1808,11 @@ class _MenuScreenState extends State<MenuScreen> {
   /// something about the copy fetched at [cachedAt] (issue #486): a fresh
   /// fetch failed ([MenuController.staleReason]), or the copy is at least
   /// [cachedNoticeMinAge] old. Never for a pasted or scanned menu, which
-  /// has no live copy to be stale against, and never for one fetched
-  /// minutes ago (the source line already says "2 minutes ago").
+  /// has no live copy to be stale against ([_hasLiveCopy]), and never for
+  /// one fetched minutes ago (the source line already says "2 minutes
+  /// ago").
   bool _tellsCachedCopy(MenuController controller, DateTime cachedAt) {
-    if (!controller.isFromCache || widget.ref.source == MenuSource.scan) {
-      return false;
-    }
+    if (!controller.isFromCache || !_hasLiveCopy) return false;
     if (controller.staleReason != null) return true;
     return DateTime.now().difference(cachedAt) >= cachedNoticeMinAge;
   }

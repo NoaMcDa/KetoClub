@@ -2315,6 +2315,42 @@ abstract class AppLocalizations {
   /// **'Menu no longer saved'**
   String get fetchFailedScanNotSavedTitle;
 
+  /// A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): KetoClub's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant\'s menu is no longer on KetoClub\'s map.'**
+  String get fetchFailedPlaceMenuNotFound;
+
+  /// No description provided for @fetchFailedPlaceMenuNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the map'**
+  String get fetchFailedPlaceMenuNotFoundTitle;
+
+  /// A menu the map opened by its restaurant's place, in a build with no KetoClub server to read the map from (issues #736, #738): nothing was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu comes from KetoClub\'s map, which this version of the app cannot open.'**
+  String get fetchFailedPlaceMenuNoServer;
+
+  /// No description provided for @fetchFailedPlaceMenuNoServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map not available'**
+  String get fetchFailedPlaceMenuNoServerTitle;
+
+  /// A menu the map opened by its restaurant's place: the server answered, but not with a menu this build reads (issues #736, #738).
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server sent this restaurant\'s menu in a form this version of the app cannot read.'**
+  String get fetchFailedPlaceMenuUnreadable;
+
+  /// No description provided for @fetchFailedPlaceMenuUnreadableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu could not be read'**
+  String get fetchFailedPlaceMenuUnreadableTitle;
+
   /// No description provided for @fetchFailedOfflineTitle.
   ///
   /// In en, this message translates to:

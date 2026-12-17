@@ -1525,6 +1525,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fetchFailedScanNotSavedTitle => 'Menu no longer saved';
 
   @override
+  String get fetchFailedPlaceMenuNotFound =>
+      'This restaurant\'s menu is no longer on KetoClub\'s map.';
+
+  @override
+  String get fetchFailedPlaceMenuNotFoundTitle => 'No longer on the map';
+
+  @override
+  String get fetchFailedPlaceMenuNoServer =>
+      'This menu comes from KetoClub\'s map, which this version of the app cannot open.';
+
+  @override
+  String get fetchFailedPlaceMenuNoServerTitle => 'Map not available';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadable =>
+      'KetoClub\'s server sent this restaurant\'s menu in a form this version of the app cannot read.';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadableTitle => 'Menu could not be read';
+
+  @override
   String get fetchFailedOfflineTitle => 'No connection';
 
   @override

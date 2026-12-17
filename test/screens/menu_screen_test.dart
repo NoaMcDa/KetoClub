@@ -1477,6 +1477,7 @@ void main() {
           MenuFetchFailureReason.platformChanged,
           MenuFetchFailureReason.unsupportedSource,
           MenuFetchFailureReason.notARestaurant,
+          MenuFetchFailureReason.placeMenuUnreadable,
         };
 
         for (final reason in MenuFetchFailureReason.values) {

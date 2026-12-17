@@ -473,6 +473,9 @@ ketoclub/
 │   │   │   │                             # `/v1/venue-menus` and `/v1/website-menu` (D25, #327)
 │   │   │   ├── unread_platform_adapter.dart # UnreadPlatformAdapter: Wolt and 10bis, sends nothing,
 │   │   │   │                             # answers `platformNotRead` on every platform (D61)
+│   │   │   ├── stored_menu_adapter.dart  # StoredMenuAdapter, one per store source: a map restaurant's
+│   │   │   │                             # menu (`place/<id>`) read again from the store through
+│   │   │   │                             # RestaurantMapService.read; registered first (#736, #738)
 │   │   │   ├── wolt/
 │   │   │   │   └── wolt_menu_mapper.dart # pure: Wolt JSON → Menu (fixture-tested, no I/O); kept for the
 │   │   │   │                             # golden corpus and Keton's tooling (wolt_adapter.dart deleted, D61)
@@ -2325,6 +2328,9 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
 | `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476). Since D39 and D61 neither the route nor the adapter exists; `WoltMenuMapper` still answers it, for the golden corpus | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
 | `MenuFetch.websitePageNotFound` | website fetchers (direct 404/410, backend wire `notFound`): the site's page does not exist (#637); kept apart from the platform's `notFound` | "Page not found on {site}. Check the address." | paste or scan, back to Explore |
+| `MenuFetch.placeMenuNotFound` | `StoredMenuAdapter`, a map restaurant's menu (`place/<id>`, D44 item 7) whose restaurant read answers 404 `restaurantNotFound` under both store sources (#736, #738); with a copy on the device it is that copy's stale reason | "No longer on the map" (title) over "This restaurant's menu is no longer on KetoClub's map." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuNoServer` | `StoredMenuAdapter` in a build with no backend URL: nothing is sent (#736, #738) | "Map not available" (title) over "This menu comes from KetoClub's map, which this version of the app cannot open." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuUnreadable` | `StoredMenuAdapter`: the restaurant read answered, but not with a stored menu this build reads (a body of another shape, a 4xx other than 404 and 429); a 5xx is `backendUnavailable`, no answer `backendUnreachable` or `offline`, a 429 `backendRateLimited` (#736) | "Menu could not be read" (title) over "KetoClub's server sent this restaurant's menu in a form this version of the app cannot read." | back, Scan tab, copy link |
 | `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32), and since D33 a server with no Tesseract answering a photograph | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
@@ -5989,7 +5995,35 @@ request.
    "Unnamed restaurant" as its pin; its source line reads "Restaurant
    website" or the scan's own word; it offers no "open on" link; and it
    never shows "Which restaurant is this?", since its restaurant is named
-   and placed already. The key itself is never shown.)*
+   and placed already. The key itself is never shown.)* *(#737: a browser
+   shows the key's own slashes in the address bar,
+   `/venue/scan/place/osm:node/42`, so `venueRefFromPath` reads everything
+   after `/venue/scan/` or `/venue/website/` that begins `place/` as the
+   key: a reload, a bookmark or a copied address opens the same menu.)*
+   *(#736: such a menu is read again from the store, never from a website,
+   by `StoredMenuAdapter`, one per store source, which `di.dart` registers
+   before every other adapter. It reads the restaurant route the card
+   reads (`RestaurantMapService.read`) and answers the stored menu under
+   the place key with the stored analysis on `MenuFetched.analysis`, so a
+   copy past the device's 24 hours is replaced by the store's, and a
+   scanned one, which has the store to be read again from, is no longer
+   served however old: the repository loads any scan reference an adapter
+   handles like any other, and the menu screen offers Refresh and the
+   "Showing the menu saved on …" line for it. The menu keeps the time it
+   was read, so a stored menu older than a day is asked for again on
+   every open, one restaurant read each. There is no device fallback: the
+   store's failures are the answer, three of them its own
+   (`placeMenuNotFound`, `placeMenuNoServer`, `placeMenuUnreadable`, §10),
+   and with a copy kept it is shown with the reason.)*
+   *(#738: so a link to such a menu, `/venue/{scan|website}/place/<id>`,
+   opens on a device that never opened it: the device keeps nothing, the
+   adapter reads the store, and the menu is named by the restaurant's
+   stored name, carried beside it as `MenuFetched.storedName` rather than
+   on the menu, so it names the visit only when no opener's hint, earlier
+   visit or rename does. With no backend in the build the page says
+   `placeMenuNoServer` and with no stored menu `placeMenuNotFound`, never
+   `scanNotSaved`. `appLinkFor` gives a scanned pin's menu an app link,
+   which its failure page offers to copy.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
