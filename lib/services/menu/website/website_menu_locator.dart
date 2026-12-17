@@ -472,15 +472,26 @@ abstract final class WebsiteMenuLocator {
 
   /// A price ending a dish line, after a separator: whitespace, or a run of
   /// the marks `-`, `–`, `—`, `:`, `.`, `…`, `|` and `/` with optional
-  /// whitespace around it (`פוקצ'ת הבית // 28 ₪`, #718).
+  /// whitespace around it (`פוקצ'ת הבית // 28 ₪`, #718). The price may be
+  /// for a weight ([_perWeight], `פריים ריב // 65 ₪ ל100 ג'`, #735).
   static final RegExp _trailingPrice = RegExp(
     r'(?:\s+|\s*[-–—:.…|/]+\s*)(?:(?:מחיר|price)\s*:?\s*)?(?:'
     '$priceCurrencySource'
     r'\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*'
     '$priceCurrencySource'
+    ')?(?:'
+    '$_perWeight'
     r')?\s*$',
     caseSensitive: false,
   );
+
+  /// The weight a price is for, after it (#735): `ל` ("per"), `per` or
+  /// `/`, an optional dash, an optional amount and a unit of weight
+  /// (`ל100 ג'`, `ל-100 גרם`, `לק"ג`, `per 100g`, `/kg`). A price for a
+  /// glass, a person or two is not read: only a weight is.
+  static const String _perWeight =
+      r'\s*(?:ל|per|/)\s*-?\s*(?:\d{1,4}\s*)?'
+      r'(?:גרם|גר|ג|ק"ג|ק״ג|קילו|kg|grams?|gr|g)[\x27׳.]?';
 
   /// Where a [_trailingPrice] match can start (#268; the Python port's
   /// `_SEPARATOR_RUN_START`). `firstMatch` tries every position, and on a
@@ -493,12 +504,14 @@ abstract final class WebsiteMenuLocator {
   );
 
   /// One maximal run of whitespace, marks, digits or anything else. A
-  /// match ends the line and spans at most fifteen of them (the separator
-  /// 3, a `מחיר:` label and its spaces 4, a leading currency and space 2,
-  /// whole part 1, fraction 2, currency and its space 2, trailing space
-  /// 1; #480), so only the line's last [_priceRuns] runs are tried.
+  /// match ends the line and spans at most twenty-four of them (the
+  /// separator 3, a `מחיר:` label and its spaces 4, a leading currency and
+  /// space 2, whole part 1, fraction 2, currency and its space 2, a weight
+  /// 9: space, `ל`, space, dash, space, amount, space, unit, full stop;
+  /// trailing space 1; #480, #735), so only the line's last [_priceRuns]
+  /// runs are tried.
   static final RegExp _run = RegExp(r'\s+|[-–—:.…|/]+|\d+|[^\d\s\-–—:.…|/]+');
-  static const int _priceRuns = 16;
+  static const int _priceRuns = 25;
 
   /// `_trailingPrice.firstMatch(line)`, in linear time (#268): the same
   /// match, found by trying only the starts it can have.
@@ -559,13 +572,14 @@ abstract final class WebsiteMenuLocator {
   /// the line before it is the description when there are two, and a
   /// third line before those is a section header; a run of names followed
   /// by a run of as many prices is read pair by pair (#717). A page whose
-  /// prices end
-  /// the dish line ("Caesar salad 52") reads each priced line as a dish,
-  /// and the lines after it as its description, except a short last line
-  /// (three words, no comma) right before the next dish, which is a
-  /// header. Nothing after the last priced dish is read: that is the
-  /// page's footer. The prices themselves are dropped, as a paste's are
-  /// (D18).
+  /// prices end the dish line ("Caesar salad 52", "Prime rib 65 per
+  /// 100g") reads each priced line as a dish, and the lines after it as
+  /// its description, except a short last line (three words, no comma)
+  /// right before the next dish, which is a header, unless it ends a
+  /// sentence with a full stop or follows a line ending in a comma: then
+  /// it is the description wrapped onto a second line (#735). Nothing
+  /// after the last priced dish is read: that is the page's footer. The
+  /// prices themselves are dropped, as a paste's are (D18).
   static String? menuText(String html) {
     final lines = <String>[
       for (final line in WebsiteHtml.lines(html))
@@ -782,10 +796,11 @@ abstract final class WebsiteMenuLocator {
         if (between.isNotEmpty && _looksLikeHeader(between.last)) {
           _emitHeader(out, between.last);
         }
-      } else if (between.length == 1 && _looksLikeHeader(between.single)) {
-        closeDish();
-        _emitHeader(out, between.single);
-      } else if (between.length > 1) {
+      } else if (between.isNotEmpty &&
+          _headsSection(
+            between.length > 1 ? between[between.length - 2] : '',
+            between.last,
+          )) {
         description.addAll(between.sublist(0, between.length - 1));
         closeDish();
         _emitHeader(out, between.last);
@@ -821,6 +836,16 @@ abstract final class WebsiteMenuLocator {
 
   static bool _looksLikeHeader(String line) =>
       !line.contains(',') && line.split(_whitespace).length <= 3;
+
+  /// Whether [line], the last of the lines between two priced dishes,
+  /// heads the next dish's section rather than ending the description
+  /// [previous] is part of (empty when [line] is the only one; #735). A
+  /// description wrapped onto a second line is one description: its tail
+  /// is a header only when it looks like one ([_looksLikeHeader]), does
+  /// not end a sentence with a full stop, and does not follow a line left
+  /// open with a comma.
+  static bool _headsSection(String previous, String line) =>
+      _looksLikeHeader(line) && !line.endsWith('.') && !previous.endsWith(',');
 
   static void _emitHeader(List<String> out, String line) {
     final name = _clean(line).replaceAll(RegExp(r':+$'), '').trim();

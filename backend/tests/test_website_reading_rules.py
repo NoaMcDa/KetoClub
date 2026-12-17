@@ -44,6 +44,65 @@ def test_two_prices_with_a_slash_are_still_not_a_name_and_a_price() -> None:
     assert text is None
 
 
+# --- #735: a wrapped description; a price for a weight -------------------------
+
+
+def test_a_wrapped_description_is_one_and_the_heading_after_it_still_one() -> None:
+    text = menu_text(_ENTRIES["menu_page_wrapped_descriptions.html"]["html"])
+
+    assert text == (
+        "ראשונות:\n"
+        "לחם הבית\n- בציפוי שמן זית ומלח ים.\n"
+        "קרפצ'יו בקר\n"
+        "- פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן\n"
+        "סלט עלים\n- חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול\n"
+        "טרטר דג\n- דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.\n"
+        "ריזוטו פטריות\n- פטריות יער, ירקות שורש, יין לבן ופרמזן.\n"
+        "עיקריות:\n"
+        "אנטריקוט על העצם\n- נתח מיושן על הגריל\n"
+        "פילה בקר 250 גרם\n"
+        "שיפודי פרגית"
+    )
+
+
+def test_the_last_line_between_dishes_is_a_heading_only_when_shaped_as_one() -> None:
+    text = menu_text(
+        "<p>Steak 90</p><p>Aged thirty days on the bone</p>"
+        "<p>served with chimichurri and fries</p>"
+        "<p>Salad 40</p><p>Lettuce, radish, walnuts,</p><p>and feta</p>"
+        "<p>Burger 60</p><p>House sauce.</p>"
+        "<p>Soup 30</p><p>Roasted tomato and basil</p><p>with cream.</p>"
+        "<p>Fish 80</p><p>Sea bass, lemon,</p><p>capers and herbs</p>"
+        "<p>Desserts</p><p>Tiramisu 40</p>"
+    )
+
+    assert text == (
+        "Steak\n- Aged thirty days on the bone served with chimichurri and fries\n"
+        "Salad\n- Lettuce, radish, walnuts, and feta\n"
+        "Burger\n- House sauce.\n"
+        "Soup\n- Roasted tomato and basil with cream.\n"
+        "Fish\n- Sea bass, lemon, capers and herbs\n"
+        "Desserts:\nTiramisu"
+    )
+
+
+def test_a_price_for_a_weight_ends_a_dish_line() -> None:
+    text = menu_text(
+        "<p>פריים ריב // 65 ₪ ל100 ג'</p><p>אסאדו 58 ₪ ל-100 גרם</p>"
+        '<p>נקניקיות 120 לק"ג</p><p>Prime rib 65 NIS per 100g</p>'
+        "<p>Brisket 60 / 100 g.</p><p>Sausages 110 per kg</p>"
+    )
+    # A weight with no price before it, or a price for anything but a weight,
+    # is still no priced line.
+    not_weights = menu_text(
+        "<p>Steak 300 גרם</p><p>Wine 35 per glass</p>"
+        "<p>Platter 90 ל2</p><p>Salad 42</p><p>Soup 30</p>"
+    )
+
+    assert text == "פריים ריב\nאסאדו\nנקניקיות\nPrime rib\nBrisket\nSausages"
+    assert not_weights is None
+
+
 # --- #717: never another document; a column of names, then their prices ------
 
 
