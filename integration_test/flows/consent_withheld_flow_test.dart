@@ -17,6 +17,8 @@
 // real `HeuristicMenuClassifier`, a faked server `MenuClassifier`, and a
 // faked `Connectivity`, through `FakeAppDependencies.classifierOverride`.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -41,17 +43,15 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The Wolt venue page the user pastes, in the documented
-/// `wolt.com/{lang}/{country}/{city}/restaurant/{slug}` form
-/// (architecture.md §6.5 Tier A).
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/consent-withheld-venue';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://consent-withheld-venue.example';
 
-/// The [VenueRef] [_woltUrl] resolves to, and the key the fake repository
-/// is stubbed under.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'consent-withheld-venue',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// A plain grilled protein — confirmed elsewhere
@@ -167,7 +167,7 @@ void main() {
 
   group('Consent withheld flow', () {
     testWidgets(
-      'with a stored refusal, pasting a Wolt link shows a rules result '
+      'with a stored refusal, pasting a website link shows a rules result '
       'stamped consentWithheld and never asks the server',
       (tester) async {
         // Setup: an install that has already refused consent.
@@ -176,8 +176,8 @@ void main() {
         final fakes = await _fakesWith(server, connectivity);
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: paste the Wolt link and open it.
-        await enterText(tester, _woltUrl);
+        // Act: paste the website link and open it.
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert
@@ -213,9 +213,9 @@ void main() {
         expect(checkbox.value, isFalse);
         expect(find.text(_en.consentTurnedOffOnDevice), findsOneWidget);
 
-        // Act: back to Explore, paste the Wolt link and open it.
+        // Act: back to Explore, paste the website link and open it.
         await backToExplore(tester);
-        await enterText(tester, _woltUrl);
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert
@@ -245,8 +245,8 @@ void main() {
         expect(find.text(_en.settingsConsentTitle), findsNothing);
         expect(find.text(_en.settingsConsentAccept), findsNothing);
 
-        // Act: paste the Wolt link and open it.
-        await enterText(tester, _woltUrl);
+        // Act: paste the website link and open it.
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the server classifier WAS called (consent is on by

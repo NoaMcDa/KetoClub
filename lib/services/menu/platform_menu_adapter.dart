@@ -27,6 +27,7 @@ final class MenuFetched extends MenuFetchResult {
     this.staleReason,
     this.analysis,
     this.dishesJob,
+    this.storedName,
   });
 
   /// The menu, fresh or cached.
@@ -58,6 +59,15 @@ final class MenuFetched extends MenuFetchResult {
   /// better verdicts in.
   final String? dishesJob;
 
+  /// The restaurant's name as KetoClub's shared menu store keeps it, when
+  /// [menu] was read from the store by its restaurant's place
+  /// (`StoredMenuAdapter`, issue #738): the name for a menu that names
+  /// itself nothing, which a device that never opened it (a shared link)
+  /// learns nowhere else. The menu screen names the visit by it only when
+  /// nothing else names it. Null for every other fetch, a cached menu
+  /// included.
+  final String? storedName;
+
   @override
   bool operator ==(Object other) =>
       other is MenuFetched &&
@@ -65,11 +75,18 @@ final class MenuFetched extends MenuFetchResult {
       other.fromCache == fromCache &&
       other.staleReason == staleReason &&
       other.analysis == analysis &&
-      other.dishesJob == dishesJob;
+      other.dishesJob == dishesJob &&
+      other.storedName == storedName;
 
   @override
-  int get hashCode =>
-      Object.hash(menu, fromCache, staleReason, analysis, dishesJob);
+  int get hashCode => Object.hash(
+    menu,
+    fromCache,
+    staleReason,
+    analysis,
+    dishesJob,
+    storedName,
+  );
 
   @override
   String toString() =>

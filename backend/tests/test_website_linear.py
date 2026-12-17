@@ -306,6 +306,8 @@ _PRICE_PIECES = [
     ".",
     "…",
     "|",
+    "/",
+    "//",
     ",",
     "₪",
     "NIS",
@@ -320,6 +322,14 @@ _PRICE_PIECES = [
     "x",
     "Dish",
     "א",
+    # A price for a weight (#735).
+    "ל",
+    "per",
+    "ג'",
+    "גר.",
+    'ק"ג',
+    "g",
+    "kg",
 ]
 
 
@@ -329,6 +339,22 @@ def test_the_trailing_price_is_found_exactly_where_the_regex_found_it() -> None:
         line = "".join(rng.choice(_PRICE_PIECES) for _ in range(rng.randrange(14)))
         old = locator._TRAILING_PRICE.search(line)
         new = locator._trailing_price(line)
+        assert (old and old.span()) == (new and new.span()), line
+
+
+def test_the_longest_price_is_still_found_after_many_runs() -> None:
+    # Every optional part of a trailing price, each with the whitespace it
+    # may carry, as many runs as a match can span (#480, #735), after a name
+    # of many runs: the bound on the runs tried must still reach its start.
+    longest = (
+        " \u2003// \u2003מחיר \u2003: \u2003₪ \u20031.25 \u2003₪ \u2003ל"
+        " \u2003- \u2003100 \u2003גר. \u2003"
+    )
+    for name in ["Dish", "Dish1x2y3z4w5v6u7t8s9r", "Dish x 1 y 2 z 3 w 4 v 5"]:
+        line = name + longest
+        old = locator._TRAILING_PRICE.search(line)
+        new = locator._trailing_price(line)
+        assert old is not None
         assert (old and old.span()) == (new and new.span()), line
 
 

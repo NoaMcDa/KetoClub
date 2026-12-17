@@ -37,7 +37,9 @@ The menu is addressed ``website/<normalised url>``, the ref the app gives
 the same paste (``app.website.ref``). A returned analysis is also written to
 the shared menu store (``stored_menus``, D24) when it is enabled: the menu
 and the analysis without its ``options``, keyed by that ref, never by
-install id; a store failure is logged and never fails the request.
+install id; a store failure is logged and never fails the request. The
+write spends the server-wide cap on menu-store writes (D56): once it is
+full, the menu is answered and not stored.
 
 Errors are ``{reason, status_code}`` bodies the client's
 ``BackendMenuAdapter.websiteReasonFor`` maps: every ``/v1/website/fetch``
@@ -92,6 +94,7 @@ from app.services.website_fetch import (
     fetch_document,
     run_off_loop,
 )
+from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 from app.website.adapter import (
     DISALLOWED_BY_ROBOTS,
@@ -242,9 +245,18 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
 
     The analysis goes in without its ``options``, as the client's own upload
     sends it; nothing here can carry the install id. A failure is logged and
-    swallowed: the store is a side effect, never the answer.
+    swallowed: the store is a side effect, never the answer. So is a write
+    the server-wide cap refuses (D56): the menu is answered, not stored.
     """
     if not request.app.state.settings.MENU_STORE_ENABLED:
+        return
+    cap: StoreWriteCap = request.app.state.store_write_cap
+    check = cap.spend()
+    if not check.allowed:
+        logger.info(
+            "website_menu store refused=storeRateLimited window=%s",
+            check.refused_by,
+        )
         return
     # Only an analysis that counts (Keton's) is stored, as the app's own rule
     # says (D24): a rules result never replaces a stored analysis, nor the

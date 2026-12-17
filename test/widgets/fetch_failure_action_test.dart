@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -32,6 +34,7 @@ const _wrongLink = <MenuFetchFailureReason>[
   MenuFetchFailureReason.platformChanged,
   MenuFetchFailureReason.unsupportedSource,
   MenuFetchFailureReason.notARestaurant,
+  MenuFetchFailureReason.placeMenuUnreadable,
 ];
 
 /// The reasons no retry clears, whose menu can still be pasted or
@@ -44,6 +47,9 @@ const _scanFirst = <MenuFetchFailureReason>[
   MenuFetchFailureReason.websiteTooLarge,
   MenuFetchFailureReason.websitePageNotFound,
   MenuFetchFailureReason.blockedByBrowser,
+  MenuFetchFailureReason.platformNotRead,
+  MenuFetchFailureReason.placeMenuNotFound,
+  MenuFetchFailureReason.placeMenuNoServer,
 ];
 
 /// Pumps [child] inside a localised [MaterialApp], in [locale].

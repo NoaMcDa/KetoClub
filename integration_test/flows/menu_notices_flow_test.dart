@@ -3,6 +3,8 @@
 // #445) and seeing only real dishes as cards, with the notice kept one
 // tap away behind a single quiet line.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -17,14 +19,15 @@ import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 
 import 'flow_support.dart';
 
-/// The Wolt venue page the user pastes.
-const String _woltUrl =
-    'https://wolt.com/en/isr/ashdod/restaurant/burger-corner';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://burger-corner.example';
 
-/// The [VenueRef] [_woltUrl] resolves to.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'burger-corner',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// The notice category's heading, as the reported menu wrote it.
@@ -107,7 +110,7 @@ void main() {
       await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the link and open the venue.
-      await enterText(tester, _woltUrl);
+      await enterText(tester, _siteUrl);
       await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
       // Assert: the list opens on a real dish. The notice category comes

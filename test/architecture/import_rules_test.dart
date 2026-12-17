@@ -207,30 +207,28 @@ class _Boundary {
 /// written as adjacent string literals so this file itself does not
 /// contain them: a repository-wide grep for either must come back empty.
 const _boundaries = <_Boundary>[
-  // The by-name venue search POST (issue #39) is the only call left on
-  // this host: the menu fetch moved to the assortment endpoint (#168).
-  _Boundary('restaurant-api.wolt.com', {
-    'services/venue/wolt/wolt_venue_search_service.dart',
-  }),
-  // Wolt's discovery host (issue #39, phase2_discovery_research.md §5)
-  // and, since #168, the menu fetch's consumer-assortment endpoint.
-  _Boundary('consumer-api.wolt.com', {
-    'services/menu/wolt/wolt_adapter.dart',
-    'services/venue/wolt/wolt_venue_search_service.dart',
-  }),
-  // The menu endpoint's path (issue #168): the menu adapter only.
-  _Boundary('/consumer-assortment/', {'services/menu/wolt/wolt_adapter.dart'}),
+  // No device reads Wolt or 10bis (architecture.md D39, D61): neither
+  // platform's API host, menu endpoint or discovery path may be named
+  // anywhere under lib/. A Wolt or 10bis link is still parsed
+  // (`venue_ref_resolver.dart`), only to open the page saying KetoClub does
+  // not read it.
+  _Boundary('restaurant-api.wolt.com', <String>{}),
+  _Boundary('consumer-api.wolt.com', <String>{}),
+  _Boundary('/consumer-assortment/', <String>{}),
+  _Boundary('x-wolt-web-clientid', <String>{}, caseSensitive: false),
   // KetoClub's backend fetches nothing from Wolt or 10bis (architecture.md
   // D39): no part of the app may name the raw proxy routes it once had.
   _Boundary('/v1/proxy/', <String>{}),
   // Wolt's retired menu endpoint answers every anonymous caller with a
   // zero-byte body (#22, #168); nothing under lib/ may name its path.
   _Boundary('menu/data', <String>{}),
-  _Boundary('/v1/pages/', {
-    'services/venue/wolt/wolt_venue_search_service.dart',
+  _Boundary('/v1/pages/', <String>{}),
+  // The 10bis payload's endpoint, named only where the kept mapper says
+  // what shape it reads (D61).
+  _Boundary('NextApi/GetRestaurantMenu', {
+    'services/menu/tenbis/tenbis_menu_mapper.dart',
   }),
   _Boundary('www.10bis.co.il', {
-    'services/menu/tenbis/tenbis_adapter.dart',
     // The "open on 10bis" link (issue #53) is a literal 10bis URL, not a
     // fetch endpoint, but it names the same host.
     'services/venue/venue_ref_resolver.dart',
@@ -240,6 +238,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/chat', <String>{}),
   // The shared menu store (issue #309): one client posts to it.
   _Boundary('/v1/menus', {'services/community/menu_store_client.dart'}),
+  // "I ordered this and it worked", as a count (issue #656): one client.
+  _Boundary('/v1/confirmations', {
+    'services/community/dish_confirmation_client.dart',
+  }),
   // A restaurant's own website (architecture.md D19): the web build asks
   // the backend's fetch route, a phone fetches directly with the named
   // User-Agent. Each lives in exactly one file.
@@ -249,9 +251,8 @@ const _boundaries = <_Boundary>[
   // The thin client's complete-result routes (architecture.md D25, issue
   // #321), each pinned to the one Backend* service that calls it. The
   // backend's Wolt and 10bis routes are gone (D39): no part of the app may
-  // name them. The venue routes are named in full: a bare `/v1/venues/` is
-  // also a substring of Wolt's own `consumer-assortment/v1/venues/slug/`
-  // path in the Wolt menu adapter.
+  // name them. The venue routes are named in full, as they were while a
+  // bare `/v1/venues/` was also part of Wolt's own menu path (gone, D61).
   _Boundary('/v1/venue-menus', <String>{}),
   _Boundary('/v1/venues/nearby', <String>{}),
   _Boundary('/v1/venues/search', <String>{}),
@@ -282,6 +283,13 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/restaurants', {
     'services/restaurant/backend_restaurant_map_service.dart',
   }),
+  // The review queue (issue #660): a diner's report and the operator's
+  // routes, each in its one client.
+  _Boundary('/v1/reports', {'services/community/report_client.dart'}),
+  _Boundary("'/v1/admin", {'services/community/moderation_client.dart'}),
+  _Boundary('/v1/admin/', <String>{}),
+  // Suggestions (issue #662), in their one client.
+  _Boundary('/v1/suggestions', {'services/community/suggestion_client.dart'}),
   // The map's tiles (D48): both routes in their one client.
   _Boundary('/v1/map/tiles/', {
     'services/restaurant/backend_map_tile_client.dart',
@@ -389,7 +397,18 @@ const _boundaries = <_Boundary>[
   // `Authorization` header (D12, D25), except the account client, which
   // sends a Firebase ID token to `/v1/me` alone (D50): the header's
   // name as a literal appears in that one file.
-  _Boundary("'Authorization'", {'services/account/account_client.dart'}),
+  // The operator's review queue (issue #660) is the second: its routes
+  // take the operator's token as `Bearer`.
+  _Boundary("'Authorization'", {
+    'services/account/account_client.dart',
+    'services/community/moderation_client.dart',
+    // A signed-in diner's suggestions (issue #662), the account client's
+    // Firebase ID token, never on the public read.
+    'services/community/suggestion_client.dart',
+    // An upload to the shared menu store (D62): only a signed-in account
+    // uploads, with its Firebase ID token; never on the lookup.
+    'services/community/menu_store_client.dart',
+  }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),
   // Support KetoClub's tips (issue #676, D51): the store plugin in its one

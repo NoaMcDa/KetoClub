@@ -11,7 +11,7 @@ import asyncio
 import logging
 import socket
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
@@ -24,6 +24,7 @@ from app import __version__
 from app.accounts.identity import identity_provider_for
 from app.accounts.users import user_repository_for
 from app.config import Settings, get_settings
+from app.confirmations.repository import confirmation_repository_for
 from app.errors import (
     BackendError,
     UnhandledErrorMiddleware,
@@ -37,19 +38,24 @@ from app.model.runtime_state import (
     ModelNotConfigured,
     ModelState,
 )
+from app.moderation.contributions import contribution_repository_for
 from app.reading.reader import PageReader
 from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
     account,
     admin,
     classify,
+    confirmations,
     health,
     map_tiles,
     menus,
+    moderation_admin,
     places,
+    reports,
     restaurants,
     scan,
     scan_improvements,
+    suggestions,
     text_menu,
     website,
     website_menu,
@@ -69,11 +75,13 @@ from app.services.scan_improve import (
     configured_improver,
 )
 from app.services.security_headers import SecurityHeadersMiddleware
+from app.services.store_analysis import own_analysis
 from app.services.surya_improver import BackgroundClassifier
 from app.services.surya_server import surya_reader
 from app.services.tile_cache import TileCache
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
+from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 from app.store.factory import build_store
 from app.store.sql import SqlStore
@@ -111,13 +119,15 @@ request comes in."""
 
 
 async def _forget_addresses_periodically(
-    limiter: WindowLimiter, guard: AdminGuard
+    limiters: Sequence[WindowLimiter], guard: AdminGuard
 ) -> None:
     """Drop expired per-address entries every
-    ``ADDRESS_FORGET_INTERVAL_SECONDS`` (D52)."""
+    ``ADDRESS_FORGET_INTERVAL_SECONDS`` (D52): each of ``limiters`` (the
+    light and heavy buckets, D59), then ``guard``."""
     while True:
         await asyncio.sleep(ADDRESS_FORGET_INTERVAL_SECONDS)
-        limiter.forget_expired()
+        for limiter in limiters:
+            limiter.forget_expired()
         guard.forget_expired()
 
 
@@ -184,6 +194,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
+        # The dish confirmations' counts and marks (#656), in the same store.
+        app.state.confirmations = confirmation_repository_for(store)
+        # The review queue and its log (#660), in the same store.
+        app.state.contributions = contribution_repository_for(store)
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -216,7 +230,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         purger = asyncio.create_task(_purge_periodically(store))
         forgetter = asyncio.create_task(
             _forget_addresses_periodically(
-                app.state.ip_rate_limiter, app.state.admin_guard
+                (app.state.ip_light_rate_limiter, app.state.ip_rate_limiter),
+                app.state.admin_guard,
             )
         )
         # A scan read again is classified on this loop (#561), then the
@@ -254,9 +269,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.RATE_LIMIT_PER_DAY,
     )
-    # The per-address bucket (D52), beside the per-install ones: every
-    # request, IP_RATE_LIMIT_PER_MINUTE in any minute, the address held as a
-    # keyed digest for at most a minute. Spent by IpRateLimitMiddleware.
+    # The per-address buckets (D52, split by D59), beside the per-install
+    # ones: the light reads IP_LIGHT_RATE_LIMIT_PER_MINUTE in any minute,
+    # every other request IP_RATE_LIMIT_PER_MINUTE, the address held as a
+    # keyed digest for at most a minute. Which request spends which is
+    # ip_rate_limit.ROUTE_BUCKETS; IpRateLimitMiddleware spends them.
+    app.state.ip_light_rate_limiter = WindowLimiter(
+        limit=resolved_settings.IP_LIGHT_RATE_LIMIT_PER_MINUTE
+    )
     app.state.ip_rate_limiter = WindowLimiter(
         limit=resolved_settings.IP_RATE_LIMIT_PER_MINUTE
     )
@@ -299,6 +319,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=_NO_DAILY_CAP,
     )
     app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
+    # Reports (#660): their own bucket, both windows, since a report needs
+    # no account.
+    app.state.report_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.REPORT_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.REPORT_RATE_LIMIT_PER_DAY,
+    )
+    # Suggestions (#662): a signed-in diner's, their own bucket.
+    app.state.suggestion_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.SUGGESTION_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.SUGGESTION_RATE_LIMIT_PER_DAY,
+    )
     # App Check on the writes (D52): None when APP_CHECK_MODE is off, and
     # building it imports nothing. Tests swap a fake verifier.
     app.state.app_check = app_check_verifier_for(
@@ -309,10 +340,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
         per_day=_NO_DAILY_CAP,
     )
+    # Dish confirmations (#656): the writes per minute and per day, the
+    # reads per minute only.
+    app.state.confirmations_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_DAY,
+    )
+    app.state.confirmations_read_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
     # The classification counters (#539): in memory, labelled only with
     # closed-set names, reset whenever the process restarts; read through
     # GET /v1/admin/metrics.
     app.state.metrics = Metrics()
+    # The server-wide cap on menu-store writes (D56, #705), across every
+    # client: in memory, counted in the metrics above.
+    app.state.store_write_cap = StoreWriteCap(
+        per_hour=resolved_settings.MENU_STORE_WRITES_PER_HOUR,
+        per_day=resolved_settings.MENU_STORE_WRITES_PER_DAY,
+        metrics=app.state.metrics,
+    )
+    # What the shared store keeps as an upload's analysis (D55, #704): the
+    # server's own, never the uploader's. A test swaps it for a stand-in
+    # engine.
+    app.state.store_analysis = own_analysis
     # The scan reader (D33, #506): a PDF's text layer, else Tesseract when
     # TESSERACT_CMD names one. Built here so a test can swap it (a fake
     # Tesseract runner) before the first request; it starts nothing.
@@ -375,7 +427,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # request still carries its CORS headers; a preflight spends nothing.
     app.add_middleware(
         IpRateLimitMiddleware,
-        limiter=app.state.ip_rate_limiter,
+        light=app.state.ip_light_rate_limiter,
+        heavy=app.state.ip_rate_limiter,
         position=resolved_settings.FORWARDED_FOR_CLIENT_POSITION,
     )
     app.add_middleware(RequestLoggingMiddleware)
@@ -431,11 +484,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # /v1/me is a plain 404.
     if resolved_settings.ACCOUNTS_ENABLED:
         app.include_router(account.router, prefix="/v1")
+    # Moderation (#660): diners' reports and the operator's review queue,
+    # opt-out like the store. The queue is ADMIN_TOKEN's, like /v1/admin/*.
+    if resolved_settings.MODERATION_ENABLED:
+        app.include_router(reports.router, prefix="/v1")
+        app.include_router(moderation_admin.router, prefix="/v1")
+        # Suggestions need an account to send (#649), so both switches.
+        if resolved_settings.ACCOUNTS_ENABLED:
+            app.include_router(suggestions.router, prefix="/v1")
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")
         # The map's tiles and clusters (D47) are the same read side.
         app.include_router(map_tiles.router, prefix="/v1")
+    # Dish confirmations (#656), opt-out like the store.
+    if resolved_settings.CONFIRMATIONS_ENABLED:
+        app.include_router(confirmations.router, prefix="/v1")
 
     return app
 

@@ -5,14 +5,21 @@
 * ``PUT /me``: ``{"nickname": str | null, "anonymous": bool}``. Showing
   contributions under a name needs a nickname; a nickname is checked by
   ``app.accounts.nickname`` (422 with its reason). Anonymous keeps a
-  nickname the user had, unused.
+  nickname the user had, unused. The body is read by hand, under
+  ``QUERY_MAX_BODY_BYTES`` (413 ``payloadTooLarge`` past it), and only
+  after the install id, the rate limit, App Check and the token have
+  passed: a body FastAPI parsed for the route would be read and parsed
+  whole before any of them, so anyone could make the server hold an
+  oversized JSON document in memory with no credential at all.
 * ``PUT`` is the one account write App Check guards (D52): under
   ``APP_CHECK_MODE=enforce-writes`` it needs a valid ``X-Firebase-AppCheck``
   token (401 ``appCheckRequired``, apart from ``unauthorized``, so the app
   does not sign the person out). ``GET`` is a read, and ``DELETE`` is
   never refused for want of App Check: deleting one's own account needs
   only that account's ID token.
-* ``DELETE /me``: deletes the profile, then the Firebase Auth user. 204.
+* ``DELETE /me``: deletes the profile and every contribution the person
+  sent (#662: suggestions, pending or shown), then the Firebase Auth
+  user. 204.
   When the identity service cannot delete the user the profile is already
   gone and the answer is 503 ``identityUnavailable``; the app keeps the
   user signed in and the call can be repeated.
@@ -38,8 +45,10 @@ from app.accounts.identity import IdentityProvider, IdentityUnavailable
 from app.accounts.nickname import NicknameProblem, clean_nickname
 from app.accounts.users import UserRecord, UserRepository
 from app.errors import BackendError
+from app.moderation.contributions import ContributionRepository
 from app.schemas import ErrorResponse
 from app.services.app_check import check_app_check
+from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 
 router = APIRouter()
 
@@ -92,14 +101,24 @@ async def get_me(
     return _response(record, response)
 
 
-@router.put("/me", responses=_ERRORS, dependencies=[Depends(check_app_check)])
+@router.put(
+    "/me",
+    responses={**_ERRORS, 413: {"model": ErrorResponse}},
+    dependencies=[Depends(check_app_check)],
+    openapi_extra=json_body_openapi(ProfileUpdate),
+)
 async def put_me(
     request: Request,
     response: Response,
-    body: ProfileUpdate,
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> ProfileResponse:
-    """Sets the nickname and whether contributions show as anonymous."""
+    """Sets the nickname and whether contributions show as anonymous. The
+    body is read only now, every check passed, under
+    ``QUERY_MAX_BODY_BYTES``."""
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(ProfileUpdate, raw)
     nickname: str | None = None
     if body.nickname is not None and body.nickname.strip():
         cleaned = clean_nickname(body.nickname)
@@ -120,8 +139,18 @@ async def delete_me(
     request: Request,
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> Response:
-    """Deletes the profile and the Firebase Auth user (D50)."""
+    """Deletes the profile and the Firebase Auth user (D50), and keeps
+    everything the person contributed, unnamed (the owner's decision of
+    2026-12-16): their suggestions and waiter lines lose their author, so
+    no nickname is shown with them. Dish confirmations (D54) never had
+    one."""
     await _users(request).delete(user.uid)
+    contributions: ContributionRepository | None = getattr(
+        request.app.state, "contributions", None
+    )
+    if contributions is not None:
+        unnamed = await contributions.unname_author(user.uid)
+        logger.info("account contributions unnamed count=%d", unnamed)
     identity: IdentityProvider = request.app.state.identity
     try:
         await run_in_threadpool(identity.delete_user, user.uid)

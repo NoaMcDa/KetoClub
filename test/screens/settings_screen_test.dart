@@ -1,5 +1,7 @@
 import 'dart:async';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -1251,8 +1253,7 @@ void main() {
           else
             _en.settingsConsentBodyOnDevice,
         ]);
-        expect(find.text(_en.termsLocationPhone), findsNothing);
-        expect(find.text(_en.termsLocationWeb), findsNothing);
+        expect(find.text(_en.termsLocationMap), findsNothing);
       });
     }
 

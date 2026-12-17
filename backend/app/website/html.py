@@ -576,10 +576,12 @@ def decode_full(path: str) -> str:
 @dataclass(frozen=True)
 class PageLink:
     """One ``<a href>``: where it points (resolved against the page's own
-    URL) and the text a reader sees on it, whitespace collapsed."""
+    URL), the text a reader sees on it, whitespace collapsed, and its
+    ``hreflang`` trimmed and lower-cased (``""`` when it has none; #716)."""
 
     uri: DartUri
     text: str
+    hreflang: str = ""
 
 
 _FLAGS: Final = re.IGNORECASE | re.ASCII
@@ -806,8 +808,10 @@ def links(html: str, base: DartUri) -> list[PageLink]:
     links are dropped."""
     found: list[PageLink] = []
     for block in _ANCHOR.finditer(html):
-        attributes = html[block.name_end : block.content_start - 1]
-        href = _attributes_of(f"<a {attributes}>").get("href")
+        attributes = _attributes_of(
+            f"<a {html[block.name_end : block.content_start - 1]}>"
+        )
+        href = attributes.get("href")
         if href is None or not dart_trim(href) or href.startswith("#"):
             continue
         try:
@@ -820,5 +824,6 @@ def links(html: str, base: DartUri) -> list[PageLink]:
         text = dart_trim(
             _WHITESPACE.sub(" ", decode_entities(sub_tags(_TAG, " ", inner)))
         )
-        found.append(PageLink(uri=target, text=text))
+        hreflang = _lower(dart_trim(attributes.get("hreflang", "")))
+        found.append(PageLink(uri=target, text=text, hreflang=hreflang))
     return found

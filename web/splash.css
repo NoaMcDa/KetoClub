@@ -1,0 +1,72 @@
+/* The loading splash (issues #226, #450): without it a first visit is a
+   blank page until CanvasKit arrives. A steak, an egg and a lettuce leaf
+   circle the KetoClub mark, drawn inline in index.html (no request of their
+   own) in the app's tokens: AppTokens and LoaderColors, pinned by
+   test/web_shell_test.dart. Removed on Flutter's first frame (splash.js).
+   A file, not an inline <style>, so the page's Content-Security-Policy
+   needs no 'unsafe-inline' for it (#707, architecture.md D60). */
+html, body { margin: 0; height: 100%; background: #FAF7F0; }
+#splash {
+  --ink: #1F1C17; --ring: rgba(31, 28, 23, 0.16); --mark: #3C7847;
+  --meat: #B5523B; --meat-fat: #F4E6D7; --bone: #F4EFE4;
+  --egg: #FFFFFF; --egg-edge: rgba(31, 28, 23, 0.16); --yolk: #E29F36;
+  --leaf: #3C7847; --vein: #E9F8EC; --cut: #FAF7F0;
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 24px;
+  background: #FAF7F0; color: var(--ink);
+}
+#splash .kc-stage { position: relative; width: 196px; height: 196px; }
+#splash .kc-ring {
+  position: absolute; inset: 30px;
+  border: 1.5px dashed var(--ring); border-radius: 50%;
+}
+#splash .kc-mark {
+  position: absolute; left: 70px; top: 70px; width: 56px; height: 56px;
+  border-radius: 15px; background: var(--mark);
+  display: flex; align-items: center; justify-content: center;
+}
+#splash .kc-orbit {
+  position: absolute; inset: 0;
+  animation: kc-spin 3.6s linear infinite;
+}
+#splash .kc-food {
+  position: absolute; width: 44px; height: 44px;
+  animation: kc-unspin 3.6s linear infinite;
+}
+#splash .kc-food svg { display: block; animation: kc-bob 1.2s ease-in-out infinite; }
+#splash .kc-steak { left: 76px; top: 8px; }
+#splash .kc-egg { left: 141px; top: 120px; }
+#splash .kc-egg svg { animation-delay: -0.4s; }
+#splash .kc-lettuce { left: 11px; top: 120px; }
+#splash .kc-lettuce svg { animation-delay: -0.8s; }
+#splash .meat { fill: var(--meat); }
+#splash .meat-fat { fill: none; stroke: var(--meat-fat); stroke-width: 1.8; stroke-linecap: round; }
+#splash .bone { fill: var(--bone); }
+#splash .egg { fill: var(--egg); stroke: var(--egg-edge); stroke-width: 1.5; }
+#splash .yolk { fill: var(--yolk); }
+#splash .shine { fill: #FFFFFF; fill-opacity: 0.75; }
+#splash .leaf { fill: var(--leaf); }
+#splash .vein { fill: none; stroke: var(--vein); stroke-width: 1.6; stroke-linecap: round; }
+#splash .cut { fill: var(--cut); }
+#splash .cut-rib { fill: none; stroke: var(--mark); stroke-width: 2.4; stroke-linecap: round; }
+#splash .kc-name {
+  font: 400 36px/1.05 "Instrument Serif", Georgia, "Times New Roman", serif;
+  letter-spacing: 0.01em;
+}
+@keyframes kc-spin { to { transform: rotate(360deg); } }
+@keyframes kc-unspin { to { transform: rotate(-360deg); } }
+@keyframes kc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@media (prefers-color-scheme: dark) {
+  html, body, #splash { background: #14120E; }
+  #splash {
+    --ink: #F5F0E4; --ring: rgba(245, 240, 228, 0.18); --mark: #6DC17B;
+    --meat: #D7704F; --meat-fat: #3A2A20; --bone: #E9E1CF;
+    --egg: #F5F0E4; --egg-edge: rgba(245, 240, 228, 0); --yolk: #EDB04A;
+    --leaf: #6DC17B; --vein: #1E3A24; --cut: #14120E;
+  }
+}
+/* Reduced motion: the foods hold still on the ring. */
+@media (prefers-reduced-motion: reduce) {
+  #splash .kc-orbit, #splash .kc-food, #splash .kc-food svg { animation: none; }
+}

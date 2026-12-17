@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
@@ -34,11 +36,13 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   sit beside it, since the server or the site may stay down.
 /// - [MenuFetchFailureReason.notFound],
 ///   [MenuFetchFailureReason.platformChanged],
-///   [MenuFetchFailureReason.unsupportedSource] and
-///   [MenuFetchFailureReason.notARestaurant]: nothing about retrying the
-///   identical request would help — the venue reference itself was the
-///   problem — so the way back comes first, to where another can be
-///   pasted.
+///   [MenuFetchFailureReason.unsupportedSource],
+///   [MenuFetchFailureReason.notARestaurant] and
+///   [MenuFetchFailureReason.placeMenuUnreadable] (the server's answer for
+///   a map restaurant's menu that this build cannot read, issue #736):
+///   nothing about retrying the identical request would help — the venue
+///   reference, or this build, was the problem — so the way back comes
+///   first, to where another can be pasted.
 /// - [MenuFetchFailureReason.scanNotSaved]: there is nothing to fetch
 ///   again and no link, and the way back to the menu is to paste or
 ///   photograph it once more, so the first action opens the Scan tab
@@ -55,10 +59,15 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] says
 ///   asking again gets the same answer: no dishes in the PDF, no reader
 ///   on this server, too large, a language KetoClub does not read, or no
-///   consent (issue #637)) and
+///   consent (issue #637)),
 ///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
-///   will ever succeed, issue #575): "Paste or scan a menu" first, since
-///   the menu is still there to be copied or photographed.
+///   will ever succeed, issue #575),
+///   [MenuFetchFailureReason.platformNotRead] (Wolt and 10bis, read on no
+///   device, D61), and a map restaurant's menu the store no longer holds
+///   ([MenuFetchFailureReason.placeMenuNotFound]) or a build with no store
+///   to ask ([MenuFetchFailureReason.placeMenuNoServer]; issues #736,
+///   #738): "Paste or scan a menu" first, since the menu is still there to
+///   be copied or photographed.
 ///
 /// "Paste or scan a menu" is offered only when [onOpenScan] is given,
 /// "Copy link" only when [onCopyLink] is, and a way back beside another
@@ -177,7 +186,8 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.notFound ||
       MenuFetchFailureReason.platformChanged ||
       MenuFetchFailureReason.unsupportedSource ||
-      MenuFetchFailureReason.notARestaurant => <Widget>[
+      MenuFetchFailureReason.notARestaurant ||
+      MenuFetchFailureReason.placeMenuUnreadable => <Widget>[
         _back(l10n),
         ?scan,
         ?copy,
@@ -199,7 +209,10 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.jsOnlyPage ||
       MenuFetchFailureReason.websiteTooLarge ||
       MenuFetchFailureReason.websitePageNotFound ||
-      MenuFetchFailureReason.blockedByBrowser => scanFirst,
+      MenuFetchFailureReason.blockedByBrowser ||
+      MenuFetchFailureReason.platformNotRead ||
+      MenuFetchFailureReason.placeMenuNotFound ||
+      MenuFetchFailureReason.placeMenuNoServer => scanFirst,
     };
     if (buttons.length == 1) return buttons.single;
     return Wrap(

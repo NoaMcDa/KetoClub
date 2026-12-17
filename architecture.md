@@ -45,11 +45,16 @@ are built and joined into one pipeline, switched off by default
 dietary toggles from Settings.** **D39 has the backend fetch nothing from
 Wolt or 10bis, removes the quick score and shows no platform photograph**
 (`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
-10bis itself, the web build cannot read them at all. The `claude/keton-epic` branch has been pushed
+10bis itself, the web build cannot read them at all. **D61 has the phone do
+what the browser does** (the owner's decision of 2026-12-16): no platform
+reads Wolt or 10bis any more, a link to either opens a page offering the
+Scan tab and the restaurant's own website, and Explore lists no venues on
+any platform. The `claude/keton-epic` branch has been pushed
 and a draft pull request (#573) opened, on the owner's decision.
 Where a sentence above or a section below describes a Gemini path, the
 prompt or parser, an `llm` result, the carb budget or a net-carb estimate,
-it is history and D32 to D39 are the current state.
+it is history and D32 to D39 are the current state; where one says a phone
+reads Wolt or 10bis or lists Wolt's venues, D61 is.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -352,9 +357,9 @@ ketoclub/
 │   ├── screens/
 │   │   ├── map_screen.dart               # the first tab: stored restaurants on a map, a List, filters (#653, #654, D44)
 │   │   ├── restaurant_screen.dart        # a stored restaurant's page, route /restaurant/{source}/{id} (#661, D44)
-│   │   ├── venue_search_screen.dart      # the Discovery screen (issue #40, D13): location
-│   │   │                                 # header, search, filter chips, venue cards; at /explore under
-│   │   │                                 # the Map tab since D44
+│   │   ├── venue_search_screen.dart      # Explore, at /explore under the Map tab (D44): the
+│   │   │                                 # website field, "Paste or scan a menu", the Continue row
+│   │   │                                 # and the drinks card; no venue list on any platform (D61)
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
@@ -380,14 +385,12 @@ ketoclub/
 │   │   ├── keto_score_badge.dart         # renders nothing when the score is null, never a fallback 0.0
 │   │   ├── app_shell.dart                # bottom-nav shell around the four tab-root routes (issue #11)
 │   │   ├── failure_copy.dart             # pure: failure reason → message; exhaustive, no default
-│   │   ├── venue_card.dart               # Discovery result card; numbers only per D13
 │   │   ├── category_chips.dart           # jump-to-category chips above a menu's dish list (#140)
-│   │   ├── photo_tile.dart               # the placeholder tile only: no platform photo is shown (#50, D39)
 │   │   ├── offline_banner.dart           # persistent offline banner (issue #68)
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
 │   │   ├── keto_foods.dart               # the steak, egg and lettuce drawings the loaders circle (#450, D29)
-│   │   ├── keto_loader.dart              # KetoOrbit, KetoLoader, KetoLoaderStrip, KitchenTalk, EstimateProgress (D29)
+│   │   ├── keto_loader.dart              # KetoOrbit, KetoLoaderStrip, KitchenTalk, EstimateProgress (D29; KetoLoader deleted, D61)
 │   │   ├── menu_search_field.dart        # search within a loaded menu (#140)
 │   │   ├── note_editor_sheet.dart        # personal, local-only notes on a dish (#131)
 │   │   ├── rules_reason_banner.dart      # why a menu fell back to the rule engine (#125)
@@ -405,7 +408,7 @@ ketoclub/
 │   │
 │   ├── state/                            # ChangeNotifiers; constructor-injected with interfaces
 │   │   ├── app_dependencies.dart         # immutable holder of service interfaces; filled by di.dart
-│   │   ├── venue_search_controller.dart  # the Discovery screen (issue #40, D13)
+│   │   ├── venue_search_controller.dart  # Explore: the pasted link and the Continue row (no search, D61)
 │   │   ├── restaurant_map_controller.dart # the map: area reads, filters, search, selection, place (D44); app-lifetime
 │   │   ├── restaurant_page_controller.dart # one restaurant's page (#661, D44)
 │   │   ├── menu_controller.dart
@@ -437,11 +440,9 @@ ketoclub/
 │   │   │   └── geolocator_location_service.dart # GeolocatorLocationService; the ONLY file importing package:geolocator
 │   │   ├── venue/                        # rank 0
 │   │   │   ├── venue_ref_resolver.dart   # pure: pasted URL / slug / ID → VenueRef
-│   │   │   ├── qr_payload_router.dart    # pure: a scanned QR payload → QrVenue / QrUnsupportedSource / QrPhotographInstead (#182)
-│   │   │   ├── venue_search_service.dart # interface only (issue #39)
-│   │   │   └── wolt/
-│   │   │       ├── wolt_venue_search_service.dart # HTTP only; delegates to the mapper
-│   │   │       └── wolt_venue_mapper.dart # pure: Wolt discovery JSON → Venue (fixture-tested, no I/O)
+│   │   │   └── qr_payload_router.dart    # pure: a scanned QR payload → QrVenue / QrUnsupportedSource / QrPhotographInstead (#182)
+│   │   │                                 # (venue_search_service.dart and wolt/, the Wolt venue search
+│   │   │                                 # and its mapper: deleted, D61)
 │   │   ├── place/                        # rank 0 — the location picker's street search (#449, D28)
 │   │   │   ├── place_search_service.dart # interface + sealed PlaceSearchResult, the query rule
 │   │   │   ├── backend_place_search_service.dart # the ONLY file naming `/v1/places/search`
@@ -476,10 +477,15 @@ ketoclub/
 │   │   │   ├── backend/
 │   │   │   │   └── backend_menu_adapter.dart # menu + analysis in one request; the ONLY file naming
 │   │   │   │                             # `/v1/venue-menus` and `/v1/website-menu` (D25, #327)
+│   │   │   ├── unread_platform_adapter.dart # UnreadPlatformAdapter: Wolt and 10bis, sends nothing,
+│   │   │   │                             # answers `platformNotRead` on every platform (D61)
+│   │   │   ├── stored_menu_adapter.dart  # StoredMenuAdapter, one per store source: a map restaurant's
+│   │   │   │                             # menu (`place/<id>`) read again from the store through
+│   │   │   │                             # RestaurantMapService.read; registered first (#736, #738)
 │   │   │   ├── wolt/
-│   │   │   │   ├── wolt_adapter.dart     # HTTP only; delegates to the mapper
-│   │   │   │   └── wolt_menu_mapper.dart # pure: Wolt JSON → Menu (fixture-tested, no I/O)
-│   │   │   ├── tenbis/                   # same split: TenBisAdapter + TenBisMenuMapper (#126, #127, #134)
+│   │   │   │   └── wolt_menu_mapper.dart # pure: Wolt JSON → Menu (fixture-tested, no I/O); kept for the
+│   │   │   │                             # golden corpus and Keton's tooling (wolt_adapter.dart deleted, D61)
+│   │   │   ├── tenbis/                   # TenBisMenuMapper only, kept the same way (#126, #127; TenBisAdapter deleted, D61)
 │   │   │   ├── website/                  # D19 (#181): WebsiteMenuAdapter; pure locator, JSON-LD mapper,
 │   │   │   │                             # HTML reader, robots.txt; direct and backend fetchers
 │   │   │   ├── tabit/                    # not built; a future phase
@@ -497,7 +503,7 @@ ketoclub/
 │   │                                     # D34 deleted: menu_analysis_prompt, menu_response_parser
 │   │
 │   ├── models/                           # plain Dart, immutable, no Flutter beyond foundation
-│   │   ├── venue.dart
+│   │   ├── venue.dart                    # VenueRef, MenuSource (the Venue class: deleted, D61)
 │   │   ├── menu.dart                     # Menu, MenuCategory, Dish, DishOption
 │   │   ├── analysis.dart                 # DishVerdict, AnalysedDish, MenuAnalysis (sealed); AnalysisEngine =
 │   │   │                                 # RulesEngine | ModelEngine (Keton, #514) and countsAsAnalysis
@@ -514,7 +520,6 @@ ketoclub/
 │   │   ├── classification_rules.dart     # compiled regexes for the heuristic engine
 │   │   ├── text_normaliser.dart          # lowercase, strip niqqud/punctuation, for provenance
 │   │   ├── price_format.dart             # agorot → ILS, locale-aware formatting
-│   │   ├── wolt_headers.dart             # wolt.com's web-client header set (#168)
 │   │   ├── venue_route.dart              # venueRoutePath + VenueOpenHint {name, city}, the venue
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
@@ -606,7 +611,8 @@ ketoclub/
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
-    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
     │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
     │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
@@ -622,7 +628,7 @@ ketoclub/
     │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
     │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
     │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
-    │                                     # D33: ocr_read, ocr_eval (#505)
+    │                                     # D33: ocr_read, ocr_eval (#505); fetch_tessdata (#571)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
     └── README.md                         # setup, routes, the manual end-to-end check
 ```
@@ -656,11 +662,12 @@ literal.
 - The full import graph of `lib/` has no cycles.
 - Four host-string rules, enforced by `test/architecture/import_rules_test.dart`
   (D11, D12 — supersedes the single `openrouter.ai` rule this bullet used to
-  state): `restaurant-api.wolt.com` appears under `lib/` only in the venue
-  search (`services/venue/wolt/wolt_venue_search_service.dart`, its by-name
-  POST); `consumer-api.wolt.com` only there and in
-  `services/menu/wolt/wolt_adapter.dart`, whose consumer-assortment path
-  appears nowhere else, no `/v1/proxy/` route anywhere (D39), and
+  state): since D61 `consumer-api.wolt.com`, `restaurant-api.wolt.com`,
+  `/consumer-assortment/`, `x-wolt-web-clientid` and `/v1/pages/` appear in
+  no file under `lib/` (no part of the app reads Wolt or 10bis),
+  `NextApi/GetRestaurantMenu` only in the 10bis mapper's doc,
+  `www.10bis.co.il` only in `services/venue/venue_ref_resolver.dart` (the
+  "open on 10bis" link), no `/v1/proxy/` route anywhere (D39), and
   the retired `menu/data` path nowhere at all (#168); `/v1/chat` nowhere
   (D32); `/v1/menus` only in
   `services/community/menu_store_client.dart` (D24); the D25 routes each in
@@ -709,7 +716,10 @@ Nothing else until a concrete need appears. In particular no code generation, no
 adapters call the platforms directly; in a browser they answer
 `blockedByBrowser` and send nothing. `BackendMenuAdapter` serves website
 menus only. Where this section describes a proxy base or a backend menu
-route for either platform, it is history.)*
+route for either platform, it is history. D61: no platform reads Wolt or
+10bis now. Both adapters are deleted; one `UnreadPlatformAdapter` per
+source sends nothing and answers `platformNotRead` on every platform, and
+only the two mappers are kept, for the golden corpus and Keton's tooling.)*
 
 One adapter per platform, all behind one interface:
 
@@ -1113,7 +1123,7 @@ value fails at startup), and one function decides the path for each menu,
   fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
-  Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
+  Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
   engine the rest, and since D38 a background second pass judges the rest
   with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
   change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
@@ -1380,7 +1390,6 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
-| `SupportOfferStore` | `shared_preferences` | one flag, `ketoclub_support_offered` (D51, #676): whether the one-time Support KetoClub card has been shown, or a tip given | until the app's storage is cleared; never leaves the device |
 | `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 | `MapTileCache` | `hive` (`map_tiles` box) | each map cell's last body, `ETag` and when the server last answered for it (D48): restaurant pins and counts every caller gets alike, nothing about the person | an entry not confirmed for 7 days is dropped; at most 400 entries, the oldest confirmed removed first |
 
@@ -1521,7 +1530,11 @@ cache, one secret, and a list of the menus opened on this device (D23).
 
 *(D39: venue search is the phone's direct Wolt search only; the backend's
 `/v1/venues/*` routes and `BackendVenueSearchService` are gone, a browser
-gets `blockedByBrowser`, and no card is scored unless its menu was opened.)*
+gets `blockedByBrowser`, and no card is scored unless its menu was opened.
+D61: there is no venue search at all. `VenueSearchService`, the Wolt venue
+search and its mapper are deleted; Explore keeps only the paste path below,
+and the map (D44) is the list of restaurants. `LocationService` serves the
+map.)*
 
 `LocationService` wraps `geolocator`: request permission, get one position, degrade
 gracefully to "type an address or a venue name" on denial or on web without HTTPS.
@@ -1611,7 +1624,7 @@ Screens:
 | `WaiterCardSheet` | modal | Large-type script with copy |
 | `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
 | `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
-| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
+| `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Empty, it is the same on a phone and in a browser (#733, after D61): one line, then "Find a restaurant on the map" (filled, the Map tab) and "Paste or scan a menu" (outlined, the Scan tab), naming no platform. Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
 **The keto score badge's tone** *(issue #241)* follows the score's band, not a fixed green, so a low score never reads as a positive claim: 7 and above is `green.ink`, 4 up to 7 is `amber.ink`, below 4 is the muted `ink3` (`scoreTone`, judged on the score as printed to one decimal), in the menu header and on the venue card alike; `contrast_test.dart` pins each tone against the page background in both themes.
 
@@ -1907,7 +1920,7 @@ fields and are not modelled until then.
 | **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
-| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
+| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
 | **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
 | **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | `X-KetoClub-Install-Id`, for its own minute bucket only | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
@@ -2303,7 +2316,8 @@ languages. Collapsing reasons is a bug.
 | Reason | Where it arises | What the user sees | Way out |
 |---|---|---|---|
 | `MenuFetch.offline` | adapter, socket/DNS error — any exception sending or reading, a TLS handshake failure and a socket closed mid-body included, caught as `Exception` (#278); also a proxy 502/504 (Wolt unreachable or timed out through the backend, D11 — retry is the same way out either way) | "No connection. Showing the cached menu from {date}." (if any) | retry |
-| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "Not available in a browser" (the app bar's and the tab's title, the restaurant named from the link when it names one, #606) over "KetoClub cannot open {platform} menus in a web browser. …", naming no phone app since D42 (#575, #604) | Scan tab, copy link, back to Explore |
+| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured; since D61 only a restaurant website's direct fetch in a browser with no backend, since Wolt and 10bis answer `platformNotRead` | "Not available in a browser" (the app bar's and the tab's title, the restaurant named from the link when it names one, #606) over "KetoClub cannot open {platform} menus in a web browser. …", naming no phone app since D42 (#575, #604) | Scan tab, copy link, back to Explore |
+| `MenuFetch.platformNotRead` | `UnreadPlatformAdapter`, for every Wolt and 10bis reference on every platform, at once and with nothing sent (D61); a stale cached Wolt or 10bis menu is served with it as its stale reason | "Not available in KetoClub" (title) over "KetoClub does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website." | Scan tab, copy link, back to Explore |
 | `MenuFetch.notFound` | adapter, 404 (passed through unchanged by the proxy) | "Venue not found on {platform}. Check the link." | edit input |
 | `MenuFetch.platformChanged` | adapter, non-JSON / unexpected shape | "{platform} changed its menu format. Please report this." | report |
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
@@ -2319,8 +2333,11 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.websiteRateLimited` | backend website route: the per-host limit, 429 `siteRateLimited` (D19; #284) | "KetoClub read {site} a moment ago. Wait a minute, then try again." | retry |
 | `MenuFetch.backendRateLimited` | backend website routes: this install's limit, any 429 naming no site budget (#284, #700); a fallback chain passes it to the device | "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again." | retry |
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
-| `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476) | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
+| `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476). Since D39 and D61 neither the route nor the adapter exists; `WoltMenuMapper` still answers it, for the golden corpus | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
 | `MenuFetch.websitePageNotFound` | website fetchers (direct 404/410, backend wire `notFound`): the site's page does not exist (#637); kept apart from the platform's `notFound` | "Page not found on {site}. Check the address." | paste or scan, back to Explore |
+| `MenuFetch.placeMenuNotFound` | `StoredMenuAdapter`, a map restaurant's menu (`place/<id>`, D44 item 7) whose restaurant read answers 404 `restaurantNotFound` under both store sources (#736, #738); with a copy on the device it is that copy's stale reason | "No longer on the map" (title) over "This restaurant's menu is no longer on KetoClub's map." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuNoServer` | `StoredMenuAdapter` in a build with no backend URL: nothing is sent (#736, #738) | "Map not available" (title) over "This menu comes from KetoClub's map, which this version of the app cannot open." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuUnreadable` | `StoredMenuAdapter`: the restaurant read answered, but not with a stored menu this build reads (a body of another shape, a 4xx other than 404 and 429); a 5xx is `backendUnavailable`, no answer `backendUnreachable` or `offline`, a 429 `backendRateLimited` (#736) | "Menu could not be read" (title) over "KetoClub's server sent this restaurant's menu in a form this version of the app cannot read." | back, Scan tab, copy link |
 | `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32), and since D33 a server with no Tesseract answering a photograph | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
@@ -2420,11 +2437,14 @@ should not reach a log or a widget, even with no bearer token left to leak.
 
 ## 11. Security and privacy
 
-**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit,
+**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit
+(two buckets since D59),
 App Check, the admin token's length and lock-out, revoked sign-ins,
 Firestore backups, alerts, CI scanning, a security record); the audit
 behind them, what is still open and how to report a vulnerability are in
-`docs/SECURITY.md`.
+`docs/SECURITY.md`. **D55 and D56 (2026-12-16)** close two findings of its
+review: the shared store keeps the server's own analysis of an uploaded
+menu, never the uploader's, and a server-wide cap bounds its writes.
 
 **Since D32 (#557) nothing leaves the device for Google.** No client or server
 holds a Gemini key: `ApiKeyStore`, `SecureApiKeyStore` and the
@@ -2497,7 +2517,9 @@ menu store, venue search and prediction-log bullets are unchanged.
     rate limiter only and is deleted before anything is stored or logged:
     `stored_menus` has no column for it and no log line puts it beside the
     content. The consent copy in Settings and the Scan tab's disclosure, on
-    both builds, says what is stored.
+    both builds, says what is stored. *(D55: what leaves the device is
+    unchanged, but the server stores its own analysis of the menu, never
+    the one sent.)*
   - To KetoClub's server for venue search (D25), on every platform with a
     backend URL: the typed query and, for "near me", the device position. The
     server forwards them to Wolt and returns venues; the position appears only
@@ -3155,6 +3177,11 @@ their own key's quota rather than the backend's per-install limiter (5/minute,
 cache (#103), so the same menu opened on two phones is two model calls. The
 backend's `/v1/chat` remains the web build's only path to a model, unchanged.
 
+**Amended by D61** (the owner's decision of 2026-12-16): the Wolt and 10bis
+half is history too. A phone no longer calls Wolt or 10bis for a menu or a
+venue list; it does what the browser does, so nothing of this decision is
+left on any platform.
+
 **D18 — Paste-a-menu: a menu can come from text the user supplies, stored
 under `MenuSource.scan`.** *(Issue #83; the first Phase 4 item and the only one
 with no blocker: no OCR, no new dependency, no backend change.)* Text is the one
@@ -3309,6 +3336,59 @@ often appear on neither.
   port the fetcher would refuse (anything but 80 and 443), reads Wolt
   `/venue/` links, and refuses `*.app.link` short links rather than fetching
   them as a website.
+- **Amended by #716 (2026-12).** A Hebrew restaurant page whose one menu
+  link led to the site's English copy was read in English, which is not
+  classified yet (D40). A link is now marked with a language by its
+  `hreflang`, its address (`?lang=en`, an `en.` subdomain, an `/en/` or
+  `/en-us/` segment, `english` or `אנגלית` in the path), its text (`EN`,
+  `English`, `באנגלית`), or, on a page that labels its menu links in both
+  scripts (`תפריט` and `MENU`), its text's script; the page's own language
+  is the script most of its visible lines use (not `<html lang>`, which
+  Hebrew WordPress sites leave at `en-US`). On a Hebrew page, a menu link
+  marked as another language ranks below every menu-named link that is
+  Hebrew or unmarked, but above a PDF nothing names (an accessibility
+  statement). When such a link is still the best, the reader takes its
+  twin without the language mark if the page links it (`/en/menu/` →
+  `/menu/`), and otherwise reads the page's own text first, following the
+  English link only when that text holds no menu. A page in any other
+  language ranks its links as before, so an English-only site still reads
+  its English menu. A link to an image is never a menu page. Nothing is
+  guessed: a twin the page does not link is never fetched.
+- **Amended by #718 (2026-12).** A run of `/` between a dish's name and its
+  price is a separator, as `-`, `|` and `:` are (`קבב טלה // 62 ₪`). A name
+  left ending in a digit is still no dish, so `Coffee 12/15` and `35/30` are
+  not split into a name and a price.
+- **Amended by #717 (2026-12).** A link whose text or address names another
+  kind of document (`נגישות`, `accessibility`, `תקנון`, `terms`, `פרטיות`,
+  `privacy`: an accessibility statement, terms of use, a privacy policy) is
+  never a menu candidate, even when it is the page's only PDF, nor is an
+  accessibility toolbar's `תפריט נגישות`. A page that lists its dishes'
+  names and then their prices in the same order (two columns) is read pair
+  by pair: a run of at least three prices on lines of their own right after
+  as many lines with none closes those names one each, and a short line
+  before them is their header. Two sizes' prices on lines of their own are
+  no column; three after a header, a name and a description would read as
+  one. A price line may be two sizes' prices with a slash when it carries a
+  currency (`35/30 ש"ח`; a bare `16/12` may be a date), and the shekel may be
+  written `ש”ח` with a typographic quote, in a paste too.
+- **Amended by #726 (2026-12).** A page whose own address names the menu (a
+  menu word in its path: `/menu/`, `/תפריט-ערב/`) reads its own text before
+  any link it has: every `MenuLinkFound` it yields, the JSON-LD `hasMenu`, the
+  best link or a Hebrew twin, is marked `ownTextFirst`, as #716 marks an
+  other-language link. A pasted menu page, or a seed row's chosen tab, is the
+  menu the person meant; its tabs to the lunch or wine menu are followed only
+  when its own text holds no menu. A page whose address does not name the
+  menu (a homepage, `/about/`) still follows its best link first.
+- **Amended by #735 (2026-12).** On a page whose prices end each dish line,
+  the last line before the next dish was a header whenever there were two
+  lines or more, so a description wrapped onto a second line gave a header
+  made of its tail. That line is now a header only when it looks like one
+  (three words at most, no comma), does not end with a full stop, and does
+  not follow a line ending in a comma; otherwise it joins the description.
+  A price may also be for a weight (`פריים ריב // 65 ₪ ל100 ג'`, `ל-100
+  גרם`, `לק"ג`, `per 100g`, `/kg`): such a line is a priced dish, where
+  before it was swallowed into the dish above, heading and all. A price
+  for a glass or a person is not read. Pasted menus (D18) are unchanged.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -3654,6 +3734,10 @@ uploads nothing.)*
 `user_accounts`, the first record keyed by a person. `stored_menus` is
 unchanged: still keyed by venue, still with no install id and no uid.)*
 
+*(D55: the analysis stored beside a menu is the server's own, never the
+one the upload carries. D56: every upload also spends a server-wide cap,
+429 `storeRateLimited` past it.)*
+
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
 
@@ -3741,7 +3825,10 @@ rating to until a venue's menu exists server-side. Seven decisions:
 - **The content is unverified and the guard is spoofable.** Any client can
   post any menu for any venue; the install id is random and spoofable
   (`backend_plan.md` §3.4), which is acceptable while the backend is local
-  and is #109's to revisit.
+  and is #109's to revisit. *(D55: the verdicts no longer are: the store
+  keeps the server's own analysis, never the upload's. The menu text and
+  the place still are. D56: a server-wide cap bounds the writes whatever
+  install id a client sends.)*
 - **A stored name can be replaced, not removed.** A rename that clears a
   scan's name or city uploads null, which the store reads as "keep the last
   one".
@@ -4269,6 +4356,8 @@ reduced-motion toggle), then built:
   line of **kitchen talk** under it ("Checking the sauces…", five lines,
   English and Hebrew, a new one every 2.4 s). Explore's locate and search show
   it over the venue skeletons; the "Ask about this menu" sheet shows it alone.
+  *(D61: neither wait exists any more, so `KetoLoader` is deleted; the strip
+  below, which uses the same orbit and kitchen talk, stays.)*
 - **A wait beside content** (`KetoLoaderStrip`): a 44 px orbit, the status and
   kitchen talk on one card. The menu's fetch shows it over the dish
   skeletons, and `AnalysisProgressRow` (menu and scan) is now one.
@@ -4469,7 +4558,7 @@ or not, on the device and on the server. It did not change the system prompt.
   memory were measured there (#532, `docs/KETON_BUDGET.md`; #552 added the
   concurrency figures), so the defaults are measured on that desktop, not on a
   host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
-  1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
+  1, `KETON_MAX_DISHES` 100 (110 since D59), `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
   3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
   not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
   to one logical processor and doubled, an estimate; nothing ran on a cloud
@@ -4539,8 +4628,13 @@ or not, on the device and on the server. It did not change the system prompt.
   `docs/KETON_ON_PHONE.md`: a desktop simulation of phone limits. The int8
   graph is not served and not published, and no phone was used.
 
-**Not built, and not decided.** The backend image (#540; there is no
-Dockerfile, #171); the mixed-language measurement (#534; the English one is
+**Not built, and not decided.** ~~The backend image (#540; there is no
+Dockerfile, #171)~~ *(built 2026-12-16: `backend/Dockerfile`, whose build
+fetches the pinned bundle with `tools/fetch_model_bundle.py` into a layer of
+its own and stops on any mismatch, naming the expected and the actual
+sha256; checked in CI by `backend/tools/check_image_build.sh` with a
+stand-in bundle; `backend/README.md`, "The container image")*; the
+mixed-language measurement (#534; the English one is
 `docs/KETON_ENGLISH_EVAL.md`, and `docs/KETON_0_5_ENGLISH.md` describes an
 unpublished 0.5 bundle, so 0.4 is still the only bundle served); delivery mode (#542);
 learning from use (#543). There is no hosted backend (#109). **Owner
@@ -5143,7 +5237,9 @@ The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
 `docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
 #571 merged on `claude/keton-epic` and the pieces were joined on
-`claude/keton-photo-pipeline`.)*
+`claude/keton-photo-pipeline`. Amended again on 2026-12-16 by the owner's
+decision that Surya stays off and Tesseract reads with `tessdata_best` only;
+see the end of this entry.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -5183,7 +5279,8 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    revenue in the prior year and no more than $5M raised in total, not $2M
    ($2M is Chandra's). The licence also forbids any use that competes with a
    Datalab product or service and asks for credit and for its restrictions to
-   pass to users. The owner's answer is not recorded there.
+   pass to users. The owner accepted it on 2026-12-08 (#563); the text was
+   read again, unchanged, on 2026-12-16 (`docs/SURYA_LICENCE.md` section 13).
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
@@ -5262,8 +5359,9 @@ often the replace rule picks the better reading.
 
 **Not verified.** No Surya read has run on a hosted backend, and no free
 host has been measured (#562 is open: it is the gate, and if a page takes too
-long Surya stays off). The owner has not confirmed Surya's licence since its
-real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+long Surya stays off; `docs/SURYA_HOSTING.md` found no free place that meets
+10 minutes a page). The owner accepted Surya's licence on 2026-12-08, after
+its real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
 replaced a first one outside the tests, and the app's replacement has run
 against fakes and a faked backend only. Every bake-off figure is from one
 Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
@@ -5275,6 +5373,50 @@ keep right; a result that changes after the user has seen it (the notes under
 the first reading's address and the Keep pin are not carried over, and an old
 address does not load); a job queue the backend did not have; a licence with
 conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
+
+**Amended 2026-12-16: Surya stays off, and Tesseract reads with
+`tessdata_best` only (#571, #562).** The owner, after `docs/SURYA_HOSTING.md`
+found no free host that reads a page within 10 minutes: "Surya stays off; the
+photo reader is Tesseract best only; revisit only if a free host becomes fast
+enough." Nothing in the Surya lane changed: it stays built and off behind
+`SCAN_PHOTO_READER=tesseract`. What changed is the instant reader's models:
+
+- **The default is Tesseract's `tessdata_best` pair for `heb` and `eng`**
+  (19 MB, Apache-2.0), no longer `tessdata_fast` (5 MB, what Debian's
+  `tesseract-ocr-heb` installs). `backend/app/reading/tessdata.py` pins both
+  files by sha256 at one commit of `tesseract-ocr/tessdata_best` (the 4.1.0
+  tag; the bytes #571 measured). With `TESSDATA_DIR` empty (still its
+  default) the server reads them from `backend/tessdata_best`, beside `app/`,
+  which `backend/tools/fetch_tessdata.py` fills and checks; a set
+  `TESSDATA_DIR` wins as before. If that folder lacks either file, the server
+  logs `tesseract models=installed` once at startup and reads with the
+  models Tesseract was installed with, so a setup from before this keeps
+  reading photographs (`app/reading/tesseract.py`, `models_folder`).
+- **The image holds `tessdata_best` and nothing else.** `backend/Dockerfile`
+  adds each file with `ADD --checksum` (the build fails on any other bytes)
+  to `/srv/tessdata_best`, which is that default folder in the image, and a
+  dpkg filter keeps out Debian's own `eng` and `osd` files, which
+  `tesseract-ocr` depends on; `tesseract-ocr-heb` is no longer installed.
+  `tests/test_image_files.py` keeps the Dockerfile's pins equal to the
+  module's, and `tools/check_image_build.sh` checks, in the built image,
+  that the server picks that folder, the files match the pins, Tesseract
+  lists both languages from it, and no other `.traineddata` exists. The
+  image with no bundle went from 551 to 555 MiB, and from 181 to 190 MiB
+  compressed (CI, 2026-12-16); the compressed ceiling moved from 200 to
+  210 MiB to keep about a tenth for growth.
+- **What it buys and costs** (#571, inside the served reader,
+  `docs/OCR_RESEARCH.md`): Keton agreement 43.5% against 41.3% on the
+  owner's 23 photos and 71.1% against 70.2% on #505's units, a gain within
+  the noise of 23 photos (#571's own rule was met by one dish, and not met
+  at the app's 1280 px); about a tenth more lines that are not dishes; fewer
+  green dishes lost (14 against 22); 1.8 to 2 times the time, about 5 s a
+  photographed page on one desktop core, a dense one up to 19 s. The 46% of
+  the bake-off was the research reader's, with a price-row repair the served
+  reader does not have. `OCR_PAGE_TIMEOUT_SECONDS` stays 30, which held on a
+  quiet desktop core; 60 is advised on a slower or shared one.
+
+**Not verified** for this amendment: no hosted core has read a page with
+`tessdata_best`, so the timeout's margin on Cloud Run's vCPU is unmeasured.
 
 ### D37 — The net-carb limit and the dietary toggles leave Settings
 
@@ -5503,6 +5645,14 @@ D39's two remaining gaps are closed:
   Ontopo URL the user pastes is read as a website, since neither has an
   adapter.
 
+**Amended by D61** (the owner's decision of 2026-12-16). "What a user sees
+now" on a phone is history: a phone reads neither Wolt nor 10bis and lists
+no Wolt venues, and a Wolt or 10bis link gets the same page on a phone as in
+a browser, under its own reason, `platformNotRead`. Two of the items left
+for the owner above are answered: "paste a Wolt link" does not stay on the
+phone, and the phone's own Wolt venue list is gone (the map, D44, is the
+list of restaurants).
+
 ### D40 — A menu's language picks the engine that answers it; English has none yet
 
 *(Amends §6.2, §10 and D24. The owner's decision of 2026-12-08: "For now -
@@ -5577,6 +5727,36 @@ ones is English. An older app reads the server's 422 as
 `backendUnreachable` and falls back to its rules. A Recent row recorded
 before this change keeps its old score, because a visit's score is never
 erased by a later open with none.
+
+**Amended by #725 (2026-12; the owner chose option (c)).** A menu printed
+once in Hebrew and again in English sat on the threshold, and a few extra
+English lines made the whole of it `en` with no verdicts (Anastasia's PDF:
+52 Hebrew food dishes to 58 Latin). A menu with a Hebrew part of its own is
+now `he`: when more than half its counted dishes have no Hebrew letter, but
+its Hebrew dishes are at least `hebrewPartShare` (0.4;
+`HEBREW_PART_SHARE`) of them and at least `hebrewPartMinDishes` (3;
+`HEBREW_PART_MIN_DISHES`), `MenuScriptTally.bilingual` is true. Only that
+part is judged: `servedPartOf` / `served_part` withholds every dish but a
+notice line whose name and description have letters and no Hebrew one (its
+English copies, its drinks named in English, any dish in another script),
+and the engines judge the rest. The withheld names are added to the
+analysis's `unclassified`, so the menu screen lists them under "Not read",
+never judged. On the server `classify()` does it before the analysis cache
+(whose key is the Hebrew part's) and adds the names after the answer is
+counted; a second pass (D38) answers the whole menu with the names still
+listed. On the device the router sends the whole menu to the backend, which
+withholds them itself, and its rules judge the Hebrew part only.
+
+Why 40% and three. A menu printed in both languages sits near half, and its
+English half usually holds a few more lines (English-only specials, a
+description read as a dish); 40% leaves that margin. An English menu that
+names a dish or two in Hebrew sits far lower, and the floor of three keeps a
+small English menu with two Hebrew names English (`one_over_the_tie`, two of
+five, stays `en`); three is also how many priced lines the website reader
+takes as a menu (#577). A menu whose Hebrew dishes are more than half is
+untouched: its English-named dishes still go to Keton, as before. A purely
+English menu is `en` exactly as before. When Keton-en is served, the
+withheld dishes are the ones it will take.
 
 ### D41 — A dish's reason is written in every interface language; the app shows its own
 
@@ -5816,7 +5996,41 @@ request.
    analysis in the cache unless the device already holds that menu, and
    opens the ordinary menu screen at `venueRoutePath`. The menu screen
    reuses the stored analysis when it still applies, as for any cached
-   menu.
+   menu. *(#722: such a menu is addressed by its place's store key,
+   `place/<id>` (`isPlaceRef`). It is named by the restaurant's stored
+   name, which the card passes and the visit history then keeps, else
+   "Unnamed restaurant" as its pin; its source line reads "Restaurant
+   website" or the scan's own word; it offers no "open on" link; and it
+   never shows "Which restaurant is this?", since its restaurant is named
+   and placed already. The key itself is never shown.)* *(#737: a browser
+   shows the key's own slashes in the address bar,
+   `/venue/scan/place/osm:node/42`, so `venueRefFromPath` reads everything
+   after `/venue/scan/` or `/venue/website/` that begins `place/` as the
+   key: a reload, a bookmark or a copied address opens the same menu.)*
+   *(#736: such a menu is read again from the store, never from a website,
+   by `StoredMenuAdapter`, one per store source, which `di.dart` registers
+   before every other adapter. It reads the restaurant route the card
+   reads (`RestaurantMapService.read`) and answers the stored menu under
+   the place key with the stored analysis on `MenuFetched.analysis`, so a
+   copy past the device's 24 hours is replaced by the store's, and a
+   scanned one, which has the store to be read again from, is no longer
+   served however old: the repository loads any scan reference an adapter
+   handles like any other, and the menu screen offers Refresh and the
+   "Showing the menu saved on …" line for it. The menu keeps the time it
+   was read, so a stored menu older than a day is asked for again on
+   every open, one restaurant read each. There is no device fallback: the
+   store's failures are the answer, three of them its own
+   (`placeMenuNotFound`, `placeMenuNoServer`, `placeMenuUnreadable`, §10),
+   and with a copy kept it is shown with the reason.)*
+   *(#738: so a link to such a menu, `/venue/{scan|website}/place/<id>`,
+   opens on a device that never opened it: the device keeps nothing, the
+   adapter reads the store, and the menu is named by the restaurant's
+   stored name, carried beside it as `MenuFetched.storedName` rather than
+   on the menu, so it names the visit only when no opener's hint, earlier
+   visit or rename does. With no backend in the build the page says
+   `placeMenuNoServer` and with no stored menu `placeMenuNotFound`, never
+   `scanNotSaved`. `appLinkFor` gives a scanned pin's menu an app link,
+   which its failure page offers to copy.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
@@ -6089,6 +6303,16 @@ one.
    only the operator can claim it. Uploads are spaced 1 s apart, a 429
    waits a minute, and a 401 or 503 stops the run. A row whose website or
    saved menu points at a platform is refused before any request.
+7. **A hand-made list can join the open data** (#646). `list --sources
+   <csv>` reads restaurants chosen by hand, each with a D46 place id
+   (the one Photon gives the app's naming step), a position and the
+   address of its menu (a PDF or menu page on its own website). They come
+   first; an open-data place that is one of them is dropped. The file is
+   never committed (owner, 2026-12-16): it lives on the operator's machine
+   outside the repository, `list` refuses a path inside it, `.gitignore`
+   guards `backend/tools/seed_sources/` and a test fails if a seed CSV or
+   menu file is tracked under `backend/` or `tool/`. Every other rule above
+   applies to its rows.
 
 **Cost.** The operator route is one more door guarded by a shared token:
 whoever holds `ADMIN_TOKEN` can put a pin marked "added by KetoClub" on the
@@ -6134,7 +6358,9 @@ server's data (the Firestore spec).
    the Firebase Auth user through firebase-admin, 204. A deletion whose
    Firebase half fails answers 503 `identityUnavailable` with the row
    already gone, and can be repeated. No answer carries the uid, and
-   every answer is `Cache-Control: no-store`.
+   every answer is `Cache-Control: no-store`. *(Amended 2026-12-16, the
+   owner's decision: a deleted account's contributions are kept, unnamed;
+   see D58 rule 5.)*
 3. **`require_user` is the one way a route needs an account**
    (`backend/app/accounts/dependencies.py`): a valid install id (400), the
    account bucket (`ACCOUNT_RATE_LIMIT_PER_MINUTE`, 20, spent before the
@@ -6190,8 +6416,8 @@ server's data (the Firestore spec).
 
 **Cost.** The server now holds data about people, so the privacy policy and
 consent copy (#659) must say so before release; deletion removes the row
-and the Firebase user, but contributions, once built, must decide whether
-they are deleted or kept anonymous. The SQL `UserRepository` serves local
+and the Firebase user; contributions are kept anonymous (the owner's
+decision of 2026-12-16, D58 rule 5). The SQL `UserRepository` serves local
 development and tests; a Firestore implementation (`users/{uid}`) follows
 once D47's store layer lands. No real Firebase project exists yet, so no
 real sign-in, token verification or user deletion has run: every path is
@@ -6289,10 +6515,12 @@ further away than D44's pins. Nothing has run against a running backend:
 the client is proven against mocked HTTP, the cache against a temporary
 Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
 against fakes.
-### D51 — Support KetoClub: a personal tip jar, offered once
+### D51 — Support KetoClub: a personal tip jar, never offered unasked
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
-`claude/support-tip-jar`. Next to Premium (#664), never with it.)*
+`claude/support-tip-jar`. Next to Premium (#664), never with it. Amended
+on 2026-12-16, below: the one-time card is gone, and the title said
+"offered once" until then.)*
 
 **Why.** The owner wants diners who love KetoClub to be able to thank her
 with a "buy me a coffee", without ever being pushed, and without a tip
@@ -6326,16 +6554,17 @@ buying anything.
 3. **The web build links out instead**, to the owner's Buy Me a Coffee
    page, read from `--dart-define=KETOCLUB_TIP_URL=https://…` in `di.dart`
    only (`tipPageUrl`: https with a host, or nothing). **While it is empty
-   the web build takes no tips**: no row, no page, no card. A phone never
-   uses it, whatever it holds. A desktop build takes no tips either.
-4. **The app offers it on its own exactly once**: the first time a person
+   the web build takes no tips**: no row, no page. A phone never uses it,
+   whatever it holds. A desktop build takes no tips either.
+4. ~~**The app offers it on its own exactly once**: the first time a person
    marks a dish "worked for me" (D45's feedback sheet), a small card
    (`SupportOfferCard`, an `AppNotice.decision`) appears under the menu,
    with "Support KetoClub" and "Not now". `SupportOfferStore` (one
    `shared_preferences` flag) records the offer as made when the card
    appears, and a tip or a visit to the web page records it too, so after
    a dismissal, a tip or simply leaving the menu, the card never comes back.
-   One `SupportOfferController` per menu route.
+   One `SupportOfferController` per menu route.~~ Removed on 2026-12-16,
+   below.
 5. **Tips and Premium never share a prompt**, and a tip unlocks nothing:
    no code reads whether a person has tipped. `AppDependencies.tipJar` is
    null in a build that takes no tips, which hides everything above.
@@ -6343,9 +6572,23 @@ buying anything.
 **Cost.** No real purchase has been made: the products do not exist yet,
 and the wrapper is proven against a stand-in for the plugin only. A tip
 held for approval (Ask to Buy) is thanked as pending and never
-re-announced when it clears. The first-dish moment is the only unprompted
-offer, so a person who never marks a dish never hears of Support unless
-they open About.
+re-announced when it clears. Since the amendment below, the app never
+offers Support on its own, so a person hears of it only by opening About.
+
+**Amended on 2026-12-16** (the owner's decision, #676, #649): **keep only
+the row in About.** The one-time card that appeared the first time a person
+marked a dish "worked for me" is gone, with everything that served it:
+`SupportOfferCard`, `SupportOfferController`, `SupportOfferStore` and its
+`ketoclub_support_offered` flag, the `supportOffer*` strings in both ARB
+files, and their tests. Marking a dish now only records it (D45); a test
+pins that it brings nothing about Support. `TipJar` holds the channel
+alone, and neither a tip nor a visit to the web page records anything. An
+install that showed the card keeps the old flag in `shared_preferences`;
+nothing reads it, so it is left alone rather than cleared by new code. The
+Support page, its three tips, the web link and the About row are
+unchanged. Whether the profile row that item 1 plans for accounts still
+stands is left open: no profile screen exists, so nothing was built or
+removed for it.
 
 ### D52 — Ten security controls before the cloud goes live
 
@@ -6373,7 +6616,8 @@ monthly cost.
    `default-src 'none'; frame-ancestors 'none'`), one middleware in
    `main.py`, a test over every route.
 2. **A per-IP rate limit**, about 120 requests a minute (a setting), beside
-   the install-id bucket, the same for everyone (no Premium tier). The IP
+   the install-id bucket, the same for everyone (no Premium tier).
+   *(D59: two buckets, light reads 600 a minute and the rest 120.)* The IP
    is the `X-Forwarded-For` entry Cloud Run's front end appends, not one a
    client wrote (which entry is a setting, unverified on real Cloud Run),
    held in memory for the window only. Over it: `429 rateLimited`.
@@ -6428,7 +6672,697 @@ OSV database; pub.dev's advisories were checked instead). Left open on
 purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
-waits for its hosting.
+waits for its hosting. *(D60: App Check launches in `monitor` and is
+enforced about two weeks later; the web build is hosted on Cloudflare
+Pages with a CSP, #707.)*
+
+### D54 — "I ordered this and it worked", shared as an anonymous count
+
+*(Issue #656, part of epic #648, on D47's store and D52's write controls;
+branch `feature/confirmations-and-profile`. The number may move if another
+decision lands first.)*
+
+**Why.** A verdict is a prediction; a diner who ate the dish knows. The
+owner's decisions of 2026-12-13 (#649, `docs/BUSINESS_PLAN.md` step 4)
+make this anonymous feedback: an account is needed only for tips, ratings
+and suggesting a change, so confirming a dish needs none.
+
+**What was decided.**
+
+1. **Only a menu on the map has counts**: one opened from a pin (its
+   reference is the store's `place/<id>` key) or one the person named after
+   a place and shared (D46, #651), counted under that place's key
+   (`confirmationTarget`, `state/dish_confirmation_controller.dart`). A
+   menu kept to the person, a Wolt or 10bis menu, or a build with no
+   backend names nothing to the server: not even its counts are asked for.
+2. **Sharing is a switch on "How was the dish?"** (D45's sheet),
+   "Share with other diners", enabled only for "It worked". *(Amended
+   2026-12-16, the owner's decision: it starts **on**, and the device
+   remembers the last choice saved with it, `AppSettings.shareConfirmations`,
+   read and written through `DishConfirmationController`; it was "off
+   every time the sheet opens".)* The switch's hint says both. Only that the dish worked is sent: `{source,
+   platform_id, category, dish}`, never the waiter line or the note. The
+   sheet's privacy line says so while the switch is on. The dish card shows
+   "N diners say it worked" and the menu's header "N diners shared what
+   worked here", once there is one.
+3. **The backend** (`app/confirmations`, `routers/confirmations.py`):
+   `POST /v1/confirmations` (201 counted, 200 a repeat; 404
+   `restaurantNotFound` or `dishNotFound` against the stored menu's
+   normalised category and name; 409 `confirmationsFull` past 200 dishes a
+   restaurant) and `GET /v1/confirmations/{source}/{key}`. Counts are kept
+   per restaurant (`restaurant_id`), so a place's menus under two sources
+   share them. SQL: `dish_confirmations`, `restaurant_confirmations`,
+   `confirmation_marks`. Firestore: `dish_stats` and `confirmed_diners` on
+   `restaurants/{id}`, as the approved Firestore spec has it ("numbers are
+   maintained, not counted"), and `confirmation_marks/{digest}`, written in
+   the same transaction.
+4. **One install counts once, and nothing names it.** The install id is
+   spent on the write's own limiter (10 a minute, 60 a day; reads 60 a
+   minute) and turned into two one-way marks, a SHA-256 of a fixed label,
+   the install id, the restaurant and the dish (or "restaurant"). A mark is
+   stored with nothing beside it (an empty document, a digest-only row): no
+   time, no dish, no count. Then the id is dropped; no log line carries it,
+   the restaurant or the dish (D24, D52). The write refuses `Authorization`,
+   reads its body under the query cap (#689) and needs App Check under
+   `enforce-writes`. `CONFIRMATIONS_ENABLED=false` unmounts both routes.
+5. **A dish is matched by its normalised category and name**
+   (`utils/dish_identity.dart`, which My places' `dishMemoryKey` now
+   delegates to; the backend's normaliser is the golden-pinned port), so a
+   count follows the dish across refreshes and ids.
+
+**Cost.** The marks carry no secret: anyone holding both the database and
+an install id could test whether that install confirmed a given dish. A
+confirmation cannot be taken back, and a repeat from a reinstalled app
+counts again. A confirmation has no author, so deleting an account
+leaves it as it was (the owner's decision of 2026-12-16, D58 rule 5: a
+contributor's work is kept, unnamed). On by default means a diner who
+never looks at the switch shares that a dish worked; the hint says so on
+every sheet. The contributions queue of the Firestore spec (`uid`,
+moderation) is not used: an anonymous count has no author to moderate.
+
+**Not verified.** Nothing has run against a deployed backend or Firestore
+(the emulator variants of the contract suite skip without one); the flow
+(`dish_confirmation_flow_test.dart`) has passed under `flutter-tester` only.
+### D55 — The shared store keeps the server's own analysis, never the uploader's
+
+*(Amends D24 rule 1, rule 3's 20 s timeout and its "the content is
+unverified" caveat, and D46 rule 4's upload. Issue #704, found in the
+security review of 2026-12-16 (`docs/SECURITY.md`). The owner's decision of
+2026-12-16: "the server keeps its own analysis and ignores the
+uploader's", option (a) of #704. Branch
+`fix/store-own-analysis-and-write-cap`.)*
+
+**Why.** `POST /v1/menus` stored the analysis the upload carried, and the
+map's score, counts and pins are computed from it. The server checked its
+shape (#688), never its verdicts: a pasta-and-pizza menu sent as all green
+by "Keton" scored 10.0 on `/v1/restaurants`, while the server's own engine
+called both dishes `nonKeto`. With a `place/<id>` key a new upload also
+replaces what an existing restaurant's pin shows. That is the owner's
+second threat (D52, "the map being changed by someone else"), and App
+Check only makes it harder.
+
+**What was decided.**
+
+1. **The upload's analysis is never stored.** It is still read and checked
+   as before (#688: a malformed one, or one placing a dish the menu does not
+   list, is 422), then dropped. The app keeps sending it, unchanged, so no
+   app has to update; nothing reads it.
+2. **What the store keeps is the server's own analysis of the menu**
+   (`app/services/store_analysis.py`, `own_analysis`), made by the engine
+   the D25 routes answer with and never by a language model (D34): the
+   analysis cache's Keton analysis of that menu's digest when it holds one
+   (the app's analysis came from this server, so an honest upload costs no
+   inference and stores exactly what the app was shown), else one Keton
+   inference under the uploader's Keton bucket, slot and deadline, which the
+   cache then keeps. **When only the rule engine could answer** (Keton off,
+   which is the default, or not loaded, a source Keton does not read, the
+   bucket empty, no slot before the deadline, a failure), **the menu is
+   stored with no analysis**: a rules result never counts (D24), so the
+   row is a sighting and its pin shows no score.
+3. **One classification per menu.** The cache keeps a fresh analysis for
+   `ANALYSIS_CACHE_TTL_SECONDS` (7 days), so a menu uploaded again, by
+   anyone, reads it back. A new menu costs at most one inference, bounded by
+   the uploader's Keton bucket, the one inference slot and the server-wide
+   write cap (D56), which refuses an upload before anything is classified.
+4. **It is made under the defaults** (`store_options`: the default net-carb
+   limit, no dietary toggle), not the uploader's settings, and stored
+   without `options`: Keton's verdicts ignore the settings (#526), and the
+   few dishes the rule engine decided inside a Keton analysis are decided
+   again under the defaults, so the stored analysis depends on the menu
+   alone.
+5. **The operator's seed keeps its own analysis.**
+   `POST /v1/admin/seed-menus` is `ADMIN_TOKEN`'s (D49): its Keton analysis,
+   made by the seed's read step, is stored as sent.
+6. **The app waits as long as for a classify call.**
+   `BackendMenuStoreClient` times out after `analysisRequestTimeout`
+   (120 s), not 20 s: an upload the cache cannot answer waits for an
+   inference.
+
+**What it accepts.** A menu uploaded to a server with Keton off gets no
+score on the map, whatever the app showed, until Keton is on. And since an
+upload with no analysis is weaker than a row that has one (#688), such an
+upload, or one whose inference the bucket or the deadline stopped, only
+counts as a sighting of a row that already has an analysis (a seeded one,
+say): it does not replace that row's menu. The menu
+text, the restaurant's name and place are still the uploader's word: only
+the verdicts are the server's. An upload the cache cannot answer can take as
+long as a classify call. The seed is trusted as long as `ADMIN_TOKEN` is
+secret. The metrics' `menus` counters count answers someone was shown, so
+an upload's own analysis is counted only under `keton`.
+
+**Cost.** Nothing a month: a cache read per upload (one Firestore read), and
+for a menu the cache does not hold, one Keton inference and one cache
+write.
+
+### D56 — A server-wide cap on menu-store writes
+
+*(Amends D24 rule 2's limits and D47. Issue #705, found in the security
+review of 2026-12-16. The owner's decision of 2026-12-16: a server-wide cap
+sized to Firestore's free tier, 500 uploads an hour and 5,000 a day across
+all clients, with a log line at 80% so an alert can be set later. Branch
+`fix/store-own-analysis-and-write-cap`.)*
+
+**Why.** `POST /v1/menus` was limited per install id (5 a minute, 40 a day),
+and an install id is whatever the client says (#173): sixty uploads, each
+with a new id, all got 201 within a minute. Only the per-address limit (120
+a minute, every route) stood in the way, so one address could store up to
+172,800 menus a day, each 4 to 6 Firestore writes that Cloud Run's instance
+cap does not bound, and kept until someone deletes them. That is the owner's
+first threat (D52, "a bill she cannot pay").
+
+**What was decided.**
+
+1. **`StoreWriteCap`** (`app/services/write_cap.py`): at most
+   `MENU_STORE_WRITES_PER_HOUR` (500) writes in any hour and
+   `MENU_STORE_WRITES_PER_DAY` (5,000; 3,300 since D60, see "Sizing") in
+   any day, across every client and
+   install id. Both windows slide. A refused write is not counted.
+2. **What spends it:** an upload to `POST /v1/menus`, after its per-install
+   bucket and before its analysis (D55), and the copy `POST /v1/website-menu`
+   keeps of the menu it read. **Past either window** an upload is
+   **429 `storeRateLimited`**, a reason of its own, which the app reads as
+   any 429 (`MenuStoreFailureReason.rateLimited`, "Too many menus shared in
+   a row. Wait a minute, then try again."), and a website read is answered
+   and not stored. The operator's seed does not spend it.
+3. **At 80% of either window** one warning line, `menus store writes near
+   cap window=<hour|day> used=<n> cap=<n>`, once per climb past it, and the
+   counters `menu_store.near_cap` and `menu_store.refused` in
+   `GET /v1/admin/metrics`. No alert is made yet; a log-match condition on
+   that line is free (D52, control 8).
+4. **In memory, one process**, like every limiter here: Cloud Run runs at
+   most one instance (#666), so it is server-wide; a restart starts it from
+   zero (#172 is the persistent limiter).
+
+**Sizing.** Firestore's free quota is 20,000 writes a day
+(`docs/DEPLOY_CLOUD_RUN.md`). At 4 to 6 writes an upload, 5,000 uploads
+are 20,000 to 30,000 writes, so a day at the cap can pass the free quota by
+up to half of it; 500 an hour lets a burst use a tenth of the day.
+*(Amended by D60, 2026-12-16: the owner chose "a cap by Firestore's free
+quota", her 5,000 being an example, so the day's default is **3,300**:
+3,300 uploads × at most 6 writes = 19,800, under 20,000 even when every
+upload writes 6. Still 500 an hour. The analysis-cache write and the
+prediction document an upload can add (D55) are not among the 6 and come
+on top, as `docs/DEPLOY_CLOUD_RUN.md` says.)*
+
+**What it accepts.** Once the cap is full, honest uploads are refused for
+everyone until the window moves, which a script can cause: availability is
+the owner's last threat, the bill her first. A restart forgets the count. No
+cap on stored bytes or rows, and no lower per-address limit for this route
+(#705's optional items, not decided).
+
+### D57 — One review queue: diners report, the owner decides within 48 hours
+
+*(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
+`feature/moderation-and-suggestions`. The number may move if another
+decision lands first. #662's suggestions join the same queue.)*
+
+**Why.** The shared map takes writes from strangers (D46, D50). The owner
+wants to approve what changes it within 48 hours, and a diner to be able
+to flag what is wrong: "A newly named scan shows on the map at once, with
+a report button. Edits to an existing restaurant wait in the review
+queue."
+
+**What was decided.**
+
+1. **One record for everything that waits** (`backend/app/moderation/`):
+   a contribution has a kind, a status (`pending`, `approved`, `rejected`,
+   `removed`), an optional restaurant, its words, an optional author uid,
+   report counts and its times. `queued_at` restarts when a report sends an
+   approved item back. It lives beside the `Store`, not in it
+   (`ContributionRepository`, SQL tables and Firestore documents, one
+   contract suite), as D50's accounts do, so the parallel contribution
+   features add to it without touching the store's interface.
+2. **A moderation log** records every submission, report and decision:
+   the action, the statuses, the time, the operator's note and, for an
+   edit, the names of the fields changed. Never the words, an author or an
+   install id.
+3. **Reporting needs no account.** `POST /v1/reports` takes a restaurant
+   or an approved contribution and one of five reasons; it is limited per
+   install id (5 a minute, 30 a day) and keeps nothing about the sender.
+   App Check guards it as a write (D52).
+4. **A reported restaurant stays on the map** until the owner decides: a
+   restaurant's reports gather in one queue item, which "Take off the map"
+   approves (every menu of a `place/` key under every source, or the one
+   menu otherwise) and "Dismiss" rejects. A later report reopens it. A
+   reported contribution is hidden again at once and returns to the queue.
+5. **The queue is the owner's**, behind `ADMIN_TOKEN` (`require_admin`,
+   D52's lock-out included): the queue, oldest first with its due time and
+   whether it is overdue, the actions, and the log. An item shows its
+   author's nickname, or "anonymous", never a uid. In the app the page is
+   `/admin` (a long press on Settings → About's version on a phone); the
+   token is typed there, checked by the server and held in the page's
+   memory alone, never on the device.
+6. **No composite Firestore index**: the queue is an equality query of at
+   most 500 documents, ordered in the server, so `firestore_setup.sh`
+   still applies none.
+
+**Cost.** Nothing a month. The owner must look: nothing reminds her when
+an item is overdue (an alert or an e-mail is open), and a diner who
+reports gets no answer. A report spends one write and one read.
+
+**Not verified, and still open.** No live Firestore has run the queries,
+and no real report has been sent from a phone or a browser. Whether
+reports should hide a restaurant after some count, whether trusted
+contributors skip the queue, and how the owner is reminded are open.
+
+### D58 — Suggest a change: signed-in diners suggest, the owner approves
+
+*(Issue #662, on top of D57; branch `feature/suggestions`. The number may
+move if another decision lands first.)*
+
+**Why.** Diners know what the stored menus get wrong: a better line for
+the waiter, a menu that changed, a wrong name or place, a restaurant that
+is missing. The owner wants them to say so, and to approve what changes
+the map ("Edits to an existing restaurant wait in the review queue",
+#649).
+
+**What was decided.**
+
+1. **Four kinds, one queue.** `waiterLine` (a dish on the restaurant's
+   stored menu and 5 to 300 characters), `outdatedMenu` (an optional
+   note), `placeCorrection` (a new name, address or city, at least one)
+   and `newRestaurant` (a name, and optionally an address, a city, an
+   `https` link and a note). Each is a D57 contribution, `pending` until
+   the owner decides; nobody skips the queue. `app/moderation/kinds.py`
+   holds one content rule per kind, which both the diner's send and the
+   owner's edit pass: text is NFC-normalised, its whitespace collapsed,
+   control characters refused, each field capped.
+2. **Suggesting needs an account** (D50, #649): `POST /v1/suggestions`
+   carries the Firebase ID token beside the install id, App Check guards
+   it as a write (D52), and a separate per-install limit (5 a minute, 30
+   a day) applies. The app asks someone to sign in (`requireAccount`)
+   before the sheet opens. `GET /v1/suggestions/mine` lists the person's
+   own with their status, under Settings → "My suggestions".
+3. **What approval changes.** An approved waiter line is shown on the
+   restaurant's page, with its dish and its author's nickname (or
+   "anonymous"), and can be reported (D57). An approved `outdatedMenu`
+   shows a notice ("out of date since …") until a newer menu is uploaded.
+   An approved `placeCorrection` sets its fields on every menu of the
+   restaurant (`MenuRepository.correct_place`, both stores, one contract
+   suite) and the tile cache forgets the cells. An approved
+   `newRestaurant` is only recorded: the owner adds the restaurant.
+4. **The public read** `GET /v1/suggestions?source=&platform_id=` needs no
+   account and refuses `Authorization`, as the other public reads do.
+5. **Deleting an account keeps its contributions, unnamed** (`DELETE
+   /v1/me`; amended by the owner's decision of 2026-12-16, which replaced
+   "deletes its suggestions"). The profile and the Firebase user are
+   deleted; every suggestion, waiter line and report the person wrote
+   stays in its status with its `author_uid` cleared
+   (`ContributionRepository.unname_author`, SQL and Firestore, one
+   contract test), so it reads as "anonymous" and no nickname can reach
+   it, and "My suggestions" of a new account never lists it. The
+   moderation log keeps no words and no author, so it stays. The
+   delete-confirmation copy says what stays.
+
+**Cost.** Nothing a month. Each suggestion spends one write; a restaurant
+page spends one more read for what is shown.
+
+**Not verified, and still open.** No suggestion has been sent from a phone
+or a browser to a running backend, and no live Firestore has run the
+correction. Open: whether a removed correction should restore the old
+name (it does not), whether waiter lines should also show on the menu
+screen beside the dish (they show on the restaurant page only), and
+whether trusted contributors may skip the queue (they may not).
+
+### D59 — Two limits for the cloud: the per-IP limit in two buckets, and Keton's first pass reads more dishes
+
+*(Amends D52's control 2, and D31's and D38's `KETON_MAX_DISHES`. The
+owner's two decisions of 2026-12-16; branch
+`feature/rate-limit-split-and-keton-limit`, off `claude/keton-epic`.)*
+
+#### A. The per-IP limit is two buckets: light reads 600, the rest 120
+
+**Why.** D52 gave every request one per-address bucket of 120 a minute. A
+person panning the map asks for up to 12 tiles a screen, and the people
+behind one carrier NAT or office address share the bucket, so cheap reads
+would empty it long before anyone could run up a bill, while the routes
+that do cost CPU (Keton, Tesseract, a website fetch) or write to the
+store need the tighter number.
+
+**What was decided.**
+
+1. **Two buckets per address**, beside the per-install ones, which are
+   unchanged: **light** reads get `IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600)
+   in any minute; **every other request** keeps `IP_RATE_LIMIT_PER_MINUTE`
+   (120, D52's setting and name). A request spends one bucket, never both.
+   Over either: `429 {"reason": "rateLimited"}`, as before. Both are held
+   the D52 way (a keyed digest, in memory, for at most a minute) and
+   swept by the same timer.
+2. **Light** is the cheap `GET`s: the map's tiles and clusters,
+   `GET /v1/restaurants` and a restaurant, a stored menu, a scan's
+   status, `GET /v1/me`, a restaurant's shown suggestions and one's own
+   (`GET /v1/suggestions`, `/mine`), the health check and the schema and
+   docs pages. **Heavy** is the analyses (`/v1/classify`,
+   `/v1/text-menu`), `/v1/scan`, the website routes, the street search
+   (each one a request to Photon), every write (`POST /v1/menus`,
+   `POST /v1/reports`, `POST /v1/suggestions`, `PUT` and `DELETE
+   /v1/me`) and every operator route under `/v1/admin`, reads
+   included: one person uses them and each request is a try at
+   `ADMIN_TOKEN`, so a guess spends the tighter bucket.
+3. **Every route is classified by name**, in one table,
+   `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
+   and path template. `tests/test_security_hardening.py` fails when a
+   mounted route (or a documented operation) is not in it, or an entry
+   names a route that is gone, so a new route is put in a bucket on
+   purpose. A request no route answers (an unknown path, a wrong method)
+   spends the heavy bucket, so probing costs the tighter number.
+
+**Cost.** One more limiter in memory; its size is bounded by the
+requests in the last minute, as before. One address can now make up to
+720 requests a minute in all. Nothing has run on Cloud Run (D52's
+`X-Forwarded-For` caveat stands), and the 600 is the owner's number, not a
+measurement of how many tiles a session asks for.
+
+#### B. Keton's first pass reads 110 dishes; measured again on Cloud Run
+
+**Why.** `KETON_MAX_DISHES` (D31, #552) is how many dishes of one menu
+Keton reads inside the request; the rest take the rule engine's verdict.
+On Cloud Run the second pass that would judge them later (D38) is off
+(`KETON_BACKGROUND_TAIL=false`: request-based billing gives an instance no
+CPU after the answer), so there the cap is what a long menu gets from
+Keton at all. At 100, 125 of the 728 Wolt menus (17%) and 9% of all their
+dishes were past it. The owner chose to raise it and to check later how
+long an answer takes on Cloud Run.
+
+**What was decided.**
+
+1. **`KETON_MAX_DISHES` is 110** (it was 100), still a setting. It was
+   measured on the #532 desktop, not on Cloud Run, by a new
+   `model_bench.py first-pass`: one menu at a time, a fresh backend per
+   size with the real 0.5.1 bundle, one thread, pinned from its start to
+   one logical processor, the second pass off, generated Hebrew menus of
+   the real dishes' shape (fixture dishes too, as the light case), with
+   other agents' load on the machine logged. The rule is #552's, on #532's
+   guess that a cloud vCPU takes up to twice as long: **a capped menu,
+   doubled, ends inside the 45 s deadline** (so a request queued behind
+   one still gets Keton), and **the latest answer stays inside the app's
+   120 s** (cold start, guessed at 15 s, + 45 + a capped run beside other
+   requests, doubled; since D39 `/v1/classify` has no fetch before Keton).
+   The slowest quiet 110-dish menu took 20.05 s (40.1 s doubled, about
+   5 s inside the deadline, the margin #552 left for 100); a five-at-once
+   burst gives about 104 s. The slowest quiet 120-dish menu took 28.31 s
+   (56.6 s doubled, past the deadline), so 120 and above were not taken.
+   At 110, 103 menus (14%) and 6.8% of dishes are past the cap.
+2. **It is measured again on Cloud Run after the first deploy**, and after
+   any change to the vCPU count, the bundle or the cap:
+   `docs/DEPLOY_CLOUD_RUN.md` step 11 (`first-pass --url`, every dish id
+   tagged per run so nothing is a cache hit) with the rule to keep, lower
+   or raise it, and a `docs/RELEASE.md` checklist item. Lowering it at once
+   is `gcloud run services update --update-env-vars`, which lasts until the
+   next `deploy_service.sh`, so the default changes in a reviewed commit
+   too.
+
+**Cost.** A menu of more than 100 dishes (17% of them) uses up to 10%
+more instance time, a rounding error in `docs/DEPLOY_CLOUD_RUN.md`'s
+section 3 at the expected use. It also holds the one inference slot that
+much longer, so in a burst a queued request reaches the deadline (and the
+rule engine's `timeout`) a little sooner. The measurements share a
+desktop with other agents; the loaded runs are reported and not used for
+the rule. **Not verified:** no number is from Cloud Run, the doubling and
+the 15 s cold start are guesses, and `/v1/website-menu`'s worst case
+(its fetch + cold start + 45 + a capped run) can pass 120 s at 110 as it
+already could at 100, when the app answers on the device. Every table is
+in `docs/DEPLOY_CLOUD_RUN.md`, section 14.
+
+### D60 — Launch settings: a $10 budget that shuts the server down, App Check monitored first, the web build on Cloudflare Pages
+
+*(The owner's decisions of 2026-12-16. Amends #666's cost cap, D52's
+controls 3 and 1's open end, the web build's CSP (#707), and D56's daily
+write cap; branch
+`chore/launch-config-decisions`. Nothing is deployed: there is no Google
+Cloud project and no Cloudflare account yet.)*
+
+**Why.** The cost cap (#666) and App Check (D52) were built with their
+amounts and modes left to the owner, and the web build had nowhere to be
+served from, so it had no Content-Security-Policy. Zero running cost stays
+the rule; a bill she cannot pay stays the first threat (D52).
+
+**What was decided.**
+
+1. **The budget is $10 a month, and reaching it shuts the server down.**
+   `install_cost_cap.sh` defaults to `BUDGET_AMOUNT=10`,
+   `BUDGET_CURRENCY=USD` (both overridable; it stops if the billing
+   account bills in another currency). At 100% the kill switch's
+   `close-service` mode removes the service's public access, so it
+   refuses every request before an instance starts and scales to zero;
+   `reopen_service.sh` reverses it. Billing is never detached:
+   `disable-billing` stays only as an explicit override behind a dry run
+   and a confirmation. Google reports cost hours late, so a month's worst
+   case is about $12.50 (an estimate, `docs/DEPLOY_CLOUD_RUN.md` §1).
+2. **App Check launches in `monitor`** (the deploy's default,
+   `APP_CHECK_MODE` in `deploy/cloud-run/config.sh`, with
+   `FIREBASE_PROJECT_ID` the same project) and moves to `enforce-writes`
+   **about two weeks after launch**, once `missing` and `invalid` are near
+   zero. `docs/DEPLOY_CLOUD_RUN.md` §15 is the dated runbook: what to write
+   down on launch day, reading `GET /v1/admin/metrics` every few days
+   (the counters live in memory and restart at every scale to zero), the
+   thresholds (at least 50 writes, `missing` + `invalid` at most 2%) and
+   the one-line switch. `docs/RELEASE.md` carries the dates.
+   `backend/.env.example` keeps `off` for a local backend.
+3. **The web build is served by Cloudflare Pages.**
+   `deploy/cloudflare-pages/build.sh` is the build command (it installs
+   the pinned Flutter when the build image has none, and builds with
+   `--csp --no-web-resources-cdn`), and `web_headers.py` writes the
+   build's `_headers`: a Content-Security-Policy derived from the build's
+   own `KETOCLUB_*` settings (the backend's origin, the tile server,
+   Firebase and App Check only when the build has them, FlutterFire's
+   inline loaders by hash) and the usual security headers. The splash's
+   inline style and script moved to `web/splash.css` and `web/splash.js`,
+   so no inline script is allowed but FlutterFire's. Inline styles are
+   allowed (Flutter's engine writes them, differently per browser);
+   Google Identity Services, which `google_sign_in`'s web part loads at
+   every start for nothing, is blocked. The backend's `CORS_ORIGIN_REGEX`
+   on Cloud Run admits the Pages site, its previews and `WEB_DOMAIN`, the
+   custom domain once chosen. `docs/DEPLOY_WEB.md` is the setup.
+4. **Chain restaurants' published nutrition is dropped** (#183, from
+   `docs/menu_sources_research.md` §3.8): no chain-menu feature is
+   planned.
+5. **The menu store's daily write cap is 3,300** (D56's
+   `MENU_STORE_WRITES_PER_DAY`, was 5,000; 500 an hour unchanged). The
+   owner chose a cap by Firestore's free quota, and her 5,000 was an
+   example: an upload writes 4 to 6 documents, so 5,000 could reach 30,000
+   writes against the free 20,000, while 3,300 × 6 = 19,800. The backend's
+   default, `backend/.env.example` and the Cloud Run deploy's environment
+   (`config.sh`, `deploy_service.sh`) all carry it.
+6. **Cloud Run's request log is not stored** (#706): it records every
+   caller's IP and full URL. `deploy_service.sh` adds an exclusion to the
+   `_Default` log sink for `run.googleapis.com/requests`; the backend's
+   own lines (no IP) and every D52 alert keep working, the 429/5xx alerts
+   reading the request-count metric (`docs/DEPLOY_CLOUD_RUN.md` §16).
+7. **The backend deploys itself after every green CI run on `main`**
+   (`.github/workflows/deploy-backend.yml`), keyless through Workload
+   Identity Federation: no JSON key and no secret in GitHub or the
+   repository; the Hugging Face token is read from Secret Manager. It does
+   nothing until the repository variables are set, and refuses to deploy
+   while the kill switch has the service closed (`docs/DEPLOY_CLOUD_RUN.md`
+   §17).
+
+**Cost.** Nothing a month: Cloudflare Pages serves static files on its
+Free plan (500 builds a month, 20 minutes each), and the budget, its
+Pub/Sub topic and the switch fit Google's free tiers. A shut-down server
+means the app's reads fail until it is reopened or the month turns; the
+web build itself stays up.
+
+**Verified.** The policy in Chrome (Playwright), on a local
+`flutter build web --release --csp` served with its `_headers`: start,
+Explore's map, Scan (a photo, a PDF, a pasted menu), a menu and a Photon
+search, and with stand-in Firebase and App Check values the sign-in
+sheet, App Check's reCAPTCHA and a shared menu; no violation but the
+deliberate one. The scripts' defaults by `deploy/cloud-run/check.sh` and
+`deploy/cloudflare-pages/check.sh` against stand-in `gcloud` and
+`flutter`.
+
+**Not verified, and still open.** Cloudflare's own build (Flutter's
+install time on its image), Pages serving the headers, a real Firebase
+popup and reCAPTCHA token, Safari and Firefox; nothing has run on Google
+Cloud. The custom domain is not chosen. Whether to stop `google_sign_in`
+loading its script on the web, and whether the App Check counters should
+outlive a scale to zero, are open (the PR's open decisions).
+
+### D61 — A phone reads Wolt and 10bis no more: it does what the browser does
+
+*(Amends D17 and D39, and D13, D26, D28 and D44 where they speak of
+Explore's list. The owner's decision of 2026-12-16, answering the legal
+question about Wolt and 10bis: "We're removing the Wolt menus from links on
+the phone: it becomes like in the browser. Don't change Keton's training for
+now." Branch `feature/phone-like-browser-platforms`. D61, not the next
+number after D52: D53 to D60 went to other branches merging at the same
+time.)*
+
+**Why.** D39 removed the server's contact with Wolt and 10bis but left the
+phone reading both itself: a pasted or scanned link opened the platform's
+menu, and Explore listed Wolt's venues around the user. D39 left both for
+the owner (`docs/RESTAURANT_SOURCES.md` §6 Q1 and §5's steps 2 and 4). The
+owner's answer is that the phone stops too and behaves as the browser
+already did.
+
+**What changed.**
+
+1. **No platform reads Wolt or 10bis.** `WoltMenuAdapter` and
+   `TenBisAdapter` are deleted. One `UnreadPlatformAdapter`
+   (`services/menu/unread_platform_adapter.dart`) is registered in `di.dart`
+   for `MenuSource.wolt` and one for `MenuSource.tenbis`, on every platform.
+   It sends nothing and answers at once with a new reason,
+   `MenuFetchFailureReason.platformNotRead`.
+2. **Its own reason, not `blockedByBrowser`.** That reason still names its
+   remaining case, which is a browser's alone: a restaurant website read in
+   a browser with no backend, where `DirectWebsiteFetcher` meets the site's
+   CORS block. The Wolt and 10bis cause is now a choice, not a browser
+   limit, and §10 forbids collapsing two causes into one reason. Its copy
+   names no browser. English: the title "Not available in KetoClub" over
+   "KetoClub does not open {platform} menus. Paste or photograph the menu
+   in the Scan tab instead, or open the restaurant's own website." Hebrew:
+   "לא זמין בקטוקלאב" over "קטוקלאב לא פותח תפריטים מ‑{platform}. במקום זה
+   הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה."
+   Its page offers "Paste or scan a menu" first, filled, then "Copy link"
+   and the way back: the actions the browser's Wolt page had.
+3. **Explore is the browser's layout on every platform.** The page the map
+   links to (`exploreRoutePath`) shows the title, one line ("KetoClub does
+   not open Wolt or 10bis menus. Here it reads a menu in two ways."), two
+   cards — the restaurant's website, whose field takes a link (a Wolt or
+   10bis link opens the page above; text that is not a link says it is not
+   a website address), and "Paste or scan a menu" (the Scan tab) — the
+   Continue row and the drinks guide card. It has no location header,
+   place picker, chips, distance filter, name search or venue cards on any
+   platform. The map's link that read "Search Wolt and 10bis nearby" now
+   reads "More ways to open a menu" ("עוד דרכים לפתוח תפריט") and still
+   opens Explore.
+4. **The terms of use name no Wolt.** One position paragraph serves every
+   platform: the app asks for the position only when the user centres the
+   map on themselves; it stays on the device, where it moves the map and
+   measures distances, and KetoClub neither receives nor stores it; the map
+   then loads the area on screen as it does for any area; a city or street
+   chosen instead is saved on the device only. The street-search paragraph
+   (KetoClub's server and Photon, or Photon alone, D28) now shows on every
+   platform, since the map's picker offers the search everywhere.
+
+**What a user sees now.**
+
+- A Wolt or 10bis link, pasted on Explore or the Scan tab or read from a
+  table's QR code (#182), opens the same titled page on a phone as in a
+  browser, the restaurant named from the link when it names one (#606).
+  A deep link to a 10bis id that is not a number (#693) opens that page
+  too: nothing reads the id, so there is no "check the link" to say.
+- A Wolt or 10bis menu this device opened before still opens from its
+  cache while it is fresh (24 hours) or kept (pinned). Once stale it is
+  served from the cache with `platformNotRead` as its stale banner's
+  reason. Nothing fetches it again.
+- Explore lists nothing on any platform; the map (D44, D48) is the list of
+  restaurants, unchanged, with its own location picker, street search and
+  `AppSettings.discoveryPlaceId` and `discoveryStreet`.
+- The empty Recent list is the same on every device too (#733, after this
+  decision merged): the phone's line ("Every menu you open is listed
+  here…"), then "Find a restaurant on the map" first and filled, and "Paste
+  or scan a menu" beside it. `SavedScreen` lost its `runsInBrowser`
+  switch, the browser's own line (`savedPlaceholderBodyWeb`) and the
+  phone's "Find a restaurant" (`venueSearchLabel`, which nothing else used)
+  went with it.
+
+**What was removed, as dead code.** `WoltMenuAdapter` and `TenBisAdapter`
+and their tests; `WoltVenueSearchService`, the Dart `WoltVenueMapper` and
+the whole `services/venue/wolt/` folder, their tests and the synthetic
+discovery fixtures `wolt_pages_restaurants.json` and
+`wolt_pages_search.json`; the `VenueSearchService` interface,
+`VenueSearchFailureReason`, its fake and its contract suite;
+`AppDependencies.venueSearchService`; `utils/wolt_headers.dart` and the
+`browserUserAgent` constant; the `Venue` model class (`VenueRef` and
+`MenuSource` stay); `widgets/venue_card.dart`, `widgets/venue_grid.dart`
+(`SliverVenueGrid`, D27), `VenueCardSkeleton` and `widgets/photo_tile.dart`
+(the card's placeholder, which nothing else drew); `KetoLoader`, the big
+loader of Explore's first wait (the strip stays); `sortNearestFirst`; the
+venue-search constants (the debounce, the query length cap, the Keto 8+
+threshold, the radius options) and `defaultSearchPlace`; and the list
+logic of `VenueSearchController` (locate, the nearby and by-name searches,
+the chips, the card numbers, the restored place). The flow tests of
+Explore's list went with it, and the flows that pasted a Wolt or 10bis link
+now assert the page above. The architecture test (`import_rules_test.dart`)
+now lets `consumer-api.wolt.com`, `restaurant-api.wolt.com`,
+`/consumer-assortment/`, `x-wolt-web-clientid` and `/v1/pages/` appear in
+no file under `lib/`, `NextApi/GetRestaurantMenu` only in
+`services/menu/tenbis/tenbis_menu_mapper.dart` (whose doc names the reply
+shape it reads), and `www.10bis.co.il` only in
+`services/venue/venue_ref_resolver.dart` (the "open on 10bis" link).
+
+**What was kept, on purpose.**
+
+- `WoltMenuMapper` and `TenBisMenuMapper`, their tests, fixtures and the
+  golden corpus entries: `tool/golden` reads them, and the backend's Python
+  port and Keton's tooling read dish text through the same shapes. Keton's
+  training does not change, on the owner's word, and nothing under `ml/`
+  was touched.
+- `VenueRefResolver` still parses Wolt and 10bis links, so they reach the
+  page above, and `platform_hosts.dart` (#603) is unchanged.
+- `tool/record_wolt_fixture.sh`, which records the mapper's fixture and is
+  not app code.
+- `MenuFetchFailureReason.blockedByBrowser`, for the website case in a
+  browser with no backend.
+
+**What this closes from D39's list.** §6 Q1, whether "paste a Wolt link"
+stays on the phone: it does not, it gets the browser's page. The phone's own
+Wolt venue list: gone, and the map is the list. Still open and unchanged:
+`/v1/classify` receives practically no Wolt dish text now (no path in the
+app produces a Wolt menu but an old cache entry analysed again); Keton was
+trained on Wolt menus (§6 Q5; "Don't change Keton's training for now");
+the repository's history (§6 Q6); the lawyer's questions (§2.4).
+
+**Cost.** A phone user can no longer open a Wolt or 10bis menu or list the
+Wolt venues around them. They paste, photograph or scan the menu, open the
+restaurant's own website, or use the map. D17's and D39's phone paths, and
+D13, D26, D27 and D28 where they describe Explore's list, are history.
+
+### D62 — Store trust: a replacement waits for the owner, uploads need an account, trust is given by hand
+
+**Decision (the owner, 2026-12-16).** Three rules on top of the store (D55,
+D56) and the review queue (D57, D58):
+
+1. **A replacement waits.** An upload to `POST /v1/menus` that would change
+   a restaurant already on the map (`Store.menus.restaurant` finds it) is
+   not stored. It joins the review queue as a `menuReplacement`
+   contribution, the answer is **202** `{"queued": true}`, and the menu on
+   the map stays until the owner approves it on `/admin`. "Would change"
+   means another menu, or a venue name, address, place id or coordinates the
+   body gives that differ from the stored ones; the same menu again is a
+   sighting and is stored as before. A first menu of a place is stored at
+   once, as before. The queue item holds the upload as sent, the server's
+   own analysis made when it arrived (D55, never the uploader's), and a
+   summary (`venue_name`, `dish_count`). Approving it writes the upload and
+   that analysis through the same path as a live upload
+   (`app.routers.menus.put_menu`); rejecting or removing it changes nothing.
+   It cannot be edited (`notEditable`). The uploader's own
+   `/v1/suggestions/mine` lists it with its summary only.
+2. **Uploads need an account.** `POST /v1/menus` takes `require_user`
+   (D50) in place of `reject_authorization`: 401 `unauthorized` with no
+   valid Firebase ID token, 503 `notConfigured` on a server with no Firebase
+   project. The uid keys the queue item's author and nothing else; it is
+   never logged, and no answer carries it. The app asks
+   `AuthService.idToken` as the upload is about to go: with no one signed
+   in it sends nothing (`MenuStoreFailureReason.signedOut`), the menu stays
+   on the device, and "Which restaurant is this?" says to sign in
+   (`PlaceKeptReason.signedOut`). A queued replacement reads "already has a
+   menu on the map, so yours goes to KetoClub for review"
+   (`PlaceSentForReview`).
+3. **Trust is given by hand.** The owner marks an account trusted on
+   `/admin`, from a contribution it sent
+   (`POST /v1/admin/contributions/{id}/author-trust {"trusted": bool}`),
+   lists them (`GET /v1/admin/trusted`) and un-marks one
+   (`DELETE /v1/admin/trusted/{handle}`). Nothing marks an account
+   automatically. A trusted account's menu replacements are stored at once,
+   and its suggestions (D58) are approved as they arrive, with what
+   approval changes applied first and the log noting `trusted contributor`.
+   The account record keeps `trusted_at` (a nullable `user_accounts`
+   column, which `add_missing_columns` adds to an older table; `trusted`
+   and `trusted_at` on the Firestore `users/{uid}` document, kept across a
+   profile save). The admin routes name an account by an opaque `handle`
+   (32 hex characters of a SHA-256 of the uid) and its shown nickname,
+   never its uid. All three routes are `ADMIN_TOKEN`'s and in the heavy
+   per-address bucket (`ROUTE_BUCKETS`, D59); the one with a body reads it
+   through the capped reader.
+
+**Cost.** An upload is one or two more store reads (whether the place is on
+the map; the uploader's record when it is), so the map's read budget for an
+upload is six reads, not four. Every uploader needs an account, so a person
+who never signs in contributes nothing to the map. A trusted account is
+trusted with everything it sends until the owner un-marks it.
 
 ### D53 — KetoClub Premium: the groundwork, off until the owner turns it on
 
@@ -6828,7 +7762,9 @@ default the implementation follows until answered.
    `localhost`. Since D25 the same is true of every complete-result route: a
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
-   device engines.
+   device engines. *(D60: when it is hosted, the backend runs on Cloud Run
+   under a $10 budget that shuts it down, and the web build on Cloudflare
+   Pages.)*
 7. **Does the consent copy still describe where a position goes?** *(Answered
    by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
    and the terms page says so per build; Settings no longer carries a
@@ -6846,7 +7782,8 @@ default the implementation follows until answered.
    is in the store, Firestore on Cloud Run). Where it runs, how
    the bundle gets there (#520 pins it and its fetch tool downloads it from the
    private Hugging Face repository the owner chose, once the upload is done;
-   #540 would fetch it into an image, and there is no Dockerfile) and which
+   #540 would fetch it into an image, and there is no Dockerfile; *built
+   2026-12-16, `backend/Dockerfile`*) and which
    free tier carries it are open. #537 found on paper that Google Cloud Run's
    free tier meets Keton's measured memory and time (`docs/KETON_BUDGET.md`,
    `docs/KETON_HOSTING_FIT.md`); nothing has been hosted. Default: `CLASSIFIER_ENGINE=off`, so a
@@ -7074,7 +8011,7 @@ protection: nothing merges red, and nothing merges without a review.
 Conventions:
 
 - The Flutter version is pinned in two places that must agree: `flutter-version`
-  in the workflow and `environment: flutter:` in `pubspec.yaml` (3.47.4 today).
+  in the workflow and `environment: flutter:` in `pubspec.yaml` (3.50.3 today).
   Bump both in one commit.
 - `tool/check.sh` runs `quality` and `test` locally with the same commands; run it
   before pushing. It is the pre-commit hook for anyone who wants one

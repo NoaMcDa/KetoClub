@@ -1,12 +1,26 @@
-"""The per-address rate limit (D52, control 2).
+"""The per-address rate limits (D52, control 2; split in two by D59).
 
-A second bucket beside the per-install ones: the install id is chosen by
-the client, so a script can mint a new one for every request, while its
+Two buckets beside the per-install ones: the install id is chosen by the
+client, so a script can mint a new one for every request, while its
 network address it cannot choose freely. Every request that reaches the
-routes spends one hit of its address's bucket, ``IP_RATE_LIMIT_PER_MINUTE``
-in any 60 s (120 by default), the same for every user. Over it the
-request is answered ``429 {"reason": "rateLimited"}``, the body every
-per-install bucket answers, which the app already handles.
+routes spends one hit of one of its address's two buckets, the same for
+every user:
+
+- **light**, ``IP_LIGHT_RATE_LIMIT_PER_MINUTE`` in any 60 s (600 by
+  default): the cheap reads a person browsing the map makes many of, the
+  map's tiles and clusters, a restaurant or a stored menu, a scan's
+  status, the health check (:data:`ROUTE_BUCKETS`);
+- **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120 by default): everything
+  else, which is an analysis, a scan, a website read, a text menu, a
+  street search, a write or one of the operator's ``/v1/admin`` routes,
+  and any request no route answers.
+
+Each route's bucket is written down once, in :data:`ROUTE_BUCKETS`, by
+method and path template; ``tests/test_security_hardening.py`` fails when
+a mounted route is missing from it, so a new route is put in a bucket on
+purpose, never by default. Over a bucket the request is answered ``429
+{"reason": "rateLimited"}``, the body every per-install bucket answers,
+which the app already handles.
 
 The address is read by ``app.services.client_ip`` (``X-Forwarded-For`` as
 Cloud Run passes it, else the socket peer) and kept only as a keyed digest,
@@ -20,26 +34,107 @@ nothing; inside the request log, so every refusal is one ``status=429``
 request line, which the 429 alert counts.
 """
 
+import re
+from collections.abc import Mapping
+from typing import Final, Literal
+
 from starlette.responses import JSONResponse
+from starlette.routing import compile_path
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.services.client_ip import request_client_key
 from app.services.rate_limit import WindowLimiter
 
+Bucket = Literal["light", "heavy"]
+"""Which per-address bucket a request spends."""
+
+ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
+    # Light: cheap reads, IP_LIGHT_RATE_LIMIT_PER_MINUTE (600).
+    ("GET", "/v1/health"): "light",
+    ("GET", "/v1/map/tiles/{cell}"): "light",
+    ("GET", "/v1/map/clusters/{cell4}"): "light",
+    ("GET", "/v1/restaurants"): "light",
+    ("GET", "/v1/restaurants/{source}/{platform_id:path}"): "light",
+    ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
+    ("GET", "/v1/scan/improvements/{job_id}"): "light",
+    ("GET", "/v1/me"): "light",
+    ("GET", "/v1/suggestions"): "light",
+    ("GET", "/v1/suggestions/mine"): "light",
+    ("GET", "/v1/confirmations/{source}/{platform_id:path}"): "light",
+    ("GET", "/openapi.json"): "light",
+    ("GET", "/docs"): "light",
+    ("GET", "/docs/oauth2-redirect"): "light",
+    ("GET", "/redoc"): "light",
+    # Heavy: analysis, scans, website reading, text menus, the street
+    # search (each one a request to Photon) and every write,
+    # IP_RATE_LIMIT_PER_MINUTE (120).
+    ("POST", "/v1/classify"): "heavy",
+    ("POST", "/v1/text-menu"): "heavy",
+    ("POST", "/v1/scan"): "heavy",
+    ("POST", "/v1/website/fetch"): "heavy",
+    ("POST", "/v1/website-menu"): "heavy",
+    ("POST", "/v1/places/search"): "heavy",
+    ("POST", "/v1/menus"): "heavy",
+    ("POST", "/v1/reports"): "heavy",
+    ("POST", "/v1/suggestions"): "heavy",
+    ("POST", "/v1/confirmations"): "heavy",
+    ("PUT", "/v1/me"): "heavy",
+    ("DELETE", "/v1/me"): "heavy",
+    # Heavy too: the operator's routes, reads included. One person uses
+    # them, and each request is a try at ADMIN_TOKEN, so a guess spends
+    # the tighter bucket (beside require_admin's own lock-out).
+    ("GET", "/v1/admin/metrics"): "heavy",
+    ("POST", "/v1/admin/seed-menus"): "heavy",
+    ("GET", "/v1/admin/queue"): "heavy",
+    ("GET", "/v1/admin/contributions/{contribution_id}"): "heavy",
+    ("POST", "/v1/admin/contributions/{contribution_id}/review"): "heavy",
+    ("GET", "/v1/admin/log"): "heavy",
+    ("POST", "/v1/admin/contributions/{contribution_id}/author-trust"): "heavy",
+    ("GET", "/v1/admin/trusted"): "heavy",
+    ("DELETE", "/v1/admin/trusted/{handle}"): "heavy",
+}
+"""Every route's per-address bucket, by method and path template exactly
+as the route is mounted (``/v1`` included). A ``HEAD`` is looked up as
+the ``GET`` it mirrors. A request matching no entry (an unknown path, a
+method a route does not take) spends the heavy bucket."""
+
+_PATTERNS: Final[tuple[tuple[str, re.Pattern[str], Bucket], ...]] = tuple(
+    (method, compile_path(template)[0], bucket)
+    for (method, template), bucket in ROUTE_BUCKETS.items()
+)
+
+
+def bucket_for(method: str, path: str) -> Bucket:
+    """The bucket a ``method`` request for ``path`` spends: its route's in
+    :data:`ROUTE_BUCKETS`, else ``heavy``."""
+    wanted = "GET" if method.upper() == "HEAD" else method.upper()
+    for route_method, pattern, bucket in _PATTERNS:
+        if route_method == wanted and pattern.match(path):
+            return bucket
+    return "heavy"
+
 
 class IpRateLimitMiddleware:
-    """Refuses a request past its address's bucket in ``limiter``."""
+    """Refuses a request past its address's bucket: ``light`` for the
+    routes :data:`ROUTE_BUCKETS` names light, ``heavy`` for every other."""
 
-    def __init__(self, app: ASGIApp, limiter: WindowLimiter, position: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        light: WindowLimiter,
+        heavy: WindowLimiter,
+        position: int,
+    ) -> None:
         self.app = app
-        self.limiter = limiter
+        self.limiters: dict[Bucket, WindowLimiter] = {"light": light, "heavy": heavy}
         self.position = position
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        if self.limiter.allow(request_client_key(scope, self.position)):
+        limiter = self.limiters[bucket_for(scope["method"], scope["path"])]
+        if limiter.allow(request_client_key(scope, self.position)):
             await self.app(scope, receive, send)
             return
         response = JSONResponse(

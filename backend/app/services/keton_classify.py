@@ -158,6 +158,12 @@ class KetonTail:
     and ``inputs`` their validated inputs, in the same order. ``key`` is
     the analysis cache key the answer is kept under, and ``version`` the
     bundle that made it. Nothing here names an install.
+
+    For a menu printed in Hebrew and then in English (#725), ``menu`` and
+    ``analysis`` are its Hebrew part's, what the cache holds; ``shown`` is
+    the whole menu and ``withheld`` the names set aside from the engine, both
+    set by ``app.services.classify``, so the second pass answers the menu
+    as it was shown, its copies still unclassified (:meth:`shown_answer`).
     """
 
     menu: Menu
@@ -166,6 +172,19 @@ class KetonTail:
     inputs: tuple[KetonDishInput, ...]
     key: str
     version: str
+    shown: Menu | None = None
+    withheld: tuple[str, ...] = ()
+
+    def shown_answer(self, analysis: MenuAnalysed) -> tuple[Menu, MenuAnalysed]:
+        """The menu as it was shown and ``analysis``, the served part judged
+        whole, with :attr:`withheld` added to its ``unclassified`` (#725)."""
+        if not self.withheld:
+            return self.shown or self.menu, analysis
+        unclassified = [*analysis.unclassified, *self.withheld]
+        return (
+            self.shown or self.menu,
+            analysis.model_copy(update={"unclassified": unclassified}),
+        )
 
 
 def cache_model(version: str) -> str:

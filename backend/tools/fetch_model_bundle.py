@@ -25,6 +25,7 @@ import httpx
 
 from app.config import Settings
 from app.services.model_bundle import (
+    BundleChecksumMismatch,
     BundleDownloadFailed,
     BundleReady,
     BundleResult,
@@ -61,11 +62,17 @@ def label(result: BundleResult) -> str:
 
 
 def describe(result: BundleResult) -> str:
-    """The one line the tool prints."""
+    """The one line the tool prints. A checksum mismatch also names the
+    sha256 that was expected and the one the bytes had, when known, so a
+    failed image build says both (#540)."""
     if isinstance(result, BundleReady):
         how = "downloaded and verified" if result.downloaded else "already in place"
         return f"ready: the pinned bundle is {how}"
-    return f"{label(result)}: {result.reason}"
+    line = f"{label(result)}: {result.reason}"
+    if isinstance(result, BundleChecksumMismatch) and result.expected:
+        actual = result.actual or "not hashed, the download was cut short"
+        line += f" (expected sha256 {result.expected}, actual {actual})"
+    return line
 
 
 def main(settings: Settings | None = None, *, stdout: TextIO | None = None) -> int:

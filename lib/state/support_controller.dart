@@ -5,10 +5,8 @@ import 'package:ketoclub/services/support/tip_store.dart';
 /// The Support KetoClub page's state (issue #676, architecture.md D51): the
 /// store's prices, the tip being bought and how the last one ended.
 ///
-/// A tip that goes through, or a visit to the owner's tip page, marks the
-/// one-time offer made ([TipJar.offers]), so the card that offers it after
-/// a dish worked never appears to someone who has already tipped. A tip
-/// unlocks nothing: nothing here changes what the app can do.
+/// A tip unlocks nothing: nothing here changes what the app can do, and
+/// nothing records that a person has tipped.
 ///
 /// Never throws: the store and the link opener promise not to.
 final class SupportController extends ChangeNotifier {
@@ -71,7 +69,6 @@ final class SupportController extends ChangeNotifier {
     _outcome = null;
     notifyListeners();
     final result = await channel.store.tip(size);
-    if (result is TipPurchased) await _jar.offers.markOffered();
     _buying = null;
     _outcome = result;
     notifyListeners();
@@ -82,8 +79,6 @@ final class SupportController extends ChangeNotifier {
   Future<bool> openTipPage() async {
     final channel = _jar.channel;
     if (channel is! TipPageChannel) return false;
-    // Whether they tip there is never known here; they have seen the offer.
-    await _jar.offers.markOffered();
     return await _linkOpener.open(channel.page);
   }
 }

@@ -1,9 +1,15 @@
 import 'package:connectivity_plus/connectivity_plus.dart' as plus;
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kDebugMode, kIsWeb;
+    show
+        TargetPlatform,
+        defaultTargetPlatform,
+        kDebugMode,
+        kIsWeb,
+        kReleaseMode;
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/account_client.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
@@ -17,18 +23,22 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/tenbis/tenbis_adapter.dart';
+import 'package:ketoclub/services/menu/stored_menu_adapter.dart';
+import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
@@ -60,14 +70,13 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
+import 'package:ketoclub/utils/public_web_address.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 import 'package:screen_brightness/screen_brightness.dart' as plugin;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -104,9 +113,10 @@ const String _mapTilesBoxName = 'map_tiles';
 /// reader as its fallback, so the backend stays an accelerator, never a
 /// dependency (D11).
 ///
-/// **The backend never fetches Wolt or 10bis (D39).** Their menus and
-/// Wolt's venue search are read by a phone itself, and a browser reads
-/// neither: both platforms refuse a browser's request.
+/// **Nothing fetches Wolt or 10bis (D39, D61).** The backend stopped
+/// under D39, and since D61 a phone does what a browser does: a Wolt or
+/// 10bis link answers `platformNotRead` and sends nothing, and Explore
+/// lists no venues.
 ///
 /// **The device's only engine is the rule engine (D32).** A menu the
 /// backend could not classify is classified by it; a scan the backend
@@ -237,28 +247,23 @@ Uri? tipPageUrl(String configured) {
 /// or none while it is not set. On iOS and Android: a consumable in-app
 /// purchase from [store], whatever the URL says (store rules). Anywhere
 /// else, a desktop build, none: the plugin sells nothing there.
-/// [offers] remembers the one-time offer. Calls [store] only when a phone
-/// needs it; constructing the answer performs no plugin I/O.
+/// Calls [store] only when a phone needs it; constructing the answer
+/// performs no plugin I/O.
 ///
 /// A pure, top-level function so `di_test.dart` can cover every branch.
 TipJar? tipJarFor({
   required bool runsInBrowser,
   required TargetPlatform platform,
   required String configuredTipUrl,
-  required SupportOfferStore offers,
   required TipStore Function() store,
 }) {
   if (runsInBrowser) {
     final page = tipPageUrl(configuredTipUrl);
-    return page == null
-        ? null
-        : TipJar(channel: TipPageChannel(page), offers: offers);
+    return page == null ? null : TipJar(channel: TipPageChannel(page));
   }
   return switch (platform) {
-    TargetPlatform.android || TargetPlatform.iOS => TipJar(
-      channel: StoreTipChannel(store()),
-      offers: offers,
-    ),
+    TargetPlatform.android ||
+    TargetPlatform.iOS => TipJar(channel: StoreTipChannel(store())),
     _ => null,
   };
 }
@@ -293,14 +298,26 @@ Entitlement entitlementFor(String configured) =>
 /// what makes [BackendMenuClassifier] answer `notConfigured` without any
 /// I/O.
 ///
+/// A release build ([releaseBuild], `kReleaseMode` by default) refuses
+/// plain `http` to a public host (#171): a hosted backend is reached over
+/// https only, so nothing on the way can read or change a menu or its
+/// verdicts. `http` to a host on the device's own network ([isPublicHost]
+/// says no: `localhost`, a private or link-local address, a `.local` or
+/// dotless name) is kept in every build, so a phone can still be pointed at
+/// a developer's machine on the LAN (#99); debug and profile builds keep
+/// `http` everywhere.
+///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
 /// own.
-Uri? backendBaseUrl(String configured) {
+Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
   if (configured.isEmpty) return null;
   final uri = Uri.tryParse(configured);
   if (uri == null || !uri.isAbsolute || uri.host.isEmpty) return null;
   if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  if (releaseBuild && uri.scheme == 'http' && isPublicHost(uri.host)) {
+    return null;
+  }
   return uri;
 }
 
@@ -310,7 +327,7 @@ Uri? backendBaseUrl(String configured) {
 ///
 /// Only a browser needs it — native HTTP has no CORS problem to route
 /// around — and only when [configured] is a usable [backendBaseUrl].
-/// Wolt and 10bis are never proxied (D39).
+/// Wolt and 10bis are read nowhere (D39, D61).
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -578,11 +595,25 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // Wolt and 10bis are read by a phone itself and by nothing else (D39):
-  // in a browser both adapters answer blockedByBrowser and send nothing.
+  // The map's restaurants (issue #653): the backend's stored menus with
+  // coordinates; with no backend URL it answers `notConfigured` with no
+  // I/O. The constructor reads no install id and sends nothing.
+  final restaurantMapService = BackendRestaurantMapService(
+    client: client,
+    baseUrl: backendBase,
+    installIdStore: installIdStore,
+  );
+
   final adapters = <PlatformMenuAdapter>[
-    WoltMenuAdapter(client: client, clock: clock),
-    TenBisAdapter(client: client, clock: clock),
+    // A map restaurant's menu, keyed by its place (`place/<id>`): read
+    // again from the store, never from a website (issues #736, #738).
+    // First, so a website reference keyed by a place never reaches the
+    // website reader below. Sends nothing until a menu goes stale.
+    ...storedMenuAdapters(restaurantMapService, connectivity: connectivity),
+    // Wolt and 10bis are read on no device (D39, D61): their links answer
+    // platformNotRead, on a phone as in a browser, and send nothing.
+    const UnreadPlatformAdapter(MenuSource.wolt),
+    const UnreadPlatformAdapter(MenuSource.tenbis),
     // Any other restaurant URL (D19): through the backend first when there
     // is one (D25). A PDF menu is read by the scan path under the options
     // the menu screen would build, so the analysis it caches is the one
@@ -652,10 +683,6 @@ AppDependencies buildDependencies() {
     // (its own doc comment) — this is also why `di.dart` needs no import
     // of `package:geolocator`.
     locationService: GeolocatorLocationService(),
-    // Wolt's venue search, from a phone only (issue #39, D39): in a
-    // browser it sends nothing. The constructor sends nothing and draws no
-    // randomness.
-    venueSearchService: WoltVenueSearchService(client: client),
     scannedMenuClassifier: scannedMenuClassifier,
     // In memory only; the pages never reach Hive (issue #89).
     scannedPages: ScannedPagesRegistry(),
@@ -687,6 +714,7 @@ AppDependencies buildDependencies() {
       baseUrl: backendBase,
       installIdStore: installIdStore,
       logger: logger,
+      authService: authService,
       appCheck: appCheck,
     ),
     // Whether menus, scans and searches go to the backend first (D25);
@@ -720,14 +748,8 @@ AppDependencies buildDependencies() {
         return await Hive.openBox<String>(_myPlacesBoxName);
       },
     ),
-    // The map's restaurants (issue #653): the backend's stored menus with
-    // coordinates; with no backend URL it answers `notConfigured` with no
-    // I/O. The constructor reads no install id and sends nothing.
-    restaurantMapService: BackendRestaurantMapService(
-      client: client,
-      baseUrl: backendBase,
-      installIdStore: installIdStore,
-    ),
+    // The same service the stored-menu adapters above read through.
+    restaurantMapService: restaurantMapService,
     // The map's pins, cell by cell (D48): the backend's tiles routes, kept
     // on the device and revalidated with their ETag. With no backend URL
     // the client answers `notConfigured` with no I/O, and the map behaves
@@ -770,17 +792,53 @@ AppDependencies buildDependencies() {
     accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
     // Support KetoClub (issue #676, D51): the store on a phone, the
     // owner's page on the web once it is set. The store connects to the
-    // plugin on first use, and the offer flag reads preferences on first
-    // use: nothing here performs plugin I/O.
+    // plugin on first use: nothing here performs plugin I/O.
     tipJar: tipJarFor(
       runsInBrowser: kIsWeb,
       platform: defaultTargetPlatform,
       configuredTipUrl: _configuredTipUrl,
-      offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
       store: StoreTipStore.new,
     ),
     // KetoClub Premium (issue #664, D53): sells nothing unless the build
     // asks for the preview, so the default app gates nothing.
     entitlement: entitlementFor(_configuredPremium),
+    // "I ordered this and it worked", as a count (issue #656): sends only
+    // when the person shares a dish that worked, and reads counts only of
+    // a menu on the map. No account, and never an `Authorization` header.
+    // The constructor reads no install id and sends nothing.
+    dishConfirmations: backendBase == null
+        ? const NoDishConfirmationClient()
+        : BackendDishConfirmationClient(
+            client: client,
+            baseUrl: backendBase,
+            installIdStore: installIdStore,
+            logger: logger,
+            appCheck: appCheck,
+          ),
+    // The review queue (issue #660). A diner's report sends the install
+    // id and an App Check token, only on the report sheet's Send; the
+    // operator's client sends the token typed on its screen, held in that
+    // screen's memory alone. Neither constructor reads or sends anything.
+    reportClient: BackendReportClient(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
+    ),
+    moderationClient: BackendModerationClient(
+      client: client,
+      baseUrl: backendBase,
+    ),
+    // Suggestions (issue #662): sending one carries the Firebase ID token,
+    // the install id and an App Check token, read on the sheet's Send; the
+    // restaurant page's read carries the install id alone. The constructor
+    // reads nothing.
+    suggestionClient: BackendSuggestionClient(
+      client: client,
+      baseUrl: backendBase,
+      authService: authService,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
+    ),
   );
 }

@@ -282,9 +282,10 @@ _DIGIT: Final = re.compile("[0-9]")
 _MIN_PRICED_LINES: Final = 3
 
 CURRENCY_SOURCE: Final = (
-    "(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)"
+    "(?:₪|NIS|ILS|ש[\\x22״׳'”“]?ח|שקלים|שקל|shekels?|shkalim|sheqalim)"
 )
-"""``priceCurrencySource``, verbatim (it holds no ``\\s``, ``\\d`` or ``$``)."""
+"""``priceCurrencySource``, verbatim (it holds no ``\\s``, ``\\d`` or ``$``);
+``ש”ח`` with a typographic quote counts (#717)."""
 
 PRICE_TRAILER_SOURCE: Final = (
     r"(?:[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2190-\u21FF\u2300-\u23FF"

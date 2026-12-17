@@ -5,7 +5,6 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 
@@ -221,6 +220,10 @@ void main() {
         fetchFailureTitle(MenuFetchFailureReason.scanNotSaved, en),
         en.fetchFailedScanNotSavedTitle,
       );
+      expect(
+        fetchFailureTitle(MenuFetchFailureReason.platformNotRead, en),
+        en.fetchFailedPlatformNotReadTitle,
+      );
     });
   });
 
@@ -255,22 +258,47 @@ void main() {
         final he = locale.languageCode == 'he';
 
         // Act
-        final messages = [
-          fetchFailureMessage(
-            MenuFetchFailureReason.blockedByBrowser,
-            l10n,
-            platform: 'Wolt',
-          ),
-          venueSearchFailureMessage(
-            VenueSearchFailureReason.blockedByBrowser,
-            l10n,
-          ),
-        ];
+        final message = fetchFailureMessage(
+          MenuFetchFailureReason.blockedByBrowser,
+          l10n,
+          platform: 'ember.co.il',
+        );
 
         // Assert: no released phone app to point to.
-        for (final message in messages) {
-          expect(message, isNot(contains(he ? 'אפליקציה' : 'phone app')));
-          expect(message, isNot(contains(he ? 'בטלפון' : 'phone')));
+        expect(message, isNot(contains(he ? 'אפליקציה' : 'phone app')));
+        expect(message, isNot(contains(he ? 'בטלפון' : 'phone')));
+        expect(message, contains(he ? 'בלשונית הסריקה' : 'Scan tab'));
+        expect(message, contains(he ? 'האתר של' : 'website'));
+      });
+    }
+  });
+
+  group('a Wolt or 10bis link, on any device (D61)', () {
+    for (final locale in _locales) {
+      test('names the platform, names no device or browser, and keeps the '
+          'Scan tab and the website in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+        final he = locale.languageCode == 'he';
+
+        for (final platform in ['Wolt', '10bis']) {
+          // Act
+          final message = fetchFailureMessage(
+            MenuFetchFailureReason.platformNotRead,
+            l10n,
+            platform: platform,
+          );
+          final title = fetchFailureTitle(
+            MenuFetchFailureReason.platformNotRead,
+            l10n,
+          );
+
+          // Assert: the same page on a phone and in a browser.
+          expect(message, contains(platform));
+          for (final text in [message, title]) {
+            expect(text, isNot(contains(he ? 'דפדפן' : 'browser')));
+            expect(text, isNot(contains(he ? 'בטלפון' : 'phone')));
+          }
           expect(message, contains(he ? 'בלשונית הסריקה' : 'Scan tab'));
           expect(message, contains(he ? 'האתר של' : 'website'));
         }
@@ -397,53 +425,6 @@ void main() {
     });
   });
 
-  group('venueSearchFailureMessage (issue #39)', () {
-    for (final locale in _locales) {
-      test('returns a non-empty message for every reason in $locale', () {
-        // Arrange
-        final l10n = lookupAppLocalizations(locale);
-
-        // Act & Assert
-        for (final reason in VenueSearchFailureReason.values) {
-          expect(
-            venueSearchFailureMessage(reason, l10n),
-            isNotEmpty,
-            reason: '$reason should have copy in ${locale.languageCode}',
-          );
-        }
-      });
-
-      test('gives every reason its own copy in ${locale.languageCode}', () {
-        // Arrange
-        final l10n = lookupAppLocalizations(locale);
-
-        // Act
-        final messages = [
-          for (final reason in VenueSearchFailureReason.values)
-            venueSearchFailureMessage(reason, l10n),
-        ];
-
-        // Assert: collapsing reasons is a bug (architecture.md §10).
-        expect(messages.toSet(), hasLength(messages.length));
-      });
-    }
-
-    test('the English and Hebrew copy differ for every reason', () {
-      // Arrange
-      final en = lookupAppLocalizations(const Locale('en'));
-      final he = lookupAppLocalizations(const Locale('he'));
-
-      // Act & Assert
-      for (final reason in VenueSearchFailureReason.values) {
-        expect(
-          venueSearchFailureMessage(reason, he),
-          isNot(equals(venueSearchFailureMessage(reason, en))),
-          reason: '$reason is not translated',
-        );
-      }
-    });
-  });
-
   group('placeSearchFailureMessage (issue #449)', () {
     for (final locale in _locales) {
       test('gives every reason its own non-empty copy in '
@@ -483,6 +464,7 @@ void main() {
     List<PlaceNamingOutcome> outcomes() => [
       const PlaceNamedAndShared(created: true),
       const PlaceNamedAndShared(created: false),
+      const PlaceSentForReview(),
       for (final reason in PlaceKeptReason.values) PlaceNamedOnDevice(reason),
     ];
 
@@ -613,11 +595,6 @@ void main() {
             analysisFailureMessage(reason, l10n, detail: 'unexpected shape'),
         ];
 
-        final venueSearchMessages = [
-          for (final reason in VenueSearchFailureReason.values)
-            venueSearchFailureMessage(reason, l10n),
-        ];
-
         final placeSearchMessages = [
           for (final reason in PlaceSearchFailureReason.values)
             placeSearchFailureMessage(reason, l10n),
@@ -627,7 +604,6 @@ void main() {
         final all = [
           ...fetchMessages,
           ...analysisMessages,
-          ...venueSearchMessages,
           ...placeSearchMessages,
         ];
         expect(all.toSet(), hasLength(all.length));

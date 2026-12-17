@@ -1,5 +1,7 @@
 {
   "englishShareThreshold": 0.5,
+  "hebrewPartMinDishes": 3,
+  "hebrewPartShare": 0.4,
   "menus": [
     {
       "foodOnly": true,
@@ -3611,7 +3613,8 @@
         }
       },
       "name": "wolt_inventa",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -4822,7 +4825,8 @@
         }
       },
       "name": "tenbis_inventa",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5036,7 +5040,8 @@
         }
       },
       "name": "english",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5226,7 +5231,8 @@
         }
       },
       "name": "hebrew",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5423,7 +5429,8 @@
         }
       },
       "name": "mixed",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5680,7 +5687,8 @@
         }
       },
       "name": "drinks",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5751,7 +5759,8 @@
         }
       },
       "name": "scanned_hebrew_pages",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5822,7 +5831,8 @@
         }
       },
       "name": "scanned_hebrew_no_pages",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5871,7 +5881,8 @@
         }
       },
       "name": "scanned_english_one_page",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -5936,7 +5947,8 @@
         }
       },
       "name": "hebrew_menu_english_names",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6001,7 +6013,8 @@
         }
       },
       "name": "english_majority",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6058,7 +6071,8 @@
         }
       },
       "name": "tie_stays_hebrew",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6123,7 +6137,8 @@
         }
       },
       "name": "one_over_the_tie",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6216,7 +6231,8 @@
         }
       },
       "name": "hebrew_bar_english_drinks",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": false,
@@ -6265,7 +6281,8 @@
         }
       },
       "name": "english_drinks_only",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6320,7 +6337,8 @@
         }
       },
       "name": "latin_notice_hebrew_food",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": false,
@@ -6361,7 +6379,8 @@
         }
       },
       "name": "no_letters",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6402,7 +6421,8 @@
         }
       },
       "name": "cyrillic",
-      "otherScript": 2
+      "otherScript": 2,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6443,7 +6463,8 @@
         }
       },
       "name": "arabic",
-      "otherScript": 2
+      "otherScript": 2,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6492,7 +6513,8 @@
         }
       },
       "name": "cyrillic_with_latin_names",
-      "otherScript": 2
+      "otherScript": 2,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6555,7 +6577,8 @@
         }
       },
       "name": "hebrew_tie_with_cyrillic",
-      "otherScript": 2
+      "otherScript": 2,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6604,7 +6627,8 @@
         }
       },
       "name": "accented_latin",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6653,7 +6677,8 @@
         }
       },
       "name": "hebrew_with_an_english_word",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": true,
@@ -6716,7 +6741,8 @@
         }
       },
       "name": "drink_listed_first_counts_once",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
     },
     {
       "foodOnly": false,
@@ -6734,7 +6760,472 @@
         }
       },
       "name": "empty",
-      "otherScript": 0
+      "otherScript": 0,
+      "withheld": []
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 5,
+      "language": "he",
+      "latin": 6,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "בצל סגול ושמן זית",
+                "id": "l1",
+                "name": "סלט עגבניות",
+                "options": [],
+                "page": null,
+                "price": 38.0
+              },
+              {
+                "description": "טחינה",
+                "id": "l2",
+                "name": "חציל קלוי",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              }
+            ],
+            "id": "c1",
+            "name": "ראשונות"
+          },
+          {
+            "dishes": [
+              {
+                "description": "300 גרם",
+                "id": "l3",
+                "name": "אנטריקוט",
+                "options": [],
+                "page": null,
+                "price": 128.0
+              },
+              {
+                "description": "חסה ופרמזן",
+                "id": "l4",
+                "name": "Caesar",
+                "options": [],
+                "page": null,
+                "price": 52.0
+              },
+              {
+                "description": "עם צ׳יפס",
+                "id": "l5",
+                "name": "שניצל",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              }
+            ],
+            "id": "c2",
+            "name": "עיקריות"
+          },
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l6",
+                "name": "לימונדה",
+                "options": [],
+                "page": null,
+                "price": 14.0
+              }
+            ],
+            "id": "c3",
+            "name": "שתייה"
+          },
+          {
+            "dishes": [
+              {
+                "description": "red onion, olive oil",
+                "id": "l7",
+                "name": "Tomato salad",
+                "options": [],
+                "page": null,
+                "price": 38.0
+              },
+              {
+                "description": "tahini",
+                "id": "l8",
+                "name": "Roasted eggplant",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              }
+            ],
+            "id": "c4",
+            "name": "Starters"
+          },
+          {
+            "dishes": [
+              {
+                "description": "300 g",
+                "id": "l9",
+                "name": "Entrecote",
+                "options": [],
+                "page": null,
+                "price": 128.0
+              },
+              {
+                "description": "lettuce, parmesan",
+                "id": "l10",
+                "name": "Caesar salad",
+                "options": [],
+                "page": null,
+                "price": 52.0
+              },
+              {
+                "description": "with fries",
+                "id": "l11",
+                "name": "Schnitzel",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              },
+              {
+                "description": "",
+                "id": "l12",
+                "name": "Fish of the day",
+                "options": [],
+                "page": null,
+                "price": 98.0
+              }
+            ],
+            "id": "c5",
+            "name": "Mains"
+          },
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l13",
+                "name": "Lemonade",
+                "options": [],
+                "page": null,
+                "price": 14.0
+              }
+            ],
+            "id": "c6",
+            "name": "Drinks"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-bil",
+          "source": "scan"
+        }
+      },
+      "name": "bilingual_hebrew_then_english",
+      "otherScript": 0,
+      "withheld": [
+        "Tomato salad",
+        "Roasted eggplant",
+        "Entrecote",
+        "Caesar salad",
+        "Schnitzel",
+        "Fish of the day",
+        "Lemonade"
+      ]
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 4,
+      "language": "he",
+      "latin": 6,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "סטייק",
+                "options": [],
+                "page": null,
+                "price": 110.0
+              },
+              {
+                "description": "",
+                "id": "l2",
+                "name": "שניצל",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              },
+              {
+                "description": "",
+                "id": "l3",
+                "name": "סלמון",
+                "options": [],
+                "page": null,
+                "price": 88.0
+              },
+              {
+                "description": "",
+                "id": "l4",
+                "name": "חומוס",
+                "options": [],
+                "page": null,
+                "price": 30.0
+              },
+              {
+                "description": "",
+                "id": "l5",
+                "name": "Steak",
+                "options": [],
+                "page": null,
+                "price": 110.0
+              },
+              {
+                "description": "",
+                "id": "l6",
+                "name": "Schnitzel",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              },
+              {
+                "description": "",
+                "id": "l7",
+                "name": "Salmon",
+                "options": [],
+                "page": null,
+                "price": 88.0
+              },
+              {
+                "description": "",
+                "id": "l8",
+                "name": "Hummus",
+                "options": [],
+                "page": null,
+                "price": 30.0
+              },
+              {
+                "description": "",
+                "id": "l9",
+                "name": "Burger",
+                "options": [],
+                "page": null,
+                "price": 68.0
+              },
+              {
+                "description": "",
+                "id": "l10",
+                "name": "Omelette",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "c1",
+            "name": "Menu"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-hps",
+          "source": "scan"
+        }
+      },
+      "name": "hebrew_part_at_the_share",
+      "otherScript": 0,
+      "withheld": [
+        "Steak",
+        "Schnitzel",
+        "Salmon",
+        "Hummus",
+        "Burger",
+        "Omelette"
+      ]
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 3,
+      "language": "en",
+      "latin": 5,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "סטייק",
+                "options": [],
+                "page": null,
+                "price": 110.0
+              },
+              {
+                "description": "",
+                "id": "l2",
+                "name": "שניצל",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              },
+              {
+                "description": "",
+                "id": "l3",
+                "name": "סלמון",
+                "options": [],
+                "page": null,
+                "price": 88.0
+              },
+              {
+                "description": "",
+                "id": "l4",
+                "name": "Steak",
+                "options": [],
+                "page": null,
+                "price": 110.0
+              },
+              {
+                "description": "",
+                "id": "l5",
+                "name": "Schnitzel",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              },
+              {
+                "description": "",
+                "id": "l6",
+                "name": "Salmon",
+                "options": [],
+                "page": null,
+                "price": 88.0
+              },
+              {
+                "description": "",
+                "id": "l7",
+                "name": "Burger",
+                "options": [],
+                "page": null,
+                "price": 68.0
+              },
+              {
+                "description": "",
+                "id": "l8",
+                "name": "Omelette",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "c1",
+            "name": "Menu"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-hpb",
+          "source": "scan"
+        }
+      },
+      "name": "hebrew_part_just_below",
+      "otherScript": 0,
+      "withheld": []
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 3,
+      "language": "he",
+      "latin": 0,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "שניצל",
+                "options": [],
+                "page": null,
+                "price": 60.0
+              },
+              {
+                "description": "",
+                "id": "l2",
+                "name": "סלט יווני",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              },
+              {
+                "description": "",
+                "id": "l3",
+                "name": "מרק",
+                "options": [],
+                "page": null,
+                "price": 30.0
+              }
+            ],
+            "id": "c1",
+            "name": "עיקריות"
+          },
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l4",
+                "name": "Шницель",
+                "options": [],
+                "page": null,
+                "price": 60.0
+              },
+              {
+                "description": "",
+                "id": "l5",
+                "name": "Салат",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              },
+              {
+                "description": "",
+                "id": "l6",
+                "name": "Суп",
+                "options": [],
+                "page": null,
+                "price": 30.0
+              },
+              {
+                "description": "",
+                "id": "l7",
+                "name": "Борщ",
+                "options": [],
+                "page": null,
+                "price": 34.0
+              }
+            ],
+            "id": "c2",
+            "name": "Горячее"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-hpc",
+          "source": "scan"
+        }
+      },
+      "name": "hebrew_part_beside_cyrillic",
+      "otherScript": 4,
+      "withheld": [
+        "Шницель",
+        "Салат",
+        "Суп",
+        "Борщ"
+      ]
     }
   ]
 }

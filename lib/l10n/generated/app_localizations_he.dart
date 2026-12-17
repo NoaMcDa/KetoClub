@@ -69,16 +69,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionCancel => 'ביטול';
 
   @override
-  String get venueSearchLabel => 'חיפוש מסעדה';
-
-  @override
-  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר';
-
-  @override
-  String get venueSearchInvalid =>
-      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.';
-
-  @override
   String get venueSearchLabelWeb => 'האתר של המסעדה';
 
   @override
@@ -224,8 +214,8 @@ class AppLocalizationsHe extends AppLocalizations {
   String get termsLocationHeading => 'המיקום שלכם';
 
   @override
-  String get termsLocationPhone =>
-      'כשאתם מחפשים מסעדות בקרבתכם, האפליקציה שולחת את המיקום שלכם ל‑Wolt, שעונה עם המסעדות שסביבו. קטוקלאב לא שומר את המיקום שלכם. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה, ו‑Wolt נשאלת על המקום הזה.';
+  String get termsLocationMap =>
+      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; קטוקלאב לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
 
   @override
   String get termsStreetSearchServer =>
@@ -234,10 +224,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get termsStreetSearchDirect =>
       'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
-
-  @override
-  String get termsLocationWeb =>
-      'בדפדפן האפליקציה אף פעם לא מבקשת את המיקום שלכם, ולכן הוא לא נשלח לשום מקום.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -405,16 +391,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get supportWebHint => 'הדף של Buy Me a Coffee ייפתח בדפדפן.';
 
   @override
-  String get supportOfferTitle => 'איזה כיף שזה עבד!';
-
-  @override
-  String get supportOfferBody =>
-      'את קטוקלאב בונה אדם אחד, נועה. אם הוא עוזר לך לאכול בחוץ, אפשר לקנות לה קפה. האפליקציה לא תשאל שוב.';
-
-  @override
-  String get supportOfferDismiss => 'לא עכשיו';
-
-  @override
   String get fetchFailedOffline =>
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 
@@ -424,6 +400,14 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String fetchFailedBlockedByBrowser(String platform) {
     return 'קטוקלאב לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
+  }
+
+  @override
+  String get fetchFailedPlatformNotReadTitle => 'לא זמין בקטוקלאב';
+
+  @override
+  String fetchFailedPlatformNotRead(String platform) {
+    return 'קטוקלאב לא פותח תפריטים מ‑$platform. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
@@ -452,26 +436,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get fetchFailedBackendUnavailable =>
       'השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
-
-  @override
-  String get venueSearchFailedOffline =>
-      'אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.';
-
-  @override
-  String get venueSearchFailedTimeout =>
-      'וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.';
-
-  @override
-  String get venueSearchFailedRateLimited =>
-      'יותר מדי חיפושים ברצף. חכו דקה ונסו שוב.';
-
-  @override
-  String get venueSearchFailedPlatformChanged =>
-      'וולט שינתה את אופן החיפוש שלה, ולכן קטוקלאב לא הצליח לקרוא את התוצאות. אנא דווחו על זה.';
-
-  @override
-  String get venueSearchFailedBlockedByBrowser =>
-      'דפדפן לא יכול להציג את רשימת המסעדות. במקום זה הדביקו או צלמו תפריט בלשונית הסריקה, או פתחו את האתר של מסעדה.';
 
   @override
   String get analysisNotConfigured =>
@@ -580,8 +544,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
-  String get savedPlaceholderBodyWeb =>
-      'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+  String get savedEmptyFindOnMap => 'חיפוש מסעדה במפה';
 
   @override
   String get myPlacesTitle => 'המקומות שלי';
@@ -912,15 +875,8 @@ class AppLocalizationsHe extends AppLocalizations {
   String get discoveryTitle => 'איפה לאכול';
 
   @override
-  String get discoveryEmptyTitle => 'מצאו איפה לאכול';
-
-  @override
-  String get discoveryEmptyBody =>
-      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
-
-  @override
   String get discoveryWebBody =>
-      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.';
+      'קטוקלאב לא פותח תפריטים מ‑Wolt ומ‑10bis. כאן הוא קורא תפריט בשתי דרכים.';
 
   @override
   String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
@@ -940,45 +896,15 @@ class AppLocalizationsHe extends AppLocalizations {
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';
 
   @override
-  String get discoveryLookingAround => 'מחפשים סביב';
-
-  @override
-  String discoveryNameSearchAround(String place) {
-    return 'מחפשים סביב $place. בחרו מיקום כדי לחפש במקום אחר.';
-  }
-
-  @override
   String get discoveryAroundYou => 'המיקום שלך';
-
-  @override
-  String get discoveryLocationInvite => 'הקש כדי להשתמש במיקום שלך';
-
-  @override
-  String get discoveryUseLocation => 'השתמש במיקום שלי';
-
-  @override
-  String get discoveryChipKetoEightPlus => 'קטו 8+';
-
-  @override
-  String get discoveryChipKetoEightPlusHint =>
-      'צריך ציונים קודם: הם מופיעים כשהרשימה מדורגת, או כשפותחים מסעדה.';
-
-  @override
-  String get discoveryChipOpenNow => 'פתוח עכשיו';
 
   @override
   String get discoveryChooseLocation => 'בחר מיקום';
 
   @override
-  String get discoveryChipAnyDistance => 'כל מרחק';
-
-  @override
   String discoveryChipWithinKm(int km) {
     return 'עד $km ק״מ';
   }
-
-  @override
-  String get discoveryChipDistanceTooltip => 'סינון לפי מרחק';
 
   @override
   String get locationPickerTitle => 'איפה תרצו לאכול?';
@@ -1222,68 +1148,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String namePlaceDoneKeptNoStore(String name) {
     return 'נשמר בשם $name. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.';
   }
-
-  @override
-  String get discoveryLocating => 'מאתר את המיקום שלך…';
-
-  @override
-  String get discoverySearching => 'מחפש מסעדות…';
-
-  @override
-  String get discoveryLocationDeniedTitle => 'המיקום כבוי עבור קטוקלאב';
-
-  @override
-  String get discoveryLocationDeniedBody =>
-      'אפשרו גישה למיקום כדי לראות מסעדות בסביבה, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationDeniedForeverBody =>
-      'הגישה למיקום כבויה עבור קטוקלאב. אפשר להפעיל אותה מחדש בהגדרות המכשיר, או לחפש לפי שם במקום.';
-
-  @override
-  String get discoveryLocationUnavailableTitle =>
-      'לא הצלחנו למצוא את המיקום שלך';
-
-  @override
-  String get discoveryLocationServicesOff =>
-      'שירותי המיקום במכשיר כבויים. הפעילו אותם ונסו שוב, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationInsecureContext =>
-      'הדף הזה לא יכול לבקש את המיקום שלך כי החיבור אינו מאובטח (https). חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationTimeout =>
-      'איתור המיקום לקח יותר מדי זמן. נסו שוב, או חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryLocationUnsupported =>
-      'המכשיר לא הצליח לספק מיקום. חפשו לפי שם במקום.';
-
-  @override
-  String get discoveryTypeNameInstead => 'הקלד שם במקום';
-
-  @override
-  String get discoveryOpenSettings => 'פתח הגדרות';
-
-  @override
-  String get discoveryTurnOnLocation => 'הפעל מיקום';
-
-  @override
-  String get discoveryOpenSettingsUnavailable =>
-      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.';
-
-  @override
-  String get discoveryNoResultsTitle => 'לא נמצאו מסעדות';
-
-  @override
-  String get discoveryNoResultsBody => 'נסו שם אחר, או נקו את החיפוש.';
-
-  @override
-  String get discoveryClearSearch => 'נקה חיפוש';
-
-  @override
-  String get discoveryNoChipResults => 'אף מסעדה ברשימה לא מתאימה לסינון הזה.';
 
   @override
   String get loadingTalkCarbs => 'סופרים פחמימות…';
@@ -1668,6 +1532,27 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
+
+  @override
+  String get fetchFailedPlaceMenuNotFound =>
+      'התפריט של המסעדה הזו כבר לא נמצא במפה של קטוקלאב.';
+
+  @override
+  String get fetchFailedPlaceMenuNotFoundTitle => 'כבר לא במפה';
+
+  @override
+  String get fetchFailedPlaceMenuNoServer =>
+      'התפריט הזה מגיע מהמפה של קטוקלאב, וגרסה זו של האפליקציה לא יכולה לפתוח אותה.';
+
+  @override
+  String get fetchFailedPlaceMenuNoServerTitle => 'המפה לא זמינה';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadable =>
+      'השרת של קטוקלאב שלח את התפריט של המסעדה הזו בצורה שגרסה זו של האפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadableTitle => 'התפריט לא קריא';
 
   @override
   String get fetchFailedOfflineTitle => 'אין חיבור';
@@ -2483,7 +2368,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
 
   @override
-  String get mapExploreLink => 'חיפוש בוולט ובתן ביס בסביבה';
+  String get mapExploreLink => 'עוד דרכים לפתוח תפריט';
 
   @override
   String get mapFiltersTitle => 'סינון המפה';
@@ -2597,6 +2482,399 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get reportRestaurantAction => 'דיווח על המסעדה';
+
+  @override
+  String get reportSheetTitle => 'מה לא בסדר?';
+
+  @override
+  String get reportSheetIntro =>
+      'הבעלים של קטוקלאב בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
+
+  @override
+  String get reportReasonIncorrect => 'מקום, שם או תפריט שגויים';
+
+  @override
+  String get reportReasonClosed => 'נסגרה לצמיתות';
+
+  @override
+  String get reportReasonOffensive => 'פוגעני או לא הולם';
+
+  @override
+  String get reportReasonSpam => 'ספאם או פרסומת';
+
+  @override
+  String get reportReasonOther => 'משהו אחר';
+
+  @override
+  String get reportSend => 'שליחת הדיווח';
+
+  @override
+  String get reportSent => 'תודה. הדיווח ממתין לבדיקה.';
+
+  @override
+  String get reportFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה דיווחים.';
+
+  @override
+  String get reportFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב מאוחר יותר.';
+
+  @override
+  String get reportFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן הדיווח לא נשלח. נסו שוב.';
+
+  @override
+  String get reportFailureRateLimited =>
+      'יותר מדי דיווחים מהמכשיר הזה כרגע. חכו קצת ונסו שוב.';
+
+  @override
+  String get reportFailureNotFound => 'זה כבר לא במפה, ולכן אין על מה לדווח.';
+
+  @override
+  String get reportFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן הדיווח לא נשלח. עדכנו את האפליקציה ונסו שוב.';
+
+  @override
+  String get reportFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב.';
+
+  @override
+  String get moderationTitle => 'תור הבדיקה';
+
+  @override
+  String get moderationIntro =>
+      'דיווחים ותרומות ממתינים כאן להחלטת הבעלים. כדי לפתוח את התור יש להזין את קוד המפעיל. הקוד נשמר רק בזיכרון של העמוד הזה ונשכח כשיוצאים ממנו.';
+
+  @override
+  String get moderationTokenLabel => 'קוד מפעיל';
+
+  @override
+  String get moderationUnlock => 'פתיחת התור';
+
+  @override
+  String get moderationLock => 'נעילת התור';
+
+  @override
+  String get moderationRefresh => 'רענון';
+
+  @override
+  String get moderationShowLog => 'יומן';
+
+  @override
+  String get moderationShowQueue => 'תור';
+
+  @override
+  String moderationWaiting(int count) {
+    return 'ממתינים: $count';
+  }
+
+  @override
+  String moderationOverdueCount(int count) {
+    return 'באיחור: $count';
+  }
+
+  @override
+  String moderationReviewWithin(int hours) {
+    return 'להחליט תוך $hours שעות';
+  }
+
+  @override
+  String get moderationEmpty => 'אין שום דבר שממתין לבדיקה.';
+
+  @override
+  String get moderationMore =>
+      'יש עוד פריטים שממתינים. אחרי ההחלטה על אלה יופיעו השאר.';
+
+  @override
+  String get moderationKindRestaurantReport => 'דיווח על מסעדה';
+
+  @override
+  String moderationKindOther(String kind) {
+    return 'תרומה: $kind';
+  }
+
+  @override
+  String moderationReports(int count) {
+    return 'דווח $count פעמים';
+  }
+
+  @override
+  String moderationAuthor(String nickname) {
+    return 'מאת $nickname';
+  }
+
+  @override
+  String get moderationAuthorAnonymous => 'מאת תורם אנונימי';
+
+  @override
+  String get moderationNoAccount => 'נשלח בלי חשבון';
+
+  @override
+  String moderationWaitingSince(String date) {
+    return 'ממתין מאז $date';
+  }
+
+  @override
+  String moderationDue(String date) {
+    return 'עד $date';
+  }
+
+  @override
+  String get moderationOverdue => 'באיחור';
+
+  @override
+  String get moderationActionTakeDown => 'הסרה מהמפה';
+
+  @override
+  String get moderationActionDismiss => 'דחיית הדיווח';
+
+  @override
+  String get moderationActionApprove => 'אישור';
+
+  @override
+  String get moderationActionReject => 'דחייה';
+
+  @override
+  String get moderationActionRemove => 'הסרה';
+
+  @override
+  String get moderationActionEdit => 'עריכה';
+
+  @override
+  String get moderationTakeDownWarning =>
+      'כל התפריטים של המסעדה הזו יימחקו מהמפה. כל אחד יוכל להוסיף אותה שוב בהמשך.';
+
+  @override
+  String get moderationNoteLabel => 'הערה ליומן (לא חובה)';
+
+  @override
+  String get moderationConfirm => 'אישור';
+
+  @override
+  String get moderationDone => 'בוצע.';
+
+  @override
+  String get moderationLogEmpty => 'עדיין אין שום דבר ביומן.';
+
+  @override
+  String moderationLogFailed(String reason) {
+    return 'לא הצלחנו לקרוא את היומן. $reason';
+  }
+
+  @override
+  String get moderationFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אין תור.';
+
+  @override
+  String get moderationFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, או שאין בו תור בדיקה.';
+
+  @override
+  String get moderationFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן. נסו שוב.';
+
+  @override
+  String get moderationFailureTokenRejected => 'השרת דחה את הקוד הזה.';
+
+  @override
+  String get moderationFailureTooManyAttempts =>
+      'יותר מדי קודים שגויים. השרת הפסיק להקשיב לזמן מה.';
+
+  @override
+  String get moderationFailureServerNotConfigured =>
+      'לא הוגדר בשרת קוד מפעיל, ולכן התור שלו סגור.';
+
+  @override
+  String get moderationFailureNotFound => 'הפריט הזה כבר לא קיים.';
+
+  @override
+  String get moderationFailureAlreadyDecided =>
+      'כבר הוחלט על הפריט הזה. רעננו כדי לראות את התור כמו שהוא עכשיו.';
+
+  @override
+  String get moderationFailureNotEditable => 'אי אפשר לשנות את הפריט הזה כך.';
+
+  @override
+  String get moderationFailureBadResponse =>
+      'השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא.';
+
+  @override
+  String get moderationCorrectionWarning =>
+      'אישור משנה את השם, הכתובת או העיר של המסעדה במפה, לכולם.';
+
+  @override
+  String get moderationNewRestaurantWarning =>
+      'האישור רק מתעד את ההצעה: הוספת המסעדה והתפריט שלה עדיין בידיים שלכם.';
+
+  @override
+  String moderationForDish(String dish) {
+    return 'עבור: $dish';
+  }
+
+  @override
+  String get suggestChangeAction => 'הצעת שינוי';
+
+  @override
+  String get suggestSheetTitle => 'הצעת שינוי';
+
+  @override
+  String get suggestSheetIntro =>
+      'הבעלים של קטוקלאב בודקים כל הצעה לפני שמישהו רואה אותה. היא מוצגת עם הכינוי שלכם, או כאנונימית.';
+
+  @override
+  String get suggestKindWaiterLine => 'משפט טוב יותר למלצר';
+
+  @override
+  String get suggestKindOutdatedMenu => 'התפריט לא מעודכן';
+
+  @override
+  String get suggestKindPlaceCorrection => 'השם או המיקום שגויים';
+
+  @override
+  String get suggestKindNewRestaurant => 'מסעדה להוספה';
+
+  @override
+  String get suggestDishLabel => 'מנה';
+
+  @override
+  String get suggestWaiterLineLabel => 'מה לומר למלצר';
+
+  @override
+  String get suggestNoteLabel => 'מה השתנה? (לא חובה)';
+
+  @override
+  String get suggestNameLabel => 'שם';
+
+  @override
+  String get suggestAddressLabel => 'כתובת';
+
+  @override
+  String get suggestCityLabel => 'עיר';
+
+  @override
+  String get suggestLinkLabel => 'קישור לתפריט או לאתר (לא חובה)';
+
+  @override
+  String get suggestSend => 'שליחת ההצעה';
+
+  @override
+  String get suggestSent => 'תודה. ההצעה שלכם ממתינה לבדיקה.';
+
+  @override
+  String get suggestNoDishes => 'אין בתפריט הזה מנות שאפשר להציע להן משפט.';
+
+  @override
+  String get suggestProblemDishRequired => 'צריך לבחור מנה.';
+
+  @override
+  String get suggestProblemTextTooShort => 'צריך לכתוב לפחות 5 תווים.';
+
+  @override
+  String get suggestProblemTextTooLong => 'אפשר לכתוב עד 300 תווים.';
+
+  @override
+  String get suggestProblemFieldTooLong => 'אחד השדות ארוך מדי.';
+
+  @override
+  String get suggestProblemNothingToChange =>
+      'צריך לכתוב את השם, הכתובת או העיר הנכונים.';
+
+  @override
+  String get suggestProblemNameRequired => 'צריך שם.';
+
+  @override
+  String get suggestProblemLinkInvalid => 'קישור צריך להתחיל ב-https://.';
+
+  @override
+  String get suggestProblemDishNotFound => 'המנה הזו כבר לא בתפריט.';
+
+  @override
+  String get suggestProblemOther =>
+      'השרת של קטוקלאב לא קיבל את ההצעה כפי שנכתבה.';
+
+  @override
+  String get suggestFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה הצעות.';
+
+  @override
+  String get suggestFailureSignedOut =>
+      'התנתקתם. כדי לשלוח הצעה צריך להתחבר שוב.';
+
+  @override
+  String get suggestFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן שום דבר לא נשלח. נסו שוב מאוחר יותר.';
+
+  @override
+  String get suggestFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן ההצעה לא נשלחה. נסו שוב.';
+
+  @override
+  String get suggestFailureRateLimited =>
+      'יותר מדי הצעות מהמכשיר הזה כרגע. חכו קצת ונסו שוב.';
+
+  @override
+  String get suggestFailureNotFound => 'המסעדה הזו כבר לא במפה.';
+
+  @override
+  String get suggestFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן ההצעה לא נשלחה. עדכנו את האפליקציה ונסו שוב.';
+
+  @override
+  String get suggestFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, וייתכן שההצעה לא נשלחה. אפשר לבדוק בהצעות שלי.';
+
+  @override
+  String get suggestedLinesHeading => 'משפטים למלצר מסועדים';
+
+  @override
+  String suggestedLineBy(String dish, String author) {
+    return 'ל$dish, מאת $author';
+  }
+
+  @override
+  String suggestedLineAnonymous(String dish) {
+    return 'ל$dish, מאת סועד אנונימי';
+  }
+
+  @override
+  String suggestedOutdated(String date) {
+    return 'סועדים אומרים שהתפריט הזה לא מעודכן מאז $date.';
+  }
+
+  @override
+  String get reportLineAction => 'דיווח על המשפט';
+
+  @override
+  String get mySuggestionsTitle => 'ההצעות שלי';
+
+  @override
+  String get mySuggestionsSettingsHint => 'מה הצעתם, ומה מצב כל הצעה';
+
+  @override
+  String get mySuggestionsEmpty => 'עדיין לא הצעתם שום דבר.';
+
+  @override
+  String get mySuggestionStatusPending => 'ממתינה לבדיקה';
+
+  @override
+  String get mySuggestionStatusApproved => 'אושרה';
+
+  @override
+  String get mySuggestionStatusRejected => 'לא התקבלה';
+
+  @override
+  String get mySuggestionStatusRemoved => 'הוסרה';
+
+  @override
+  String mySuggestionSent(String date) {
+    return 'נשלחה ב-$date';
+  }
+
+  @override
+  String get suggestRestaurantAction => 'הצעת מסעדה';
+
+  @override
   String get accountSectionTitle => 'חשבון';
 
   @override
@@ -2675,7 +2953,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
@@ -2880,4 +3158,133 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get paywallFailedStoreError => 'החנות דיווחה על בעיה ברכישה. נסו שוב.';
+
+  @override
+  String get dishConfirmShare => 'שיתוף עם סועדים אחרים';
+
+  @override
+  String get dishConfirmShareHint =>
+      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
+
+  @override
+  String get dishConfirmPrivacyShared =>
+      'רק העובדה שזה עבד משותפת, כספירה. כל השאר נשמר במכשיר הזה.';
+
+  @override
+  String dishConfirmedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count סועדים אומרים שזה עבד',
+      two: 'שני סועדים אומרים שזה עבד',
+      one: 'סועד אחד אומר שזה עבד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuConfirmedDiners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count סועדים שיתפו מה עבד להם כאן',
+      two: 'שני סועדים שיתפו מה עבד להם כאן',
+      one: 'סועד אחד שיתף מה עבד לו כאן',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dishConfirmCounted => 'תודה. נספרתם עבור המנה הזו.';
+
+  @override
+  String get dishConfirmRepeat => 'כבר שיתפתם את המנה הזו. היא נספרת פעם אחת.';
+
+  @override
+  String get dishConfirmFailureNotConfigured =>
+      'בגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשתף.';
+
+  @override
+  String get dishConfirmFailureTimeout =>
+      'השרת של קטוקלאב לא ענה בזמן, ולכן זה לא שותף. נסו שוב.';
+
+  @override
+  String get dishConfirmFailureBackendUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureRateLimited =>
+      'יותר מדי שיתופים כרגע. נסו שוב מאוחר יותר.';
+
+  @override
+  String get dishConfirmFailureRestaurantNotFound =>
+      'המסעדה הזו כבר לא במפה של קטוקלאב, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureDishNotFound =>
+      'התפריט המשותף כבר לא כולל את המנה הזו, ולכן זה לא שותף.';
+
+  @override
+  String get dishConfirmFailureFull =>
+      'המסעדה הזו לא יכולה לספור מנות נוספות כרגע.';
+
+  @override
+  String get dishConfirmFailureRejected =>
+      'השרת של קטוקלאב דחה את המנה הזו, ולכן היא לא שותפה.';
+
+  @override
+  String get dishConfirmFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן זה לא שותף. עדכנו את האפליקציה.';
+
+  @override
+  String get dishConfirmFailureNotOffered =>
+      'השרת של קטוקלאב עדיין לא סופר מנות משותפות.';
+
+  @override
+  String get dishConfirmFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב, ולכן זה לא שותף.';
+
+  @override
+  String get namePlaceShareFailedSignedOut =>
+      'השם נשמר. כדי לשתף תפריטים במפה צריך להתחבר; עד אז התפריט נשאר במכשיר הזה.';
+
+  @override
+  String namePlaceDoneSentForReview(String name) {
+    return 'תודה! ל$name כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של קטוקלאב. התפריט הנוכחי נשאר עד שיאושר.';
+  }
+
+  @override
+  String namePlaceDoneKeptSignedOut(String name) {
+    return 'נשמר בשם $name. כדי להוסיף תפריטים למפה צריך להתחבר; התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String get moderationKindMenuReplacement => 'תפריט חדש למקום שכבר במפה';
+
+  @override
+  String moderationDishCount(int count) {
+    return '$count מנות';
+  }
+
+  @override
+  String get moderationTrusted => 'תורם/ת מהימן/ה';
+
+  @override
+  String get moderationTrust => 'לסמן כמהימן/ה';
+
+  @override
+  String get moderationUntrust => 'להסיר סימון מהימנות';
+
+  @override
+  String get moderationTrustedTitle => 'תורמים מהימנים';
+
+  @override
+  String get moderationTrustedIntro =>
+      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.';
+
+  @override
+  String get moderationTrustedEmpty => 'עדיין אין אף אחד מהימן.';
+
+  @override
+  String get moderationTrustedAnonymous => 'תורם/ת אנונימי/ת';
 }

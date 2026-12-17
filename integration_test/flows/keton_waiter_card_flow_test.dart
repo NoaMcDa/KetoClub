@@ -1,15 +1,17 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #529):
-// a phone built with a KetoClub backend opens a Wolt menu it read itself
-// and the server classified with Keton, the trained dish classifier
-// (D39). Keton gives no net-carb estimate, so no dish shows a carb chip
-// and the waiter card has no "safe to order" line; a yellow dish's kitchen
-// question arrives as a hidden-carb entry and is shown with its script on
-// the waiter card.
+// a phone built with a KetoClub backend opens a restaurant's website, whose
+// menu the server read and classified with Keton, the trained dish
+// classifier (D25, D61). Keton gives no net-carb estimate, so no dish
+// shows a carb chip and the waiter card has no "safe to order" line; a
+// yellow dish's kitchen question arrives as a hidden-carb entry and is
+// shown with its script on the waiter card.
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
 // `FlowBackendNetwork`, which stamps Keton's engine on its analysis.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -19,14 +21,12 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
-import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
-import 'package:ketoclub/widgets/venue_card.dart';
 import 'package:provider/provider.dart';
 
 import 'flow_support.dart';
@@ -35,12 +35,8 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The one venue the backend's nearby search finds.
-const Venue _venue = Venue(
-  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-grill'),
-  name: 'Keton Grill',
-  city: 'Tel Aviv',
-);
+/// The restaurant website the first case opens.
+const String _site = 'https://keton-grill.example';
 
 /// A burger in a bun: Keton places it yellow, with a script and a kitchen
 /// question about the patty.
@@ -76,7 +72,7 @@ final HiddenCarb _question = HiddenCarb(
 /// The venue's menu, fetched at the flow clock's time so the cache counts
 /// it fresh.
 final Menu _menu = Menu(
-  venueRef: _venue.ref,
+  venueRef: const VenueRef(source: MenuSource.website, platformId: _site),
   currency: 'ILS',
   fetchedAt: FlowFakeClock().now(),
   categories: const <MenuCategory>[
@@ -104,16 +100,9 @@ List<AnalysedDish> _ketonDishes() => <AnalysedDish>[
   ),
 ];
 
-/// The card for [_venue].
-Finder get _card => find.widgetWithText(VenueCard, _venue.name);
-
-/// The venue of the reason case (issue #548), apart from [_venue] so no
+/// The website of the reason case (issue #548), apart from [_site] so no
 /// cache entry carries over between the two cases.
-const Venue _pastaVenue = Venue(
-  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-pasta'),
-  name: 'Keton Pasta',
-  city: 'Tel Aviv',
-);
+const String _pastaSite = 'https://keton-pasta.example';
 
 /// A pasta dish: Keton places it red, and the server names its word.
 const Dish _penne = Dish(
@@ -132,9 +121,9 @@ final String _penneReason = ketonNamedWhyEn['carb_body']!.replaceAll(
   'penne',
 );
 
-/// [_pastaVenue]'s menu: the red pasta and the green salmon.
+/// [_pastaSite]'s menu: the red pasta and the green salmon.
 final Menu _pastaMenu = Menu(
-  venueRef: _pastaVenue.ref,
+  venueRef: const VenueRef(source: MenuSource.website, platformId: _pastaSite),
   currency: 'ILS',
   fetchedAt: FlowFakeClock().now(),
   categories: const <MenuCategory>[
@@ -160,13 +149,9 @@ List<AnalysedDish> _pastaDishes() => <AnalysedDish>[
   ),
 ];
 
-/// The venue of the interface-language case (issue #601), apart from the
-/// others so no cache entry carries over.
-const Venue _steakVenue = Venue(
-  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-steak'),
-  name: 'Keton Steakhouse',
-  city: 'Tel Aviv',
-);
+/// The website of the interface-language case (issue #601), apart from
+/// the others so no cache entry carries over.
+const String _steakSite = 'https://keton-steak.example';
 
 /// A Hebrew steak served with a carb side: Keton places it yellow.
 const Dish _steak = Dish(
@@ -184,9 +169,9 @@ final Map<String, String> _steakReasons = reasonsByLanguage(
   he: ketonNamedWhyHe['fixed_carb_side']!.replaceAll('{words}', 'פירה'),
 );
 
-/// [_steakVenue]'s menu.
+/// [_steakSite]'s menu.
 final Menu _steakMenu = Menu(
-  venueRef: _steakVenue.ref,
+  venueRef: const VenueRef(source: MenuSource.website, platformId: _steakSite),
   currency: 'ILS',
   fetchedAt: FlowFakeClock().now(),
   categories: const <MenuCategory>[
@@ -217,31 +202,22 @@ void main() {
       "a yellow dish's waiter card shows its script and kitchen question "
       'with no after line',
       (tester) async {
-        // Setup: a phone build with a backend, located.
-        // The device reads the menu from Wolt and the backend classifies
-        // it with Keton (D39).
+        // Setup: a phone build with a backend, which reads the site's menu
+        // and classifies it with Keton (D25).
         final network = FlowBackendNetwork(
           menu: _menu,
-          venues: const <Venue>[_venue],
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
-        fakes.locationService.result = const LocationFound(
-          latitude: 32.0809,
-          longitude: 34.7806,
-          accuracyMetres: 20,
-        );
         wireBackendBuild(fakes, network.client);
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: locate, then open the card.
-        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
-        await tester.ensureVisible(_card);
-        await tester.pumpAndSettle();
-        await tapAndSettle(tester, _card);
+        // Act: open the restaurant's website.
+        await openLinkOnExplore(tester, _site);
 
-        // Assert: the backend was asked only to classify the menu.
-        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        // Assert: the backend was asked once, for the site's menu with its
+        // analysis.
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/website-menu']);
         expect(network.strayHosts, isEmpty);
 
         // Assert: both dishes are placed, and none shows a carb estimate.
@@ -252,7 +228,10 @@ void main() {
         expect(find.byType(StatusBadge, skipOffstage: false), findsNWidgets(2));
         expect(find.byType(NetCarbsChip, skipOffstage: false), findsNothing);
 
-        // Act: expand the yellow dish, then open its waiter card.
+        // Act: expand the yellow dish, then open its waiter card. The
+        // site's header can push the action below an 800×600 window's fold.
+        await tester.ensureVisible(find.text(_en.dishCardAskWaiter));
+        await tester.pumpAndSettle();
         await tapAndSettle(tester, find.text(_en.dishCardAskWaiter));
         expect(find.text(_question.waiterQuestion), findsOneWidget);
         await tester.ensureVisible(find.text(_en.dishCardFullScreen));
@@ -313,24 +292,14 @@ void main() {
         // reason names "penne" and a green salmon.
         final network = FlowBackendNetwork(
           menu: _pastaMenu,
-          venues: const <Venue>[_pastaVenue],
           analysedDishes: _pastaDishes(),
         );
         final fakes = FakeAppDependencies();
-        fakes.locationService.result = const LocationFound(
-          latitude: 32.0809,
-          longitude: 34.7806,
-          accuracyMetres: 20,
-        );
         wireBackendBuild(fakes, network.client);
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: locate, then open the venue.
-        final card = find.widgetWithText(VenueCard, _pastaVenue.name);
-        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
-        await tapAndSettle(tester, card);
+        // Act: open the restaurant's website.
+        await openLinkOnExplore(tester, _pastaSite);
 
         // Assert: the red card carries its reason, and only it does; the
         // green card (built, perhaps below the fold) carries none.
@@ -357,25 +326,15 @@ void main() {
         // menu whose one dish Keton places yellow.
         final network = FlowBackendNetwork(
           menu: _steakMenu,
-          venues: const <Venue>[_steakVenue],
           analysedDishes: _steakDishes(),
         );
         final fakes = FakeAppDependencies();
         await fakes.settingsStore.write(const AppSettings(languageTag: 'en'));
-        fakes.locationService.result = const LocationFound(
-          latitude: 32.0809,
-          longitude: 34.7806,
-          accuracyMetres: 20,
-        );
         wireBackendBuild(fakes, network.client);
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: locate, then open the venue.
-        final card = find.widgetWithText(VenueCard, _steakVenue.name);
-        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
-        await tapAndSettle(tester, card);
+        // Act: open the restaurant's website.
+        await openLinkOnExplore(tester, _steakSite);
 
         // Assert: the reason is in English, the app's language.
         final reason = find.byKey(const ValueKey('dishCardReason'));
@@ -385,6 +344,8 @@ void main() {
         expect(tester.widget<Text>(reason).textDirection, TextDirection.ltr);
 
         // Act: the waiter line, opened from the card, is the menu's.
+        await tester.ensureVisible(find.text(_en.dishCardAskWaiter));
+        await tester.pumpAndSettle();
         await tapAndSettle(tester, find.text(_en.dishCardAskWaiter));
 
         // Assert
@@ -413,7 +374,7 @@ void main() {
           find.text(ketonWaiterLinesHe['fixed_carb_side']!),
           findsOneWidget,
         );
-        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/website-menu']);
         expect(network.strayHosts, isEmpty);
       },
     );

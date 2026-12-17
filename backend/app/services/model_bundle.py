@@ -36,7 +36,7 @@ import tempfile
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, Literal
 
@@ -122,6 +122,15 @@ class BundleChecksumMismatch:
 
     reason: str
     """Which file or field."""
+
+    expected: str = field(default="", compare=False)
+    """The sha256 the file had to have (the pin for the card, the card's
+    record for the others), when a digest was compared; else empty. Not a
+    secret: the tool prints it, so a failed image build names it (#540)."""
+
+    actual: str = field(default="", compare=False)
+    """The sha256 the downloaded bytes had, when they were hashed whole;
+    else empty (a field mismatch, or a file cut short as too large)."""
 
     @property
     def status(self) -> Literal["checksumMismatch"]:
@@ -292,6 +301,11 @@ async def _download(
         card_bytes = await _fetch_card(client, source)
         card = check_card(card_bytes, pin)
         if isinstance(card, BundleRejection):
+            actual = hashlib.sha256(card_bytes).hexdigest()
+            if card.kind == "mismatch" and actual != pin.card_sha256:
+                return BundleChecksumMismatch(
+                    card.reason, expected=pin.card_sha256, actual=actual
+                )
             return _from_rejection(card)
         (staging / CARD_FILE).write_bytes(card_bytes)
         await _fetch_member(
@@ -456,7 +470,8 @@ async def _fetch_member(
                     if size is not None and written > size:
                         raise _Failed(
                             BundleChecksumMismatch(
-                                f"{name} is larger than its card records"
+                                f"{name} is larger than its card records",
+                                expected=sha256,
                             )
                         )
                     digest.update(chunk)
@@ -465,7 +480,11 @@ async def _fetch_member(
         raise _request_failure(name, error) from error
     if digest.hexdigest() != sha256:
         raise _Failed(
-            BundleChecksumMismatch(f"{name} does not match the checksum in its card")
+            BundleChecksumMismatch(
+                f"{name} does not match the checksum in its card",
+                expected=sha256,
+                actual=digest.hexdigest(),
+            )
         )
 
 

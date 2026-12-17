@@ -81,13 +81,34 @@ jobs:
   deploy-scripts:
     # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
     # shellcheck, unit tests and a run against a stand-in gcloud. No Google
-    # credentials and no network.
+    # credentials and no network. Also the web build's Cloudflare Pages
+    # build script and its _headers writer (#707, D60), against a stand-in
+    # flutter. The job keeps its name: branch protection may require it.
     name: Cloud Run deploy scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Run the deploy checks
         run: deploy/cloud-run/check.sh
+      - name: Run the Cloudflare Pages checks
+        run: deploy/cloudflare-pages/check.sh
+
+  backend-image:
+    # The backend's container image (#171, #540): backend/Dockerfile built
+    # with no bundle, with a stand-in Keton bundle fetched over https from
+    # 127.0.0.1 (right pin, wrong pin, cut graph, no token, no host), and
+    # run with no network. Prints the image's size against its budget. No
+    # registry, no Google account, no real bundle.
+    name: Backend image (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Build, break and run the image
+        run: backend/tools/check_image_build.sh
 
   security:
     # D52, control 9 (docs/SECURITY.md): secrets anywhere in the git history,
@@ -158,7 +179,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Check formatting
@@ -176,7 +197,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Generate the all-imports helper so untested files count as zero coverage
@@ -216,7 +237,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       # Use the runner image's own Chrome and the ChromeDriver built for it.
       # Installing a second browser is what used to break this job: ChromeDriver
@@ -291,7 +312,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Build web
@@ -314,7 +335,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign

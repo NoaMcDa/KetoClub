@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
@@ -47,7 +49,7 @@ Future<void> _loadFonts() async {
     final loader = FontLoader(entry.key);
     for (final file in entry.value) {
       loader.addFont(
-        Future.value(
+        Future.syncValue(
           ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync()),
         ),
       );
@@ -423,36 +425,29 @@ void main() {
   group('TermsScreen (issue #604)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
       for (final backend in [true, false]) {
-        for (final browser in [true, false]) {
-          testWidgets('at 360px and 200% text it lays out in '
-              '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
-              "backend, ${browser ? 'in a browser' : 'on a phone'}", (
-            tester,
-          ) async {
-            // Arrange
-            _setView(tester, 360, scale: 2);
+        testWidgets('at 360px and 200% text it lays out in '
+            "${locale.languageCode}, ${backend ? 'with' : 'without'} a "
+            'backend', (tester) async {
+          // Arrange
+          _setView(tester, 360, scale: 2);
 
-            // Act: the page scrolls, so its whole text is laid out.
-            await tester.pumpWidget(
-              MaterialApp(
-                theme: AppTheme.light(),
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                locale: locale,
-                home: TermsScreen(
-                  backendConfigured: backend,
-                  runsInBrowser: browser,
-                ),
-              ),
-            );
-            await tester.pumpAndSettle();
+          // Act: the page scrolls, so its whole text is laid out.
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: TermsScreen(backendConfigured: backend),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-            // Assert
-            expect(tester.takeException(), isNull);
-            final l10n = lookupAppLocalizations(locale);
-            expect(find.text(l10n.termsIntro), findsOneWidget);
-          });
-        }
+          // Assert
+          expect(tester.takeException(), isNull);
+          final l10n = lookupAppLocalizations(locale);
+          expect(find.text(l10n.termsIntro), findsOneWidget);
+        });
       }
     }
   });

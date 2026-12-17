@@ -1,5 +1,7 @@
 import 'dart:async';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -11,7 +13,7 @@ import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:provider/provider.dart';
 
 /// The route path of the Support KetoClub page (issue #676), opened from
-/// Settings → About and from the one-time card on a menu.
+/// Settings → About.
 const String supportRoutePath = '/support';
 
 /// The key of [size]'s tip button, for tests.

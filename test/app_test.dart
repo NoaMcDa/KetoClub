@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart'
     show
         AppBar,
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
@@ -22,6 +25,8 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/moderation_screen.dart';
+import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/paywall_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -48,6 +53,8 @@ import 'package:provider/provider.dart';
 
 import 'fakes/fake_app_dependencies.dart';
 import 'fakes/fake_entitlement.dart';
+import 'fakes/fake_moderation_client.dart';
+import 'fakes/fake_suggestion_client.dart';
 
 /// The English strings this file reads expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
@@ -228,40 +235,29 @@ void main() {
       expect(app.themeMode, equals(ThemeMode.dark));
     });
 
-    testWidgets('listing Explore results fetches no menu and classifies '
-        'nothing (D39)', (tester) async {
+    testWidgets('Explore shows the ways in and fetches no menu on any '
+        'device (D61)', (tester) async {
       // Arrange: the real Explore route over faked services, so this
-      // checks the wiring in generateRoute, not a controller built by
-      // hand.
+      // checks the wiring in generateRoute, not a screen built by hand.
       final fakes = FakeAppDependencies();
-      const ref = VenueRef(source: MenuSource.wolt, platformId: 'ember');
-      fakes.venueSearchService.queueFound(const [
-        Venue(ref: ref, name: 'Ember'),
-      ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+
+      // Act
       await _openExplore(tester);
 
-      // Act: the list lands; nothing is tapped.
-      await tester.tap(find.byTooltip(_en.discoveryUseLocation));
-      await tester.pumpAndSettle();
-
-      // Assert: the card is listed, and no menu was fetched or
-      // classified for it: the quick score is gone.
-      expect(find.text('Ember', skipOffstage: false), findsOneWidget);
+      // Assert: the line saying what KetoClub does not open, the website
+      // field, the way to the Scan tab, and no menu fetched or classified.
+      expect(find.text(_en.discoveryWebBody), findsOneWidget);
+      expect(find.text(_en.venueSearchLabelWeb), findsOneWidget);
+      expect(find.text(_en.actionOpenScan), findsOneWidget);
       expect(fakes.repository.loadCalls, isEmpty);
       expect(fakes.classifier.calls, isEmpty);
     });
 
-    testWidgets('the Explore controller, query and results survive a tab '
-        'switch and the route rebuild it causes (issue #233)', (tester) async {
-      // Arrange: a name search answered on Explore.
+    testWidgets('the Explore controller and its field survive a tab switch '
+        'and the route rebuild it causes (issue #233)', (tester) async {
+      // Arrange: an address typed on Explore, not yet opened.
       final fakes = FakeAppDependencies();
-      fakes.venueSearchService.queueFound(const [
-        Venue(
-          ref: VenueRef(source: MenuSource.wolt, platformId: 'sushi-bar'),
-          name: 'Sushi Bar',
-        ),
-      ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
       await _openExplore(tester);
       VenueSearchController explore() => Provider.of<VenueSearchController>(
@@ -269,14 +265,8 @@ void main() {
         listen: false,
       );
       final before = explore();
-      await tester.enterText(find.byType(TextField), 'sushi');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.enterText(find.byType(TextField), 'www.ember.co.il');
       await tester.pumpAndSettle();
-      // The list is a sliver (issue #446), and on this 800x600 surface it
-      // may sit just under the fold: built, in the scroll view's cache, but
-      // offstage to a finder.
-      final sushiBar = find.text('Sushi Bar', skipOffstage: false);
-      expect(sushiBar, findsOneWidget);
 
       // Act: away to Saved, which disposes the Explore route, and back.
       Finder tab(String label) => find.descendant(
@@ -289,14 +279,14 @@ void main() {
       await tester.tap(tab(_en.mapNavLabel));
       await _openExplore(tester);
 
-      // Assert: the same controller, its query in a new field, its list.
+      // Assert: the same controller, its text in a new field, nothing
+      // opened.
       expect(explore(), same(before));
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller?.text,
-        'sushi',
+        'www.ember.co.il',
       );
-      expect(sushiBar, findsOneWidget);
-      expect(fakes.venueSearchService.byNameCalls, hasLength(1));
+      expect(fakes.repository.loadCalls, isEmpty);
     });
 
     testWidgets('a direct route to /settings lands on the Settings tab', (
@@ -599,9 +589,7 @@ void main() {
       fakes.repository
         ..stub(
           blocked,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.blockedByBrowser,
-          ),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.platformNotRead),
         )
         ..stub(
           gone,
@@ -620,13 +608,77 @@ void main() {
       await tester.pump();
       expect(titles.last, documentTitle('Some Venue'));
       await tester.pumpAndSettle();
-      expect(titles.last, documentTitle(_en.fetchFailedBlockedByBrowserTitle));
+      expect(titles.last, documentTitle(_en.fetchFailedPlatformNotReadTitle));
       expect(titles, isNot(contains(documentTitle('some-venue'))));
       navigator.pop();
       await tester.pumpAndSettle();
       navigator.pushNamed(venueRoutePath(gone));
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.fetchFailedScanNotSavedTitle));
+    });
+
+    testWidgets('a menu opened from a map pin is titled by the stored name, '
+        'never by its place key (issue #722)', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const named = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+      const unnamed = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/osm:node/42',
+      );
+      final fakes = FakeAppDependencies();
+      for (final ref in [named, unnamed]) {
+        fakes.repository.stub(
+          ref,
+          MenuFetched(
+            menu: Menu(
+              venueRef: ref,
+              currency: 'ILS',
+              fetchedAt: DateTime.utc(2026, 12),
+              categories: const <MenuCategory>[],
+            ),
+          ),
+        );
+      }
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+
+      expect(titles.last, documentTitle(_en.mapNavLabel));
+
+      // Act / Assert: the name the pin passed.
+      navigator.pushNamed(
+        venueRoutePath(named),
+        arguments: const VenueOpenHint(name: 'Example grill'),
+      );
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle('Example grill'));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Act / Assert: with no name anywhere, as its pin calls it.
+      navigator.pushNamed(venueRoutePath(unnamed));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.mapUnnamedRestaurant));
+      expect(titles.where((title) => title.contains('place/')), isEmpty);
     });
   });
 
@@ -856,6 +908,123 @@ void main() {
       // Assert
       expect(routes, hasLength(2));
       expect(routes.last.settings.name, licencesRoutePath);
+    });
+  });
+
+  group('/admin (issue #660)', () {
+    test('a build with no backend has no review queue page', () {
+      final dependencies = FakeAppDependencies().dependencies;
+
+      expect(
+        generateRoute(
+          const RouteSettings(name: moderationRoutePath),
+          dependencies,
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('opens the token form under the Settings tab, and a long '
+        "press on About's version leads there", (tester) async {
+      // Arrange
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..moderationClient = FakeModerationClient();
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.scrollUntilVisible(find.byKey(aboutVersionKey), 200);
+      await tester.longPress(find.byKey(aboutVersionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(ModerationScreen), findsOneWidget);
+      expect(find.byKey(moderationTokenKey), findsOneWidget);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+      expect(fakes.moderationClient.tokens, isEmpty);
+    });
+
+    test('a deep link to /ADMIN/ opens it over the map', () {
+      final fakes = FakeAppDependencies()
+        ..moderationClient = FakeModerationClient();
+
+      final routes = generateInitialRoutes('/ADMIN/', fakes.dependencies);
+
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, moderationRoutePath);
+    });
+  });
+
+  group('/my-suggestions (issue #662)', () {
+    test('a build with no backend has no such page', () {
+      final dependencies = FakeAppDependencies().dependencies;
+
+      expect(
+        generateRoute(
+          const RouteSettings(name: mySuggestionsRoutePath),
+          dependencies,
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('signed in, Settings leads to it under the Settings tab', (
+      tester,
+    ) async {
+      // Arrange
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..suggestionClient = FakeSuggestionClient();
+      fakes.accountHints.signedIn = true;
+      fakes.authService.restorable = const AuthUser('uid-fake');
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.scrollUntilVisible(
+        find.byKey(mySuggestionsRowKey),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.byKey(mySuggestionsRowKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MySuggestionsScreen), findsOneWidget);
+      expect(find.text(_en.mySuggestionsEmpty), findsOneWidget);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+    });
+
+    testWidgets('signed out, Settings does not offer it', (tester) async {
+      final fakes = FakeAppDependencies()
+        ..backendConfigured = true
+        ..suggestionClient = FakeSuggestionClient();
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(settingsRoutePath);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.byKey(aboutVersionKey), 200);
+
+      expect(find.byKey(mySuggestionsRowKey), findsNothing);
     });
   });
 
@@ -1364,6 +1533,111 @@ void main() {
     });
   });
 
+  group("a map restaurant's menu address (issue #737)", () {
+    /// The store keys a pin opens a menu by: a place OpenStreetMap knows as
+    /// a node, a way or a relation, one Overture knows, and one added by
+    /// hand (D46, D49).
+    const keys = <String>[
+      'place/osm:node/42',
+      'place/osm:way/123456789',
+      'place/osm:relation/7',
+      'place/overture:08f2a100d2c3a5ad03ffd9c6fd0d2e8c',
+      'place/hand:32.08000,34.78000:0a1b2c3d',
+    ];
+
+    for (final source in <MenuSource>[MenuSource.scan, MenuSource.website]) {
+      for (final key in keys) {
+        test('${source.name} $key is read back from the route the app '
+            'writes and from the address the browser shows', () {
+          // Arrange
+          final ref = VenueRef(source: source, platformId: key);
+
+          // Act
+          final written = venueRoutePath(ref);
+          final shown = _browserAddress(written);
+
+          // Assert: the browser shows the key's own slashes, so both forms,
+          // and the shown one with a slash added, must be read whole.
+          expect(shown, '/venue/${source.name}/$key');
+          expect(venueRefFromPath(written), ref, reason: written);
+          expect(venueRefFromPath(shown), ref, reason: shown);
+          expect(venueRefFromPath('$shown/'), ref, reason: '$shown/');
+        });
+      }
+    }
+
+    test('a place key escaped by halves is read as the whole key', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/scan/place/osm%3Anode%2F42'),
+        const VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/osm:node/42',
+        ),
+      );
+    });
+
+    test('a place key with no id, or with an escape that is not UTF-8, is no '
+        'menu', () {
+      // Assert
+      expect(venueRefFromPath('/venue/scan/place/'), isNull);
+      expect(venueRefFromPath('/venue/website/place/'), isNull);
+      expect(venueRefFromPath('/venue/scan/place/osm%E0%A4'), isNull);
+      expect(venueRefFromPath('/venue/scan/place/osm%'), isNull);
+    });
+
+    test('a scan that is not keyed by a place still needs one segment', () {
+      // Assert: a fingerprint has no slash, so more segments name nothing.
+      expect(
+        venueRefFromPath('/venue/scan/ab12cd'),
+        const VenueRef(source: MenuSource.scan, platformId: 'ab12cd'),
+      );
+      expect(venueRefFromPath('/venue/scan/ab12cd/more'), isNull);
+    });
+
+    testWidgets("a reload at the address the browser shows opens a scan pin's "
+        'menu over the map', (tester) async {
+      // Arrange: a scanned menu the map opened by its place, which this
+      // device keeps.
+      const ref = VenueRef(
+        source: MenuSource.scan,
+        platformId: 'place/osm:node/42',
+      );
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(
+        ref,
+        MenuFetched(
+          fromCache: true,
+          menu: Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.utc(2026, 12),
+            venueName: 'Example grill',
+            categories: const <MenuCategory>[],
+          ),
+        ),
+      );
+      tester.binding.platformDispatcher.defaultRouteNameTestValue =
+          _browserAddress(venueRoutePath(ref));
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+
+      // Act
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Assert: that menu, not the not-found page, under the address the
+      // app writes, with the map under it.
+      expect(find.byType(NotFoundScreen), findsNothing);
+      expect(tester.widget<MenuScreen>(find.byType(MenuScreen)).ref, ref);
+      expect(fakes.repository.loadCalls.map((call) => call.ref), [ref]);
+      final route = ModalRoute.of(tester.element(find.byType(MenuScreen)))!;
+      expect(route.settings.name, venueRoutePath(ref));
+      expect(route.isFirst, isFalse);
+    });
+  });
+
   group('addresses typed loosely (issue #635)', () {
     test('canonicalRoutePath drops one trailing slash and the capitals of a '
         "page's own address", () {
@@ -1566,7 +1840,6 @@ void main() {
         externalLinkOpener: base.externalLinkOpener,
         menuSharer: base.menuSharer,
         locationService: base.locationService,
-        venueSearchService: base.venueSearchService,
         scannedPages: base.scannedPages,
         navigatorKey: key,
       );

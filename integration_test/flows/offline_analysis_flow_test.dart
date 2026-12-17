@@ -132,7 +132,10 @@ void main() {
       (tester) async {
         // Setup: a device that plainly has no route — the router must
         // never even try the server.
-        const ref = VenueRef(source: MenuSource.wolt, platformId: 'no-route');
+        const ref = VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://no-route.example',
+        );
         final fakes = FakeAppDependencies();
         fakes.repository.stub(ref, MenuFetched(menu: _menuOf(ref)));
         // Consent must be given before the router ever consults
@@ -148,12 +151,8 @@ void main() {
         );
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: open the venue directly.
-        await enterText(
-          tester,
-          'https://wolt.com/en/isr/tel-aviv/restaurant/${ref.platformId}',
-        );
-        await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
+        // Act: open the restaurant's website directly.
+        await openLinkOnExplore(tester, ref.platformId);
 
         // Assert: connectivity was consulted, the server was never
         // called, and the real heuristic's genuine green verdict is on
@@ -178,8 +177,8 @@ void main() {
         // so the router does attempt the server call, and that call is the
         // one that reports offline.
         const ref = VenueRef(
-          source: MenuSource.wolt,
-          platformId: 'flaky-route',
+          source: MenuSource.website,
+          platformId: 'https://flaky-route.example',
         );
         final fakes = FakeAppDependencies();
         fakes.repository.stub(ref, MenuFetched(menu: _menuOf(ref)));
@@ -199,12 +198,8 @@ void main() {
         );
         await pumpAppOnExplore(tester, fakes);
 
-        // Act: open the venue directly.
-        await enterText(
-          tester,
-          'https://wolt.com/en/isr/tel-aviv/restaurant/${ref.platformId}',
-        );
-        await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
+        // Act: open the restaurant's website directly.
+        await openLinkOnExplore(tester, ref.platformId);
 
         // Assert: the server was actually attempted this time, once,
         // and its failure was re-stamped onto the same heuristic result

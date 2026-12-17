@@ -25,6 +25,10 @@ void main() {
         'websitePdfUnread',
         'notARestaurant',
         'websitePageNotFound',
+        'platformNotRead',
+        'placeMenuNotFound',
+        'placeMenuNoServer',
+        'placeMenuUnreadable',
       ];
 
       // Act

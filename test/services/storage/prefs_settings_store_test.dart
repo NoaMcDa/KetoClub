@@ -595,5 +595,23 @@ void main() {
       expect(result.lastFilter, isNull);
       expect(result.languageTag, equals('he'));
     });
+
+    test('shareConfirmations reads as true when missing or unreadable, and '
+        'round-trips false (D54)', () {
+      // Act
+      final missing = AppSettings.tryFrom(<String, Object?>{});
+      final junk = AppSettings.tryFrom(<String, Object?>{
+        'shareConfirmations': 'no',
+      });
+      final off = AppSettings.tryFrom(
+        const AppSettings(shareConfirmations: false).toJson(),
+      );
+
+      // Assert
+      expect(missing!.shareConfirmations, isTrue);
+      expect(junk!.shareConfirmations, isTrue);
+      expect(off!.shareConfirmations, isFalse);
+      expect(off, isNot(const AppSettings()));
+    });
   });
 }

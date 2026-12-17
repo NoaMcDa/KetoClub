@@ -185,10 +185,20 @@ backend/data/
 # tools/fetch_model_bundle.py and pinned by checksum, never committed.
 backend/bundle/
 
+# Tesseract's tessdata_best models (#571): 18 MiB, fetched by
+# backend/tools/fetch_tessdata.py and pinned by sha256, never committed.
+backend/tessdata_best/
+
 # The map seed's work folder (D49, #674): downloaded place lists, menus read
 # from restaurants' websites, the report and the upload log. Nothing scraped
 # is committed. seed_work/ anywhere, in case the tool runs from the root.
 seed_work/
+# The seed's hand-made restaurant lists (#646, #715) are never committed
+# (owner, 2026-12-16); they live in the seed-data folder outside the repo.
+# backend/tests/test_no_seed_data.py fails if one is tracked anyway.
+backend/tools/seed_sources/
+backend/tools/**/*.csv
+tool/**/*.csv
 
 # Keton's training code (#513). Everything under ml/ is ignored -- menus,
 # labels, training rows, runs, weights, the virtualenv -- and only the files

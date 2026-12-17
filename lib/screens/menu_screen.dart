@@ -3,6 +3,8 @@ import 'dart:async';
 // `MenuController` also names a widget in Flutter's own menu-anchor API;
 // hidden here so this file's own `MenuController` (state/menu_controller.dart)
 // resolves without ambiguity.
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -10,22 +12,22 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
-import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
+import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
-import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -42,6 +44,7 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/dish_confirmation_copy.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
@@ -61,15 +64,14 @@ import 'package:ketoclub/widgets/scanned_page_chips.dart';
 import 'package:ketoclub/widgets/scanned_page_header.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
-import 'package:ketoclub/widgets/support_offer_card.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
 /// The narrowest window, in logical pixels, at which a loaded menu is laid
 /// out in two panes: the header, the tiles, the Filters row and the
 /// category chips pinned beside a dish list that scrolls on its own
-/// (issue #225, architecture.md §6.6). The same width Discovery's grid
-/// stops growing at (`discoveryMaxWidth`).
+/// (issue #225, architecture.md §6.6). The same width Explore stops
+/// growing at (`discoveryMaxWidth`).
 const double menuTwoPaneMinWidth = 1080;
 
 /// The widest the two-pane menu grows (issue #225): the [ContentWidth] cap
@@ -168,7 +170,7 @@ class MenuScreen extends StatefulWidget {
   final VenueRef ref;
 
   /// What the screen that opened this one already knew about the venue
-  /// (a Discovery venue card, the Continue row, a Recent row; issue #312),
+  /// (the Continue row, a Recent row, a map card; issue #312),
   /// or null on a deep link.
   ///
   /// Its name is shown in the header when the menu itself names no venue
@@ -296,6 +298,35 @@ class _MenuScreenState extends State<MenuScreen> {
   /// it.
   PlaceMemoryController? _memory;
 
+  /// How many diners each dish worked for, shared through KetoClub's
+  /// backend (issue #656). Read in [build]; null when no
+  /// [DishConfirmationController] is provided, which hides the counts and
+  /// the share switch.
+  DishConfirmationController? _confirmations;
+
+  /// The menu and the confirmations [_syncConfirmationTarget] keeps in
+  /// step; null until the first frame.
+  MenuController? _confirmationsMenu;
+  DishConfirmationController? _confirmationsFollower;
+
+  /// Tells the [DishConfirmationController] which stored menu the open one
+  /// is ([confirmationTarget], issue #656), whenever the menu, its place or
+  /// whether it is shared changes. The same target again reads nothing.
+  void _syncConfirmationTarget() {
+    final menu = _confirmationsMenu;
+    final confirmations = _confirmationsFollower;
+    if (menu == null || confirmations == null) return;
+    unawaited(
+      confirmations.follow(
+        confirmationTarget(
+          menu.ref,
+          place: menu.place,
+          placeShared: menu.placeShared,
+        ),
+      ),
+    );
+  }
+
   /// Tells the controller whether the job judging the dishes past the
   /// server's limit is still followed (D38, issue #605), so the tiles and
   /// the score leave out the verdicts it may change, and the dish cards
@@ -311,6 +342,7 @@ class _MenuScreenState extends State<MenuScreen> {
   void dispose() {
     _retryHold?.cancel();
     _secondPassWatcher?.removeListener(_syncSecondPass);
+    _confirmationsMenu?.removeListener(_syncConfirmationTarget);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
       ..dispose();
@@ -333,6 +365,12 @@ class _MenuScreenState extends State<MenuScreen> {
       unawaited(context.read<PlaceMemoryController?>()?.load(widget.ref));
       _secondPassController = controller;
       _secondPassWatcher = watcher?..addListener(_syncSecondPass);
+      // Counts only of a menu on the map (issue #656); nothing is asked
+      // until the open menu is one.
+      _confirmationsFollower = context.read<DishConfirmationController?>();
+      if (_confirmationsFollower != null) {
+        _confirmationsMenu = controller..addListener(_syncConfirmationTarget);
+      }
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
           // Once the first answer is on screen, follow the better one the
@@ -358,9 +396,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<MenuController>();
     _memory = context.watch<PlaceMemoryController?>();
-    // The one-time Support KetoClub card (issue #676, D51), under the
-    // dishes once the first dish that worked brought it.
-    final supportOffer = context.watch<SupportOfferController?>();
+    _confirmations = context.watch<DishConfirmationController?>();
     // The share action needs at least one green or yellow dish to build a
     // non-empty summary from (issue #54); a failed or not-yet-run analysis
     // — where every count below reads 0 — hides it rather than sharing an
@@ -403,20 +439,6 @@ class _MenuScreenState extends State<MenuScreen> {
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
                 ),
-                if (supportOffer != null && supportOffer.showing)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                      child: SupportOfferCard(
-                        onSupport: () {
-                          supportOffer.dismiss();
-                          Navigator.pushNamed(context, supportRoutePath);
-                        },
-                        onDismiss: supportOffer.dismiss,
-                      ),
-                    ),
-                  ),
               ],
             ),
           );
@@ -809,18 +831,22 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.backendRateLimited ||
         MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
         MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.platformNotRead => Icons.link_off,
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
+        MenuFetchFailureReason.placeMenuNoServer => Icons.map_outlined,
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||
         MenuFetchFailureReason.websitePageNotFound ||
-        MenuFetchFailureReason.notARestaurant => Icons.search_off,
+        MenuFetchFailureReason.notARestaurant ||
+        MenuFetchFailureReason.placeMenuNotFound => Icons.search_off,
         MenuFetchFailureReason.disallowedByRobots ||
         MenuFetchFailureReason.websiteRefused => Icons.block,
         MenuFetchFailureReason.platformChanged ||
         MenuFetchFailureReason.unsupportedSource ||
         MenuFetchFailureReason.jsOnlyPage ||
         MenuFetchFailureReason.websiteTooLarge ||
-        MenuFetchFailureReason.websitePdfUnread => Icons.menu_book,
+        MenuFetchFailureReason.websitePdfUnread ||
+        MenuFetchFailureReason.placeMenuUnreadable => Icons.menu_book,
       };
 
   /// Puts [link] on the clipboard and says so, or says that it could not
@@ -957,9 +983,11 @@ class _MenuScreenState extends State<MenuScreen> {
     // search and the legend sit behind one collapsed Filters row, so the
     // first dish card fits on a phone screen.
     final lastTime = _lastTimeBox(context, l10n);
+    final sharedDiners = _confirmations?.restaurantDiners ?? 0;
     final top = <Widget>[
       KeyedSubtree(key: _headerKey, child: header),
       const SizedBox(height: 4),
+      if (sharedDiners > 0) _sharedDinersLine(context, l10n, sharedDiners),
       if (lastTime != null) ...[const SizedBox(height: 8), lastTime],
       if (analysed) ...[
         const SizedBox(height: 8),
@@ -1410,6 +1438,35 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  /// How many diners shared what worked for them here (issue #656), under
+  /// the restaurant's name; shown only when there is at least one.
+  Widget _sharedDinersLine(
+    BuildContext context,
+    AppLocalizations l10n,
+    int diners,
+  ) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      key: const ValueKey('menuSharedDiners'),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.groups_outlined, size: 18, color: color),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              l10n.menuConfirmedDiners(diners),
+              style: theme.textTheme.bodyMedium?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// "View pages" under a scanned menu's name (issue #89), so the
   /// transcription can be checked against the user's own pages (D33).
   ///
@@ -1498,8 +1555,9 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ),
         // A pasted menu has no platform to ask again, so a refresh would
-        // only re-serve the same cache entry.
-        if (widget.ref.source != MenuSource.scan)
+        // only re-serve the same cache entry; a map restaurant's scanned
+        // menu is read again from the store (issue #736).
+        if (_hasLiveCopy)
           IconButton(
             icon: const Icon(Icons.refresh, size: 16),
             tooltip: l10n.actionRefreshMenu,
@@ -1516,6 +1574,14 @@ class _MenuScreenState extends State<MenuScreen> {
       ],
     );
   }
+
+  /// Whether the menu has a copy somewhere other than this device to be
+  /// read again from: a platform's, a website's, or for a scanned menu the
+  /// map opened by its restaurant's place ([isPlaceRef]), the shared
+  /// store's (issue #736). A pasted or scanned menu of the user's own has
+  /// none.
+  bool get _hasLiveCopy =>
+      widget.ref.source != MenuSource.scan || isPlaceRef(widget.ref);
 
   /// The "open on {platform}" icon action beside the source line (issue
   /// #53): opens `VenueRefResolver.platformUrl` for `widget.ref` in an
@@ -1812,12 +1878,11 @@ class _MenuScreenState extends State<MenuScreen> {
   /// something about the copy fetched at [cachedAt] (issue #486): a fresh
   /// fetch failed ([MenuController.staleReason]), or the copy is at least
   /// [cachedNoticeMinAge] old. Never for a pasted or scanned menu, which
-  /// has no live copy to be stale against, and never for one fetched
-  /// minutes ago (the source line already says "2 minutes ago").
+  /// has no live copy to be stale against ([_hasLiveCopy]), and never for
+  /// one fetched minutes ago (the source line already says "2 minutes
+  /// ago").
   bool _tellsCachedCopy(MenuController controller, DateTime cachedAt) {
-    if (!controller.isFromCache || widget.ref.source == MenuSource.scan) {
-      return false;
-    }
+    if (!controller.isFromCache || !_hasLiveCopy) return false;
     if (controller.staleReason != null) return true;
     return DateTime.now().difference(cachedAt) >= cachedNoticeMinAge;
   }
@@ -2070,6 +2135,8 @@ class _MenuScreenState extends State<MenuScreen> {
         onFeedback: _memory == null
             ? null
             : (marked) => unawaited(_openFeedback(controller, marked)),
+        // What other diners shared about it (issue #656).
+        confirmations: _confirmations?.dinersFor(row) ?? 0,
       ),
     );
   }
@@ -2404,14 +2471,17 @@ class _MenuScreenState extends State<MenuScreen> {
   /// line said to the waiter (the dish's own script to start from), a
   /// note and the usual-order switch, kept on the device through the
   /// [PlaceMemoryController].
-  Future<void> _openFeedback(MenuController controller, DishRow row) {
+  Future<void> _openFeedback(MenuController controller, DishRow row) async {
     final memory = _memory;
-    if (memory == null) return Future<void>.value();
+    if (memory == null) return;
     final earlier = memory.outcomeFor(row);
-    // The first dish that worked may bring the one-time Support KetoClub
-    // card (issue #676, D51); null in a build that takes no tips.
-    final supportOffer = context.read<SupportOfferController?>();
-    return showKetoClubSheet<void>(
+    // Shared as a count only for a menu on the map, with a backend (#656).
+    final confirmations = _confirmations;
+    final canShare = confirmations != null && confirmations.canConfirm;
+    // The share switch starts where the person last left it (D54).
+    final initialShare = !canShare || await confirmations.shareByDefault();
+    if (!mounted) return;
+    await showKetoClubSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (_) => DishFeedbackSheet(
@@ -2429,12 +2499,33 @@ class _MenuScreenState extends State<MenuScreen> {
               city: controller.historyCity ?? widget.hint?.city,
             ),
           );
-          if (feedback.worked) unawaited(supportOffer?.dishWorked());
         },
         onClear: earlier == null
             ? null
             : () => unawaited(memory.clearFeedback(row)),
+        onShare: canShare
+            ? () => unawaited(_shareDish(confirmations, row))
+            : null,
+        initialShare: initialShare,
+        onShareChoice: canShare
+            ? (share) => unawaited(confirmations.rememberShare(share))
+            : null,
       ),
+    );
+  }
+
+  /// Shares that [row]'s dish worked (issue #656) and says what came of
+  /// it: counted, already counted, or why it was not shared.
+  Future<void> _shareDish(
+    DishConfirmationController confirmations,
+    DishRow row,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final result = await confirmations.confirm(row);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(dishConfirmResultCopy(l10n, result))),
     );
   }
 

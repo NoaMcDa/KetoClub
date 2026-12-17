@@ -13,14 +13,20 @@
    the licence, for its use restrictions to be passed on to your users, and
    for the licence to apply to the model's output too.
 3. **The fallback, Qwen3.5-9B, is plain Apache-2.0** with none of those
-   conditions. Accepting Surya's terms or taking the fallback is your
-   decision; this document does not record it.
+   conditions.
+
+**The owner's answer: accepted, on 2026-12-08**, after these terms were
+read, as recorded on #563: "the $5M revenue cap counts her employer too,
+the competition clause, and the credit, link and licence copy that go with
+stored output." The fallback is not taken. Section 13 reads the text again
+on 2026-12-16 (unchanged) and sets out what it means for a free app with
+Premium and tips; the questions it leaves are listed there, not answered.
 
 Read on 2026-12-07 (21:37 to 21:42 UTC) from the files installed on this
-machine and from the public pages named below. Everything in a quote block
-is copied from the source named above it, spelling mistakes included.
-Nothing here is legal advice: it says what the text says, and marks what
-the text leaves open.
+machine and from the public pages named below, and again on 2026-12-16
+(section 13). Everything in a quote block is copied from the source named
+above it, spelling mistakes included. Nothing here is legal advice: it says
+what the text says, and marks what the text leaves open.
 
 ## 1. What was read
 
@@ -235,7 +241,9 @@ What follows for KetoClub, and what is open:
 - **Open:** whether a backend that runs Surya on a user's photograph and
   returns only dishes is "providing the Model as a hosted service". If it
   is, 4(a) wants paragraph 5's restrictions in KetoClub's own terms of use
-  and a notice to users. The repository holds no terms of use today.
+  and a notice to users. The repository held no terms of use on 2026-12-07;
+  since D42 (2026-12-08) the app has a Terms of use page, which says nothing
+  of Surya yet (section 13).
 - **Open:** what paragraph 8 means for the text of a scanned menu once
   KetoClub keeps it (the device cache, and the shared menu store of D24).
   The clause says the licence applies "to the Output and any derivatives";
@@ -390,8 +398,8 @@ want it to carry at least:
 
 ## 12. What this document does not settle
 
-- Whether the owner accepts the licence. That answer is hers and belongs on
-  #563.
+- Whether the owner accepts the licence: no longer open. She accepted it on
+  2026-12-08 (#563).
 - The facts the cap turns on: KetoClub's revenue and funding, and those of
   the owner's employer or any entity she is affiliated with. None was
   checked here.
@@ -401,3 +409,108 @@ want it to carry at least:
   other Datalab model, Chandra, beyond its cap.
 - Which parts of the text are Datalab's changes: it was not compared with
   the unmodified AI Pubs Open RAIL-M.
+
+## 13. Read again on 2026-12-16, and what it means for a free app, Premium and tips
+
+### The text has not changed
+
+Fetched on 2026-12-16 at 10:17 UTC, straight from the sources (raw files,
+hashed on this machine):
+
+| File | Where | sha256 | Since 2026-12-07 |
+|---|---|---|---|
+| Weights licence, GGUF repository | https://huggingface.co/datalab-to/surya-ocr-2.5-gguf/blob/main/LICENSE (repository still at revision `bb8e8dc`, last changed 2026-12-04) | `636dfb8e…55440276` | unchanged |
+| Weights licence, original repository | https://huggingface.co/datalab-to/surya-ocr-2.5/blob/main/LICENSE (revision `4b3f475`, 2026-12-07) | `636dfb8e…55440276` | unchanged |
+| `MODEL_LICENSE`, code repository | https://github.com/datalab-to/surya/blob/master/MODEL_LICENSE (`master` at `8863cea`, 2026-12-15; the last commit to touch the file is still `a380fde`, 2026-07-20) and https://github.com/datalab-to/surya/blob/v0.24.1/MODEL_LICENSE | `636dfb8e…55440276` | unchanged |
+| Code licence | https://github.com/datalab-to/surya/blob/master/LICENSE | `5228cdd1…cb6504ad` (Apache-2.0) | unchanged |
+
+The weights KetoClub runs were downloaded again for #562 and still match
+the digests in section 1 (`5ab34c76…fb9aca57`, `f245dbf7…f861f659`).
+
+Three things are new, none of them in the licence itself:
+
+- **`surya-ocr` 0.24.1** was released on 2026-12-04 (PyPI and the
+  `v0.24.1` tag). The epic and #562 use 0.24.0. Its `MODEL_LICENSE` is the
+  same file, and its code is still Apache-2.0.
+- **The code repository's README and a new `MODEL_CARD.md`** (commit
+  `8863cea`, 2026-12-15) now summarise the weights licence with the
+  competition condition in it, still more narrowly than the licence:
+
+  > The model weights use a modified OpenRAIL-M license: free for research,
+  > personal use, and startups under $5M in funding or revenue, and not for
+  > use that competes with the Datalab API. To remove the OpenRAIL license
+  > requirements, or for broader commercial licensing, see our pricing page.
+
+  The two Hugging Face cards still carry the older sentence of section 2.
+  Clause (c) of the licence covers "any product or service offered by or
+  made available by Licensor or any of its affiliates", not only the API
+  (section 4).
+- **Datalab's pricing page** (https://www.datalab.to/pricing, read
+  2026-12-16) repeats the sentences of section 8 and adds that "our sales
+  team can work with you on high-volume discounts or an on-prem license
+  based on your needs". No price for a weights licence is published.
+
+So the cap ($5M of gross revenue in the prior year, or $5M raised in total
+from any source, counting "your employer, or the entity you are affiliated
+with"), clause (c) and paragraphs 4, 5, 7 and 8 stand as quoted in sections
+3 to 5.
+
+### What the terms mean for the ways KetoClub plans to earn
+
+The plan is `docs/BUSINESS_PLAN.md`, with the owner's decisions of
+2026-12-13: the app is free, scans are unlimited for everyone, Premium
+(about ₪49 a year or ₪9.90 a month) sells backup and sync, offline use and
+advanced filters, tips of ₪5 to ₪20 unlock nothing, and later income may
+come from restaurants' listings, marked affiliate links and articles made
+from the app's data.
+
+| How KetoClub earns | What the licence says about it | Reading |
+|---|---|---|
+| **Nothing (the free app as it is)** | (a) and (b) allow use "for any purpose" below both caps; the exemption for "personal use or research purposes" is only needed above them | A public app is not personal use, but below the caps it needs no exemption. Being free of charge changes nothing: the conditions of clause (c) and paragraphs 4 to 8 apply either way |
+| **Premium** | Paragraph 4 lets a licensee "host the Model … for remote access by Third Parties, including but not limited to software-as-a-service"; nothing in the text bars charging for a service that uses the model | Subscriptions are gross revenue for (a). The plan's own table puts 100,000 users at about ₪100,000 a year, under 1% of $5M. That scans stay outside the paywall does not matter to the licence; a paid tier that included Surya's reading would be allowed too, below the cap |
+| **Tips** | (a) counts "gross revenue" | Tips are revenue to whoever receives them, so they count, at a size that cannot approach the cap. The text does not say whether gross revenue is before or after the stores' 15%; "gross" reads as before |
+| **Restaurant listings, affiliate links** | (a), and clause (c) | Revenue like the rest. A paid restaurant service is where clause (c) could bite: selling restaurants the reading or conversion of their menus (a photo or PDF in, text or structured dishes out) is the kind of product Datalab sells. A listing or a badge is not |
+| **Articles made from the app's data** | Paragraph 8 applies the licence "to the Output and any derivatives, changes or improvements to or of the Output" | If an article is built from menus Surya read, it is arguably a derivative of the Output and would carry the licence, credit included (paragraph 7). Open reading |
+| **Funding of any kind** | (b): "more than five million US dollars ($5,000,000) in total equity or debt funding from any source" | Counted over all time, debt included. A grant is neither equity nor debt; the text does not say whether it counts |
+
+Two conditions are about people rather than income, and are facts only the
+owner knows:
+
+- **Her employer, or an entity she is affiliated with, is counted in all
+  three bars**, (c) included: if any of them "provides or otherwise makes
+  available any product or service that competes with any product or
+  service" of Datalab's, use is barred "for any purpose". The record on #563
+  names the employer for the revenue cap; it does not say that (c) was
+  checked against the employer too.
+- **Going over the cap later** ends the free use at once (section 6): a
+  year that closes above $5M of gross revenue, or a funding round that takes
+  the total above $5M, for KetoClub, the employer or an affiliated entity.
+
+### What has to be in place before Surya is switched on
+
+Surya is off (`SCAN_PHOTO_READER=tesseract`, D36). These follow from
+paragraphs 4, 5, 7 and 8 once it is on; none of them is built, and where
+each goes is the owner's call:
+
+1. **Credit, a link and a copy of the licence** "in connection with any
+   Output" (paragraph 7). The text does not say where. The app's About
+   section has a Terms of use page (D42) and an open-source licences page
+   (#611, Flutter packages only); the backend has no notices file
+   (section 11). With D44 to D47, a scan whose restaurant is named and
+   shared goes on the map for everyone, so Surya's reading of a photo
+   becomes content other users see, not only the user who scanned it.
+2. **Paragraph 5's restrictions in the terms of use**, if a backend that
+   runs Surya on a user's photo counts as "providing the Model as a hosted
+   service" (paragraph 4(a); open, section 5). The Terms of use page (D42)
+   says nothing of Surya today; any added text needs the owner's English and
+   Hebrew wording.
+3. **Knowing which stored menus Surya read.** Paragraph 8 puts Surya's
+   output under this licence wherever it is copied: the shared store, the
+   map, Premium's backup. Nothing in the shared menu store records which
+   reader produced a menu's dishes (a search of
+   `backend/app/services/menu_store.py` on this branch found none). Without
+   that, the credit cannot be shown only where it applies, and the output
+   cannot be found again if KetoClub ever has to stop using Surya (section
+   6).
+4. **Pinning the weights by digest** (section 7), and reading this text
+   again whenever they are replaced.

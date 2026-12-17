@@ -399,6 +399,10 @@ milestone (`backend_plan.md` §5 milestone C), not a data purchase.
 
 ### 3.8 Chains' own nutrition data — real carb numbers
 
+> **Dropped 2026-12-16.** The owner decided against a chain-menu feature
+> (`architecture.md` D60); #183 is closed. What follows is kept as
+> research only.
+
 | Chain | Per-item nutrition published? | Where | Shape |
 |---|---|---|---|
 | **McDonald's Israel** | Yes — "מחשבון תזונה", allergens and nutrition for every product, recomputed when ingredients are removed | `mcdonalds.co.il/מהפיכת_התזונה/מחשבון_תזונה`, `order.mcdonalds.co.il/nutrition-calculator` | JavaScript calculator; underlying JSON unknown (snippet) |
@@ -585,10 +589,11 @@ one:
    a real machine (§8), exactly as `architecture.md` §17 already says. Do not
    write either adapter against guessed endpoints; the Wolt `/v4 … menu/data`
    scare (`phase2_discovery_research.md` §2.5) is the cautionary tale.
-5. **Chain nutrition** (McDonald's Israel, Aroma, KFC Israel) is a small,
+5. ~~**Chain nutrition** (McDonald's Israel, Aroma, KFC Israel) is a small,
    separate enrichment that feeds real carb numbers into
    `net_carbs_estimate` for a handful of dishes; worth doing once the model
-   pin is settled, cheap enough to do any time.
+   pin is settled, cheap enough to do any time.~~ Dropped by the owner on
+   2026-12-16 (D60, #183 closed).
 6. **Do not spend on licensed APIs for menus.** None returns Israeli items.
    Google Places' caching terms are incompatible with the Hive cache; if
    discovery needs a second source, OSM (free, cacheable) or Foursquare's
@@ -623,7 +628,7 @@ human's laptop sit off the critical path.
 | 6 | Vision extraction: page images → Gemini with the `Menu` schema; prices stamped `unverified`; Hebrew final-letter reversal check on any PDF text layer; the 30-menu Hebrew corpus with ground truth that `m16_menu_scanner_research.md` says nothing public substitutes for | 4, 5 | L |
 | 7 | Wix structured route (menus → sections → items → modifier groups → `DishOption`) as a pure mapper over the Menus API, used with owner authorisation in step 12 — or, if the product owner accepts the §4.3 risk, behind an anonymous detector in the website adapter | 3, 5 | M |
 | 8 | Scan tab: QR-code scanner that classifies the URL (Tabit, rest.co.il PDF, Wix, other) and routes to the matching adapter; camera photo → vision path | 5, 6 | M |
-| 9 | Chain nutrition enrichment: McDonald's Israel calculator, Aroma product pages, KFC Israel PDF → per-dish carbs for matched chain venues | 0 | M |
+| 9 | ~~Chain nutrition enrichment: McDonald's Israel calculator, Aroma product pages, KFC Israel PDF → per-dish carbs for matched chain venues~~ Dropped 2026-12-16 (D60) | 0 | M |
 | 10 | Tabit adapter (split HTTP adapter and pure mapper, recorded fixture) | 2 | M |
 | 11 | Ontopo adapter — only if step 1 finds structured menus; otherwise Ontopo's `menu_url` PDFs feed step 6 | 1 | S–M |
 | 12 | Restaurant self-serve: claim-your-venue with phone OTP, Wix app / GBP menu link / upload, owner override of community versions (Phase 3 milestone C) | 5, 7 | L |
@@ -647,7 +652,7 @@ filed several of these steps, so only the new ones were created:
 | 6 | #88 and #89 (existing; Hebrew and PDF findings added to #88) |
 | 7 | folded into #180's recommendation |
 | 8 | #82 (existing Scan tab) plus #182 (new, the QR-code classifier) |
-| 9 | #183 (new, as research first) |
+| 9 | #183 (new, as research first; closed 2026-12-16, the owner dropped chain menus, D60) |
 | 12, 13 | deferred by #164 (findings added as a comment) |
 | 14 | #184 (new) |
 

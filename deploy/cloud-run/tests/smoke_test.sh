@@ -40,6 +40,16 @@ absent() {
     echo "  ok: ${what}"
   fi
 }
+# One whole line, read as text, not as a pattern (a regex in the log).
+has_line() {
+  local what="$1" line="$2"
+  if grep -qxF -- "${line}" "${FAKE_LOG}"; then
+    echo "  ok: ${what}"
+  else
+    echo "  FAILED: ${what} (no line is ${line})"
+    failures=$((failures + 1))
+  fi
+}
 fresh() { : >"${FAKE_LOG}" && rm -f "${FAKE_LOG}.curl"; }
 
 echo "== setup.sh"
@@ -90,6 +100,27 @@ FAKE_FIRESTORE=1 FAKE_RELEASE=1 \
 expect "an existing weekly schedule keeps 4 weeks" "firestore backups schedules update .*--backup-schedule s-1 --retention 4w$"
 absent "no second weekly schedule" "firestore backups schedules create"
 
+echo "== build_image.sh"
+fresh
+token="hf_smokeTestTokenNotReal0123456789"
+MODEL_BUNDLE_URL="https://huggingface.co/owner/keton/resolve/keton-0.5.1" \
+  MODEL_BUNDLE_TOKEN="${token}" "${scripts}/build_image.sh" >/dev/null
+expect "builds backend/Dockerfile from backend/" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile .* -t me-west1-docker.pkg.dev/test-project/ketoclub/backend:[^ ]*-keton-0.5.1 .*/backend$"
+expect "the build fetches from the given URL" "docker build .*--build-arg MODEL_BUNDLE_URL=https://huggingface.co/owner/keton/resolve/keton-0.5.1 "
+expect "and verifies against the pin in config.sh" "docker build .*--build-arg MODEL_BUNDLE_VERSION=0.5.1 --build-arg MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f "
+expect "the token goes as a build secret" "docker build .*--secret id=model_bundle_token,env=MODEL_BUNDLE_TOKEN "
+expect "the token reaches docker's environment" "^docker env: MODEL_BUNDLE_TOKEN is set$"
+absent "the token is on no command line" "${token}"
+expect "pushes the image" "^docker push me-west1-docker.pkg.dev/test-project/ketoclub/backend:"
+fresh
+NO_BUNDLE=1 NO_PUSH=1 "${scripts}/build_image.sh" >/dev/null
+expect "no bundle: a plain build, tagged nobundle" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile -t [^ ]*-nobundle .*/backend$"
+absent "no bundle: no bundle argument" "MODEL_BUNDLE_URL"
+absent "not pushed with NO_PUSH" "^docker push"
+refuses "a bundle needs its URL" env -u MODEL_BUNDLE_URL NO_PUSH=1 \
+  MODEL_BUNDLE_TOKEN=x "${scripts}/build_image.sh"
+rm -f "${scripts}/.last_image"
+
 echo "== deploy_service.sh"
 fresh
 refuses "no Firestore database yet" env \
@@ -108,23 +139,70 @@ expect "an existing secret is mounted" "--set-secrets ADMIN_TOKEN=ketoclub-admin
 expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
 expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
+expect "menu-store writes capped by the hour (D56)" "^MENU_STORE_WRITES_PER_HOUR: '500'$"
+expect "and by Firestore's free writes a day (D60)" "^MENU_STORE_WRITES_PER_DAY: '3300'$"
+expect "a photographed page may take a minute on a vCPU (#571)" "^OCR_PAGE_TIMEOUT_SECONDS: '60'$"
+expect "Cloud Run's request log is never stored (#706)" "^gcloud logging sinks update _Default .*--add-exclusion name=ketoclub-no-request-log,filter=resource.type=\"cloud_run_revision\" AND log_id\(\"run.googleapis.com/requests\"\)"
 if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
   echo "  FAILED: a MongoDB or SQL setting is still deployed"
   failures=$((failures + 1))
 else
   echo "  ok: no MongoDB or SQL setting"
 fi
+expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/keton'$"
+expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"
+expect "against this project's Firebase" "^FIREBASE_PROJECT_ID: 'test-project'$"
+has_line "the web build's Pages origins, https only" "CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$'"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  WEB_DOMAIN=app.keto-club.example APP_CHECK_MODE=enforce-writes FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+has_line "the custom domain beside the Pages origins" "CORS_ORIGIN_REGEX: '^https://(([a-z0-9-]+\.)?ketoclub\.pages\.dev|app\.keto-club\.example)$'"
+expect "App Check enforced when asked" "^APP_CHECK_MODE: 'enforce-writes'$"
+fresh
+refuses "an unknown App Check mode" env APP_CHECK_MODE=strict FAKE_FIRESTORE=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+refuses "App Check with no Firebase project" env FIREBASE_PROJECT_ID='' FAKE_FIRESTORE=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+fresh
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  FIREBASE_PROJECT_ID='' APP_CHECK_MODE=off FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "no Firebase: App Check off" "^APP_CHECK_MODE: 'off'$"
+expect "no Firebase: no project" "^FIREBASE_PROJECT_ID: ''$"
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-nobundle" \
   FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
 expect "no bundle: Keton off" "^CLASSIFIER_ENGINE: 'off'$"
+fresh
+# The cap's values are constants in config.sh: the environment cannot raise
+# them (#666).
+IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  MAX_INSTANCES=5 MIN_INSTANCES=2 CPU=4 MEMORY=8Gi FAKE_FIRESTORE=1 \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "the environment cannot raise the instance cap" "run deploy .*--cpu 1 --memory 2Gi .*--min-instances 0 --max-instances 1 --max 1 "
 
 echo "== install_cost_cap.sh"
 fresh
-refuses "no budget amount" "${scripts}/install_cost_cap.sh"
 refuses "a currency sign in the amount" env BUDGET_AMOUNT=USD5 "${scripts}/install_cost_cap.sh"
+refuses "a USD budget on an account billed in shekels" env FAKE_CURRENCY=ILS \
+  "${scripts}/install_cost_cap.sh"
 refuses "disable-billing live without confirmation" \
   env BUDGET_AMOUNT=5 KILL_SWITCH_MODE=disable-billing "${scripts}/install_cost_cap.sh"
+fresh
+"${scripts}/install_cost_cap.sh" >"${work}/out"
+expect "the owner's budget: 10 a month (D60)" "budgets create .*--budget-amount 10 "
+if grep -q "100% of 10 USD" "${work}/out" && grep -q "shuts ketoclub-backend down" "${work}/out"; then
+  echo "  ok: says \$10 and that the switch shuts the service down"
+else
+  echo "  FAILED: the summary does not say 10 USD and shut down"
+  failures=$((failures + 1))
+fi
+fresh
+FAKE_CURRENCY=ILS BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 "${scripts}/install_cost_cap.sh" >/dev/null
+expect "an amount in the account's own currency" "budgets create .*--budget-amount 37 "
 fresh
 BUDGET_AMOUNT=5 "${scripts}/install_cost_cap.sh" >/dev/null
 expect "alerts at 50, 90 and 100%" "budgets create .*--threshold-rule percent=0.50 --threshold-rule percent=0.90 --threshold-rule percent=1.00"

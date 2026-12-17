@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -16,27 +17,20 @@ const String termsRoutePath = '/terms';
 /// It replaced the first-launch consent banner on Explore (D16) and the
 /// location sentences that sat under Settings' consent text (#592). Every
 /// paragraph is true of the build that shows it: [backendConfigured] picks
-/// the menus section ([termsMenuParagraphs]) and [runsInBrowser] the
-/// position section ([termsLocationParagraphs]).
+/// the menus section ([termsMenuParagraphs]) and the street search's line
+/// in the position section ([termsLocationParagraphs]), which is the same
+/// on a phone and in a browser since D61.
 ///
 /// A plain scrolling [Column]: the page is short, and a screen reader
 /// reaches every paragraph without the list building it first.
 class TermsScreen extends StatelessWidget {
   /// Creates the page for a build with or without a KetoClub backend
-  /// ([backendConfigured]), on the web or a phone ([runsInBrowser]).
-  const new({
-    this.backendConfigured = false,
-    this.runsInBrowser = kIsWeb,
-    super.key,
-  });
+  /// ([backendConfigured]).
+  const new({this.backendConfigured = false, super.key});
 
   /// Whether this build has a KetoClub backend (issue #330, D32): menus go
   /// to its server to be analysed, or every menu stays on the device.
   final bool backendConfigured;
-
-  /// Whether this is the web build, which never asks for a position and
-  /// lists no restaurants (D39); a test passes either value.
-  final bool runsInBrowser;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +54,6 @@ class TermsScreen extends StatelessWidget {
               for (final paragraph in termsLocationParagraphs(
                 l10n,
                 backendConfigured: backendConfigured,
-                runsInBrowser: runsInBrowser,
               ))
                 _Paragraph(paragraph),
             ],
@@ -87,24 +80,21 @@ List<String> termsMenuParagraphs(
       ]
     : [l10n.termsMenusOnDevice];
 
-/// The position section's paragraphs for a build (D42). On a phone: the
-/// nearby search asks Wolt from the phone itself (D17, D39), and a street
-/// search goes to KetoClub's server and Photon, or Photon alone (D28). In
-/// a browser nothing asks for a position and the picker is not offered
-/// (D39).
+/// The position section's paragraphs for a build (D42), the same on a
+/// phone and in a browser (D61): the position is read only for the map's
+/// "centre on me" and stays on the device, and a street search goes to
+/// KetoClub's server and Photon, or Photon alone (D28). Until D61 a phone's
+/// nearby search sent the position to Wolt (D17, D39).
 List<String> termsLocationParagraphs(
   AppLocalizations l10n, {
   required bool backendConfigured,
-  required bool runsInBrowser,
-}) => runsInBrowser
-    ? [l10n.termsLocationWeb]
-    : [
-        l10n.termsLocationPhone,
-        if (backendConfigured)
-          l10n.termsStreetSearchServer
-        else
-          l10n.termsStreetSearchDirect,
-      ];
+}) => [
+  l10n.termsLocationMap,
+  if (backendConfigured)
+    l10n.termsStreetSearchServer
+  else
+    l10n.termsStreetSearchDirect,
+];
 
 /// A section heading, marked as one for a screen reader.
 class _Heading extends StatelessWidget {

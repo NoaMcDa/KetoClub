@@ -226,17 +226,20 @@ class Settings(BaseSettings):
     # timeout: not cached, counted as queue_timeout. A free slot is taken
     # whatever the time, and a running inference is never
     # interrupted, so the latest answer is this plus one menu's run. 45:
-    # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
-    # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
+    # with a capped menu on the 1-vCPU estimate (40 s at 110 dishes,
+    # docs/DEPLOY_CLOUD_RUN.md section 14) that is about 85 s, under the
     # app's 120 s wait.
     KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 45
-    # The most dishes of one menu Keton reads (#552): the first this many,
-    # in menu order. The rest take the rule engine's verdict inside the
-    # Keton analysis, as a dish whose input did not validate does, and are
-    # counted. 100: a 100-dish menu took at most 18.4 s on one logical
-    # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
-    # the deadline; 83% of 728 Wolt menus have no more.
-    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
+    # The most dishes of one menu Keton reads (#552, D59): the first this
+    # many, in menu order. The rest take the rule engine's verdict inside
+    # the Keton analysis, as a dish whose input did not validate does, and
+    # are counted. 110 (D59, raised from #552's 100 by the owner's decision
+    # of 2026-12-16): a 110-dish menu took at most 20.1 s alone on one
+    # logical processor here, 40.1 s on the 1-vCPU estimate (twice that),
+    # inside the deadline; 120 took up to 28.3 s (56.6 s), past it. 86% of
+    # 728 Wolt menus have no more. Measure it again on Cloud Run after the
+    # first deploy (docs/DEPLOY_CLOUD_RUN.md, step 11).
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 110
     # The second pass (D38): a live answer that left dishes past
     # KETON_MAX_DISHES to the rule engine also carries an improvement
     # ticket, and a background job judges those dishes with Keton, writes
@@ -311,16 +314,23 @@ class Settings(BaseSettings):
     # empty. Windows: the full path to tesseract.exe; Debian: "tesseract",
     # after `apt install tesseract-ocr tesseract-ocr-heb`.
     TESSERACT_CMD: str = ""
-    # The directory holding heb.traineddata and eng.traineddata. Empty →
-    # Tesseract's own default (TESSDATA_PREFIX, or beside its install).
+    # The directory holding heb.traineddata and eng.traineddata. Empty (the
+    # default) → the tessdata_best pair, the owner's choice of 2026-12-16
+    # (#571, D36), from backend/tessdata_best (/srv/tessdata_best in the
+    # image), which tools/fetch_tessdata.py fills and app/reading/tessdata.py
+    # pins; if that folder lacks either file, Tesseract's own models
+    # (tessdata_fast on Debian), with a warning at startup.
     TESSDATA_DIR: str = ""
     # How long Tesseract may take over one page, in seconds. A page past it
     # adds nothing to the menu; the scan answers with what the others gave.
+    # With tessdata_best the slowest page measured took 19 s on a quiet
+    # desktop core (#571); on a slower or shared core set 60.
     OCR_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 30
     # How many scans are read at once across the server. A photographed page
-    # keeps one core busy for one to four seconds (#505, #506) and one scan's
-    # pages are read one after another, so a second scan waits its turn
-    # rather than competing for the same core.
+    # keeps one core busy for about five seconds with tessdata_best, a dense
+    # one up to twenty (#571), and one scan's pages are read one after
+    # another, so a second scan waits its turn rather than competing for the
+    # same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
     # The second reader for photographed pages (#561, #564): ``tesseract``
     # (the default) runs no Surya code at all; ``surya`` builds a Surya
@@ -438,6 +448,19 @@ class Settings(BaseSettings):
     # Content-Length and the body actually read.  Over it → 413
     # payloadTooLarge before any parsing.
     MENU_STORE_MAX_BODY_BYTES: int = 1_048_576
+    # The server-wide cap on menu-store writes (D56, #705), across every
+    # client and install id: uploads to POST /v1/menus, and the copy
+    # /v1/website-menu keeps of the menu it read, in any hour and in any
+    # day (both windows slide). Sized to Firestore's free tier of 20,000
+    # writes a day: an upload writes 4 to 6 documents, so 3,300 uploads are
+    # at most 19,800 writes (D56, amended by D60). Past either →
+    # POST /v1/menus is 429 storeRateLimited, and /v1/website-menu answers
+    # without storing. At 80% of either, one warning log line ("menus store
+    # writes near cap"). In memory: at most one instance runs (#666), and a
+    # restart starts it again from zero (#172). The operator's seed is not
+    # counted.
+    MENU_STORE_WRITES_PER_HOUR: Annotated[int, Field(ge=1)] = 500
+    MENU_STORE_WRITES_PER_DAY: Annotated[int, Field(ge=1)] = 3300
 
     # --- The map's restaurants (#652) ------------------------------------------
     # GET /v1/restaurants?bbox=... and GET /v1/restaurants/{source}/{id}: the
@@ -458,6 +481,20 @@ class Settings(BaseSettings):
     # Cloud Run, #666) shows within this time.
     MAP_TILES_CACHE_SECONDS: Annotated[float, Field(ge=0)] = 600
 
+    # --- Dish confirmations (#656) ----------------------------------------------
+    # POST /v1/confirmations and GET /v1/confirmations/{source}/{id}: "I
+    # ordered this and it worked", counted per dish of a restaurant on the
+    # map, with no account and no identifier kept (app/confirmations). When
+    # false the router is not mounted at all, so both paths answer 404.
+    CONFIRMATIONS_ENABLED: bool = True
+    # Per-install-ID limits on POST /v1/confirmations: a diner confirms the
+    # few dishes of one meal at a time, and a repeat counts nothing anyway.
+    CONFIRMATIONS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 10
+    CONFIRMATIONS_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 60
+    # Per-install-ID, minute-window-only limit on the GET: one per menu
+    # opened from the map.
+    CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 60
+
     # --- Accounts for contributors (D50, #658) ---------------------------------
     # GET, PUT and DELETE /v1/me: the signed-in contributor's own profile
     # (a nickname or anonymous). The only routes that accept an
@@ -474,6 +511,26 @@ class Settings(BaseSettings):
     # Per-install-ID, minute-window-only limit on the account routes
     # together, spent before the token is verified; no daily cap.
     ACCOUNT_RATE_LIMIT_PER_MINUTE: int = 20
+
+    # --- Moderation (#660) -------------------------------------------------------
+    # POST /v1/reports (a diner reports a restaurant on the map or a shown
+    # contribution) and the operator's review queue under /v1/admin/
+    # (ADMIN_TOKEN). When false neither router is mounted: the paths are a
+    # plain 404.
+    MODERATION_ENABLED: bool = True
+    # Per-install-ID limits on reports, both windows. A report needs no
+    # account, so these are what stop one install from flooding the queue;
+    # the id is then dropped, never stored beside the report (D24).
+    REPORT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    REPORT_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
+    # How long a queue item may wait for the operator: the owner reviews
+    # within 48 hours (#649). The queue shows each item's due time and
+    # whether it is overdue.
+    MODERATION_REVIEW_HOURS: Annotated[int, Field(ge=1)] = 48
+    # Suggestions from signed-in diners (#662): per install id, on top of
+    # the account routes' own limit.
+    SUGGESTION_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 5
+    SUGGESTION_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
 
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's
@@ -535,12 +592,24 @@ class Settings(BaseSettings):
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
-    # Per-address limit on every request (D52), beside the per-install
+    # Per-address limits (D52, split in two by D59), beside the per-install
     # buckets below: requests from one network address in any 60 s, the same
-    # for every user. Over it → 429 rateLimited. The address lives in memory
-    # only, as a keyed digest, for at most one minute. Many phones behind one
-    # carrier NAT share an address, so keep it well above one person's use
-    # (a map screen asks for up to 12 tiles).
+    # for every user. Over either → 429 rateLimited. The address lives in
+    # memory only, as a keyed digest, for at most one minute. Many phones
+    # behind one carrier NAT share an address, so keep both well above one
+    # person's use. Which route spends which bucket is written down in
+    # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
+    # The light reads: the map's tiles and clusters (a screen asks for up
+    # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
+    # GET /v1/suggestions (and /mine), GET /v1/confirmations, the health
+    # check and the other cheap GETs.
+    IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
+    # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
+    # a website read, a street search, every write (POST /v1/menus,
+    # POST /v1/reports, POST /v1/suggestions, POST /v1/confirmations, PUT
+    # and DELETE /v1/me), every
+    # operator route under /v1/admin (each one a try at ADMIN_TOKEN), and
+    # any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
     # Which X-Forwarded-For entry, counted from the right, is the client's
     # address (D52, app/services/client_ip.py). A client may write its own
@@ -578,11 +647,11 @@ class Settings(BaseSettings):
     # (12 bytes), plus the options. Over it → 413 payloadTooLarge before
     # any parsing.
     TEXT_MENU_MAX_BODY_BYTES: int = 1_310_720
-    # Largest body in bytes (64 KiB, #689) of a POST route whose body is a
-    # short query or a URL and its options: /v1/places/search,
-    # /v1/website/fetch and /v1/website-menu. A 2,048-character URL, every
-    # character JSON-escaped, is well under it. Over it → 413
-    # payloadTooLarge before any parsing.
+    # Largest body in bytes (64 KiB, #689) of a route whose body is a short
+    # query, a URL and its options, or a profile: POST /v1/places/search,
+    # /v1/website/fetch and /v1/website-menu, and PUT /v1/me. A 2,048-
+    # character URL, every character JSON-escaped, is well under it. Over
+    # it → 413 payloadTooLarge before any parsing.
     QUERY_MAX_BODY_BYTES: int = 65_536
 
     @property

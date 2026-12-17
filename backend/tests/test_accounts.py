@@ -229,6 +229,71 @@ def test_an_unknown_field_is_refused(
     assert response.status_code == 422
 
 
+def _oversized_profile(settings: Settings) -> bytes:
+    """A valid profile padded past ``QUERY_MAX_BODY_BYTES``."""
+    raw = b'{"anonymous": true}'
+    return raw + b" " * (settings.QUERY_MAX_BODY_BYTES + 1 - len(raw))
+
+
+def test_an_oversized_profile_body_is_413(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, _ = account
+    raw = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+
+    def chunks() -> Iterator[bytes]:
+        for start in range(0, len(raw), 16_384):
+            yield raw[start : start + 16_384]
+
+    declared = client.put("/v1/me", content=raw, headers=_HEADERS)
+    streamed = client.put("/v1/me", content=chunks(), headers=_HEADERS)
+
+    for response in (declared, streamed):
+        assert response.status_code == 413
+        assert response.json() == {"reason": "payloadTooLarge", "status_code": 413}
+    assert _users(client, "count") == 0
+
+
+def test_the_body_is_read_only_after_every_check(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    """A body FastAPI parsed for the route was parsed whole before the
+    install id, the rate limit or the token were looked at: a malformed or
+    oversized body with no credential at all was read. Now each check
+    answers first, and only a signed-in sender's body is read."""
+    client, identity = account
+    malformed = b"{not json"
+    oversized = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+    json_type = {"Content-Type": "application/json"}
+    no_token = {**json_type, "X-KetoClub-Install-Id": _INSTALL_ID}
+
+    for body in (malformed, oversized):
+        no_install_id = client.put("/v1/me", content=body, headers=json_type)
+        assert no_install_id.status_code == 400
+        assert no_install_id.json() == {"reason": "badResponse", "status_code": 400}
+        unsigned = client.put("/v1/me", content=body, headers=no_token)
+        assert unsigned.status_code == 401
+        assert unsigned.json() == {"reason": "unauthorized", "status_code": 401}
+    signed_in = client.put(
+        "/v1/me", content=malformed, headers={**_HEADERS, **json_type}
+    )
+
+    assert signed_in.status_code == 422
+    assert signed_in.json()["detail"][0]["loc"][0] == "body"
+    assert identity.verified == [_TOKEN]
+
+
+def test_put_still_documents_its_body(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, _ = account
+    put = client.get("/openapi.json").json()["paths"]["/v1/me"]["put"]
+    schema = put["requestBody"]["content"]["application/json"]["schema"]
+
+    assert set(schema["properties"]) == {"nickname", "anonymous"}
+    assert "413" in put["responses"]
+
+
 # --- DELETE /v1/me ----------------------------------------------------------
 
 
@@ -411,10 +476,10 @@ def test_routes_before_d50_still_refuse_an_authorization_header(
     client, identity = account
     headers = {**_HEADERS}
     restaurants = client.get("/v1/restaurants?bbox=34,32,35,33", headers=headers)
-    menus = client.post("/v1/menus", headers=headers, json={})
+    stored = client.get("/v1/menus/website/x", headers=headers)
 
     assert restaurants.status_code == 400
-    assert menus.status_code == 400
+    assert stored.status_code == 400
     assert identity.verified == []
 
 
@@ -459,7 +524,22 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
             checked += 1
             assert reject_authorization in calls, route.path
 
-    assert sorted(set(readers)) == ["/admin/metrics", "/admin/seed-menus", "/me"]
+    assert sorted(set(readers)) == [
+        "/admin/contributions/{contribution_id}",
+        "/admin/contributions/{contribution_id}/author-trust",
+        "/admin/contributions/{contribution_id}/review",
+        "/admin/log",
+        "/admin/metrics",
+        "/admin/queue",
+        "/admin/seed-menus",
+        "/admin/trusted",
+        "/admin/trusted/{handle}",
+        "/me",
+        # D62: an upload to the shared store needs an account.
+        "/menus",
+        "/suggestions",
+        "/suggestions/mine",
+    ]
     assert checked >= 10
 
 
@@ -526,4 +606,4 @@ def test_the_users_table_has_no_column_for_an_install_id_or_an_email(
         column["name"] for column in inspect(engine).get_columns("user_accounts")
     }
 
-    assert columns == {"uid", "nickname", "anonymous", "created_at"}
+    assert columns == {"uid", "nickname", "anonymous", "created_at", "trusted_at"}

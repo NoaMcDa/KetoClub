@@ -2,8 +2,10 @@
 (D47): the map read a cell at a time, with ETags and a 10-minute cache.
 
 Restaurants are stored through ``POST /v1/menus``, as the app stores them,
-on the SQL store (the default). The read budget, which only a document
-store has, is ``test_map_read_budget.py``'s.
+on the SQL store (the default), honestly: the server's engine is a
+stand-in that judges each menu as its upload says (``tests/server_engine.py``,
+D55). The read budget, which only a document store has, is
+``test_map_read_budget.py``'s.
 """
 
 import logging
@@ -19,6 +21,7 @@ from app.config import Settings
 from app.main import create_app
 from app.store import geohash
 from app.store.base import StoreFullError
+from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
 from tests.store_support import ALL_GREEN, HAIFA, JAFFA, MIXED, TEL_AVIV, menu
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -48,6 +51,7 @@ class _Clock:
 @contextmanager
 def _client(settings: Settings | None = None) -> Iterator[TestClient]:
     with TestClient(create_app(settings=settings or _settings())) as client:
+        stand_in_engine(client)
         yield client
 
 
@@ -83,7 +87,11 @@ def _store(
             "venueRef": {"source": source, "platformId": platform_id.strip()},
         }
     body.update(extra)
-    response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
+    # An honest upload: the server judges the menu as it says (D55).
+    judge_honestly(client, body)
+    response: httpx.Response = client.post(
+        "/v1/menus", json=body, headers={**_HEADERS, **sign_in(client)}
+    )
     return response
 
 
@@ -301,6 +309,8 @@ def test_an_upload_forgets_the_cells_it_changed(client: TestClient) -> None:
 def test_a_move_forgets_the_old_cell_too(client: TestClient) -> None:
     _store(client, "scan/a")
     assert len(_tile(client).json()["pins"]) == 1
+    # A move is a replacement: only a trusted uploader's goes live (D62).
+    trust_uploader(client)
 
     _store(client, "scan/a", at=HAIFA)
 

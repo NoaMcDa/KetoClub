@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -40,6 +42,7 @@ class DishCard extends StatefulWidget {
     this.worked,
     this.isUsual = false,
     this.onFeedback,
+    this.confirmations = 0,
     super.key,
   });
 
@@ -95,6 +98,11 @@ class DishCard extends StatefulWidget {
   /// hides the action, as every call site before it did. Offered on a
   /// green or yellow dish, and on any dish the person already marked.
   final ValueChanged<DishRow>? onFeedback;
+
+  /// How many diners shared that the dish worked for them (issue #656), as
+  /// KetoClub's backend counts them. 0, the default, draws nothing, as every
+  /// call site before it did.
+  final int confirmations;
 
   @override
   State<DishCard> createState() => _DishCardState();
@@ -321,6 +329,10 @@ class _DishCardState extends State<DishCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           textColumn,
+          if (widget.confirmations > 0) ...[
+            const SizedBox(height: 8),
+            _ConfirmationsRow(count: widget.confirmations),
+          ],
           if (onFeedback != null && worked != null) ...[
             const SizedBox(height: 8),
             _OutcomeRow(
@@ -401,6 +413,40 @@ class _DishCardState extends State<DishCard> {
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// How many diners shared that the dish worked for them (issue #656): a
+/// small people mark and the count, in the app's language.
+class _ConfirmationsRow extends StatelessWidget {
+  const new({required this.count});
+
+  /// The diners, above 0.
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      key: const ValueKey('dishCardConfirmations'),
+      children: [
+        ExcludeSemantics(
+          child: Icon(Icons.groups_outlined, size: 16, color: color),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            l10n.dishConfirmedCount(count),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

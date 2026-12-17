@@ -125,7 +125,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// no answer came to a device that looks offline (issue #637), where
   /// the device's own reader, asked anyway, fails the same way. Every other
   /// reason is the site's own answer, which the device would only hear
-  /// again.
+  /// again. The stored map menu's reasons
+  /// ([MenuFetchFailureReason.placeMenuNotFound],
+  /// [MenuFetchFailureReason.placeMenuNoServer],
+  /// [MenuFetchFailureReason.placeMenuUnreadable]) never come from this
+  /// adapter and sit on the same side on purpose: no device reader can
+  /// stand in for the store (`StoredMenuAdapter`, issue #736).
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
       reason == MenuFetchFailureReason.backendUnreachable ||
       reason == MenuFetchFailureReason.backendUnavailable ||

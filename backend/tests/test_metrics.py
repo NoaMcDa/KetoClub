@@ -182,6 +182,11 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "menu_improvements",
         "photo_reader",
         "app_check",
+        "menu_store",
+    }
+    assert snapshot["menu_store"] == {
+        "near_cap": {"hour": 0, "day": 0},
+        "refused": {"hour": 0, "day": 0},
     }
     assert snapshot["menu_improvements"] == dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
     assert snapshot["photo_reader"] == photo_reader_zero()
@@ -219,6 +224,8 @@ def test_the_key_set_is_fixed_whatever_the_labels_carry() -> None:
         counters.count_rules_reason(text)
         counters.count_keton_fallback(text)
         counters.count_log_batch(text, records=3)
+        counters.count_store_cap(text, "hour")
+        counters.count_store_cap("refused", text)
 
     after = counters.snapshot()
     assert _keys(after) == before

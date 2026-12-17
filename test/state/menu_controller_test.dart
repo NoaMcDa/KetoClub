@@ -2849,6 +2849,75 @@ void main() {
       expect(reopened.historyCity, 'Tel Aviv');
     });
 
+    group("a map restaurant's menu named by the store (issue #738)", () {
+      const pin = VenueRef(
+        source: MenuSource.scan,
+        platformId: 'place/osm:node/42',
+      );
+
+      /// Stubs [pin]'s menu as the store answers it: no name of its own,
+      /// the restaurant's beside it.
+      void stubStored() => repository.stub(
+        pin,
+        MenuFetched(
+          menu: _menuOf([steak], ref: pin),
+          storedName: 'Grill',
+        ),
+      );
+
+      test('on a device that never opened it, with no hint (a shared '
+          "link), the store's name names the visit", () async {
+        // Arrange
+        stubStored();
+        final controller = newController();
+
+        // Act
+        await controller.open(pin);
+
+        // Assert
+        expect(history.recordCalls.single.name, 'Grill');
+        expect(controller.historyName, 'Grill');
+        expect((await history.read(pin))!.name, 'Grill');
+      });
+
+      test("the opener's name outranks the store's", () async {
+        // Arrange
+        stubStored();
+        final controller = newController();
+
+        // Act
+        await controller.open(pin, hint: const VenueOpenHint(name: 'Vitrina'));
+
+        // Assert
+        expect(history.recordCalls.single.name, 'Vitrina');
+        expect(controller.historyName, 'Vitrina');
+      });
+
+      test('a name the visit already has, a rename, outranks the '
+          "store's", () async {
+        // Arrange
+        history.seed(
+          VisitEntry(
+            ref: pin,
+            name: 'Our place',
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2025),
+            openCount: 1,
+          ),
+        );
+        stubStored();
+        final controller = newController();
+
+        // Act
+        await controller.open(pin);
+
+        // Assert: nothing written over it.
+        expect(history.recordCalls.single.name, isNull);
+        expect(controller.historyName, 'Our place');
+        expect((await history.read(pin))!.name, 'Our place');
+      });
+    });
+
     test('historyName and historyCity are read before classification '
         'completes, and listeners hear of them', () async {
       // Arrange
@@ -3339,6 +3408,33 @@ void main() {
         expect(website.canNamePlace, isFalse);
       });
 
+      test('canNamePlace is false for a menu the map opened by its place, '
+          'whose restaurant is named already (issue #722)', () async {
+        // Arrange
+        const pinned = VenueRef(
+          source: MenuSource.website,
+          platformId: 'place/overture:0b5e1c',
+        );
+        repository.stub(
+          pinned,
+          MenuFetched(menu: _menuOf([steak], ref: pinned)),
+        );
+        final controller = newController();
+
+        // Act
+        await controller.open(
+          pinned,
+          hint: const VenueOpenHint(name: 'Example grill'),
+        );
+
+        // Assert
+        expect(controller.menu, isNotNull);
+        expect(controller.canNamePlace, isFalse);
+        expect(controller.canSharePlace, isFalse);
+        expect(controller.historyName, 'Example grill');
+        expect(store.uploads, isEmpty);
+      });
+
       test(
         'canSharePlace is false for a menu no engine answers (D40)',
         () async {
@@ -3408,6 +3504,34 @@ void main() {
 
         // Assert
         expect(outcome, const PlaceNamedAndShared(created: false));
+      });
+
+      test('a replacement waiting for review says so (D62)', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(const MenuQueuedForReview());
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceSentForReview());
+        expect(controller.place, _place);
+      });
+
+      test('signed out, the menu is named on the device only (D62)', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.signedOut),
+        );
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.signedOut));
+        expect(controller.place, _place);
       });
 
       test('a failed upload keeps the place and reports its reason', () async {

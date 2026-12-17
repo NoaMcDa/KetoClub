@@ -1,12 +1,18 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/map_screen.dart';
+import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/map_filters.dart';
@@ -15,12 +21,17 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/map_filters_sheet.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
 
+import '../fakes/fake_account_client.dart';
+import '../fakes/fake_account_hint_store.dart';
+import '../fakes/fake_auth_service.dart';
 import '../fakes/fake_location_service.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_restaurant_map_service.dart';
 import '../fakes/fake_settings_store.dart';
+import '../fakes/fake_suggestion_client.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final AppLocalizations _he = lookupAppLocalizations(const Locale('he'));
@@ -76,6 +87,8 @@ Future<_Harness> _pump(
   FakeLocationService? location,
   Locale locale = const Locale('en'),
   Size size = const Size(420, 900),
+  SuggestionClient suggestionClient = const NoSuggestionClient(),
+  AccountController? account,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -87,14 +100,27 @@ Future<_Harness> _pump(
   );
   addTearDown(harness.controller.dispose);
   await tester.pumpWidget(
-    ChangeNotifierProvider<RestaurantMapController>.value(
-      value: harness.controller,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<RestaurantMapController>.value(
+          value: harness.controller,
+        ),
+        ChangeNotifierProvider<AccountController>.value(
+          value:
+              account ??
+              AccountController(
+                auth: FakeAuthService(),
+                client: FakeAccountClient(),
+                hints: FakeAccountHintStore(),
+              ),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
-        home: const MapScreen(tiles: null),
+        home: MapScreen(tiles: null, suggestionClient: suggestionClient),
         onGenerateRoute: (settings) {
           harness.pushed.add(settings.name ?? '');
           harness.arguments.add(settings.arguments);
@@ -123,6 +149,55 @@ Finder _pin(String text) =>
     find.descendant(of: find.byType(MapPin), matching: find.text(text));
 
 void main() {
+  group('Suggest a restaurant (issue #662)', () {
+    testWidgets('is not offered by a build with no backend', (tester) async {
+      await _pump(tester, size: const Size(420, 2000));
+      await tester.tap(find.text(_en.mapShowList));
+      await tester.pump();
+
+      expect(find.byKey(mapSuggestRestaurantKey), findsNothing);
+    });
+
+    testWidgets('signed in, sends a new restaurant from the List', (
+      tester,
+    ) async {
+      // Arrange
+      final suggestions = FakeSuggestionClient();
+      final account = AccountController(
+        auth: FakeAuthService(),
+        client: FakeAccountClient(),
+        hints: FakeAccountHintStore(),
+      );
+      await account.signIn(SignInProvider.google);
+      await _pump(
+        tester,
+        size: const Size(420, 2000),
+        suggestionClient: suggestions,
+        account: account,
+      );
+      await tester.tap(find.text(_en.mapShowList));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(mapSuggestRestaurantKey));
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(find.byKey(suggestNameKey), 'Cafe Keto');
+      await tester.enterText(find.byKey(suggestCityKey), 'Haifa');
+      await tester.tap(find.byKey(suggestSendKey));
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Assert
+      final sent = suggestions.sent.single;
+      expect(sent.kind, SuggestionKind.newRestaurant);
+      expect(sent.restaurant, isNull);
+      expect(sent.content['name'], 'Cafe Keto');
+      expect(sent.content['city'], 'Haifa');
+      expect(find.text(_en.suggestSent), findsOneWidget);
+    });
+  });
+
   group('MapScreen (issue #653)', () {
     testWidgets('with no backend says so, and offers a scan and Explore', (
       tester,

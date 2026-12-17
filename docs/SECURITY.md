@@ -43,7 +43,7 @@ store release.
 | Website reader | **Done.** `/v1/website-menu` and its fetches resolve every host and fetch only public addresses (`is_public_address`), checked again on every redirect hop, at most five (`backend/app/services/website_fetch.py`), so the server cannot be pointed at its own network. |
 | Firestore | **Done.** The rules deny every client (`deploy/cloud-run/firestore.rules`); the backend is the only reader and writer, with its own service identity (D47). |
 | Changes | **Done.** Every change reaches the code through a pull request and CI. |
-| Request size and floods | **Partly.** Uploads and classify requests have body caps (413), and scans have page and byte limits (D35), but not every route has its own cap. The service runs at most one instance (#666), which bounds the bill, but one instance can still be flooded. |
+| Request size and floods | **Partly.** Uploads and classify requests have body caps (413), and scans have page and byte limits (D35), but not every route has its own cap. The service runs at most one instance (#666), which bounds the bill, but one instance can still be flooded. *(Since #689 and the review of 2026-12-16, every route with a body reads it under a cap; see below.)* |
 | Dependencies | **Partly.** Dependabot opens weekly updates for pub, uv and GitHub Actions, but nothing failed a build on a known vulnerability. Closed by control 9. |
 | Gaps | Rate limits keyed only by install id (which a caller makes up), no security headers, no proof a request came from the real app, admin token length and guessing unchecked, revoked sign-ins accepted until the token expired, no Firestore backup, no alerts. Closed by D52's ten controls, below. |
 | Passwords | **Not applicable.** KetoClub stores none: sign-in is Google or Apple through Firebase. |
@@ -71,7 +71,14 @@ Control 5 is the owner's own (below).
    a minute, the same for everyone. The IP is read from the
    `X-Forwarded-For` entry Cloud Run's front end appends (a setting), and
    is kept in memory only, for the length of the window. Over it: `429
-   rateLimited`, which the app already handles.
+   rateLimited`, which the app already handles. *Split in two by D59
+   (the owner, 2026-12-16): the light reads (the map's tiles and clusters,
+   restaurants, stored menus, a scan's status, the health check and the
+   other cheap `GET`s) get 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`);
+   analyses, scans, website reads, text menus, the street search and every
+   write keep 120 (`IP_RATE_LIMIT_PER_MINUTE`). Every route is put in one
+   bucket by name (`ROUTE_BUCKETS`), and a test fails on a route that is
+   not.*
 3. **App Check**: the phone sends a short-lived App Check token in
    `X-Firebase-AppCheck` and the server verifies it. `APP_CHECK_MODE` is
    `off` (the default), `monitor` (count, refuse nothing) or
@@ -151,9 +158,89 @@ osv-scanner scan source --config osv-scanner.toml --lockfile pubspec.lock
   `shared_preferences_android`, every one fixed in a version older than the
   one locked. Nothing applies.
 
+## The review of 2026-12-16
+
+This was the pre-release checklist, run against `claude/keton-epic` at
+`76821adf`: every route, the auth paths, the stores, the website reader,
+the deploy files, the app's token handling and all three scanners. Each
+finding was confirmed with a request against `create_app` or by reading the
+code path. None of it is speculation.
+
+| Finding | Severity | Status |
+|---|---|---|
+| `PUT /v1/me` declared its body as a parameter, so FastAPI read and parsed it whole, with no cap, before the install id, the rate limit, App Check or the token were checked. One 30 MiB body of nested arrays, sent with no credential at all, held about 700 MiB, and the instance has 2 GiB. | High (anyone could crash the one instance) | **Fixed.** The body is read by hand under `QUERY_MAX_BODY_BYTES`, after every check. A test fails on any route that lets FastAPI parse its body. |
+| `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | **Fixed (#704, D55).** The upload's analysis is still checked (#688), then dropped. The store keeps the server's own analysis of the menu: Keton's from the analysis cache, else one Keton inference that the cache then keeps, else none (the rule engine's is never stored). The same forged upload is now stored with the server's verdicts, or with none when Keton is off, and never scores 10 on `/v1/restaurants` or a map tile (`tests/test_store_analysis.py`). The operator's seed keeps its own analysis. |
+| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every heavy route, D59) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (3,300 since D60: at most 6 writes an upload stays under Firestore's free 20,000 a day), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
+| Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706. **Fixed 2026-12-16** (the owner's decision, D60): `deploy_service.sh` adds an exclusion, `ketoclub-no-request-log`, to the project's `_Default` log sink for `log_id("run.googleapis.com/requests")` on Cloud Run, so that log is never stored. The backend's own log lines (no IP, D52) are kept, the admin-block alert still matches them, and the 429/5xx alerts read Cloud Run's `request_count` metric, which an exclusion does not touch. |
+| The web build has no CSP. What one must allow is listed. | Low | #707. **Fixed 2026-12-16** (D60): the web build is hosted on Cloudflare Pages, and each build writes a `_headers` file with a Content-Security-Policy for that build and the usual security headers (`deploy/cloudflare-pages/web_headers.py`, `docs/DEPLOY_WEB.md`). No inline script (the splash's moved to `web/splash.js`) but FlutterFire's loaders, by hash; no `eval` (`flutter build web --csp`); inline styles allowed, which Flutter's engine needs. Checked in Chrome on every main screen. |
+
+**Checked and found sound:** the admin token (constant-time compare, the
+32-character floor, the block after 5 wrong tries); Firebase ID tokens
+(firebase-admin checks signature, audience, issuer and expiry, plus
+revocation on writes) and App Check tokens (`aud` is the project, `iss` is
+App Check); every other route's body cap and input bounds; the website
+reader's public-address check (loopback, private, link-local, CGNAT,
+6to4, Teredo, NAT64 and IPv4-mapped addresses are all refused, it is checked
+again on every redirect and again on the connection itself, and it never
+uses a proxy); SQL through SQLAlchemy only, and Firestore document ids
+URL-encoded under a fixed prefix; no install id beside content in any
+store or log line; scan improvement ids from `secrets.token_urlsafe`; the
+image runs as a non-root user and holds no secret; the app keeps no token
+itself (the Firebase SDKs hold them, release builds use Play Integrity and
+App Attest), Android allows no cleartext and iOS has no ATS exception.
+
+**Scanners:** gitleaks 8.30.1 over every ref (945 commits): no leaks. A
+second pass for Google, Hugging Face, GitHub and OpenRouter keys, private
+keys and MongoDB URIs found only made-up test values. pip-audit 2.10.1 over
+every package in `backend/uv.lock`, and over the kill switch's
+`requirements.txt` (which CI does not audit): nothing. osv-scanner 2.7.1
+over `pubspec.lock` (188 packages): nothing. `flutter pub outdated` lists
+34 packages behind the latest release, none with an advisory.
+
+**Noted, not filed** (inside what "Still open" already accepts): `/v1/scan`
+and a website's PDF (up to 30 pages read with Tesseract) have no
+per-install bucket in front of the reader, only the per-address limit and
+one reading slot, so one address can keep the reader busy. ~~The image's
+base is pinned by tag, not digest, and `uv` is installed without a hash.~~
+*Fixed 2026-12-16 (#709): `backend/Dockerfile` pins the base by digest and
+installs `uv` with `--require-hashes`, and `tests/test_image_files.py`
+keeps both. The Tesseract models it adds since #571 are pinned the same
+way, by sha256 (`ADD --checksum`, kept equal to
+`app/reading/tessdata.py` by the same test). Since #740 the Dockerfile
+frontend (`# syntax=`) is pinned by version and digest too, and comes
+from `mirror.gcr.io` like the base, so the build pulls nothing from Docker
+Hub (the same test keeps it).*
+
+## Store trust (D62, 2026-12-16)
+
+- `POST /v1/menus` takes `require_user`: the upload carries the person's
+  Firebase ID token (`Authorization: Bearer`), checked with revocation as
+  every write is (D52). The uid keys a queued replacement's author only; it
+  is never logged, and no answer carries it.
+- An upload that would change a restaurant already on the map is held in
+  the review queue (`menuReplacement`) and stored only when the owner
+  approves it; the stored analysis is still the server's own (D55).
+- The owner marks trusted accounts by hand: three `ADMIN_TOKEN` routes
+  (`/v1/admin/contributions/{id}/author-trust`, `/v1/admin/trusted`,
+  `/v1/admin/trusted/{handle}`), in the heavy per-address bucket, the body
+  read through the capped reader. They name an account by an opaque handle
+  (a SHA-256 of the uid, cut to 32 hex characters) and its shown nickname.
+
 ## Still open
 
 Known, accepted for now, and not built:
+
+- **A first menu is still the uploader's word.** Since D55 the verdicts
+  on the map are the server's own. Since D62 an upload needs a signed-in
+  account, and one that would replace a restaurant's menu or move it waits
+  for the owner unless she marked its sender trusted; but the first menu
+  of a new place still goes live at once, so a signed-in person can still
+  put a wrong menu or a wrong place on the map, until a report (D57) takes
+  it down. Since D56 a script can also fill the write cap and keep honest
+  uploads out until its window moves: the bill comes first.
+- **A trusted account is trusted with everything** (D62): its suggestions
+  and replacements skip the queue until the owner un-marks it. A stolen
+  trusted account can change the map without review.
 
 - **A flood can still slow the one instance.** The per-IP limit refuses a
   flood but still has to answer it, and Cloud Armor, which would stop it in
@@ -169,8 +256,12 @@ Known, accepted for now, and not built:
   tests, stand-ins and the Firestore emulator only: the `X-Forwarded-For`
   entry Cloud Run appends, App Check tokens from real phones, backups and
   restore, and the alerts have not met the real services.
-- **The web build has no Content-Security-Policy yet.** It waits for the
-  web app's hosting, which sets the page's headers.
+- **The web build's policy allows inline styles** (`style-src
+  'unsafe-inline'`): Flutter's engine writes `<style>` elements whose text
+  differs per browser, so no hash can name them. Inline style cannot run
+  code. And `google_sign_in`'s web part loads Google Identity Services at
+  every start for nothing; the policy blocks it, so each page load logs
+  one violation (`docs/DEPLOY_WEB.md`, "What the policy allows").
 - osv-scanner's first real run is CI's (see above).
 
 ## The owner's tasks
@@ -188,7 +279,9 @@ Only the owner can do these; none is code.
 3. **The admin token**: generate one of at least 32 random characters (for
    example `openssl rand -base64 48`) and store it only in Secret Manager
    as `ketoclub-admin-token`; the server will not start with a shorter one.
-4. **App Check**: register the iOS app (App Attest) and the Android app
-   (Play Integrity) in the Firebase console, run in `monitor` first, and
-   move to `enforce-writes` once the counts show the real app's requests
-   carry valid tokens.
+4. **App Check**: register the iOS app (App Attest), the Android app (Play
+   Integrity) and the web app (reCAPTCHA v3) in the Firebase console. The
+   deploy launches in `monitor` (the owner's decision of 2026-12-16, D60);
+   about two weeks after launch, once `missing` and `invalid` are near
+   zero, move to `enforce-writes` (`docs/DEPLOY_CLOUD_RUN.md` section 15
+   has the dated steps and how to read the counters).

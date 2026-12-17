@@ -43,6 +43,17 @@ _ROUTES = [
         id="website-fetch",
     ),
     pytest.param(
+        "/v1/confirmations",
+        {
+            "source": "scan",
+            "platform_id": "place/osm:node/1",
+            "category": "Mains",
+            "dish": "Steak",
+        },
+        "QUERY_MAX_BODY_BYTES",
+        id="confirmations",
+    ),
+    pytest.param(
         "/v1/website-menu",
         {"url": "https://cafe.example/", "options": _OPTIONS},
         "QUERY_MAX_BODY_BYTES",
@@ -143,6 +154,55 @@ def test_the_longest_escaped_url_fits_under_the_query_cap(
     url = "\U0001f969" * 2048
     raw = json.dumps({"url": url, "options": _OPTIONS}, ensure_ascii=True)
     assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
+
+
+def test_the_longest_escaped_confirmation_fits_under_the_query_cap(
+    settings: Settings,
+) -> None:
+    """The query cap admits the longest confirmation (#656): a 512-character
+    key and two 300-character names, every character escaped."""
+    long = "\U0001f969"
+    raw = json.dumps(
+        {
+            "source": "website",
+            "platform_id": long * 512,
+            "category": long * 300,
+            "dish": long * 300,
+        },
+        ensure_ascii=True,
+    )
+    assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
+
+
+def test_no_route_lets_fastapi_parse_its_body() -> None:
+    """A route that declares its body as a parameter has FastAPI read and
+    parse it whole before any dependency runs: no cap, and before the
+    install id, the rate limit or a token is checked. ``PUT /v1/me`` did,
+    and a 30 MiB body of nested arrays held about 700 MiB with no credential
+    at all. Every body is read by hand (``app.services.request_body``)."""
+    import importlib
+    import pkgutil
+
+    from fastapi import APIRouter
+    from fastapi.routing import APIRoute
+
+    import app.routers
+
+    routes: list[APIRoute] = []
+    for info in pkgutil.iter_modules(app.routers.__path__):
+        module = importlib.import_module(f"app.routers.{info.name}")
+        router = getattr(module, "router", None)
+        if isinstance(router, APIRouter):
+            routes += [route for route in router.routes if isinstance(route, APIRoute)]
+    parsed = sorted(
+        f"{sorted(route.methods)} {route.path}"
+        for route in routes
+        if route.body_field is not None
+    )
+
+    assert parsed == []
+    assert any(route.path == "/me" and "PUT" in route.methods for route in routes)
+    assert len(routes) >= 15
 
 
 def test_the_routes_still_document_their_body(client: TestClient) -> None:

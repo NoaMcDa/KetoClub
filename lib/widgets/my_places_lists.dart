@@ -1,5 +1,8 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
@@ -189,9 +192,11 @@ class MyPlacesDishesList extends StatelessWidget {
 }
 
 /// The name a remembered place is shown under ([menuName]): its own,
-/// else its address or platform reference, as the Recent list names it.
+/// else its address or platform reference, as the Recent list names it;
+/// a restaurant the map opened by its place, "Unnamed restaurant" as its
+/// pin is (issue #722).
 String _placeTitle(VenueRef ref, String? name, AppLocalizations l10n) =>
-    name == null && ref.source == MenuSource.scan
+    name == null && ref.source == MenuSource.scan && !isPlaceRef(ref)
     ? l10n.myPlacesUnknownPlace
     : menuName(ref, l10n, name: name);
 

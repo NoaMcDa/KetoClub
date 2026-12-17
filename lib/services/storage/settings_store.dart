@@ -81,6 +81,7 @@ final class AppSettings {
     this.lastFilter,
     this.discoveryPlaceId,
     this.discoveryStreet,
+    this.shareConfirmations = true,
   });
 
   /// Reads settings written by [toJson].
@@ -108,6 +109,9 @@ final class AppSettings {
   /// are never both set: a record holding both keeps the city and drops
   /// the street, since a city is the older and the cheaper choice to
   /// restore (it is never looked up again).
+  ///
+  /// [shareConfirmations] (issue #656, D54) reads as true when missing or
+  /// not a bool: the switch starts on until the person turns it off.
   ///
   /// The keys of the removed net-carb limit and dietary toggles, and of
   /// the removed `disclosureSeen` (D42), are ignored, whatever they hold.
@@ -147,6 +151,10 @@ final class AppSettings {
           : null,
       discoveryPlaceId: discoveryPlaceId,
       discoveryStreet: discoveryStreet,
+      shareConfirmations: switch (json['shareConfirmations']) {
+        final bool share => share,
+        _ => true,
+      },
     );
   }
 
@@ -211,6 +219,11 @@ final class AppSettings {
   /// is the latitude and longitude of the nearby search made around it.
   final StreetPlace? discoveryStreet;
 
+  /// Whether "Share with other diners" starts on in "How was the dish?"
+  /// (issue #656, D54, the owner's decision of 2026-12-16): on until the
+  /// person turns it off, then the last choice they saved with.
+  final bool shareConfirmations;
+
   /// Returns a copy with the given fields replaced.
   ///
   /// Omitting [languageTag], [lastVenue], [lastFilter],
@@ -231,6 +244,7 @@ final class AppSettings {
     Object? lastFilter = _unset,
     Object? discoveryPlaceId = _unset,
     Object? discoveryStreet = _unset,
+    bool? shareConfirmations,
   }) => AppSettings(
     languageTag: identical(languageTag, _unset)
         ? this.languageTag
@@ -251,6 +265,7 @@ final class AppSettings {
     discoveryStreet: identical(discoveryStreet, _unset)
         ? this.discoveryStreet
         : discoveryStreet as StreetPlace?,
+    shareConfirmations: shareConfirmations ?? this.shareConfirmations,
   );
 
   /// Writes a form [tryFrom] can read back.
@@ -263,6 +278,7 @@ final class AppSettings {
     'lastFilter': lastFilter?.name,
     'discoveryPlaceId': discoveryPlaceId,
     'discoveryStreet': discoveryStreet?.toJson(),
+    'shareConfirmations': shareConfirmations,
   };
 
   @override
@@ -275,7 +291,8 @@ final class AppSettings {
       other.themeMode == themeMode &&
       other.lastFilter == lastFilter &&
       other.discoveryPlaceId == discoveryPlaceId &&
-      other.discoveryStreet == discoveryStreet;
+      other.discoveryStreet == discoveryStreet &&
+      other.shareConfirmations == shareConfirmations;
 
   @override
   int get hashCode => Object.hash(
@@ -287,6 +304,7 @@ final class AppSettings {
     lastFilter,
     discoveryPlaceId,
     discoveryStreet,
+    shareConfirmations,
   );
 
   @override
@@ -295,7 +313,8 @@ final class AppSettings {
       'consent: $estimationConsentGiven, themeMode: $themeMode, '
       'lastFilter: $lastFilter, '
       'discoveryPlace: $discoveryPlaceId, '
-      'discoveryStreet: ${discoveryStreet != null})';
+      'discoveryStreet: ${discoveryStreet != null}, '
+      'shareConfirmations: $shareConfirmations)';
 }
 
 /// On-device storage for [AppSettings] (architecture.md §6.4). Backed by
