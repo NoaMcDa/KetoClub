@@ -4454,7 +4454,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.'**
+  /// **'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.
@@ -4600,6 +4600,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong on KetoClub\'s server. Try again.'**
   String get accountFailureBadResponse;
+
+  /// No description provided for @dishConfirmShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with other diners'**
+  String get dishConfirmShare;
+
+  /// No description provided for @dishConfirmShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.'**
+  String get dishConfirmShareHint;
+
+  /// No description provided for @dishConfirmPrivacyShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Only that it worked is shared, as a count. The rest stays on this device.'**
+  String get dishConfirmPrivacyShared;
+
+  /// No description provided for @dishConfirmedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 diner says it worked} other{{count} diners say it worked}}'**
+  String dishConfirmedCount(int count);
+
+  /// No description provided for @menuConfirmedDiners.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 diner shared what worked here} other{{count} diners shared what worked here}}'**
+  String menuConfirmedDiners(int count);
+
+  /// No description provided for @dishConfirmCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. You are counted for this dish.'**
+  String get dishConfirmCounted;
+
+  /// No description provided for @dishConfirmRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'You already shared this dish. It counts once.'**
+  String get dishConfirmRepeat;
+
+  /// No description provided for @dishConfirmFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub has no server, so sharing is not available.'**
+  String get dishConfirmFailureNotConfigured;
+
+  /// No description provided for @dishConfirmFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not answer in time, so it was not shared. Try again.'**
+  String get dishConfirmFailureTimeout;
+
+  /// No description provided for @dishConfirmFailureBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, so it was not shared.'**
+  String get dishConfirmFailureBackendUnreachable;
+
+  /// No description provided for @dishConfirmFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many shares for now. Try again later.'**
+  String get dishConfirmFailureRateLimited;
+
+  /// No description provided for @dishConfirmFailureRestaurantNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is no longer on KetoClub\'s map, so it was not shared.'**
+  String get dishConfirmFailureRestaurantNotFound;
+
+  /// No description provided for @dishConfirmFailureDishNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared menu no longer lists this dish, so it was not shared.'**
+  String get dishConfirmFailureDishNotFound;
+
+  /// No description provided for @dishConfirmFailureFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant cannot count more dishes for now.'**
+  String get dishConfirmFailureFull;
+
+  /// No description provided for @dishConfirmFailureRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server refused this dish, so it was not shared.'**
+  String get dishConfirmFailureRejected;
+
+  /// No description provided for @dishConfirmFailureAppNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so it was not shared. Update the app.'**
+  String get dishConfirmFailureAppNotVerified;
+
+  /// No description provided for @dishConfirmFailureNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server does not count shared dishes yet.'**
+  String get dishConfirmFailureNotOffered;
+
+  /// No description provided for @dishConfirmFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on KetoClub\'s server, so it was not shared.'**
+  String get dishConfirmFailureBadResponse;
 
   /// No description provided for @namePlaceShareFailedSignedOut.
   ///

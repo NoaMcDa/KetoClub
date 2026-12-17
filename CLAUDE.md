@@ -661,7 +661,9 @@ lib/
 │   │                          # backend_map_tile_client (names /v1/map/tiles/ and
 │   │                          # /v1/map/clusters/), cached_map_tile_service (ETag + cache)
 │   ├── community/             # menu_store_client (MenuStoreClient + BackendMenuStoreClient,
-│   │                          # the shared menu store's upload; names /v1/menus, D24)
+│   │                          # the shared menu store's upload; names /v1/menus, D24),
+│   │                          # dish_confirmation_client ("it worked" as an anonymous
+│   │                          # count; names /v1/confirmations, #656, D54)
 │   ├── location/              # location_service, geolocator_location_service (issue #37)
 │   ├── place/                 # the location picker's street search (#449, D28):
 │   │                          # place_search_service (interface + sealed result),

@@ -481,6 +481,20 @@ class Settings(BaseSettings):
     # Cloud Run, #666) shows within this time.
     MAP_TILES_CACHE_SECONDS: Annotated[float, Field(ge=0)] = 600
 
+    # --- Dish confirmations (#656) ----------------------------------------------
+    # POST /v1/confirmations and GET /v1/confirmations/{source}/{id}: "I
+    # ordered this and it worked", counted per dish of a restaurant on the
+    # map, with no account and no identifier kept (app/confirmations). When
+    # false the router is not mounted at all, so both paths answer 404.
+    CONFIRMATIONS_ENABLED: bool = True
+    # Per-install-ID limits on POST /v1/confirmations: a diner confirms the
+    # few dishes of one meal at a time, and a repeat counts nothing anyway.
+    CONFIRMATIONS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 10
+    CONFIRMATIONS_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 60
+    # Per-install-ID, minute-window-only limit on the GET: one per menu
+    # opened from the map.
+    CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 60
+
     # --- Accounts for contributors (D50, #658) ---------------------------------
     # GET, PUT and DELETE /v1/me: the signed-in contributor's own profile
     # (a nickname or anonymous). The only routes that accept an
@@ -587,12 +601,13 @@ class Settings(BaseSettings):
     # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
     # The light reads: the map's tiles and clusters (a screen asks for up
     # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
-    # GET /v1/suggestions (and /mine), the health check and the other
-    # cheap GETs.
+    # GET /v1/suggestions (and /mine), GET /v1/confirmations, the health
+    # check and the other cheap GETs.
     IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
     # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
     # a website read, a street search, every write (POST /v1/menus,
-    # POST /v1/reports, POST /v1/suggestions, PUT and DELETE /v1/me), every
+    # POST /v1/reports, POST /v1/suggestions, POST /v1/confirmations, PUT
+    # and DELETE /v1/me), every
     # operator route under /v1/admin (each one a try at ADMIN_TOKEN), and
     # any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120

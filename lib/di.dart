@@ -23,6 +23,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
@@ -775,6 +776,19 @@ AppDependencies buildDependencies() {
       configuredTipUrl: _configuredTipUrl,
       store: StoreTipStore.new,
     ),
+    // "I ordered this and it worked", as a count (issue #656): sends only
+    // when the person shares a dish that worked, and reads counts only of
+    // a menu on the map. No account, and never an `Authorization` header.
+    // The constructor reads no install id and sends nothing.
+    dishConfirmations: backendBase == null
+        ? const NoDishConfirmationClient()
+        : BackendDishConfirmationClient(
+            client: client,
+            baseUrl: backendBase,
+            installIdStore: installIdStore,
+            logger: logger,
+            appCheck: appCheck,
+          ),
     // The review queue (issue #660). A diner's report sends the install
     // id and an App Check token, only on the report sheet's Send; the
     // operator's client sends the token typed on its screen, held in that

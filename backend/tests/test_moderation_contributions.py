@@ -347,19 +347,26 @@ async def test_a_person_reads_their_own_in_every_status(
     assert await contributions.by_author("nobody", limit=10) == []
 
 
-async def test_deleting_an_author_deletes_only_theirs(
+async def test_unnaming_an_author_keeps_their_contributions_anonymous(
     contributions: ContributionRepository,
 ) -> None:
     mine = [await _add(contributions) for _ in range(3)]
     theirs = await _add(contributions, author="u2")
     report = await contributions.report_restaurant(OTHER, "spam", {}, NOW)
 
-    assert await contributions.delete_by_author("u1") == 3
-    assert await contributions.delete_by_author("u1") == 0
+    assert await contributions.unname_author("u1") == 3
+    assert await contributions.unname_author("u1") == 0
 
     for item in mine:
-        assert await contributions.get(item.id) is None
-    assert await contributions.get(theirs.id) is not None
+        kept = await contributions.get(item.id)
+        assert kept is not None
+        assert kept.author_uid is None
+        assert kept.status == item.status
+        assert kept.content == item.content
+    assert await contributions.by_author("u1", limit=10) == []
+    kept_theirs = await contributions.get(theirs.id)
+    assert kept_theirs is not None
+    assert kept_theirs.author_uid == "u2"
     assert await contributions.get(report.id) is not None
 
 

@@ -139,16 +139,18 @@ async def delete_me(
     request: Request,
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> Response:
-    """Deletes the profile, the person's contributions (#662; the log keeps
-    no content and no author, so it stays) and the Firebase Auth user
-    (D50)."""
+    """Deletes the profile and the Firebase Auth user (D50), and keeps
+    everything the person contributed, unnamed (the owner's decision of
+    2026-12-16): their suggestions and waiter lines lose their author, so
+    no nickname is shown with them. Dish confirmations (D54) never had
+    one."""
     await _users(request).delete(user.uid)
     contributions: ContributionRepository | None = getattr(
         request.app.state, "contributions", None
     )
     if contributions is not None:
-        removed = await contributions.delete_by_author(user.uid)
-        logger.info("account contributions deleted count=%d", removed)
+        unnamed = await contributions.unname_author(user.uid)
+        logger.info("account contributions unnamed count=%d", unnamed)
     identity: IdentityProvider = request.app.state.identity
     try:
         await run_in_threadpool(identity.delete_user, user.uid)

@@ -4,6 +4,7 @@ import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
@@ -105,6 +106,14 @@ class AppDependencies {
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
   /// the device (D48).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
+  /// no Support row and no menu offers one; `di.dart` passes the store's
+  /// on a phone and the owner's tip page on the web when it is set (issue
+  /// #676, D51).
+  ///
+  /// [dishConfirmations] defaults to [NoDishConfirmationClient], which is
+  /// never configured and sends nothing, so no menu shows a count or the
+  /// share switch; `di.dart` passes the backend's when a backend URL is
+  /// set (issue #656).
   /// no Support row; `di.dart` passes the store's on a phone and the
   /// owner's tip page on the web when it is set (issue #676, D51).
   /// [reportClient] defaults to [NoReportClient] and [moderationClient] to
@@ -145,6 +154,7 @@ class AppDependencies {
     this.accountClient = const NoAccountClient(),
     this.accountHints = const NoAccountHintStore(),
     this.tipJar,
+    this.dishConfirmations = const NoDishConfirmationClient(),
     this.reportClient = const NoReportClient(),
     this.moderationClient = const NoModerationClient(),
     this.suggestionClient = const NoSuggestionClient(),
@@ -293,6 +303,11 @@ class AppDependencies {
   /// How this build takes a tip for Support KetoClub (issue #676, D51);
   /// null when it takes none.
   final TipJar? tipJar;
+
+  /// "I ordered this and it worked", shared as a count (issue #656): reads
+  /// how many diners each dish of a restaurant on the map worked for, and
+  /// adds this diner to one when they choose to share it. No account.
+  final DishConfirmationClient dishConfirmations;
 
   /// Sends a diner's report of a restaurant or a contribution to the
   /// review queue (issue #660).

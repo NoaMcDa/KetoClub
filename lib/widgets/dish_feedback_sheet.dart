@@ -24,15 +24,23 @@ const Key dishFeedbackNoteFieldKey = ValueKey<String>('dishFeedbackNote');
 /// The key of the sheet's "Save as my usual order here" switch.
 const Key dishFeedbackUsualKey = ValueKey<String>('dishFeedbackUsual');
 
+/// The key of the sheet's "Share with other diners" switch (issue #656).
+const Key dishFeedbackShareKey = ValueKey<String>('dishFeedbackShare');
+
 /// "How was the dish?" (issue #655, the `DishFeedback` mockup): after
 /// eating, the person says whether a dish worked, what they said to the
 /// waiter, a note for themselves, and whether it is their usual order
 /// here.
 ///
 /// The answer stays on the device: this sheet only collects it and hands
-/// it to [onSave]. The mockup's "Share with other diners" switch and its
-/// "The verdict on this dish is wrong" link need the community backend
-/// (#656, #543) and are not built.
+/// it to [onSave]. With [onShare], a dish that worked can also be shared
+/// with other diners as a count (issue #656): the mockup's "Share with
+/// other diners" switch, which starts at [initialShare] (on, until the
+/// person saves with it off: the owner's decision of 2026-12-16, D54) and
+/// whose choice on Save goes to [onShareChoice] to be remembered. Only
+/// that it worked is shared; the waiter line and the note never are. The
+/// mockup's "The verdict on this dish is wrong" link needs #543 and is not
+/// built.
 class DishFeedbackSheet extends StatefulWidget {
   /// Creates a sheet for [dishName], seeded with what was said before.
   const new({
@@ -43,6 +51,9 @@ class DishFeedbackSheet extends StatefulWidget {
     this.initialNote,
     this.initialUsual = false,
     this.onClear,
+    this.onShare,
+    this.initialShare = true,
+    this.onShareChoice,
     super.key,
   });
 
@@ -69,6 +80,18 @@ class DishFeedbackSheet extends StatefulWidget {
   /// action, as when nothing was said yet. The sheet closes.
   final VoidCallback? onClear;
 
+  /// Called on Save, after [onSave], when the dish worked and the person
+  /// turned on "Share with other diners" (issue #656); null hides the
+  /// switch, as in a build with no backend or for a menu not on the map.
+  final VoidCallback? onShare;
+
+  /// Where the share switch starts (D54); on by default.
+  final bool initialShare;
+
+  /// Called on Save with the share switch's position, when the switch is
+  /// shown and the dish worked, so the next sheet starts there (D54).
+  final ValueChanged<bool>? onShareChoice;
+
   @override
   State<DishFeedbackSheet> createState() => _DishFeedbackSheetState();
 }
@@ -76,6 +99,7 @@ class DishFeedbackSheet extends StatefulWidget {
 class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
   late bool? _worked = widget.initialWorked;
   late bool _usual = widget.initialUsual;
+  late bool _share = widget.initialShare;
   late final TextEditingController _line = TextEditingController(
     text: widget.initialWaiterLine ?? '',
   );
@@ -99,6 +123,8 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
       note: _note.text.trim(),
       asUsual: worked && _usual,
     ));
+    if (worked && widget.onShare != null) widget.onShareChoice?.call(_share);
+    if (worked && _share) widget.onShare?.call();
     Navigator.of(context).pop();
   }
 
@@ -114,6 +140,8 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
     final verdicts = VerdictColors.of(context);
     final ambient = Directionality.of(context);
     final worked = _worked;
+    final canShare = widget.onShare != null;
+    final sharing = canShare && worked == true && _share;
     final title = l10n.myPlacesFeedbackTitle(widget.dishName);
     return SafeArea(
       child: SingleChildScrollView(
@@ -139,8 +167,11 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
               ),
             ),
             const SizedBox(height: 6),
+            // What leaves the device follows the share switch.
             Text(
-              l10n.myPlacesFeedbackPrivacy,
+              sharing
+                  ? l10n.dishConfirmPrivacyShared
+                  : l10n.myPlacesFeedbackPrivacy,
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
@@ -202,6 +233,19 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
               title: Text(l10n.myPlacesFeedbackUsual),
               subtitle: Text(l10n.myPlacesFeedbackUsualHint),
             ),
+            // Only a dish that worked is shared, and only when turned on
+            // for it here (issue #656).
+            if (canShare)
+              SwitchListTile(
+                key: dishFeedbackShareKey,
+                contentPadding: EdgeInsets.zero,
+                value: sharing,
+                onChanged: worked == true
+                    ? (value) => setState(() => _share = value)
+                    : null,
+                title: Text(l10n.dishConfirmShare),
+                subtitle: Text(l10n.dishConfirmShareHint),
+              ),
             const SizedBox(height: 8),
             FilledButton(
               style: FilledButton.styleFrom(

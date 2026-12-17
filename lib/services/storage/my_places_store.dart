@@ -28,15 +28,14 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
-import 'package:ketoclub/utils/text_normaliser.dart';
+import 'package:ketoclub/utils/dish_identity.dart';
 
 /// The identity a remembered dish keeps across refreshes of its menu
-/// (issue #655): its [category] and [name], each normalised
-/// ([TextNormaliser.normalise]: case, punctuation, quote marks, Hebrew
-/// points and final letters folded), joined by a line break, which
-/// normalised text never holds.
+/// (issue #655): its [category] and [name], each normalised, joined by a
+/// line break ([dishIdentity], the identity a shared confirmation of the
+/// dish is counted under too, #656).
 String dishMemoryKey(String category, String name) =>
-    '${TextNormaliser.normalise(category)}\n${TextNormaliser.normalise(name)}';
+    dishIdentity(category, name);
 
 /// [value] trimmed, or null when nothing is left of it.
 String? _blankToNull(String? value) {

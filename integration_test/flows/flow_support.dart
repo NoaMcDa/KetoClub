@@ -46,6 +46,7 @@ import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
@@ -322,6 +323,12 @@ final class FakeAppDependencies {
   /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
+  /// "I ordered this and it worked", as a count (issue #656): none by
+  /// default, a build with no backend, so no menu shows a count or the
+  /// share switch. A confirmation flow sets the real client over a
+  /// scripted backend.
+  DishConfirmationClient dishConfirmations = const NoDishConfirmationClient();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
@@ -353,6 +360,7 @@ final class FakeAppDependencies {
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
+    dishConfirmations: dishConfirmations,
     suggestionClient: suggestionClient,
   );
 }

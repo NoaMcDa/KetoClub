@@ -163,4 +163,40 @@ void main() {
       expect(find.byIcon(Icons.note_add_outlined), findsOneWidget);
     });
   });
+
+  group('DishCard confirmations (issue #656)', () {
+    testWidgets('shows how many diners shared that the dish worked', (
+      tester,
+    ) async {
+      // Act
+      await _pump(
+        tester,
+        DishCard(
+          row: _row(DishVerdict.orderAsIs),
+          localeTag: 'en',
+          onShowScript: (_) {},
+          confirmations: 3,
+        ),
+      );
+
+      // Assert
+      expect(find.byKey(const ValueKey('dishCardConfirmations')), findsOne);
+      expect(find.text(_en.dishConfirmedCount(3)), findsOneWidget);
+    });
+
+    testWidgets('shows nothing at 0, as before', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        DishCard(
+          row: _row(DishVerdict.modifiable),
+          localeTag: 'en',
+          onShowScript: (_) {},
+        ),
+      );
+
+      // Assert
+      expect(find.byKey(const ValueKey('dishCardConfirmations')), findsNothing);
+    });
+  });
 }

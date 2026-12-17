@@ -30,6 +30,7 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/moderation_controller.dart';
@@ -514,6 +515,14 @@ Route<void>? generateRoute(
             create: (context) => PlaceMemoryController(
               dependencies.myPlaces,
               dependencies.clock,
+            ),
+          ),
+          // How many diners each dish worked for, and the share that adds
+          // one (issue #656); reads nothing until the menu is on the map.
+          ChangeNotifierProvider<DishConfirmationController>(
+            create: (context) => DishConfirmationController(
+              dependencies.dishConfirmations,
+              dependencies.settingsStore,
             ),
           ),
           // Follows a scan's better reading while this menu is open (issue

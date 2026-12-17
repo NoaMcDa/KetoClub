@@ -2956,7 +2956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account, your nickname and your suggestions from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';
@@ -3047,6 +3047,90 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountFailureBadResponse =>
       'Something went wrong on KetoClub\'s server. Try again.';
+
+  @override
+  String get dishConfirmShare => 'Share with other diners';
+
+  @override
+  String get dishConfirmShareHint =>
+      'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.';
+
+  @override
+  String get dishConfirmPrivacyShared =>
+      'Only that it worked is shared, as a count. The rest stays on this device.';
+
+  @override
+  String dishConfirmedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count diners say it worked',
+      one: '1 diner says it worked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuConfirmedDiners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count diners shared what worked here',
+      one: '1 diner shared what worked here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dishConfirmCounted => 'Thanks. You are counted for this dish.';
+
+  @override
+  String get dishConfirmRepeat =>
+      'You already shared this dish. It counts once.';
+
+  @override
+  String get dishConfirmFailureNotConfigured =>
+      'This version of KetoClub has no server, so sharing is not available.';
+
+  @override
+  String get dishConfirmFailureTimeout =>
+      'KetoClub\'s server did not answer in time, so it was not shared. Try again.';
+
+  @override
+  String get dishConfirmFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached, so it was not shared.';
+
+  @override
+  String get dishConfirmFailureRateLimited =>
+      'Too many shares for now. Try again later.';
+
+  @override
+  String get dishConfirmFailureRestaurantNotFound =>
+      'This restaurant is no longer on KetoClub\'s map, so it was not shared.';
+
+  @override
+  String get dishConfirmFailureDishNotFound =>
+      'The shared menu no longer lists this dish, so it was not shared.';
+
+  @override
+  String get dishConfirmFailureFull =>
+      'This restaurant cannot count more dishes for now.';
+
+  @override
+  String get dishConfirmFailureRejected =>
+      'KetoClub\'s server refused this dish, so it was not shared.';
+
+  @override
+  String get dishConfirmFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app, so it was not shared. Update the app.';
+
+  @override
+  String get dishConfirmFailureNotOffered =>
+      'KetoClub\'s server does not count shared dishes yet.';
+
+  @override
+  String get dishConfirmFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server, so it was not shared.';
 
   @override
   String get namePlaceShareFailedSignedOut =>
