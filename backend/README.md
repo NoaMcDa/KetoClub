@@ -1009,11 +1009,17 @@ on this machine. The settings it gives (reasons in full in
   43.5 s against 24.2 s). On two cores, one slot of two threads beats two
   slots of one thread (more menus a minute, lower p95), so a bigger host
   raises `MODEL_THREADS` first.
-- **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
+- **`KETON_MAX_DISHES=100`**, **110 since D59** (the owner's decision of
+  2026-12-16 to raise it; measured again with `model_bench.py first-pass`
+  in `docs/DEPLOY_CLOUD_RUN.md`, section 14: a 110-dish menu took at most
+  20.1 s quiet, 40.1 s doubled, and 120 up to 28.3 s, past the deadline
+  doubled; 86% of the Wolt menus have no more than 110). #552's numbers:
+  alone on one logical processor a 100-dish menu
   took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
   of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
   dishes; past the cap goes 9% of all dishes, to the rule engine first and
-  to Keton in the background second pass (D38).
+  to Keton in the background second pass (D38; off on Cloud Run, where
+  they keep the rule engine's verdict).
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
@@ -1621,7 +1627,7 @@ firebase-admin (`tests/test_app_check.py`).
 
 The Cloud Run deploy launches in `monitor` and moves to `enforce-writes`
 about two weeks later (the owner's decision of 2026-12-16, D60;
-`docs/DEPLOY_CLOUD_RUN.md` section 14). The counters live in process
+`docs/DEPLOY_CLOUD_RUN.md` section 15). The counters live in process
 memory: they start again at every restart and every scale to zero.
 
 ## The review queue (#660)
@@ -1754,11 +1760,24 @@ docs pages included), carries `X-Content-Type-Options: nosniff`,
 outermost middleware). That policy also stops a browser from running
 FastAPI's `/docs` page; read `/openapi.json` instead.
 
-Every request also spends one hit of its network address's bucket,
-`IP_RATE_LIMIT_PER_MINUTE` (120) in any 60 s, beside the per-install
-buckets: over it, `429 {"reason":"rateLimited"}` with CORS headers, before
-any route runs (`app/services/ip_rate_limit.py`). A preflight spends
-nothing. The address is read by `app/services/client_ip.py`: the
+Every request also spends one hit of one of its network address's two
+buckets (D59), beside the per-install buckets: a light read
+`IP_LIGHT_RATE_LIMIT_PER_MINUTE` (600) in any 60 s, every other request
+`IP_RATE_LIMIT_PER_MINUTE` (120). Over either, `429
+{"reason":"rateLimited"}` with CORS headers, before any route runs
+(`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
+reads are the map's tiles and clusters, `GET /v1/restaurants` and a
+restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
+/v1/me`, `GET /v1/suggestions` and `/mine`, the health check and the
+schema and docs pages; the heavy ones are the analyses (`/v1/classify`,
+`/v1/text-menu`), `/v1/scan`, the website routes, the street search,
+every write (`POST /v1/menus`, `POST /v1/reports`, `POST
+/v1/suggestions`, `PUT` and `DELETE /v1/me`), every operator route under
+`/v1/admin` (reads too: each is a try at `ADMIN_TOKEN`), and any request
+no route answers. Each route's bucket is
+written down once, in `ROUTE_BUCKETS`; `tests/test_security_hardening.py`
+fails when a route is missing from it, so **a new route needs an entry
+there**, light only if it is a cheap `GET`. The address is read by `app/services/client_ip.py`: the
 `X-Forwarded-For` entry at `FORWARDED_FOR_CLIENT_POSITION` from the right
 (a client may write entries in front; each proxy appends what it saw), else
 the socket peer; an IPv6 address counts by its /64. It is kept only as a
@@ -1766,9 +1785,10 @@ digest under a key made at startup, in memory, for at most a minute, and is
 never logged or stored (uvicorn's own access line shows `-` in its place). **Unverified on a real Cloud Run service:** that
 Cloud Run's front end appends the client's address as the last entry is
 what others report, not a documented contract. On the first deployment,
-send `curl -H 'X-Forwarded-For: 192.0.2.1' …` 121 times and check that a
-request without the header is then refused too (your own address was
-counted, not `192.0.2.1`).
+send `curl -H 'X-Forwarded-For: 192.0.2.1' <url>/v1/nowhere` 121 times (an
+unknown path spends the heavy bucket, 120) and check that a request
+without the header to `/v1/nowhere` is then refused too (your own address
+was counted, not `192.0.2.1`).
 
 `/v1/admin/*` takes an `ADMIN_TOKEN` of at least 32 characters (the server
 refuses to start with a shorter one, without quoting it). Five wrong tokens
@@ -1981,8 +2001,8 @@ the full list with defaults and descriptions.
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
 | `KETON_SOURCES` | `wolt,tenbis,scan,website` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. The default is every source with a converter, the owner's decision on #504 (2026-12-03: "Keton answers everything for now; we will make more model versions"); `tabit` and `ontopo` have none, so listing them changes nothing until they do. `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
-| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
-| `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with a 110-dish menu on the 1-vCPU estimate (40 s) and a 15 s cold start, about 100 s, under the app's 120 s (#552, D59) |
+| `KETON_MAX_DISHES` | `110` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 110-dish menu runs about 40 s on the 1-vCPU estimate, inside the deadline; 86% of 728 Wolt menus have no more (#552; raised from 100 by D59, measured on a desktop: measure it again on Cloud Run, `docs/DEPLOY_CLOUD_RUN.md` step 11) |
 | `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
 | `KETON_TAIL_MAX_QUEUE` | `20` | At least 0. Most second-pass jobs waiting at once; past it the answer carries no ticket and keeps its rules verdicts. Two opens of one menu share one job. Each job holds one menu, so 20 hold at most about 15 MiB |
 | `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
@@ -1997,7 +2017,8 @@ the full list with defaults and descriptions.
 | `FIRESTORE_DATABASE` | `(default)` | The Firestore database id |
 | `FIRESTORE_TIMEOUT_SECONDS` | `10` | Bound on each Firestore call, a transaction's retries included |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
-| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Requests per network address in any 60 s, on every route, beside the per-install buckets (D52); over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_LIGHT_RATE_LIMIT_PER_MINUTE` | `600` | Light reads per network address in any 60 s (D59): the map's tiles and clusters, restaurants, stored menus, a scan's status, `GET /v1/me`, the health check and the other cheap `GET`s (`ROUTE_BUCKETS` in `app/services/ip_rate_limit.py`), beside the per-install buckets; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Every other request per network address in any 60 s (D52, D59): analyses, scans, website reads, the street search, every write, the operator's `/v1/admin` routes, and any request no route answers; over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
 | `FORWARDED_FOR_CLIENT_POSITION` | `1` | Which `X-Forwarded-For` entry, from the right, is the client's address: `1` Cloud Run, `2` behind an external load balancer, `0` never read the header (no proxy in front). Unverified on real Cloud Run; see "Security headers and the per-address limit" |
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |

@@ -162,7 +162,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `docs/KETON_0_5_1.md` for 0.5.1 (90.9%, 92.3%, 2). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
-> slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
+> slot, 110 dishes a request (D59; the rest in a background pass, D38), a 45 s
 > deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
@@ -271,7 +271,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > shuts the Cloud Run service down (reversible, billing never detached;
 > `deploy/cloud-run/install_cost_cap.sh`), App Check in `monitor` at launch
 > and `enforce-writes` about two weeks later (`docs/DEPLOY_CLOUD_RUN.md`
-> §14), and the web build on Cloudflare Pages
+> §15), and the web build on Cloudflare Pages
 > (`deploy/cloudflare-pages/build.sh`, `docs/DEPLOY_WEB.md`) with a
 > Content-Security-Policy written per build into `_headers` by
 > `web_headers.py` (#707). **`web/index.html` takes no inline script or
@@ -294,6 +294,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
 > uid or email in a log line or record. Nothing has run on real Google
 > Cloud.
+> **D59 (2026-12-16) splits the per-IP limit in two**: light reads (map
+> tiles and clusters, restaurants, stored menus, a scan's status, health,
+> the other cheap GETs) 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`),
+> everything else 120 (`IP_RATE_LIMIT_PER_MINUTE`), the operator's
+> `/v1/admin` routes included. **A new backend route needs an entry in
+> `ROUTE_BUCKETS`** (`app/services/ip_rate_limit.py`) or
+> `test_security_hardening.py` fails; light only for a cheap public `GET`.
+> D59 also raises `KETON_MAX_DISHES` from 100 to **110**, measured on the
+> desktop only (`docs/DEPLOY_CLOUD_RUN.md` section 14); **measure it again
+> on Cloud Run after the first deploy** (step 11, `model_bench.py
+> first-pass --url`).
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:

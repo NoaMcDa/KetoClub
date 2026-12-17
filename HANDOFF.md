@@ -62,7 +62,7 @@ cached before the change still opens while fresh or pinned.
 `chore/launch-config-decisions`).** Read `architecture.md` D60. The deploy
 defaults are the owner's: a $10 budget whose switch shuts the service down,
 App Check in `monitor` and then `enforce-writes` about two weeks after
-launch (`docs/DEPLOY_CLOUD_RUN.md` §14, `docs/RELEASE.md`), and the web
+launch (`docs/DEPLOY_CLOUD_RUN.md` §15, `docs/RELEASE.md`), and the web
 build on Cloudflare Pages (`docs/DEPLOY_WEB.md`). The web build's
 Content-Security-Policy is written per build by
 `deploy/cloudflare-pages/web_headers.py`: anything new the web build

@@ -29,6 +29,16 @@ no model but the local bundle. ``check.sh`` never runs it;
     # round, 60 and 150 dishes, at 1 and 2 inference slots by 1 and 2
     # threads, each configuration in a backend of its own on 127.0.0.1.
     uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4
+    # The first pass at a dish cap (D59): one menu at a time of 100, 150,
+    # 200 and 300 generated dishes, 3 each, on one logical processor and
+    # one thread, as on a 1-vCPU host; the median of each size.
+    # --menus pool reads committed fixture dishes instead (shorter text).
+    uv run python tools/model_bench.py first-pass --bundle bundle/keton-0.5.1 \\
+        --cpus 1 --threads 1
+    # The same against a running backend, such as the deployed one
+    # (docs/DEPLOY_CLOUD_RUN.md, step 11); its own cap and threads apply.
+    uv run python tools/model_bench.py first-pass --url https://<service> \\
+        --dishes 100 110 --repeats 5
 
 **The menus.** :func:`generate_menu` builds a Hebrew Wolt ``Menu`` in code
 from a fixed list of generic food words, so no training text is in it.
@@ -58,6 +68,7 @@ import json
 import math
 import os
 import random
+import re
 import socket
 import statistics
 import subprocess
@@ -719,7 +730,9 @@ def _wait_ready(base: str, httpx: Any, seconds: float = 120) -> bool:
             ready = httpx.get(f"{base}/v1/health", timeout=2).json()
             if ready.get("model_configured"):
                 return True
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):
+            # Not up yet, or not answering JSON yet (or ever: a server that
+            # failed to start leaves the port to whatever answers it).
             pass
         if time.monotonic() > deadline:
             return False
@@ -1113,6 +1126,317 @@ def concurrent(a: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
+# --- the first pass at a dish cap (D59) -------------------------------------------
+
+_HEBREW: Final = re.compile(r"[֐-׿]")
+
+_GOLDEN: Final = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "golden"
+
+POOL_GOLDENS: Final[tuple[str, ...]] = ("text_menu.json", "fingerprint.json")
+"""The golden documents whose cases' menus add Hebrew dishes to the pool."""
+
+POOL_SEED: Final = 1216
+"""The seed :func:`hebrew_dish_pool` shuffles with: one order, every run."""
+
+
+def hebrew_dish_pool(
+    fixtures: Path = _DEFAULT_FIXTURE.parent, golden: Path = _GOLDEN
+) -> list[tuple[str, Dish]]:
+    """Every committed Hebrew dish, with its category's name, once each.
+
+    From the Wolt and 10bis fixtures (``wolt_inventa_menu.json`` through
+    ``map_wolt_menu``, ``tenbis_inventa_menu.json`` through
+    ``map_tenbis_menu``) and the menus of the :data:`POOL_GOLDENS` cases,
+    in that order: a dish whose name has a Hebrew letter, the first of
+    each (name, description, options) kept, then shuffled with
+    :data:`POOL_SEED`, so a menu of any size mixes the fixtures' long
+    dishes (many option groups) with the goldens' short ones. Dish text a
+    real menu would carry, unlike :func:`generate_menu`'s word lists, and
+    all of it already in git."""
+    from app.platforms.tenbis_menu import map_tenbis_menu
+
+    menus: list[Menu] = []
+    for name, mapper in (
+        ("wolt_inventa_menu.json", map_wolt_menu),
+        ("tenbis_inventa_menu.json", map_tenbis_menu),
+    ):
+        mapped = mapper(
+            json.loads((fixtures / name).read_text(encoding="utf-8")),
+            ref=VenueRef(source="wolt", platform_id="bench-pool"),
+            fetched_at="2026-12-16T00:00:00.000",
+        )
+        if mapped is None:
+            raise ValueError(f"{name} is not a menu its mapper reads")
+        menus.append(mapped)
+    for name in POOL_GOLDENS:
+        document = json.loads((golden / name).read_text(encoding="utf-8"))
+        cases = document if isinstance(document, list) else []
+        menus += [
+            Menu.model_validate(case["menu"])
+            for case in cases
+            if isinstance(case, dict) and isinstance(case.get("menu"), dict)
+        ]
+    seen: set[str] = set()
+    pool: list[tuple[str, Dish]] = []
+    for menu in menus:
+        for category in menu.categories:
+            for dish in category.dishes:
+                key = json.dumps(
+                    [dish.name, dish.description, to_json(dish)["options"]],
+                    ensure_ascii=False,
+                )
+                if _HEBREW.search(dish.name) and key not in seen:
+                    seen.add(key)
+                    pool.append((category.name, dish))
+    random.Random(POOL_SEED).shuffle(pool)
+    return pool
+
+
+def pool_menu(pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int) -> Menu:
+    """A Wolt menu of exactly ``dishes`` dishes from ``pool``, in pool order
+    (from the start again past its end), each in its own category's name.
+
+    ``repeat`` is written into every dish id only: the classifier never
+    reads an id, so repeats of one size run exactly the same Keton work,
+    but the analysis cache keys on ids (``menu_digest``), so a repeat is
+    never a cache hit, on this machine or on a deployed backend."""
+    if dishes < 1:
+        raise ValueError(f"dishes is {dishes}, must be at least 1")
+    if not pool:
+        raise ValueError("the pool is empty")
+    categories: list[MenuCategory] = []
+    for i in range(dishes):
+        name, dish = pool[i % len(pool)]
+        copy = dish.model_copy(update={"id": f"r{repeat}d{i}"})
+        if categories and categories[-1].name == name and i % len(pool) != 0:
+            categories[-1].dishes.append(copy)
+        else:
+            categories.append(
+                MenuCategory(id=f"c{len(categories)}", name=name, dishes=[copy])
+            )
+    return Menu(
+        venue_ref=VenueRef(source="wolt", platform_id=f"bench-pool-{dishes}"),
+        currency="ILS",
+        fetched_at="2026-12-16T00:00:00.000",
+        categories=categories,
+    )
+
+
+def keton_dishes(body: Mapping[str, Any] | None) -> int:
+    """How many dishes of a ``/v1/classify`` answer Keton judged: those
+    whose verdict carries a confidence (the rule engine's never does)."""
+    if body is None:
+        return 0
+    dishes = body.get("analysis", {}).get("dishes", [])
+    return sum(1 for d in dishes if d.get("confidence") is not None)
+
+
+def first_pass_row(
+    *, dishes: int, menus: str, seconds: Sequence[float], judged: Sequence[int]
+) -> dict[str, Any]:
+    """One menu size's summary: the requests' median, lowest and highest
+    seconds, and the fewest dishes Keton judged in any of them."""
+    return {
+        "dishes": dishes,
+        "menus": menus,
+        "requests": len(seconds),
+        "median": statistics.median(seconds),
+        "low": min(seconds),
+        "high": max(seconds),
+        "keton_dishes": min(judged),
+    }
+
+
+def first_pass_table_lines(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    """One Markdown table of :func:`first_pass_row` results."""
+    lines = [
+        "| Menus | Dishes | Requests | Median s | Low s | High s | Keton dishes |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        cells = [
+            str(r["menus"]),
+            str(r["dishes"]),
+            str(r["requests"]),
+            f"{r['median']:.2f}",
+            f"{r['low']:.2f}",
+            f"{r['high']:.2f}",
+            str(r["keton_dishes"]),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _start_pinned(
+    env: Mapping[str, str], log: Any, cpus: int | None
+) -> tuple["subprocess.Popen[bytes]", str, list[int] | None]:
+    """:func:`_start_backend`, pinned from birth to the last ``cpus``
+    logical processors: this process takes that affinity while it starts
+    the server, which inherits it (and so does the interpreter a venv's
+    launcher starts), then takes its own back. The bundle's load and its
+    checksum run on the small host too, so the time to ready is a cold
+    start's, less the container's own."""
+    if cpus is None:
+        server, base = _start_backend(env, log)
+        return server, base, None
+    import psutil
+
+    me = psutil.Process()
+    own = me.cpu_affinity()
+    total = psutil.cpu_count() or cpus
+    chosen = list(range(total - cpus, total))
+    me.cpu_affinity(chosen)
+    try:
+        server, base = _start_backend(env, log)
+    finally:
+        me.cpu_affinity(own)
+    return server, base, chosen
+
+
+def _post_classify(
+    httpx: Any, base: str, body: bytes, timeout: float
+) -> tuple[float, str, int]:
+    """One ``/v1/classify``: its seconds, what answered, and how many dishes
+    Keton judged."""
+    with httpx.Client(base_url=base, timeout=timeout) as client:
+        started = time.perf_counter()
+        try:
+            response = client.post("/v1/classify", content=body, headers=_HEADERS)
+            status, answer = response.status_code, response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            return time.perf_counter() - started, type(error).__name__, 0
+        took = time.perf_counter() - started
+    return took, answer_name(status, answer), keton_dishes(answer)
+
+
+def tagged_menu(menu: Menu, tag: str) -> Menu:
+    """``menu`` with ``tag`` written in front of every dish id. Keton never
+    reads an id, so the work is the same, but the analysis cache keys on
+    them (``menu_digest``): a run with a tag of its own is never answered
+    from an earlier run's cache entry, as a deployed backend keeps them for
+    7 days."""
+    return menu.model_copy(
+        update={
+            "categories": [
+                category.model_copy(
+                    update={
+                        "dishes": [
+                            dish.model_copy(update={"id": f"{tag}{dish.id}"})
+                            for dish in category.dishes
+                        ]
+                    }
+                )
+                for category in menu.categories
+            ]
+        }
+    )
+
+
+def _menus_for(
+    kind: str, pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int, tag: str
+) -> Menu:
+    """A menu of ``kind`` ("pool" or "generated") of ``dishes`` dishes, its
+    ``repeat``-th, its dish ids tagged with ``tag``: :func:`pool_menu`, or
+    :func:`generate_menu` with a seed of its own (the same text every run)."""
+    if kind == "generated":
+        menu = generate_menu(dishes, seed=40_000 + dishes * 1_000 + repeat)
+    else:
+        menu = pool_menu(pool, dishes, repeat)
+    return tagged_menu(menu, tag)
+
+
+def first_pass(a: argparse.Namespace, out: TextIO) -> int:
+    """The first pass (D38) of one menu at a time, at each ``--dishes``:
+    ``--repeats`` ``POST /v1/classify`` of that size, each timed whole, the
+    median reported.
+
+    With ``--bundle``: per size, a backend of its own on 127.0.0.1 with
+    ``KETON_MAX_DISHES`` at that size (every dish goes to Keton), the
+    second pass off as on Cloud Run, ``MODEL_THREADS`` from ``--threads``
+    and, with ``--cpus``, pinned from birth to that many logical
+    processors; its time to ready (bundle loaded, and checked when
+    ``MODEL_BUNDLE_SHA256`` and ``MODEL_BUNDLE_VERSION`` are in the
+    environment) is reported too. With ``--url``: a running backend, such
+    as the deployed one, whose own cap and threads apply; requests start
+    ``--interval`` seconds apart so its per-install Keton bucket (3 a
+    minute) is never emptied. Either way one 5-dish warm-up first, and
+    every dish id carries this run's tag (:func:`tagged_menu`), so no
+    request is a cache hit, a rerun on the same backend included."""
+    import httpx
+
+    say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
+    rows: list[dict[str, Any]] = []
+    tag = f"t{time.strftime('%Y%m%d%H%M%S')}-"
+    say(f"dish ids tagged {tag!r}")
+    warmup = _classify_body(tagged_menu(generate_menu(5, 39_999), tag))
+    pool = hebrew_dish_pool() if a.menus == "pool" else []
+    for dishes in a.dishes:
+        bodies = [
+            _classify_body(_menus_for(a.menus, pool, dishes, repeat, tag))
+            for repeat in range(a.repeats)
+        ]
+        seconds: list[float] = []
+        judged: list[int] = []
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
+            open(a.server_log or os.devnull, "ab") as log,
+        ):
+            server = None
+            base = a.url
+            try:
+                if a.url is None:
+                    env = backend_env(
+                        a.bundle,
+                        Path(folder) / "bench.db",
+                        MODEL_THREADS=str(a.threads),
+                        MODEL_BATCH_SIZE="1",
+                        MODEL_MAX_CONCURRENT_INFERENCES="1",
+                        KETON_MAX_DISHES=str(dishes),
+                        KETON_BACKGROUND_TAIL="false",
+                        KETON_DEADLINE_SECONDS="3600",
+                    )
+                    started = time.perf_counter()
+                    server, base, pinned = _start_pinned(env, log, a.cpus)
+                    if not _wait_ready(base, httpx, seconds=300):
+                        say("the backend did not report Keton ready within 300 s")
+                        return 1
+                    ready = time.perf_counter() - started
+                    say(
+                        f"{dishes} dishes: backend ready in {ready:.2f} s"
+                        + (f", pinned to processors {pinned}" if pinned else "")
+                    )
+                _post_classify(httpx, base, warmup, a.timeout)
+                for body in bodies:
+                    time.sleep(a.interval)
+                    took, answer, keton = _post_classify(httpx, base, body, a.timeout)
+                    seconds.append(took)
+                    judged.append(keton)
+                    say(
+                        json.dumps(
+                            {
+                                "dishes": dishes,
+                                "seconds": round(took, 3),
+                                "answer": answer,
+                                "keton_dishes": keton,
+                                "at": time.strftime("%H:%M:%S"),
+                            }
+                        )
+                    )
+                if server is not None:
+                    say(f"server memory: {_tree_memory(server)}")
+            finally:
+                if server is not None:
+                    _stop_tree(server)
+        rows.append(
+            first_pass_row(dishes=dishes, menus=a.menus, seconds=seconds, judged=judged)
+        )
+    for line in first_pass_table_lines(rows):
+        say(line)
+    if a.json_out is not None:
+        a.json_out.write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return 0
+
+
 def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Time Keton on the CPU (#532).")
     sub = p.add_subparsers(dest="command", required=True)
@@ -1209,7 +1533,43 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         type=Path,
         help="append the backends' own output here (default: discard it)",
     )
-    return p.parse_args(argv)
+
+    f = sub.add_parser("first-pass", help="one menu at a time, at each dish count")
+    where = f.add_mutually_exclusive_group(required=True)
+    where.add_argument("--bundle", type=Path, help="start a backend with this bundle")
+    where.add_argument("--url", help="time a running backend instead, e.g. Cloud Run")
+    f.add_argument("--dishes", type=int, nargs="+", default=[100, 150, 200, 300])
+    f.add_argument("--repeats", type=int, default=3)
+    f.add_argument(
+        "--menus",
+        choices=("pool", "generated"),
+        default="generated",
+        help="generate_menu's, the shape of real dishes (default), or the "
+        "committed Hebrew fixture dishes, whose text is shorter",
+    )
+    f.add_argument("--threads", type=int, default=1, help="MODEL_THREADS (--bundle)")
+    f.add_argument(
+        "--cpus",
+        type=int,
+        help="pin the backend to this many logical processors (--bundle)",
+    )
+    f.add_argument(
+        "--interval",
+        type=float,
+        help="seconds to wait before each timed request "
+        "(default: 0 with --bundle, 21 with --url)",
+    )
+    f.add_argument("--timeout", type=float, default=900.0, help="client seconds")
+    f.add_argument("--json-out", type=Path)
+    f.add_argument(
+        "--server-log",
+        type=Path,
+        help="append the backends' own output here (default: discard it)",
+    )
+    a = p.parse_args(argv)
+    if a.command == "first-pass" and a.interval is None:
+        a.interval = 0.0 if a.url is None else 21.0
+    return a
 
 
 def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
@@ -1239,6 +1599,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         return gold(a, out)
     if a.command == "concurrent":
         return concurrent(a, out)
+    if a.command == "first-pass":
+        return first_pass(a, out)
     return health(a, out)
 
 

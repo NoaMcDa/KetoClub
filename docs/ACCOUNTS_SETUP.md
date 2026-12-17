@@ -231,7 +231,7 @@ the write still goes out and the backend decides.
 2. About two weeks after launch, once old app versions have aged out and
    `missing` and `invalid` are near zero (only scripts and very old
    installs), set `APP_CHECK_MODE=enforce-writes`
-   (`docs/DEPLOY_CLOUD_RUN.md` section 14: the dates, reading the
+   (`docs/DEPLOY_CLOUD_RUN.md` section 15: the dates, reading the
    counters, the switch): a write without a valid token is
    `401 appCheckRequired` (the app says it could not confirm it is the
    official app, and keeps the person signed in).

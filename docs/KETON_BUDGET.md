@@ -370,7 +370,7 @@ fetch before the Keton step is bounded by its timeouts, 5 s to connect and
 | Setting | Was | Now | Why |
 |---|---|---|---|
 | `MODEL_MAX_CONCURRENT_INFERENCES` | 1 (provisional) | **1** | On one CPU a second slot answered no more menus a minute (60 dishes 6.65 against 6.28, 150 dishes 2.38 against 2.32) and delayed every round's first answer (150 dishes 43.5 s against 24.2 s). Two menus sharing one CPU each run about twice as long, so with two slots a menu that starts at the deadline could answer at the deadline plus twice a capped menu's run, past the app's wait. On more cores raise `MODEL_THREADS` first: one slot of two threads beat two slots of one thread on throughput and p95 |
-| `KETON_MAX_DISHES` | none (new) | **100** | A 100-dish menu took at most 18.43 s alone on one logical processor; twice that, 36.9 s, is inside the deadline, which the issue requires. 120 fits that rule too (39.5 s), but not the app's wait once other requests share the CPU: beside four others its first 120 dishes took 27.8 s, doubled 55.6 s, and 20 + 45 + 55.6 is 121 s. The same burst at 100 took 23.6 s: 20 + 45 + 47.2 ≈ 112 s. 82.8% of the 728 Wolt menus are read whole; 9.2% of all dishes take the rule engine's verdict, counted as `over_max_dishes` |
+| `KETON_MAX_DISHES` | none (new) | **100** (**110** since D59, below) | A 100-dish menu took at most 18.43 s alone on one logical processor; twice that, 36.9 s, is inside the deadline, which the issue requires. 120 fits that rule too (39.5 s), but not the app's wait once other requests share the CPU: beside four others its first 120 dishes took 27.8 s, doubled 55.6 s, and 20 + 45 + 55.6 is 121 s. The same burst at 100 took 23.6 s: 20 + 45 + 47.2 ≈ 112 s. 82.8% of the 728 Wolt menus are read whole; 9.2% of all dishes take the rule engine's verdict, counted as `over_max_dishes` |
 | `KETON_DEADLINE_SECONDS` | none (new; the issue proposed 90) | **45** | The deadline bounds the wait for a slot, not the answer: a menu that starts at the deadline runs to the end. The latest answer is therefore fetch + deadline + one capped menu: 20 + 45 + 36.9 ≈ 102 s on the 1-vCPU estimate (112 s with the burst above), under the app's 120 s. With 90 it would be about 147 s, which is the failure #552 sets out to stop. 45 is also above the capped menu's 36.9 s, so a request queued behind one capped menu still gets Keton |
 | `KETON_RATE_LIMIT_PER_MINUTE` | 10 (the analysis bucket's, provisional) | **3** | The menus one instance answers a minute within the deadline: 6.28 median-size (60-dish) menus a minute on one logical processor here, halved for the 1-vCPU estimate, 3.1. On that estimate a 60-dish menu runs about 19 s, so of menus sent at once the third starts at about 38 s, inside the deadline, and a fourth would start past it. More from one install in a minute could only queue behind each other and others into a `timeout` |
 | `KETON_RATE_LIMIT_PER_DAY` | 60 (the analysis bucket's, provisional) | **180** | An hour of the minute rate (3 × 60). Keton costs no money (the analysis bucket's 60 rationed paid Gemini calls until #557 retired both), so the day cap only stops one install from holding the one instance all day; a cache hit, including a change of options (#552), spends nothing |
@@ -380,6 +380,18 @@ logical processor, doubled; nothing ran on a cloud host (#537). The fetch's
 20 s is its timeouts, not a measurement. A request spends its Keton bucket
 token before it waits for a slot, so a request that then times out has
 spent one.
+
+**D59 (2026-12-16): the cap is 110.** The owner chose to raise it from 100
+and to check the answer's time on Cloud Run later. Measured again on this
+desktop with `model_bench.py first-pass` (one menu at a time, a fresh
+backend per size, pinned to one logical processor, generated menus, the
+load of other agents logged): the slowest quiet 110-dish menu took 20.05 s
+(40.1 s doubled, inside the deadline), the slowest quiet 120-dish one
+28.31 s (56.6 s doubled, past it). Since D39 `/v1/classify` has no fetch
+before the Keton step, and the 15 s cold start guessed for Cloud Run
+takes its place in the latest answer. Every number, the bursts and the
+rule are in `docs/DEPLOY_CLOUD_RUN.md`, section 14; its step 11 measures
+the cap again on Cloud Run after the first deploy.
 
 ## How to rerun
 

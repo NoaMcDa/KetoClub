@@ -42,6 +42,12 @@ release runbook (`docs/MODEL_RELEASE.md`).
       (`backend/tools/check_image_build.sh`, #540). A hosted backend runs
       that image built with the pinned bundle (`docs/DEPLOY_CLOUD_RUN.md`,
       step 4).
+- [ ] Against a hosted backend: Keton's first pass has been measured on
+      it (`docs/DEPLOY_CLOUD_RUN.md`, step 11, D59) after its first deploy
+      and after any change to its vCPU count, the bundle or
+      `KETON_MAX_DISHES`, and the numbers kept the cap (the slowest
+      110-dish request at most 40 s, cold start + 45 + that at most 110 s)
+      or the cap was lowered. The cap was chosen on a desktop, not on Cloud Run.
 - [ ] A Keton bundle is not part of an app release: a new bundle changes
       verdicts with no app build, and is released by its own runbook,
       [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,
@@ -176,13 +182,13 @@ every write's App Check token is counted and none is refused.
       token exists (`docs/DEPLOY_CLOUD_RUN.md`, step 5).
 - [ ] **Every few days until the review date:** read `GET /v1/admin/metrics`
       and write down `started_at` and the four `app_check` counters
-      (`docs/DEPLOY_CLOUD_RUN.md` section 14 has the command; the counters
+      (`docs/DEPLOY_CLOUD_RUN.md` section 15 has the command; the counters
       start again whenever the service scales to zero, so one reading is
       hours, not weeks).
 - [ ] **Review date:** if the readings count at least 50 writes, `missing`
       plus `invalid` is at most 2% of them, `unavailable` is about 0 and
       no one has seen "could not confirm this is the official KetoClub
-      app", switch to `enforce-writes` (section 14's commit and redeploy).
+      app", switch to `enforce-writes` (section 15's commit and redeploy).
       Otherwise wait a week and look again.
 
 ## 2. Device test matrix
