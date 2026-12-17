@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Sends a diner's report of something on the map to KetoClub's review
@@ -13,7 +14,12 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 /// spam, or a contribution that is.
 ///
 /// No account is needed: a report carries the install id, which the
-/// backend spends on its rate limit and drops, never who sent it. Interface
+/// backend spends on its rate limit and drops, never who sent it. A
+/// signed-in diner's report of a contribution also carries their Firebase
+/// ID token, only so the backend can tell whether the owner trusts the
+/// reporter: a trusted reporter's report hides the contribution at once,
+/// anyone else's leaves it shown until the owner decides (architecture.md
+/// D63). The backend keeps no record of who reported. Interface
 /// only: `di.dart` picks the implementation. Never throws.
 abstract interface class ReportClient {
   /// Whether this build can send a report at all. False: every call is
@@ -93,7 +99,11 @@ final class ReportFailed extends ReportResult {
 /// [ReportClient] over KetoClub's backend's report route.
 ///
 /// Sends the install id and, when the build has one, an App Check token
-/// (the route is a write, D52); never an `Authorization` header.
+/// (the route is a write, D52). A contribution's report also sends
+/// `Authorization: Bearer <Firebase ID token>` while someone is signed in
+/// (D63), asked of [AuthService.idToken] as the report is about to go;
+/// with no one signed in, or no token to be had, it is sent without. A
+/// restaurant's report never carries one.
 ///
 /// Failure mapping: no [baseUrl]: [ReportFailureReason.notConfigured]; a
 /// thrown exception: [ReportFailureReason.backendUnreachable]; a timeout:
@@ -112,6 +122,7 @@ final class BackendReportClient implements ReportClient {
     required this.baseUrl,
     required InstallIdStore installIdStore,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
+    AuthService authService = const UnavailableAuthService(),
     this.timeout = const Duration(seconds: 15),
   })
     // The fields are private and the parameters are not.
@@ -122,7 +133,10 @@ final class BackendReportClient implements ReportClient {
        _installIdStore = installIdStore,
        // Same reason as above.
        // ignore: prefer_initializing_formals
-       _appCheck = appCheck;
+       _appCheck = appCheck,
+       // Same reason as above.
+       // ignore: prefer_initializing_formals
+       _authService = authService;
 
   /// KetoClub's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -133,6 +147,7 @@ final class BackendReportClient implements ReportClient {
   final http.Client _client;
   final InstallIdStore _installIdStore;
   final AppCheckTokenProvider _appCheck;
+  final AuthService _authService;
 
   /// The route's path, named once.
   static const String _route = '/v1/reports';
@@ -159,13 +174,23 @@ final class BackendReportClient implements ReportClient {
   ) => _send(<String, Object?>{
     'contribution_id': contributionId,
     'reason': reason.name,
-  });
+  }, withAccount: true);
 
-  Future<ReportResult> _send(Map<String, Object?> body) async {
+  Future<ReportResult> _send(
+    Map<String, Object?> body, {
+    bool withAccount = false,
+  }) async {
     final base = baseUrl;
     if (base == null) {
       return const ReportFailed(ReportFailureReason.notConfigured);
     }
+    // D63: only to say who the owner trusts; no token is no account.
+    final bearer = withAccount
+        ? switch (await _authService.idToken()) {
+            IdToken(:final value) => value,
+            NoIdToken() => null,
+          }
+        : null;
     final installId = await _installIdStore.id();
     final appCheckToken = await _appCheck.token();
     final http.Response response;
@@ -178,6 +203,7 @@ final class BackendReportClient implements ReportClient {
               'Content-Type': 'application/json',
               installIdHeader: installId,
               appCheckHeader: ?appCheckToken,
+              if (bearer != null) 'Authorization': 'Bearer $bearer',
             },
             body: utf8.encode(jsonEncode(body)),
           )

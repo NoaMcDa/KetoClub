@@ -63,9 +63,11 @@ import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
+import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/map_tile_cache.dart';
+import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -778,6 +780,17 @@ AppDependencies buildDependencies() {
       url: _configuredMapTileUrl,
       attribution: _configuredMapAttribution,
     ),
+    // The tile source the backend names, switchable without an app update
+    // (D63), and the last one it named, kept on the device. Asked once,
+    // when the map is first drawn; with no backend URL it asks nothing.
+    // Neither constructor sends or reads anything.
+    mapTileConfig: BackendMapTileConfigClient(
+      client: client,
+      baseUrl: backendBase,
+    ),
+    mapTileSourceStore: PrefsMapTileSourceStore(
+      load: SharedPreferences.getInstance,
+    ),
     // Accounts for contributors (D50). The only client that sends an
     // `Authorization` header, to `/v1/me` alone and only while someone is
     // signed in; with no backend URL it answers `notConfigured`. None of
@@ -829,6 +842,9 @@ AppDependencies buildDependencies() {
       baseUrl: backendBase,
       installIdStore: installIdStore,
       appCheck: appCheck,
+      // A signed-in diner's report of a contribution carries their token,
+      // so the backend can tell a trusted reporter (D63); read on Send.
+      authService: authService,
     ),
     moderationClient: BackendModerationClient(
       client: client,

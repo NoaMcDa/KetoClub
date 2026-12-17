@@ -1250,6 +1250,8 @@
   "moderationActionReject": "Reject",
   "moderationActionRemove": "Remove",
   "moderationActionEdit": "Edit",
+  "moderationActionKeep": "Keep shown",
+  "moderationStillShown": "Still shown: reported by someone you have not marked trusted, so it stays until you decide",
   "moderationTakeDownWarning": "Every menu of this restaurant is deleted from the map. Anyone can add it again later.",
   "moderationNoteLabel": "Note for the log (optional)",
   "moderationConfirm": "Confirm",

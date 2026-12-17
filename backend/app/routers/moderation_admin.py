@@ -9,7 +9,10 @@ answer is ``Cache-Control: no-store``.
 * ``GET /admin/queue?limit=``: what waits, the longest waiting first, each
   with when it is due (``MODERATION_REVIEW_HOURS`` after it joined the
   queue, 48 by default: the owner's promise, #649) and whether it is
-  overdue. ``more`` says there are more than ``limit``.
+  overdue. ``more`` says there are more than ``limit``. An item reported
+  by someone the owner has not marked trusted is still ``approved`` and
+  shown, with ``flagged: true`` (D63): ``approve`` keeps it on show,
+  ``reject`` or ``remove`` takes it down.
 * ``GET /admin/contributions/{id}``: one contribution in any status.
 * ``POST /admin/contributions/{id}/review``: ``{"action": "approve" |
   "reject" | "remove" | "edit", "note": str | null, "content": {...}}``.
@@ -21,7 +24,10 @@ answer is ``Cache-Control: no-store``.
   (``Store.menus.take_down``), and approving a ``placeCorrection`` sets
   its name, address or city on every menu of it
   (``Store.menus.correct_place``, #662); either way the map cells it
-  touched are forgotten by the tile cache at once.
+  touched are forgotten by the tile cache at once. What approval changes
+  is done once: approving again a contribution that was approved before
+  and then reported (``reviewed_at`` set, anything but a restaurant's
+  report) only answers the reports.
 * ``GET /admin/log?limit=&contribution_id=``: the log of every action,
   newest first, or one contribution's.
 * **Trusted contributors (D62)**, marked by the owner by hand, never
@@ -121,6 +127,8 @@ class QueueItem(BaseModel):
     due_at: datetime
     overdue: bool
     reviewed_at: datetime | None
+    flagged: bool = False
+    """Reported, and still shown while it waits (D63)."""
 
 
 class QueueResponse(BaseModel):
@@ -208,8 +216,9 @@ async def _item(
         created_at=contribution.created_at,
         queued_at=contribution.queued_at,
         due_at=due_at,
-        overdue=contribution.status == "pending" and now > due_at,
+        overdue=contribution.waiting and now > due_at,
         reviewed_at=contribution.reviewed_at,
+        flagged=contribution.flagged,
     )
 
 
@@ -260,6 +269,17 @@ async def read_contribution(
     if found is None:
         raise BackendError(404, "contributionNotFound")
     return await _item(request, found, datetime.now(UTC))
+
+
+def already_applied(contribution: Contribution) -> bool:
+    """Whether what approving ``contribution`` changes was done before: it
+    was approved once and a report sent it back (a pending or flagged one
+    with ``reviewed_at`` set can only be that, since a rejection or a
+    removal is final). A restaurant's report is the exception: a dismissed
+    one that a new report reopened was never applied."""
+    return contribution.kind != RESTAURANT_REPORT and (
+        contribution.reviewed_at is not None
+    )
 
 
 async def on_approval(request: Request, contribution: Contribution) -> None:
@@ -327,7 +347,7 @@ async def review(
         # Checked before any effect: an action that does not apply changes
         # nothing anywhere.
         reviewed(current, body.action, now, content=content)
-        if body.action == "approve":
+        if body.action == "approve" and not already_applied(current):
             await on_approval(request, current)
         after = await contributions.review(
             contribution_id, body.action, now, content=content, note=body.note

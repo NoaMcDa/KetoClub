@@ -90,3 +90,31 @@ async def require_user(
     except IdentityUnavailable:
         raise BackendError(503, "identityUnavailable") from None
     return SignedInUser(uid=uid)
+
+
+def optional_authorization(
+    authorization: Annotated[str | None, Header()] = None,
+) -> str | None:
+    """The raw ``Authorization`` header of a route where an account is
+    optional (``POST /v1/reports``, D63), for :func:`optional_user` to
+    check after the route's own rate limit. Reading it is this route's
+    choice: every other route refuses the header or requires an account."""
+    return authorization
+
+
+async def optional_user(request: Request, authorization: str | None) -> str | None:
+    """The verified uid behind ``authorization``, or None: no header, no
+    Firebase project on this server, or a token that is malformed, expired,
+    revoked or cannot be checked now. Never raises: where an account is
+    optional, a bad token is the same as none. The token and the uid are
+    never logged."""
+    identity: IdentityProvider | None = request.app.state.identity
+    token = bearer_token(authorization)
+    if identity is None or token is None:
+        return None
+    try:
+        return await run_in_threadpool(
+            partial(identity.verify, token, check_revoked=True)
+        )
+    except (InvalidToken, IdentityUnavailable):
+        return None

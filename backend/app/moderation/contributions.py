@@ -13,14 +13,22 @@ action          from                                     to
 ``reject``      ``pending``                              ``rejected``
 ``remove``      ``pending`` or ``approved``              ``removed``
 ``edit``        ``pending`` or ``approved``              (unchanged)
-a report        ``approved`` (or ``pending``)            ``pending``
+a report        ``approved`` (or ``pending``)            (see below)
 ==============  =======================================  ===================
 
-A report sends a shown contribution back to the queue: it is ``pending``
-(hidden) again, at the back of the line, until the operator decides once
-more. A **restaurant report** is itself a contribution, one per restaurant
-(:func:`restaurant_report_id`): the first report opens it, later ones add to
-its count while it waits, and a report after it was decided reopens it. The
+**A report on a shown contribution** (D63, the owner's decision of
+2026-12-17) puts it in the queue either way, and how depends on who sent
+it. From a trusted contributor (D62) it hides the contribution at once: it
+is ``pending`` again, at the back of the line, until the operator decides
+once more. From anyone else it stays ``approved`` and shown, ``flagged``,
+at the back of the line: the operator keeps it (``approve``, which clears
+the flag) or takes it down (``reject`` or ``remove``). A report on a
+pending contribution only counts. Every action that sets a status clears
+the flag; an edit keeps it.
+
+A **restaurant report** is itself a contribution, one per restaurant
+(:func:`restaurant_report_id`): the first report opens it, later ones add
+to its count while it waits, and a report after it was decided reopens it. The
 restaurant stays on the map while its report waits (a diner's report alone
 never hides one); approving the report takes it down (the route does that,
 ``app.routers.moderation_admin``).
@@ -66,7 +74,18 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
 
-from sqlalchemy import DateTime, Engine, Integer, String, Text, select, update
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Engine,
+    Integer,
+    String,
+    Text,
+    and_,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from starlette.concurrency import run_in_threadpool
 
@@ -167,6 +186,14 @@ class Contribution:
     queued_at: datetime
     updated_at: datetime
     reviewed_at: datetime | None = None
+    flagged: bool = False
+    """Approved, shown, and reported by someone the owner has not marked
+    trusted: in the queue while it stays on show (D63)."""
+
+    @property
+    def waiting(self) -> bool:
+        """Whether it is in the queue: pending, or shown and flagged."""
+        return self.status == "pending" or (self.status == "approved" and self.flagged)
 
     def due_at(self, hours: int = REVIEW_HOURS) -> datetime:
         """When the operator should have decided: ``hours`` after it joined
@@ -272,6 +299,14 @@ def submitted(
     return made, entry
 
 
+def _applies(action: str, current: Contribution) -> bool:
+    """Whether ``action`` applies to ``current``: the table in the module
+    docstring, plus approving (keeping) or rejecting a flagged one."""
+    if current.status in _FROM[action]:
+        return True
+    return action in {"approve", "reject"} and current.waiting
+
+
 def reviewed(
     current: Contribution,
     action: str,
@@ -282,7 +317,7 @@ def reviewed(
 ) -> tuple[Contribution, LogEntry]:
     """``current`` after the operator's ``action``, and its entry; raises
     :class:`InvalidTransition` when the action does not apply."""
-    if action not in _FROM or current.status not in _FROM[action]:
+    if action not in _FROM or not _applies(action, current):
         raise InvalidTransition(action, current.status)
     at = utc(now)
     to = _TO[action] or current.status
@@ -297,6 +332,8 @@ def reviewed(
         content=new_content,
         updated_at=at,
         reviewed_at=current.reviewed_at if action == "edit" else at,
+        # A decision answers the reports; an edit does not.
+        flagged=current.flagged if action == "edit" else False,
     )
     entry = LogEntry(
         id=new_log_id(),
@@ -312,43 +349,53 @@ def reviewed(
     return after, entry
 
 
-def _with_report(current: Contribution, reason: str, at: datetime) -> Contribution:
+def _with_report(
+    current: Contribution, reason: str, at: datetime, *, hide: bool = True
+) -> Contribution:
     reasons = dict(current.report_reasons)
     reasons[reason] = reasons.get(reason, 0) + 1
+    # Hidden at once (pending), or left on show and flagged (D63). A
+    # pending one stays pending.
+    stays_shown = not hide and current.status == "approved"
     return replace(
         current,
-        status="pending",
+        status="approved" if stays_shown else "pending",
+        flagged=stays_shown,
         reports=current.reports + 1,
         report_reasons=reasons,
         # A report while it already waits keeps its place in line.
-        queued_at=current.queued_at if current.status == "pending" else at,
+        queued_at=current.queued_at if current.waiting else at,
         updated_at=at,
     )
 
 
-def report_entry(before: Contribution, at: datetime) -> LogEntry:
-    """The ``reported`` entry of a report on ``before``."""
+def report_entry(before: Contribution, after: Contribution, at: datetime) -> LogEntry:
+    """The ``reported`` entry of a report that took ``before`` to
+    ``after``."""
     return LogEntry(
         id=new_log_id(),
         contribution_id=before.id,
         kind=before.kind,
         action="reported",
         from_status=before.status,
-        to_status="pending",
+        to_status=after.status,
         at=at,
     )
 
 
 def reported(
-    current: Contribution, reason: str, now: datetime
+    current: Contribution, reason: str, now: datetime, *, hide: bool = True
 ) -> tuple[Contribution, LogEntry] | None:
-    """A shown contribution sent back to the queue by a report, and its
-    entry; None when it is not shown to anyone (rejected or removed), as if
-    it did not exist. A pending one counts the report and keeps waiting."""
+    """A shown contribution put in the queue by a report, and its entry;
+    None when it is not shown to anyone (rejected or removed), as if it did
+    not exist. With ``hide`` (a trusted reporter, D63) it is hidden until
+    the operator decides; without, it stays shown, flagged. A pending one
+    counts the report and keeps waiting."""
     if current.status not in {"approved", "pending"}:
         return None
     at = utc(now)
-    return _with_report(current, reason, at), report_entry(current, at)
+    after = _with_report(current, reason, at, hide=hide)
+    return after, report_entry(current, after, at)
 
 
 def restaurant_reported(
@@ -379,12 +426,12 @@ def restaurant_reported(
             updated_at=at,
         )
         after = replace(_with_report(opened, reason, at), content=dict(content))
-        entry = replace(report_entry(opened, at), from_status=None)
+        entry = replace(report_entry(opened, after, at), from_status=None)
         return after, entry
     after = replace(
         _with_report(current, reason, at), target=target, content=dict(content)
     )
-    return after, report_entry(current, at)
+    return after, report_entry(current, after, at)
 
 
 # --- the interface ---------------------------------------------------------------
@@ -411,7 +458,8 @@ class ContributionRepository(Protocol):
         ...
 
     async def pending(self, *, limit: int) -> list[Contribution]:
-        """The queue: pending contributions, the longest waiting first (by
+        """The queue: pending contributions and flagged approved ones
+        (:attr:`Contribution.waiting`, D63), the longest waiting first (by
         ``queued_at``, then id), at most ``limit``."""
         ...
 
@@ -426,10 +474,11 @@ class ContributionRepository(Protocol):
         ...
 
     async def report(
-        self, contribution_id: str, reason: str, now: datetime
+        self, contribution_id: str, reason: str, now: datetime, *, hide: bool = True
     ) -> Contribution | None:
-        """Sends a shown contribution back to the queue (:func:`reported`);
-        None when there is none to report."""
+        """Puts a shown contribution in the queue, hidden with ``hide`` or
+        flagged and shown without (:func:`reported`); None when there is
+        none to report."""
         ...
 
     async def report_restaurant(
@@ -496,6 +545,9 @@ class ContributionRow(Base):
     queued_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # D63: nullable with no default, so ``add_missing_columns`` adds it to an
+    # older table; a missing value reads as not flagged.
+    flagged: Mapped[bool | None] = mapped_column(Boolean, nullable=True, index=True)
 
 
 class ModerationLogRow(Base):
@@ -545,6 +597,7 @@ def _from_row(row: ContributionRow) -> Contribution:
         queued_at=utc(row.queued_at),
         updated_at=utc(row.updated_at),
         reviewed_at=_maybe_utc(row.reviewed_at),
+        flagged=bool(row.flagged),
     )
 
 
@@ -562,6 +615,7 @@ def _fill_row(row: ContributionRow, record: Contribution) -> None:
     row.queued_at = _naive(record.queued_at)
     row.updated_at = _naive(record.updated_at)
     row.reviewed_at = None if record.reviewed_at is None else _naive(record.reviewed_at)
+    row.flagged = record.flagged
 
 
 def _log_row(entry: LogEntry) -> ModerationLogRow:
@@ -625,7 +679,15 @@ class SqlContributionRepository:
     async def pending(self, *, limit: int) -> list[Contribution]:
         statement = (
             select(ContributionRow)
-            .where(ContributionRow.status == "pending")
+            .where(
+                or_(
+                    ContributionRow.status == "pending",
+                    and_(
+                        ContributionRow.status == "approved",
+                        ContributionRow.flagged.is_(True),
+                    ),
+                )
+            )
             .order_by(ContributionRow.queued_at, ContributionRow.id)
             .limit(limit)
         )
@@ -654,12 +716,14 @@ class SqlContributionRepository:
         return await run_in_threadpool(self._all, statement)
 
     async def report(
-        self, contribution_id: str, reason: str, now: datetime
+        self, contribution_id: str, reason: str, now: datetime, *, hide: bool = True
     ) -> Contribution | None:
         def change(
             current: Contribution | None,
         ) -> tuple[Contribution, LogEntry] | None:
-            return None if current is None else reported(current, reason, now)
+            if current is None:
+                return None
+            return reported(current, reason, now, hide=hide)
 
         return await run_in_threadpool(self._change, contribution_id, change)
 
@@ -808,6 +872,7 @@ def _to_document(record: Contribution) -> Document:
         "queued_at": utc(record.queued_at),
         "updated_at": utc(record.updated_at),
         "reviewed_at": _maybe_utc(record.reviewed_at),
+        "flagged": record.flagged,
     }
 
 
@@ -832,6 +897,8 @@ def _from_document(contribution_id: str, document: Mapping[str, Any]) -> Contrib
         queued_at=utc(document["queued_at"]),
         updated_at=utc(document["updated_at"]),
         reviewed_at=_maybe_utc(document.get("reviewed_at")),
+        # Absent on a document written before D63: not flagged.
+        flagged=bool(document.get("flagged", False)),
     )
 
 
@@ -914,14 +981,18 @@ class DocumentContributionRepository:
 
     async def pending(self, *, limit: int) -> list[Contribution]:
         # Equality only, so no composite index: the queue is read whole (up
-        # to the cap) and put in order here.
-        query = Query(
-            CONTRIBUTIONS,
-            limit=_QUERY_CAP,
-            where=(Where("status", "==", "pending"),),
-        )
-        page = await self._documents.query(query)
-        records = [_from_document(_id_of(path), doc) for path, doc in page.documents]
+        # to the cap), pending ones and flagged ones (D63) in two queries,
+        # and put in order here.
+        found: dict[str, Contribution] = {}
+        for where in (Where("status", "==", "pending"), Where("flagged", "==", True)):
+            page = await self._documents.query(
+                Query(CONTRIBUTIONS, limit=_QUERY_CAP, where=(where,))
+            )
+            for path, doc in page.documents:
+                record = _from_document(_id_of(path), doc)
+                if record.waiting:
+                    found[record.id] = record
+        records = list(found.values())
         records.sort(key=lambda record: (record.queued_at, record.id))
         return records[:limit]
 
@@ -951,12 +1022,14 @@ class DocumentContributionRepository:
         return _newest_first(records)[:limit]
 
     async def report(
-        self, contribution_id: str, reason: str, now: datetime
+        self, contribution_id: str, reason: str, now: datetime, *, hide: bool = True
     ) -> Contribution | None:
         def change(
             current: Contribution | None,
         ) -> tuple[Contribution, LogEntry] | None:
-            return None if current is None else reported(current, reason, now)
+            if current is None:
+                return None
+            return reported(current, reason, now, hide=hide)
 
         return await self._change(contribution_id, change)
 

@@ -110,6 +110,9 @@ trap 'rm -f "${env_file}"' EXIT
   # D52); App Check counts at launch and refuses nothing (D60).
   echo "FIREBASE_PROJECT_ID: $(yaml_quote "${FIREBASE_PROJECT_ID}")"
   echo "APP_CHECK_MODE: $(yaml_quote "${APP_CHECK_MODE}")"
+  # The map's tile source the app is told (D63); empty keeps the app's own.
+  echo "MAP_TILE_URL_TEMPLATE: $(yaml_quote "${MAP_TILE_URL_TEMPLATE}")"
+  echo "MAP_TILE_ATTRIBUTION: $(yaml_quote "${MAP_TILE_ATTRIBUTION}")"
 } >"${env_file}"
 
 secrets=()

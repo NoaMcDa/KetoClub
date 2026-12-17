@@ -498,7 +498,7 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
     from fastapi.routing import APIRoute
 
     import app.routers
-    from app.accounts.dependencies import require_user
+    from app.accounts.dependencies import optional_authorization, require_user
     from app.routers.admin import require_admin
     from app.services.auth import reject_authorization
 
@@ -516,7 +516,11 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
             calls = router_calls | {
                 dependant.call for dependant in route.dependant.dependencies
             }
-            if require_user in calls or require_admin in calls:
+            if (
+                require_user in calls
+                or require_admin in calls
+                or optional_authorization in calls
+            ):
                 readers.append(route.path)
                 continue
             if route.path in _IGNORE_AUTHORIZATION:
@@ -537,6 +541,8 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/me",
         # D62: an upload to the shared store needs an account.
         "/menus",
+        # D63: a report may carry a token, to say a trusted account sent it.
+        "/reports",
         "/suggestions",
         "/suggestions/mine",
     ]

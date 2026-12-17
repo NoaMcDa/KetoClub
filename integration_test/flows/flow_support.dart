@@ -66,10 +66,12 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
+import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -79,6 +81,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
@@ -315,6 +318,18 @@ final class FakeAppDependencies {
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
 
+  /// The build's own background tiles (issue #653): none by default, so a
+  /// flow's map fetches no tiles. A tile-source flow sets one.
+  MapTileSource? mapTiles;
+
+  /// Where the backend says the tiles come from (D63): asks nothing by
+  /// default, so [mapTiles] stays.
+  MapTileConfigClient mapTileConfig = const NoMapTileConfigClient();
+
+  /// The last tile source the backend named, kept on the device (D63);
+  /// nothing kept by default.
+  MapTileSourceStore mapTileSourceStore = const NoMapTileSourceStore();
+
   /// Whether the app is told it has a KetoClub backend (issues #330,
   /// #331). False by default, the no-backend build's value — in which the
   /// Scan tab reads no photographs (D32): a flow that picks pages sets it,
@@ -368,6 +383,9 @@ final class FakeAppDependencies {
     accountClient: accountClient,
     accountHints: accountHints,
     mapTileService: mapTileService,
+    mapTiles: mapTiles,
+    mapTileConfig: mapTileConfig,
+    mapTileSourceStore: mapTileSourceStore,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,

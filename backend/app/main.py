@@ -47,9 +47,11 @@ from app.routers import (
     classify,
     confirmations,
     health,
+    map_config,
     map_tiles,
     menus,
     moderation_admin,
+    moderation_reminder,
     places,
     reports,
     restaurants,
@@ -319,6 +321,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=_NO_DAILY_CAP,
     )
     app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
+    app.state.moderation_reminder_clock = moderation_reminder.ReminderClock()
     # Reports (#660): their own bucket, both windows, since a report needs
     # no account.
     app.state.report_rate_limiter = RateLimiter(
@@ -489,9 +492,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if resolved_settings.MODERATION_ENABLED:
         app.include_router(reports.router, prefix="/v1")
         app.include_router(moderation_admin.router, prefix="/v1")
+        # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
+        app.include_router(moderation_reminder.router, prefix="/v1")
         # Suggestions need an account to send (#649), so both switches.
         if resolved_settings.ACCOUNTS_ENABLED:
             app.include_router(suggestions.router, prefix="/v1")
+    # The map's tile source (D63): always mounted; null values while
+    # MAP_TILE_URL_TEMPLATE is empty, so the app keeps its own.
+    app.include_router(map_config.router, prefix="/v1")
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")

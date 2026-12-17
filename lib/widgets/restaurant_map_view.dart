@@ -174,6 +174,9 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
               children: [
                 if (tiles != null)
                   TileLayer(
+                    // A new provider (D63) is a new layer: no tile of the
+                    // old one is kept or mixed in.
+                    key: ValueKey<String>(tiles.urlTemplate),
                     urlTemplate: tiles.urlTemplate,
                     userAgentPackageName: tiles.userAgentPackageName,
                   ),

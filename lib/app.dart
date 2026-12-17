@@ -33,6 +33,7 @@ import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
+import 'package:ketoclub/state/map_tile_source_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/moderation_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
@@ -98,6 +99,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final ThemeModeController _themeModeController;
   late final VenueSearchController _venueSearch;
   late final RestaurantMapController _restaurantMap;
+  late final MapTileSourceController _mapTileSource;
   late final AccountController _account;
   late final PremiumController _premium;
 
@@ -124,6 +126,13 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.locationService,
       dependencies.menuRepository,
       tiles: dependencies.mapTileService,
+    );
+    // The map's background (D63): the build's own source until the
+    // backend names another; asked once, when the map is first drawn.
+    _mapTileSource = MapTileSourceController(
+      builtIn: dependencies.mapTiles,
+      client: dependencies.mapTileConfig,
+      store: dependencies.mapTileSourceStore,
     );
     // The contributor account (D50), app-lifetime: one account for every
     // screen, and `requireAccount` reads it from above the navigator. It
@@ -162,6 +171,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _themeModeController.dispose();
     _venueSearch.dispose();
     _restaurantMap.dispose();
+    _mapTileSource.dispose();
     _account.dispose();
     _premium.dispose();
     super.dispose();
@@ -188,6 +198,9 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ),
         ChangeNotifierProvider<RestaurantMapController>.value(
           value: _restaurantMap,
+        ),
+        ChangeNotifierProvider<MapTileSourceController>.value(
+          value: _mapTileSource,
         ),
         ChangeNotifierProvider<AccountController>.value(value: _account),
         ChangeNotifierProvider<PremiumController>.value(value: _premium),

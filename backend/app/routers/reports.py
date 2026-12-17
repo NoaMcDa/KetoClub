@@ -9,8 +9,11 @@ The body names exactly one thing, and why:
   until the operator upholds the report: one diner's report never hides
   one (a newly named scan shows at once, #649).
 * ``{"contribution_id", "reason"}``: a contribution others can see (an
-  approved one). It goes back to the queue and is hidden until the
-  operator decides again.
+  approved one). It goes back to the queue. **Who reported it decides
+  whether it stays on show** (D63, the owner's decision of 2026-12-17):
+  from a contributor the owner marked trusted (D62) it is hidden at once
+  until she decides; from anyone else it stays shown, flagged in the
+  queue, until she keeps it or takes it down.
 
 ``reason`` is one of ``incorrect``, ``closed``, ``offensive``, ``spam`` and
 ``other``. The answer is 202 ``{"received": true}``; 404
@@ -19,7 +22,19 @@ shown to report (a pending, rejected or removed contribution is as if it
 did not exist).
 
 No account is needed: app stores require that anyone can report what an
-app shows. ``X-KetoClub-Install-Id`` spends the report limiter
+app shows. A signed-in diner's app may send ``Authorization: Bearer <Firebase
+ID token>`` with a contribution's report; it is checked only after the rate
+limit, only to ask whether the account is trusted, and a missing, bad or
+uncheckable token is an anonymous report, never a refusal. The uid is not
+stored with the report, logged or answered.
+
+**The owner is told of every report** (D63): one ``WARNING`` line,
+:data:`REPORT_ALERT_TEXT` with the target, its kind, the reason and whether
+it was hidden, which the Cloud Monitoring log-match alert of
+``deploy/cloud-run/alerts_setup.sh`` emails her (at most one email in five
+minutes). It names no restaurant, words, author or sender.
+
+``X-KetoClub-Install-Id`` spends the report limiter
 (``REPORT_RATE_LIMIT_PER_MINUTE`` and ``_PER_DAY``) after the body
 validates, and is then dropped: no report, queue item or log line holds it
 (D24). The body is read under ``QUERY_MAX_BODY_BYTES`` (#689). A report is a
@@ -35,6 +50,8 @@ from typing import Annotated, Any, Self
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.accounts.dependencies import optional_authorization, optional_user
+from app.accounts.users import UserRepository
 from app.errors import BackendError
 from app.moderation.contributions import (
     RESTAURANT_REPORT,
@@ -44,15 +61,19 @@ from app.moderation.contributions import (
 )
 from app.schemas import ErrorResponse, MenuStoreSource, PlatformId
 from app.services.app_check import check_app_check
-from app.services.auth import reject_authorization
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
 from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 from app.store.base import Store
 
-router = APIRouter(dependencies=[Depends(reject_authorization)])
+router = APIRouter()
 
 logger = logging.getLogger("ketoclub.moderation")
+
+REPORT_ALERT_TEXT = "moderation report received"
+"""The start of the line every accepted report logs, which the owner's
+email alert matches (``ALERT_REPORT_TEXT`` in ``deploy/cloud-run/config.sh``
+must stay equal; a test pins it)."""
 
 CONTRIBUTION_ID_PATTERN = r"^[A-Za-z0-9_]{1,64}$"
 """A contribution id as the server makes them: hex, or ``report_<hex>``."""
@@ -104,6 +125,7 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
 async def report(
     request: Request,
     install_id: Annotated[str, Depends(require_install_id)],
+    authorization: Annotated[str | None, Depends(optional_authorization)],
 ) -> ReportReceived:
     """Puts one report in the review queue (module docstring)."""
     settings = request.app.state.settings
@@ -138,7 +160,11 @@ async def report(
             },
             now,
         )
-        logger.info("report target=restaurant reason=%s", body.reason)
+        logger.warning(
+            "%s target=restaurant reason=%s hidden=False",
+            REPORT_ALERT_TEXT,
+            body.reason,
+        )
         return ReportReceived()
 
     assert body.contribution_id is not None  # the validator's rule
@@ -150,8 +176,25 @@ async def report(
     ):
         logger.info("report target=contribution found=False")
         raise BackendError(404, "contributionNotFound")
-    await contributions.report(current.id, body.reason, now)
-    logger.info(
-        "report target=contribution kind=%s reason=%s", current.kind, body.reason
+    hide = await _reporter_trusted(request, authorization)
+    del authorization
+    await contributions.report(current.id, body.reason, now, hide=hide)
+    logger.warning(
+        "%s target=contribution kind=%s reason=%s hidden=%s",
+        REPORT_ALERT_TEXT,
+        current.kind,
+        body.reason,
+        hide,
     )
     return ReportReceived()
+
+
+async def _reporter_trusted(request: Request, authorization: str | None) -> bool:
+    """Whether the report comes from an account the owner marked trusted
+    (D62): only such a report hides a contribution at once (D63)."""
+    uid = await optional_user(request, authorization)
+    if uid is None:
+        return False
+    users: UserRepository = request.app.state.users
+    account = await users.get(uid)
+    return account is not None and account.trusted

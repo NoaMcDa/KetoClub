@@ -44,6 +44,7 @@ Routes shipped so far:
 | `GET /v1/restaurants?bbox=…` | #652 | **yes** (rate limiting only) | **yes** (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`) | The stored menus inside a box that have coordinates, with a food-only score and counts, for a map, see below |
 | `GET /v1/restaurants/{source}/{platform_id}` | #652 | **yes** (rate limiting only) | **yes** (the same bucket) | One of them with its stored menu and analysis, see below |
 | `GET /v1/map/tiles/{cell}` | D47 | **yes** (rate limiting only) | **yes** (`MAP_TILES_RATE_LIMIT_PER_MINUTE`) | The restaurant pins of one geohash5 cell, with an ETag, see "The map, a cell at a time" |
+| `GET /v1/map/config` | D63 | no | no | The map's tile source (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION`), or nulls for the app's own; light bucket, cacheable for an hour |
 | `GET /v1/map/clusters/{cell4}` | D47 | **yes** (rate limiting only) | **yes** (the same bucket) | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
 | `POST /v1/confirmations` | #656 | **yes** (counted once per install, never stored) | **yes** (`CONFIRMATIONS_RATE_LIMIT_*`) | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | **yes** (rate limiting only) | **yes** (`CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE`) | How many diners each dish of that restaurant worked for (D54) |
@@ -1648,10 +1649,22 @@ the operator's note, never a contribution's words or who sent it.
   `{"contribution_id", "reason"}`, reason one of `incorrect`, `closed`,
   `offensive`, `spam`, `other`. 202 `{"received": true}`. A restaurant's
   reports gather in one queue item (`report_<hash>`), and the restaurant
-  stays on the map; reporting an approved contribution hides it again until
-  the owner decides. 404 `restaurantNotFound` / `contributionNotFound`, 429
-  over `REPORT_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` per install. Nothing
-  about the sender is kept.
+  stays on the map. Reporting an approved contribution puts it in the queue
+  (D63): a signed-in diner's app may send `Authorization: Bearer <Firebase
+  ID token>`, and when the owner marked that account trusted (D62) the
+  contribution is hidden until she decides; any other report (no token, a
+  bad one, an untrusted account) leaves it shown, `flagged` in the queue.
+  404 `restaurantNotFound` / `contributionNotFound`, 429 over
+  `REPORT_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` per install. Nothing about
+  the sender is kept. Every report logs one `WARNING` line, `moderation
+  report received target=… kind=… reason=… hidden=…`, which the owner's
+  email alert matches (`deploy/cloud-run/alerts_setup.sh`).
+- `POST /v1/moderation/overdue-check` (no body, no credential, always
+  204): the owner's daily reminder (D63). Cloud Scheduler calls it once a
+  day; when a queue item waits past `MODERATION_REVIEW_HOURS` it logs one
+  `WARNING` line, `moderation overdue items count=… oldest_hours=…`, which
+  an email alert matches. It reads the queue at most once each
+  `MODERATION_REMINDER_MIN_INTERVAL_SECONDS` per instance.
 - `GET /v1/admin/queue?limit=` (oldest waiting first, with `due_at` and
   `overdue`), `GET /v1/admin/contributions/{id}`,
   `POST /v1/admin/contributions/{id}/review` with
@@ -1661,10 +1674,13 @@ the operator's note, never a contribution's words or who sent it.
   Approving a restaurant's report takes the restaurant off the map: every
   menu of a `place/` key under every source, or the one menu otherwise
   (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  A `flagged` item (reported, still shown, D63) is kept with `approve` and
+  taken down with `reject` or `remove`; what approval changes (a
+  correction, a replacement menu) is applied only the first time.
   409 `invalidTransition` for an action that does not apply to the item's
   status, 422 `notEditable` for an edit of a kind with no content rules.
   An item shows its author's nickname only, never a uid.
-- `MODERATION_ENABLED=false` unmounts both routers (404).
+- `MODERATION_ENABLED=false` unmounts the three routers (404).
 
 ### Suggestions (#662)
 

@@ -25,9 +25,11 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
+import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/paywall_history_store.dart';
@@ -96,7 +98,10 @@ class AppDependencies {
   /// answers `notConfigured` with no I/O, and [mapTiles] to null, which
   /// draws the map with no background tiles and so fetches none; `di.dart`
   /// passes the backend's service and the build's tile source (issue
-  /// #653).
+  /// #653). [mapTileConfig] defaults to [NoMapTileConfigClient] and
+  /// [mapTileSourceStore] to [NoMapTileSourceStore]: the map keeps
+  /// [mapTiles], with no I/O; `di.dart` passes the backend's route and the
+  /// preferences (D63).
   ///
   /// [authService] defaults to [UnavailableAuthService], [accountClient]
   /// to [NoAccountClient] and [accountHints] to [NoAccountHintStore]: no
@@ -155,6 +160,8 @@ class AppDependencies {
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTileService = const NoMapTileService(),
     this.mapTiles,
+    this.mapTileConfig = const NoMapTileConfigClient(),
+    this.mapTileSourceStore = const NoMapTileSourceStore(),
     this.authService = const UnavailableAuthService(),
     this.accountClient = const NoAccountClient(),
     this.accountHints = const NoAccountHintStore(),
@@ -295,6 +302,14 @@ class AppDependencies {
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.
   final MapTileSource? mapTiles;
+
+  /// Where KetoClub's backend says the map's tiles come from now (D63),
+  /// or [NoMapTileConfigClient], which asks nothing, so [mapTiles] stays.
+  final MapTileConfigClient mapTileConfig;
+
+  /// The last tile source the backend named, kept on the device (D63), or
+  /// [NoMapTileSourceStore], which keeps nothing.
+  final MapTileSourceStore mapTileSourceStore;
 
   /// Signs a contributor in and out (architecture.md D50). Only
   /// contributing to the shared map needs it.

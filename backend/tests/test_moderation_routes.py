@@ -14,6 +14,7 @@ from app.config import Settings
 from app.main import create_app
 from app.moderation.contributions import Target, restaurant_report_id
 from app.store import geohash
+from tests.server_engine import sign_in, trust_uploader
 from tests.store_support import MIXED, TEL_AVIV, menu
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -150,7 +151,21 @@ def test_a_restaurant_not_on_the_map_is_404(client: TestClient, at: Any) -> None
 # --- POST /v1/reports: a contribution --------------------------------------------
 
 
-def test_a_reported_contribution_returns_to_the_queue(client: TestClient) -> None:
+def _shown(client: TestClient) -> list[str]:
+    """The ids of the approved contributions the public read shows."""
+    shown = _call(
+        client,
+        "contributions",
+        "approved_for",
+        Target(**_PLACE).restaurant_id,
+        limit=10,
+    )
+    return [item.id for item in shown]
+
+
+def test_an_anonymous_report_queues_it_and_keeps_it_shown(
+    client: TestClient,
+) -> None:
     contribution_id = _add_contribution(client)
 
     response = _report(client, {"contribution_id": contribution_id, "reason": "spam"})
@@ -158,8 +173,133 @@ def test_a_reported_contribution_returns_to_the_queue(client: TestClient) -> Non
     assert response.status_code == 202
     [item] = client.get("/v1/admin/queue", headers=_ADMIN).json()["items"]
     assert item["id"] == contribution_id
-    assert item["status"] == "pending"
+    assert item["status"] == "approved"
+    assert item["flagged"] is True
     assert item["reports"] == 1
+    assert _shown(client) == [contribution_id]
+
+
+def test_a_trusted_reporter_hides_it_at_once(client: TestClient) -> None:
+    contribution_id = _add_contribution(client)
+    headers = sign_in(client)
+    trust_uploader(client)
+
+    response = _report(
+        client, {"contribution_id": contribution_id, "reason": "offensive"}, **headers
+    )
+
+    assert response.status_code == 202
+    [item] = client.get("/v1/admin/queue", headers=_ADMIN).json()["items"]
+    assert (item["status"], item["flagged"]) == ("pending", False)
+    assert _shown(client) == []
+
+
+@pytest.mark.parametrize("trusted", [False, None])
+def test_a_signed_in_reporter_the_owner_has_not_trusted_hides_nothing(
+    client: TestClient, trusted: bool | None
+) -> None:
+    contribution_id = _add_contribution(client)
+    headers = sign_in(client)
+    if trusted is not None:
+        trust_uploader(client, trusted=trusted)
+
+    response = _report(
+        client, {"contribution_id": contribution_id, "reason": "spam"}, **headers
+    )
+
+    assert response.status_code == 202
+    assert _shown(client) == [contribution_id]
+
+
+def test_a_bad_token_is_an_anonymous_report(client: TestClient) -> None:
+    contribution_id = _add_contribution(client)
+    sign_in(client)
+    trust_uploader(client)
+
+    response = _report(
+        client,
+        {"contribution_id": contribution_id, "reason": "spam"},
+        Authorization="Bearer not.a.token",
+    )
+
+    assert response.status_code == 202
+    assert _shown(client) == [contribution_id]
+
+
+def test_every_report_tells_the_owner_and_names_no_one(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    from app.routers.reports import REPORT_ALERT_TEXT
+    from tests.server_engine import UPLOADER_TOKEN, UPLOADER_UID
+
+    _put_restaurant(client)
+    contribution_id = _add_contribution(client)
+    headers = sign_in(client)
+    trust_uploader(client)
+
+    with caplog.at_level(logging.INFO, logger="ketoclub.moderation"):
+        _report(client, {"restaurant": _PLACE, "reason": "closed"})
+        _report(
+            client, {"contribution_id": contribution_id, "reason": "spam"}, **headers
+        )
+
+    alerts = [
+        record
+        for record in caplog.records
+        if record.getMessage().startswith(REPORT_ALERT_TEXT)
+    ]
+    assert [record.levelno for record in alerts] == [logging.WARNING] * 2
+    assert "target=restaurant reason=closed hidden=False" in alerts[0].getMessage()
+    assert "kind=waiterLine reason=spam hidden=True" in alerts[1].getMessage()
+    for record in caplog.records:
+        message = record.getMessage()
+        for secret in (UPLOADER_UID, UPLOADER_TOKEN, "Hamosad", "Salad", _INSTALL_ID):
+            assert secret not in message
+
+
+def test_keeping_a_flagged_one_answers_the_reports_and_keeps_it_shown(
+    client: TestClient,
+) -> None:
+    contribution_id = _add_contribution(client)
+    _report(client, {"contribution_id": contribution_id, "reason": "spam"})
+
+    kept = _review(client, contribution_id, action="approve")
+
+    assert kept.status_code == 200
+    assert (kept.json()["status"], kept.json()["flagged"]) == ("approved", False)
+    assert client.get("/v1/admin/queue", headers=_ADMIN).json()["items"] == []
+    assert _shown(client) == [contribution_id]
+
+
+def test_rejecting_a_flagged_one_takes_it_down(client: TestClient) -> None:
+    contribution_id = _add_contribution(client)
+    _report(client, {"contribution_id": contribution_id, "reason": "spam"})
+
+    taken = _review(client, contribution_id, action="reject")
+
+    assert taken.status_code == 200
+    assert taken.json()["status"] == "rejected"
+    assert _shown(client) == []
+
+
+def test_a_flagged_one_waiting_past_its_due_time_is_overdue(
+    client: TestClient,
+) -> None:
+    contribution_id = _add_contribution(client)
+    _call(
+        client,
+        "contributions",
+        "report",
+        contribution_id,
+        "spam",
+        datetime.now(UTC) - timedelta(hours=49),
+        hide=False,
+    )
+
+    [item] = client.get("/v1/admin/queue", headers=_ADMIN).json()["items"]
+
+    assert item["flagged"] is True
+    assert item["overdue"] is True
 
 
 def test_a_contribution_nobody_sees_cannot_be_reported(client: TestClient) -> None:
@@ -198,14 +338,16 @@ def test_a_malformed_report_is_422_and_spends_nothing(
     assert limiter.allow(_INSTALL_ID)
 
 
-def test_a_report_needs_an_install_id_and_refuses_authorization(
+def test_a_report_needs_an_install_id_and_reads_a_token_only_if_sent(
     client: TestClient,
 ) -> None:
     _put_restaurant(client)
     body = {"restaurant": _PLACE, "reason": "spam"}
 
     assert client.post("/v1/reports", json=body).status_code == 400
-    assert _report(client, body, Authorization="Bearer x").status_code == 400
+    # D63: a token is optional; one nobody can check is no account at all.
+    assert _report(client, body, Authorization="Bearer x").status_code == 202
+    assert _report(client, body, Authorization="Basic x").status_code == 202
 
 
 def test_reports_are_rate_limited_per_install() -> None:

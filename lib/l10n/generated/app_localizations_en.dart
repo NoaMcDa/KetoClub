@@ -2637,6 +2637,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moderationActionEdit => 'Edit';
 
   @override
+  String get moderationActionKeep => 'Keep shown';
+
+  @override
+  String get moderationStillShown =>
+      'Still shown: reported by someone you have not marked trusted, so it stays until you decide';
+
+  @override
   String get moderationTakeDownWarning =>
       'Every menu of this restaurant is deleted from the map. Anyone can add it again later.';
 

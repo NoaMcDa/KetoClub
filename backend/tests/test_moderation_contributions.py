@@ -256,6 +256,104 @@ async def test_a_reported_contribution_returns_to_the_queue(
     assert [item.id for item in await contributions.pending(limit=10)] == [made.id]
 
 
+async def test_an_untrusted_report_flags_it_and_keeps_it_shown(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+
+    flagged = await contributions.report(
+        made.id, "offensive", NOW + timedelta(hours=5), hide=False
+    )
+
+    assert flagged is not None
+    assert flagged.status == "approved"
+    assert flagged.flagged is True
+    assert flagged.waiting is True
+    assert flagged.reports == 1
+    assert flagged.queued_at == NOW + timedelta(hours=5)
+    shown = await contributions.approved_for(PLACE.restaurant_id, limit=10)
+    assert [item.id for item in shown] == [made.id]
+    [queued] = await contributions.pending(limit=10)
+    assert queued.id == made.id and queued.flagged
+    [entry, *_] = await contributions.log(limit=5, contribution_id=made.id)
+    assert (entry.action, entry.from_status, entry.to_status) == (
+        "reported",
+        "approved",
+        "approved",
+    )
+
+
+async def test_a_second_report_on_a_flagged_one_keeps_its_place(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+    await contributions.report(made.id, "spam", NOW + timedelta(hours=1), hide=False)
+
+    again = await contributions.report(
+        made.id, "spam", NOW + timedelta(hours=3), hide=False
+    )
+    hidden = await contributions.report(
+        made.id, "spam", NOW + timedelta(hours=4), hide=True
+    )
+
+    assert again is not None and again.queued_at == NOW + timedelta(hours=1)
+    assert hidden is not None
+    assert (hidden.status, hidden.flagged) == ("pending", False)
+    assert hidden.queued_at == NOW + timedelta(hours=1)
+    assert hidden.reports == 3
+
+
+@pytest.mark.parametrize(
+    ("action", "status", "shown"),
+    [
+        ("approve", "approved", True),
+        ("reject", "rejected", False),
+        ("remove", "removed", False),
+    ],
+)
+async def test_deciding_a_flagged_one_clears_the_flag(
+    contributions: ContributionRepository, action: str, status: str, shown: bool
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+    await contributions.report(made.id, "spam", NOW, hide=False)
+
+    decided = await contributions.review(made.id, action, NOW + timedelta(hours=1))
+
+    assert decided is not None
+    assert (decided.status, decided.flagged) == (status, False)
+    assert await contributions.pending(limit=10) == []
+    listed = await contributions.approved_for(PLACE.restaurant_id, limit=10)
+    assert bool(listed) is shown
+
+
+async def test_an_edit_keeps_the_flag(contributions: ContributionRepository) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+    await contributions.report(made.id, "spam", NOW, hide=False)
+
+    edited = await contributions.review(
+        made.id, "edit", NOW, content={"text": "Ask for a green salad"}
+    )
+
+    assert edited is not None and edited.flagged and edited.status == "approved"
+    assert [item.id for item in await contributions.pending(limit=10)] == [made.id]
+
+
+async def test_an_unflagged_approved_one_cannot_be_approved_again(
+    contributions: ContributionRepository,
+) -> None:
+    made = await _add(contributions)
+    await contributions.review(made.id, "approve", NOW)
+
+    with pytest.raises(InvalidTransition):
+        await contributions.review(made.id, "approve", NOW)
+    with pytest.raises(InvalidTransition):
+        await contributions.review(made.id, "reject", NOW)
+
+
 async def test_a_report_on_a_waiting_contribution_keeps_its_place(
     contributions: ContributionRepository,
 ) -> None:
@@ -436,6 +534,7 @@ async def test_a_document_holds_no_install_id_and_no_name() -> None:
         "queued_at",
         "updated_at",
         "reviewed_at",
+        "flagged",
     }
     [log] = [
         doc for path, doc in documents.documents.items() if "moderation_log" in path
@@ -456,3 +555,19 @@ async def test_the_repository_follows_the_store() -> None:
 def test_a_store_of_another_kind_has_no_contributions() -> None:
     with pytest.raises(TypeError):
         contribution_repository_for(object())  # type: ignore[arg-type]
+
+
+async def test_a_document_written_before_d63_reads_as_not_flagged() -> None:
+    documents = InMemoryDocuments()
+    repository = DocumentContributionRepository(documents)
+    made = await _add(repository)
+    await repository.review(made.id, "approve", NOW)
+    path = f"contributions/{made.id}"
+    older = dict(documents.documents[path])
+    del older["flagged"]
+    documents.documents[path] = older
+
+    read = await repository.get(made.id)
+
+    assert read is not None and read.flagged is False
+    assert await repository.pending(limit=10) == []

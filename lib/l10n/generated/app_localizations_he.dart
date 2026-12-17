@@ -2642,6 +2642,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get moderationActionEdit => 'עריכה';
 
   @override
+  String get moderationActionKeep => 'השארה מוצגת';
+
+  @override
+  String get moderationStillShown =>
+      'עדיין מוצג: דווח על ידי מי שלא סימנת כאמין, ולכן נשאר עד שתחליטי';
+
+  @override
   String get moderationTakeDownWarning =>
       'כל התפריטים של המסעדה הזו יימחקו מהמפה. כל אחד יוכל להוסיף אותה שוב בהמשך.';
 
