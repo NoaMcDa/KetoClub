@@ -29,10 +29,12 @@ abstract interface class MenuRepository {
   /// may be out of date, which two separate results could not express.
   ///
   /// Returns [MenuFetchFailed] with `unsupportedSource` when no registered
-  /// adapter handles [ref]. A `MenuSource.scan` ref has no adapter: it is
-  /// answered from the cache alone, `fromCache: true` and never stale, or
-  /// with `scanNotSaved` on a miss, and [forceRefresh] changes nothing for
-  /// it. Never throws.
+  /// adapter handles [ref]. A `MenuSource.scan` ref no adapter handles (a
+  /// pasted or scanned menu's fingerprint) is answered from the cache
+  /// alone, `fromCache: true` and never stale, or with `scanNotSaved` on a
+  /// miss, and [forceRefresh] changes nothing for it; one an adapter does
+  /// handle (a map restaurant's menu, keyed by its place, issue #736) is
+  /// loaded like any other. Never throws.
   ///
   /// A fresh fetch whose adapter classified the menu as it read it carries
   /// that analysis on [MenuFetched.analysis], as well as caching it; a
@@ -137,9 +139,11 @@ final class CachedMenuRepository implements MenuRepository {
     VenueRef ref, {
     bool forceRefresh = false,
   }) async {
-    if (ref.source == MenuSource.scan) return await _loadScan(ref);
     final adapter = _adapterFor(ref);
     if (adapter == null) {
+      // A scan's only source is the cache, unless an adapter reads it
+      // again: a map restaurant's menu, from the store (issue #736).
+      if (ref.source == MenuSource.scan) return await _loadScan(ref);
       return const MenuFetchFailed(
         reason: MenuFetchFailureReason.unsupportedSource,
       );
@@ -154,7 +158,12 @@ final class CachedMenuRepository implements MenuRepository {
 
     final result = await adapter.fetch(ref);
     switch (result) {
-      case MenuFetched(menu: final fetched, :final analysis, :final dishesJob):
+      case MenuFetched(
+        menu: final fetched,
+        :final analysis,
+        :final dishesJob,
+        :final storedName,
+      ):
         // An analysis the adapter made while reading the menu (a website
         // PDF, D19; the backend's complete result, D25) is the freshest
         // there is; otherwise the cached one is kept only if the dish text
@@ -170,6 +179,8 @@ final class CachedMenuRepository implements MenuRepository {
           menu: fetched,
           analysis: analysis,
           dishesJob: dishesJob,
+          // The store's name for a map restaurant's menu (issue #738).
+          storedName: storedName,
         );
       case MenuFetchFailed(:final reason):
         if (cached != null) {

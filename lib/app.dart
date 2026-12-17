@@ -9,6 +9,7 @@ import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
@@ -695,6 +696,14 @@ final RegExp _brokenEscape = RegExp('%(?![0-9A-Fa-f]{2})');
 /// text that is no website address is kept as it is, and the menu screen
 /// says the site cannot be read.
 ///
+/// **A menu the map opened by its restaurant's place (issue #737).** Its
+/// reference is the place's store key, `place/<id>` ([isPlaceRef]), and an
+/// id holds slashes of its own (`osm:node/42`), so the browser's decoded
+/// address of a scanned one is `/venue/scan/place/osm:node/42`: more than
+/// three segments. Everything after `/venue/scan/` or `/venue/website/` that
+/// begins `place/` is read as that key, in either form, as a website's
+/// address is.
+///
 /// One trailing slash is forgiven on any other venue path.
 ///
 /// Never throws (issue #461): a path that does not parse, or whose percent
@@ -706,6 +715,12 @@ final RegExp _brokenEscape = RegExp('%(?![0-9A-Fa-f]{2})');
 /// kept: the 10bis adapter answers it `notFound` without a request, so the
 /// menu screen tells the user the link is wrong (issue #693).
 VenueRef? venueRefFromPath(String path) {
+  for (final source in _placeSources) {
+    final start = '/venue/${source.name}/';
+    if (path.startsWith('$start${RestaurantPlace.storeKeyPrefix}')) {
+      return _placeRefFrom(source, path.substring(start.length));
+    }
+  }
   if (path.startsWith(_websiteRoutePrefix)) {
     final address = _websiteAddressFrom(
       path.substring(_websiteRoutePrefix.length),
@@ -746,6 +761,36 @@ String? _websiteAddressFrom(String rest) {
   final uri = Uri.tryParse(address);
   final stored = uri == null ? null : VenueRefResolver.normaliseWebsiteUrl(uri);
   return stored ?? address;
+}
+
+/// The sources whose menus the map opens by their restaurant's place
+/// ([isPlaceRef]): the two the shared menu store keeps.
+const List<MenuSource> _placeSources = <MenuSource>[
+  MenuSource.scan,
+  MenuSource.website,
+];
+
+/// The [source] menu keyed by its restaurant's place that [rest], what
+/// follows `/venue/<source>/` in a route and begins `place/`, names, read
+/// whole (see [venueRefFromPath], issue #737); or null when its escapes
+/// are not valid UTF-8 or no id follows `place/`. One trailing slash is
+/// forgiven: no place id ends with one.
+VenueRef? _placeRefFrom(MenuSource source, String rest) {
+  final trimmed = rest.endsWith('/')
+      ? rest.substring(0, rest.length - 1)
+      : rest;
+  if (_brokenEscape.hasMatch(trimmed)) return null;
+  final String key;
+  try {
+    key = Uri.decodeComponent(trimmed);
+  } on FormatException {
+    return null;
+  }
+  final ref = VenueRef(source: source, platformId: key);
+  if (!isPlaceRef(ref) || key.length == RestaurantPlace.storeKeyPrefix.length) {
+    return null;
+  }
+  return ref;
 }
 
 /// Titles the venue route after the menu, by the one rule the menu header

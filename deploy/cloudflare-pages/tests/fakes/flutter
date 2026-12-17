@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# A stand-in flutter for smoke_test.sh: logs each call to $FAKE_LOG, and
+# "builds" by writing an index.html. Never compiles anything.
+set -euo pipefail
+echo "flutter $*" >>"${FAKE_LOG}"
+case "$*" in
+"build web"*)
+  mkdir -p build/web
+  echo "<!DOCTYPE html>" >build/web/index.html
+  ;;
+esac

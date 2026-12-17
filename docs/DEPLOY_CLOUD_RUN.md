@@ -13,6 +13,14 @@ decisions of 2026-12-13, `docs/BUSINESS_PLAN.md`); there is still no Google
 Cloud project. `docs/KETON_HOSTING_FIT.md` is why Cloud Run was the first
 candidate.
 
+**The owner's launch decisions of 2026-12-16** (`architecture.md` D60) are
+the scripts' defaults: a budget of **$10 a month**, and a kill switch that
+**shuts the service down** when it is reached (reversible, billing stays
+linked; section 1); **App Check in `monitor`** at launch and
+`enforce-writes` about two weeks later (section 15); and the web build on
+**Cloudflare Pages**, whose origins the backend's CORS admits
+(`docs/DEPLOY_WEB.md`). Each stays overridable from the environment.
+
 ## 1. How the cap works, in short
 
 There are three layers, and only together do they make a ceiling:
@@ -24,8 +32,9 @@ There are three layers, and only together do they make a ceiling:
    limiters and the Keton bundle single (#537). Google says the maximum
    "can be exceeded for a brief period" in a traffic spike
    ([max instances](https://docs.cloud.google.com/run/docs/configuring/max-instances)).
-2. **A monthly budget with email alerts at 50%, 90% and 100%**, at an amount
-   Noa chooses. **A budget on its own only warns**: "Setting an alerts-only
+2. **A monthly budget with email alerts at 50%, 90% and 100%**: **$10 a
+   month**, the owner's choice of 2026-12-16 (`BUDGET_AMOUNT` and
+   `BUDGET_CURRENCY` in `config.sh`). **A budget on its own only warns**: "Setting an alerts-only
    budget doesn't automatically cap Google Cloud ... usage or spending"
    ([budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)).
 3. **A kill switch** that acts when the month's cost reaches the budget:
@@ -33,9 +42,14 @@ There are three layers, and only together do they make a ceiling:
    times per day"
    ([programmatic notifications](https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications)),
    and a small Cloud Run function on that topic (`deploy/cloud-run/kill_switch/`)
-   either **closes the service** (the default) or **disables billing for the
-   project** (Google's documented pattern,
-   [disable billing with notifications](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications)).
+   **shuts the service down**: it closes it to the public, so every request
+   is refused before it starts an instance and the service scales to zero.
+   Reversible with `reopen_service.sh`; nothing is deleted and billing stays
+   linked (the owner's choice, D60). Google's documented alternative,
+   **disabling billing for the project**
+   ([disable billing with notifications](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications)),
+   is still in the scripts as an explicit override the owner decided against
+   (section 8).
 
 **It is a near-cap, not an exact one.** Google is explicit: "There's a delay
 between incurring costs and receiving budget notifications, so you might
@@ -47,7 +61,8 @@ guarantee that you won't spend more than your budget"
 Layer 1 is what keeps the overshoot small: while the notification is late,
 the service can spend at most about $0.10 an hour of compute, so a delay of
 a full day is about $2.50 past the budget (**estimate**). Set the budget
-below what you can afford by at least that.
+below what you can afford by at least that: at $10, a month's worst case is
+about **$12.50**.
 
 **During Google's Free Trial nothing is charged at all.** A new account gets
 90 days and $300 of credit; it is not billed during the trial, and if it is
@@ -72,16 +87,20 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Startup CPU boost | **On** | A faster cold start (bundle load) at no extra rate |
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
-| Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to stop the bill |
+| Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
 | Identity | `ketoclub-backend@…` with **one project role, `roles/datastore.user`** (D47) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings) and read the secret below |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
 | `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
+| `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | **500**, **3,300** (constants in `config.sh`) | Every menu-store write, every client together (D56). 3,300 uploads of at most 6 Firestore writes each stay inside the free 20,000 writes a day (D60; section 3) |
 | `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
+| `OCR_PAGE_TIMEOUT_SECONDS` | **60** (Cloud Run only; the code's default stays 30) | How long Tesseract may spend on one page; a page past it adds nothing to the scan. With `tessdata_best`, now the default reader (#571, #729), the slowest page measured took **19 s on a quiet desktop core**, and under load 7 of 232 page reads passed 30 s. A Cloud Run vCPU is likely slower than a desktop core (not measured), so 30 would drop dense pages here. The app waits 120 s for a whole scan, so a scan with several slow pages can still run out of the app's time first |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
-| `CORS_ORIGIN_REGEX` | The backend's localhost default unless `CORS_ORIGIN_REGEX` is exported | Only a web build needs it; set it to the web build's origin once there is one |
+| `CORS_ORIGIN_REGEX` | `^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Cloudflare Pages (D60, `docs/DEPLOY_WEB.md`): its site, its previews and its custom domain. `PAGES_PROJECT` is the Pages project's subdomain (`ketoclub` unless Cloudflare gave another); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
+| `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
+| `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
@@ -140,10 +159,10 @@ the reads too, since only the service reads Firestore). Not estimated here.
 store, an upload to `POST /v1/menus` or the copy `/v1/website-menu` keeps,
 spends one server-wide cap, whatever install id it carries:
 `MENU_STORE_WRITES_PER_HOUR` **500** and `MENU_STORE_WRITES_PER_DAY`
-**5,000**, the owner's figures, sized to the free quota of 20,000 writes a
-day. At 4 to 6 writes an upload, a day at the cap is **20,000 to 30,000
-writes**: inside the free quota at the low end, up to half of it again at
-the high end. An upload whose menu the analysis cache does not hold adds one
+**3,300**, set by `deploy_service.sh` from `config.sh`. The owner chose a cap
+by Firestore's free quota of 20,000 writes a day (her 5,000 was an
+example; D60 amends D56): an upload writes 4 to 6 documents, so a day at
+the cap is **13,200 to 19,800 writes**, inside the quota even at 6. An upload whose menu the analysis cache does not hold adds one
 cache write (D55), and with `PREDICTION_LOG_ENABLED` one prediction
 document. Past the cap an upload is 429 `storeRateLimited` and a website
 read is answered without being stored. At 80% of either window the backend
@@ -210,7 +229,7 @@ reads more dishes of a menu (D59); no deploy setting overrides any of them.
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 110 (`KETON_MAX_DISHES`, D59; was 100) | The rest get the rule engine's verdict; measure it on Cloud Run (step 11) |
 | Menu store uploads per install | 5 a minute, 40 a day (`RATE_LIMIT_*`) | 429 |
-| Menu store writes, every client together (D56) | 500 an hour, 5,000 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
+| Menu store writes, every client together (D56) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
 | Website fetches | 10 a minute per install, 6 a minute per site | 429 |
 | Street searches per install | 20 a minute | 429 |
 | Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |
@@ -242,9 +261,10 @@ Python and Docker installed, and 5 GB of home directory that persists
 ([Cloud Shell](https://docs.cloud.google.com/shell/docs/how-cloud-shell-works)).
 Open it from the `>_` button at the top of <https://console.cloud.google.com>.
 
-**Decide first:** the monthly budget (in the billing account's currency;
-the scripts print which), and whether the kill switch should close the
-service (default) or disable billing (section 8).
+**Decided** (2026-12-16, D60): the budget is $10 a month and the kill
+switch shuts the service down; both are the scripts' defaults. If the
+billing account bills in another currency than US dollars, have the amount
+in that currency ready (step 7).
 
 ### Step 1. A project with billing
 
@@ -332,9 +352,10 @@ pushes the image. Its size is in `backend/README.md` ("Size budget").
 
 ### Step 5. Secrets (optional)
 
-Only if wanted: the operator route's token. It is read from the prompt,
-never from a file (the prediction log needs no secret since D47: it is in
-Firestore):
+The operator route's token, which the App Check counters of the first two
+weeks are read with (section 15), so make it before launch. It is at least
+32 characters, and read from the prompt, never from a file (the prediction
+log needs no secret since D47: it is in Firestore):
 
 ```bash
 read -r -s -p "ADMIN_TOKEN: " v; printf %s "$v" | gcloud secrets create ketoclub-admin-token --data-file=-; unset v
@@ -353,17 +374,31 @@ It prints the service's URL and its `/v1/health` answer; with the bundle,
 `"model_configured":true,"model_version":"0.5.1"`. The first request after
 idle starts an instance, so allow a minute.
 
-For a web build later: `CORS_ORIGIN_REGEX='^https://your\.web\.origin$'
-deploy/cloud-run/deploy_service.sh`. For a custom domain:
+The web build's origins are admitted by default: the Cloudflare Pages site
+`ketoclub.pages.dev` and its previews (`docs/DEPLOY_WEB.md`). Once the web
+build has its own domain: `WEB_DOMAIN=app.ketoclub.example
+deploy/cloud-run/deploy_service.sh` (the domain is a placeholder until the
+owner picks one; set it in `config.sh` in a reviewed commit so every later
+deploy keeps it). If Cloudflare named the Pages project otherwise, set
+`PAGES_PROJECT` the same way. For the backend's own custom domain:
 `EXTRA_ALLOWED_HOSTS=api.example.com`.
+
+App Check starts in `monitor` (D60): `/v1/health` answers as before, and
+`GET /v1/admin/metrics` counts each write's token under `app_check`
+(section 15).
 
 ### Step 7. Install the cap
 
 ```bash
-BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+deploy/cloud-run/install_cost_cap.sh
 ```
 
-(`20` is an example; it is in the billing account's currency.) This creates
+The budget is **$10 a month** (`BUDGET_AMOUNT=10`, `BUDGET_CURRENCY=USD` in
+`config.sh`, the owner's choice of 2026-12-16). A budget is kept in its
+billing account's currency, and the script stops if the account bills in
+another one: then give the amount in that currency, for example
+`BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 deploy/cloud-run/install_cost_cap.sh`
+(37 is an example; convert at the day's rate). This creates
 the topic, the kill switch with its own identity (allowed to change this one
 service's access and nothing else), and the budget: this project only,
 monthly, counted after credits (the free tier and promotions included, so it
@@ -408,14 +443,15 @@ from roles/run.invoker)`.
 gcloud functions logs read ketoclub-cost-cap --region me-west1
 ```
 
-should show a real notification: `under budget: 0.00 of 20.00 ...`. That
+should show a real notification: `under budget: 0.00 of 10.00 ...`. That
 proves Cloud Billing reaches the switch. If nothing has arrived after a day,
 check the topic connection (step 7).
 
 ### Step 10. Point the app at it
 
 Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
-(`docs/RUNNING.md`). Per-flavour URLs are #174.
+(`docs/RUNNING.md`). Per-flavour URLs are #174. The web build is built and
+served by Cloudflare Pages with that URL as a variable: `docs/DEPLOY_WEB.md`.
 
 ### Step 11. Measure Keton's first pass on Cloud Run (D59)
 
@@ -471,6 +507,11 @@ is every real menu's inference time since the instance started, and
 `keton.fallbacks.queue_timeout` counts the requests that waited past the
 deadline.
 
+### Step 12. Two weeks after launch: enforce App Check
+
+Write the launch date in the operations log of your choice, and the date 14
+days later beside it. On that date, section 15.
+
 ## 7. Reopening after the switch fired
 
 The budget counts the whole month, so the next notification closes the
@@ -478,14 +519,21 @@ service again while this month's cost is over the budget. Either raise the
 budget, or wait for the 1st of the month:
 
 ```bash
-BUDGET_AMOUNT=30 deploy/cloud-run/install_cost_cap.sh   # if raising it
+BUDGET_AMOUNT=15 deploy/cloud-run/install_cost_cap.sh   # if raising it for this month
 deploy/cloud-run/reopen_service.sh
 ```
+
+A raise given this way lasts until the next run of `install_cost_cap.sh`
+without it, which puts the owner's $10 back.
 
 Note that `deploy_service.sh` makes the service public again too
 (`--allow-unauthenticated`), so a redeploy reopens a closed service.
 
 ## 8. The other mode: disable billing
+
+**Not the owner's choice** (2026-12-16, D60: the switch shuts the service
+down and never detaches billing). It stays in the scripts only as an
+explicit override, behind a dry run and `CONFIRM_DISABLE_BILLING=yes`.
 
 Google's documented pattern unlinks the project from its billing account.
 Google's own warnings: it "removes Cloud Billing from your project, shutting
@@ -501,9 +549,9 @@ real outage and possible loss. To use it, install in dry run, test, then
 switch it on:
 
 ```bash
-KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true deploy/cloud-run/install_cost_cap.sh
 KILL_SWITCH_MODE=disable-billing deploy/cloud-run/test_cost_cap.sh          # logs "dry run, would disable-billing"
-KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=false CONFIRM_DISABLE_BILLING=yes BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=false CONFIRM_DISABLE_BILLING=yes deploy/cloud-run/install_cost_cap.sh
 ```
 
 Its identity gets Project Billing Manager and Project Browser on the project,
@@ -620,10 +668,12 @@ Not verified, and not to be reported as done:
 
 ## 10. Open decisions (for Noa)
 
-1. **The budget amount** (issue #666: "at an amount the owner chose").
-2. **Kill-switch mode:** `close-service` (default: reversible, stops the
-   service's compute and its data out, leaves a few cents of storage) or
-   `disable-billing` (stops everything, may delete resources).
+1. ~~**The budget amount**~~ Settled 2026-12-16 (D60): **$10 a month**, the
+   default of `install_cost_cap.sh`.
+2. ~~**Kill-switch mode**~~ Settled 2026-12-16 (D60): `close-service`, which
+   shuts the service down (reversible, stops the service's compute and its
+   data out, leaves a few cents of storage, never detaches billing).
+   `disable-billing` stays only as an explicit override.
 3. **`KETON_BACKGROUND_TAIL`**: off here, against the default of D38,
    because request-based billing gives no CPU after an answer is sent.
    Turning it on means instance-based billing (`--no-cpu-throttling`,
@@ -694,8 +744,9 @@ switch.
   itself in 15 minutes. If it was not you, give the secret a new value
   (step 5) and redeploy.
 - *429 flood*: a client is past the rate limits, or the one instance is
-  full (section 5). Read the request log; the kill switch still bounds the
-  bill.
+  full (section 5). Cloud Run's request log is not stored (section 16), so
+  read the backend's own lines (`gcloud run services logs read`); the kill
+  switch still bounds the bill.
 - *5xx burst*: the backend is failing. `gcloud run services logs read
   ketoclub-backend --region me-west1`.
 - *Budget*: as section 1.
@@ -918,6 +969,164 @@ Tesseract before Keton and has its own budget (D33). To rerun:
 `uv run python tools/model_bench.py first-pass --bundle <bundle> --cpus 1
 --dishes 100 110 120 --repeats 5` (generated menus are the default;
 `--menus pool` for the fixture dishes).
+
+## 15. App Check: from monitor to enforce-writes
+
+The owner's decision of 2026-12-16 (D60): launch with `APP_CHECK_MODE=monitor`,
+and switch to `enforce-writes` **about two weeks after launch**, once the
+`missing` and `invalid` counters are near zero. What the modes do is
+`docs/ACCOUNTS_SETUP.md` section 7; only the writes take part
+(`POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports`,
+`POST /v1/suggestions`), never a read or a scan.
+
+**On launch day** write two dates in the operations log of your choice: the
+launch, and the launch plus 14 days (the review date). Every build that
+ships must send a token: Android and iOS with
+`KETOCLUB_FIREBASE_APP_CHECK=true`, the web build with
+`KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` among its Pages variables
+(`docs/DEPLOY_WEB.md`). The counters need the operator token (step 5); with
+none the route answers `503 notConfigured`.
+
+**Reading the counters.** From Cloud Shell, with the token read from the
+prompt so it stays out of the shell history:
+
+```bash
+url="$(gcloud run services describe ketoclub-backend --region me-west1 --format 'value(status.url)')"
+read -r -s -p "ADMIN_TOKEN: " t; echo
+curl -sS -H "Authorization: Bearer ${t}" "${url}/v1/admin/metrics" \
+  | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["started_at"], m["app_check"])'
+unset t
+```
+
+It prints, for example,
+`2026-12-30T08:12:04+00:00 {'valid': 41, 'invalid': 0, 'missing': 2, 'unavailable': 0}`:
+
+| Counter | A write that... | Near zero means |
+|---|---|---|
+| `valid` | carried a token Firebase signed for this project | (the good ones) |
+| `missing` | carried no token: an old build, a build without App Check, a token not had within 5 seconds, or a script | almost every install runs a build that sends one |
+| `invalid` | carried a token that failed: expired, another project, forged | no client is sending stale or foreign tokens |
+| `unavailable` | could not be checked: Google's keys could not be fetched | Google's side was reachable (this one is refused with 503 under `enforce-writes`, so it should be 0) |
+
+**The counters live in the server's memory** (`started_at` says since when):
+they start again at every new revision and every time the service scales to
+zero, which on this deploy is after any idle stretch. So one reading covers
+hours, not two weeks. Read them **once a day or every few days, late in an
+active day**, and write each reading down (`started_at` and the four
+numbers); add the readings up on the review date. A reading whose
+`started_at` is the same as the last one's replaces it rather than adding
+to it.
+
+**On the review date**, switch when all of these hold, else wait a week and
+look again:
+
+1. The readings together count **at least 50 writes** (fewer says nothing
+   either way; with that few writes, waiting costs nothing).
+2. `missing` plus `invalid` is **at most 2%** of all writes, and has not
+   been rising.
+3. `unavailable` is 0, or a handful on one day only.
+4. Nobody has reported "could not confirm this is the official KetoClub
+   app" in the monitor period (that message is the app's reaction to `401
+   appCheckRequired`, so under `monitor` it should never appear).
+
+**Switching** is a reviewed one-line commit and a redeploy of the image
+already serving:
+
+1. In `deploy/cloud-run/config.sh`, set
+   `APP_CHECK_MODE="${APP_CHECK_MODE:-enforce-writes}"`, and record the
+   date and the summed counters in the commit message.
+2. `IMAGE="$(gcloud run services describe ketoclub-backend --region me-west1 --format 'value(spec.template.spec.containers[0].image)')" deploy/cloud-run/deploy_service.sh`
+3. Read the counters an hour later and the next day: `valid` still rising
+   means the app's writes still arrive.
+
+**Going back** if the app's writes start failing: `APP_CHECK_MODE=monitor`
+with the same `deploy_service.sh` line (and revert the commit), or
+`APP_CHECK_MODE=off` to stop reading the header at all. Neither touches the
+data.
+
+## 16. Cloud Run's request log is not stored (#706)
+
+Cloud Run writes a request log of its own for every request, with the
+caller's IP (`remoteIp`) and the full URL. The owner turned it off on
+2026-12-16 (D60): `deploy_service.sh` adds the exclusion
+`ketoclub-no-request-log` to the project's `_Default` sink, filter
+`resource.type="cloud_run_revision" AND log_id("run.googleapis.com/requests")`,
+once (a later run sees it and leaves it). Excluded entries are never
+stored or billed. What still works: the backend's own stdout and stderr
+lines (no IP, no install id, D52), so the admin-block alert; the 429 and
+5xx alerts, which read the `run.googleapis.com/request_count` metric, not
+the log; and Cloud Run's request metrics in the console. To see it again
+for a debugging hour: `gcloud logging sinks update _Default
+--remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
+back.
+
+## 17. Automatic deploys on every merge to main (D60)
+
+`.github/workflows/deploy-backend.yml` builds the image and runs
+`deploy_service.sh` after every green CI run on `main` (and by hand from
+the Actions tab). It signs in to Google **keyless**, with Workload Identity
+Federation: GitHub's short-lived OIDC token is exchanged for one deploy
+service account's token. There is no JSON key and no secret in GitHub or
+the repository. **It does nothing until the four repository variables
+below are set**, and it **refuses to deploy while the kill switch has the
+service closed**, since a deploy would make it public again (section 7).
+
+Once, from Cloud Shell, after steps 1 to 7 (replace `OWNER/REPO` with the
+GitHub repository, e.g. `NoaMcDa/KetoClub`):
+
+```bash
+PROJECT_ID=$(gcloud config get-value project)
+NUMBER=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')
+REPO=OWNER/REPO
+SA=ketoclub-deployer@${PROJECT_ID}.iam.gserviceaccount.com
+
+gcloud iam service-accounts create ketoclub-deployer --display-name "GitHub deploys"
+for role in roles/run.admin roles/artifactregistry.writer roles/logging.configWriter \
+  roles/datastore.viewer roles/browser; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$SA" --role "$role"
+done
+# Deploy as the backend's own identity, and read the bundle token.
+gcloud iam service-accounts add-iam-policy-binding \
+  "ketoclub-backend@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+read -r -s -p "Hugging Face read token: " v; printf %s "$v" | \
+  gcloud secrets create ketoclub-model-bundle-token --data-file=-; unset v
+gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
+  --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+gcloud secrets add-iam-policy-binding ketoclub-admin-token \
+  --member "serviceAccount:$SA" --role roles/secretmanager.viewer
+
+# The pool and a provider that trusts only this repository's main branch.
+gcloud iam workload-identity-pools create github --location global
+gcloud iam workload-identity-pools providers create-oidc ketoclub \
+  --location global --workload-identity-pool github \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
+  --attribute-condition "assertion.repository=='${REPO}' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/${NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
+echo "GCP_WIF_PROVIDER=projects/${NUMBER}/locations/global/workloadIdentityPools/github/providers/ketoclub"
+```
+
+Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
+(not secrets: none of these is secret):
+
+| Variable | Value |
+|---|---|
+| `GCP_PROJECT_ID` | the project id |
+| `GCP_WIF_PROVIDER` | the line the last command printed |
+| `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
+| `MODEL_BUNDLE_URL` | as for step 4 |
+
+and Settings → Environments → **production** (the job names it): limit it
+to the `main` branch, and add a required reviewer if every deploy should
+wait for a click. To stop automatic deploys, delete `GCP_WIF_PROVIDER`.
+
+Not verified: no workflow run has reached Google (there is no project).
+The roles above are the least the scripts' calls appear to need, read from
+the scripts, not from a run; a missing one shows as a permission error in
+the run's log.
 
 ## Sources
 

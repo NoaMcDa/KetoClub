@@ -374,4 +374,41 @@ void main() {
       );
     });
   });
+
+  group('RestaurantDetail.menuAs (issue #736)', () {
+    const pinRef = VenueRef(
+      source: MenuSource.scan,
+      platformId: 'place/osm:node/42',
+    );
+
+    RestaurantDetail detail(Menu? menu) => RestaurantDetail(
+      restaurant: Restaurant.tryFrom(_summary())!,
+      menu: menu,
+      analysis: null,
+    );
+
+    test('keeps the stored menu under the reference it was opened by, with '
+        'its dishes, currency, name and the time it was read', () {
+      // Act
+      final kept = detail(_menu()).menuAs(pinRef);
+
+      // Assert
+      expect(kept?.venueRef, pinRef);
+      expect(kept?.categories, _menu().categories);
+      expect(kept?.currency, _menu().currency);
+      expect(kept?.fetchedAt, _menu().fetchedAt);
+      expect(kept?.venueName, _menu().venueName);
+    });
+
+    test('answers the stored menu itself when it already has that '
+        'reference', () {
+      // Act and assert
+      expect(detail(_menu()).menuAs(_menu().venueRef), _menu());
+    });
+
+    test('answers null when there is no stored menu this build reads', () {
+      // Act and assert
+      expect(detail(null).menuAs(pinRef), isNull);
+    });
+  });
 }

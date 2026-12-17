@@ -265,6 +265,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > offers it on its own (the owner removed the one-time "worked for me" card
 > on 2026-12-16, D51's amendment). Tips and Premium never share a prompt. No
 > store product exists and no real purchase has run (`docs/TIPS_SETUP.md`).
+>
+> **D60 (2026-12-16, branch `chore/launch-config-decisions`) sets the
+> launch defaults the owner chose:** a $10 monthly budget whose kill switch
+> shuts the Cloud Run service down (reversible, billing never detached;
+> `deploy/cloud-run/install_cost_cap.sh`), App Check in `monitor` at launch
+> and `enforce-writes` about two weeks later (`docs/DEPLOY_CLOUD_RUN.md`
+> §15), and the web build on Cloudflare Pages
+> (`deploy/cloudflare-pages/build.sh`, `docs/DEPLOY_WEB.md`) with a
+> Content-Security-Policy written per build into `_headers` by
+> `web_headers.py` (#707). **`web/index.html` takes no inline script or
+> style** (the splash lives in `web/splash.css` and `web/splash.js`;
+> `test/web_shell_test.dart` pins it). A new origin the web build talks to
+> must be added to `web_headers.py`, or the browser blocks it. Chain
+> nutrition (#183) is dropped. Nothing is deployed.
+>
 > **D52 (2026-12-13; branches `claude/security-hardening`, `-app-check`,
 > `-cloud`, `-report`) adds ten security controls before the cloud goes
 > live**, ranked by the owner as the bill, the map's integrity, a

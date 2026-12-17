@@ -17,8 +17,10 @@ from app.seed.candidates import (
     distance_metres,
     from_overpass,
     from_overture,
+    from_sources,
     host_skip_reason,
     is_same_place,
+    listed_first,
     merge,
     name_key,
     website_skip_reason,
@@ -310,3 +312,102 @@ def test_a_candidate_round_trips_through_json() -> None:
 
     assert Candidate.from_json(candidate.to_json()) == candidate
     assert Candidate.from_json({**candidate.to_json(), "address": 3}).address is None
+
+
+# --- a hand-made sources file ------------------------------------------------
+
+
+def _row(**fields: str) -> dict[str, str]:
+    base = {
+        "id": "osm:node/77",
+        "name": "מסעדת הדג",
+        "address": "הירקון 10, תל אביב-יפו",
+        "latitude": "32.0801",
+        "longitude": "34.7680",
+        "website": "https://dag.example.co.il",
+        "menu_url": "https://dag.example.co.il/files/menu.pdf",
+        "cuisine": "fish",
+    }
+    base.update(fields)
+    return base
+
+
+def test_a_sources_row_is_read_from_its_menu_address() -> None:
+    candidates, problems = from_sources([_row()])
+
+    assert problems == []
+    assert candidates == [
+        Candidate(
+            id="osm:node/77",
+            name="מסעדת הדג",
+            latitude=32.0801,
+            longitude=34.768,
+            website="https://dag.example.co.il/files/menu.pdf",
+            address="הירקון 10, תל אביב-יפו",
+            osm_id="osm:node/77",
+        )
+    ]
+
+
+def test_a_sources_row_falls_back_to_its_website_and_takes_overture_ids() -> None:
+    candidates, _ = from_sources(
+        [_row(id="overture:08f2", menu_url=" ", website="dag.example.co.il")]
+    )
+
+    assert candidates[0].website == "https://dag.example.co.il"
+    assert candidates[0].overture_id == "overture:08f2"
+    assert candidates[0].osm_id is None
+
+
+def test_a_sources_row_on_a_platform_is_listed_but_never_read() -> None:
+    candidates, _ = from_sources(
+        [_row(menu_url="https://wolt.com/he/isr/tel-aviv/restaurant/dag")]
+    )
+
+    assert candidates[0].skip_reason == PLATFORM_WEBSITE
+
+
+@pytest.mark.parametrize(
+    ("row", "problem"),
+    [
+        (_row(id=""), "sources line 2: no place id (osm:… or overture:…)"),
+        (_row(id="place/1"), "sources line 2: no place id (osm:… or overture:…)"),
+        (_row(name=" "), "sources line 2: no name"),
+        (_row(latitude="north"), "sources line 2: no position"),
+        (_row(longitude="200"), "sources line 2: no position"),
+        (_row(menu_url="", website=""), "sources line 2: no menu_url or website"),
+    ],
+)
+def test_a_sources_row_that_cannot_be_read_is_left_out_and_named(
+    row: dict[str, str], problem: str
+) -> None:
+    assert from_sources([row]) == ([], [problem])
+
+
+def test_a_place_listed_twice_in_the_sources_keeps_its_first_row() -> None:
+    candidates, problems = from_sources([_row(), _row(name="again")])
+
+    assert [candidate.name for candidate in candidates] == ["מסעדת הדג"]
+    assert problems == ["sources line 3: osm:node/77 is listed twice"]
+
+
+def test_listed_places_come_first_and_their_open_data_twins_are_dropped() -> None:
+    listed = _candidate(id="osm:node/1", website="https://cafe.example.co.il/menu.pdf")
+    twin = _candidate(
+        id="overture:abc",
+        osm_id=None,
+        overture_id="overture:abc",
+        name="Cafe Tel Aviv",
+        latitude=32.0702,
+        address="Allenby 1",
+    )
+    same_id = _candidate(id="osm:node/1", name="Other", latitude=33.0)
+    other = _candidate(id="osm:node/9", name="Bar", latitude=32.2)
+
+    merged = listed_first([listed], [twin, same_id, other])
+
+    assert [candidate.id for candidate in merged] == ["osm:node/1", "osm:node/9"]
+    assert merged[0].website == "https://cafe.example.co.il/menu.pdf"
+    assert merged[0].overture_id == "overture:abc"
+    assert merged[0].address == "Allenby 1"
+    assert listed_first([], [other]) == [other]

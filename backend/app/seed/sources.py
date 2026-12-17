@@ -13,9 +13,16 @@ the work folder's cache, and write ``candidates.json`` (D49, #674).
   ``cache/overture_places.geojson``. A release can be pinned
   (``--release``); without one the tool takes the latest.
 
+- **A hand-made sources file** (``--sources``, :func:`read_sources`), such
+  kept outside the repository (never committed): restaurants chosen by hand, each
+  with its place id, position and the address of its menu (a PDF or a
+  menu page on its own website). They come first; an open-data place that
+  is one of them is dropped.
+
 Nothing here reads a restaurant's website: that is the ``read`` step.
 """
 
+import csv
 import json
 import subprocess
 from collections.abc import Callable, Sequence
@@ -31,6 +38,8 @@ from app.seed.candidates import (
     Candidate,
     from_overpass,
     from_overture,
+    from_sources,
+    listed_first,
     merge,
 )
 
@@ -90,14 +99,16 @@ def overture_command(
 
 @dataclass(frozen=True, slots=True)
 class ListSummary:
-    """What the ``list`` step found: counts per source, the merged list's
-    size, how many of it may be read, and why a source was left out."""
+    """What the ``list`` step found: counts per source (``listed``: the
+    rows of a hand-made sources file), the merged list's size, how many of
+    it may be read, and why a source or a listed row was left out."""
 
     osm: int
     overture: int
     merged: int
     readable: int
     problems: tuple[str, ...]
+    listed: int = 0
 
 
 def fetch_overpass(
@@ -156,9 +167,12 @@ def list_candidates(
     within: float = DUPLICATE_DISTANCE_METRES,
     refresh: bool = False,
     runner: CommandRunner = run_command,
+    listed: Sequence[Candidate] = (),
 ) -> ListSummary:
     """Write ``work/candidates.json``: OpenStreetMap's candidates and
-    Overture's, merged (:func:`app.seed.candidates.merge`).
+    Overture's, merged (:func:`app.seed.candidates.merge`), after the
+    ``listed`` ones of a hand-made sources file
+    (:func:`app.seed.candidates.listed_first`).
 
     A source that cannot be fetched is left out and named in the summary's
     ``problems``, so one blocked source does not stop the other.
@@ -195,7 +209,7 @@ def list_candidates(
             )
         except (OSError, subprocess.CalledProcessError, ValueError) as error:
             problems.append(f"Overture left out: {type(error).__name__}")
-    merged = merge(osm, overture, within=within)
+    merged = listed_first(listed, merge(osm, overture, within=within), within=within)
     work.mkdir(parents=True, exist_ok=True)
     write_candidates(work / "candidates.json", merged)
     return ListSummary(
@@ -204,7 +218,16 @@ def list_candidates(
         merged=len(merged),
         readable=sum(1 for candidate in merged if candidate.skip_reason is None),
         problems=tuple(problems),
+        listed=len(listed),
     )
+
+
+def read_sources(path: Path) -> tuple[list[Candidate], list[str]]:
+    """The restaurants of a hand-made sources CSV
+    (:func:`app.seed.candidates.from_sources`) and a line for each row left
+    out. Raises :class:`OSError` when the file cannot be read."""
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return from_sources(csv.DictReader(handle))
 
 
 def write_candidates(path: Path, candidates: Sequence[Candidate]) -> None:

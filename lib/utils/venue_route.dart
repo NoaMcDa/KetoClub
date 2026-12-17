@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 
 /// The route that opens [ref]'s menu: `/venue/{source}/{platformId}`, with
@@ -22,14 +23,16 @@ String venueRoutePath(VenueRef ref) =>
 /// The app's own address for [ref]'s menu when the app runs at [base], or
 /// null when it has none: [base] is not a web address (a phone build), or
 /// [ref] is a pasted or scanned menu, which only the device that keeps it
-/// can open.
+/// can open. A scanned menu the map opened by its restaurant's place
+/// ([isPlaceRef]) has one: any device reads it from KetoClub's store by
+/// that place (issue #738).
 ///
 /// What a page that could not open a platform's menu offers to copy when
 /// no link was pasted (issue #623): a deep link carries the venue's
 /// reference alone, and a Wolt address built from it would name a city it
 /// was never given.
 String? appLinkFor(VenueRef ref, Uri base) {
-  if (ref.source == MenuSource.scan) return null;
+  if (ref.source == MenuSource.scan && !isPlaceRef(ref)) return null;
   if (!base.isScheme('http') && !base.isScheme('https')) return null;
   return base.resolve(venueRoutePath(ref)).toString();
 }
