@@ -364,6 +364,7 @@ ketoclub/
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
 │   │   ├── terms_screen.dart             # Terms of use, from Settings → About: what using the app accepts, per build (D42)
+│   │   ├── paywall_screen.dart           # KetoClub Premium's paywall, route /premium; draft copy (#664, D53)
 │   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
@@ -401,6 +402,8 @@ ketoclub/
 │   │   ├── map_cluster_bubble.dart       # a zoomed-out cell's count bubble; a tap zooms in (D48)
 │   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
 │   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
+│   │   ├── premium_gate.dart             # passPremiumGate, premiumLocks, PremiumMark, premiumRoutePath (#664, D53)
+│   │   ├── premium_prompts.dart          # PremiumPromptHost (map, Recent), PremiumMenuMilestones, PremiumQuietDay (D53)
 │   │   └── mobile_qr_scanner.dart        # MobileQrScanner + its camera page; the ONLY file importing
 │   │                                     # package:mobile_scanner (#182); here, not in services/, since it owns a page
 │   │
@@ -413,6 +416,7 @@ ketoclub/
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
 │   │   ├── settings_controller.dart
+│   │   ├── premium_controller.dart       # KetoClub Premium: sold, active, prices, buy, restore; app-lifetime (D53)
 │   │   ├── theme_mode_controller.dart    # Light/Dark/System appearance setting (#129)
 │   │   └── locale_controller.dart        # the app-wide language switch (not tied to one screen)
 │   │
@@ -429,6 +433,7 @@ ketoclub/
 │   │   │   ├── map_tile_cache.dart       # interface + HiveMapTileCache: the map's cells, `map_tiles` box (D48)
 │   │   │   ├── menu_cache.dart           # interface + HiveMenuCache
 │   │   │   ├── notes_store.dart          # interface + PrefsNotesStore: personal, local-only dish notes (#131)
+│   │   │   ├── paywall_history_store.dart # interface + PrefsPaywallHistoryStore: Premium's milestones and reminders (D53)
 │   │   │   ├── settings_store.dart       # interface + PrefsSettingsStore
 │   │   │   └── visit_history_store.dart  # interface + HiveVisitHistoryStore: the menus opened on this
 │   │   │                                 # device, `menu_history` box; never leaves it (D23, #307)
@@ -457,6 +462,10 @@ ketoclub/
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
 │   │   │   ├── tip_store.dart            # TipSize (the product ids), TipStore, sealed TipResult, TipChannel, TipJar
 │   │   │   └── store_tip_store.dart      # StoreTipStore; the ONLY file importing package:in_app_purchase
+│   │   ├── premium/                      # rank 0 — KetoClub Premium's entitlement (#664, D53)
+│   │   │   ├── entitlement.dart          # PremiumPlan (the product ids), Entitlement, sealed EntitlementResult, NullEntitlement
+│   │   │   ├── premium_reminders.dart    # pure: the reminders before a trial ends and a yearly renewal; the store's manage URL (D53)
+│   │   │   └── preview_entitlement.dart  # PreviewEntitlement: sells Premium, charges nothing, forgets on restart
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
 │   │   ├── account/                      # rank 0 — accounts for contributors (D50)
@@ -518,7 +527,9 @@ ketoclub/
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
-│   │   ├── map_filters.dart              # MapFilters, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── map_filters.dart              # MapFilters, MapFilterKind, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── premium_gates.dart            # PremiumFeature, premiumMapFilters, PremiumAccess, PremiumGates: pure (#664, D53)
+│   │   ├── paywall_milestones.dart       # PaywallMilestone, PaywallHistory, PaywallPolicy: the unasked paywall, pure (D53)
 │   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
 │   │   ├── geohash.dart                  # geohash encode, bounds, neighbours, cover; pure (D48)
 │   │   ├── map_cells.dart                # MapCellPlan: which ≤12 cells a view reads, pins or bubbles (D48)
@@ -6668,6 +6679,162 @@ shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting. *(D60: App Check launches in `monitor` and is
 enforced about two weeks later; the web build is hosted on Cloudflare
 Pages with a CSP, #707.)*
+
+### D53 — KetoClub Premium: the groundwork, off until the owner turns it on
+
+*(Issue #664, the owner's decisions of 2026-12-13 in #649 and of
+2026-12-17 below; branch `feature/premium-groundwork`, PR #713 into
+`claude/keton-epic`. Beside Support KetoClub (D51), never with it.)*
+
+**Settled by the owner.** Premium is about ₪49 a year or ₪9.90 a month,
+and sells convenience: history synced across devices, offline use and
+advanced filters. Scans stay unlimited for everyone (analysis must cost
+nothing, #537); the community stays free forever, as a public promise;
+a tip unlocks nothing and never shares a prompt with Premium. No store
+product or payment account exists yet: the owner creates them.
+
+**What was built.** Everything that needs no store account, behind a
+flag that leaves today's app unchanged:
+
+1. **The seam.** `Entitlement` (`services/premium/entitlement.dart`):
+   whether the build sells Premium, whether it is active, its changes,
+   refresh, the store's price per plan, purchase and restore, each
+   answering a sealed `EntitlementResult` and never throwing.
+   `PremiumPlan` writes the two product ids once, as a default the owner
+   may change before creating them (`ketoclub.premium.yearly`,
+   `ketoclub.premium.monthly`), with the owner's prices in agorot.
+   `NullEntitlement` sells nothing; `PreviewEntitlement` sells Premium
+   and charges nothing: Subscribe turns it on in memory until the app
+   restarts, with no store, plugin or network. No file calls a billing
+   API; `in_app_purchase` stays in the tip wrapper alone.
+2. **The flag.** `--dart-define=KETOCLUB_PREMIUM=preview`, read in
+   `di.dart` only (`entitlementFor`, pinned by the architecture test),
+   gives the preview; anything else, the default included, gives
+   `NullEntitlement`. A store build must never ship with the preview.
+   A store-backed `Entitlement` replaces it once the products exist.
+3. **The gates, in one place.** `utils/premium_gates.dart`, pure:
+   `PremiumFeature` (exactly the three named, pinned by a test),
+   `PremiumAccess` (limited only when Premium is sold and not active)
+   and `PremiumGates`. Only taking up a feature is gated; turning a
+   filter off, letting a kept menu go, and everything already on the
+   screen never is. `PremiumController` (app-lifetime) reads the store
+   once per session, on the first gate that needs it, never at start-up.
+   `passPremiumGate` (`widgets/premium_gate.dart`) goes ahead at once in
+   a build that sells nothing, and otherwise opens the paywall and goes
+   ahead only once Premium is active.
+   - *Advanced filters*: the map sheet's "has dishes to order as-is" and
+     "Added from" (`premiumMapFilters`), each marked "Premium" on the
+     free plan. The score and the distance stay free.
+   - *Offline use*: Recent's Keep, which keeps a menu past the 24-hour
+     cache window to open offline.
+   - *Synced history*: `PremiumGates.locksSync`, with no caller until
+     sync exists (#658); the paywall lists it as "Coming soon".
+4. **The paywall** (`screens/paywall_screen.dart`, route `/premium`,
+   only in a build that sells Premium): why it opened, what Premium
+   adds, what is always free, the two plans at the store's price (the
+   owner's until the store answers), Subscribe, "Continue with the free
+   plan", Restore purchases, the renewal terms and the Terms of use and
+   Privacy links. It never mentions tips. A "Premium" group in Settings,
+   its own and not About's, opens it. Its copy, in English and Hebrew,
+   is a draft (`DRAFT` in each ARB description) until the owner signs
+   it off.
+
+**Not built, and not decided** *(as written on 2026-12-13; the trial,
+the gates and the launch are decided below, on 2026-12-17)*. The store
+products and a store-backed entitlement (the owner's accounts first),
+receipt checks, a free trial (the business plan argues for a long one;
+no length is chosen), sync
+itself (#658), a privacy policy page (#659; the Privacy link opens the
+terms page meanwhile), whether the web build sells Premium at all, and
+whether gating Keep and two of today's free filters is acceptable: with
+the flag on, a free user loses what they have today. No real purchase
+has been made, and the gates have run only against fakes and the
+preview.
+
+**The owner's decisions of 2026-12-17** (from the Premium research of
+2026-12-16, which answered the open questions above):
+
+1. **Launch: only together with cross-device sync (#658).** The flag
+   stays off by default, and no release sells Premium before sync works
+   on iOS, Android and the web: sync is the package's anchor, and selling
+   it as "Coming soon" invites a store rejection (Apple 3.1.2) and a
+   consumer complaint. `docs/RELEASE.md` ("KetoClub Premium, before it is
+   switched on") holds the checklist.
+2. **Free trial: 7 days, run by the store, with a reminder before the
+   charge.** The owner chose 7 over the research's 14. `PremiumPlan`
+   carries `trialDays` (yearly 7, monthly 0: the trial is on the yearly
+   plan only, as the research recommended; the monthly plan is cheap and
+   can be cancelled at once, so it serves as its own trial). The trial is
+   an introductory offer set in each store, not app code; the paywall
+   states it on the yearly plan ("7 days free, then ₪49.90 a year") and
+   under the plans. `PremiumReminders` (`services/premium/
+   premium_reminders.dart`, pure) makes the reminder due from two days
+   before the trial ends, once per trial.
+3. **Price: ₪49 a year at the nearest real Apple price point, ₪9.90 a
+   month; a founders' price.** Israeli App Store prices end in .90, and a
+   ₪49.00 point could not be confirmed without App Store Connect, so
+   `PremiumPlan.yearly` defaults to ₪49.90 (4990 agorot) in both stores;
+   if App Store Connect offers ₪49.00, the release checklist switches
+   both stores and the code to it. **Whoever subscribes in the first three
+   months keeps the price for as long as the subscription lasts**: a later
+   price change is made with Apple's "preserve prices for existing
+   subscribers" and Google Play's default of leaving existing subscribers
+   on their price. No app code does it.
+4. **The paywall opens unasked only at four milestones, each once
+   ever** (`utils/paywall_milestones.dart`, pure): signing in on a second
+   device, the third separate day with a menu opened, the fifth liked
+   restaurant, and a menu that fails to load offline. **At most three a
+   year (any 365 days), at least 14 days apart, never on the menu screen
+   or the Waiter Card, and never on a day the tip line was shown.** How it
+   is built: `PremiumMenuMilestones`, around the menu route, records an
+   opened menu's day, an offline failure and the fifth like (counted from
+   My places on the device); `PremiumPromptHost`, around the map and Recent
+   only, asks `PremiumController.takePrompt` once its screen opens, so a
+   milestone reached on a menu waits for the next map or Recent.
+   `PremiumQuietDay`, around the Support page, records the day it showed:
+   since D51's amendment the tip line is the About row's page, so "a day
+   the tip line was shown" is read as a day that page opened (it records
+   only that, never a tip). The history (`PaywallHistory`: reached, shown,
+   when, the menu days, the tip day, the reminders given) lives in
+   `shared_preferences` (`PrefsPaywallHistoryStore`,
+   `ketoclub_paywall_history`), on the device only; a damaged record
+   counts every milestone as shown, so damage can only make the paywall
+   quieter. Nothing records or prompts in a build that sells nothing, and
+   a person with Premium is never shown one. **Signing in on a second
+   device has no caller yet**: nothing on the device can tell a second
+   device until sync exists, so sync (#658) calls
+   `PremiumController.noteMilestone(PaywallMilestone.secondDeviceSignIn)`.
+   A gate's paywall (a tap on a Premium feature) answers the person's own
+   tap and is not limited by any of this.
+5. **Cancellation: a continuing deal with no fixed term, cancel any time;
+   a full refund in the first 14 days and a prorated one after; a reminder
+   30–60 days before a yearly renewal.** The paywall's renewal terms say
+   so (draft copy). `PremiumReminders` makes the renewal reminder due from
+   60 days before the renewal, once per renewal; a person who first opens
+   the app later is still reminded, up to the renewal itself. Both
+   reminders are a dialog on the map or Recent with the date, the price
+   and "Manage subscription", and are not paywalls: they count towards no
+   limit. Settings → Premium says when the trial ends or the subscription
+   renews, and with Premium on has a "Manage subscription" row opening the
+   store's own subscriptions page (`manageSubscriptionUri`), which both
+   stores require. `Entitlement.subscription` (`PremiumSubscription`: plan,
+   next charge, in trial) is what they read: null from `NullEntitlement`,
+   set by the preview's purchase, and the store-backed entitlement must
+   fill it. Refunds on the App Store are Apple's to grant, so the refund
+   promise is one of the questions for **a one-time consult with a
+   consumer-protection lawyer before launch**, which the owner approved
+   (a `docs/RELEASE.md` item).
+6. **What stays free: the gates as built.** The owner has no users yet,
+   so nothing free today is taken from anyone: Recent's Keep and the
+   map's "order as-is" and "Added from" filters stay Premium features as
+   built above. The research's recommendation (keep those free and sell
+   only new features) is not adopted.
+
+**Not built.** The store products, a store-backed entitlement and its
+receipt checks; the reminder in e-mail or a notification (the app shows
+it only when it is opened; Google Play also e-mails before a trial ends);
+the second-device trigger (with sync); the terms-of-use text for
+cancellation and refunds (after the lawyer); a privacy policy page (#659).
 
 ### D54 — "I ordered this and it worked", shared as an anonymous count
 

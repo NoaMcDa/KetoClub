@@ -1,12 +1,18 @@
+import 'dart:async';
+
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/utils/map_filters.dart';
+import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
+import 'package:provider/provider.dart';
 
 /// Counts the restaurants a set of filters would show, for the sheet's
 /// apply button.
@@ -65,7 +71,32 @@ class MapFiltersSheet extends StatefulWidget {
 class _MapFiltersSheetState extends State<MapFiltersSheet> {
   late MapFilters _draft = widget.initial;
 
-  void _set(MapFilters filters) => setState(() => _draft = filters);
+  /// Moves the draft to [filters], through Premium's gate when the change
+  /// takes up a filter Premium adds (issue #664, `premiumMapFilters`): the
+  /// paywall opens, and the change is made only once Premium is active. A
+  /// build that sells no Premium never gates, so the sheet is as it was.
+  Future<void> _set(MapFilters filters) async {
+    final from = _draft;
+    bool locks(PremiumAccess access) =>
+        PremiumGates.locksMapFilters(access, from: from, to: filters);
+    if (premiumLocks(context, locks)) {
+      final allowed = await passPremiumGate(
+        context,
+        PremiumFeature.advancedFilters,
+        locks: locks,
+      );
+      if (!allowed || !mounted) return;
+    }
+    setState(() => _draft = filters);
+  }
+
+  /// A section heading, marked "Premium" when the free plan locks [kind].
+  Widget _heading(String text, MapFilterKind kind, AppLocalizations l10n) {
+    final access = context.watch<PremiumController?>()?.access;
+    final locked =
+        access != null && access.limited && PremiumGates.isPremiumFilter(kind);
+    return _Heading(text, mark: locked ? l10n.premiumMark : null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +127,7 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                 ),
               ],
             ),
-            _Heading(l10n.mapFiltersScoreHeading),
+            _heading(l10n.mapFiltersScoreHeading, MapFilterKind.minScore, l10n),
             _Segments<int?>(
               selected: _draft.minScore,
               options: [
@@ -108,13 +139,19 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                     semantic: l10n.mapFiltersScoreSemantic(floor),
                   ),
               ],
-              onChanged: (value) => _set(
-                value == null
-                    ? _draft.withoutMinScore()
-                    : _draft.copyWith(minScore: value),
+              onChanged: (value) => unawaited(
+                _set(
+                  value == null
+                      ? _draft.withoutMinScore()
+                      : _draft.copyWith(minScore: value),
+                ),
               ),
             ),
-            _Heading(l10n.mapFiltersDistanceHeading),
+            _heading(
+              l10n.mapFiltersDistanceHeading,
+              MapFilterKind.radius,
+              l10n,
+            ),
             _Segments<int?>(
               selected: widget.distanceAvailable ? _draft.radiusKm : null,
               options: [
@@ -127,10 +164,12 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                   ),
               ],
               onChanged: widget.distanceAvailable
-                  ? (value) => _set(
-                      value == null
-                          ? _draft.withoutRadius()
-                          : _draft.copyWith(radiusKm: value),
+                  ? (value) => unawaited(
+                      _set(
+                        value == null
+                            ? _draft.withoutRadius()
+                            : _draft.copyWith(radiusKm: value),
+                      ),
                     )
                   : null,
             ),
@@ -144,15 +183,20 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                   ),
                 ),
               ),
-            _Heading(l10n.mapFiltersShowOnlyHeading),
+            _heading(
+              l10n.mapFiltersShowOnlyHeading,
+              MapFilterKind.orderAsIs,
+              l10n,
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.mapFiltersOrderAsIs),
               subtitle: Text(l10n.mapFiltersOrderAsIsCaption),
               value: _draft.orderAsIsOnly,
-              onChanged: (value) => _set(_draft.copyWith(orderAsIsOnly: value)),
+              onChanged: (value) =>
+                  unawaited(_set(_draft.copyWith(orderAsIsOnly: value))),
             ),
-            _Heading(l10n.mapFiltersSourceHeading),
+            _heading(l10n.mapFiltersSourceHeading, MapFilterKind.source, l10n),
             _Segments<MenuSource?>(
               selected: _draft.source,
               options: [
@@ -164,17 +208,19 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                     semantic: null,
                   ),
               ],
-              onChanged: (value) => _set(
-                value == null
-                    ? _draft.withoutSource()
-                    : _draft.copyWith(source: value),
+              onChanged: (value) => unawaited(
+                _set(
+                  value == null
+                      ? _draft.withoutSource()
+                      : _draft.copyWith(source: value),
+                ),
               ),
             ),
             const SizedBox(height: 20),
             Row(
               children: [
                 OutlinedButton(
-                  onPressed: () => _set(MapFilters.none),
+                  onPressed: () => unawaited(_set(MapFilters.none)),
                   child: Text(l10n.mapFiltersReset),
                 ),
                 const SizedBox(width: 12),
@@ -194,24 +240,37 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
 }
 
 /// A section heading: small, letter-spaced and muted, as Settings draws
-/// its own.
+/// its own; with [mark], a "Premium" lock after it (issue #664).
 class _Heading extends StatelessWidget {
-  const new(this.text);
+  const new(this.text, {this.mark});
 
   final String text;
 
+  /// The localized word "Premium", when the free plan locks this section.
+  final String? mark;
+
   @override
   Widget build(BuildContext context) {
+    final label = mark;
+    final heading = Semantics(
+      header: true,
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+      ),
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 18, bottom: 8, start: 2),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(fontSize: 12, letterSpacing: 0.6),
-        ),
-      ),
+      child: label == null
+          ? heading
+          : Row(
+              children: [
+                Flexible(child: heading),
+                const SizedBox(width: 8),
+                PremiumMark(label),
+              ],
+            ),
     );
   }
 }

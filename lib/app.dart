@@ -19,6 +19,7 @@ import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/paywall_screen.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
@@ -38,6 +39,7 @@ import 'package:ketoclub/state/moderation_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
@@ -50,12 +52,16 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/paywall_milestones.dart';
+import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/restaurant_route.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
+import 'package:ketoclub/widgets/premium_gate.dart';
+import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -95,6 +101,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final RestaurantMapController _restaurantMap;
   late final MapTileSourceController _mapTileSource;
   late final AccountController _account;
+  late final PremiumController _premium;
 
   @override
   void initState() {
@@ -135,6 +142,14 @@ class _KetoClubAppState extends State<KetoClubApp> {
       client: dependencies.accountClient,
       hints: dependencies.accountHints,
     );
+    // KetoClub Premium (issue #664, D53), app-lifetime: one answer for
+    // every gate. It reads the store only when a gate or the paywall asks;
+    // in a build that sells nothing it gates nothing.
+    _premium = PremiumController(
+      dependencies.entitlement,
+      history: dependencies.paywallHistory,
+      clock: dependencies.clock,
+    );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
@@ -158,6 +173,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _restaurantMap.dispose();
     _mapTileSource.dispose();
     _account.dispose();
+    _premium.dispose();
     super.dispose();
   }
 
@@ -187,6 +203,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
           value: _mapTileSource,
         ),
         ChangeNotifierProvider<AccountController>.value(value: _account),
+        ChangeNotifierProvider<PremiumController>.value(value: _premium),
       ],
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
@@ -276,11 +293,16 @@ Route<void>? generateRoute(
         currentIndex: AppShell.mapIndex,
         // No provider here: the screen reads the app-lifetime
         // RestaurantMapController KetoClubApp provides (issue #653).
-        child: MapScreen(
-          tiles: dependencies.mapTiles,
-          placeSearchService: dependencies.placeSearchService,
-          streetSearchThroughBackend: dependencies.backendConfigured,
-          suggestionClient: dependencies.suggestionClient,
+        // Premium's reminders and milestone paywall (D53) open only here
+        // and on Recent, never on a menu or the Waiter Card.
+        child: PremiumPromptHost(
+          linkOpener: dependencies.externalLinkOpener,
+          child: MapScreen(
+            tiles: dependencies.mapTiles,
+            placeSearchService: dependencies.placeSearchService,
+            streetSearchThroughBackend: dependencies.backendConfigured,
+            suggestionClient: dependencies.suggestionClient,
+          ),
         ),
       ),
     );
@@ -376,7 +398,10 @@ Route<void>? generateRoute(
               ),
             ),
           ],
-          child: const SavedScreen(),
+          child: PremiumPromptHost(
+            linkOpener: dependencies.externalLinkOpener,
+            child: const SavedScreen(),
+          ),
         ),
       ),
     );
@@ -419,7 +444,28 @@ Route<void>? generateRoute(
         child: ChangeNotifierProvider<SupportController>(
           create: (_) =>
               SupportController(tipJar, dependencies.externalLinkOpener),
-          child: const SupportScreen(),
+          // The day's unasked paywall stays away once this page has shown
+          // (D53); it records nothing about tips.
+          child: const PremiumQuietDay(child: SupportScreen()),
+        ),
+      ),
+    );
+  }
+
+  // The KetoClub Premium paywall (issue #664, D53): opened by a gate, with
+  // the gated feature as the route's arguments, or from Settings with none.
+  // A page of its own, with no navigation bar, so the tab a gate opened it
+  // from stays the one Back returns to. A build that sells no Premium has
+  // no such page.
+  if (name == premiumRoutePath && dependencies.entitlement.sellsPremium) {
+    final reason = settings.arguments;
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => RouteTitle(
+        page: AppLocalizations.of(context)!.premiumTitle,
+        child: PaywallScreen(
+          reason: reason is PremiumFeature ? reason : null,
+          milestone: reason is PaywallMilestone ? reason : null,
         ),
       ),
     );
@@ -553,18 +599,23 @@ Route<void>? generateRoute(
           ref: ref,
           hintName: hint?.name,
           scannedPages: dependencies.scannedPages,
-          child: MenuScreen(
-            ref: ref,
-            // The Continue row, a Recent row or a map card passes the
-            // name and city it already shows (see
-            // VenueSearchScreen._openVenue); a deep link carries none.
-            hint: hint,
-            screenBrightness: dependencies.screenBrightness,
-            connectivity: dependencies.connectivity,
-            externalLinkOpener: dependencies.externalLinkOpener,
-            menuSharer: dependencies.menuSharer,
-            scannedPages: dependencies.scannedPages,
-            namePlaceServices: _namePlaceServices(dependencies),
+          // Records the milestones a menu reaches (D53); the paywall for
+          // them waits for the map or Recent.
+          child: PremiumMenuMilestones(
+            myPlaces: dependencies.myPlaces,
+            child: MenuScreen(
+              ref: ref,
+              // The Continue row, a Recent row or a map card passes the
+              // name and city it already shows (see
+              // VenueSearchScreen._openVenue); a deep link carries none.
+              hint: hint,
+              screenBrightness: dependencies.screenBrightness,
+              connectivity: dependencies.connectivity,
+              externalLinkOpener: dependencies.externalLinkOpener,
+              menuSharer: dependencies.menuSharer,
+              scannedPages: dependencies.scannedPages,
+              namePlaceServices: _namePlaceServices(dependencies),
+            ),
           ),
         ),
       ),
@@ -658,6 +709,7 @@ const Set<String> _fixedRoutePaths = <String>{
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,
+  premiumRoutePath,
   moderationRoutePath,
   mySuggestionsRoutePath,
 };

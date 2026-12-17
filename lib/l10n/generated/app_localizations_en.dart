@@ -3056,6 +3056,200 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong on KetoClub\'s server. Try again.';
 
   @override
+  String get premiumTitle => 'KetoClub Premium';
+
+  @override
+  String get premiumSectionTitle => 'Premium';
+
+  @override
+  String get premiumMark => 'Premium';
+
+  @override
+  String get premiumSettingsHint =>
+      'Synced history, offline menus and advanced filters';
+
+  @override
+  String get premiumSettingsActive => 'Premium is on';
+
+  @override
+  String get paywallReasonSync =>
+      'Syncing your history across devices is part of Premium.';
+
+  @override
+  String get paywallReasonOffline =>
+      'Keeping a menu to open offline is part of Premium.';
+
+  @override
+  String get paywallReasonFilters => 'This filter is part of Premium.';
+
+  @override
+  String get paywallIntro =>
+      'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.';
+
+  @override
+  String get paywallFeaturesHeading => 'What Premium adds';
+
+  @override
+  String get paywallFeatureSync =>
+      'Your history backed up, and on all your devices';
+
+  @override
+  String get paywallFeatureOffline => 'Keep menus to open with no connection';
+
+  @override
+  String get paywallFeatureFilters => 'More filters on the map';
+
+  @override
+  String get paywallFeatureSoon => 'Coming soon';
+
+  @override
+  String get paywallFreeForever =>
+      'Always free: the map, every menu and every scan, what to say to the waiter, and everything the community adds.';
+
+  @override
+  String get paywallPlansHeading => 'Choose a plan';
+
+  @override
+  String get paywallPlanYearly => 'Yearly';
+
+  @override
+  String get paywallPlanMonthly => 'Monthly';
+
+  @override
+  String paywallPricePerYear(String price) {
+    return '$price a year';
+  }
+
+  @override
+  String paywallPricePerMonth(String price) {
+    return '$price a month';
+  }
+
+  @override
+  String paywallPlanLabel(String plan, String price) {
+    return '$plan, $price';
+  }
+
+  @override
+  String get paywallSubscribe => 'Subscribe';
+
+  @override
+  String get paywallRestore => 'Restore purchases';
+
+  @override
+  String get paywallContinueFree => 'Continue with the free plan';
+
+  @override
+  String get paywallBilling =>
+      'Billed through the App Store or Google Play. Premium is a continuing subscription with no fixed term: it renews until you cancel, and you can cancel any time in your store account. In the first 14 days you get a full refund; after that, a refund for the unused part. We remind you 30 to 60 days before a yearly renewal.';
+
+  @override
+  String get paywallPreview =>
+      'Preview: no store is connected, so nothing is charged. Subscribing turns Premium on until the app restarts.';
+
+  @override
+  String get paywallActive => 'Premium is on. Thank you!';
+
+  @override
+  String get paywallRestoredNone =>
+      'No Premium subscription was found for this store account.';
+
+  @override
+  String get paywallCancelled =>
+      'The purchase was cancelled, so nothing was charged.';
+
+  @override
+  String get paywallPending =>
+      'Your purchase is waiting for the store to approve it. Premium turns on once it does.';
+
+  @override
+  String get paywallFailedNotSold =>
+      'Premium isn\'t sold in this version of KetoClub.';
+
+  @override
+  String get paywallFailedStoreUnavailable =>
+      'The store can\'t be reached on this device right now, so nothing was charged.';
+
+  @override
+  String get paywallFailedProductNotFound =>
+      'This plan isn\'t on sale in the store yet, so nothing was charged.';
+
+  @override
+  String get paywallFailedStoreError =>
+      'The store reported a problem with the purchase. Try again.';
+
+  @override
+  String paywallTrialThenPerYear(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days free',
+      one: '1 day free',
+    );
+    return '$_temp0, then $price a year';
+  }
+
+  @override
+  String get paywallTrialTerms =>
+      'The free trial is on the yearly plan. We remind you two days before it ends; cancel before then and nothing is charged.';
+
+  @override
+  String get paywallMilestoneSecondDevice =>
+      'You\'re signed in on another device too. Premium keeps your history the same on all of them.';
+
+  @override
+  String get paywallMilestoneThirdMenuDay =>
+      'You\'ve opened menus on three different days. Premium keeps the menus you choose, to open with no connection.';
+
+  @override
+  String get paywallMilestoneFifthPlace =>
+      'Five places in My places. Premium backs them up, so a new phone starts with them.';
+
+  @override
+  String get paywallMilestoneOffline =>
+      'That menu couldn\'t load without a connection. With Premium, the menus you keep open offline.';
+
+  @override
+  String premiumReminderTrialTitle(String date) {
+    return 'Your free trial ends on $date';
+  }
+
+  @override
+  String premiumReminderTrialBody(String price) {
+    return 'Then $price a year is charged through your store. Cancel before then and nothing is charged.';
+  }
+
+  @override
+  String premiumReminderRenewalTitle(String date) {
+    return 'Premium renews on $date';
+  }
+
+  @override
+  String premiumReminderRenewalBody(String price) {
+    return '$price for another year is charged through your store. You can cancel any time before then.';
+  }
+
+  @override
+  String get premiumReminderDismiss => 'Got it';
+
+  @override
+  String get premiumManageSubscription => 'Manage subscription';
+
+  @override
+  String get premiumManageFailed =>
+      'The store\'s subscriptions page couldn\'t open. Open it from your store app\'s account settings.';
+
+  @override
+  String premiumSettingsTrialEnds(String date) {
+    return 'Free trial until $date';
+  }
+
+  @override
+  String premiumSettingsRenews(String date) {
+    return 'Renews on $date';
+  }
+
+  @override
   String get dishConfirmShare => 'Share with other diners';
 
   @override

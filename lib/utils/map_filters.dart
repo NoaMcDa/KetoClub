@@ -21,6 +21,23 @@ const List<MenuSource> mapSources = <MenuSource>[
 /// A point on the map, in degrees.
 typedef MapPoint = ({double latitude, double longitude});
 
+/// The map's filters, one per choice on its sheet (issue #654), so a gate
+/// can name which of them Premium adds (issue #664, `premiumMapFilters`).
+enum MapFilterKind {
+  /// A lowest keto score ([MapFilters.minScore]).
+  minScore,
+
+  /// A distance from the chosen point ([MapFilters.radiusKm]).
+  radius,
+
+  /// Only restaurants with dishes to order as they are
+  /// ([MapFilters.orderAsIsOnly]).
+  orderAsIs,
+
+  /// One source ([MapFilters.source]).
+  source,
+}
+
 /// What the map shows of its restaurants (issue #654): a lowest keto
 /// score, only those with dishes to order as they are, a distance from
 /// the chosen point, and one source. The default shows every restaurant.
@@ -65,6 +82,21 @@ final class MapFilters {
 
   /// Whether no filter is on.
   bool get isEmpty => activeCount == 0;
+
+  /// The value [kind] holds here: null (or false, for
+  /// [MapFilterKind.orderAsIs]) when it is off.
+  Object? valueOf(MapFilterKind kind) => switch (kind) {
+    MapFilterKind.minScore => minScore,
+    MapFilterKind.radius => radiusKm,
+    MapFilterKind.orderAsIs => orderAsIsOnly,
+    MapFilterKind.source => source,
+  };
+
+  /// Whether [kind] is on here.
+  bool isOn(MapFilterKind kind) {
+    final value = valueOf(kind);
+    return value != null && value != false;
+  }
 
   /// Whether [restaurant] shows under these filters, measuring distance
   /// from [from] (the chosen point; with none, distance is not filtered).

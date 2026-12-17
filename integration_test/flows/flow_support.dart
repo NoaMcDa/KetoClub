@@ -65,6 +65,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -74,6 +75,7 @@ import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
+import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -338,6 +340,15 @@ final class FakeAppDependencies {
   /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
+  /// Whether the app sells KetoClub Premium (issue #664): a build that
+  /// sells nothing by default, so nothing is gated. A Premium flow sets the
+  /// app's own `PreviewEntitlement`, which charges nothing.
+  Entitlement entitlement = const NullEntitlement();
+
+  /// Where the unasked paywall's milestones and the reminders are kept
+  /// (D53): in memory, empty, so nothing opens unasked unless seeded.
+  MemoryPaywallHistoryStore paywallHistory = MemoryPaywallHistoryStore();
+
   /// "I ordered this and it worked", as a count (issue #656): none by
   /// default, a build with no backend, so no menu shows a count or the
   /// share switch. A confirmation flow sets the real client over a
@@ -378,6 +389,8 @@ final class FakeAppDependencies {
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
     tipJar: tipJar,
+    entitlement: entitlement,
+    paywallHistory: paywallHistory,
     dishConfirmations: dishConfirmations,
     suggestionClient: suggestionClient,
   );

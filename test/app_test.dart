@@ -28,6 +28,7 @@ import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/paywall_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
@@ -42,13 +43,16 @@ import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes/fake_app_dependencies.dart';
+import 'fakes/fake_entitlement.dart';
 import 'fakes/fake_moderation_client.dart';
 import 'fakes/fake_suggestion_client.dart';
 
@@ -718,6 +722,70 @@ void main() {
       // Assert
       expect(routes, hasLength(2));
       expect(routes.last.settings.name, termsRoutePath);
+    });
+  });
+
+  group('/premium (issue #664, D53)', () {
+    test('a build that sells nothing has no paywall route', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final route = generateRoute(
+        const RouteSettings(name: premiumRoutePath),
+        dependencies,
+      );
+
+      // Assert
+      expect(route, isNull);
+    });
+
+    testWidgets('a build that sells Premium opens the paywall for the gate '
+        'that asked, and Back returns', (tester) async {
+      // Arrange
+      final fakes = FakeAppDependencies()..entitlement = FakeEntitlement();
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(
+            premiumRoutePath,
+            arguments: PremiumFeature.advancedFilters,
+          );
+      await tester.pumpAndSettle();
+
+      // Assert: the paywall, saying why, with no navigation bar.
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      expect(find.text(_en.paywallReasonFilters), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      // Act
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(PaywallScreen), findsNothing);
+    });
+
+    test('is a fixed page, forgiving its capitals', () {
+      expect(canonicalRoutePath('/PREMIUM/'), premiumRoutePath);
+    });
+
+    test('a deep link with no gate opens it as from Settings', () {
+      // Arrange
+      final fakes = FakeAppDependencies()..entitlement = FakeEntitlement();
+
+      // Act
+      final routes = generateInitialRoutes(
+        premiumRoutePath,
+        fakes.dependencies,
+      );
+
+      // Assert
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, premiumRoutePath);
     });
   });
 

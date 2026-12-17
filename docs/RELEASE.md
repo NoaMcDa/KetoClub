@@ -191,6 +191,45 @@ every write's App Check token is counted and none is refused.
       app", switch to `enforce-writes` (section 15's commit and redeploy).
       Otherwise wait a week and look again.
 
+### KetoClub Premium, before it is switched on (D53)
+
+Premium ships switched off (`KETOCLUB_PREMIUM` unset, `NullEntitlement`).
+The owner decided on 2026-12-17 that it is switched on **only together
+with cross-device sync (#658)**; no release before that sells it.
+
+- [ ] Sync (#658) works on iOS, Android and the web, and the paywall no
+      longer lists it as "Coming soon".
+- [ ] **A one-time consult with a consumer-protection lawyer** (approved by
+      the owner) on the terms of use and the paywall copy: Premium as a
+      continuing deal with no fixed term (Consumer Protection Law, 13ג-13ד),
+      cancel any time, a full refund in the first 14 days and a prorated
+      one after, the reminder 30 to 60 days before a yearly renewal, and the
+      trial's reminder before its first charge. Ask too how to honour the
+      refund promise when Apple alone decides App Store refunds.
+- [ ] The terms of use page carries those cancellation and refund terms,
+      and a privacy policy page exists (#659) for the paywall's Privacy link.
+- [ ] **Prices.** In App Store Connect, look for a ₪49.00 price point for
+      the yearly plan. If it exists, set ₪49.00 in both stores and change
+      `PremiumPlan.yearly`'s `plannedAgorot` to 4900; if not, ₪49.90 in both
+      (the default). Monthly ₪9.90 in both.
+- [ ] **Free trial.** A 7-day free introductory offer on the yearly
+      subscription only, in both stores (`PremiumPlan.trialDays`); none on
+      the monthly. Changing it means changing both stores and the code.
+- [ ] **Founders' price.** Write the launch date in the operations log.
+      Whoever subscribes in the first three months keeps their price for as
+      long as the subscription lasts: any later price change is made with
+      Apple's "preserve prices for existing subscribers" and Google Play's
+      default of keeping existing subscribers on their price (no
+      "legacy price migration"). Write this in the terms too.
+- [ ] Grace period on in both stores, so a failed card is not a lapsed
+      subscription at once.
+- [ ] A store-backed `Entitlement` replaces the preview, reporting the
+      subscription's next charge and trial (`PremiumSubscription`), which
+      the reminders and Settings read; the build must never ship with
+      `KETOCLUB_PREMIUM=preview`.
+- [ ] Settings → Premium → "Manage subscription" opens the store's own
+      subscriptions page on a real iPhone and a real Android phone.
+
 ## 2. Device test matrix
 
 ### Targets

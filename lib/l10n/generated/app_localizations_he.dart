@@ -3049,6 +3049,196 @@ class AppLocalizationsHe extends AppLocalizations {
       'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
 
   @override
+  String get premiumTitle => 'קטוקלאב פרימיום';
+
+  @override
+  String get premiumSectionTitle => 'פרימיום';
+
+  @override
+  String get premiumMark => 'פרימיום';
+
+  @override
+  String get premiumSettingsHint =>
+      'היסטוריה מסונכרנת, תפריטים בלי חיבור ומסננים מתקדמים';
+
+  @override
+  String get premiumSettingsActive => 'פרימיום פעיל';
+
+  @override
+  String get paywallReasonSync =>
+      'סנכרון ההיסטוריה בין מכשירים הוא חלק מפרימיום.';
+
+  @override
+  String get paywallReasonOffline =>
+      'שמירת תפריט לפתיחה בלי חיבור היא חלק מפרימיום.';
+
+  @override
+  String get paywallReasonFilters => 'המסנן הזה הוא חלק מפרימיום.';
+
+  @override
+  String get paywallIntro =>
+      'כל מה שצריך כדי לאכול קטו נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.';
+
+  @override
+  String get paywallFeaturesHeading => 'מה פרימיום מוסיף';
+
+  @override
+  String get paywallFeatureSync => 'ההיסטוריה שלך מגובה, ובכל המכשירים שלך';
+
+  @override
+  String get paywallFeatureOffline => 'שמירת תפריטים לפתיחה בלי חיבור לאינטרנט';
+
+  @override
+  String get paywallFeatureFilters => 'עוד מסננים במפה';
+
+  @override
+  String get paywallFeatureSoon => 'בקרוב';
+
+  @override
+  String get paywallFreeForever =>
+      'תמיד בחינם: המפה, כל תפריט וכל סריקה, מה שאומרים למלצר וכל מה שהקהילה מוסיפה.';
+
+  @override
+  String get paywallPlansHeading => 'בחירת מסלול';
+
+  @override
+  String get paywallPlanYearly => 'שנתי';
+
+  @override
+  String get paywallPlanMonthly => 'חודשי';
+
+  @override
+  String paywallPricePerYear(String price) {
+    return '$price לשנה';
+  }
+
+  @override
+  String paywallPricePerMonth(String price) {
+    return '$price לחודש';
+  }
+
+  @override
+  String paywallPlanLabel(String plan, String price) {
+    return '$plan, $price';
+  }
+
+  @override
+  String get paywallSubscribe => 'הצטרפות למינוי';
+
+  @override
+  String get paywallRestore => 'שחזור רכישות';
+
+  @override
+  String get paywallContinueFree => 'להמשיך במסלול החינמי';
+
+  @override
+  String get paywallBilling =>
+      'החיוב נעשה דרך App Store או Google Play. פרימיום הוא עסקה מתמשכת ללא תקופה קצובה: הוא מתחדש עד שמבטלים, ואפשר לבטל בכל עת בהגדרות החשבון בחנות. ב-14 הימים הראשונים מקבלים החזר מלא; אחר כך, החזר על החלק שלא נוצל. נזכיר לכם 30 עד 60 יום לפני חידוש שנתי.';
+
+  @override
+  String get paywallPreview =>
+      'תצוגה מקדימה: אין חנות מחוברת, ולכן אין חיוב. הצטרפות מפעילה פרימיום עד שהאפליקציה תיפתח מחדש.';
+
+  @override
+  String get paywallActive => 'פרימיום פעיל. תודה!';
+
+  @override
+  String get paywallRestoredNone => 'לא נמצא מינוי פרימיום לחשבון החנות הזה.';
+
+  @override
+  String get paywallCancelled => 'הרכישה בוטלה, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallPending =>
+      'הרכישה ממתינה לאישור החנות. פרימיום יופעל ברגע שהיא תאושר.';
+
+  @override
+  String get paywallFailedNotSold => 'פרימיום לא נמכר בגרסה הזו של קטוקלאב.';
+
+  @override
+  String get paywallFailedStoreUnavailable =>
+      'אי אפשר להגיע לחנות במכשיר הזה כרגע, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallFailedProductNotFound =>
+      'המסלול הזה עדיין לא למכירה בחנות, ולכן לא היה חיוב.';
+
+  @override
+  String get paywallFailedStoreError => 'החנות דיווחה על בעיה ברכישה. נסו שוב.';
+
+  @override
+  String paywallTrialThenPerYear(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days ימים חינם',
+      two: 'יומיים חינם',
+      one: 'יום אחד חינם',
+    );
+    return '$_temp0, ואחר כך $price לשנה';
+  }
+
+  @override
+  String get paywallTrialTerms =>
+      'תקופת הניסיון בחינם היא במסלול השנתי. נזכיר לכם יומיים לפני שהיא נגמרת; מבטלים לפני כן ולא מחויבים בכלום.';
+
+  @override
+  String get paywallMilestoneSecondDevice =>
+      'התחברתם גם במכשיר נוסף. עם פרימיום ההיסטוריה שלכם זהה בכולם.';
+
+  @override
+  String get paywallMilestoneThirdMenuDay =>
+      'פתחתם תפריטים בשלושה ימים שונים. פרימיום שומר את התפריטים שתבחרו, לפתיחה גם בלי חיבור.';
+
+  @override
+  String get paywallMilestoneFifthPlace =>
+      'חמישה מקומות ב\"המקומות שלי\". פרימיום מגבה אותם, כך שטלפון חדש מתחיל איתם.';
+
+  @override
+  String get paywallMilestoneOffline =>
+      'התפריט הזה לא נטען בלי חיבור. עם פרימיום, התפריטים ששמרתם נפתחים גם בלי חיבור.';
+
+  @override
+  String premiumReminderTrialTitle(String date) {
+    return 'תקופת הניסיון בחינם נגמרת ב-$date';
+  }
+
+  @override
+  String premiumReminderTrialBody(String price) {
+    return 'אחר כך יחויבו $price לשנה דרך החנות. מבטלים לפני כן ולא מחויבים בכלום.';
+  }
+
+  @override
+  String premiumReminderRenewalTitle(String date) {
+    return 'פרימיום מתחדש ב-$date';
+  }
+
+  @override
+  String premiumReminderRenewalBody(String price) {
+    return '$price לשנה נוספת יחויבו דרך החנות. אפשר לבטל בכל עת לפני כן.';
+  }
+
+  @override
+  String get premiumReminderDismiss => 'הבנתי';
+
+  @override
+  String get premiumManageSubscription => 'ניהול המינוי';
+
+  @override
+  String get premiumManageFailed =>
+      'לא הצלחנו לפתוח את דף המינויים של החנות. אפשר לפתוח אותו מהגדרות החשבון באפליקציית החנות.';
+
+  @override
+  String premiumSettingsTrialEnds(String date) {
+    return 'ניסיון בחינם עד $date';
+  }
+
+  @override
+  String premiumSettingsRenews(String date) {
+    return 'מתחדש ב-$date';
+  }
+
+  @override
   String get dishConfirmShare => 'שיתוף עם סועדים אחרים';
 
   @override
