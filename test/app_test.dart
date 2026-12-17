@@ -1465,6 +1465,111 @@ void main() {
     });
   });
 
+  group("a map restaurant's menu address (issue #737)", () {
+    /// The store keys a pin opens a menu by: a place OpenStreetMap knows as
+    /// a node, a way or a relation, one Overture knows, and one added by
+    /// hand (D46, D49).
+    const keys = <String>[
+      'place/osm:node/42',
+      'place/osm:way/123456789',
+      'place/osm:relation/7',
+      'place/overture:08f2a100d2c3a5ad03ffd9c6fd0d2e8c',
+      'place/hand:32.08000,34.78000:0a1b2c3d',
+    ];
+
+    for (final source in <MenuSource>[MenuSource.scan, MenuSource.website]) {
+      for (final key in keys) {
+        test('${source.name} $key is read back from the route the app '
+            'writes and from the address the browser shows', () {
+          // Arrange
+          final ref = VenueRef(source: source, platformId: key);
+
+          // Act
+          final written = venueRoutePath(ref);
+          final shown = _browserAddress(written);
+
+          // Assert: the browser shows the key's own slashes, so both forms,
+          // and the shown one with a slash added, must be read whole.
+          expect(shown, '/venue/${source.name}/$key');
+          expect(venueRefFromPath(written), ref, reason: written);
+          expect(venueRefFromPath(shown), ref, reason: shown);
+          expect(venueRefFromPath('$shown/'), ref, reason: '$shown/');
+        });
+      }
+    }
+
+    test('a place key escaped by halves is read as the whole key', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/scan/place/osm%3Anode%2F42'),
+        const VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/osm:node/42',
+        ),
+      );
+    });
+
+    test('a place key with no id, or with an escape that is not UTF-8, is no '
+        'menu', () {
+      // Assert
+      expect(venueRefFromPath('/venue/scan/place/'), isNull);
+      expect(venueRefFromPath('/venue/website/place/'), isNull);
+      expect(venueRefFromPath('/venue/scan/place/osm%E0%A4'), isNull);
+      expect(venueRefFromPath('/venue/scan/place/osm%'), isNull);
+    });
+
+    test('a scan that is not keyed by a place still needs one segment', () {
+      // Assert: a fingerprint has no slash, so more segments name nothing.
+      expect(
+        venueRefFromPath('/venue/scan/ab12cd'),
+        const VenueRef(source: MenuSource.scan, platformId: 'ab12cd'),
+      );
+      expect(venueRefFromPath('/venue/scan/ab12cd/more'), isNull);
+    });
+
+    testWidgets("a reload at the address the browser shows opens a scan pin's "
+        'menu over the map', (tester) async {
+      // Arrange: a scanned menu the map opened by its place, which this
+      // device keeps.
+      const ref = VenueRef(
+        source: MenuSource.scan,
+        platformId: 'place/osm:node/42',
+      );
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(
+        ref,
+        MenuFetched(
+          fromCache: true,
+          menu: Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.utc(2026, 12),
+            venueName: 'Example grill',
+            categories: const <MenuCategory>[],
+          ),
+        ),
+      );
+      tester.binding.platformDispatcher.defaultRouteNameTestValue =
+          _browserAddress(venueRoutePath(ref));
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+
+      // Act
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Assert: that menu, not the not-found page, under the address the
+      // app writes, with the map under it.
+      expect(find.byType(NotFoundScreen), findsNothing);
+      expect(tester.widget<MenuScreen>(find.byType(MenuScreen)).ref, ref);
+      expect(fakes.repository.loadCalls.map((call) => call.ref), [ref]);
+      final route = ModalRoute.of(tester.element(find.byType(MenuScreen)))!;
+      expect(route.settings.name, venueRoutePath(ref));
+      expect(route.isFirst, isFalse);
+    });
+  });
+
   group('addresses typed loosely (issue #635)', () {
     test('canonicalRoutePath drops one trailing slash and the capitals of a '
         "page's own address", () {

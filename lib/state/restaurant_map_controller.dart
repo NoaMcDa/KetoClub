@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/map_tile.dart';
-import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
@@ -106,33 +105,24 @@ final class MenuUnavailable extends MenuPreparation {
 /// answers, D48), else under the restaurant's own.
 ///
 /// A menu the device already holds is kept, analysis and all: it is the
-/// person's own. The stored menu is kept with the time it was read, so a
-/// website's goes stale on the device's usual clock and is read again
-/// then, while a scan's, which has nowhere to be read again from, is
-/// served however old (`CachedMenuRepository`). Answers
-/// [MenuUnavailable] when the stored menu does not read. Never throws.
+/// person's own. The stored menu is kept with the time it was read, so it
+/// goes stale on the device's usual clock and is read again then, from the
+/// store for a menu keyed by its place (`StoredMenuAdapter`, issue #736).
+/// Answers [MenuUnavailable] when the stored menu does not read. Never
+/// throws.
 Future<MenuPreparation> keepStoredMenu(
   MenuRepository repository,
   RestaurantDetail detail, {
   VenueRef? as,
 }) async {
-  final menu = detail.menu;
-  if (menu == null) {
-    return const MenuUnavailable(RestaurantMapFailureReason.badResponse);
-  }
-  final ref = as ?? detail.restaurant.ref;
-  if (await repository.cached(ref) != null) return const MenuReady();
   // Kept under the restaurant's own reference, the one the menu route
   // opens, whatever reference the stored menu was sent with.
-  final kept = menu.venueRef == ref
-      ? menu
-      : Menu(
-          venueRef: ref,
-          currency: menu.currency,
-          fetchedAt: menu.fetchedAt,
-          categories: menu.categories,
-          venueName: menu.venueName,
-        );
+  final ref = as ?? detail.restaurant.ref;
+  final kept = detail.menuAs(ref);
+  if (kept == null) {
+    return const MenuUnavailable(RestaurantMapFailureReason.badResponse);
+  }
+  if (await repository.cached(ref) != null) return const MenuReady();
   await repository.restore(CachedMenu(menu: kept, analysis: detail.analysis));
   return const MenuReady();
 }

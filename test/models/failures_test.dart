@@ -26,6 +26,9 @@ void main() {
         'notARestaurant',
         'websitePageNotFound',
         'platformNotRead',
+        'placeMenuNotFound',
+        'placeMenuNoServer',
+        'placeMenuUnreadable',
       ];
 
       // Act

@@ -1534,6 +1534,27 @@ class AppLocalizationsHe extends AppLocalizations {
   String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
 
   @override
+  String get fetchFailedPlaceMenuNotFound =>
+      'התפריט של המסעדה הזו כבר לא נמצא במפה של קטוקלאב.';
+
+  @override
+  String get fetchFailedPlaceMenuNotFoundTitle => 'כבר לא במפה';
+
+  @override
+  String get fetchFailedPlaceMenuNoServer =>
+      'התפריט הזה מגיע מהמפה של קטוקלאב, וגרסה זו של האפליקציה לא יכולה לפתוח אותה.';
+
+  @override
+  String get fetchFailedPlaceMenuNoServerTitle => 'המפה לא זמינה';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadable =>
+      'השרת של קטוקלאב שלח את התפריט של המסעדה הזו בצורה שגרסה זו של האפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get fetchFailedPlaceMenuUnreadableTitle => 'התפריט לא קריא';
+
+  @override
   String get fetchFailedOfflineTitle => 'אין חיבור';
 
   @override

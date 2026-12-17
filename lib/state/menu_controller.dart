@@ -992,6 +992,7 @@ final class MenuController extends ChangeNotifier {
         :final staleReason,
         analysis: final fetchedAnalysis,
         :final dishesJob,
+        :final storedName,
       ):
         _menu = fetchedMenu;
         _isFromCache = fromCache;
@@ -1039,6 +1040,7 @@ final class MenuController extends ChangeNotifier {
           fetchedMenu,
           hint: openHint,
           previous: previous,
+          storedName: storedName,
           classified: reusable == null,
           analysedByFetch: fetchedAnalysis != null,
           generation: generation,
@@ -1062,7 +1064,9 @@ final class MenuController extends ChangeNotifier {
   /// analysis, refreshes [historyName] and [historyCity] from what was
   /// recorded, and starts the upload [open] describes when it is due.
   ///
-  /// [previous] is the entry read before the fetch, [classified] whether
+  /// [previous] is the entry read before the fetch, [storedName] the
+  /// restaurant's name in KetoClub's store when the menu was read from it
+  /// ([MenuFetched.storedName]), [classified] whether
   /// this open ran the classifier rather than reusing a cached analysis,
   /// [analysedByFetch] whether the fetch itself carried an analysis (D25),
   /// and [generation] the load this visit belongs to.
@@ -1075,6 +1079,7 @@ final class MenuController extends ChangeNotifier {
     Menu menu, {
     required VenueOpenHint? hint,
     required VisitEntry? previous,
+    required String? storedName,
     required bool classified,
     required bool analysedByFetch,
     required int generation,
@@ -1083,7 +1088,14 @@ final class MenuController extends ChangeNotifier {
     final counts = analysis is MenuAnalysed
         ? VerdictCounts.of(menu, analysis)
         : null;
-    final name = menu.venueName ?? hint?.name;
+    // The store's name for a map restaurant's menu names it only when
+    // nothing else does (issue #738): opened from a shared link on a device
+    // that never opened it, no hint and no visit name it; a name the user
+    // gave it outranks the store's.
+    final name =
+        menu.venueName ??
+        hint?.name ??
+        (previous?.name == null && !_renamed ? storedName : null);
     final city = hint?.city;
     await _history.recordVisit(
       ref,

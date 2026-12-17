@@ -323,6 +323,23 @@ final class RestaurantDetail {
   /// The stored analysis, or null when there is none this build reads.
   final MenuAnalysed? analysis;
 
+  /// The stored [menu] as the device keeps it under [ref], the reference it
+  /// was opened by (a map pin's, D48, or a menu link's, issue #736),
+  /// whatever reference the menu was sent with; null when there is no
+  /// [menu] this build reads.
+  Menu? menuAs(VenueRef ref) {
+    final stored = menu;
+    if (stored == null) return null;
+    if (stored.venueRef == ref) return stored;
+    return Menu(
+      venueRef: ref,
+      currency: stored.currency,
+      fetchedAt: stored.fetchedAt,
+      categories: stored.categories,
+      venueName: stored.venueName,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is RestaurantDetail &&

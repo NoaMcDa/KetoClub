@@ -135,6 +135,29 @@ enum MenuFetchFailureReason {
   /// the restaurant's own website will. Shown as "KetoClub does not open
   /// {platform} menus. …".
   platformNotRead,
+
+  /// A menu the map opened by its restaurant's place (`place/<id>`,
+  /// `isPlaceRef`; issues #736, #738), read from KetoClub's shared menu
+  /// store: the store holds no menu for that restaurant any more (its
+  /// restaurant read answered 404 `restaurantNotFound` under either of
+  /// the store's sources). Asking again gets the same answer. Shown as
+  /// "This restaurant's menu is no longer on KetoClub's map."
+  placeMenuNotFound,
+
+  /// A menu the map opened by its restaurant's place, in a build with no
+  /// KetoClub backend: there is no store to read it from, and nothing was
+  /// sent (issues #736, #738). Kept apart from [backendUnreachable], where
+  /// a server was asked. Shown as "This menu comes from KetoClub's map,
+  /// which this version of the app cannot open."
+  placeMenuNoServer,
+
+  /// A menu the map opened by its restaurant's place: KetoClub's backend
+  /// answered, but not with a stored menu this build reads (a body of
+  /// another shape, or a refused request; issues #736, #738). A server
+  /// error is [backendUnavailable] instead. Shown as "KetoClub's server
+  /// sent this restaurant's menu in a form this version of the app cannot
+  /// read."
+  placeMenuUnreadable,
 }
 
 /// Why menu analysis could not be produced, or fell back to the rules

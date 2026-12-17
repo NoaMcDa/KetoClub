@@ -183,3 +183,90 @@ def test_approve_asks_for_the_admin_token(tmp_path: Path) -> None:
         2,
         "approve: set KETOCLUB_ADMIN_TOKEN to the backend's ADMIN_TOKEN\n",
     )
+
+
+def test_list_reads_a_sources_file_alone(tmp_path: Path) -> None:
+    sources = tmp_path / "tel_aviv.csv"
+    sources.write_text(
+        "id,name,latitude,longitude,website,menu_url\n"
+        f"osm:node/5,דג הים,32.08,34.768,{_GRILL},{_GRILL}/menu.pdf\n"
+        "osm:node/6,Twice,32.08,34.768,https://x.example.co.il,\n"
+        "osm:node/6,Twice,32.08,34.768,https://x.example.co.il,\n",
+        encoding="utf-8-sig",
+    )
+    work = tmp_path / "work"
+
+    status, text = _run(
+        "--work-dir",
+        str(work),
+        "list",
+        "--sources",
+        str(sources),
+        "--skip-osm",
+        "--skip-overture",
+        runner=_overture,
+    )
+
+    assert (status, text) == (
+        0,
+        "warning: sources line 4: osm:node/6 is listed twice\n"
+        "list: 2 from the sources file, 0 from OpenStreetMap, 0 from Overture, "
+        "2 after merging, 2 with a website the seed may read\n",
+    )
+    listed = json.loads((work / "candidates.json").read_text(encoding="utf-8"))
+    assert listed[0]["website"] == f"{_GRILL}/menu.pdf"
+
+
+def test_list_stops_when_the_sources_file_cannot_be_read(tmp_path: Path) -> None:
+    status, text = _run(
+        "--work-dir",
+        str(tmp_path),
+        "list",
+        "--sources",
+        str(tmp_path / "missing.csv"),
+    )
+
+    assert status == 2
+    assert text.startswith("list: cannot read ")
+    assert text.endswith("missing.csv: FileNotFoundError\n")
+
+
+def test_list_reads_the_sources_path_from_the_environment(tmp_path: Path) -> None:
+    sources = tmp_path / "outside.csv"
+    sources.write_text(
+        "id,name,latitude,longitude,website,menu_url\n"
+        f"osm:node/5,דג הים,32.08,34.768,{_GRILL},{_GRILL}/menu.pdf\n",
+        encoding="utf-8-sig",
+    )
+
+    status, text = _run(
+        "--work-dir",
+        str(tmp_path / "work"),
+        "list",
+        "--skip-osm",
+        "--skip-overture",
+        runner=_overture,
+        environ={"KETOCLUB_SEED_SOURCES": str(sources)},
+    )
+
+    assert status == 0
+    assert text.startswith("list: 1 from the sources file, ")
+
+
+def test_list_refuses_a_sources_file_inside_the_repository(tmp_path: Path) -> None:
+    inside = Path(__file__).resolve().parents[1] / "tools" / "seed_sources" / "x.csv"
+
+    status, text = _run(
+        "--work-dir",
+        str(tmp_path),
+        "list",
+        "--sources",
+        str(inside),
+        environ={},
+    )
+
+    assert (status, text) == (
+        2,
+        "list: keep the sources file outside the repository "
+        "(docs/SEED_FROM_WEBSITES.md)\n",
+    )

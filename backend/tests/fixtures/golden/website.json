@@ -1664,6 +1664,134 @@
   },
   {
     "anyCharacterReversed": false,
+    "baseUrl": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #735): a Hebrew menu page, \"name // price ₪\" per dish, whose descriptions wrap onto a second line with no price: a long tail, a short tail after a line ending in a comma, and a short tail ending a sentence. A real heading follows a wrapped description, and the first dish under it is priced per weight (\"// 62 ₪ ל100 ג'\"). The lines after the last priced dish are the page's footer, never read. -->\n<html dir=\"rtl\" lang=\"he-IL\"><head><title>ביסטרו לדוגמה - תפריט</title></head>\n<body>\n<main><h1>תפריט</h1>\n<h2>ראשונות</h2>\n<p>לחם הבית // 26 ₪</p><p>בציפוי שמן זית ומלח ים.</p>\n<p>קרפצ'יו בקר // 64 ₪</p><p>פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור</p><p>מוגש עם רוקט ושבבי פרמזן</p>\n<p>סלט עלים // 52 ₪</p><p>חסות, עשבי תיבול, אגוזים קלויים,</p><p>ובצל סגול</p>\n<p>טרטר דג // 66 ₪</p><p>דג ים טרי עם צ'ילי ירוק ושמן זית</p><p>ובצל ירוק.</p>\n<p>ריזוטו פטריות // 64 ₪</p><p>פטריות יער, ירקות שורש,</p><p>יין לבן ופרמזן.</p>\n<h2>עיקריות</h2>\n<p>אנטריקוט על העצם // 62 ₪ ל100 ג'</p><p>נתח מיושן על הגריל</p>\n<p>פילה בקר 250 גרם // 210 ₪</p>\n<p>שיפודי פרגית // 88 ₪</p><p>מוגש עם סלט ירוק וטחינה.</p>\n</main>\n<footer><p>טלפון: 03-5551234</p></footer>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט",
+      "ראשונות",
+      "לחם הבית // 26 ₪",
+      "בציפוי שמן זית ומלח ים.",
+      "קרפצ'יו בקר // 64 ₪",
+      "פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור",
+      "מוגש עם רוקט ושבבי פרמזן",
+      "סלט עלים // 52 ₪",
+      "חסות, עשבי תיבול, אגוזים קלויים,",
+      "ובצל סגול",
+      "טרטר דג // 66 ₪",
+      "דג ים טרי עם צ'ילי ירוק ושמן זית",
+      "ובצל ירוק.",
+      "ריזוטו פטריות // 64 ₪",
+      "פטריות יער, ירקות שורש,",
+      "יין לבן ופרמזן.",
+      "עיקריות",
+      "אנטריקוט על העצם // 62 ₪ ל100 ג'",
+      "נתח מיושן על הגריל",
+      "פילה בקר 250 גרם // 210 ₪",
+      "שיפודי פרגית // 88 ₪",
+      "מוגש עם סלט ירוק וטחינה."
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "ראשונות:\nלחם הבית\n- בציפוי שמן זית ומלח ים.\nקרפצ'יו בקר\n- פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן\nסלט עלים\n- חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול\nטרטר דג\n- דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.\nריזוטו פטריות\n- פטריות יער, ירקות שורש, יין לבן ופרמזן.\nעיקריות:\nאנטריקוט על העצם\n- נתח מיושן על הגריל\nפילה בקר 250 גרם\nשיפודי פרגית",
+    "name": "menu_page_wrapped_descriptions.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי שמן זית ומלח ים.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן",
+              "id": "p2",
+              "name": "קרפצ'יו בקר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול",
+              "id": "p3",
+              "name": "סלט עלים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.",
+              "id": "p4",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "פטריות יער, ירקות שורש, יין לבן ופרמזן.",
+              "id": "p5",
+              "name": "ריזוטו פטריות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "נתח מיושן על הגריל",
+              "id": "p6",
+              "name": "אנטריקוט על העצם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "פילה בקר 250 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p8",
+              "name": "שיפודי פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b2142667",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
     "baseUrl": "https://cafe-noir.example/",
     "html": "<p>Salad 42 shekels</p><p>Soup 30 shkalim</p><p>Steak 98 NIS</p><p>Cola price: 12</p>",
     "isJavaScriptOnly": false,
@@ -2679,6 +2807,205 @@
       "venueName": null,
       "venueRef": {
         "platformId": "128b930e",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>Steak 90</p><p>Aged thirty days on the bone</p><p>served with chimichurri and fries</p><p>Salad 40</p><p>Lettuce, radish, walnuts,</p><p>and feta</p><p>Burger 60</p><p>House sauce.</p><p>Soup 30</p><p>Roasted tomato and basil</p><p>with cream.</p><p>Fish 80</p><p>Sea bass, lemon,</p><p>capers and herbs</p><p>Desserts</p><p>Tiramisu 40</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Steak 90",
+      "Aged thirty days on the bone",
+      "served with chimichurri and fries",
+      "Salad 40",
+      "Lettuce, radish, walnuts,",
+      "and feta",
+      "Burger 60",
+      "House sauce.",
+      "Soup 30",
+      "Roasted tomato and basil",
+      "with cream.",
+      "Fish 80",
+      "Sea bass, lemon,",
+      "capers and herbs",
+      "Desserts",
+      "Tiramisu 40"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Steak\n- Aged thirty days on the bone served with chimichurri and fries\nSalad\n- Lettuce, radish, walnuts, and feta\nBurger\n- House sauce.\nSoup\n- Roasted tomato and basil with cream.\nFish\n- Sea bass, lemon, capers and herbs\nDesserts:\nTiramisu",
+    "name": "inline_prices_wrapped_descriptions",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "Aged thirty days on the bone served with chimichurri and fries",
+              "id": "p1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Lettuce, radish, walnuts, and feta",
+              "id": "p2",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "House sauce.",
+              "id": "p3",
+              "name": "Burger",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Roasted tomato and basil with cream.",
+              "id": "p4",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Sea bass, lemon, capers and herbs",
+              "id": "p5",
+              "name": "Fish",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Tiramisu",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Desserts"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c741f15d",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>פריים ריב // 65 ₪ ל100 ג'</p><p>אסאדו 58 ₪ ל-100 גרם</p><p>נקניקיות 120 לק\"ג</p><p>Prime rib 65 NIS per 100g</p><p>Brisket 60 / 100 g.</p><p>Sausages 110 per kg</p><p>Steak 300 גרם</p><p>Wine 35 per glass</p><p>Platter 90 ל2</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "פריים ריב // 65 ₪ ל100 ג'",
+      "אסאדו 58 ₪ ל-100 גרם",
+      "נקניקיות 120 לק\"ג",
+      "Prime rib 65 NIS per 100g",
+      "Brisket 60 / 100 g.",
+      "Sausages 110 per kg",
+      "Steak 300 גרם",
+      "Wine 35 per glass",
+      "Platter 90 ל2"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "פריים ריב\nאסאדו\nנקניקיות\nPrime rib\nBrisket\nSausages",
+    "name": "inline_prices_per_weight",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "פריים ריב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "אסאדו",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "נקניקיות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Prime rib",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "Brisket",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Sausages",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f4a8ec6f",
         "source": "scan"
       }
     }

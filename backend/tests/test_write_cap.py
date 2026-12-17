@@ -156,7 +156,10 @@ def test_the_defaults_are_the_owners_figures() -> None:
     defaults = Settings(DATABASE_URL="sqlite:///:memory:")
 
     assert defaults.MENU_STORE_WRITES_PER_HOUR == 500
-    assert defaults.MENU_STORE_WRITES_PER_DAY == 5000
+    # 3,300 uploads of at most 6 Firestore writes each stay under the free
+    # 20,000 writes a day (D56, amended by D60).
+    assert defaults.MENU_STORE_WRITES_PER_DAY == 3300
+    assert defaults.MENU_STORE_WRITES_PER_DAY * 6 <= 20_000
 
 
 @pytest.mark.parametrize(

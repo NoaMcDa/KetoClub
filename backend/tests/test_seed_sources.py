@@ -22,6 +22,7 @@ from app.seed.sources import (
     list_candidates,
     overture_command,
     read_candidates,
+    read_sources,
 )
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "seed"
@@ -146,3 +147,52 @@ def test_either_source_can_be_switched_off(tmp_path: Path) -> None:
 
     assert summary.merged == 0
     assert runner.commands == []
+
+
+_SOURCES = (
+    "id,name,address,latitude,longitude,website,menu_url,language\n"
+    "osm:node/1001,מסעדת הגריל,דיזנגוף 50,32.0702,34.7741,"
+    "https://grill.example.co.il/,https://grill.example.co.il/menu.pdf,he\n"
+    "osm:node/4242,דג הים,הירקון 3,32.0811,34.7681,https://dag.example.co.il,,he\n"
+    ",No Id,,32.08,34.77,https://x.example.co.il,,he\n"
+)
+
+
+def test_a_sources_file_is_read_with_or_without_a_byte_order_mark(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "tel_aviv.csv"
+    path.write_text(_SOURCES, encoding="utf-8-sig")
+
+    candidates, problems = read_sources(path)
+
+    assert [candidate.id for candidate in candidates] == [
+        "osm:node/1001",
+        "osm:node/4242",
+    ]
+    assert candidates[0].website == "https://grill.example.co.il/menu.pdf"
+    assert problems == ["sources line 4: no place id (osm:… or overture:…)"]
+
+
+def test_listed_restaurants_come_first_and_replace_their_open_data_twin(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "tel_aviv.csv"
+    path.write_text(_SOURCES, encoding="utf-8")
+    listed, _ = read_sources(path)
+    with respx.mock() as router:
+        router.post(OVERPASS_URL).respond(200, json=_OVERPASS)
+        with httpx.Client() as client:
+            summary = list_candidates(
+                tmp_path, client, runner=FakeOverture(), listed=listed
+            )
+
+    candidates = read_candidates(tmp_path / "candidates.json")
+    assert summary.listed == 2
+    # The grill is listed by hand, so its OpenStreetMap twin (with
+    # Overture's twin merged into it) is one row, read from its menu.
+    assert summary.merged == 8 == len(candidates)
+    assert candidates[0].id == "osm:node/1001"
+    assert candidates[0].website == "https://grill.example.co.il/menu.pdf"
+    assert candidates[0].overture_id is not None
+    assert [candidate.id for candidate in candidates].count("osm:node/1001") == 1

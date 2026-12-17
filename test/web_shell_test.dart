@@ -16,6 +16,11 @@ void main() {
       File('web/manifest.json').readAsStringSync(),
     ) as Map<String, Object?>;
     final index = File('web/index.html').readAsStringSync();
+    // The splash's look and its removal live in files of their own, so the
+    // page's Content-Security-Policy allows no inline script or style
+    // (#707, architecture.md D60).
+    final css = File('web/splash.css').readAsStringSync();
+    final js = File('web/splash.js').readAsStringSync();
 
     test('the manifest colours are the light background token', () {
       expect(manifest['background_color'], _hex(AppTokens.lightBg));
@@ -29,8 +34,8 @@ void main() {
     test('the splash uses the background tokens and names the app', () {
       expect(index, contains('id="splash"'));
       expect(index, contains('>KetoClub</div>'));
-      expect(index, contains('background: ${_hex(AppTokens.lightBg)}'));
-      expect(index, contains('background: ${_hex(AppTokens.darkBg)}'));
+      expect(css, contains('background: ${_hex(AppTokens.lightBg)}'));
+      expect(css, contains('background: ${_hex(AppTokens.darkBg)}'));
     });
 
     test('the splash draws the steak, the egg and the lettuce in the loader '
@@ -48,16 +53,16 @@ void main() {
         AppTokens.darkLeaf,
         AppTokens.darkVein,
       ]) {
-        expect(index, contains(_hex(token)), reason: _hex(token));
+        expect(css, contains(_hex(token)), reason: _hex(token));
       }
     });
 
     test('the splash orbits, and holds still under reduced motion '
         '(issue #450)', () {
-      expect(index, contains('@keyframes kc-spin'));
-      expect(index, contains('prefers-reduced-motion: reduce'));
-      final reduced = index.substring(
-        index.indexOf('prefers-reduced-motion: reduce'),
+      expect(css, contains('@keyframes kc-spin'));
+      expect(css, contains('prefers-reduced-motion: reduce'));
+      final reduced = css.substring(
+        css.indexOf('prefers-reduced-motion: reduce'),
       );
       expect(reduced, contains('animation: none'));
     });
@@ -72,13 +77,38 @@ void main() {
       expect(splash, isNot(contains('href=')));
       expect(splash, isNot(contains('src=')));
       expect(index, isNot(contains('url(')));
+      expect(css, isNot(contains('url(')));
       expect(index, contains('aria-label="Loading KetoClub"'));
       expect(index, contains('class="kc-stage" aria-hidden="true"'));
     });
 
     test('the splash is removed on the first frame', () {
-      expect(index, contains('flutter-first-frame'));
-      expect(index, contains('splash.remove()'));
+      expect(js, contains('flutter-first-frame'));
+      expect(js, contains('splash.remove()'));
+    });
+
+    test('the page has no inline script, style or handler, so its '
+        'Content-Security-Policy allows no inline script (#707)', () {
+      expect(index, isNot(contains('<style')));
+      expect(index, isNot(contains(' style=')));
+      expect(index, isNot(contains('javascript:')));
+      expect(
+        RegExp(r'\son[a-z]+\s*=', caseSensitive: false).hasMatch(index),
+        isFalse,
+      );
+      final scripts = RegExp(r'<script\b[^>]*>').allMatches(index).toList();
+      expect(scripts, isNotEmpty);
+      for (final script in scripts) {
+        expect(script.group(0), contains('src='), reason: script.group(0));
+      }
+      expect(index, contains('<link rel="stylesheet" href="splash.css">'));
+      // splash.js is loaded before Flutter and without async, so its
+      // listener is in place before the first frame.
+      expect(index, contains('<script src="splash.js"></script>'));
+      expect(
+        index.indexOf('splash.js'),
+        lessThan(index.indexOf('flutter_bootstrap.js')),
+      );
     });
   });
 }

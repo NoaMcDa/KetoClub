@@ -32,6 +32,7 @@ import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/stored_menu_adapter.dart';
 import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
@@ -570,9 +571,23 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // Wolt and 10bis are read on no device (D39, D61): their links answer
-  // platformNotRead, on a phone as in a browser, and send nothing.
+  // The map's restaurants (issue #653): the backend's stored menus with
+  // coordinates; with no backend URL it answers `notConfigured` with no
+  // I/O. The constructor reads no install id and sends nothing.
+  final restaurantMapService = BackendRestaurantMapService(
+    client: client,
+    baseUrl: backendBase,
+    installIdStore: installIdStore,
+  );
+
   final adapters = <PlatformMenuAdapter>[
+    // A map restaurant's menu, keyed by its place (`place/<id>`): read
+    // again from the store, never from a website (issues #736, #738).
+    // First, so a website reference keyed by a place never reaches the
+    // website reader below. Sends nothing until a menu goes stale.
+    ...storedMenuAdapters(restaurantMapService, connectivity: connectivity),
+    // Wolt and 10bis are read on no device (D39, D61): their links answer
+    // platformNotRead, on a phone as in a browser, and send nothing.
     const UnreadPlatformAdapter(MenuSource.wolt),
     const UnreadPlatformAdapter(MenuSource.tenbis),
     // Any other restaurant URL (D19): through the backend first when there
@@ -709,14 +724,8 @@ AppDependencies buildDependencies() {
         return await Hive.openBox<String>(_myPlacesBoxName);
       },
     ),
-    // The map's restaurants (issue #653): the backend's stored menus with
-    // coordinates; with no backend URL it answers `notConfigured` with no
-    // I/O. The constructor reads no install id and sends nothing.
-    restaurantMapService: BackendRestaurantMapService(
-      client: client,
-      baseUrl: backendBase,
-      installIdStore: installIdStore,
-    ),
+    // The same service the stored-menu adapters above read through.
+    restaurantMapService: restaurantMapService,
     // The map's pins, cell by cell (D48): the backend's tiles routes, kept
     // on the device and revalidated with their ETag. With no backend URL
     // the client answers `notConfigured` with no I/O, and the map behaves

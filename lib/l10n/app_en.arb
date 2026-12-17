@@ -785,6 +785,21 @@
   "@fetchFailedScanNotSavedTitle": {
     "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
   },
+  "fetchFailedPlaceMenuNotFound": "This restaurant's menu is no longer on KetoClub's map.",
+  "@fetchFailedPlaceMenuNotFound": {
+    "description": "A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): KetoClub's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps."
+  },
+  "fetchFailedPlaceMenuNotFoundTitle": "No longer on the map",
+  "fetchFailedPlaceMenuNoServer": "This menu comes from KetoClub's map, which this version of the app cannot open.",
+  "@fetchFailedPlaceMenuNoServer": {
+    "description": "A menu the map opened by its restaurant's place, in a build with no KetoClub server to read the map from (issues #736, #738): nothing was sent."
+  },
+  "fetchFailedPlaceMenuNoServerTitle": "Map not available",
+  "fetchFailedPlaceMenuUnreadable": "KetoClub's server sent this restaurant's menu in a form this version of the app cannot read.",
+  "@fetchFailedPlaceMenuUnreadable": {
+    "description": "A menu the map opened by its restaurant's place: the server answered, but not with a menu this build reads (issues #736, #738)."
+  },
+  "fetchFailedPlaceMenuUnreadableTitle": "Menu could not be read",
   "fetchFailedOfflineTitle": "No connection",
   "fetchFailedNotFoundTitle": "Restaurant not found",
   "fetchFailedNotARestaurantTitle": "Not a restaurant",

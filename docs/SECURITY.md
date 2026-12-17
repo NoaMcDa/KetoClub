@@ -170,9 +170,9 @@ code path. None of it is speculation.
 |---|---|---|
 | `PUT /v1/me` declared its body as a parameter, so FastAPI read and parsed it whole, with no cap, before the install id, the rate limit, App Check or the token were checked. One 30 MiB body of nested arrays, sent with no credential at all, held about 700 MiB, and the instance has 2 GiB. | High (anyone could crash the one instance) | **Fixed.** The body is read by hand under `QUERY_MAX_BODY_BYTES`, after every check. A test fails on any route that lets FastAPI parse its body. |
 | `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | **Fixed (#704, D55).** The upload's analysis is still checked (#688), then dropped. The store keeps the server's own analysis of the menu: Keton's from the analysis cache, else one Keton inference that the cache then keeps, else none (the rule engine's is never stored). The same forged upload is now stored with the server's verdicts, or with none when Keton is off, and never scores 10 on `/v1/restaurants` or a map tile (`tests/test_store_analysis.py`). The operator's seed keeps its own analysis. |
-| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every heavy route, D59) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (5,000), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
-| Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706 |
-| The web build has no CSP. What one must allow is listed. | Low | #707 |
+| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every heavy route, D59) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (3,300 since D60: at most 6 writes an upload stays under Firestore's free 20,000 a day), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
+| Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706. **Fixed 2026-12-16** (the owner's decision, D60): `deploy_service.sh` adds an exclusion, `ketoclub-no-request-log`, to the project's `_Default` log sink for `log_id("run.googleapis.com/requests")` on Cloud Run, so that log is never stored. The backend's own log lines (no IP, D52) are kept, the admin-block alert still matches them, and the 429/5xx alerts read Cloud Run's `request_count` metric, which an exclusion does not touch. |
+| The web build has no CSP. What one must allow is listed. | Low | #707. **Fixed 2026-12-16** (D60): the web build is hosted on Cloudflare Pages, and each build writes a `_headers` file with a Content-Security-Policy for that build and the usual security headers (`deploy/cloudflare-pages/web_headers.py`, `docs/DEPLOY_WEB.md`). No inline script (the splash's moved to `web/splash.js`) but FlutterFire's loaders, by hash; no `eval` (`flutter build web --csp`); inline styles allowed, which Flutter's engine needs. Checked in Chrome on every main screen. |
 
 **Checked and found sound:** the admin token (constant-time compare, the
 32-character floor, the block after 5 wrong tries); Firebase ID tokens
@@ -230,7 +230,6 @@ Hub (the same test keeps it).*
 
 Known, accepted for now, and not built:
 
-- **Cloud Run's request log keeps addresses** (#706).
 - **A first menu is still the uploader's word.** Since D55 the verdicts
   on the map are the server's own. Since D62 an upload needs a signed-in
   account, and one that would replace a restaurant's menu or move it waits
@@ -257,9 +256,12 @@ Known, accepted for now, and not built:
   tests, stand-ins and the Firestore emulator only: the `X-Forwarded-For`
   entry Cloud Run appends, App Check tokens from real phones, backups and
   restore, and the alerts have not met the real services.
-- **The web build has no Content-Security-Policy yet.** It waits for the
-  web app's hosting, which sets the page's headers (#707 lists what it
-  must allow).
+- **The web build's policy allows inline styles** (`style-src
+  'unsafe-inline'`): Flutter's engine writes `<style>` elements whose text
+  differs per browser, so no hash can name them. Inline style cannot run
+  code. And `google_sign_in`'s web part loads Google Identity Services at
+  every start for nothing; the policy blocks it, so each page load logs
+  one violation (`docs/DEPLOY_WEB.md`, "What the policy allows").
 - osv-scanner's first real run is CI's (see above).
 
 ## The owner's tasks
@@ -277,7 +279,9 @@ Only the owner can do these; none is code.
 3. **The admin token**: generate one of at least 32 random characters (for
    example `openssl rand -base64 48`) and store it only in Secret Manager
    as `ketoclub-admin-token`; the server will not start with a shorter one.
-4. **App Check**: register the iOS app (App Attest) and the Android app
-   (Play Integrity) in the Firebase console, run in `monitor` first, and
-   move to `enforce-writes` once the counts show the real app's requests
-   carry valid tokens.
+4. **App Check**: register the iOS app (App Attest), the Android app (Play
+   Integrity) and the web app (reCAPTCHA v3) in the Firebase console. The
+   deploy launches in `monitor` (the owner's decision of 2026-12-16, D60);
+   about two weeks after launch, once `missing` and `invalid` are near
+   zero, move to `enforce-writes` (`docs/DEPLOY_CLOUD_RUN.md` section 15
+   has the dated steps and how to read the counters).

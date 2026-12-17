@@ -87,15 +87,26 @@ adapter or mapper, and carry any change of shape into the invented fixtures.
 
 ### Release builds
 
-- [ ] Web:
+- [ ] Web: built and served by **Cloudflare Pages** (the owner's decision
+      of 2026-12-16, architecture.md D60), from the branch Pages watches,
+      with `deploy/cloudflare-pages/build.sh`; [`docs/DEPLOY_WEB.md`](DEPLOY_WEB.md)
+      has the project's settings and variables. To build the same thing
+      locally:
       ```bash
-      flutter build web --release --dart-define=KETOCLUB_BACKEND_URL=<host>
+      KETOCLUB_BACKEND_URL=<host> deploy/cloudflare-pages/build.sh
       ```
-      `<host>` is `http://localhost:8000` for a local run, or wherever the
-      backend is hosted. There is no hosted backend today (#109); a
-      released web build without a reachable `<host>` falls back to
-      a pasted menu with no website reading through the backend and no AI
-      analysis, exactly as an unconfigured build does.
+      It runs `flutter build web --release --csp --no-web-resources-cdn` and
+      writes `build/web/_headers`: the security headers and the
+      Content-Security-Policy, which name `<host>`'s origin (#707).
+- [ ] Web, the policy: open the Pages preview of the release commit in
+      Chrome with DevTools' console open, and walk Explore (the map's tiles
+      load), a menu, Scan (pick a photo, paste a menu) and, in a build with
+      Firebase, Settings → Account and a shared menu. The console shows no
+      `Content-Security-Policy` violation but the one for
+      `accounts.google.com/gsi/client`, which the policy blocks on purpose
+      (`docs/DEPLOY_WEB.md`, "What the policy allows"). A new violation is a
+      blocked request: allow it in `web_headers.py` with a reason, or find
+      out why the app makes it.
 - [ ] Android:
       ```bash
       flutter build apk --release
@@ -158,6 +169,28 @@ Before every store release, App Store or Google Play, with
       knowingly left (say which in the release notes' own record).
 - [ ] No open private vulnerability report is unanswered.
 
+### App Check, two weeks after launch (D60)
+
+The first release that goes to the public launches with the backend's
+`APP_CHECK_MODE=monitor` (the default of `deploy/cloud-run/config.sh`):
+every write's App Check token is counted and none is refused.
+
+- [ ] **Launch day:** write the launch date and the review date, launch
+      plus 14 days, in the operations log. Every build released carries
+      App Check (`KETOCLUB_FIREBASE_APP_CHECK=true` on the phones,
+      `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` on the web) and the operator
+      token exists (`docs/DEPLOY_CLOUD_RUN.md`, step 5).
+- [ ] **Every few days until the review date:** read `GET /v1/admin/metrics`
+      and write down `started_at` and the four `app_check` counters
+      (`docs/DEPLOY_CLOUD_RUN.md` section 15 has the command; the counters
+      start again whenever the service scales to zero, so one reading is
+      hours, not weeks).
+- [ ] **Review date:** if the readings count at least 50 writes, `missing`
+      plus `invalid` is at most 2% of them, `unavailable` is about 0 and
+      no one has seen "could not confirm this is the official KetoClub
+      app", switch to `enforce-writes` (section 15's commit and redeploy).
+      Otherwise wait a week and look again.
+
 ## 2. Device test matrix
 
 ### Targets
@@ -194,9 +227,10 @@ web equivalent or behave differently there.
 
 ## 3. Rollback
 
-There is no hosted deployment yet (#109), so "rollback" means: do not
-publish a broken artifact, and undo what was published if one slipped
-through.
+Nothing is deployed yet (#109): the backend is to run on Cloud Run
+(`docs/DEPLOY_CLOUD_RUN.md`) and the web build on Cloudflare Pages
+(`docs/DEPLOY_WEB.md`). "Rollback" means: do not publish a broken artifact,
+and undo what was published if one slipped through.
 
 - **Before publishing**: if a build or device check fails, stop. Do not
   bump `pubspec.yaml`'s version further or tag a release; fix the issue
@@ -205,9 +239,12 @@ through.
   Play Console "halt rollout" or "unpublish" action for that platform, and
   re-promote the previous accepted build. This repository does not
   automate either; both consoles are the source of truth for what is live.
-- **Web build already deployed** (once #109 lands): redeploy the previous
-  `flutter build web --release` artifact rather than patching the new one
-  in place; keep the last three build outputs on hand for exactly this.
+- **Web build already deployed**: in Cloudflare Pages, Deployments → the
+  last good production deployment → **Rollback to this deployment**. It
+  serves that build again, its `_headers` included, with no rebuild;
+  then revert the commit so the next push does not bring the bad one
+  back. Pages keeps every deployment, so no build output needs keeping
+  by hand.
 - **The version bump commit**: `git revert` it rather than editing
   `pubspec.yaml` back by hand, so the bump and its revert are both in the
   history.

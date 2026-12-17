@@ -473,6 +473,9 @@ ketoclub/
 │   │   │   │                             # `/v1/venue-menus` and `/v1/website-menu` (D25, #327)
 │   │   │   ├── unread_platform_adapter.dart # UnreadPlatformAdapter: Wolt and 10bis, sends nothing,
 │   │   │   │                             # answers `platformNotRead` on every platform (D61)
+│   │   │   ├── stored_menu_adapter.dart  # StoredMenuAdapter, one per store source: a map restaurant's
+│   │   │   │                             # menu (`place/<id>`) read again from the store through
+│   │   │   │                             # RestaurantMapService.read; registered first (#736, #738)
 │   │   │   ├── wolt/
 │   │   │   │   └── wolt_menu_mapper.dart # pure: Wolt JSON → Menu (fixture-tested, no I/O); kept for the
 │   │   │   │                             # golden corpus and Keton's tooling (wolt_adapter.dart deleted, D61)
@@ -2325,6 +2328,9 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
 | `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476). Since D39 and D61 neither the route nor the adapter exists; `WoltMenuMapper` still answers it, for the golden corpus | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
 | `MenuFetch.websitePageNotFound` | website fetchers (direct 404/410, backend wire `notFound`): the site's page does not exist (#637); kept apart from the platform's `notFound` | "Page not found on {site}. Check the address." | paste or scan, back to Explore |
+| `MenuFetch.placeMenuNotFound` | `StoredMenuAdapter`, a map restaurant's menu (`place/<id>`, D44 item 7) whose restaurant read answers 404 `restaurantNotFound` under both store sources (#736, #738); with a copy on the device it is that copy's stale reason | "No longer on the map" (title) over "This restaurant's menu is no longer on KetoClub's map." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuNoServer` | `StoredMenuAdapter` in a build with no backend URL: nothing is sent (#736, #738) | "Map not available" (title) over "This menu comes from KetoClub's map, which this version of the app cannot open." | Scan tab, copy link, back |
+| `MenuFetch.placeMenuUnreadable` | `StoredMenuAdapter`: the restaurant read answered, but not with a stored menu this build reads (a body of another shape, a 4xx other than 404 and 429); a 5xx is `backendUnavailable`, no answer `backendUnreachable` or `offline`, a 429 `backendRateLimited` (#736) | "Menu could not be read" (title) over "KetoClub's server sent this restaurant's menu in a form this version of the app cannot read." | back, Scan tab, copy link |
 | `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32), and since D33 a server with no Tesseract answering a photograph | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
@@ -3366,6 +3372,16 @@ often appear on neither.
   menu the person meant; its tabs to the lunch or wine menu are followed only
   when its own text holds no menu. A page whose address does not name the
   menu (a homepage, `/about/`) still follows its best link first.
+- **Amended by #735 (2026-12).** On a page whose prices end each dish line,
+  the last line before the next dish was a header whenever there were two
+  lines or more, so a description wrapped onto a second line gave a header
+  made of its tail. That line is now a header only when it looks like one
+  (three words at most, no comma), does not end with a full stop, and does
+  not follow a line ending in a comma; otherwise it joins the description.
+  A price may also be for a weight (`פריים ריב // 65 ₪ ל100 ג'`, `ל-100
+  גרם`, `לק"ג`, `per 100g`, `/kg`): such a line is a priced dish, where
+  before it was swallowed into the dish above, heading and all. A price
+  for a glass or a person is not read. Pasted menus (D18) are unchanged.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request
   log; answers `{kind: html|pdf, content_type, body, final_url}`, a PDF's body in
@@ -5979,7 +5995,35 @@ request.
    "Unnamed restaurant" as its pin; its source line reads "Restaurant
    website" or the scan's own word; it offers no "open on" link; and it
    never shows "Which restaurant is this?", since its restaurant is named
-   and placed already. The key itself is never shown.)*
+   and placed already. The key itself is never shown.)* *(#737: a browser
+   shows the key's own slashes in the address bar,
+   `/venue/scan/place/osm:node/42`, so `venueRefFromPath` reads everything
+   after `/venue/scan/` or `/venue/website/` that begins `place/` as the
+   key: a reload, a bookmark or a copied address opens the same menu.)*
+   *(#736: such a menu is read again from the store, never from a website,
+   by `StoredMenuAdapter`, one per store source, which `di.dart` registers
+   before every other adapter. It reads the restaurant route the card
+   reads (`RestaurantMapService.read`) and answers the stored menu under
+   the place key with the stored analysis on `MenuFetched.analysis`, so a
+   copy past the device's 24 hours is replaced by the store's, and a
+   scanned one, which has the store to be read again from, is no longer
+   served however old: the repository loads any scan reference an adapter
+   handles like any other, and the menu screen offers Refresh and the
+   "Showing the menu saved on …" line for it. The menu keeps the time it
+   was read, so a stored menu older than a day is asked for again on
+   every open, one restaurant read each. There is no device fallback: the
+   store's failures are the answer, three of them its own
+   (`placeMenuNotFound`, `placeMenuNoServer`, `placeMenuUnreadable`, §10),
+   and with a copy kept it is shown with the reason.)*
+   *(#738: so a link to such a menu, `/venue/{scan|website}/place/<id>`,
+   opens on a device that never opened it: the device keeps nothing, the
+   adapter reads the store, and the menu is named by the restaurant's
+   stored name, carried beside it as `MenuFetched.storedName` rather than
+   on the menu, so it names the visit only when no opener's hint, earlier
+   visit or rename does. With no backend in the build the page says
+   `placeMenuNoServer` and with no stored menu `placeMenuNotFound`, never
+   `scanNotSaved`. `appLinkFor` gives a scanned pin's menu an app link,
+   which its failure page offers to copy.)*
 8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
    read-only part of the mockup: name, place, score, counts, "Open the full
    menu" and when the menu was last added. Tips, diner ratings, likes and
@@ -6252,6 +6296,16 @@ one.
    only the operator can claim it. Uploads are spaced 1 s apart, a 429
    waits a minute, and a 401 or 503 stops the run. A row whose website or
    saved menu points at a platform is refused before any request.
+7. **A hand-made list can join the open data** (#646). `list --sources
+   <csv>` reads restaurants chosen by hand, each with a D46 place id
+   (the one Photon gives the app's naming step), a position and the
+   address of its menu (a PDF or menu page on its own website). They come
+   first; an open-data place that is one of them is dropped. The file is
+   never committed (owner, 2026-12-16): it lives on the operator's machine
+   outside the repository, `list` refuses a path inside it, `.gitignore`
+   guards `backend/tools/seed_sources/` and a test fails if a seed CSV or
+   menu file is tracked under `backend/` or `tool/`. Every other rule above
+   applies to its rows.
 
 **Cost.** The operator route is one more door guarded by a shared token:
 whoever holds `ADMIN_TOKEN` can put a pin marked "added by KetoClub" on the
@@ -6609,7 +6663,9 @@ OSV database; pub.dev's advisories were checked instead). Left open on
 purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
-waits for its hosting.
+waits for its hosting. *(D60: App Check launches in `monitor` and is
+enforced about two weeks later; the web build is hosted on Cloudflare
+Pages with a CSP, #707.)*
 
 ### D55 — The shared store keeps the server's own analysis, never the uploader's
 
@@ -6702,7 +6758,8 @@ first threat (D52, "a bill she cannot pay").
 
 1. **`StoreWriteCap`** (`app/services/write_cap.py`): at most
    `MENU_STORE_WRITES_PER_HOUR` (500) writes in any hour and
-   `MENU_STORE_WRITES_PER_DAY` (5,000) in any day, across every client and
+   `MENU_STORE_WRITES_PER_DAY` (5,000; 3,300 since D60, see "Sizing") in
+   any day, across every client and
    install id. Both windows slide. A refused write is not counted.
 2. **What spends it:** an upload to `POST /v1/menus`, after its per-install
    bucket and before its analysis (D55), and the copy `POST /v1/website-menu`
@@ -6724,6 +6781,12 @@ first threat (D52, "a bill she cannot pay").
 (`docs/DEPLOY_CLOUD_RUN.md`). At 4 to 6 writes an upload, 5,000 uploads
 are 20,000 to 30,000 writes, so a day at the cap can pass the free quota by
 up to half of it; 500 an hour lets a burst use a tenth of the day.
+*(Amended by D60, 2026-12-16: the owner chose "a cap by Firestore's free
+quota", her 5,000 being an example, so the day's default is **3,300**:
+3,300 uploads × at most 6 writes = 19,800, under 20,000 even when every
+upload writes 6. Still 500 an hour. The analysis-cache write and the
+prediction document an upload can add (D55) are not among the 6 and come
+on top, as `docs/DEPLOY_CLOUD_RUN.md` says.)*
 
 **What it accepts.** Once the cap is full, honest uploads are refused for
 everyone until the window moves, which a script can cause: availability is
@@ -6936,6 +6999,101 @@ the 15 s cold start are guesses, and `/v1/website-menu`'s worst case
 (its fetch + cold start + 45 + a capped run) can pass 120 s at 110 as it
 already could at 100, when the app answers on the device. Every table is
 in `docs/DEPLOY_CLOUD_RUN.md`, section 14.
+
+### D60 — Launch settings: a $10 budget that shuts the server down, App Check monitored first, the web build on Cloudflare Pages
+
+*(The owner's decisions of 2026-12-16. Amends #666's cost cap, D52's
+controls 3 and 1's open end, the web build's CSP (#707), and D56's daily
+write cap; branch
+`chore/launch-config-decisions`. Nothing is deployed: there is no Google
+Cloud project and no Cloudflare account yet.)*
+
+**Why.** The cost cap (#666) and App Check (D52) were built with their
+amounts and modes left to the owner, and the web build had nowhere to be
+served from, so it had no Content-Security-Policy. Zero running cost stays
+the rule; a bill she cannot pay stays the first threat (D52).
+
+**What was decided.**
+
+1. **The budget is $10 a month, and reaching it shuts the server down.**
+   `install_cost_cap.sh` defaults to `BUDGET_AMOUNT=10`,
+   `BUDGET_CURRENCY=USD` (both overridable; it stops if the billing
+   account bills in another currency). At 100% the kill switch's
+   `close-service` mode removes the service's public access, so it
+   refuses every request before an instance starts and scales to zero;
+   `reopen_service.sh` reverses it. Billing is never detached:
+   `disable-billing` stays only as an explicit override behind a dry run
+   and a confirmation. Google reports cost hours late, so a month's worst
+   case is about $12.50 (an estimate, `docs/DEPLOY_CLOUD_RUN.md` §1).
+2. **App Check launches in `monitor`** (the deploy's default,
+   `APP_CHECK_MODE` in `deploy/cloud-run/config.sh`, with
+   `FIREBASE_PROJECT_ID` the same project) and moves to `enforce-writes`
+   **about two weeks after launch**, once `missing` and `invalid` are near
+   zero. `docs/DEPLOY_CLOUD_RUN.md` §15 is the dated runbook: what to write
+   down on launch day, reading `GET /v1/admin/metrics` every few days
+   (the counters live in memory and restart at every scale to zero), the
+   thresholds (at least 50 writes, `missing` + `invalid` at most 2%) and
+   the one-line switch. `docs/RELEASE.md` carries the dates.
+   `backend/.env.example` keeps `off` for a local backend.
+3. **The web build is served by Cloudflare Pages.**
+   `deploy/cloudflare-pages/build.sh` is the build command (it installs
+   the pinned Flutter when the build image has none, and builds with
+   `--csp --no-web-resources-cdn`), and `web_headers.py` writes the
+   build's `_headers`: a Content-Security-Policy derived from the build's
+   own `KETOCLUB_*` settings (the backend's origin, the tile server,
+   Firebase and App Check only when the build has them, FlutterFire's
+   inline loaders by hash) and the usual security headers. The splash's
+   inline style and script moved to `web/splash.css` and `web/splash.js`,
+   so no inline script is allowed but FlutterFire's. Inline styles are
+   allowed (Flutter's engine writes them, differently per browser);
+   Google Identity Services, which `google_sign_in`'s web part loads at
+   every start for nothing, is blocked. The backend's `CORS_ORIGIN_REGEX`
+   on Cloud Run admits the Pages site, its previews and `WEB_DOMAIN`, the
+   custom domain once chosen. `docs/DEPLOY_WEB.md` is the setup.
+4. **Chain restaurants' published nutrition is dropped** (#183, from
+   `docs/menu_sources_research.md` §3.8): no chain-menu feature is
+   planned.
+5. **The menu store's daily write cap is 3,300** (D56's
+   `MENU_STORE_WRITES_PER_DAY`, was 5,000; 500 an hour unchanged). The
+   owner chose a cap by Firestore's free quota, and her 5,000 was an
+   example: an upload writes 4 to 6 documents, so 5,000 could reach 30,000
+   writes against the free 20,000, while 3,300 × 6 = 19,800. The backend's
+   default, `backend/.env.example` and the Cloud Run deploy's environment
+   (`config.sh`, `deploy_service.sh`) all carry it.
+6. **Cloud Run's request log is not stored** (#706): it records every
+   caller's IP and full URL. `deploy_service.sh` adds an exclusion to the
+   `_Default` log sink for `run.googleapis.com/requests`; the backend's
+   own lines (no IP) and every D52 alert keep working, the 429/5xx alerts
+   reading the request-count metric (`docs/DEPLOY_CLOUD_RUN.md` §16).
+7. **The backend deploys itself after every green CI run on `main`**
+   (`.github/workflows/deploy-backend.yml`), keyless through Workload
+   Identity Federation: no JSON key and no secret in GitHub or the
+   repository; the Hugging Face token is read from Secret Manager. It does
+   nothing until the repository variables are set, and refuses to deploy
+   while the kill switch has the service closed (`docs/DEPLOY_CLOUD_RUN.md`
+   §17).
+
+**Cost.** Nothing a month: Cloudflare Pages serves static files on its
+Free plan (500 builds a month, 20 minutes each), and the budget, its
+Pub/Sub topic and the switch fit Google's free tiers. A shut-down server
+means the app's reads fail until it is reopened or the month turns; the
+web build itself stays up.
+
+**Verified.** The policy in Chrome (Playwright), on a local
+`flutter build web --release --csp` served with its `_headers`: start,
+Explore's map, Scan (a photo, a PDF, a pasted menu), a menu and a Photon
+search, and with stand-in Firebase and App Check values the sign-in
+sheet, App Check's reCAPTCHA and a shared menu; no violation but the
+deliberate one. The scripts' defaults by `deploy/cloud-run/check.sh` and
+`deploy/cloudflare-pages/check.sh` against stand-in `gcloud` and
+`flutter`.
+
+**Not verified, and still open.** Cloudflare's own build (Flutter's
+install time on its image), Pages serving the headers, a real Firebase
+popup and reCAPTCHA token, Safari and Firefox; nothing has run on Google
+Cloud. The custom domain is not chosen. Whether to stop `google_sign_in`
+loading its script on the web, and whether the App Check counters should
+outlive a scale to zero, are open (the PR's open decisions).
 
 ### D61 — A phone reads Wolt and 10bis no more: it does what the browser does
 
@@ -7450,7 +7608,9 @@ default the implementation follows until answered.
    `localhost`. Since D25 the same is true of every complete-result route: a
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
-   device engines.
+   device engines. *(D60: when it is hosted, the backend runs on Cloud Run
+   under a $10 budget that shuts it down, and the web build on Cloudflare
+   Pages.)*
 7. **Does the consent copy still describe where a position goes?** *(Answered
    by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
    and the terms page says so per build; Settings no longer carries a
