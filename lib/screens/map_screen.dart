@@ -329,7 +329,7 @@ class _MapScreenState extends State<MapScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 560),
-                        child: notice,
+                        child: _onMap(notice),
                       ),
                     ),
                   ),
@@ -575,10 +575,23 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// [notice] over the map: a card of its own already, or on one, since
+  /// bare text cannot be read over the streets.
+  Widget _onMap(AppNotice notice) => notice.kind == AppNoticeKind.decision
+      ? notice
+      : Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: notice,
+          ),
+        );
+
   /// The one notice the area calls for, or null: no store, a failure, an
-  /// empty area, nothing matching, or too many to show. While the map
+  /// empty area, places hidden because nobody checked them (issue #780),
+  /// nothing matching, or too many to show. While the map
   /// shows count bubbles (D48), the List ([inList]) says to zoom in.
-  Widget? _notice(
+  AppNotice? _notice(
     RestaurantMapController controller,
     AppLocalizations l10n, {
     required bool inList,
@@ -632,6 +645,24 @@ class _MapScreenState extends State<MapScreen> {
         message: l10n.mapEmptyArea,
         actions: [
           AppNoticeAction(label: l10n.mapScanAction, onPressed: _openScan),
+        ],
+      );
+    }
+    final unchecked = controller.uncheckedUnder(controller.filters);
+    if (unchecked > 0) {
+      final checked = controller.restaurants.length > unchecked;
+      return AppNotice.info(
+        icon: Icons.help_outline,
+        message: checked && controller.visible.isEmpty
+            ? l10n.mapNoMatchesUnchecked(unchecked)
+            : l10n.mapUncheckedHidden(unchecked),
+        actions: [
+          AppNoticeAction(
+            label: l10n.mapUncheckedShow,
+            onPressed: () => controller.setFilters(
+              controller.filters.copyWith(showUnchecked: true),
+            ),
+          ),
         ],
       );
     }

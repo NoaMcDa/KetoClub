@@ -3407,6 +3407,24 @@ abstract class AppLocalizations {
   /// **'No restaurant here matches your search and filters.'**
   String get mapNoMatches;
 
+  /// Over the map, or in its List, while a filter about the chosen dietary preferences (D64) hides restaurants only because nobody has judged their dishes by them (issue #780). Before mapUncheckedShow. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place here has not been checked for your preferences yet.} other{{count} places here have not been checked for your preferences yet.}}'**
+  String mapUncheckedHidden(num count);
+
+  /// As mapUncheckedHidden, when no restaurant that was judged is left either (issue #780). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{None of the places checked here match. 1 more has not been checked for your preferences yet.} other{None of the places checked here match. {count} more have not been checked for your preferences yet.}}'**
+  String mapNoMatchesUnchecked(num count);
+
+  /// After mapUncheckedHidden or mapNoMatchesUnchecked: shows those restaurants too, each with a dash for its number (issue #780). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Show them'**
+  String get mapUncheckedShow;
+
   /// No description provided for @mapResetFilters.
   ///
   /// In en, this message translates to:

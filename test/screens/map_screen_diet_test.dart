@@ -124,11 +124,12 @@ _pump(
   Locale locale = const Locale('en'),
   double textScale = 1,
   FakeMenuFactsService? facts,
+  List<Restaurant>? places,
 }) async {
   tester.view.physicalSize = const Size(390, 1100);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final service = FakeRestaurantMapService(restaurants: _places);
+  final service = FakeRestaurantMapService(restaurants: places ?? _places);
   final repository = FakeMenuRepository();
   final preferences = await chosenPreferences(profiles);
   final map = RestaurantMapController(
@@ -302,6 +303,62 @@ void main() {
       await tester.tap(find.text(_en.mapFitsMe));
       await tester.pump();
       expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('"Fits me" says how many places nobody checked, and shows '
+        'them when asked (issue #780)', (tester) async {
+      final rig = await _pump(tester);
+      expect(find.text(_en.mapUncheckedHidden(1)), findsNothing);
+
+      await tester.tap(find.text(_en.mapFitsMe));
+      await tester.pump();
+      expect(find.text(_en.mapUncheckedHidden(1)), findsOneWidget);
+
+      await tester.tap(find.text(_en.mapUncheckedShow));
+      await tester.pump();
+      expect(_pin('–'), findsOneWidget);
+      expect(find.byType(MapPin), findsNWidgets(3));
+      expect(find.text(_en.mapUncheckedHidden(1)), findsNothing);
+      // Still the one filter, and off means off.
+      expect(rig.map.filters.activeCount, 1);
+      await tester.tap(find.text(_en.mapFitsMe));
+      await tester.pump();
+      expect(rig.map.filters, MapFilters.none);
+
+      // The List says so too, with what matches first.
+      await tester.tap(find.text(_en.mapFitsMe));
+      await tester.tap(find.text(_en.mapShowList));
+      await tester.pump();
+      expect(find.text(_en.mapUncheckedHidden(1)), findsOneWidget);
+    });
+
+    testWidgets('never says that none match when nobody checked them', (
+      tester,
+    ) async {
+      final rig = await _pump(tester);
+
+      rig.map.setFilters(const MapFilters(minFit: 80));
+      await tester.pump();
+      expect(find.text(_en.mapNoMatchesUnchecked(1)), findsOneWidget);
+
+      rig.map.setQuery('Jerusalem');
+      await tester.pump();
+      expect(find.text(_en.mapNoMatches), findsNothing);
+      expect(rig.map.visible, isEmpty);
+
+      rig.map.setQuery('bistro');
+      await tester.pump();
+      expect(find.text(_en.mapNoMatches), findsOneWidget);
+    });
+
+    testWidgets('with nothing checked, says only that', (tester) async {
+      await _pump(tester, places: _places.sublist(2));
+      await tester.tap(find.text(_en.mapFitsMe));
+      await tester.pump();
+
+      expect(find.byType(MapPin), findsNothing);
+      expect(find.text(_en.mapUncheckedHidden(1)), findsOneWidget);
+      expect(find.text(_en.mapUncheckedShow), findsOneWidget);
     });
 
     testWidgets('the sheet filters by the share that fits', (tester) async {

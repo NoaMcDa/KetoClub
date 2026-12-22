@@ -2305,6 +2305,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'No restaurant here matches your search and filters.';
 
   @override
+  String mapUncheckedHidden(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count places here have not been checked for your preferences yet.',
+      one: '1 place here has not been checked for your preferences yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapNoMatchesUnchecked(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'None of the places checked here match. $count more have not been checked for your preferences yet.',
+      one: 'None of the places checked here match. 1 more has not been checked for your preferences yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapUncheckedShow => 'Show them';
+
+  @override
   String get mapResetFilters => 'Reset filters';
 
   @override

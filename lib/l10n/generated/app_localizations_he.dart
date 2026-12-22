@@ -2310,6 +2310,34 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapNoMatches => 'אף מסעדה כאן לא מתאימה לחיפוש ולמסננים.';
 
   @override
+  String mapUncheckedHidden(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מקומות כאן עוד לא נבדקו לפי ההעדפות שלך.',
+      two: 'שני מקומות כאן עוד לא נבדקו לפי ההעדפות שלך.',
+      one: 'מקום אחד כאן עוד לא נבדק לפי ההעדפות שלך.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapNoMatchesUnchecked(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'אף מקום שנבדק כאן לא מתאים. עוד $count מקומות לא נבדקו לפי ההעדפות שלך.',
+      two: 'אף מקום שנבדק כאן לא מתאים. עוד שני מקומות לא נבדקו לפי ההעדפות שלך.',
+      one: 'אף מקום שנבדק כאן לא מתאים. עוד מקום אחד לא נבדק לפי ההעדפות שלך.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapUncheckedShow => 'הצגת המקומות האלה';
+
+  @override
   String get mapResetFilters => 'איפוס המסננים';
 
   @override

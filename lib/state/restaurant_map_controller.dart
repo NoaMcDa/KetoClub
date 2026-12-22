@@ -321,6 +321,13 @@ final class RestaurantMapController extends ChangeNotifier {
     ];
   }
 
+  /// How many restaurants [filters] hide for one reason alone (issue
+  /// #780): nobody has judged their dishes by [preferences]. They may well
+  /// suit the person, so the map says so rather than that none match.
+  int uncheckedUnder(MapFilters filters) =>
+      restaurantsUnder(filters.copyWith(showUnchecked: true)).length -
+      restaurantsUnder(filters).length;
+
   /// How far [restaurant] is from [point], in kilometres, or null with no
   /// point.
   double? distanceKmTo(Restaurant restaurant) {
