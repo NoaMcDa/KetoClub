@@ -340,7 +340,11 @@ Route<void>? generateRoute(
           currentIndex: AppShell.mapIndex,
           pageTitle: l10n.navExplore,
           child: Scaffold(
-            appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.navExplore))),
+            // Over the page's own column, wider than the other screens'.
+            appBar: ContentAppBar(
+              maxWidth: discoveryMaxWidth,
+              appBar: AppBar(title: Text(l10n.navExplore)),
+            ),
             // The app-lifetime VenueSearchController (issue #233).
             body: VenueSearchScreen(connectivity: dependencies.connectivity),
           ),
