@@ -76,6 +76,20 @@ class RestaurantScreen extends StatefulWidget {
 class _RestaurantScreenState extends State<RestaurantScreen> {
   bool _opening = false;
 
+  /// Whether no other route covers the page.
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // Back from the menu, which may have just been judged (issue #779).
+    if (onTop && !_onTop) {
+      unawaited(context.read<RestaurantPageController>().refreshJudgedHere());
+    }
+    _onTop = onTop;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -152,7 +166,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final preferences = watchDietPreferences(context);
     final fit = preferences == null
         ? null
-        : restaurant?.fit?.countsFor(preferences);
+        : (controller.judgedHere ?? restaurant?.fit)?.countsFor(preferences);
     final dishCount = detail?.restaurant.dishCount;
     final lastSeenAt = detail?.restaurant.lastSeenAt;
     return Scaffold(

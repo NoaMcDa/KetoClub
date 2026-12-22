@@ -130,6 +130,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.locationService,
       dependencies.menuRepository,
       tiles: dependencies.mapTileService,
+      facts: dependencies.menuFacts,
     );
     // The map's background (D63): the build's own source until the
     // backend names another; asked once, when the map is first drawn.
@@ -358,6 +359,7 @@ Route<void>? generateRoute(
         create: (_) => RestaurantPageController(
           dependencies.restaurantMapService,
           dependencies.menuRepository,
+          dependencies.menuFacts,
         ),
         child: RestaurantScreen(
           ref: restaurant,

@@ -82,6 +82,9 @@ class _MapScreenState extends State<MapScreen> {
   late final TextEditingController _search;
   bool _opening = false;
 
+  /// Whether no other route covers the map.
+  bool _onTop = true;
+
   @override
   void initState() {
     super.initState();
@@ -90,11 +93,26 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(controller.load());
+      // The controller outlives a tab switch, during which a menu may have
+      // been opened and judged (issue #779).
+      unawaited(controller.refreshJudgedHere());
       // Where the tiles come from now (D63): asked once, as the map is
       // first drawn.
       final tiles = context.read<MapTileSourceController?>();
       if (tiles != null) unawaited(tiles.load());
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // Back from a menu or a restaurant's page: what was judged there shows
+    // on the pins at once (issue #779).
+    if (onTop && !_onTop) {
+      unawaited(context.read<RestaurantMapController>().refreshJudgedHere());
+    }
+    _onTop = onTop;
   }
 
   @override

@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
@@ -21,6 +25,7 @@ import 'package:provider/provider.dart';
 
 import '../fakes/chosen_preferences.dart';
 import '../fakes/fake_location_service.dart';
+import '../fakes/fake_menu_facts_service.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_restaurant_map_service.dart';
 import '../fakes/fake_settings_store.dart';
@@ -67,6 +72,41 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// The menu of the place the server has not judged, half of which suits
+/// [_chosen].
+final CachedMenu _judgedMenu = CachedMenu(
+  menu: Menu(
+    venueRef: _places[2].ref,
+    currency: 'ILS',
+    fetchedAt: DateTime.utc(2026, 12),
+    categories: <MenuCategory>[
+      MenuCategory(
+        id: 'c',
+        name: 'עיקריות',
+        dishes: <Dish>[
+          for (final id in ['fish', 'pasta'])
+            Dish(
+              id: id,
+              name: 'מנה $id',
+              description: '',
+              price: 0,
+              options: const <DishOption>[],
+            ),
+        ],
+      ),
+    ],
+  ),
+);
+
+FakeMenuFactsService _judgedFacts() => FakeMenuFactsService(
+  MenuFactsRead(
+    menuFacts({
+      'fish': dishFacts(groups: {FactGroup.fishSeafood: FactRole.core}),
+      'pasta': dishFacts(groups: {FactGroup.dairy: FactRole.core}),
+    }),
+  ),
+);
+
 /// Pumps [home] for someone who chose [profiles], with a map controller
 /// that follows the choice as `KetoClubApp` has it follow.
 Future<
@@ -74,6 +114,7 @@ Future<
     RestaurantMapController map,
     DietPreferencesController preferences,
     List<String?> pushed,
+    FakeMenuRepository repository,
   })
 >
 _pump(
@@ -82,6 +123,7 @@ _pump(
   Widget home = const MapScreen(tiles: null),
   Locale locale = const Locale('en'),
   double textScale = 1,
+  FakeMenuFactsService? facts,
 }) async {
   tester.view.physicalSize = const Size(390, 1100);
   tester.view.devicePixelRatio = 1;
@@ -95,6 +137,7 @@ _pump(
     FakeLocationService(),
     repository,
     debounce: Duration.zero,
+    facts: facts ?? const NoMenuFactsService(),
   )..judgeBy(preferences.profiles);
   preferences.addListener(() => map.judgeBy(preferences.profiles));
   addTearDown(map.dispose);
@@ -107,7 +150,11 @@ _pump(
           value: preferences,
         ),
         ChangeNotifierProvider<RestaurantPageController>(
-          create: (_) => RestaurantPageController(service, repository),
+          create: (_) => RestaurantPageController(
+            service,
+            repository,
+            facts ?? const NoMenuFactsService(),
+          ),
         ),
       ],
       child: MaterialApp(
@@ -132,7 +179,12 @@ _pump(
     ),
   );
   await _settle(tester);
-  return (map: map, preferences: preferences, pushed: pushed);
+  return (
+    map: map,
+    preferences: preferences,
+    pushed: pushed,
+    repository: repository,
+  );
 }
 
 Finder _pin(String text) =>
@@ -211,6 +263,30 @@ void main() {
       expect(find.text(_en.mapFitUnknown), findsOneWidget);
       expect(find.text(_en.mapFitUnknownBody), findsOneWidget);
       expect(find.text(_en.verdictOrderAsIs), findsNothing);
+    });
+
+    testWidgets('back from a menu that was judged, its pin and card show '
+        'the result (issue #779)', (tester) async {
+      final rig = await _pump(tester, facts: _judgedFacts());
+      await tester.tap(_pin('–'));
+      await tester.pump();
+      // Opening the menu keeps it on the device.
+      rig.repository.seedCache(_judgedMenu);
+      await tester.tap(find.text(_en.mapOpenMenu));
+      await tester.pumpAndSettle();
+      expect(find.byType(MapPin), findsNothing);
+
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      expect(_pin('50%'), findsOneWidget);
+      expect(_pin('–'), findsNothing);
+      final card = find.byType(RestaurantCard);
+      expect(
+        find.descendant(of: card, matching: find.text('50%')),
+        findsOneWidget,
+      );
+      expect(find.text(_en.mapFitUnknownBody), findsNothing);
     });
 
     testWidgets('"Fits me" keeps only places with something to eat', (
@@ -339,6 +415,27 @@ void main() {
       expect(find.text('Counted for Low carb + Dairy-free.'), findsOneWidget);
       expect(find.text('8.6'), findsNothing);
       expect(find.text(_en.mapRestaurantScoreCaption), findsNothing);
+    });
+
+    testWidgets('back from the menu, shows how it was judged (issue #779)', (
+      tester,
+    ) async {
+      final rig = await _pump(
+        tester,
+        facts: _judgedFacts(),
+        home: RestaurantScreen(ref: _places[2].ref, hint: _places[2]),
+      );
+      expect(find.text(_en.mapFitUnknownBody), findsOneWidget);
+
+      rig.repository.seedCache(_judgedMenu);
+      final navigator = find.byType(Navigator);
+      tester.state<NavigatorState>(navigator).pushNamed<void>('/venue/x');
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(navigator).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text(_en.mapFitUnknownBody), findsNothing);
     });
 
     testWidgets('with nothing judged, says to open the menu', (tester) async {

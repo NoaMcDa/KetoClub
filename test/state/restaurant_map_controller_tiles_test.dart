@@ -1,18 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 
 import '../fakes/fake_location_service.dart';
 import '../fakes/fake_map_tile_service.dart';
+import '../fakes/fake_menu_facts_service.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_restaurant_map_service.dart';
 import '../fakes/fake_settings_store.dart';
@@ -397,5 +402,167 @@ void main() {
         expect(service.areaCalls, hasLength(1));
       },
     );
+  });
+
+  group('A menu judged on this device (issue #779)', () {
+    const vegan = <DietProfile>{DietProfile.vegan};
+    late FakeMenuFactsService facts;
+
+    /// The stored menu of `place_1`, as opening it from its pin keeps it.
+    Menu keptMenu({MenuSource source = MenuSource.scan}) => Menu(
+      venueRef: VenueRef(source: source, platformId: 'place/1'),
+      currency: 'ILS',
+      fetchedAt: DateTime.utc(2026, 12),
+      categories: <MenuCategory>[
+        MenuCategory(
+          id: 'c',
+          name: 'עיקריות',
+          dishes: <Dish>[
+            for (final id in ['a', 'b'])
+              Dish(
+                id: id,
+                name: 'מנה $id',
+                description: '',
+                price: 0,
+                options: const <DishOption>[],
+              ),
+          ],
+        ),
+      ],
+    );
+
+    int? percentOf(String name) => controller.restaurants
+        .firstWhere((restaurant) => restaurant.name == name)
+        .fit
+        ?.countsFor(controller.preferences)
+        .percent;
+
+    setUp(() async {
+      controller.dispose();
+      facts = FakeMenuFactsService(
+        MenuFactsRead(
+          menuFacts({
+            'a': dishFacts(),
+            'b': dishFacts(groups: {FactGroup.meat: FactRole.core}),
+          }),
+        ),
+      );
+      tiles.heldPins = <TilePin>[
+        samplePin('place_1', name: 'Grill'),
+        TilePin(
+          id: 'place_2',
+          name: 'Pasta',
+          latitude: 32.08,
+          longitude: 34.78,
+          green: 0,
+          source: PinSource.scan,
+          fit: fitOf(vegan, suitable: 1, notSuitable: 4),
+        ),
+      ];
+      controller =
+          RestaurantMapController(
+              service,
+              FakeSettingsStore(),
+              FakeLocationService(),
+              repository,
+              debounce: Duration.zero,
+              tiles: tiles,
+              facts: facts,
+            )
+            ..judgeBy(vegan)
+            ..setArea(_streets, zoom: 15);
+      await _settle();
+    });
+
+    test('shows on its pin once it is, with no request', () async {
+      // Arrange
+      expect(percentOf('Grill'), isNull);
+      expect(controller.restaurants.first.name, 'Pasta');
+      controller.select(controller.restaurants.last);
+      final asked = tiles.pinCalls.length;
+
+      // Act
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      await controller.refreshJudgedHere();
+
+      // Assert: its number, its place in the order, and the open card.
+      expect(percentOf('Grill'), 50);
+      expect(controller.restaurants.first.name, 'Grill');
+      expect(controller.selected?.fit?.countsFor(vegan).suitable, 1);
+      expect(facts.calls.map((call) => call.consentGiven), everyElement(false));
+      expect(tiles.pinCalls, hasLength(asked));
+      expect(service.reads, isEmpty);
+    });
+
+    test("is shown over the server's own tally, and under either source the "
+        "place's menu is kept by", () async {
+      // Arrange
+      final menu = keptMenu(source: MenuSource.website);
+      repository.seedCache(
+        CachedMenu(
+          menu: Menu(
+            venueRef: const VenueRef(
+              source: MenuSource.website,
+              platformId: 'place/2',
+            ),
+            currency: menu.currency,
+            fetchedAt: menu.fetchedAt,
+            categories: menu.categories,
+          ),
+        ),
+      );
+      expect(percentOf('Pasta'), 20);
+
+      // Act
+      await controller.refreshJudgedHere();
+
+      // Assert
+      expect(percentOf('Pasta'), 50);
+    });
+
+    test('follows a change of preferences, and is there in the next '
+        'area read', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      await controller.refreshJudgedHere();
+
+      // Act
+      controller.judgeBy({DietProfile.dairyFree});
+
+      // Assert
+      expect(percentOf('Grill'), 100);
+
+      // Act
+      controller.setArea(_nextStreets, zoom: 15);
+      await _settle();
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(percentOf('Grill'), 100);
+    });
+
+    test('is not read under keto alone, and is once another preference '
+        'is chosen', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      controller.judgeBy({DietProfile.keto});
+      await _settle();
+      facts.calls.clear();
+
+      // Act
+      await controller.refreshJudgedHere();
+
+      // Assert
+      expect(facts.calls, isEmpty);
+      expect(controller.restaurants.first.score, 7.5);
+
+      // Act
+      controller.judgeBy(vegan);
+      await _settle();
+
+      // Assert
+      expect(percentOf('Grill'), 50);
+    });
   });
 }
