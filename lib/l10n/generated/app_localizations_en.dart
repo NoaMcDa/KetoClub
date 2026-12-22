@@ -2209,6 +2209,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drinksGuideTitle => 'Drinks guide';
 
   @override
+  String get drinksGuideTitleCarbs => 'Carbs in drinks';
+
+  @override
+  String get drinksGuideCarbsOnly =>
+      'This guide looks at carbs only, not at your other preferences.';
+
+  @override
   String get drinksGuideDisclaimer =>
       'Typical net-carb ranges per standard serving. All figures are estimates — actual values vary by brand, size, and recipe.';
 

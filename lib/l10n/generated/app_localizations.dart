@@ -3239,6 +3239,18 @@ abstract class AppLocalizations {
   /// **'Drinks guide'**
   String get drinksGuideTitle;
 
+  /// The drinks guide's title for a person whose preferences ask for more than few carbs (issue #791).
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs in drinks'**
+  String get drinksGuideTitleCarbs;
+
+  /// Under drinksGuideTitleCarbs, over the guide's sections: a drink it calls fine may still go against another preference, such as cream for a vegan (issue #791).
+  ///
+  /// In en, this message translates to:
+  /// **'This guide looks at carbs only, not at your other preferences.'**
+  String get drinksGuideCarbsOnly;
+
   /// No description provided for @drinksGuideDisclaimer.
   ///
   /// In en, this message translates to:

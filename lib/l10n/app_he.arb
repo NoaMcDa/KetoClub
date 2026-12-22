@@ -872,6 +872,8 @@
   "hiddenCarbsCertaintySuspected": "חשד",
   "hiddenCarbsCertaintyLikely": "סביר",
   "drinksGuideTitle": "מדריך שתייה",
+  "drinksGuideTitleCarbs": "פחמימות במשקאות",
+  "drinksGuideCarbsOnly": "המדריך הזה בודק רק פחמימות, לא את שאר ההעדפות שלך.",
   "drinksGuideDisclaimer": "טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.",
   "drinksGuideSectionOrderAsIs": "להזמין כמו שהוא",
   "drinksGuideSectionSwap": "לבקש החלפה",

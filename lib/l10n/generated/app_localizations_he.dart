@@ -2216,6 +2216,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get drinksGuideTitle => 'מדריך שתייה';
 
   @override
+  String get drinksGuideTitleCarbs => 'פחמימות במשקאות';
+
+  @override
+  String get drinksGuideCarbsOnly =>
+      'המדריך הזה בודק רק פחמימות, לא את שאר ההעדפות שלך.';
+
+  @override
   String get drinksGuideDisclaimer =>
       'טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.';
 

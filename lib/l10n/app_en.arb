@@ -1119,6 +1119,14 @@
   "hiddenCarbsCertaintySuspected": "Suspected",
   "hiddenCarbsCertaintyLikely": "Likely",
   "drinksGuideTitle": "Drinks guide",
+  "drinksGuideTitleCarbs": "Carbs in drinks",
+  "@drinksGuideTitleCarbs": {
+    "description": "The drinks guide's title for a person whose preferences ask for more than few carbs (issue #791)."
+  },
+  "drinksGuideCarbsOnly": "This guide looks at carbs only, not at your other preferences.",
+  "@drinksGuideCarbsOnly": {
+    "description": "Under drinksGuideTitleCarbs, over the guide's sections: a drink it calls fine may still go against another preference, such as cream for a vegan (issue #791)."
+  },
   "drinksGuideDisclaimer": "Typical net-carb ranges per standard serving. All figures are estimates — actual values vary by brand, size, and recipe.",
   "drinksGuideSectionOrderAsIs": "ORDER AS-IS",
   "drinksGuideSectionSwap": "ASK FOR A SWAP",

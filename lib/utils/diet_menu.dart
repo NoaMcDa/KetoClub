@@ -25,6 +25,13 @@ const int dietFitAmberFloor = 40;
 bool needsDishFacts(Set<DietProfile> profiles) =>
     !setEquals(profiles, const <DietProfile>{DietProfile.keto});
 
+/// The preferences that are about carbs, which is all the drinks guide
+/// knows of a drink (#791).
+const Set<DietProfile> carbDietProfiles = <DietProfile>{
+  DietProfile.keto,
+  DietProfile.lowCarb,
+};
+
 /// One thing about a dish that decided its verdict, shown on its card.
 @immutable
 sealed class DietReason {
