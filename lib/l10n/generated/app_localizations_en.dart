@@ -970,6 +970,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.';
 
   @override
+  String get namePlaceCardBodyKept =>
+      'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.';
+
+  @override
   String get namePlaceCardAction => 'Name the restaurant';
 
   @override
@@ -993,6 +997,18 @@ class AppLocalizationsEn extends AppLocalizations {
       other:
           'Pick the exact place so the menu lands on the right spot on the map. Your menu has $count dishes.',
       one: 'Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String namePlaceIntroKept(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pick the restaurant to find this menu later in My places. Your menu has $count dishes.',
+      one: 'Pick the restaurant to find this menu later in My places. Your menu has 1 dish.',
     );
     return '$_temp0';
   }
@@ -1077,6 +1093,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceSubmitKeep => 'Save the name';
+
+  @override
+  String get namePlaceMissingPlace =>
+      'Search for the restaurant, then pick it from the list.';
+
+  @override
+  String get namePlaceMissingName => 'Type the restaurant\'s name.';
+
+  @override
+  String get namePlaceMissingStreet =>
+      'Search for the street, then pick it from the list.';
 
   @override
   String get namePlaceShareFailedNotConfigured =>

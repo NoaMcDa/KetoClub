@@ -1541,6 +1541,12 @@ abstract class AppLocalizations {
   /// **'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.'**
   String get namePlaceCardBody;
 
+  /// In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40).
+  ///
+  /// In en, this message translates to:
+  /// **'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.'**
+  String get namePlaceCardBodyKept;
+
   /// No description provided for @namePlaceCardAction.
   ///
   /// In en, this message translates to:
@@ -1570,6 +1576,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}'**
   String namePlaceIntro(num count);
+
+  /// In place of namePlaceIntro for a menu in a language the map does not take (issue #785, D40).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Pick the restaurant to find this menu later in My places. Your menu has 1 dish.} other{Pick the restaurant to find this menu later in My places. Your menu has {count} dishes.}}'**
+  String namePlaceIntroKept(num count);
 
   /// No description provided for @namePlaceNameLabel.
   ///
@@ -1702,6 +1714,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save the name'**
   String get namePlaceSubmitKeep;
+
+  /// Over the naming step's button while it is off (issue #793): what is still missing in the list of places.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for the restaurant, then pick it from the list.'**
+  String get namePlaceMissingPlace;
+
+  /// As namePlaceMissingPlace, for a place added by hand that has no name yet (issue #793).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the restaurant\'s name.'**
+  String get namePlaceMissingName;
+
+  /// As namePlaceMissingPlace, for a place added by hand whose street is typed or empty but not picked yet (issue #793).
+  ///
+  /// In en, this message translates to:
+  /// **'Search for the street, then pick it from the list.'**
+  String get namePlaceMissingStreet;
 
   /// No description provided for @namePlaceShareFailedNotConfigured.
   ///

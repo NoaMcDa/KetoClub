@@ -974,6 +974,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.';
 
   @override
+  String get namePlaceCardBodyKept =>
+      'עם שם יהיה קל למצוא את התפריט אחר כך ב\"המקומות שלי\". תפריטים בשפה הזו עדיין לא עולים למפה של קטוקלאב, ולכן הוא נשאר במכשיר הזה.';
+
+  @override
   String get namePlaceCardAction => 'תנו שם למסעדה';
 
   @override
@@ -998,6 +1002,19 @@ class AppLocalizationsHe extends AppLocalizations {
           'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם $count מנות.',
       two: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.',
       one: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String namePlaceIntroKept(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם $count מנות.',
+      two: 'בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם שתי מנות.',
+      one: 'בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם מנה אחת.',
     );
     return '$_temp0';
   }
@@ -1081,6 +1098,17 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get namePlaceSubmitKeep => 'שמרו את השם';
+
+  @override
+  String get namePlaceMissingPlace =>
+      'כדי להמשיך, חפשו את המסעדה ובחרו אותה מהרשימה.';
+
+  @override
+  String get namePlaceMissingName => 'כדי להמשיך, כתבו את שם המסעדה.';
+
+  @override
+  String get namePlaceMissingStreet =>
+      'כדי להמשיך, חפשו את הרחוב ובחרו אותו מהרשימה.';
 
   @override
   String get namePlaceShareFailedNotConfigured =>

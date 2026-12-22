@@ -140,6 +140,49 @@ void main() {
       expect(find.text(_en.namePlaceCardAction), findsOneWidget);
     });
 
+    testWidgets('an English menu, which the map does not take yet, is '
+        'offered a name on this device only (#785)', (tester) async {
+      // Arrange
+      final rig = _Rig();
+      final english = Menu(
+        venueRef: _scanRef,
+        currency: 'ILS',
+        fetchedAt: _now,
+        categories: const <MenuCategory>[
+          MenuCategory(
+            id: 'c',
+            name: 'Mains',
+            dishes: <Dish>[
+              Dish(
+                id: 'd1',
+                name: 'Grilled salmon with lemon',
+                description: 'Served with a green salad and olive oil',
+                price: 0,
+                options: <DishOption>[],
+              ),
+            ],
+          ),
+        ],
+      );
+      rig.repository.stub(_scanRef, MenuFetched(menu: english));
+
+      // Act
+      await rig.pump(tester);
+
+      // Assert
+      expect(_card, findsOneWidget);
+      expect(find.text(_en.namePlaceCardBodyKept), findsOneWidget);
+      expect(find.text(_en.namePlaceCardBody), findsNothing);
+
+      // Act
+      await tester.tap(find.text(_en.namePlaceCardAction));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.namePlaceIntroKept(1)), findsOneWidget);
+      expect(find.text(_en.namePlaceShareUnavailable), findsOneWidget);
+    });
+
     testWidgets('a Wolt menu, or a build with no step, shows none', (
       tester,
     ) async {

@@ -1270,7 +1270,10 @@ class _MenuScreenState extends State<MenuScreen> {
         key: const ValueKey('namePlaceCard'),
         icon: Icons.add_location_alt_outlined,
         title: l10n.namePlaceTitle,
-        message: l10n.namePlaceCardBody,
+        // No promise of the map to a menu it will not take (#785).
+        message: controller.canSharePlace
+            ? l10n.namePlaceCardBody
+            : l10n.namePlaceCardBodyKept,
         primary: AppNoticeAction(
           label: l10n.namePlaceCardAction,
           onPressed: () => unawaited(_namePlace(controller, services)),

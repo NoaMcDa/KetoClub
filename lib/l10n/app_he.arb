@@ -352,6 +352,7 @@
   "placeSearchFailedProviderChanged": "שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
   "namePlaceTitle": "איזו מסעדה זו?",
   "namePlaceCardBody": "בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.",
+  "namePlaceCardBodyKept": "עם שם יהיה קל למצוא את התפריט אחר כך ב\"המקומות שלי\". תפריטים בשפה הזו עדיין לא עולים למפה של קטוקלאב, ולכן הוא נשאר במכשיר הזה.",
   "namePlaceCardAction": "תנו שם למסעדה",
   "namePlaceCardShared": "במפה בתור {place}.",
   "@namePlaceCardShared": {
@@ -364,6 +365,10 @@
   "namePlaceCardChange": "שינוי",
   "namePlaceIntro": "{count, plural, one{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.} two{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.} other{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם {count} מנות.}}",
   "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceIntroKept": "{count, plural, one{בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם מנה אחת.} two{בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם שתי מנות.} other{בחרו את המסעדה כדי למצוא את התפריט אחר כך ב\"המקומות שלי\". בתפריט שלכם {count} מנות.}}",
+  "@namePlaceIntroKept": {
     "placeholders": { "count": { "type": "num" } }
   },
   "namePlaceNameLabel": "שם המסעדה",
@@ -397,6 +402,9 @@
   "namePlaceShareUnavailable": "תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט הזה נשאר במכשיר.",
   "namePlaceSubmitShare": "הוסיפו למפה",
   "namePlaceSubmitKeep": "שמרו את השם",
+  "namePlaceMissingPlace": "כדי להמשיך, חפשו את המסעדה ובחרו אותה מהרשימה.",
+  "namePlaceMissingName": "כדי להמשיך, כתבו את שם המסעדה.",
+  "namePlaceMissingStreet": "כדי להמשיך, חפשו את הרחוב ובחרו אותו מהרשימה.",
   "namePlaceShareFailedNotConfigured": "השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.",
   "namePlaceShareFailedTooLarge": "השם נשמר. התפריט גדול מכדי לשתף אותו.",
   "namePlaceShareFailedTimeout": "השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.",

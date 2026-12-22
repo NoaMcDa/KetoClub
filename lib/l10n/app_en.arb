@@ -499,6 +499,10 @@
     "description": "Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651)."
   },
   "namePlaceCardBody": "Pick its exact place to put this menu on KetoClub's map, for everyone to find.",
+  "namePlaceCardBodyKept": "Name it to find it later in My places. Menus in this language do not go on KetoClub's map yet, so this one stays on this device.",
+  "@namePlaceCardBodyKept": {
+    "description": "In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40)."
+  },
   "namePlaceCardAction": "Name the restaurant",
   "namePlaceCardShared": "On the map as {place}.",
   "@namePlaceCardShared": {
@@ -512,6 +516,11 @@
   "namePlaceCardChange": "Change",
   "namePlaceIntro": "{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}",
   "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceIntroKept": "{count, plural, one{Pick the restaurant to find this menu later in My places. Your menu has 1 dish.} other{Pick the restaurant to find this menu later in My places. Your menu has {count} dishes.}}",
+  "@namePlaceIntroKept": {
+    "description": "In place of namePlaceIntro for a menu in a language the map does not take (issue #785, D40).",
     "placeholders": { "count": { "type": "num" } }
   },
   "namePlaceNameLabel": "Restaurant name",
@@ -546,6 +555,18 @@
   "namePlaceShareUnavailable": "Menus in this language are not shared yet, so this one stays on this device.",
   "namePlaceSubmitShare": "Put it on the map",
   "namePlaceSubmitKeep": "Save the name",
+  "namePlaceMissingPlace": "Search for the restaurant, then pick it from the list.",
+  "@namePlaceMissingPlace": {
+    "description": "Over the naming step's button while it is off (issue #793): what is still missing in the list of places."
+  },
+  "namePlaceMissingName": "Type the restaurant's name.",
+  "@namePlaceMissingName": {
+    "description": "As namePlaceMissingPlace, for a place added by hand that has no name yet (issue #793)."
+  },
+  "namePlaceMissingStreet": "Search for the street, then pick it from the list.",
+  "@namePlaceMissingStreet": {
+    "description": "As namePlaceMissingPlace, for a place added by hand whose street is typed or empty but not picked yet (issue #793)."
+  },
   "namePlaceShareFailedNotConfigured": "The name is saved. This app has no KetoClub server set up, so the menu was not shared.",
   "namePlaceShareFailedTooLarge": "The name is saved. The menu is too large to share.",
   "namePlaceShareFailedTimeout": "The name is saved. KetoClub's server took too long to answer. Try again in a moment.",
