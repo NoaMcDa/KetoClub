@@ -431,6 +431,8 @@ def _live_and_background(
     state.keton = ModelReady(cast(Any, runtime))
     state.keton_rate_limiter = limiter
     state.keton_slots = slots
+    state.rules_rate_limiter = None
+    state.rules_slots = asyncio.Semaphore(1)
     state.prediction_log = NULL_PREDICTION_LOG
     state.metrics = Metrics()
     live = ClassifyContext._from_state(state, INSTALL_ID)
@@ -527,6 +529,8 @@ class _StateOf:
         self.keton = context.keton
         self.keton_rate_limiter = context.keton_limiter
         self.keton_slots = context.keton_slots
+        self.rules_rate_limiter = context.rules_limiter
+        self.rules_slots = context.rules_slots
         self.prediction_log = context.prediction_log
         self.metrics = context.metrics
 

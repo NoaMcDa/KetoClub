@@ -81,6 +81,7 @@ from app.services.auth import reject_authorization
 from app.services.classify import (
     Classified,
     ClassifyContext,
+    RulesRateLimited,
     UnsupportedLanguage,
     classify,
     dart_now,
@@ -330,6 +331,10 @@ async def read_website_menu(
         )
     except UnsupportedLanguage:
         # The menu still goes back, unanalysed and unstored (D40).
+        result = None
+    except RulesRateLimited:
+        # So it does when the rule engine's bucket is empty (#761): the app
+        # judges a menu that comes with no analysis itself.
         result = None
     analysis = None if result is None else result.analysis
     response.headers["X-KetoClub-Cache"] = "bypass" if result is None else result.cache

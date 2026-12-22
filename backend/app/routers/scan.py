@@ -99,7 +99,7 @@ def max_scan_body_bytes(settings: Settings) -> int:
     response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
     responses={
-        status: {"model": ErrorResponse} for status in (400, 413, 422, 503, 504)
+        status: {"model": ErrorResponse} for status in (400, 413, 422, 429, 503, 504)
     },
     openapi_extra=_OPENAPI,
 )

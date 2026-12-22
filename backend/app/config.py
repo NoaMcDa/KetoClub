@@ -743,6 +743,16 @@ class Settings(BaseSettings):
     # instance all day.
     KETON_RATE_LIMIT_PER_MINUTE: int = 3
     KETON_RATE_LIMIT_PER_DAY: int = 180
+    # Per-install-ID limit on answers of the rule engine (#761): with
+    # CLASSIFIER_ENGINE=off every analysis, with Keton every one it could not
+    # give. Past it → 429 rateLimited, and the app judges the menu with its
+    # own rule engine. 20 a minute is more menus than one person opens.
+    RULES_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 20
+    RULES_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 400
+    # The most dishes a menu may hold to be analysed at all (#761); more is
+    # 413 tooLarge, on which the app judges it itself. A pasted menu and a
+    # website's are cut at 1,000 (maxAnalysedDishes) before they get here.
+    CLASSIFY_MAX_DISHES: Annotated[int, Field(ge=1)] = 2000
     # Largest POST /v1/classify body in bytes (768 KiB), checked against
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.

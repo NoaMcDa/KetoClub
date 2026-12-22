@@ -222,6 +222,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.keton_slots = asyncio.Semaphore(
             resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
         )
+        # The rule engine judges one part of one menu at a time (#761).
+        app.state.rules_slots = asyncio.Semaphore(1)
         # How many scans are read at once (D33, #506), on the same loop,
         # and how many wait for their turn (#764, #769).
         app.state.scan_slots = ScanSlots(
@@ -297,6 +299,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.keton_rate_limiter = RateLimiter(
         per_minute=resolved_settings.KETON_RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.KETON_RATE_LIMIT_PER_DAY,
+    )
+    # The rule engine's (#761): spent by every rules answer.
+    app.state.rules_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.RULES_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.RULES_RATE_LIMIT_PER_DAY,
     )
     # The website route's limits (D19): per site across every install, so
     # KetoClub never hammers one restaurant, and per install, so the route

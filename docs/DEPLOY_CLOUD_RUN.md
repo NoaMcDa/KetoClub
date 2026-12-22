@@ -225,6 +225,8 @@ reads more dishes of a menu (D59); no deploy setting overrides any of them.
 | Light reads per network address (the map's tiles and clusters, restaurants, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
 | Every other request per network address (analyses, scans, website reads, text menus, the street search, every write, the operator's `/v1/admin` routes) | 120 a minute (`IP_RATE_LIMIT_PER_MINUTE`, D52, D59) | 429 |
 | Keton analyses per install id | 3 a minute, 180 a day (`KETON_RATE_LIMIT_*`) | The rule engine answers, stamped `rateLimited` (200) |
+| Rule engine answers per install id | 20 a minute, 400 a day (`RULES_RATE_LIMIT_*`) | 429 `rateLimited`; the app's own rule engine answers |
+| Dishes in one menu | 2,000 (`CLASSIFY_MAX_DISHES`) | 413 `tooLarge`; the app's own rule engine answers |
 | Keton inferences at once | 1 (`MODEL_MAX_CONCURRENT_INFERENCES`) | The request waits its turn |
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 110 (`KETON_MAX_DISHES`, D59; was 100) | The rest get the rule engine's verdict; measure it on Cloud Run (step 11) |

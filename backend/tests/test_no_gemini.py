@@ -19,6 +19,7 @@ its value, and the server starts.
 """
 
 import importlib.util
+import json
 import logging
 import re
 from collections.abc import Iterator
@@ -36,6 +37,7 @@ from tests.analysis_support import (
     client,
     keton_settings,
     settings,
+    steak_and_salad_menu,
 )
 
 # These menus are English and their subject is not the menu's language:
@@ -270,15 +272,31 @@ def test_chat_is_gone(google: respx.Route) -> None:
     assert not google.called
 
 
-def test_no_analysis_route_answers_429_for_a_model_bucket() -> None:
+def test_no_analysis_route_answers_429_for_a_model_bucket(
+    keton_bundle: Path,
+) -> None:
     """An empty Keton bucket is the rule engine stamped ``rateLimited``
-    (#557): only the write endpoints and the website fetches still list
-    429."""
-    with client(settings()) as test_client:
-        paths = test_client.app.openapi()["paths"]  # type: ignore[attr-defined]
+    (#557), never a 429: only the rule engine's own bucket is one (#761)."""
+    one = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
+    body = {
+        "menu": steak_and_salad_menu(),
+        "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
+    }
+    other = json.loads(json.dumps(body))
+    other["menu"]["categories"][0]["dishes"][0]["name"] = "Another steak"
 
-    for path in ("/v1/classify", "/v1/text-menu", "/v1/scan"):
-        assert "429" not in paths[path]["post"]["responses"], path
+    with client(one) as test_client:
+        answers = [
+            test_client.post("/v1/classify", json=each, headers=HEADERS)
+            for each in (body, other)
+        ]
+
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert [answer.json()["analysis"]["engine"]["kind"] for answer in answers] == [
+        "model",
+        "rules",
+    ]
+    assert answers[1].json()["analysis"]["engine"]["reason"] == "rateLimited"
 
 
 def _menu() -> dict[str, object]:

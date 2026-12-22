@@ -50,18 +50,18 @@ Routes shipped so far:
 | `GET /v1/map/clusters/{cell4}` | D47 | **yes** (rate limiting only) | **yes** (the same bucket) | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
 | `POST /v1/confirmations` | #656 | **yes** (counted once per install, never stored) | **yes** (`CONFIRMATIONS_RATE_LIMIT_*`) | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | **yes** (rate limiting only) | **yes** (`CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE`) | How many diners each dish of that restaurant worked for (D54) |
-| `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
+| `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | A complete analysis of a menu the client holds (D25), see below |
 | `POST /v1/facts` | D64 | **yes** (rate limiting only) | **yes** (`FACTS_RATE_LIMIT_*`, only when the model is asked), and a monthly money cap | A menu's dishes as diet-neutral facts, read by a paid model; **off by default** (503 `notConfigured`), see "Dish facts" |
-| `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
-| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
+| `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | A pasted menu, read and analysed (D18, D25), see below |
+| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
 | `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
 The website route, `POST /v1/menus`, the two restaurant routes, the four
 D25 routes and the street search require `X-KetoClub-Install-Id`
-and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
-reading pages, and a rules answer, spend nothing). A missing or malformed
+and enforce a per-install limit (`/v1/scan` spends Keton's bucket or the
+rule engine's, and nothing for reading the pages). A missing or malformed
 install id is answered
 `400 {"reason":"badResponse"}`.
 
@@ -75,8 +75,8 @@ default ("Dish facts", D64). Only `app/facts_model/` may name a provider:
 nothing else in `app/`, `tools/` or `.env.example` does
 (`tests/test_no_gemini.py` pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
 table is dropped at startup (`app/services/cache_purge.py`,
-`drop_retired_tables`). Keton's bucket is the only analysis bucket; empty,
-it is the rules stamped `rateLimited` on every route, never a 429. A setting
+`drop_retired_tables`). Keton's bucket and, since #761, the rule engine's are the only analysis buckets; Keton's empty,
+it is the rules stamped `rateLimited` on every route. A setting
 an older release read, still in `.env`, is ignored at startup with one
 `ketoclub.config` warning naming it, never its value (see "Configuration").
 
@@ -199,7 +199,12 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   "0.4"}` (#514), or the rule engine's `{"kind": "rules", "reason": …}`:
   `notConfigured` (engine `off`, a source not listed, no bundle loaded),
   `rateLimited` (Keton's bucket empty) or `badResponse` (Keton failed). A
-  rules answer is never an error here. An app older than #514 cannot read
+  rules answer is never an error here. The rule engine works in worker
+  threads, 40 dishes at a time, and spends a bucket of its own
+  (`RULES_RATE_LIMIT_*`, #761): empty, the answer is 429 `rateLimited` and
+  the app judges the menu with the rule engine it carries
+  (`/v1/website-menu` answers the menu with `analysis: null` instead). A
+  menu with more than `CLASSIFY_MAX_DISHES` dishes is 413 `tooLarge`. An app older than #514 cannot read
   `kind: "model"`.
 - **Analysis cache** (`analysis_cache`, `ANALYSIS_CACHE_TTL_SECONDS`): keyed
   by `sha256(menuDigest|model|schemaVersion|netCarbLimitGrams|constraints)`,
@@ -226,7 +231,7 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `keton`, or `rules` (engine `keton` with the source unlisted or no bundle
   loaded). Keton spends its own bucket (`KETON_RATE_LIMIT_*`) just before an
   inference: empty, every route answers 200 with the rules stamped
-  `rateLimited`, never a 429 (#557; `/v1/classify` and `/v1/text-menu` used
+  `rateLimited`, not a 429 (#557; `/v1/classify` and `/v1/text-menu` used
   to answer 429). A dish whose Keton input does not
   validate (#544) takes the rule engine's verdict inside the Keton-stamped
   analysis; a menu with no valid dish, an inference error and an analysis
@@ -2195,6 +2200,8 @@ the full list with defaults and descriptions.
 | `CONFIRMATIONS_RATE_LIMIT_PER_MINUTE`, `CONFIRMATIONS_RATE_LIMIT_PER_DAY` | `10`, `60` | Dish confirmations per install id (D54) |
 | `CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE` | `60` | Confirmation-count reads per install id in any 60 s; no daily cap (D54) |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
+| `RULES_RATE_LIMIT_PER_MINUTE`, `RULES_RATE_LIMIT_PER_DAY` | `20`, `400` | Per install id, answers of the rule engine (#761): every analysis with `CLASSIFIER_ENGINE=off`, else those Keton could not give. Empty → 429 `rateLimited`, and the app's own rule engine answers |
+| `CLASSIFY_MAX_DISHES` | `2000` | Most dishes a menu may hold to be analysed (#761); more → 413 `tooLarge`. Pasted and website menus are cut at 1,000 before |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `TEXT_MENU_MAX_BODY_BYTES` | `1310720` | Largest `POST /v1/text-menu` body (1.25 MiB); over it → 413 `payloadTooLarge` (#689) |
 | `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch`, `/v1/website-menu` and `/v1/confirmations`, and of `PUT /v1/me` (read only after its token is checked); over it → 413 `payloadTooLarge` (#689) |

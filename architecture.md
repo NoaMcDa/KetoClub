@@ -4791,6 +4791,14 @@ announces.
 backend, and no real Keton result has reached a device (D31's "unverified
 beyond one laptop" still holds).
 
+**Amended 2026-12-22 (#761): the rule engine has a bucket too.** It ran on
+the server's event loop, so one legal menu stopped every route for seconds.
+It now works in worker threads, 40 dishes at a time, and spends
+`RULES_RATE_LIMIT_*` (20 a minute and 400 a day per install id). An empty one
+is 429 `rateLimited`, and a menu of more than `CLASSIFY_MAX_DISHES` (2,000)
+dishes 413 `tooLarge`; the app answers both with the rule engine it carries.
+An empty Keton bucket is still the server's rules, stamped `rateLimited`.
+
 ### D33 — Scans are read with no tokens: a PDF's text layer, else Tesseract
 
 *(Amends D15, D22, D25 and D32. Issues #506 and #507, built together on
