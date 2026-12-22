@@ -161,7 +161,7 @@ def document_bytes(value: Any) -> int:
     return len(str(value).encode("utf-8")) + 1
 
 
-def _checked(path: str, document: Document) -> Document:
+def checked_document(path: str, document: Document) -> Document:
     """``document``, or :class:`StoreFullError` when it is over the limit."""
     size = document_bytes(document) + 32 + len(path.encode("utf-8"))
     if size > MAX_DOCUMENT_BYTES:
@@ -434,7 +434,7 @@ async def _rewrite(
     pin's tiles and their cluster cells."""
     source = str(menu_doc["source"])
     mpath, rpath = menu_path(rid, source), restaurant_path(rid)
-    menu_doc = _checked(mpath, _with_counts(menu_doc, rid))
+    menu_doc = checked_document(mpath, _with_counts(menu_doc, rid))
     menus = dict(restaurant.get("menus") or {})
     menus[source] = _summary_json(menu_doc)
     pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
@@ -444,7 +444,7 @@ async def _rewrite(
     # Every read is done: from here on, only writes.
     transaction.set(mpath, menu_doc)
     restaurant_doc = _restaurant_doc(restaurant, menus, pin, menu_doc["last_seen_at"])
-    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    transaction.set(rpath, checked_document(rpath, restaurant_doc))
     tiles.write(transaction)
 
     return Upserted(
@@ -510,7 +510,7 @@ class _TileChange:
                         len(pins),
                         size,
                     )
-                transaction.set(path, _checked(path, document))
+                transaction.set(path, checked_document(path, document))
             else:
                 transaction.delete(path)
         for cell4, path in self._cluster_paths.items():
@@ -571,7 +571,7 @@ async def _correct_place(
             continue
         document = dict(stored)
         document.update(fields)
-        changed[path] = _checked(path, document)
+        changed[path] = checked_document(path, document)
         menus[source] = _summary_json(document)
     pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
     tiles = _TileChange(rid, restaurant.get("cell"), pin)
@@ -583,7 +583,7 @@ async def _correct_place(
     restaurant_doc = _restaurant_doc(
         restaurant, menus, pin, restaurant.get("updated_at") or datetime.now(UTC)
     )
-    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    transaction.set(rpath, checked_document(rpath, restaurant_doc))
     tiles.write(transaction)
     return PlaceCorrected(menus=len(changed), cells=tiles.cells)
 
@@ -604,7 +604,7 @@ async def _set_fit(
         return frozenset()
     if not same_dishes(stored["menu_json"], menu):
         return frozenset()
-    document = _checked(mpath, {**stored, "fit": fit})
+    document = checked_document(mpath, {**stored, "fit": fit})
     menus = dict(restaurant.get("menus") or {})
     menus[source] = _summary_json(document)
     pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
@@ -616,7 +616,7 @@ async def _set_fit(
     restaurant_doc = _restaurant_doc(
         restaurant, menus, pin, restaurant.get("updated_at") or datetime.now(UTC)
     )
-    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    transaction.set(rpath, checked_document(rpath, restaurant_doc))
     tiles.write(transaction)
     return tiles.cells
 
@@ -943,7 +943,7 @@ class FirestoreAnalysisCache:
             "expires_at": created_at + timedelta(seconds=self._ttl),
         }
         try:
-            await self._documents.set(path, _checked(path, document))
+            await self._documents.set(path, checked_document(path, document))
         except Exception as error:  # noqa: BLE001 - the answer goes out anyway
             logger.warning("analysis_cache write failed error=%s", type(error).__name__)
 
@@ -955,7 +955,9 @@ class FirestorePredictions:
         self._documents = documents
 
     async def add(self, document: Mapping[str, Any]) -> None:
-        await self._documents.add(PREDICTIONS, _checked(PREDICTIONS, dict(document)))
+        await self._documents.add(
+            PREDICTIONS, checked_document(PREDICTIONS, dict(document))
+        )
 
     async def read_all(self, *, page_size: int = 500) -> AsyncIterator[dict[str, Any]]:
         query = Query(PREDICTIONS, limit=page_size, order_by="created_at")
@@ -997,7 +999,7 @@ class FirestoreFactsCache:
             "created_at": created_at,
             "expires_at": created_at + timedelta(seconds=self._ttl),
         }
-        await self._documents.set(path, _checked(path, document))
+        await self._documents.set(path, checked_document(path, document))
 
 
 _SPEND_KEYS: Final = ("billed", "reserved", "requests", "warned_limit")

@@ -43,8 +43,9 @@ the map (another menu, or another name, city, address, place or
 coordinates than the map shows, whichever source it is stored under) is
 not stored: unless the owner marked its
 sender trusted on the admin page, it joins the review queue as a
-``menuReplacement`` and the answer is 202 with ``queued: true``. The menu
-on the map stays until the owner approves it
+``menuReplacement`` and the answer is 202 with ``queued: true`` (429
+``rateLimited`` for a sender with ``MAX_WAITING_REPLACEMENTS`` waiting
+already). The menu on the map stays until the owner approves it
 (``app.routers.moderation_admin``); then, as with a trusted sender's, it is
 the one the map shows, analysed or not. A first menu of a place is stored;
 the same menu again, whenever it was read, is a sighting of the one shown
@@ -54,7 +55,6 @@ queue item's author and nothing else; it is never logged.
 otherwise both routes are a plain 404.
 """
 
-import json
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -70,6 +70,7 @@ from app.errors import BackendError
 from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import Menu, MenuAnalysed, to_json
 from app.moderation.contributions import (
+    MAX_WAITING_REPLACEMENTS,
     MENU_REPLACEMENT,
     ContributionRepository,
     Target,
@@ -265,20 +266,36 @@ async def _queue_replacement(
     uid: str,
     submission_count: int,
 ) -> MenuStoredResponse:
-    """Puts a replacement in the review queue (D62): 202, nothing stored."""
+    """Puts a replacement in the review queue (D62): 202, nothing stored.
+    One person has at most ``MAX_WAITING_REPLACEMENTS`` waiting: past it,
+    429 ``rateLimited``. 413 when it is past a store document, as the same
+    menu would be on the map."""
     contributions: ContributionRepository = request.app.state.contributions
-    await contributions.add(
-        kind=MENU_REPLACEMENT,
-        author_uid=uid,
-        target=Target(source=body.source, platform_id=body.platform_id),
-        content={
-            "venue_name": body.venue_name,
-            "dish_count": len(body.menu.all_dishes()),
-            "upload": json.loads(body.model_dump_json()),
-            "analysis": analysis,
-        },
-        now=datetime.now(UTC),
+    waiting = await contributions.pending_by(
+        uid, MENU_REPLACEMENT, limit=MAX_WAITING_REPLACEMENTS
     )
+    if waiting >= MAX_WAITING_REPLACEMENTS:
+        logger.info("menus store refused=tooManyWaiting")
+        raise BackendError(429, "rateLimited")
+    upload = body.model_dump(mode="json", exclude={"menu", "analysis"})
+    try:
+        await contributions.add(
+            kind=MENU_REPLACEMENT,
+            author_uid=uid,
+            target=Target(source=body.source, platform_id=body.platform_id),
+            content={
+                "venue_name": body.venue_name,
+                "dish_count": len(body.menu.all_dishes()),
+            },
+            payload={
+                "upload": {**upload, "menu": to_json(body.menu)},
+                "analysis": analysis,
+            },
+            now=datetime.now(UTC),
+        )
+    except StoreFullError:
+        logger.info("menus store source=%s refused=storeFull", body.source)
+        raise BackendError(413, "payloadTooLarge") from None
     logger.info("menus store source=%s queued=replacement", body.source)
     response.status_code = status.HTTP_202_ACCEPTED
     return MenuStoredResponse(

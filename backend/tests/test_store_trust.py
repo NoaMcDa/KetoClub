@@ -12,9 +12,11 @@ from fastapi.testclient import TestClient
 from app.accounts.users import DocumentUserRepository, account_handle
 from app.config import Settings
 from app.main import create_app
+from app.routers import menus
 from app.store import geohash
 from app.store.documents import InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
+from app.store.sql import SqlStore
 from tests.server_engine import (
     UPLOADER_UID,
     judge_honestly,
@@ -68,7 +70,11 @@ def _menu(*names: str, source: str = "scan") -> dict[str, Any]:
     }
 
 
-def _upload(client: TestClient, *names: str, **extra: Any) -> Any:
+def _upload(
+    client: TestClient, *names: str, judged: dict[str, Any] | None = None, **extra: Any
+) -> Any:
+    """An upload; ``judged`` is the server's own analysis of it when the
+    body carries none."""
     body: dict[str, Any] = {
         "source": "scan",
         "platform_id": _PLACE_ID,
@@ -81,6 +87,8 @@ def _upload(client: TestClient, *names: str, **extra: Any) -> Any:
         **extra,
     }
     judge_honestly(client, body)
+    if judged is not None:
+        judge_honestly(client, {**body, "analysis": judged})
     headers = {"X-KetoClub-Install-Id": _INSTALL_ID, **sign_in(client)}
     return client.post("/v1/menus", json=body, headers=headers)
 
@@ -267,6 +275,60 @@ def test_a_trusted_menu_with_no_analysis_replaces_too(client: TestClient) -> Non
     [pin] = _pins(client)
     assert pin["score"] is None
     assert _stored_dishes(client) == ["סלט חסה"]
+
+
+def test_the_queue_lists_a_summary_and_one_item_shows_the_menu(
+    client: TestClient,
+) -> None:
+    """#771: a queue of large menus must still open."""
+    _upload(client, "סטייק אנטריקוט")
+    _upload(client, "פסטה ברוטב שמנת")
+
+    [item] = _queue(client)
+    assert item["content"] == {"venue_name": "Hamosad", "dish_count": 1}
+
+    whole = client.get(f"/v1/admin/contributions/{item['id']}", headers=_ADMIN).json()
+    upload = whole["content"]["upload"]
+    assert upload["menu"]["categories"][0]["dishes"][0]["name"] == "פסטה ברוטב שמנת"
+    assert whole["content"]["dish_count"] == 1
+
+
+def test_one_person_has_only_so_many_replacements_waiting(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(menus, "MAX_WAITING_REPLACEMENTS", 2)
+    _upload(client, "סטייק אנטריקוט")
+    assert [_upload(client, name).status_code for name in ("א", "ב")] == [202, 202]
+
+    refused = _upload(client, "ג")
+
+    assert refused.status_code == 429
+    assert refused.json()["reason"] == "rateLimited"
+    assert len(_queue(client)) == 2
+    client.post(
+        f"/v1/admin/contributions/{_queue(client)[0]['id']}/review",
+        json={"action": "reject"},
+        headers=_ADMIN,
+    )
+    assert _upload(client, "ג").status_code == 202
+
+
+def test_a_replacement_too_big_for_the_store_is_413(client: TestClient) -> None:
+    """#768: Firestore refuses the document; it was a 500."""
+    _upload(client, "סטייק אנטריקוט")
+    names = [f"מנה {index} " + "א" * 200 for index in range(1200)]
+    analysis = _analysis(*names)
+    for judged in analysis["dishes"]:
+        judged["why"] = "א" * 200  # the server's own words count too
+
+    refused = _upload(client, *names, judged=analysis)
+
+    if isinstance(client.app.state.store, SqlStore):  # type: ignore[attr-defined]
+        assert refused.status_code == 202  # SQL has no document limit
+        return
+    assert refused.status_code == 413
+    assert refused.json()["reason"] == "payloadTooLarge"
+    assert _queue(client) == []
 
 
 def test_approving_a_replacement_puts_it_on_the_map(client: TestClient) -> None:

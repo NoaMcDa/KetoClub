@@ -13,7 +13,9 @@ answer is ``Cache-Control: no-store``.
   by someone the owner has not marked trusted is still ``approved`` and
   shown, with ``flagged: true`` (D63): ``approve`` keeps it on show,
   ``reject`` or ``remove`` takes it down.
-* ``GET /admin/contributions/{id}``: one contribution in any status.
+* ``GET /admin/contributions/{id}``: one contribution in any status, with
+  what the queue leaves out: a ``menuReplacement``'s whole ``upload`` and
+  ``analysis`` in its ``content``. The queue lists its summary alone.
 * ``POST /admin/contributions/{id}/review``: ``{"action": "approve" |
   "reject" | "remove" | "edit", "note": str | null, "content": {...}}``.
   ``edit`` takes ``content``, checked by its kind's rules
@@ -52,6 +54,7 @@ router only when ``MODERATION_ENABLED`` is true.
 """
 
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -269,11 +272,14 @@ async def queue(
 async def read_contribution(
     request: Request, response: Response, contribution_id: ContributionId
 ) -> QueueItem:
-    """One contribution in any status."""
+    """One contribution in any status, with its payload."""
     response.headers["Cache-Control"] = "no-store"
     found = await _contributions(request).get(contribution_id)
     if found is None:
         raise BackendError(404, "contributionNotFound")
+    payload = await _contributions(request).payload(contribution_id)
+    if payload is not None:
+        found = replace(found, content={**found.content, **payload})
     return await _item(request, found, datetime.now(UTC))
 
 
@@ -303,8 +309,13 @@ async def on_approval(request: Request, contribution: Contribution) -> None:
         request.app.state.map_tile_cache.forget(gone.cells)
         logger.info("moderation take down menus=%d", gone.menus)
     elif contribution.kind == MENU_REPLACEMENT:
-        upload = MenuUploadRequest.model_validate(contribution.content["upload"])
-        analysis = contribution.content.get("analysis")
+        # One queued before payloads were kept apart holds it as content.
+        payload = (
+            await _contributions(request).payload(contribution.id)
+            or contribution.content
+        )
+        upload = MenuUploadRequest.model_validate(payload["upload"])
+        analysis = payload.get("analysis")
         if not isinstance(analysis, dict):
             # The server had none when it arrived: asked again now, on a
             # Keton bucket of the owner's own.
