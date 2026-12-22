@@ -3520,4 +3520,220 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsDietChange => 'לשנות';
+
+  @override
+  String get dietVerdictSuitable => 'מתאים';
+
+  @override
+  String get dietVerdictWithChange => 'עם שינוי';
+
+  @override
+  String get dietVerdictAskFirst => 'לשאול קודם';
+
+  @override
+  String get dietVerdictNotSuitable => 'לא מתאים';
+
+  @override
+  String dietFitPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get dietFitLabel => 'מתאים לך';
+
+  @override
+  String dietFitSemanticLabel(int percent) {
+    return '$percent% מהמנות מתאימות להעדפות שלך';
+  }
+
+  @override
+  String dietChosenSemanticLabel(String names) {
+    return 'ההעדפות שלך: $names';
+  }
+
+  @override
+  String get dietEditAction => 'עריכה';
+
+  @override
+  String get dietEditSemanticLabel => 'עריכת ההעדפות שלך';
+
+  @override
+  String get dietSayToWaiter => 'לומר למלצר';
+
+  @override
+  String get dietAskWaiter => 'לשאול את המלצר';
+
+  @override
+  String get dietShowWaiterCard => 'להציג ככרטיס למלצר';
+
+  @override
+  String get dietHighProtein => 'עתיר חלבון';
+
+  @override
+  String dietReasonEvidence(String group, String evidence) {
+    return '$group: $evidence';
+  }
+
+  @override
+  String dietReasonPossible(String group) {
+    return '$group: לא כתוב, כדאי לשאול';
+  }
+
+  @override
+  String get dietReasonCarbs => 'פחמימות';
+
+  @override
+  String dietReasonKeto(String reason) {
+    return 'קיטו: $reason';
+  }
+
+  @override
+  String get dietReasonProteinLow => 'מעט חלבון';
+
+  @override
+  String get dietReasonProteinMedium => 'קצת חלבון';
+
+  @override
+  String get dietReasonUnknown => 'אין מספיק פרטים בתפריט';
+
+  @override
+  String get dietGroupDairy => 'מוצרי חלב';
+
+  @override
+  String get dietGroupGluten => 'גלוטן';
+
+  @override
+  String get dietGroupGrains => 'דגנים';
+
+  @override
+  String get dietGroupRefinedGrain => 'קמח לבן או אורז לבן';
+
+  @override
+  String get dietGroupLegumes => 'קטניות';
+
+  @override
+  String get dietGroupMeat => 'בשר';
+
+  @override
+  String get dietGroupFishSeafood => 'דגים או פירות ים';
+
+  @override
+  String get dietGroupShellfish => 'פירות ים';
+
+  @override
+  String get dietGroupEgg => 'ביצה';
+
+  @override
+  String get dietGroupHoney => 'דבש';
+
+  @override
+  String get dietGroupAddedSugar => 'סוכר';
+
+  @override
+  String get dietGroupDeepFried => 'טיגון עמוק';
+
+  @override
+  String get dietGroupProcessedMeat => 'בשר מעובד';
+
+  @override
+  String get dietGroupGelatin => 'ג\'לטין';
+
+  @override
+  String get dietNoteLowCarbLegumes =>
+      'קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן.';
+
+  @override
+  String get dietNoteDairyCookingFat =>
+      'מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום.';
+
+  @override
+  String get dietNotePaleoButter => 'חמאה: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String get dietNotePaleoHoney => 'דבש: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String get dietNotePaleoSyrup => 'סילאן או מייפל: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String get dietNotePaleoProcessedMeat =>
+      'נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String get dietFactsNotConfigured =>
+      'בינתיים האפליקציה יודעת לשפוט תפריטים רק לפי קיטו, ולכן התפריט הזה מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsBudgetSpent =>
+      'אי אפשר לבדוק תפריטים חדשים לפי ההעדפות שלך עד החודש הבא. התפריט מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsConsentWithheld =>
+      'כדי לבדוק את התפריט לפי ההעדפות שלך צריך לאשר ניתוח בהגדרות.';
+
+  @override
+  String get dietFactsOffline =>
+      'אין חיבור לאינטרנט, ולכן לא היה אפשר לבדוק את התפריט לפי ההעדפות שלך.';
+
+  @override
+  String get dietFactsTimeout =>
+      'בדיקת התפריט ארכה יותר מדי זמן. הוא מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsRateLimited =>
+      'המכשיר הזה הגיע למספר התפריטים החדשים שאפשר לבדוק כרגע. אפשר לנסות שוב מאוחר יותר.';
+
+  @override
+  String get dietFactsBadResponse =>
+      'לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsBackendUnreachable =>
+      'לא היה אפשר להתחבר לשרת, ולכן התפריט מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsUnavailable =>
+      'השרת עמוס כרגע, ולכן התפריט מוצג בלי תוצאות. אפשר לנסות שוב בעוד דקה.';
+
+  @override
+  String get dietFactsTooLarge =>
+      'התפריט הזה גדול מדי לבדיקה. הוא מוצג בלי תוצאות.';
+
+  @override
+  String get dietFactsNoDishes => 'לא נמצאו מנות בתפריט הזה.';
+
+  @override
+  String get dietFactsEnglish =>
+      'התפריט הזה כתוב באנגלית. בינתיים אפשר לבדוק רק תפריטים בעברית, ולכן אין בו תוצאות.';
+
+  @override
+  String get dietFactsOtherLanguage =>
+      'התפריט הזה לא כתוב בעברית. בינתיים אפשר לבדוק רק תפריטים בעברית, ולכן אין בו תוצאות.';
+
+  @override
+  String get dietShowingSuitable => 'מוצגות מנות שמתאימות לך';
+
+  @override
+  String get dietShowingWithChange => 'מוצגות מנות שדורשות שינוי או שאלה';
+
+  @override
+  String get dietShowingNotSuitable => 'מוצגות מנות שלא מתאימות לך';
+
+  @override
+  String get dietShowingSuitableOrChange =>
+      'מוצגות מנות שמתאימות לך, כמו שהן או עם שינוי';
+
+  @override
+  String get dietLegendSuitable => 'שום דבר בתפריט לא נוגד את ההעדפות שלך.';
+
+  @override
+  String get dietLegendWithChange =>
+      'מתאים אחרי שינוי או שאלה: הכרטיס אומר מה.';
+
+  @override
+  String get dietLegendNotSuitable => 'מה שנוגד את ההעדפות שלך הוא חלק מהמנה.';
+
+  @override
+  String get dietLegendNote =>
+      'מנה צריכה להתאים לכל ההעדפות שנבחרו. התוצאות מבוססות רק על הטקסט של התפריט.';
 }

@@ -531,6 +531,7 @@ sealed class AnalysisEngine {
   bool get countsAsAnalysis => switch (this) {
     RulesEngine() => false,
     ModelEngine() => true,
+    FactsEngine() => false,
   };
 }
 
@@ -600,6 +601,38 @@ final class ModelEngine extends AnalysisEngine {
 
   @override
   String toString() => 'ModelEngine($model $version)';
+}
+
+/// Tags verdicts worked out on the phone from a menu's facts, under the
+/// preferences the person chose (D64).
+///
+/// It never counts as an analysis: the verdicts hold for one choice only,
+/// and working them out again is free, so they are not cached, uploaded or
+/// kept with a visit. The facts are what is kept.
+@immutable
+final class FactsEngine extends AnalysisEngine {
+  /// Creates a tag naming the [model] that read the facts.
+  const new({required this.model});
+
+  /// The id of the extractor that read the menu.
+  final String model;
+
+  /// The form the other engines write. [MenuAnalysed.tryFrom] does not read
+  /// it back: such an analysis is never stored.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': 'facts',
+    'model': model,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FactsEngine && other.model == model;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, model);
+
+  @override
+  String toString() => 'FactsEngine($model)';
 }
 
 /// Reads an [AnalysisEngine] written by [RulesEngine.toJson] or
@@ -852,6 +885,7 @@ final class MenuAnalysed extends MenuAnalysis {
     'engine': switch (engine) {
       final RulesEngine rules => rules.toJson(),
       final ModelEngine model => model.toJson(),
+      final FactsEngine facts => facts.toJson(),
     },
     'analysedAt': analysedAt.toUtc().toIso8601String(),
     'options': options?.toJson(),

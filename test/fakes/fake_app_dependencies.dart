@@ -1,3 +1,4 @@
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
@@ -191,6 +192,9 @@ final class FakeAppDependencies {
   /// default, as in every build until the menu and the map follow them.
   bool dietPreferencesEnabled = false;
 
+  /// What each dish of a menu holds (D64); none by default.
+  MenuFactsService menuFacts = const NoMenuFactsService();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -226,5 +230,6 @@ final class FakeAppDependencies {
     moderationClient: moderationClient,
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
+    menuFacts: menuFacts,
   );
 }

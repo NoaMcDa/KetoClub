@@ -5344,6 +5344,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change'**
   String get settingsDietChange;
+
+  /// Badge and counter tile for a dish that suits every chosen dietary preference as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Suitable'**
+  String get dietVerdictSuitable;
+
+  /// Badge and counter tile for a dish that suits the chosen preferences after a change or a question.
+  ///
+  /// In en, this message translates to:
+  /// **'With a change'**
+  String get dietVerdictWithChange;
+
+  /// Badge for a dish that suits the chosen preferences if the waiter's answer is the right one.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask first'**
+  String get dietVerdictAskFirst;
+
+  /// Badge and counter tile for a dish that does not suit the chosen preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Not suitable'**
+  String get dietVerdictNotSuitable;
+
+  /// The share of a menu's dishes that suit the chosen preferences, the large number of its badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String dietFitPercent(int percent);
+
+  /// The small label under dietFitPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit you'**
+  String get dietFitLabel;
+
+  /// What a screen reader hears for the badge of dietFitPercent and dietFitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the dishes fit your preferences'**
+  String dietFitSemanticLabel(int percent);
+
+  /// What a screen reader hears for the chips of the chosen preferences on a menu. names is a comma-separated list.
+  ///
+  /// In en, this message translates to:
+  /// **'Your preferences: {names}'**
+  String dietChosenSemanticLabel(String names);
+
+  /// Opens the preferences from a menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get dietEditAction;
+
+  /// What a screen reader hears for dietEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your preferences'**
+  String get dietEditSemanticLabel;
+
+  /// Heading over the lines that ask for a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Say to the waiter'**
+  String get dietSayToWaiter;
+
+  /// Heading over the lines that only ask a question.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the waiter'**
+  String get dietAskWaiter;
+
+  /// Opens the full-screen card with the lines for the waiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a waiter card'**
+  String get dietShowWaiterCard;
+
+  /// Badge beside the verdict of a dish with a lot of protein.
+  ///
+  /// In en, this message translates to:
+  /// **'High protein'**
+  String get dietHighProtein;
+
+  /// Why a dish is not simply suitable. evidence is the menu's own words, as in 'Dairy: parmesan'.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}: {evidence}'**
+  String dietReasonEvidence(String group, String evidence);
+
+  /// Why a dish needs a question: such dishes often hold the ingredient, and the menu does not say.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}: not written, worth asking'**
+  String dietReasonPossible(String group);
+
+  /// Why a dish does not simply suit low carb.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get dietReasonCarbs;
+
+  /// Why a dish is not simply keto. reason is a short sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto: {reason}'**
+  String dietReasonKeto(String reason);
+
+  /// Why a dish does not suit high protein.
+  ///
+  /// In en, this message translates to:
+  /// **'Little protein'**
+  String get dietReasonProteinLow;
+
+  /// Why a dish suits high protein only with an addition.
+  ///
+  /// In en, this message translates to:
+  /// **'Some protein'**
+  String get dietReasonProteinMedium;
+
+  /// Why a dish has to be asked about.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu says too little'**
+  String get dietReasonUnknown;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy'**
+  String get dietGroupDairy;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluten'**
+  String get dietGroupGluten;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Grains'**
+  String get dietGroupGrains;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'White flour or rice'**
+  String get dietGroupRefinedGrain;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Legumes'**
+  String get dietGroupLegumes;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Meat'**
+  String get dietGroupMeat;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish or seafood'**
+  String get dietGroupFishSeafood;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Shellfish'**
+  String get dietGroupShellfish;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg'**
+  String get dietGroupEgg;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Honey'**
+  String get dietGroupHoney;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar'**
+  String get dietGroupAddedSugar;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep-fried'**
+  String get dietGroupDeepFried;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed meat'**
+  String get dietGroupProcessedMeat;
+
+  /// An ingredient a dietary preference avoids, as a dish card names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Gelatin'**
+  String get dietGroupGelatin;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Legumes: some low-carb plans include them and some avoid them.'**
+  String get dietNoteLowCarbLegumes;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'A little dairy (butter or ghee). It can usually be cooked in oil instead.'**
+  String get dietNoteDairyCookingFat;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Butter: it depends on your version of paleo.'**
+  String get dietNotePaleoButter;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Honey: it depends on your version of paleo.'**
+  String get dietNotePaleoHoney;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Date syrup or maple: it depends on your version of paleo.'**
+  String get dietNotePaleoSyrup;
+
+  /// A remark on a dish that does not change its verdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Sausage or cured meat: it depends on your version of paleo.'**
+  String get dietNotePaleoProcessedMeat;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences. The build or the server cannot read dishes for other preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'For now the app can judge menus for keto only, so this one is shown without verdicts.'**
+  String get dietFactsNotConfigured;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences. The server's monthly money limit is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'New menus cannot be checked for your preferences until next month. This one is shown without verdicts.'**
+  String get dietFactsBudgetSpent;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow analysis in Settings to check this menu for your preferences.'**
+  String get dietFactsConsentWithheld;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline, so this menu could not be checked for your preferences.'**
+  String get dietFactsOffline;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this menu took too long. It is shown without verdicts.'**
+  String get dietFactsTimeout;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has checked as many new menus as it can for now. Try again later.'**
+  String get dietFactsRateLimited;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences. The server's answer was unusable.
+  ///
+  /// In en, this message translates to:
+  /// **'The dishes on this menu could not be read. It is shown without verdicts.'**
+  String get dietFactsBadResponse;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not be reached, so this menu is shown without verdicts.'**
+  String get dietFactsBackendUnreachable;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy right now, so this menu is shown without verdicts. Try again in a minute.'**
+  String get dietFactsUnavailable;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is too large to be checked. It is shown without verdicts.'**
+  String get dietFactsTooLarge;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes were found on this menu.'**
+  String get dietFactsNoDishes;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is in English. Only Hebrew menus can be checked for now, so it shows no verdicts.'**
+  String get dietFactsEnglish;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is not in Hebrew. Only Hebrew menus can be checked for now, so it shows no verdicts.'**
+  String get dietFactsOtherLanguage;
+
+  /// Over the dish list, filtered to suitable dishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing dishes that suit you'**
+  String get dietShowingSuitable;
+
+  /// Over the dish list, filtered to dishes that need a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing dishes that need a change or a question'**
+  String get dietShowingWithChange;
+
+  /// Over the dish list, filtered to unsuitable dishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing dishes that do not suit you'**
+  String get dietShowingNotSuitable;
+
+  /// Over the dish list, filtered to suitable dishes and dishes that need a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing dishes that suit you, as they are or with a change'**
+  String get dietShowingSuitableOrChange;
+
+  /// What the green verdict means, in the legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the menu goes against your preferences.'**
+  String get dietLegendSuitable;
+
+  /// What the amber verdict means, in the legend.
+  ///
+  /// In en, this message translates to:
+  /// **'It suits you after a change or a question: the card says which.'**
+  String get dietLegendWithChange;
+
+  /// What the red verdict means, in the legend.
+  ///
+  /// In en, this message translates to:
+  /// **'What goes against your preferences is part of the dish.'**
+  String get dietLegendNotSuitable;
+
+  /// Closes the legend.
+  ///
+  /// In en, this message translates to:
+  /// **'A dish has to suit every preference you chose. The verdicts are worked out from the menu\'s text alone.'**
+  String get dietLegendNote;
 }
 
 class _AppLocalizationsDelegate

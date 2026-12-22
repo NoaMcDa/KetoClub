@@ -885,12 +885,14 @@ void main() {
 
       // Act
       //
-      // Exhaustive: AnalysisEngine is sealed over exactly RulesEngine and
-      // ModelEngine, so the analyzer proves this switch covers every case
-      // at compile time; a missing case fails the build, not a test run.
+      // Exhaustive: AnalysisEngine is sealed over exactly RulesEngine,
+      // ModelEngine and FactsEngine, so the analyzer proves this switch
+      // covers every case at compile time; a missing case fails the build,
+      // not a test run.
       final kind = switch (engine) {
         RulesEngine() => 'rules',
         ModelEngine() => 'model',
+        FactsEngine() => 'facts',
       };
 
       // Assert

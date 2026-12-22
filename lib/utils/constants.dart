@@ -398,6 +398,138 @@ const String ketonChooseOptionsEn = 'Choose: $ketonChooseOptionsPlaceholder';
 const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder';
 
 // ---------------------------------------------------------------------------
+// What to say to the waiter under a preference (architecture.md D64)
+// ---------------------------------------------------------------------------
+//
+// Dart literals for the reason Keton's lines above are: they are read aloud
+// in the restaurant, so they follow the dish's language, not the UI's. The
+// text is `docs/DIET_PROFILES.md` section 12's. The keys of the maps are the
+// wire names of `FactGroup`.
+//
+// **Draft: every line below is the owner's to approve.**
+
+/// The place of the dish's own words in [dietWithoutEn].
+const String dietEvidencePlaceholder = '{evidence}';
+
+/// Leaves an ingredient out, English.
+const String dietWithoutEn = 'Without $dietEvidencePlaceholder';
+
+/// Leaves an ingredient out, Hebrew.
+const String dietWithoutHe = 'בלי $dietEvidencePlaceholder';
+
+/// Picks the menu's own option without an ingredient, English.
+const String dietChooseEn =
+    "Choose the menu's option without $dietEvidencePlaceholder";
+
+/// Picks the menu's own option without an ingredient, Hebrew.
+const String dietChooseHe =
+    'לבחור בתפריט את האפשרות בלי $dietEvidencePlaceholder';
+
+/// Orders a filling that comes in bread on a plate instead, when the menu
+/// offers it, English.
+const String dietChoosePlateEn = 'Order the plate version';
+
+/// Orders a filling that comes in bread on a plate instead, when the menu
+/// offers it, Hebrew.
+const String dietChoosePlateHe = 'להזמין את המנה בצלחת';
+
+/// Drops, swaps or halves the starch beside a dish (low carb), English.
+const String dietSwapSideEn =
+    'Swap the side for a salad or vegetables, or have half of it';
+
+/// Drops, swaps or halves the starch beside a dish (low carb), Hebrew.
+const String dietSwapSideHe =
+    'להחליף את התוספת בסלט או בירקות, או לקבל חצי ממנה';
+
+/// Leaves out the starch over or under a dish (low carb), English.
+const String dietWithoutToppingEn = 'Without the starchy topping or base';
+
+/// Leaves out the starch over or under a dish (low carb), Hebrew.
+const String dietWithoutToppingHe = 'בלי התוספת העמילנית שמעל או מתחת';
+
+/// Asks for more protein (high protein), English.
+const String dietMoreProteinEn =
+    'Can I add a protein, or have a larger portion of it?';
+
+/// Asks for more protein (high protein), Hebrew.
+const String dietMoreProteinHe = 'אפשר להוסיף חלבון, או מנה גדולה יותר שלו?';
+
+/// What each ingredient group is called to the waiter, English.
+const Map<String, String> dietGroupNamesEn = <String, String>{
+  'dairy': 'dairy',
+  'gluten': 'gluten',
+  'grains': 'grains',
+  'refined_grain': 'white flour or white rice',
+  'legumes': 'legumes',
+  'meat': 'meat',
+  'fish_seafood': 'fish or seafood',
+  'shellfish': 'shellfish',
+  'egg': 'egg',
+  'honey': 'honey',
+  'added_sugar': 'sugar',
+  'deep_fried': 'frying',
+  'processed_meat': 'sausage or cured meat',
+  'gelatin': 'gelatin',
+};
+
+/// What each ingredient group is called to the waiter, Hebrew. Same keys
+/// and order as [dietGroupNamesEn].
+const Map<String, String> dietGroupNamesHe = <String, String>{
+  'dairy': 'מוצרי חלב',
+  'gluten': 'גלוטן',
+  'grains': 'דגנים',
+  'refined_grain': 'קמח לבן או אורז לבן',
+  'legumes': 'קטניות',
+  'meat': 'בשר',
+  'fish_seafood': 'דגים או פירות ים',
+  'shellfish': 'פירות ים',
+  'egg': 'ביצה',
+  'honey': 'דבש',
+  'added_sugar': 'סוכר',
+  'deep_fried': 'טיגון',
+  'processed_meat': 'נקניק או בשר מעובד',
+  'gelatin': "ג'לטין",
+};
+
+/// The question that finds out whether a dish holds each group, English.
+/// Same keys and order as [dietGroupNamesEn].
+const Map<String, String> dietGroupQuestionsEn = <String, String>{
+  'dairy': 'Does it contain dairy: milk, butter, cream or cheese?',
+  'gluten': 'Does it contain wheat flour, breadcrumbs or soy sauce?',
+  'grains': 'Does it contain flour, breadcrumbs, rice or corn?',
+  'refined_grain': 'Does it contain white flour or breadcrumbs?',
+  'legumes': 'Does it contain legumes, soy or peanuts?',
+  'meat': 'Is it made with meat or a meat stock?',
+  'fish_seafood': 'Does it contain fish, anchovy or fish sauce?',
+  'shellfish': 'Does it contain shrimp, oyster sauce or other shellfish?',
+  'egg': 'Does it contain egg or mayonnaise?',
+  'honey': 'Does it contain honey?',
+  'added_sugar': 'Is sugar or a sweet sauce added?',
+  'deep_fried': 'Is it deep-fried?',
+  'processed_meat': 'Does it contain sausage or cured meat?',
+  'gelatin': 'Is it set with gelatin?',
+};
+
+/// The question that finds out whether a dish holds each group, Hebrew.
+/// Same keys and order as [dietGroupNamesEn].
+const Map<String, String> dietGroupQuestionsHe = <String, String>{
+  'dairy': 'יש במנה מוצרי חלב: חלב, חמאה, שמנת או גבינה?',
+  'gluten': 'יש במנה קמח חיטה, פירורי לחם או רוטב סויה?',
+  'grains': 'יש במנה קמח, פירורי לחם, אורז או תירס?',
+  'refined_grain': 'יש במנה קמח לבן או פירורי לחם?',
+  'legumes': 'יש במנה קטניות, סויה או בוטנים?',
+  'meat': 'יש במנה בשר או ציר בשר?',
+  'fish_seafood': 'יש במנה דג, אנשובי או רוטב דגים?',
+  'shellfish': 'יש במנה שרימפס, רוטב צדפות או פירות ים אחרים?',
+  'egg': 'יש במנה ביצה או מיונז?',
+  'honey': 'יש במנה דבש?',
+  'added_sugar': 'מוסיפים למנה סוכר או רוטב מתוק?',
+  'deep_fried': 'המנה מטוגנת בשמן עמוק?',
+  'processed_meat': 'יש במנה נקניק או בשר מעובד?',
+  'gelatin': "הקינוח מיוצב בג'לטין?",
+};
+
+// ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------
 

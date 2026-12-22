@@ -49,6 +49,7 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -353,6 +354,9 @@ final class FakeAppDependencies {
   /// default, as in every build until the menu and the map follow them.
   bool dietPreferencesEnabled = false;
 
+  /// What each dish of a menu holds (D64); none by default.
+  MenuFactsService menuFacts = const NoMenuFactsService();
+
   /// "I ordered this and it worked", as a count (issue #656): none by
   /// default, a build with no backend, so no menu shows a count or the
   /// share switch. A confirmation flow sets the real client over a
@@ -398,6 +402,7 @@ final class FakeAppDependencies {
     dishConfirmations: dishConfirmations,
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
+    menuFacts: menuFacts,
   );
 }
 

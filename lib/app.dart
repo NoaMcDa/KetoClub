@@ -583,6 +583,8 @@ Route<void>? generateRoute(
               dependencies.notesStore,
               dependencies.visitHistory,
               dependencies.menuStoreClient,
+              dependencies.menuFacts,
+              context.read<DietPreferencesController>(),
             ),
           ),
           // The like, the marked dishes and the usual order (issue #655),

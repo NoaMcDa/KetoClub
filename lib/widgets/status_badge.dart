@@ -19,16 +19,35 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 /// icon and text as two disjoint nodes.
 class StatusBadge extends StatelessWidget {
   /// Creates a badge for [verdict].
-  const new({required this.verdict, super.key});
+  const new({required this.verdict, super.key})
+    : byPreferences = false,
+      askFirst = false;
+
+  /// Creates a badge for a [verdict] by the person's preferences (D64),
+  /// which says whether the dish suits them; with [askFirst] an amber one
+  /// says that only a question stands in the way.
+  const new byPreferences({
+    required this.verdict,
+    this.askFirst = false,
+    super.key,
+  }) : byPreferences = true;
 
   /// The verdict this badge represents.
   final DishVerdict verdict;
+
+  /// Whether the verdict is by the person's preferences, not keto's own.
+  final bool byPreferences;
+
+  /// Whether the dish only has to be asked about.
+  final bool askFirst;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final tone = VerdictColors.of(context).forVerdict(verdict);
-    final spec = _specFor(verdict, l10n);
+    final spec = byPreferences
+        ? _dietSpecFor(verdict, l10n, askFirst: askFirst)
+        : _specFor(verdict, l10n);
     // The artboard's pill foreground is the loud "-on" colour for green and
     // amber, whose pill background is the saturated base colour, but the
     // "-ink" colour for red, whose pill background is itself a tint — see
@@ -106,6 +125,47 @@ _BadgeSpec _specFor(DishVerdict verdict, AppLocalizations l10n) =>
         label: l10n.verdictNonKeto,
       ),
     };
+
+/// The [_BadgeSpec] for a verdict by the person's preferences.
+_BadgeSpec _dietSpecFor(
+  DishVerdict verdict,
+  AppLocalizations l10n, {
+  required bool askFirst,
+}) => switch (verdict) {
+  DishVerdict.orderAsIs => _BadgeSpec(
+    icon: Icons.check_circle,
+    label: l10n.dietVerdictSuitable,
+  ),
+  DishVerdict.modifiable when askFirst => _BadgeSpec(
+    icon: Icons.question_mark,
+    label: l10n.dietVerdictAskFirst,
+  ),
+  DishVerdict.modifiable => _BadgeSpec(
+    icon: Icons.swap_horiz,
+    label: l10n.dietVerdictWithChange,
+  ),
+  DishVerdict.nonKeto => _BadgeSpec(
+    icon: Icons.cancel,
+    label: l10n.dietVerdictNotSuitable,
+  ),
+};
+
+/// The neutral "High protein" pill beside the verdict of a dish that is,
+/// for a person who asked for that among other things (D64).
+class HighProteinBadge extends StatelessWidget {
+  /// Creates the badge.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppLocalizations.of(context)!.dietHighProtein;
+    return _NeutralPill(
+      icon: Icons.fitness_center,
+      label: label,
+      semanticLabel: label,
+    );
+  }
+}
 
 /// The neutral "Not classified" pill for a dish the classifier saw but
 /// could not place (issue #244). Same shape and type as [StatusBadge], but

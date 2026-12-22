@@ -3530,4 +3530,226 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDietChange => 'Change';
+
+  @override
+  String get dietVerdictSuitable => 'Suitable';
+
+  @override
+  String get dietVerdictWithChange => 'With a change';
+
+  @override
+  String get dietVerdictAskFirst => 'Ask first';
+
+  @override
+  String get dietVerdictNotSuitable => 'Not suitable';
+
+  @override
+  String dietFitPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get dietFitLabel => 'Fit you';
+
+  @override
+  String dietFitSemanticLabel(int percent) {
+    return '$percent% of the dishes fit your preferences';
+  }
+
+  @override
+  String dietChosenSemanticLabel(String names) {
+    return 'Your preferences: $names';
+  }
+
+  @override
+  String get dietEditAction => 'Edit';
+
+  @override
+  String get dietEditSemanticLabel => 'Edit your preferences';
+
+  @override
+  String get dietSayToWaiter => 'Say to the waiter';
+
+  @override
+  String get dietAskWaiter => 'Ask the waiter';
+
+  @override
+  String get dietShowWaiterCard => 'Show as a waiter card';
+
+  @override
+  String get dietHighProtein => 'High protein';
+
+  @override
+  String dietReasonEvidence(String group, String evidence) {
+    return '$group: $evidence';
+  }
+
+  @override
+  String dietReasonPossible(String group) {
+    return '$group: not written, worth asking';
+  }
+
+  @override
+  String get dietReasonCarbs => 'Carbs';
+
+  @override
+  String dietReasonKeto(String reason) {
+    return 'Keto: $reason';
+  }
+
+  @override
+  String get dietReasonProteinLow => 'Little protein';
+
+  @override
+  String get dietReasonProteinMedium => 'Some protein';
+
+  @override
+  String get dietReasonUnknown => 'The menu says too little';
+
+  @override
+  String get dietGroupDairy => 'Dairy';
+
+  @override
+  String get dietGroupGluten => 'Gluten';
+
+  @override
+  String get dietGroupGrains => 'Grains';
+
+  @override
+  String get dietGroupRefinedGrain => 'White flour or rice';
+
+  @override
+  String get dietGroupLegumes => 'Legumes';
+
+  @override
+  String get dietGroupMeat => 'Meat';
+
+  @override
+  String get dietGroupFishSeafood => 'Fish or seafood';
+
+  @override
+  String get dietGroupShellfish => 'Shellfish';
+
+  @override
+  String get dietGroupEgg => 'Egg';
+
+  @override
+  String get dietGroupHoney => 'Honey';
+
+  @override
+  String get dietGroupAddedSugar => 'Sugar';
+
+  @override
+  String get dietGroupDeepFried => 'Deep-fried';
+
+  @override
+  String get dietGroupProcessedMeat => 'Processed meat';
+
+  @override
+  String get dietGroupGelatin => 'Gelatin';
+
+  @override
+  String get dietNoteLowCarbLegumes =>
+      'Legumes: some low-carb plans include them and some avoid them.';
+
+  @override
+  String get dietNoteDairyCookingFat =>
+      'A little dairy (butter or ghee). It can usually be cooked in oil instead.';
+
+  @override
+  String get dietNotePaleoButter =>
+      'Butter: it depends on your version of paleo.';
+
+  @override
+  String get dietNotePaleoHoney =>
+      'Honey: it depends on your version of paleo.';
+
+  @override
+  String get dietNotePaleoSyrup =>
+      'Date syrup or maple: it depends on your version of paleo.';
+
+  @override
+  String get dietNotePaleoProcessedMeat =>
+      'Sausage or cured meat: it depends on your version of paleo.';
+
+  @override
+  String get dietFactsNotConfigured =>
+      'For now the app can judge menus for keto only, so this one is shown without verdicts.';
+
+  @override
+  String get dietFactsBudgetSpent =>
+      'New menus cannot be checked for your preferences until next month. This one is shown without verdicts.';
+
+  @override
+  String get dietFactsConsentWithheld =>
+      'Allow analysis in Settings to check this menu for your preferences.';
+
+  @override
+  String get dietFactsOffline =>
+      'You are offline, so this menu could not be checked for your preferences.';
+
+  @override
+  String get dietFactsTimeout =>
+      'Checking this menu took too long. It is shown without verdicts.';
+
+  @override
+  String get dietFactsRateLimited =>
+      'This device has checked as many new menus as it can for now. Try again later.';
+
+  @override
+  String get dietFactsBadResponse =>
+      'The dishes on this menu could not be read. It is shown without verdicts.';
+
+  @override
+  String get dietFactsBackendUnreachable =>
+      'The server could not be reached, so this menu is shown without verdicts.';
+
+  @override
+  String get dietFactsUnavailable =>
+      'The server is busy right now, so this menu is shown without verdicts. Try again in a minute.';
+
+  @override
+  String get dietFactsTooLarge =>
+      'This menu is too large to be checked. It is shown without verdicts.';
+
+  @override
+  String get dietFactsNoDishes => 'No dishes were found on this menu.';
+
+  @override
+  String get dietFactsEnglish =>
+      'This menu is in English. Only Hebrew menus can be checked for now, so it shows no verdicts.';
+
+  @override
+  String get dietFactsOtherLanguage =>
+      'This menu is not in Hebrew. Only Hebrew menus can be checked for now, so it shows no verdicts.';
+
+  @override
+  String get dietShowingSuitable => 'Showing dishes that suit you';
+
+  @override
+  String get dietShowingWithChange =>
+      'Showing dishes that need a change or a question';
+
+  @override
+  String get dietShowingNotSuitable => 'Showing dishes that do not suit you';
+
+  @override
+  String get dietShowingSuitableOrChange =>
+      'Showing dishes that suit you, as they are or with a change';
+
+  @override
+  String get dietLegendSuitable =>
+      'Nothing on the menu goes against your preferences.';
+
+  @override
+  String get dietLegendWithChange =>
+      'It suits you after a change or a question: the card says which.';
+
+  @override
+  String get dietLegendNotSuitable =>
+      'What goes against your preferences is part of the dish.';
+
+  @override
+  String get dietLegendNote =>
+      'A dish has to suit every preference you chose. The verdicts are worked out from the menu\'s text alone.';
 }

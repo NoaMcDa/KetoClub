@@ -42,6 +42,9 @@ class EngineChip extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     return switch (engine) {
+      // Verdicts by the person's preferences (D64): the header's chips say
+      // which, and the extractor's id would tell nobody anything.
+      FactsEngine() => const SizedBox.shrink(),
       RulesEngine() => Semantics(
         // The semantic label deliberately no longer names the reason
         // (issue #169). The rules banner beside this chip already
