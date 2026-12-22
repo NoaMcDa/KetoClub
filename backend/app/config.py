@@ -313,6 +313,55 @@ class Settings(BaseSettings):
     # "scan" to leave typed or pasted text out of the log.
     PREDICTION_LOG_SKIP_SOURCES: str = ""
 
+    # --- Dish facts from a paid model (D64) -----------------------------------
+    # POST /v1/facts: a menu's dishes read into diet-neutral facts, which the
+    # app turns into verdicts for the preferences a person chose. "off" (the
+    # default, and the kill switch): the route answers 503 notConfigured and
+    # nothing is sent or read. "model": FACTS_MODEL reads them, for money.
+    # Restaurant dish text, headings and options leave this server then; no
+    # install id, address, venue or place does.
+    FACTS_ENGINE: Literal["off", "model"] = "off"
+    # The model: a "name" in app/facts_model/prices.json, which says where it
+    # answers, what it costs and which environment variable holds its key.
+    # Required when FACTS_ENGINE is model; an unknown name fails at startup.
+    # There is no default: the bake-off chooses it (docs/FACT_BAKEOFF.md).
+    # The key is no setting: it is read from the process's environment (not
+    # from .env) when a request is sent, and is never kept.
+    FACTS_MODEL: str = ""
+    # The most the model may cost in one UTC calendar month, in US dollars,
+    # at the price table's prices. The month's spend is in the store, so a
+    # restart does not start it again. Before each request its highest
+    # possible cost is held; when that does not fit, nothing is sent: 503
+    # budgetSpent, except for a menu whose facts are cached. One warning log
+    # line at 80%. 0 sends nothing. Set the provider's own limit as well.
+    FACTS_MONTHLY_BUDGET_USD: Annotated[float, Field(ge=0, allow_inf_nan=False)] = 10.0
+    # Per-install-ID limits on menus read by the model; a cached menu spends
+    # nothing. 30 a day: a diner opens a few menus, and the store keeps each.
+    FACTS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 3
+    FACTS_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 30
+    # How long a menu's facts are kept: 90 days. Facts do not go stale: a
+    # changed dish is another key, and so are another model, prompt or
+    # record version. The time is there so that a menu nobody opens any more
+    # leaves, and each day it is longer is a day a menu is not paid for again.
+    FACTS_CACHE_TTL_SECONDS: Annotated[int, Field(ge=1)] = 7_776_000
+    # Dishes in one request. Every request carries the instructions again
+    # (about 6,500 tokens), so fewer dishes cost more a dish; more take
+    # longer, and a reply cut off at FACTS_MAX_OUTPUT_TOKENS loses them all.
+    # A guess until the chosen model is measured, like the three below.
+    FACTS_BATCH_DISHES: Annotated[int, Field(ge=1, le=100)] = 25
+    # The most dishes of one menu the model reads, in menu order; the rest
+    # are "unread". It bounds what one menu can cost.
+    FACTS_MAX_DISHES: Annotated[int, Field(ge=1)] = 300
+    # The output cap of one request, thinking included. All of it is held
+    # from the month's budget while the request runs.
+    FACTS_MAX_OUTPUT_TOKENS: Annotated[int, Field(ge=1000)] = 16_000
+    # The longest one POST /v1/facts may take, in seconds: under the app's
+    # 120 s wait. What is not read by then is "unread" and asked for when
+    # the menu is opened again.
+    FACTS_DEADLINE_SECONDS: Annotated[float, Field(gt=0)] = 100
+    # Requests to the model at once, across the server.
+    FACTS_MAX_CONCURRENT_REQUESTS: Annotated[int, Field(ge=1)] = 6
+
     # --- Scans (D15, D33, D35; #506) -------------------------------------------
     # Bounds on the pages of POST /v1/scan, chosen for hosting (D35): six
     # pages of 3 MiB, base64-encoded in one JSON body, are about 24 MiB,
@@ -735,6 +784,16 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"APP_CHECK_MODE={self.APP_CHECK_MODE} needs FIREBASE_PROJECT_ID"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _facts_need_a_model(self) -> "Settings":
+        """Refuses ``FACTS_ENGINE=model`` with no ``FACTS_MODEL`` at startup
+        (D64). Whether the price table has the name is checked where the
+        extractor is built (``app.services.facts_extract``): the image's
+        bundle stage reads these settings without that table."""
+        if self.FACTS_ENGINE == "model" and not self.FACTS_MODEL.strip():
+            raise ValueError("FACTS_ENGINE=model needs FACTS_MODEL")
         return self
 
     @model_validator(mode="after")

@@ -17,8 +17,8 @@ from typing import Any
 from app.facts_bakeoff.cost import batch_usd
 from app.facts_bakeoff.dishes import BakeoffDish
 from app.facts_bakeoff.run import ModelRun
-from app.facts_bakeoff.schema import Schema
 from app.facts_bakeoff.score import Facts, agreement, score
+from app.facts_model.schema import Schema
 
 
 def prediction_lines(run: ModelRun, dishes: list[BakeoffDish]) -> Iterator[str]:

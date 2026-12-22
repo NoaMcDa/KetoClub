@@ -10,9 +10,9 @@ import httpx
 import pytest
 import respx
 
-from app.facts_bakeoff.parse import parse_reply
-from app.facts_bakeoff.prices import ModelEntry
-from app.facts_bakeoff.providers import (
+from app.facts_model.parse import parse_reply
+from app.facts_model.prices import ModelEntry
+from app.facts_model.providers import (
     MAX_RETRIES,
     MissingSecret,
     Outcome,
@@ -24,7 +24,7 @@ from app.facts_bakeoff.providers import (
     send,
     url_template,
 )
-from app.facts_bakeoff.schema import wire_schema
+from app.facts_model.schema import wire_schema
 from tests.fact_bakeoff_support import (
     ANTHROPIC_URL,
     CLOUDFLARE_URL,

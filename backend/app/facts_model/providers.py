@@ -1,7 +1,9 @@
 """One request to one model, over plain ``httpx``, for three kinds of API.
 
-Each kind is a body builder, a place to send it and a reply reader; one
-:func:`send` posts any of them with a timeout and at most two retries. No
+Each kind is a body builder, a place to send it and a reply reader. The
+bake-off's :func:`send` posts any of them with a timeout and at most two
+retries; the server's :func:`send_once` posts it once and says whether the
+bill is known, because the server reserves money for each request. No
 provider's SDK is used. The request shapes come from the providers' own
 pages, read on 2026-12-22 and named beside each builder; **no request was
 ever sent to a real API while this was written**, so the first real run is
@@ -18,6 +20,7 @@ line is built from the status and the provider's own message, with every
 secret this request used replaced by ``[secret]``. A key never goes in a URL.
 """
 
+import asyncio
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -25,8 +28,8 @@ from typing import Any, Final
 
 import httpx
 
-from app.facts_bakeoff.prices import ModelEntry
-from app.facts_bakeoff.schema import Schema, wire_schema
+from app.facts_model.prices import ModelEntry
+from app.facts_model.schema import Schema, wire_schema
 
 MAX_RETRIES: Final = 2
 """How many times a request is sent again after a 429 or a 5xx."""
@@ -89,6 +92,19 @@ class Outcome:
 
     attempts: int
     """How many times the request was sent."""
+
+    status: int | None = None
+    """The HTTP status of the last attempt; ``None`` when none came."""
+
+    retry_after: str | None = None
+    """The provider's ``retry-after``, when it sent one."""
+
+    timed_out: bool = False
+    """Whether the time given ran out."""
+
+    bill_unknown: bool = False
+    """Whether the provider may have billed for a request whose price nobody
+    learned (:func:`send_once` only)."""
 
 
 # --- the three request bodies --------------------------------------------------
@@ -462,3 +478,75 @@ def send(
         except ValueError:
             return Outcome(None, "the reply was not JSON", seconds, attempts)
         return Outcome(read_reply(entry, payload), None, seconds, attempts)
+
+
+_NOT_STARTED: Final = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.LocalProtocolError,
+    httpx.UnsupportedProtocol,
+    httpx.InvalidURL,
+    UnicodeError,
+)
+"""Errors raised before any of the request reached the provider: nothing can
+have been billed."""
+
+BUSY_STATUSES: Final = frozenset({429, 503, 529})
+"""The answers that turn a request away before any work: over a rate limit,
+or overloaded. Not billed, and worth asking again."""
+
+
+async def send_once(
+    client: httpx.AsyncClient,
+    entry: ModelEntry,
+    body: dict[str, Any],
+    env: Mapping[str, str],
+    *,
+    timeout: float,
+) -> Outcome:
+    """Posts ``body`` to ``entry`` once and reads the reply, in at most
+    ``timeout`` seconds as a whole.
+
+    :attr:`Outcome.bill_unknown` is true when the request may have been
+    billed and no token count came back: no answer in time, a connection lost
+    after it was made, a 5xx that is not :data:`BUSY_STATUSES`, or a 200
+    whose reply is not JSON or names no tokens. A redirect is never followed
+    (it would carry the key to another address). Raises
+    :class:`MissingSecret` before anything is sent when the key is not in
+    ``env``, and nothing else.
+    """
+    url, headers, secrets = destination(entry, env)
+    started = time.perf_counter()
+
+    def ended(**fields: Any) -> Outcome:
+        fields.setdefault("reply", None)
+        fields.setdefault("error", None)
+        return Outcome(seconds=time.perf_counter() - started, attempts=1, **fields)
+
+    try:
+        async with asyncio.timeout(timeout):
+            response = await client.post(
+                url, headers=headers, json=body, timeout=timeout, follow_redirects=False
+            )
+    except _NOT_STARTED as error:
+        return ended(error=f"network: {type(error).__name__}")
+    except (TimeoutError, httpx.TimeoutException):
+        return ended(error="timeout", timed_out=True, bill_unknown=True)
+    except httpx.HTTPError as error:
+        return ended(error=f"network: {type(error).__name__}", bill_unknown=True)
+    status = response.status_code
+    if status != 200:
+        return ended(
+            error=_error_line(response, secrets),
+            status=status,
+            retry_after=response.headers.get("retry-after"),
+            bill_unknown=status >= 500 and status not in BUSY_STATUSES,
+        )
+    try:
+        reply = read_reply(entry, response.json())
+    except ValueError:
+        return ended(error="the reply was not JSON", status=200, bill_unknown=True)
+    # A request always has input: none counted is no count.
+    counted = reply.usage_reported and reply.input_tokens > 0
+    return ended(reply=reply, status=200, bill_unknown=not counted)

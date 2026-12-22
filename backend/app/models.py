@@ -14,12 +14,19 @@ limiter and nothing else. ``stored_menus`` in particular is keyed by venue.
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, Index, Integer, String, Text
+from sqlalchemy import BigInteger, DateTime, Float, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
-__all__ = ["AnalysisCache", "Base", "Prediction", "StoredMenu"]
+__all__ = [
+    "AnalysisCache",
+    "Base",
+    "FactsCache",
+    "ModelSpend",
+    "Prediction",
+    "StoredMenu",
+]
 
 
 class StoredMenu(Base):
@@ -137,3 +144,40 @@ class Prediction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     document_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class FactsCache(Base):
+    """One menu's dish facts as a paid model read them (D64), keyed by
+    ``app.services.facts.facts_key``'s sha256 hex digest over the dishes'
+    text, the record's schema version, the model and the prompt.
+
+    ``facts_json`` holds fact records by dish id and the ids the model gave
+    up on: no install id, address, venue or menu name. ``created_at`` is naive
+    UTC; a row older than ``Settings.FACTS_CACHE_TTL_SECONDS`` is a miss
+    and is purged.
+    """
+
+    __tablename__ = "facts_cache"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    facts_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class ModelSpend(Base):
+    """What the paid model cost in one UTC calendar month (D64), in whole
+    millionths of a dollar: ``app.store.base.MonthSpend``'s fields.
+
+    One row a month, kept for good: money and counts, nothing about who
+    asked. ``version`` goes up with every change, so two writers can never
+    both build on the same reading (``app.store.sql.SqlSpend``).
+    """
+
+    __tablename__ = "model_spend"
+
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    billed: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    reserved: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    requests: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    warned_limit: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    version: Mapped[int] = mapped_column(BigInteger, nullable=False)

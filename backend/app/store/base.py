@@ -3,8 +3,10 @@
 Everything the routes and services keep lives behind the protocols here:
 the shared menu store and the map built from it (:class:`MenuRepository`,
 :class:`MapTileRepository`), the analysis cache
-(:class:`AnalysisCacheRepository`) and Keton's prediction log
-(:class:`PredictionRepository`). ``app.store.sql`` implements them over
+(:class:`AnalysisCacheRepository`), Keton's prediction log
+(:class:`PredictionRepository`), the dish facts a paid model read
+(:class:`FactsCacheRepository`) and what that model cost each month
+(:class:`SpendRepository`, D64). ``app.store.sql`` implements them over
 SQLAlchemy (today's tables, for local development and the tests) and
 ``app.store.firestore_store`` over Firestore (the cloud);
 ``STORE_BACKEND`` picks one (``app.store.build_store``).
@@ -31,8 +33,9 @@ answer a tile or a cluster cell byte for byte the same:
 """
 
 import hashlib
+import json
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Final, Literal, Protocol
 from urllib.parse import quote
@@ -307,6 +310,84 @@ class PredictionRepository(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class MonthSpend:
+    """What the paid model cost in one UTC calendar month (D64), in whole
+    millionths of a dollar, so no sum ever rounds."""
+
+    month: str
+    """``YYYY-MM``."""
+    billed: int = 0
+    """The bills that are known."""
+    reserved: int = 0
+    """What is held for requests with no bill: those in flight, and those
+    whose bill never became known, which hold their money all month."""
+    requests: int = 0
+    """How many reservations were made."""
+    warned_limit: int = 0
+    """The limit the 80% warning was last given for, 0 for none: a raised
+    limit is warned about again."""
+
+    @property
+    def committed(self) -> int:
+        """What counts against the month's limit."""
+        return self.billed + self.reserved
+
+
+@dataclass(frozen=True, slots=True)
+class SpendReserved:
+    """What one :meth:`SpendRepository.reserve` did."""
+
+    allowed: bool
+    """Whether the money is held; false: it would pass the limit, and
+    nothing was held."""
+    near: bool
+    """Whether this call is the month's first to reach
+    :data:`SPEND_WARN_PERCENT` of the limit (or be refused by it)."""
+    spend: MonthSpend
+    """The month after the call."""
+
+
+SPEND_WARN_PERCENT: Final = 80
+"""The share of the month's limit that is worth one warning."""
+
+
+class SpendRepository(Protocol):
+    """The paid model's monthly bill (D64). It is in the store, not in
+    memory, so a restart never starts a month's money again. Every call is
+    one transaction, so two callers can never both take the last of it."""
+
+    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+        """Hold ``amount`` if the month's committed total then stays within
+        ``limit``."""
+        ...
+
+    async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:
+        """Exchange ``reserved``, held by an earlier :meth:`reserve` of
+        ``month``, for the ``billed`` amount."""
+        ...
+
+    async def read(self, month: str) -> MonthSpend:
+        """The month so far; zeros when nothing was reserved in it."""
+        ...
+
+
+class FactsCacheRepository(Protocol):
+    """The dish facts a paid model read, by key (D64,
+    ``app.services.facts``)."""
+
+    async def read(
+        self, key: str, ttl_seconds: int, now: datetime
+    ) -> dict[str, Any] | None:
+        """The payload kept under ``key`` if fresh and readable, else None."""
+        ...
+
+    async def write(self, key: str, payload: Mapping[str, Any], now: datetime) -> None:
+        """Insert or replace the payload under ``key``.
+        :class:`StoreFullError` past a document limit."""
+        ...
+
+
 class Store(Protocol):
     """Every repository of one backing store, and its lifetime."""
 
@@ -330,6 +411,16 @@ class Store(Protocol):
         """Keton's prediction log."""
         ...
 
+    @property
+    def facts_cache(self) -> FactsCacheRepository:
+        """The dish facts a paid model read (D64)."""
+        ...
+
+    @property
+    def spend(self) -> SpendRepository:
+        """The paid model's monthly bill (D64)."""
+        ...
+
     async def open(self) -> None:
         """Get ready to serve (the lifespan's start)."""
         ...
@@ -344,6 +435,46 @@ class Store(Protocol):
 
 
 # --- pure shapes, shared by both implementations ------------------------------
+
+
+def spend_reserved(month: MonthSpend, amount: int, limit: int) -> SpendReserved:
+    """:meth:`SpendRepository.reserve`'s decision, from the month as read."""
+    allowed = month.committed + amount <= limit
+    after = (
+        replace(month, reserved=month.reserved + amount, requests=month.requests + 1)
+        if allowed
+        else month
+    )
+    reached = not allowed or after.committed * 100 >= limit * SPEND_WARN_PERCENT
+    near = reached and month.warned_limit != limit
+    if near:
+        after = replace(after, warned_limit=limit)
+    return SpendReserved(allowed=allowed, near=near, spend=after)
+
+
+def spend_settled(month: MonthSpend, reserved: int, billed: int) -> MonthSpend:
+    """:meth:`SpendRepository.settle`'s result, from the month as read."""
+    return replace(
+        month,
+        reserved=max(0, month.reserved - reserved),
+        billed=month.billed + billed,
+    )
+
+
+def facts_payload(text: Any) -> dict[str, Any] | None:
+    """A cached payload's JSON text as a dict; None when it does not read."""
+    try:
+        payload = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def facts_text(payload: Mapping[str, Any]) -> str:
+    """``payload`` as the JSON text both stores keep."""
+    return json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+    )
 
 
 def _encoded(text: str) -> str:

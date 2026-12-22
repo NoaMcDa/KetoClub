@@ -21,7 +21,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from app.facts_bakeoff.schema import Schema, validate
+from app.facts_model.schema import Schema, validate
 
 Status = Literal["ok", "invalid", "missing"]
 

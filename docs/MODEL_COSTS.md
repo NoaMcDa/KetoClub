@@ -1,4 +1,4 @@
-> Researched on 2026-12-22 by reading each provider's own public pricing and documentation pages on the web (no account, no API call, nothing measured); copied here unchanged below this line for the fact bake-off (D64, proposed), whose price table is `backend/app/facts_bakeoff/prices.json`.
+> Researched on 2026-12-22 by reading each provider's own public pricing and documentation pages on the web (no account, no API call, nothing measured); copied here unchanged below this line for the fact bake-off (D64, proposed), whose price table is `backend/app/facts_model/prices.json`.
 
 # Fact extractor: what the cheapest workable model route costs
 

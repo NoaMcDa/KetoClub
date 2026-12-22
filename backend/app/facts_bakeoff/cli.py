@@ -28,16 +28,6 @@ from app.facts_bakeoff.dishes import (
     read_dishes,
     read_truth,
 )
-from app.facts_bakeoff.prices import (
-    PRICES_PATH,
-    ModelEntry,
-    PriceTableError,
-    effort_for,
-    load_prices,
-    pick,
-)
-from app.facts_bakeoff.prompt import PROMPT_PATH, system_prompt
-from app.facts_bakeoff.providers import url_template
 from app.facts_bakeoff.report import build_report, prediction_lines, render_markdown
 from app.facts_bakeoff.run import (
     ModelRun,
@@ -46,7 +36,17 @@ from app.facts_bakeoff.run import (
     estimate,
     run_model,
 )
-from app.facts_bakeoff.schema import (
+from app.facts_model.prices import (
+    PRICES_PATH,
+    ModelEntry,
+    PriceTableError,
+    effort_for,
+    load_prices,
+    pick,
+)
+from app.facts_model.prompt import PROMPT_PATH, system_prompt
+from app.facts_model.providers import url_template
+from app.facts_model.schema import (
     FACTS_SCHEMA_PATH,
     Schema,
     UnsupportedSchema,

@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.facts_bakeoff.schema import Schema, validate
+from app.facts_model.schema import Schema, validate
 from app.model.dish_input import InvalidDishInput, KetonDishInput
 from app.model.dish_input import validate as validate_dish
 
@@ -68,6 +68,13 @@ class MenuRequest:
     def local_ids(self) -> dict[str, str]:
         """The request's own short ids, ``d1`` ... ``dN``, to the file's."""
         return {f"d{n}": dish.id for n, dish in enumerate(self.dishes, start=1)}
+
+    def numbered(self) -> list[tuple[str, KetonDishInput]]:
+        """Each dish a model reads, under its short id."""
+        return [
+            (local, dish.dish)
+            for local, dish in zip(self.local_ids(), self.dishes, strict=True)
+        ]
 
 
 def _lines(path: Path) -> list[tuple[int, dict[str, Any]]]:

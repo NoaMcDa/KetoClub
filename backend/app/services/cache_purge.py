@@ -6,7 +6,8 @@ only its own key, so a key never asked for again stayed in
 ``purge_expired`` deletes them: ``create_app``'s lifespan runs it at
 startup and then every ``PURGE_INTERVAL_SECONDS``, through the SQL store
 (``app.store.sql``; D47). It also deletes Keton's prediction log rows
-whose ``expires_at`` has passed, as Firestore's TTL policy does there.
+whose ``expires_at`` has passed, as Firestore's TTL policy does there, and
+the dish facts (``facts_cache``, D64) past ``FACTS_CACHE_TTL_SECONDS``.
 ``stored_menus`` (D24) is a store, not a cache, and is never purged here.
 
 A table no code reads any more is dropped at startup by
@@ -20,7 +21,7 @@ from sqlalchemy import Engine, delete, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import AnalysisCache, Prediction
+from app.models import AnalysisCache, FactsCache, Prediction
 
 PURGE_INTERVAL_SECONDS: Final = 3600.0
 
@@ -55,9 +56,10 @@ def purge_expired(engine: Engine, settings: Settings, now: datetime) -> int:
         < moment - timedelta(seconds=settings.ANALYSIS_CACHE_TTL_SECONDS)
     )
     expired = delete(Prediction).where(Prediction.expires_at < moment)
+    facts = delete(FactsCache).where(
+        FactsCache.created_at
+        < moment - timedelta(seconds=settings.FACTS_CACHE_TTL_SECONDS)
+    )
     with Session(engine) as session, session.begin():
-        result = session.execute(statement)
-        gone = session.execute(expired)
-        return int(getattr(result, "rowcount", 0) or 0) + int(
-            getattr(gone, "rowcount", 0) or 0
-        )
+        gone = [session.execute(each) for each in (statement, expired, facts)]
+        return sum(int(getattr(result, "rowcount", 0) or 0) for result in gone)

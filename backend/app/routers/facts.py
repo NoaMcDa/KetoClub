@@ -1,0 +1,70 @@
+"""``POST /facts``: a menu's dishes as diet-neutral facts (D64).
+
+The body is ``FactsRequest {menu}`` (camelCase, the Dart ``Menu`` JSON
+verbatim, as ``POST /v1/classify`` takes it) and the answer
+``FactsResponse {facts: {schemaVersion, model, dishes, unread}}``: per dish
+id a record of ``app/facts/dish_facts.schema.json`` that passed
+``app.facts.record.validate``, and the ids of the dishes that have none.
+There is no verdict in it: the app turns facts into one for the diet its
+user chose. ``X-KetoClub-Cache`` is ``hit`` when the facts cache answered
+alone, ``miss`` when the model read something for this answer.
+
+A paid model reads the facts, so the route is **off by default**
+(``FACTS_ENGINE``) and bounded by ``FACTS_MONTHLY_BUDGET_USD``. The steps
+and their order are ``app.services.facts``'s. Failures:
+
+* 503 ``notConfigured``: the engine is off (answered before the body is
+  read), or the server has no key and the menu is not cached.
+* 503 ``budgetSpent``: the month's money is used up.
+* 429 ``rateLimited``: the install's ``FACTS_RATE_LIMIT_*`` bucket is empty.
+* 502 ``badResponse``: the model answered nothing usable.
+* 504 ``timeout``: it did not answer within ``FACTS_DEADLINE_SECONDS``.
+* 422 ``noDishesFound``, ``unsupportedLanguage`` and ``otherLanguage``, and
+  413 ``payloadTooLarge`` past ``CLASSIFY_MAX_BODY_BYTES``: as
+  ``POST /v1/classify``.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, Response
+
+from app.facts_model.schema import FACTS_SCHEMA_VERSION
+from app.schemas import ErrorResponse, FactsRequest, FactsResponse, MenuFactsBody
+from app.services.auth import reject_authorization
+from app.services.facts import FactsContext, read_facts
+from app.services.install_id import require_install_id
+from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+
+router = APIRouter()
+
+
+@router.post(
+    "/facts",
+    response_model=FactsResponse,
+    dependencies=[Depends(reject_authorization)],
+    responses={
+        status: {"model": ErrorResponse}
+        for status in (400, 413, 422, 429, 500, 502, 503, 504)
+    },
+    openapi_extra=json_body_openapi(FactsRequest),
+)
+async def menu_facts(
+    request: Request,
+    response: Response,
+    install_id: Annotated[str, Depends(require_install_id)],
+) -> FactsResponse:
+    """The facts of the body's menu."""
+    context = FactsContext.of(request, install_id)
+    raw = await read_capped_body(
+        request, request.app.state.settings.CLASSIFY_MAX_BODY_BYTES
+    )
+    result = await read_facts(parse_body(FactsRequest, raw).menu, context)
+    response.headers["X-KetoClub-Cache"] = result.cache
+    return FactsResponse(
+        facts=MenuFactsBody(
+            schema_version=FACTS_SCHEMA_VERSION,
+            model=result.model,
+            dishes=result.dishes,
+            unread=result.unread,
+        )
+    )
