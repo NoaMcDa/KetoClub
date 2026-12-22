@@ -445,6 +445,25 @@ async def test_in_area_filters_and_pages(store: Store) -> None:
     assert await area(limit=2, offset=2) == everything[2:4]
 
 
+async def test_in_area_lists_a_place_once_by_the_menu_shown(store: Store) -> None:
+    await _put(store, "place/p1", source="website", analysis=ALL_GREEN)
+    await _put(store, "place/p1", source="scan", analysis=MIXED, now=LATER)
+    # Shown where its newest menu says, though an older one is in the area.
+    await _put(store, "place/p2", source="website", analysis=ALL_GREEN)
+    await _put(store, "place/p2", source="scan", at=HAIFA, now=LATER)
+
+    async def area(**filters: Any) -> list[tuple[str, str]]:
+        query: dict[str, Any] = {"min_score": None, "verdict": None, "sources": ()}
+        found = await store.menus.in_area(
+            CENTRE, **{**query, **filters}, limit=10, offset=0
+        )
+        return [(summary.source, summary.platform_id) for summary in found]
+
+    assert await area() == [("scan", "place/p1")]
+    assert await area(verdict="modifiable") == [("scan", "place/p1")]
+    assert await area(sources=("website",)) == []
+
+
 # --- which preferences a menu's dishes suit (D64) --------------------------------
 
 FIT: dict[str, Any] = {"v": 1, "dishes": {"67100672": 2, "8191": 1}}

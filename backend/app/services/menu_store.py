@@ -26,7 +26,7 @@ store's (``app.store.sql``); routes and services reach them only through
 address, place id), which only an upload supplies. Every write also reduces
 the served analysis to food-only counts and a score through
 :meth:`app.keto.score.VerdictCounts.of` (D21) and keeps them on the row, so
-:func:`in_area` filters and orders in SQL; :func:`refresh_counts` redoes that
+the map reads no menu; :func:`refresh_counts` redoes that
 at startup for every row written under older keto code.
 """
 
@@ -50,6 +50,7 @@ from app.keto.score import VerdictCounts
 from app.models import StoredMenu
 from app.store.base import (
     PLACE_KEY_PREFIX,
+    Area,
     StoredMenuRecord,
     Upserted,
     facts_payload,
@@ -60,7 +61,6 @@ from app.store.base import (
     same_dishes,
     utc,
 )
-from app.store.base import Area as Area
 from app.store.base import chosen as shown_menu
 from app.store.uploads import Upload, UploadMode
 
@@ -494,66 +494,10 @@ def refresh_counts(engine: Engine) -> int:
     return len(keys)
 
 
-def in_area(
-    engine: Engine,
-    area: Area,
-    *,
-    min_score: float | None,
-    verdict: str | None,
-    sources: Sequence[str],
-    limit: int,
-    offset: int,
-) -> list[StoredMenu]:
-    """Rows inside ``area``, detached, best ``food_score`` first.
-
-    Only rows with both coordinates are ever answered. ``min_score`` keeps
-    rows whose food score is at least it (so a row with no score is left
-    out); ``verdict`` keeps rows with at least one food dish of that verdict
-    (``orderAsIs``: green, ``modifiable``: yellow); ``sources``, when not
-    empty, keeps those sources. Rows with no score come last, then newer
-    first, then by key, so a page boundary is stable. At most ``limit``
-    rows after skipping ``offset``.
-    """
-    statement = (
-        select(StoredMenu)
-        .where(
-            StoredMenu.latitude.is_not(None),
-            StoredMenu.longitude.is_not(None),
-            StoredMenu.latitude.between(area.south, area.north),
-            StoredMenu.longitude.between(area.west, area.east),
-        )
-        .order_by(
-            StoredMenu.food_score.is_(None),
-            StoredMenu.food_score.desc(),
-            StoredMenu.last_seen_at.desc(),
-            StoredMenu.source,
-            StoredMenu.platform_id,
-        )
-        .limit(limit)
-        .offset(offset)
-    )
-    if min_score is not None:
-        statement = statement.where(StoredMenu.food_score >= min_score)
-    if verdict == "orderAsIs":
-        statement = statement.where(StoredMenu.food_green > 0)
-    elif verdict == "modifiable":
-        statement = statement.where(StoredMenu.food_yellow > 0)
-    if sources:
-        statement = statement.where(StoredMenu.source.in_(sources))
-
-    def _read(session: Session) -> list[StoredMenu]:
-        rows = list(session.scalars(statement))
-        for row in rows:
-            session.expunge(row)
-        return rows
-
-    return _run_in_session(engine, _read)
-
-
 def located_in(engine: Engine, area: Area, *, limit: int) -> list[StoredMenu]:
     """Rows with coordinates inside ``area`` (edges included), detached, at
-    most ``limit``, in key order: what a map tile or cluster cell is built
-    from (D47). No filter, no score order: the tile holds every pin."""
+    most ``limit``, in key order: what a map tile, a cluster cell and the
+    area list are built from (D47)."""
     statement = (
         select(StoredMenu)
         .where(

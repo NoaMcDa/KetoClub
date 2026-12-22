@@ -52,6 +52,7 @@ from app.models import Base, FactsCache, ModelSpend, Prediction, StoredMenu
 from app.services import analysis_cache, cache_purge, menu_store
 from app.store import geohash
 from app.store.base import (
+    PLACE_KEY_PREFIX,
     Area,
     Cluster,
     MenuSummary,
@@ -62,9 +63,11 @@ from app.store.base import (
     StoredMenuRecord,
     TakenDown,
     Upserted,
+    chosen,
     clusters_of,
     facts_payload,
     facts_text,
+    listed,
     pin_cells,
     pin_of,
     restaurant_id,
@@ -98,6 +101,28 @@ def _cells_of(rows: Sequence[StoredMenu]) -> frozenset[str]:
         return frozenset()
     rid = restaurant_id(rows[0].source, rows[0].platform_id)
     return pin_cells(pin_of(rid, [summary_of(row) for row in rows]))
+
+
+def restaurants_in(engine: Engine, area: Area) -> dict[str, tuple[Pin, MenuSummary]]:
+    """Every restaurant with a menu inside ``area``: its pin, which may lie
+    outside it, and the menu the pin shows, by id."""
+    rows = menu_store.located_in(engine, area, limit=MAX_PINS_PER_QUERY)
+    # A place's other menus may lie outside the box: read them too, so the
+    # pin is chosen from all of them, as Firestore's summary is.
+    places = [
+        row.platform_id for row in rows if row.platform_id.startswith(PLACE_KEY_PREFIX)
+    ]
+    extra = menu_store.with_platform_ids(engine, places)
+    menus: dict[str, dict[tuple[str, str], MenuSummary]] = {}
+    for row in [*rows, *extra]:
+        rid = restaurant_id(row.source, row.platform_id)
+        menus.setdefault(rid, {})[(row.source, row.platform_id)] = summary_of(row)
+    found: dict[str, tuple[Pin, MenuSummary]] = {}
+    for rid, summaries in menus.items():
+        pin, summary = pin_of(rid, summaries.values()), chosen(summaries.values())
+        if pin is not None and summary is not None:
+            found[rid] = (pin, summary)
+    return found
 
 
 class SqlMenus:
@@ -165,18 +190,15 @@ class SqlMenus:
         limit: int,
         offset: int,
     ) -> list[MenuSummary]:
-        rows = await run_in_threadpool(
-            lambda: menu_store.in_area(
-                self._engine(),
-                area,
-                min_score=min_score,
-                verdict=verdict,
-                sources=sources,
-                limit=limit,
-                offset=offset,
-            )
+        shown = await run_in_threadpool(restaurants_in, self._engine(), area)
+        pins = listed(
+            [pin for pin, _ in shown.values()],
+            area,
+            min_score=min_score,
+            verdict=verdict,
+            sources=sources,
         )
-        return [summary_of(row) for row in rows]
+        return [shown[pin.id][1] for pin in pins[offset : offset + limit]]
 
     async def set_fit(
         self,
@@ -259,29 +281,8 @@ class SqlTiles:
         """Every pin whose tile cell starts with ``cell``."""
         west, south, east, north = geohash.bounds(cell)
         area = Area(west=west, south=south, east=east, north=north)
-        engine = self._engine()
-        rows = await run_in_threadpool(
-            lambda: menu_store.located_in(engine, area, limit=MAX_PINS_PER_QUERY)
-        )
-        # A place's other menus may lie outside the box: read them too, so
-        # the pin is chosen from all of them, as Firestore's summary is.
-        places = [
-            row.platform_id for row in rows if row.platform_id.startswith("place/")
-        ]
-        extra = await run_in_threadpool(
-            lambda: menu_store.with_platform_ids(engine, places)
-        )
-        by_restaurant: dict[str, dict[tuple[str, str], MenuSummary]] = {}
-        for row in [*rows, *extra]:
-            rid = restaurant_id(row.source, row.platform_id)
-            by_restaurant.setdefault(rid, {})[(row.source, row.platform_id)] = (
-                summary_of(row)
-            )
-        pins = []
-        for rid, summaries in by_restaurant.items():
-            pin = pin_of(rid, summaries.values())
-            if pin is not None and tile_cell(pin).startswith(cell):
-                pins.append(pin)
+        shown = await run_in_threadpool(restaurants_in, self._engine(), area)
+        pins = [pin for pin, _ in shown.values() if tile_cell(pin).startswith(cell)]
         return sorted(pins, key=lambda pin: pin.id)
 
     async def tile(self, cell: str) -> list[Pin]:

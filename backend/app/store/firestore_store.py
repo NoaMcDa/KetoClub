@@ -11,12 +11,13 @@ it is read ("write twice, read once"):
                                              ``cell``, score, green count, source)
                                              and ``menus``, a summary of each of
                                              its menus by source. The restaurant
-                                             page and the area query read it.
+                                             page and the area list read it.
 ``restaurants/{rid}/menus/{source}``         one stored menu: the menu and
                                              analysis as JSON text, the counts,
                                              times and upload count.
 ``map_tiles/{geohash5}``                     ``pins``: every restaurant whose pin
-                                             is in the cell, sorted by id.
+                                             is in the cell, sorted by id, with
+                                             what the area list filters by.
 ``map_clusters/{geohash4}``                  ``children``: per non-empty geohash5
                                              child, its pin count and mean place.
 ``analysis_cache/{key}``                     one Keton analysis, ``expires_at``
@@ -44,10 +45,11 @@ recomputed from its tile's pins, never incremented, so it cannot drift.
 
 **Reads per screen.** A tile is one read, a cluster cell one read, a menu
 one read and a restaurant page two (restaurant and menu); the routes keep
-each tile and cluster answer for 10 minutes. ``GET /v1/restaurants`` reads
-every restaurant in the box's latitude band (one read each, at most
-:data:`AREA_MAX_READS`), so it costs more than the tiles; the map moves to
-tiles (D48).
+each tile and cluster answer for 10 minutes. ``GET /v1/restaurants`` finds
+its restaurants in those same documents, at most
+:data:`AREA_MAX_CLUSTERS` cluster cells and :data:`AREA_MAX_TILES` tiles
+around the middle of its box, then reads one document for each restaurant
+it answers (#763); the map reads tiles (D48).
 
 **Limits.** A document holds at most 1 MiB. A menu over that is refused
 (:class:`~app.store.base.StoreFullError`, 413 at the route). A tile holds
@@ -101,13 +103,12 @@ from app.store.base import (
     cluster_of,
     facts_payload,
     facts_text,
-    matches,
+    listed,
     pin_of,
     restaurant_id,
     same_dishes,
     spend_reserved,
     spend_settled,
-    summary_sort_key,
     tile_cell,
     utc,
 )
@@ -132,10 +133,11 @@ TILE_WARN_BYTES: Final = 800_000
 """Past this a tile is close to full: each write to it logs a warning (the
 point at which it should split into geohash6, which is not built)."""
 
-AREA_PAGE: Final = 500
-AREA_MAX_READS: Final = 5000
-"""``GET /v1/restaurants`` reads restaurants in pages of 500 and stops at
-5,000: a box wider than that should be read as tiles."""
+AREA_MAX_CLUSTERS: Final = 32
+AREA_MAX_TILES: Final = 64
+"""What one ``GET /v1/restaurants`` reads to find its restaurants, at most:
+the cluster cells its box meets, then those of their tiles that hold a pin
+inside it. A wider box answers for its middle, about 140 by 80 km."""
 
 REFRESH_PAGE: Final = 100
 
@@ -270,7 +272,12 @@ def _summary_json(document: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _pin_json(pin: Pin) -> dict[str, Any]:
-    return pin.as_json()
+    return {
+        **pin.as_json(),
+        "yellow": pin.yellow,
+        "seen": pin.seen,
+        "menu_source": pin.menu_source,
+    }
 
 
 def _pin_from(value: Mapping[str, Any]) -> Pin:
@@ -283,6 +290,20 @@ def _pin_from(value: Mapping[str, Any]) -> Pin:
         green=int(value["green"]),
         source=str(value["source"]),
         fit=value.get("fit"),
+        yellow=int(value.get("yellow") or 0),
+        seen=value.get("seen"),
+        menu_source=value.get("menu_source"),
+    )
+
+
+def _meets(area: Area, cell: str) -> bool:
+    """Whether the box of ``cell`` and ``area`` touch."""
+    west, south, east, north = geohash.bounds(cell)
+    return (
+        west <= area.east
+        and east >= area.west
+        and south <= area.north
+        and north >= area.south
     )
 
 
@@ -628,9 +649,8 @@ def _restaurant_doc(
     updated_at: datetime,
 ) -> Document:
     """The restaurant document: its menus, and its pin's fields when it has
-    one. ``lat`` is left out when it has none, so the area query never
-    finds it. Fields it does not write (later work's, such as ratings) are
-    kept."""
+    one. ``lat`` is left out when it has none. Fields it does not write
+    (later work's, such as ratings) are kept."""
     document = {
         key: value
         for key, value in previous.items()
@@ -760,40 +780,53 @@ class FirestoreMenus:
         limit: int,
         offset: int,
     ) -> list[MenuSummary]:
-        query = Query(
-            RESTAURANTS,
-            limit=AREA_PAGE,
-            where=(
-                Where("lat", ">=", area.south),
-                Where("lat", "<=", area.north),
-            ),
+        middle = ((area.south + area.north) / 2, (area.west + area.east) / 2)
+        clusters = geohash.covering(
+            area.west,
+            area.south,
+            area.east,
+            area.north,
+            geohash.CLUSTER_PRECISION,
+            AREA_MAX_CLUSTERS,
         )
+        # Which tiles hold a pin at all, then the nearest of them.
+        found = await self._documents.get_many([f"{CLUSTERS}/{c}" for c in clusters])
+        occupied = [
+            cell
+            for document in found.values()
+            for cell in ((document or {}).get("children") or {})
+            if _meets(area, cell)
+        ]
+        cells = geohash.nearest(occupied, *middle, AREA_MAX_TILES)
+        if len(cells) < len(occupied) or len(clusters) == AREA_MAX_CLUSTERS:
+            logger.info(
+                "restaurants area wide clusters=%d tiles=%d of=%d",
+                len(clusters),
+                len(cells),
+                len(occupied),
+            )
+        tiles = await self._documents.get_many([f"{TILES}/{cell}" for cell in cells])
+        pins = listed(
+            (
+                _pin_from(entry)
+                for tile in tiles.values()
+                for entry in (tile or {}).get("pins", [])
+            ),
+            area,
+            min_score=min_score,
+            verdict=verdict,
+            sources=sources,
+        )[offset : offset + limit]
+        # One read for each restaurant answered.
+        paths = [restaurant_path(pin.id) for pin in pins]
+        restaurants = await self._documents.get_many(paths)
         summaries: list[MenuSummary] = []
-        cursor: Any = None
-        read = 0
-        while read < AREA_MAX_READS:
-            page = await self._documents.query(query, cursor)
-            read += len(page.documents)
-            for _path, restaurant in page.documents:
-                for entry in (restaurant.get("menus") or {}).values():
-                    summary = summary_from(entry)
-                    if (
-                        summary.latitude is not None
-                        and summary.longitude is not None
-                        and area.holds(summary.latitude, summary.longitude)
-                        and matches(
-                            summary,
-                            min_score=min_score,
-                            verdict=verdict,
-                            sources=sources,
-                        )
-                    ):
-                        summaries.append(summary)
-            cursor = page.cursor
-            if cursor is None:
-                break
-        summaries.sort(key=summary_sort_key)
-        return summaries[offset : offset + limit]
+        for path in paths:
+            menus = (restaurants[path] or {}).get("menus") or {}
+            shown = chosen(summary_from(entry) for entry in menus.values())
+            if shown is not None:
+                summaries.append(shown)
+        return summaries
 
     async def set_fit(
         self,

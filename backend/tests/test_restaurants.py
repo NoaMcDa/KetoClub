@@ -423,6 +423,23 @@ def test_a_bad_bbox_is_422(client: TestClient, bbox: str) -> None:
     assert response.json()["detail"][0]["loc"] == ["query", "bbox"]
 
 
+@pytest.mark.parametrize("bbox", ["0,30,1,33", "-180,-90,34,90", "34,40,36,41"])
+def test_a_box_outside_israel_reads_nothing(
+    client: TestClient, bbox: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing is stored there (#763)."""
+    monkeypatch.setattr(client.app.state, "store", None)  # type: ignore[attr-defined]
+
+    response = client.get(
+        "/v1/restaurants",
+        params={"bbox": bbox},
+        headers={"X-KetoClub-Install-Id": _INSTALL_ID},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"restaurants": [], "next_offset": None}
+
+
 def test_a_missing_bbox_is_422(client: TestClient) -> None:
     response = client.get("/v1/restaurants", headers=_HEADERS)
     assert response.status_code == 422

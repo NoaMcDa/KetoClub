@@ -101,6 +101,28 @@ def test_an_origin_outside_the_pin_sources_shows_the_source() -> None:
     assert pin_source(summary("photo")) == "website"
 
 
+def test_covering_names_every_cell_a_box_meets() -> None:
+    west, south, east, north = 34.6, 31.9, 35.2, 32.4
+    step = 0.05
+    points = [
+        (south + row * step, west + column * step)
+        for row in range(round((north - south) / step) + 1)
+        for column in range(round((east - west) / step) + 1)
+    ]
+
+    cells = geohash.covering(west, south, east, north, 4, 100)
+
+    assert set(cells) == {geohash.encode(lat, lng, 4) for lat, lng in points}
+    # Capped, it keeps those nearest the middle.
+    assert geohash.covering(west, south, east, north, 4, 2) == cells[:2]
+    assert geohash.encode(32.15, 34.9, 4) in cells[:2]
+
+
+def test_covering_is_bounded_for_any_box() -> None:
+    assert len(geohash.covering(-180, -90, 180, 90, 4, 32)) == 32
+    assert geohash.covering(180, 90, 180, 90, 4, 32) == ["zzzz"]
+
+
 # --- the tile cache -------------------------------------------------------------
 
 

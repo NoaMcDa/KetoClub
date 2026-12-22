@@ -153,6 +153,12 @@ class Pin:
     green: int
     source: str
     fit: dict[str, Any] | None = None
+    # What ``GET /v1/restaurants`` filters and orders by, kept with the pin
+    # and never on the wire of a tile.
+    yellow: int = 0
+    seen: datetime | None = None
+    menu_source: str | None = None
+    """The stored source of the menu shown (``source`` may say it finer)."""
 
     def as_json(self) -> dict[str, Any]:
         """The pin as the route answers it; ``fit`` only when it has one."""
@@ -261,8 +267,10 @@ class MenuRepository(Protocol):
         limit: int,
         offset: int,
     ) -> list[MenuSummary]:
-        """Menus inside ``area`` with coordinates, best food score first
-        (none last), then newest, then by key; ``GET /v1/restaurants``."""
+        """The menu shown of each restaurant whose pin is inside ``area``,
+        in :func:`listed`'s order; ``GET /v1/restaurants``. A store that is
+        billed by the read may answer only the middle of a wide area
+        (``app.store.firestore_store``)."""
         ...
 
     async def set_fit(
@@ -575,6 +583,9 @@ def pin_of(rid: str, summaries: Iterable[MenuSummary]) -> Pin | None:
         green=0 if summary.counts is None else summary.counts.green,
         source=pin_source(summary),
         fit=readable_fit(summary.fit),
+        yellow=0 if summary.counts is None else summary.counts.yellow,
+        seen=summary.last_seen_at,
+        menu_source=summary.source,
     )
 
 
@@ -612,36 +623,42 @@ def clusters_of(pins: Iterable[Pin]) -> list[Cluster]:
     return [entry for entry in entries if entry is not None]
 
 
-def summary_sort_key(summary: MenuSummary) -> tuple[Any, ...]:
-    """``in_area``'s order: a food score first (best first), then newest,
-    then by key."""
-    score = summary.food_score if summary.counts is not None else None
+def _listing_key(pin: Pin) -> tuple[Any, ...]:
     return (
-        score is None,
-        -(score or 0.0),
-        -summary.last_seen_at.timestamp(),
-        summary.source,
-        summary.platform_id,
+        pin.score is None,
+        -(pin.score or 0.0),
+        0.0 if pin.seen is None else -pin.seen.timestamp(),
+        pin.menu_source or "",
+        pin.id,
     )
 
 
-def matches(
-    summary: MenuSummary,
+def listed(
+    pins: Iterable[Pin],
+    area: Area,
     *,
     min_score: float | None,
     verdict: str | None,
     sources: Sequence[str],
-) -> bool:
-    """Whether a summary passes ``GET /v1/restaurants``'s filters."""
-    counts = summary.counts
-    score = summary.food_score if counts is not None else None
-    if min_score is not None and (score is None or score < min_score):
-        return False
-    if verdict == "orderAsIs" and (counts is None or counts.green <= 0):
-        return False
-    if verdict == "modifiable" and (counts is None or counts.yellow <= 0):
-        return False
-    return not (sources and summary.source not in sources)
+) -> list[Pin]:
+    """The pins ``GET /v1/restaurants`` lists, in its order: those inside
+    ``area`` that pass its filters, best food score first (none last), then
+    newest, then by source and id, so a page boundary is stable.
+
+    ``min_score`` keeps a food score at least it (so a restaurant with no
+    score is left out); ``verdict`` keeps one with a food dish of that
+    verdict (``orderAsIs``: green, ``modifiable``: yellow); ``sources``, when
+    not empty, keeps menus of those stored sources."""
+    kept = [
+        pin
+        for pin in pins
+        if area.holds(pin.lat, pin.lng)
+        and (min_score is None or (pin.score is not None and pin.score >= min_score))
+        and (verdict != "orderAsIs" or pin.green > 0)
+        and (verdict != "modifiable" or pin.yellow > 0)
+        and (not sources or pin.menu_source in sources)
+    ]
+    return sorted(kept, key=_listing_key)
 
 
 def utc(moment: datetime) -> datetime:

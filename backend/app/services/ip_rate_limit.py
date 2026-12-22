@@ -12,7 +12,8 @@ every user:
   status, the health check (:data:`ROUTE_BUCKETS`);
 - **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120 by default): everything
   else, which is an analysis, a scan, a website read, a text menu, a
-  street search, a write or one of the operator's ``/v1/admin`` routes,
+  street search, an area's list of restaurants (it reads the store many
+  times), a write or one of the operator's ``/v1/admin`` routes,
   and any request no route answers.
 
 Each route's bucket is written down once, in :data:`ROUTE_BUCKETS`, by
@@ -55,7 +56,6 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/map/clusters/{cell4}"): "light",
     # The map's tile source (D63): a constant answer from the settings.
     ("GET", "/v1/map/config"): "light",
-    ("GET", "/v1/restaurants"): "light",
     ("GET", "/v1/restaurants/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/scan/improvements/{job_id}"): "light",
@@ -79,6 +79,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/website-menu"): "heavy",
     ("POST", "/v1/places/search"): "heavy",
     ("POST", "/v1/menus"): "heavy",
+    # An area's list: up to a few hundred store reads (#763).
+    ("GET", "/v1/restaurants"): "heavy",
     ("POST", "/v1/reports"): "heavy",
     # The owner's daily reminder (D63): reads the queue, at most hourly.
     ("POST", "/v1/moderation/overdue-check"): "heavy",

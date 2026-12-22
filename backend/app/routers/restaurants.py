@@ -9,9 +9,13 @@ answered by either route: it is not on the map.
 
 The score and the counts are the server's own, kept with the menu at every
 write by the store (``app.store``, D47) through ``VerdictCounts.of``;
-nothing here computes one. On Firestore the area query reads the
-restaurants of the box's latitude band and the restaurant two documents;
-the map itself reads tiles (``app.routers.map_tiles``).
+nothing here computes one. A place's menus under two sources are one
+restaurant, listed once, by the menu the map shows. The box is cut to
+Israel's, outside which nothing is stored, and on Firestore a box wider
+than a region is answered for its middle: a request reads a bounded set of
+map cells and one document for each restaurant it answers (#763,
+``app.store.firestore_store``). The restaurant reads two documents. The map
+itself reads tiles (``app.routers.map_tiles``).
 
 Both routes require ``X-KetoClub-Install-Id`` to spend their own minute
 limiter (``RESTAURANTS_RATE_LIMIT_PER_MINUTE``) and then drop it: it is
@@ -31,6 +35,10 @@ from fastapi.exceptions import RequestValidationError
 from app.errors import BackendError
 from app.facts.fit import readable_fit
 from app.schemas import (
+    ISRAEL_MAX_LATITUDE,
+    ISRAEL_MAX_LONGITUDE,
+    ISRAEL_MIN_LATITUDE,
+    ISRAEL_MIN_LONGITUDE,
     MENU_STORE_MAX_PLATFORM_ID,
     RESTAURANTS_DEFAULT_LIMIT,
     RESTAURANTS_MAX_LIMIT,
@@ -93,6 +101,18 @@ def parse_bbox(text: str) -> Area:
     return Area(west=west, south=south, east=east, north=north)
 
 
+def in_israel(area: Area) -> Area | None:
+    """The part of ``area`` inside the box an upload's place must lie in
+    (``app.schemas``), or None when they do not meet."""
+    west = max(area.west, ISRAEL_MIN_LONGITUDE)
+    east = min(area.east, ISRAEL_MAX_LONGITUDE)
+    south = max(area.south, ISRAEL_MIN_LATITUDE)
+    north = min(area.north, ISRAEL_MAX_LATITUDE)
+    if west > east or south > north:
+        return None
+    return Area(west=west, south=south, east=east, north=north)
+
+
 def _spend(request: Request, install_id: str) -> None:
     """Spend one unit of the install's restaurants quota, or 429."""
     limiter: RateLimiter = request.app.state.restaurants_rate_limiter
@@ -149,12 +169,14 @@ async def list_restaurants(
     verdict; ``source`` (repeatable) keeps those sources. One page of at
     most ``limit``; ``next_offset`` asks for the next.
     """
-    area = parse_bbox(bbox)
+    area = in_israel(parse_bbox(bbox))
     _spend(request, install_id)
     # From here on the install id is out of scope: nothing below can store,
     # log or answer it.
     del install_id
 
+    if area is None:
+        return RestaurantsResponse(restaurants=[], next_offset=None)
     store: Store = request.app.state.store
     rows = await store.menus.in_area(
         area,
