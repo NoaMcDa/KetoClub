@@ -189,6 +189,41 @@ async def test_a_new_menu_upload_keeps_the_counts(opened: _Opened) -> None:
     assert (await opened.confirmations.counts(_RID)).diners == 1
 
 
+async def test_the_counts_outlive_a_take_down(opened: _Opened) -> None:
+    """#774: the marks do, so counts that went with the menu could never be
+    made again by the diners they counted."""
+    await _confirm(opened.confirmations, _INSTALL_A)
+
+    taken = await opened.store.menus.take_down("scan", _KEY)
+    assert taken.menus == 1
+    assert await opened.store.menus.restaurant("scan", _KEY) is None
+    # Off the map it is gone for every other write too.
+    assert (await opened.store.menus.take_down("scan", _KEY)).menus == 0
+    corrected = await opened.store.menus.correct_place("scan", _KEY, name="X")
+    assert corrected.menus == 0
+
+    back = await opened.store.menus.upsert(
+        source="website",
+        platform_id=_KEY,
+        venue_name="Hamosad",
+        city="Tel Aviv",
+        menu=menu(),
+        analysis=MIXED,
+        now=_NOW.replace(hour=14),
+        latitude=TEL_AVIV[0],
+        longitude=TEL_AVIV[1],
+        place_id="osm:node/1",
+        mode="guarded",
+    )
+
+    assert (back.created, back.submission_count) == (True, 1)
+    assert (await opened.confirmations.counts(_RID)).diners == 1
+    again = await _confirm(opened.confirmations, _INSTALL_A)
+    assert (again.counted, again.dish_diners, again.restaurant_diners) == (False, 1, 1)
+    other = await _confirm(opened.confirmations, _INSTALL_B)
+    assert (other.counted, other.dish_diners, other.restaurant_diners) == (True, 2, 2)
+
+
 async def test_a_place_shares_its_counts_across_sources(opened: _Opened) -> None:
     await _confirm(opened.confirmations, _INSTALL_A)
 
@@ -252,6 +287,36 @@ async def test_a_firestore_mark_is_empty_and_counts_sit_on_the_restaurant() -> N
     ]
     for document in documents.documents.values():
         assert _INSTALL_A not in repr(document)
+
+
+async def test_firestore_refuses_a_restaurant_taken_down_and_keeps_only_counts() -> (
+    None
+):
+    documents = InMemoryDocuments()
+    store = FirestoreStore(documents, store_settings())
+    for key in (_KEY, "place/osm:node/2"):
+        await store.menus.upsert(
+            source="scan",
+            platform_id=key,
+            venue_name="Hamosad",
+            city=None,
+            menu=menu(),
+            analysis=MIXED,
+            now=_NOW,
+            latitude=TEL_AVIV[0],
+            longitude=TEL_AVIV[1],
+        )
+    repository = DocumentConfirmationRepository(documents)
+    await _confirm(repository, _INSTALL_A)
+    for key in (_KEY, "place/osm:node/2"):
+        await store.menus.take_down("scan", key)
+
+    with pytest.raises(RestaurantMissingError):
+        await _confirm(repository, _INSTALL_B)
+    kept = {k: v for k, v in documents.documents.items() if k.startswith("rest")}
+    # Nothing of the menu or the place, and no document where none counted.
+    assert list(kept) == [f"restaurants/{_RID}"]
+    assert set(kept[f"restaurants/{_RID}"]) == {"dish_stats", "confirmed_diners"}
 
 
 async def test_firestore_refuses_a_restaurant_it_does_not_hold() -> None:

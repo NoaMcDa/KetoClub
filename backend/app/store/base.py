@@ -291,7 +291,8 @@ class MenuRepository(Protocol):
         """Takes the restaurant of ``(source, platform_id)`` off the map in
         one transaction (#660, an upheld report): every menu of a place
         (``place/<id>``, under every source), else that one menu, with its
-        restaurant and its pin. Nothing there: ``TakenDown(menus=0)``."""
+        restaurant and its pin. The diners' counts stay (#774). Nothing
+        there: ``TakenDown(menus=0)``."""
         ...
 
     async def correct_place(

@@ -12,6 +12,8 @@ it is read ("write twice, read once"):
                                              and ``menus``, a summary of each of
                                              its menus by source. The restaurant
                                              page and the area list read it.
+                                             Also the diners' counts, which stay
+                                             alone after a take-down (#774).
 ``restaurants/{rid}/menus/{source}``         one stored menu: the menu and
                                              analysis as JSON text, the counts,
                                              times and upload count.
@@ -556,19 +558,26 @@ class _TileChange:
 
 async def _take_down(transaction: Transaction, rid: str) -> TakenDown:
     """The one transaction that takes restaurant ``rid`` off the map: its
-    menus, the restaurant and its pin (#660)."""
+    menus, the restaurant and its pin (#660). The diners' counts it carries
+    stay, on a document with no ``menus``: the marks that make a diner count
+    once outlive the menu, so counts that went with it could never be made
+    again (#774)."""
     rpath = restaurant_path(rid)
     restaurant = (await transaction.get_many([rpath]))[rpath]
-    if restaurant is None:
+    if restaurant is None or not restaurant.get("menus"):
         return TakenDown(menus=0)
-    menus = sorted((restaurant.get("menus") or {}).keys())
+    menus = sorted(restaurant["menus"])
     tiles = _TileChange(rid, restaurant.get("cell"), None)
     await tiles.read(transaction)
 
     # Every read is done: from here on, only writes.
     for source in menus:
         transaction.delete(menu_path(rid, source))
-    transaction.delete(rpath)
+    kept = _kept_fields(restaurant)
+    if kept:
+        transaction.set(rpath, checked_document(rpath, kept))
+    else:
+        transaction.delete(rpath)
     tiles.write(transaction)
     return TakenDown(menus=len(menus), cells=tiles.cells)
 
@@ -581,7 +590,7 @@ async def _correct_place(
     its restaurant document and pin (#662)."""
     rpath = restaurant_path(rid)
     restaurant = (await transaction.get_many([rpath]))[rpath]
-    if restaurant is None:
+    if restaurant is None or not restaurant.get("menus"):
         return PlaceCorrected(menus=0)
     menus = dict(restaurant.get("menus") or {})
     paths = {source: menu_path(rid, source) for source in sorted(menus)}
@@ -643,6 +652,34 @@ async def _set_fit(
     return tiles.cells
 
 
+_RESTAURANT_FIELDS: Final = frozenset(
+    {
+        "menus",
+        "name",
+        "city",
+        "address",
+        "place_id",
+        "lat",
+        "lng",
+        "geohash",
+        "cell",
+        "score",
+        "green",
+        "source",
+        "updated_at",
+    }
+)
+"""What an upload writes on a restaurant document."""
+
+
+def _kept_fields(restaurant: Mapping[str, Any]) -> Document:
+    """The fields of a restaurant document no upload writes: the
+    confirmations' counts (``app.confirmations.repository``)."""
+    return {
+        key: value for key, value in restaurant.items() if key not in _RESTAURANT_FIELDS
+    }
+
+
 def _restaurant_doc(
     previous: Mapping[str, Any],
     menus: dict[str, Any],
@@ -652,26 +689,7 @@ def _restaurant_doc(
     """The restaurant document: its menus, and its pin's fields when it has
     one. ``lat`` is left out when it has none. Fields it does not write
     (later work's, such as ratings) are kept."""
-    document = {
-        key: value
-        for key, value in previous.items()
-        if key
-        not in {
-            "menus",
-            "name",
-            "city",
-            "address",
-            "place_id",
-            "lat",
-            "lng",
-            "geohash",
-            "cell",
-            "score",
-            "green",
-            "source",
-            "updated_at",
-        }
-    }
+    document = _kept_fields(previous)
     document["menus"] = menus
     document["updated_at"] = updated_at
     if pin is None:
