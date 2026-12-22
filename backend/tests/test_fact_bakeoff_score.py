@@ -6,15 +6,10 @@ import json
 
 import pytest
 
-from app.facts_bakeoff.cost import (
-    Budget,
-    batch_usd,
-    estimate_tokens,
-    request_usd,
-    usd,
-)
-from app.facts_bakeoff.parse import parse_reply
+from app.facts_bakeoff.cost import Budget, batch_usd
 from app.facts_bakeoff.score import agreement, ratio, score
+from app.facts_model.cost import estimate_tokens, request_usd, usd
+from app.facts_model.parse import parse_reply
 from tests.fact_bakeoff_support import SCHEMA, answer_text, entry, facts
 
 # --- the parser ------------------------------------------------------------------

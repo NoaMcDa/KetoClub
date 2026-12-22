@@ -25,6 +25,8 @@ from app.services import classify, keton_classify, metrics
 from app.services.metrics import (
     ANSWERS,
     DISH_ENGINES,
+    FACTS_REFUSALS,
+    FACTS_REQUEST_OUTCOMES,
     FALLBACK_CAUSES,
     IMPROVEMENT_OUTCOMES,
     LATENCY_BUCKETS,
@@ -183,6 +185,14 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "photo_reader",
         "app_check",
         "menu_store",
+        "facts",
+    }
+    assert snapshot["facts"] == {
+        "answers": {"hit": 0, "miss": 0},
+        "refusals": dict.fromkeys(FACTS_REFUSALS, 0),
+        "dishes": {"read": 0, "unread": 0},
+        "requests": dict.fromkeys(FACTS_REQUEST_OUTCOMES, 0),
+        "near_cap": 0,
     }
     assert snapshot["menu_store"] == {
         "near_cap": {"hour": 0, "day": 0},
@@ -596,3 +606,21 @@ def test_concurrent_answers_are_all_counted(tmp_path: Path) -> None:
     assert s["menus"]["keton"]["wolt"] == 12
     assert s["keton"]["dishes"] == 12
     assert s["keton"]["inference_seconds"]["count"] == 12
+
+
+def test_the_facts_counters_drop_what_is_not_a_label() -> None:
+    metrics = Metrics()
+    metrics.count_facts_answer("miss", read=3, unread=1)
+    metrics.count_facts_answer("Secret Bistro", read=5, unread=5)
+    metrics.count_facts_refusal("budgetSpent")
+    metrics.count_facts_refusal("סטייק")
+    metrics.count_facts_request("busy")
+    metrics.count_facts_request("a key")
+    metrics.count_facts_near_cap()
+
+    counted = metrics.snapshot()["facts"]
+    assert counted["answers"] == {"hit": 0, "miss": 1}
+    assert counted["dishes"] == {"read": 3, "unread": 1}
+    assert sum(counted["refusals"].values()) == 1
+    assert sum(counted["requests"].values()) == 1
+    assert counted["near_cap"] == 1

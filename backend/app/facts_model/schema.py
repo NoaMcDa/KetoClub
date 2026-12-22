@@ -1,8 +1,8 @@
 """The fact record's JSON Schema: read at run time, used two ways.
 
 ``app/facts/dish_facts.schema.json`` belongs to the fact rules (D64); this
-module only reads it, and reads it when the tool runs, so a change to the
-schema reaches the bake-off without a change here.
+module only reads it, and reads it at run time, so a change to the schema
+reaches the bake-off and the server without a change here.
 
 **Validating.** :func:`validate` checks one answer against the schema and
 returns the rules it breaks. The backend has no JSON Schema library among
@@ -36,6 +36,11 @@ FACTS_SCHEMA_PATH: Final = (
     Path(__file__).resolve().parents[1] / "facts" / "dish_facts.schema.json"
 )
 """The fact record's schema, owned by ``app/facts/``."""
+
+FACTS_SCHEMA_VERSION: Final = 3
+"""The version of the fact record the file above describes: the reply's
+``schemaVersion`` and part of the facts cache's key. A test holds it to the
+version the file names."""
 
 _ANNOTATIONS: Final = frozenset({"$schema", "$id", "title", "description"})
 _KEYWORDS: Final = frozenset(

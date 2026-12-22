@@ -1,6 +1,7 @@
 """Dish facts and diet profiles: the reference rules (D64).
 
-The owner decided the rules on 2026-12-22; no model fills the record yet.
+The owner decided the rules on 2026-12-22; ``POST /v1/facts`` fills the
+record with a paid model when ``FACTS_ENGINE`` is on (off by default).
 ``docs/DIET_PROFILES.md`` is the specification; this package is its
 executable form, and the two are held together by the unit table in
 ``tests/test_diet_profiles_table.py``.
@@ -27,7 +28,8 @@ and its note are gone.
   :func:`~app.facts.profiles.combined_verdict` and
   :func:`~app.facts.profiles.waiter_actions`.
 
-Nothing serves this package yet: no route, service or tool imports it.
+The server reads a menu into records and answers no verdict of its own: the
+app turns the records into verdicts with its port of these rules.
 
 This package is **pure**, like ``app.keto`` and ``app.model``: it imports no
 web framework, HTTP client or database code, opens no socket and reads no

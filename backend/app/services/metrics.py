@@ -13,7 +13,9 @@ verdict (:data:`VERDICTS`), the rules reason (:data:`RULES_REASONS`, the
 the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`), the App
 Check status of a write (:data:`APP_CHECK_STATUSES`, D52) and what the
 menu-store write cap did in which window (:data:`STORE_CAP_EVENTS`,
-:data:`STORE_CAP_WINDOWS`, D56). Every
+:data:`STORE_CAP_WINDOWS`, D56), and for the dish facts (D64) the answer
+(:data:`FACTS_ANSWERS`), the refusal (:data:`FACTS_REFUSALS`) and what
+became of a request to the paid model (:data:`FACTS_REQUEST_OUTCOMES`). Every
 counter is created at zero when the object is built, and a value outside
 its set is dropped rather than added, so the snapshot's key set is fixed: no
 venue, dish, install id, fingerprint, URI or any other text a request or a
@@ -202,6 +204,39 @@ STORE_CAP_EVENTS: Final[tuple[StoreCapEvent, ...]] = get_args(StoreCapEvent)
 """Every :data:`StoreCapEvent`."""
 
 
+FactsAnswer = Literal["hit", "miss"]
+"""How ``POST /v1/facts`` answered a menu (D64): from the facts cache alone,
+or with something just read by the model."""
+
+FACTS_ANSWERS: Final[tuple[FactsAnswer, ...]] = get_args(FactsAnswer)
+"""Every :data:`FactsAnswer`."""
+
+FactsRefusal = Literal[
+    "notConfigured",
+    "budgetSpent",
+    "rateLimited",
+    "badResponse",
+    "timeout",
+    "internalError",
+]
+"""Why ``POST /v1/facts`` answered no facts for a menu it could read (D64):
+the reason in its error body."""
+
+FACTS_REFUSALS: Final[tuple[FactsRefusal, ...]] = get_args(FactsRefusal)
+"""Every :data:`FactsRefusal`."""
+
+FactsRequestOutcome = Literal["answered", "busy", "refused", "timeout", "failed"]
+"""What became of one request to the paid model (D64): it answered (whatever
+the answer was worth), it was busy (429, 503, 529), it refused the request
+(another 4xx: a wrong key or model id), it did not answer in time, or it
+failed some other way."""
+
+FACTS_REQUEST_OUTCOMES: Final[tuple[FactsRequestOutcome, ...]] = get_args(
+    FactsRequestOutcome
+)
+"""Every :data:`FactsRequestOutcome`."""
+
+
 PHOTO_READER_OUTCOMES: Final = ("surya", "truncated", "tesseract", "unread")
 """How a page the photo reader read was read (``app.reading.surya.Outcome``;
 a test pins the two equal): by Surya, by Surya cut off at the token limit,
@@ -274,6 +309,12 @@ class Metrics:
         self._store_cap: dict[str, dict[str, int]] = {
             event: dict.fromkeys(STORE_CAP_WINDOWS, 0) for event in STORE_CAP_EVENTS
         }
+        # The dish facts a paid model reads (D64).
+        self._facts_answers: dict[str, int] = dict.fromkeys(FACTS_ANSWERS, 0)
+        self._facts_refusals: dict[str, int] = dict.fromkeys(FACTS_REFUSALS, 0)
+        self._facts_requests: dict[str, int] = dict.fromkeys(FACTS_REQUEST_OUTCOMES, 0)
+        self._facts_dishes = {"read": 0, "unread": 0}
+        self._facts_near_cap = 0
 
     def attach_photo_reader(self, snapshot: Callable[[], Mapping[str, Any]]) -> None:
         """Report the photo reader's counters (``SuryaCounters.snapshot``)
@@ -371,6 +412,29 @@ class Metrics:
         if row is not None and window in row:
             row[window] += 1
 
+    def count_facts_answer(self, answer: str, *, read: int, unread: int) -> None:
+        """One menu answered with facts (D64): ``read`` dishes with a record
+        and ``unread`` without."""
+        if answer not in self._facts_answers:
+            return
+        self._facts_answers[answer] += 1
+        self._facts_dishes["read"] += max(0, read)
+        self._facts_dishes["unread"] += max(0, unread)
+
+    def count_facts_refusal(self, reason: str) -> None:
+        """One menu answered with no facts, for ``reason`` (D64)."""
+        if reason in self._facts_refusals:
+            self._facts_refusals[reason] += 1
+
+    def count_facts_request(self, outcome: str) -> None:
+        """One request to the paid model that ended as ``outcome`` (D64)."""
+        if outcome in self._facts_requests:
+            self._facts_requests[outcome] += 1
+
+    def count_facts_near_cap(self) -> None:
+        """The month's spend reached 80% of its cap (D64)."""
+        self._facts_near_cap += 1
+
     def count_improvement(self, outcome: str, *, kind: str = "scan") -> None:
         """One scan improvement ended as ``outcome`` (#567); with ``kind``
         ``menu``, one menu job judging a Keton answer's dishes past
@@ -419,7 +483,10 @@ class Metrics:
                               "loop_guard_lines_shortened",
                               "skipped_too_small", "skipped_no_text"},
              "app_check": {status: n},
-             "menu_store": {"near_cap": {window: n}, "refused": {window: n}}}
+             "menu_store": {"near_cap": {window: n}, "refused": {window: n}},
+             "facts": {"answers": {answer: n}, "refusals": {reason: n},
+                       "dishes": {"read", "unread"},
+                       "requests": {outcome: n}, "near_cap"}}
 
         ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
         write.
@@ -467,4 +534,11 @@ class Metrics:
             "photo_reader": photo_reader,
             "app_check": dict(self._app_check),
             "menu_store": {event: dict(row) for event, row in self._store_cap.items()},
+            "facts": {
+                "answers": dict(self._facts_answers),
+                "refusals": dict(self._facts_refusals),
+                "dishes": dict(self._facts_dishes),
+                "requests": dict(self._facts_requests),
+                "near_cap": self._facts_near_cap,
+            },
         }

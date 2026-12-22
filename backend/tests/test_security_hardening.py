@@ -377,6 +377,7 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("GET", "/v1/suggestions/mine", "light"),
         ("GET", "/v1/confirmations/{source}/{platform_id:path}", "light"),
         ("POST", "/v1/classify", "heavy"),
+        ("POST", "/v1/facts", "heavy"),
         ("POST", "/v1/menus", "heavy"),
         ("PUT", "/v1/me", "heavy"),
         ("DELETE", "/v1/me", "heavy"),

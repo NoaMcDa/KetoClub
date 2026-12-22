@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.facts_bakeoff.prices import ModelEntry, load_prices
-from app.facts_bakeoff.schema import group_names, load_schema
+from app.facts_model.prices import ModelEntry, load_prices
+from app.facts_model.schema import group_names, load_schema
 
 SCHEMA = load_schema()
 GROUPS = group_names(SCHEMA)

@@ -449,6 +449,33 @@ class ClassifyResponse(WireModel):
     improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
+class FactsRequest(WireModel):
+    """``POST /v1/facts``: a menu the client already holds, to read (D64)."""
+
+    menu: Menu
+
+
+class MenuFactsBody(WireModel):
+    """A menu's dish facts (D64). :attr:`dishes` and :attr:`unread` together
+    are exactly the menu's dishes."""
+
+    schema_version: int
+    """The version of ``app/facts/dish_facts.schema.json`` the records are
+    written in."""
+    model: str
+    """The extractor that read them: a name of the server's price table."""
+    dishes: dict[str, dict[str, Any]]
+    """One record a dish id, in that schema's own snake_case."""
+    unread: list[str]
+    """The dishes with no valid record, in menu order."""
+
+
+class FactsResponse(WireModel):
+    """A successful ``POST /v1/facts``."""
+
+    facts: MenuFactsBody
+
+
 class ScanPage(WireModel):
     """One page on ``POST /v1/scan``: ``{mimeType, data}``.
 

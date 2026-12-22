@@ -23,6 +23,11 @@ it is read ("write twice, read once"):
                                              for the TTL policy.
 ``predictions/{auto id}``                    one Keton analysis's predictions,
                                              ``expires_at`` 90 days on.
+``facts_cache/{key}``                        one menu's dish facts as a paid
+                                             model read them (D64),
+                                             ``expires_at`` for the TTL policy.
+``model_spend/{YYYY-MM}``                    what that model cost in the month,
+                                             kept for good.
 ==========================================  =====================================
 
 ``rid`` is :func:`app.store.base.restaurant_id`: a place's menus under two
@@ -49,7 +54,8 @@ tile into its 32 geohash6 children (the rule: once a tile passes
 :data:`TILE_WARN_BYTES`, its pins move to ``map_tiles/{geohash6}`` and the
 geohash5 document holds only their cells).
 
-**Expiry.** ``analysis_cache`` and ``predictions`` carry ``expires_at``;
+**Expiry.** ``analysis_cache``, ``predictions`` and ``facts_cache`` carry
+``expires_at``;
 Firestore's TTL policy on that field deletes them (``deploy/cloud-run/
 firestore_setup.sh``), so :meth:`FirestoreStore.purge_expired` deletes
 nothing. A read still treats an analysis past its age as a miss: the TTL
@@ -80,17 +86,23 @@ from app.store.base import (
     Area,
     Cluster,
     MenuSummary,
+    MonthSpend,
     Pin,
     PlaceCorrected,
+    SpendReserved,
     StoredMenuRecord,
     StoreFullError,
     TakenDown,
     Upserted,
     chosen,
     cluster_of,
+    facts_payload,
+    facts_text,
     matches,
     pin_of,
     restaurant_id,
+    spend_reserved,
+    spend_settled,
     summary_sort_key,
     tile_cell,
     utc,
@@ -105,6 +117,8 @@ TILES: Final = "map_tiles"
 CLUSTERS: Final = "map_clusters"
 ANALYSIS_CACHE: Final = "analysis_cache"
 PREDICTIONS: Final = "predictions"
+FACTS_CACHE: Final = "facts_cache"
+MODEL_SPEND: Final = "model_spend"
 
 MAX_DOCUMENT_BYTES: Final = 1_048_576 - 2048
 """Firestore's 1 MiB per document, less room for the path and overhead."""
@@ -862,6 +876,84 @@ class FirestorePredictions:
             cursor = page.cursor
 
 
+class FirestoreFactsCache:
+    """:class:`app.store.base.FactsCacheRepository`: one read a lookup. An
+    error reaches the caller, which decides that a cache never fails an
+    answer (``app.services.facts``)."""
+
+    def __init__(self, documents: Documents, ttl_seconds: int) -> None:
+        self._documents = documents
+        self._ttl = ttl_seconds
+
+    async def read(
+        self, key: str, ttl_seconds: int, now: datetime
+    ) -> dict[str, Any] | None:
+        path = f"{FACTS_CACHE}/{key}"
+        document = (await self._documents.get_many([path]))[path]
+        if document is None:
+            return None
+        if utc(now) - utc(document["created_at"]) > timedelta(seconds=ttl_seconds):
+            return None
+        return facts_payload(document.get("facts_json"))
+
+    async def write(self, key: str, payload: Mapping[str, Any], now: datetime) -> None:
+        path = f"{FACTS_CACHE}/{key}"
+        created_at = utc(now)
+        document = {
+            "facts_json": facts_text(payload),
+            "created_at": created_at,
+            "expires_at": created_at + timedelta(seconds=self._ttl),
+        }
+        await self._documents.set(path, _checked(path, document))
+
+
+_SPEND_KEYS: Final = ("billed", "reserved", "requests", "warned_limit")
+
+
+class FirestoreSpend:
+    """:class:`app.store.base.SpendRepository`: one document a month, read
+    and written in one transaction."""
+
+    def __init__(self, documents: Documents) -> None:
+        self._documents = documents
+
+    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+        async def body(transaction: Transaction) -> SpendReserved:
+            before = await self._month(transaction, month)
+            result = spend_reserved(before, amount, limit)
+            if result.spend != before:
+                transaction.set(*self._document(result.spend))
+            return result
+
+        return await self._documents.transaction(body)
+
+    async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:
+        async def body(transaction: Transaction) -> MonthSpend:
+            before = await self._month(transaction, month)
+            after = spend_settled(before, reserved, billed)
+            if after != before:
+                transaction.set(*self._document(after))
+            return after
+
+        return await self._documents.transaction(body)
+
+    async def read(self, month: str) -> MonthSpend:
+        return await self._month(self._documents, month)
+
+    @staticmethod
+    async def _month(source: Documents | Transaction, month: str) -> MonthSpend:
+        path = f"{MODEL_SPEND}/{month}"
+        document = (await source.get_many([path]))[path] or {}
+        return MonthSpend(
+            month=month, **{key: int(document.get(key, 0)) for key in _SPEND_KEYS}
+        )
+
+    @staticmethod
+    def _document(spend: MonthSpend) -> tuple[str, Document]:
+        fields = {key: getattr(spend, key) for key in _SPEND_KEYS}
+        return f"{MODEL_SPEND}/{spend.month}", fields
+
+
 class FirestoreStore:
     """Every repository over one :class:`app.store.documents.Documents`."""
 
@@ -873,6 +965,10 @@ class FirestoreStore:
             documents, settings.ANALYSIS_CACHE_TTL_SECONDS
         )
         self._predictions = FirestorePredictions(documents)
+        self._facts_cache = FirestoreFactsCache(
+            documents, settings.FACTS_CACHE_TTL_SECONDS
+        )
+        self._spend = FirestoreSpend(documents)
         self._refresh: asyncio.Task[None] | None = None
 
     @property
@@ -890,6 +986,14 @@ class FirestoreStore:
     @property
     def predictions(self) -> FirestorePredictions:
         return self._predictions
+
+    @property
+    def facts_cache(self) -> FirestoreFactsCache:
+        return self._facts_cache
+
+    @property
+    def spend(self) -> FirestoreSpend:
+        return self._spend
 
     async def open(self) -> None:
         """Start the counts refresh in the background; nothing waits on it."""

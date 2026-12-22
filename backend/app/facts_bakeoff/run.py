@@ -27,19 +27,20 @@ from typing import Any, Final
 
 import httpx
 
-from app.facts_bakeoff.cost import Budget, Estimate, estimate_tokens, request_usd
+from app.facts_bakeoff.cost import Budget, Estimate
 from app.facts_bakeoff.dishes import MenuRequest
-from app.facts_bakeoff.parse import MISSING, DishAnswer, parse_reply
-from app.facts_bakeoff.prices import ModelEntry
-from app.facts_bakeoff.prompt import user_message
-from app.facts_bakeoff.providers import (
+from app.facts_model.cost import estimate_tokens, request_usd
+from app.facts_model.parse import MISSING, DishAnswer, parse_reply
+from app.facts_model.prices import ModelEntry
+from app.facts_model.prompt import user_message
+from app.facts_model.providers import (
     MissingSecret,
     RequestSettings,
     build_body,
     destination,
     send,
 )
-from app.facts_bakeoff.schema import Schema
+from app.facts_model.schema import Schema
 
 FAILURES_IN_A_ROW: Final = 3
 """Failed requests, one after another, that stop a model's run."""
@@ -119,7 +120,7 @@ def body_for(
 ) -> dict[str, Any]:
     """The JSON body of ``request`` for ``entry``."""
     ask = RequestSettings(effort=effort, max_output_tokens=options.max_output_tokens)
-    return build_body(entry, system, user_message(request), schema, ask)
+    return build_body(entry, system, user_message(request.numbered()), schema, ask)
 
 
 def estimate(

@@ -7,6 +7,7 @@ otherwise). A behaviour the routes rely on is pinned here once, so the two
 stores cannot drift apart.
 """
 
+import asyncio
 import math
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -16,7 +17,7 @@ import pytest
 
 from app.keto.models import MenuAnalysed
 from app.store import geohash
-from app.store.base import Area, Pin, Store, restaurant_id
+from app.store.base import Area, MonthSpend, Pin, Store, restaurant_id
 from tests.store_support import (
     ALL_GREEN,
     ALL_RED,
@@ -27,6 +28,7 @@ from tests.store_support import (
     TEL_AVIV,
     menu,
     open_store,
+    store_settings,
 )
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -600,3 +602,87 @@ async def test_predictions_read_back_oldest_first_across_pages(store: Store) -> 
 
 async def test_no_predictions_read_as_none(store: Store) -> None:
     assert [document async for document in store.predictions.read_all()] == []
+
+
+# --- the paid model's month (D64) ----------------------------------------------
+
+
+async def test_a_month_nobody_spent_in_reads_as_zeros(store: Store) -> None:
+    assert await store.spend.read("2026-12") == MonthSpend(month="2026-12")
+
+
+async def test_money_is_held_then_settled_to_its_bill(store: Store) -> None:
+    first = await store.spend.reserve("2026-12", 400, limit=1000)
+    assert (first.allowed, first.near) == (True, False)
+    assert (first.spend.reserved, first.spend.billed) == (400, 0)
+
+    await store.spend.reserve("2026-12", 100, limit=1000)
+    after = await store.spend.settle("2026-12", reserved=400, billed=30)
+
+    assert (after.reserved, after.billed, after.requests) == (100, 30, 2)
+    assert after.committed == 130
+    assert await store.spend.read("2026-12") == after
+    # Another month is another account.
+    assert (await store.spend.read("2027-01")).committed == 0
+
+
+async def test_a_hold_past_the_limit_is_refused_and_holds_nothing(
+    store: Store,
+) -> None:
+    assert (await store.spend.reserve("2026-12", 700, limit=1000)).allowed
+    refused = await store.spend.reserve("2026-12", 301, limit=1000)
+
+    assert refused.allowed is False
+    month = await store.spend.read("2026-12")
+    assert (month.reserved, month.requests) == (700, 1)
+    # Exactly the limit still fits.
+    assert (await store.spend.reserve("2026-12", 300, limit=1000)).allowed
+    assert not (await store.spend.reserve("2026-12", 1, limit=1000)).allowed
+
+
+async def test_holds_at_once_never_pass_the_limit(store: Store) -> None:
+    results = await asyncio.gather(
+        *(store.spend.reserve("2026-12", 300, limit=1000) for _ in range(8))
+    )
+
+    assert sum(result.allowed for result in results) == 3
+    month = await store.spend.read("2026-12")
+    assert (month.reserved, month.requests) == (900, 3)
+    assert sum(result.near for result in results) == 1
+
+
+async def test_a_month_is_warned_about_once_a_limit(store: Store) -> None:
+    spend = store.spend
+    assert not (await spend.reserve("2026-12", 700, limit=1000)).near
+    assert (await spend.reserve("2026-12", 100, limit=1000)).near
+    assert not (await spend.reserve("2026-12", 100, limit=1000)).near
+    # A raised limit is warned about again, and a refusal warns too.
+    assert not (await spend.reserve("2026-12", 100, limit=2000)).near
+    assert (await spend.reserve("2026-12", 5000, limit=2000)).near
+    assert not (await spend.reserve("2026-12", 5000, limit=2000)).near
+
+
+# --- the facts cache (D64) -----------------------------------------------------
+
+
+async def test_the_facts_cache_keeps_a_payload_for_its_ttl(store: Store) -> None:
+    payload = {"dishes": {"מנה/1": {"item_type": "dish"}}, "given_up": ["b"]}
+    ttl = store_settings().FACTS_CACHE_TTL_SECONDS
+    await store.facts_cache.write("k", payload, NOW)
+
+    assert await store.facts_cache.read("k", ttl, NOW) == payload
+    almost = NOW + timedelta(seconds=ttl - 1)
+    assert await store.facts_cache.read("k", ttl, almost) == payload
+    late = NOW + timedelta(seconds=ttl + 1)
+    assert await store.facts_cache.read("k", ttl, late) is None
+    assert await store.facts_cache.read("other", ttl, NOW) is None
+
+
+async def test_the_facts_cache_replaces_an_entry(store: Store) -> None:
+    later = NOW + timedelta(days=80)
+    ttl = store_settings().FACTS_CACHE_TTL_SECONDS
+    await store.facts_cache.write("k", {"dishes": {}}, NOW)
+    await store.facts_cache.write("k", {"dishes": {"a": {}}}, later)
+
+    read = await store.facts_cache.read("k", ttl, later + timedelta(days=80))
+    assert read == {"dishes": {"a": {}}}

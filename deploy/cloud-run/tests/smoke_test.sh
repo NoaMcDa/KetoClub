@@ -72,6 +72,8 @@ expect "the pins are not indexed" "firestore indexes fields update pins .*--coll
 expect "the counts refresh has its group index" "curl .*--request PATCH .*--data @.*field-5.json https://firestore.googleapis.com/v1/projects/test-project/databases/\(default\)/collectionGroups/menus/fields/counts_version\?updateMask=indexConfig"
 expect "the analysis cache expires" "firestore fields ttls update expires_at .*--collection-group analysis_cache --enable-ttl"
 expect "predictions expire" "firestore fields ttls update expires_at .*--collection-group predictions --enable-ttl"
+expect "a menu's facts expire" "firestore fields ttls update expires_at .*--collection-group facts_cache --enable-ttl"
+expect "a menu's facts are not indexed" "firestore indexes fields update facts_json .*--collection-group facts_cache --disable-indexes"
 expect "a new database is born protected" "firestore databases create .*--type firestore-native --delete-protection"
 expect "delete protection is on" "firestore databases update --project test-project --database \(default\) --delete-protection"
 expect "a weekly backup, on Sunday, kept 4 weeks" "firestore backups schedules create --project test-project --database \(default\) --recurrence weekly --day-of-week SUN --retention 4w$"

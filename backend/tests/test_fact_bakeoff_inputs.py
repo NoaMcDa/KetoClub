@@ -15,15 +15,16 @@ from app.facts_bakeoff.dishes import (
     read_dishes,
     read_truth,
 )
-from app.facts_bakeoff.prices import (
+from app.facts_bakeoff.score import known_values
+from app.facts_model.prices import (
     PRICES_PATH,
     PriceTableError,
     effort_for,
     load_prices,
     pick,
 )
-from app.facts_bakeoff.prompt import PROMPT_PATH, system_prompt, user_message
-from app.facts_bakeoff.schema import (
+from app.facts_model.prompt import PROMPT_PATH, system_prompt, user_message
+from app.facts_model.schema import (
     FACTS_SCHEMA_PATH,
     UnsupportedSchema,
     check_supported,
@@ -32,7 +33,6 @@ from app.facts_bakeoff.schema import (
     validate,
     wire_schema,
 )
-from app.facts_bakeoff.score import known_values
 from tests.fact_bakeoff_support import GROUPS, SCHEMA, dish_row, facts, write_jsonl
 
 # --- the price table -------------------------------------------------------------
@@ -522,7 +522,7 @@ def test_a_menus_dishes_go_under_short_ids_as_ketons_four_lines(
         read_dishes(write_jsonl(tmp_path / "dishes.jsonl", rows)), 60
     )[0]
 
-    message = user_message(request)
+    message = user_message(request.numbered())
 
     assert message.startswith("2 dishes of one menu follow.\n\n[d1]\nקטגוריה: Mains\n")
     assert "[d2]\nקטגוריה: Mains\nמנה: סלט\nתיאור: \nאפשרויות: " in message

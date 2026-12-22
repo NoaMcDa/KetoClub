@@ -71,6 +71,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     # search (each one a request to Photon) and every write,
     # IP_RATE_LIMIT_PER_MINUTE (120).
     ("POST", "/v1/classify"): "heavy",
+    # A menu's dish facts (D64): a paid model may read them.
+    ("POST", "/v1/facts"): "heavy",
     ("POST", "/v1/text-menu"): "heavy",
     ("POST", "/v1/scan"): "heavy",
     ("POST", "/v1/website/fetch"): "heavy",

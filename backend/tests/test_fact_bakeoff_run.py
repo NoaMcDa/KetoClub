@@ -17,8 +17,8 @@ import respx
 
 from app.facts_bakeoff.cli import main, parser
 from app.facts_bakeoff.dishes import plan_requests, read_dishes
-from app.facts_bakeoff.prompt import system_prompt
 from app.facts_bakeoff.run import RunOptions, body_for, guard_usd
+from app.facts_model.prompt import system_prompt
 from tests.fact_bakeoff_support import (
     ANTHROPIC_URL,
     ENV,

@@ -26,7 +26,9 @@ service cannot answer. A phone built with the define sends it the anonymous
 install id, dish text and scan pages. The website-fetch route below still
 exists for the web build's fallback.
 
-**Every analysis is made on this server and costs nothing to run.** A text
+**Every verdict is made on this server and costs nothing to run.** (Dish
+facts for diets other than keto are read by a paid model, off by default:
+see "Dish facts".) A text
 menu is analysed by Keton, the trained dish classifier
 (`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its reason.
 Since #506/#507 (`architecture.md` D33) `/v1/scan` reads photographed and
@@ -49,6 +51,7 @@ Routes shipped so far:
 | `POST /v1/confirmations` | #656 | **yes** (counted once per install, never stored) | **yes** (`CONFIRMATIONS_RATE_LIMIT_*`) | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | **yes** (rate limiting only) | **yes** (`CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE`) | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
+| `POST /v1/facts` | D64 | **yes** (rate limiting only) | **yes** (`FACTS_RATE_LIMIT_*`, only when the model is asked), and a monthly money cap | A menu's dishes as diet-neutral facts, read by a paid model; **off by default** (503 `notConfigured`), see "Dish facts" |
 | `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
 | `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
 | `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
@@ -64,11 +67,13 @@ install id is answered
 
 The other community routes are later issues (`backend_plan.md` §5).
 
-### No outside model service (#557)
+### No outside model service for an analysis (#557)
 
-No route sends dish text or a page to an outside model service, and nothing
-in `app/`, `tools/` or `.env.example` names one (`tests/test_no_gemini.py`
-pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
+No analysis route sends dish text or a page to an outside model service. The
+one route that can is `POST /v1/facts`, which gives no verdict and is off by
+default ("Dish facts", D64). Only `app/facts_model/` may name a provider:
+nothing else in `app/`, `tools/` or `.env.example` does
+(`tests/test_no_gemini.py` pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
 table is dropped at startup (`app/services/cache_purge.py`,
 `drop_retired_tables`). Keton's bucket is the only analysis bucket; empty,
 it is the rules stamped `rateLimited` on every route, never a 429. A setting
@@ -610,6 +615,97 @@ cache key carries the copy fingerprint (#551), and a change that should
 retire every stored analysis needs a `schemaVersion` bump (see
 `architecture.md` D25), or the old ones live out
 `ANALYSIS_CACHE_TTL_SECONDS`.
+
+## Dish facts: `POST /v1/facts` (D64)
+
+A menu's dishes read into diet-neutral facts (`app/facts/dish_facts.schema.json`:
+which food groups are in a dish, whether each can be left out, its carb
+facts) by a paid model, for the app to turn into verdicts for the
+preferences a person chose. `docs/DIET_APP_PLAN.md` holds the contract. It
+is **off by default**, and no real provider has been asked yet: everything
+below is tested against mocked HTTP.
+
+```
+POST /v1/facts   {"menu": {…the Dart Menu JSON…}}   X-KetoClub-Install-Id: <32 hex>
+200  {"facts": {"schemaVersion": 3, "model": "<FACTS_MODEL>",
+                "dishes": {"<dish id>": {…a valid record…}},
+                "unread": ["<dish id>", …]}}
+     X-KetoClub-Cache: hit | miss
+```
+
+`dishes` and `unread` together are exactly the menu's dishes. `hit` means the
+cache alone answered; `miss`, that the model read something of it just now.
+
+| Answer | When |
+|---|---|
+| 503 `notConfigured` | `FACTS_ENGINE=off` (answered before the body is read), or the model's key is not set and the menu is not cached |
+| 503 `budgetSpent` | The month's money is used up and nothing could be read |
+| 429 `rateLimited` | The install's `FACTS_RATE_LIMIT_*` bucket is empty |
+| 502 `badResponse` | The model answered nothing usable |
+| 504 `timeout` | It did not answer within `FACTS_DEADLINE_SECONDS` |
+| 500 `internalError` | The month's spend could not be written, so nothing was sent |
+| 422, 413 | `noDishesFound`, `unsupportedLanguage`, `otherLanguage`, `payloadTooLarge`: as `/v1/classify` |
+
+**Turning it on.** Choose the model with the bake-off
+(`docs/FACT_BAKEOFF.md`), then:
+
+```bash
+export <the variable its key_env names>=…   # in the shell, not in .env
+FACTS_ENGINE=model FACTS_MODEL=<its name in app/facts_model/prices.json> \
+  uv run uvicorn app.main:app --port 8000
+```
+
+The key is read from the process's environment when a request is sent, goes
+into one request header, and is in no log line, error, address or stored
+row. On Cloud Run nothing sets these yet: `deploy_service.sh` passes no
+`FACTS_*` setting and mounts no provider key.
+
+**How a menu is read** (`app/services/facts_extract.py`). Batches of
+`FACTS_BATCH_DISHES`, at most `FACTS_MAX_CONCURRENT_REQUESTS` at once, over
+the package the bake-off uses (`app/facts_model/`: instructions, request
+shapes, reply reading, prices). A dish goes out as its heading, name,
+description and options under an id made up for the request (`d1`…); an
+answer for any other id is dropped. Every record must pass
+`app.facts.record.validate`. Bad, missing and lost answers are asked for in
+one more request, at most one batch; what is still missing is `unread`, and
+so is a dish past `FACTS_MAX_DISHES` or longer than 8,000 characters, which
+is never sent.
+
+**The money cap** (`app/services/facts_budget.py`). `FACTS_MONTHLY_BUDGET_USD`
+in a UTC calendar month, for everyone together. Before a request, the most
+it can cost (one token per UTF-8 byte sent, and the whole output cap) is held
+in one store transaction, or refused; after it, the hold becomes the bill by
+the price table. A request that may have been billed and does not say so (a
+timeout, a lost connection, a 500) keeps its hold all month. The total is in
+the store (`model_spend`), so neither a restart nor a second instance starts
+the money again, and concurrent requests cannot pass the cap together. The
+first time a month reaches 80%, one line is logged: `facts spend near cap
+month=2026-12 used_usd=8.01 cap_usd=10.00`. Two things it is not:
+
+- **Not the bill.** It is counted at the table's prices, so a price that
+  changed is counted wrong until the table is edited. Set a spending limit in
+  the provider's console too: the Google Cloud budget and its kill switch
+  (D60) do not see another provider's bill.
+- **Not a fair share.** An install id is whatever the caller says, so someone
+  determined can use up a month's money (never more). Cached menus keep
+  answering, and everyone else gets `budgetSpent` until the month ends.
+
+**The cache** (`facts_cache`). Keyed by the dishes' ids and text, the record's
+schema version, the model and a fingerprint of its instructions, schema and
+settings; so a changed dish, prompt or model is read again and nothing else
+is. It is read before the key, the bucket and the budget, so a menu read once
+costs nothing for anyone, even in a month whose money is gone. Kept **90
+days**: facts about a dish's text do not go stale, so the time only decides
+how soon a menu nobody opens leaves, and a shorter one would pay again for
+the same words. A menu read in part is kept in part, and only the dishes that
+are worth another try are asked for when it is next opened; a dish the model
+answered badly twice in one opening stays unread until its entry expires.
+
+**What is kept and logged.** The provider gets dish text, headings and
+options: no install id, address, venue name or place. The cache row holds a
+digest, dish ids and records (whose `evidence` quotes a few of the menu's
+words). Log lines hold counts, HTTP statuses and error type names, never a
+dish word or the provider's own error text.
 
 ## The Keton dish input (#544)
 
@@ -1247,7 +1343,10 @@ reads headers. The reply is `Cache-Control: no-store`:
   "prediction_log": {"configured": false, "written_records": 0,
                      "written_batches": 0, "dropped_batches": 0,
                      "failed_batches": 0, "skipped_source_batches": 0,
-                     "index_failed": 0, "last_written_at": null}}}
+                     "index_failed": 0, "last_written_at": null}},
+ "facts": {"engine": "off", "model": null, "month": "2026-12",
+           "budget_usd": 10.0, "billed_usd": 0.0, "held_usd": 0.0,
+           "requests": 0}}
 ```
 
 - **What is counted.** Every answer of `app.services.classify.classify` (the
@@ -1290,6 +1389,14 @@ reads headers. The reply is `Cache-Control: no-store`:
   and each write the cap refused, by window. The snapshot also carries
   `scan_improvements`, `menu_improvements`, `photo_reader` and `app_check`,
   each described with its feature.
+- **Dish facts (D64).** The top-level `facts` is the paid model's month,
+  read from the store, so it outlives a restart: what is billed, and what is
+  held for requests in flight or whose bill never became known (the two
+  together are compared with the budget); `null` when the store cannot be
+  read. `metrics.facts` holds the counters: `answers` (`hit`, `miss`),
+  `refusals` by reason, `dishes` (`read`, `unread`), `requests` to the model
+  by outcome (`answered`, `busy`, `refused`, `timeout`, `failed`) and
+  `near_cap`.
 - **Reset on restart.** The counters are in process memory (one process, one
   worker, like the rate limiters; #109); `started_at` says since when.
 - **Not the prediction log.** Keton's prediction log (#535) is the
@@ -1509,7 +1616,8 @@ curl -sS -i localhost:8000/v1/map/tiles/sv8wr \
 
 Everything the server keeps sits behind one interface
 (`app/store/base.py`): the shared menus and their restaurants, the map's
-tiles and clusters, the analysis cache and Keton's prediction log.
+tiles and clusters, the analysis cache, Keton's prediction log, and the
+dish facts' cache and monthly bill (D64).
 `STORE_BACKEND` picks the implementation:
 
 - **`sql`** (the default; local development and every test): today's
@@ -1526,7 +1634,8 @@ tiles and clusters, the analysis cache and Keton's prediction log.
   (the menu and analysis as JSON text), `map_tiles/{geohash5}` (the pins),
   `map_clusters/{geohash4}` (count and centre per child), `analysis_cache/{key}`
   and `predictions/{auto id}`, the last two with `expires_at` for the TTL
-  policy. **One upload is one transaction**: the menu, its restaurant, the
+  policy, `facts_cache/{key}` (with `expires_at` too) and
+  `model_spend/{YYYY-MM}` (one small document a month, kept). **One upload is one transaction**: the menu, its restaurant, the
   tiles its pin leaves and enters and their cluster cells (4 reads and 4
   writes for a new pin, 6 and 6 for a move). A document over 1 MiB is
   refused (`StoreFullError`, 413 `payloadTooLarge` at `POST /v1/menus`); a
@@ -2026,6 +2135,15 @@ the full list with defaults and descriptions.
 | `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
 | `KETON_TAIL_RESULT_TTL_SECONDS` | `3600` | How long a finished second-pass job's status is kept for the app to read; the cache keeps the analysis itself for its own TTL |
 | `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `3`, `180` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result (#527). Empty → the rules stamped `rateLimited` on every route, never a 429 (#557). 3 a minute is what one 1-vCPU instance answers within the deadline; 180 a day is an hour of that, so one install cannot hold the one instance all day (#552) |
+| `FACTS_ENGINE` | `off` | `model` lets `POST /v1/facts` ask a paid model (D64); `off` answers 503 `notConfigured` and sends nothing. See "Dish facts" |
+| `FACTS_MODEL` | unset | A `name` in `app/facts_model/prices.json`; required with `FACTS_ENGINE=model`, and an unknown one stops the server at startup. Its key is read from the environment variable the table names, never from `.env` |
+| `FACTS_MONTHLY_BUDGET_USD` | `10.00` | The most the model may cost in a UTC calendar month, for everyone together, kept in the store. Spent → 503 `budgetSpent`; cached menus still answer |
+| `FACTS_RATE_LIMIT_PER_MINUTE`, `FACTS_RATE_LIMIT_PER_DAY` | `3`, `30` | Per install id, menus the model is asked about; a cached menu spends nothing. Empty → 429 `rateLimited` |
+| `FACTS_CACHE_TTL_SECONDS` | `7776000` | How long a menu's facts are kept (90 days) |
+| `FACTS_BATCH_DISHES`, `FACTS_MAX_DISHES` | `25`, `300` | Dishes in one request, and the most of one menu that is read; the rest are `unread` |
+| `FACTS_MAX_OUTPUT_TOKENS` | `16000` | One request's output cap, thinking included; all of it is held from the budget while the request runs |
+| `FACTS_DEADLINE_SECONDS` | `100` | The longest one `POST /v1/facts` may take |
+| `FACTS_MAX_CONCURRENT_REQUESTS` | `6` | Requests to the model at once, across the server |
 | `PREDICTION_LOG_ENABLED` | `false` | `true`, with `CLASSIFIER_ENGINE=keton`, writes one document per fresh Keton answer to the store's `predictions` (#535, D47). Replaces `MONGODB_URI` |
 | `PREDICTION_LOG_RETENTION_DAYS` | `90` | Days a prediction document is kept (`expires_at`); Firestore's TTL policy or the SQL purge deletes it after |
 | `PREDICTION_LOG_TIMEOUT_SECONDS` | `5` | Longest one write may take; past it the document is dropped and counted as failed. A request never waits |

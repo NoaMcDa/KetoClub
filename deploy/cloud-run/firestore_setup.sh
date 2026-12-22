@@ -12,7 +12,7 @@
 #   firestore.indexes.json   no composite index; the big fields left out of
 #                            indexing; the one collection-group index the
 #                            counts refresh queries; TTL on expires_at for
-#                            analysis_cache and predictions
+#                            analysis_cache, predictions and facts_cache
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
