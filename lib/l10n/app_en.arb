@@ -1158,6 +1158,8 @@
   "mapClustersTruncated": "This view is too wide to count every restaurant: only those near the middle are counted. Zoom in to see the rest.",
   "mapClustersZoomIn": "{count, plural, one{1 restaurant in view.} other{{count} restaurants in view.}} Zoom in on the map to list them and filter them.",
   "@mapClustersZoomIn": {"description": "The List while the map shows count bubbles (D48).", "placeholders": {"count": {"type": "num"}}},
+  "mapClustersGo": "Go to the restaurants",
+  "@mapClustersGo": {"description": "After mapClustersZoomIn or mapClustersTruncated: moves the map to where most of the restaurants are, close enough to list them (issue #782). A draft."},
   "mapFailureNotConfigured": "This version of the app has no restaurant map.",
   "mapFailureTimeout": "The map's restaurants took too long to arrive.",
   "mapFailureUnreachable": "KetoClub's server could not be reached, so the map has no restaurants.",

@@ -922,6 +922,7 @@
   "mapClustersTruncated": "התצוגה רחבה מדי כדי לספור את כל המסעדות: נספרות רק אלה שקרובות למרכז. אפשר להתקרב כדי לראות את השאר.",
   "mapClustersZoomIn": "{count, plural, one{מסעדה אחת בתצוגה.} two{שתי מסעדות בתצוגה.} other{{count} מסעדות בתצוגה.}} אפשר להתקרב במפה כדי לראות אותן ברשימה ולסנן אותן.",
   "@mapClustersZoomIn": {"placeholders": {"count": {"type": "num"}}},
+  "mapClustersGo": "מעבר אל המסעדות",
   "mapFailureNotConfigured": "בגרסה הזו של האפליקציה אין מפת מסעדות.",
   "mapFailureTimeout": "המסעדות של המפה התעכבו יותר מדי.",
   "mapFailureUnreachable": "לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.",

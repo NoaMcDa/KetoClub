@@ -404,6 +404,56 @@ void main() {
     );
   });
 
+  group('From the bubbles to the restaurants (issue #782)', () {
+    test('moves to them and reads their pins at once', () async {
+      // Arrange
+      const region = MapArea(west: 34.3, south: 31.7, east: 35.2, north: 32.5);
+      controller.setArea(region, zoom: 9);
+      await _settle();
+      expect(controller.clusterTotal, 4);
+      expect(controller.viewpoint?.zoom, 9);
+      final moves = controller.moveGeneration;
+
+      // Act
+      controller.showRestaurants();
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isFalse);
+      expect(controller.moveGeneration, moves + 1);
+      expect(controller.viewpoint!.zoom, greaterThan(mapClusterMaxZoom));
+      expect(controller.viewpoint!.centre.longitude, closeTo(34.78, 0.01));
+      expect(controller.restaurants.map((r) => r.name), contains('Grill'));
+    });
+
+    test('stays where it is with no bubble to go to', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      final moves = controller.moveGeneration;
+      final viewpoint = controller.viewpoint;
+
+      // Act
+      controller.showRestaurants();
+
+      // Assert
+      expect(controller.moveGeneration, moves);
+      expect(controller.viewpoint, viewpoint);
+    });
+
+    test('remembers where the map was left', () async {
+      // Act
+      controller.setArea(_streets, zoom: 15);
+
+      // Assert
+      final viewpoint = controller.viewpoint!;
+      expect(viewpoint.zoom, 15);
+      expect(viewpoint.centre.latitude, closeTo(32.08, 0.0001));
+      expect(viewpoint.centre.longitude, closeTo(34.78, 1e-9));
+      expect(controller.moveGeneration, 0);
+    });
+  });
+
   group('A menu judged on this device (issue #779)', () {
     const vegan = <DietProfile>{DietProfile.vegan};
     late FakeMenuFactsService facts;

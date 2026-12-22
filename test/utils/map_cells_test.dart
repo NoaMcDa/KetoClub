@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 
@@ -130,6 +131,60 @@ void main() {
           truncated: false,
         ).toString(),
         'MapCellPlan(pins, [])',
+      );
+    });
+  });
+
+  group('closeUpOf (issue #782)', () {
+    // What a phone shows round Tel Aviv at zoom 11.
+    const phone = MapArea(west: 34.64, south: 31.87, east: 34.92, north: 32.29);
+
+    test('goes close enough for pins, and keeps both neighbours', () {
+      // Act
+      final closeUp = closeUpOf(
+        const [
+          MapCluster(
+            cell: 'sv8wr',
+            count: 5,
+            latitude: 32.0755,
+            longitude: 34.773,
+          ),
+          MapCluster(
+            cell: 'sv8wx',
+            count: 2,
+            latitude: 32.0877,
+            longitude: 34.78,
+          ),
+        ],
+        area: phone,
+        zoom: 11,
+      );
+
+      // Assert
+      final (:viewpoint, :area) = closeUp;
+      expect(viewpoint.zoom, greaterThan(mapClusterMaxZoom));
+      expect(MapCellPlan.of(area, zoom: viewpoint.zoom).clusters, isFalse);
+      expect(area.contains(32.0755, 34.773), isTrue);
+      expect(area.contains(32.0877, 34.78), isTrue);
+    });
+
+    test('goes to the fullest of two towns it cannot hold together', () {
+      // Act
+      final closeUp = closeUpOf(
+        const [
+          MapCluster(cell: 'sv8wr', count: 5, latitude: 32.07, longitude: 34.7),
+          MapCluster(cell: 'svb2m', count: 9, latitude: 32.8, longitude: 35),
+        ],
+        area: const MapArea(west: 34.2, south: 29.4, east: 35.9, north: 33.4),
+        zoom: 7.4,
+      );
+
+      // Assert
+      expect(closeUp.viewpoint.centre, (latitude: 32.8, longitude: 35.0));
+      expect(closeUp.area.contains(32.07, 34.7), isFalse);
+      expect(
+        MapCellPlan.of(closeUp.area, zoom: closeUp.viewpoint.zoom).clusters,
+        isFalse,
       );
     });
   });

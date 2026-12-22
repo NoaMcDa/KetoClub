@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/widgets/map_cluster_bubble.dart';
@@ -21,7 +22,7 @@ import 'package:latlong2/latlong.dart';
 /// it), so the map package can change behind this widget alone.
 ///
 /// Reports the area it shows and its zoom through [onAreaChanged]
-/// whenever the camera moves, and moves to [point] each time
+/// whenever the camera moves, and moves to [viewpoint] each time
 /// [moveGeneration] goes up. With no [tiles] (a test) it draws the pins on
 /// the plain surface and sends nothing.
 class RestaurantMapView extends StatefulWidget {
@@ -39,6 +40,7 @@ class RestaurantMapView extends StatefulWidget {
     required this.initialZoom,
     required this.placeZoom,
     this.clusters = const <MapCluster>[],
+    this.viewpoint,
     super.key,
   });
 
@@ -57,7 +59,11 @@ class RestaurantMapView extends StatefulWidget {
   /// The chosen point, drawn as a dot, or null.
   final MapPoint? point;
 
-  /// Goes up each time the map should move to [point].
+  /// Where the map opens and where it moves each time [moveGeneration]
+  /// goes up; null for [initialCentre] at [initialZoom].
+  final MapViewpoint? viewpoint;
+
+  /// Goes up each time the map should move to [viewpoint].
   final int moveGeneration;
 
   /// Called with the area shown, and the zoom, after each camera change.
@@ -69,14 +75,14 @@ class RestaurantMapView extends StatefulWidget {
   /// Called when the map itself, not a pin, is tapped.
   final VoidCallback onMapTap;
 
-  /// Where the map opens with no [point].
+  /// Where the map opens with no [viewpoint].
   final MapPoint initialCentre;
 
-  /// The zoom the map opens at with no [point].
+  /// The zoom the map opens at with no [viewpoint].
   final double initialZoom;
 
-  /// The zoom the map moves to on [point], and at least the zoom a tapped
-  /// bubble moves to.
+  /// The zoom of a neighbourhood: at least the zoom a tapped bubble moves
+  /// to.
   final double placeZoom;
 
   @override
@@ -90,11 +96,11 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
   @override
   void didUpdateWidget(RestaurantMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final point = widget.point;
+    final viewpoint = widget.viewpoint;
     if (_ready &&
-        point != null &&
+        viewpoint != null &&
         widget.moveGeneration != oldWidget.moveGeneration) {
-      _map.move(LatLng(point.latitude, point.longitude), widget.placeZoom);
+      _map.move(_latLng(viewpoint.centre), viewpoint.zoom);
     }
   }
 
@@ -103,6 +109,9 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
     _map.dispose();
     super.dispose();
   }
+
+  static LatLng _latLng(MapPoint point) =>
+      LatLng(point.latitude, point.longitude);
 
   void _report(MapCamera camera) {
     final bounds = camera.visibleBounds;
@@ -150,15 +159,10 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
             child: FlutterMap(
               mapController: _map,
               options: MapOptions(
-                initialCenter: point == null
-                    ? LatLng(
-                        widget.initialCentre.latitude,
-                        widget.initialCentre.longitude,
-                      )
-                    : LatLng(point.latitude, point.longitude),
-                initialZoom: point == null
-                    ? widget.initialZoom
-                    : widget.placeZoom,
+                initialCenter: _latLng(
+                  widget.viewpoint?.centre ?? widget.initialCentre,
+                ),
+                initialZoom: widget.viewpoint?.zoom ?? widget.initialZoom,
                 minZoom: 3,
                 maxZoom: 18,
                 interactionOptions: const InteractionOptions(
@@ -184,7 +188,7 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
                   MarkerLayer(
                     markers: [
                       Marker(
-                        point: LatLng(point.latitude, point.longitude),
+                        point: _latLng(point),
                         width: 20,
                         height: 20,
                         child: ExcludeSemantics(

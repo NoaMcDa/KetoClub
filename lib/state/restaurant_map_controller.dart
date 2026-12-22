@@ -20,6 +20,7 @@ import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
+import 'package:ketoclub/utils/mercator.dart';
 
 /// Where the map's restaurants stand (issue #653).
 enum MapPhase {
@@ -223,6 +224,7 @@ final class RestaurantMapController extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
   double? _zoom;
+  MapViewpoint? _viewpoint;
   bool _tilesMissing = false;
   MapCellPlan? _plan;
   bool _showsClusters = false;
@@ -296,8 +298,15 @@ final class RestaurantMapController extends ChangeNotifier {
   /// Whether a [locate] is waiting for the device.
   bool get isLocating => _locating;
 
-  /// Goes up by one each time the map should move to [point]: a chosen
-  /// place, a street, the device's position or a restored choice.
+  /// Where the map looks, or null before it has shown anything: where it
+  /// last was, or where [moveGeneration] asks it to go. The map is not
+  /// there while a phone shows the List or another tab, so it opens again
+  /// here.
+  MapViewpoint? get viewpoint => _viewpoint;
+
+  /// Goes up by one each time the map should move to [viewpoint]: a chosen
+  /// place, a street, the device's position, a restored choice, or the
+  /// restaurants behind the count bubbles ([showRestaurants]).
   int get moveGeneration => _moveGeneration;
 
   /// The restaurants shown: [restaurants] under [filters] and [query], in
@@ -371,7 +380,7 @@ final class RestaurantMapController extends ChangeNotifier {
     } else {
       return;
     }
-    _moveGeneration++;
+    _lookAtPoint();
     _notify();
   }
 
@@ -383,6 +392,17 @@ final class RestaurantMapController extends ChangeNotifier {
   void setArea(MapArea area, {double? zoom}) {
     _area = area;
     _zoom = zoom;
+    if (zoom != null) {
+      _viewpoint = (
+        centre: (
+          latitude: mercatorLatitude(
+            (mercatorY(area.south) + mercatorY(area.north)) / 2,
+          ),
+          longitude: (area.west + area.east) / 2,
+        ),
+        zoom: zoom,
+      );
+    }
     if (!isConfigured) return;
     if (usesTiles) {
       final plan = MapCellPlan.of(area, zoom: zoom);
@@ -400,6 +420,33 @@ final class RestaurantMapController extends ChangeNotifier {
     }
     _timer?.cancel();
     _timer = Timer(debounce, () => unawaited(_read(area)));
+  }
+
+  /// Moves the map from its count bubbles ([showsClusters]) to where most
+  /// of their restaurants are, close enough for pins, so that the List
+  /// fills (issue #782). Reads them at once, since a phone showing the List
+  /// has no map to report the new area. Does nothing with no bubble.
+  void showRestaurants() {
+    final area = _area;
+    if (area == null || _clusters.isEmpty) return;
+    final closeUp = closeUpOf(
+      _clusters,
+      area: area,
+      zoom: _zoom ?? mapClusterMaxZoom,
+    );
+    _viewpoint = closeUp.viewpoint;
+    _moveGeneration++;
+    _area = closeUp.area;
+    _zoom = closeUp.viewpoint.zoom;
+    unawaited(retry());
+  }
+
+  /// Moves the map to [point], as close as a neighbourhood.
+  void _lookAtPoint() {
+    final point = _point;
+    if (point == null) return;
+    _viewpoint = (centre: point, zoom: mapPlaceZoom);
+    _moveGeneration++;
   }
 
   /// Reads the current area again: the failure notice's Retry.
@@ -508,7 +555,7 @@ final class RestaurantMapController extends ChangeNotifier {
       _place = null;
       _street = null;
       _deviceChosen = true;
-      _moveGeneration++;
+      _lookAtPoint();
       _dropHiddenSelection();
       _notify();
       await _saveChoice();
@@ -526,7 +573,7 @@ final class RestaurantMapController extends ChangeNotifier {
     _deviceChosen = false;
     _locationOutcome = null;
     _point = (latitude: place.latitude, longitude: place.longitude);
-    _moveGeneration++;
+    _lookAtPoint();
     _dropHiddenSelection();
     _notify();
     await _saveChoice(placeId: place.id);
@@ -539,7 +586,7 @@ final class RestaurantMapController extends ChangeNotifier {
     _deviceChosen = false;
     _locationOutcome = null;
     _point = (latitude: street.latitude, longitude: street.longitude);
-    _moveGeneration++;
+    _lookAtPoint();
     _dropHiddenSelection();
     _notify();
     await _saveChoice(street: street);

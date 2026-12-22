@@ -3455,6 +3455,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{1 restaurant in view.} other{{count} restaurants in view.}} Zoom in on the map to list them and filter them.'**
   String mapClustersZoomIn(num count);
 
+  /// After mapClustersZoomIn or mapClustersTruncated: moves the map to where most of the restaurants are, close enough to list them (issue #782). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the restaurants'**
+  String get mapClustersGo;
+
   /// No description provided for @mapFailureNotConfigured.
   ///
   /// In en, this message translates to:

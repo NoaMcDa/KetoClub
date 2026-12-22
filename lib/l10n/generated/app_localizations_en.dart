@@ -2366,6 +2366,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mapClustersGo => 'Go to the restaurants';
+
+  @override
   String get mapFailureNotConfigured =>
       'This version of the app has no restaurant map.';
 

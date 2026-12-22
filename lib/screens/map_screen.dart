@@ -277,6 +277,7 @@ class _MapScreenState extends State<MapScreen> {
             selected: selected,
             tiles: tiles,
             point: controller.point,
+            viewpoint: controller.viewpoint,
             moveGeneration: controller.moveGeneration,
             initialCentre: controller.usesTiles
                 ? mapTilesDefaultCentre
@@ -590,7 +591,8 @@ class _MapScreenState extends State<MapScreen> {
   /// The one notice the area calls for, or null: no store, a failure, an
   /// empty area, places hidden because nobody checked them (issue #780),
   /// nothing matching, or too many to show. While the map
-  /// shows count bubbles (D48), the List ([inList]) says to zoom in.
+  /// shows count bubbles (D48), the List ([inList]) says to zoom in, and
+  /// offers to (issue #782).
   AppNotice? _notice(
     RestaurantMapController controller,
     AppLocalizations l10n, {
@@ -623,12 +625,17 @@ class _MapScreenState extends State<MapScreen> {
     }
     if (controller.phase != MapPhase.ready) return null;
     if (controller.showsClusters) {
+      final goTo = AppNoticeAction(
+        label: l10n.mapClustersGo,
+        onPressed: controller.showRestaurants,
+      );
       // Too wide a view counts only the cells near its middle: an empty
       // count there says nothing about the rest.
       if (controller.truncated) {
         return AppNotice.info(
           icon: Icons.zoom_in,
           message: l10n.mapClustersTruncated,
+          actions: [if (controller.clusters.isNotEmpty) goTo],
         );
       }
       if (controller.clusters.isNotEmpty) {
@@ -636,6 +643,7 @@ class _MapScreenState extends State<MapScreen> {
         return AppNotice.info(
           icon: Icons.zoom_in,
           message: l10n.mapClustersZoomIn(controller.clusterTotal),
+          actions: [goTo],
         );
       }
     }
