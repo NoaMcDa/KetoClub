@@ -473,8 +473,12 @@ def test_a_dry_runs_estimate_is_the_token_guess_at_the_tables_prices(
     for tokens_in, tokens_out, dollars in found:
         expected = (int(tokens_in) * 1.50 + int(tokens_out) * 7.50) / 1_000_000
         assert float(dollars) == pytest.approx(expected, abs=1e-5)
+    # Each printed request is already rounded, so the sum of the printed
+    # figures and the printed total may differ in the last digit shown.
     total = sum(float(dollars) for _, _, dollars in found)
-    assert f"Estimated for the run: ${total:.4f}" in printed
+    stated = re.search(r"Estimated for the run: \$([\d.]+)", printed)
+    assert stated is not None
+    assert float(stated.group(1)) == pytest.approx(total, abs=1e-4)
 
 
 def test_show_payload_prints_the_first_request_body_and_no_key(
