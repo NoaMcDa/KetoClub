@@ -6519,6 +6519,18 @@ further away than D44's pins. Nothing has run against a running backend:
 the client is proven against mocked HTTP, the cache against a temporary
 Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
 against fakes.
+
+*(Amended 2026-12-22, #784, #782, #783.)* Bubbles that would cover each
+other at the zoom shown are drawn as one with their total
+(`mergeOverlapping`, `utils/map_clusters.dart`), and tapping it opens the
+map to all of its cells. While bubbles show, the List's notice also carries
+"Go to the restaurants" (`RestaurantMapController.showRestaurants`), which
+moves the map to where most of them are, close enough for pins, and reads
+those at once; the controller remembers where the map looks
+(`viewpoint`), so it opens there again after the List or another tab. The
+filter sheet names no number while bubbles show, since it cannot count
+what no pin was read for.
+
 ### D51 — Support KetoClub: a personal tip jar, never offered unasked
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
@@ -7819,6 +7831,13 @@ wire**: the phone ignores a tally of another version, so a change to the
 rules or to the list bumps it on both sides. A menu whose dishes change
 loses its tally until its facts are read again. The Recent tab counts from
 the facts the device keeps and asks for none.
+*(Amended 2026-12-22, #779, #780.)* A place whose menu this device keeps
+together with its facts is counted from those instead, on its pin, card,
+row and page (`keptMenuFit`, `Restaurant.withFit`), over the server's tally
+or over no tally: the numbers are the ones its menu just showed. They are
+read again when the map or the page is back on screen; nothing is asked or
+sent. "Fits me" says how many places it hides because nobody checked them,
+and offers to show them, and never says that none match on their account.
 
 **Verified.** `backend/check.sh`: the validator against the schema file
 and its own rules, every rule code and note, keto against `derive` on
