@@ -884,7 +884,7 @@ class _ThreeWayControl<T> extends StatelessWidget {
 /// the rows beside it, never scaled below.
 const double segmentLabelFontSize = 13;
 
-/// The one style of every segmented control on this screen: compact, with
+/// The one style of every segmented control on this screen:
 /// [segmentLabelFontSize] labels and padding tight enough that a two-word
 /// label wraps at a space, not mid-word, in a quarter of a 360px row.
 ///
@@ -892,8 +892,13 @@ const double segmentLabelFontSize = 13;
 /// app's face and its Hebrew fallback: a bare [TextStyle] here replaces the
 /// button's whole text style and drew the labels in the platform default.
 ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
-  visualDensity: VisualDensity.compact,
-  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  // No tap padding outside the outline: the framework sizes it for one
+  // line, so it was taken out of a two-line segment's own height, whose
+  // letters then touched the outline (#794). The outline is 40px high, as
+  // the padded control was.
+  visualDensity: VisualDensity.standard,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
   textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
     fontSize: segmentLabelFontSize,
     fontWeight: FontWeight.w600,

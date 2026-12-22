@@ -225,6 +225,21 @@ void main() {
             for (final element in labels.evaluate()) {
               final paragraph = element.renderObject! as RenderParagraph;
               final style = paragraph.text.style!;
+              // Two lines stand clear of the outline, which is drawn at the
+              // segment's own edge: 32px of letters filled a 32px outline
+              // inside a 40px segment (#794).
+              final label = find.byWidget(element.widget);
+              final segment = tester.getRect(
+                find.ancestor(of: label, matching: find.byType(InkWell)).first,
+              );
+              final lines = tester.getRect(label);
+              final outline = tester.widget<SegmentedButton<Object?>>(button);
+              expect(
+                outline.style?.tapTargetSize,
+                MaterialTapTargetSize.shrinkWrap,
+              );
+              expect(lines.top - segment.top, greaterThanOrEqualTo(8));
+              expect(segment.bottom - lines.bottom, greaterThanOrEqualTo(8));
               expect(style.fontSize, greaterThanOrEqualTo(13));
               final text = paragraph.text.toPlainText();
               final whole = TextPainter(
