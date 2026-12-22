@@ -812,7 +812,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Keton is not available on this build or server. Showing rule-based results.'**
+  /// **'These results are based on keywords only. Double-check with your waiter.'**
   String get analysisNotConfigured;
 
   /// No description provided for @analysisOffline.

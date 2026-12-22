@@ -441,7 +441,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisNotConfigured =>
-      'Keton is not available on this build or server. Showing rule-based results.';
+      'These results are based on keywords only. Double-check with your waiter.';
 
   @override
   String get analysisOffline => 'Offline. Showing rule-based results.';

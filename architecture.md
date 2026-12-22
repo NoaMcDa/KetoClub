@@ -2406,7 +2406,8 @@ which is no longer true; it is left for the copy review, #558.)*
 and one source change. The "What the user sees" column above is the pre-D34
 wording: every AI phrasing now names what does the work (drafts for #558).
 `Analysis.notConfigured` is "Keton is not available on this build or server.
-Showing rule-based results."; `timeout` is "KetoClub's server took too long
+Showing rule-based results." *(2026-12-22, #795: "These results are based on
+keywords only. Double-check with your waiter.")*; `timeout` is "KetoClub's server took too long
 to answer…"; `rateLimited` is "This device has reached KetoClub's analysis
 limit for now…"; `badResponse` is "KetoClub's analysis failed ({detail})…";
 `unavailable` is "KetoClub's server is busy right now…"; `noDishesFound` is

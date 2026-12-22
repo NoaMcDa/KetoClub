@@ -233,7 +233,7 @@
   },
 
 
-  "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
+  "analysisNotConfigured": "These results are based on keywords only. Double-check with your waiter.",
   "analysisOffline": "Offline. Showing rule-based results.",
   "analysisTimeout": "KetoClub's server took too long to answer. Showing rule-based results.",
   "analysisRateLimited": "This device has reached KetoClub's analysis limit for now. Showing rule-based results.",

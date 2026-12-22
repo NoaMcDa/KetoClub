@@ -439,7 +439,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisNotConfigured =>
-      'Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.';
+      'התוצאות כאן מבוססות על מילות מפתח בלבד. כדאי לוודא עם המלצר.';
 
   @override
   String get analysisOffline => 'לא מחוברים. מוצגות תוצאות על בסיס כללים.';
