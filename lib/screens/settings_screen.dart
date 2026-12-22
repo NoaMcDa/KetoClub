@@ -508,18 +508,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             // Inside a grouped card the expansion tile's default top and
             // bottom divider lines would double the card's own edge.
-            ExpansionTile(
-              key: consentDisclosureKey,
-              controller: _consentExpansion,
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              expandedAlignment: AlignmentDirectional.centerStart,
-              shape: const Border(),
-              collapsedShape: const Border(),
-              title: Text(
-                l10n.settingsConsentTitle,
-                style: Theme.of(context).textTheme.titleSmall,
+            // The header is a node of its own, a button that says whether it
+            // is open (issue #802): left to merge upwards it became the
+            // whole card, the checkbox included, announced as a group.
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: ExpansionTile(
+                key: consentDisclosureKey,
+                controller: _consentExpansion,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                expandedAlignment: AlignmentDirectional.centerStart,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: ListenableBuilder(
+                  listenable: _consentExpansion,
+                  builder: (context, title) => Semantics(
+                    button: true,
+                    expanded: _consentExpansion.isExpanded,
+                    child: title,
+                  ),
+                  child: Text(
+                    l10n.settingsConsentTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                children: [_GroupNote(_consentBody(l10n))],
               ),
-              children: [_GroupNote(_consentBody(l10n))],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,
