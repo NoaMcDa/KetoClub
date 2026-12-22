@@ -7758,8 +7758,8 @@ is its summary.
 - **D2** (the backend classifies, the device's rule engine is the
   fallback): the unit of analysis becomes a fact record, and a verdict is
   computed from it per chosen profile. The device's rule engine knows keto
-  only, so what the fallback answers for the other twelve profiles is not
-  designed.
+  only, so with no facts the other twelve profiles get no verdict and a
+  reason.
 - **D31** (Keton): Keton's carb facts, flags and tree are kept whole and
   keep deciding keto. Keton is to grow heads for the fourteen groups, the
   dairy and sugar kinds, the carb load and the protein level; until it has them,
@@ -7788,6 +7788,37 @@ port and its golden corpus, so the "Dart is the source of truth" rule of
 D25 does not yet cover these rules. The device fallback for any profile
 but keto. The token cap. A reading of sibling menu items (the plate
 version listed as its own line) and of a printed "no changes" line.
+
+**Built since, on `claude/all-diets` (2026-12-22): the app side, off by
+default.** *(This paragraph replaces the parts of "Not built" it names;
+the contracts are `docs/DIET_APP_PLAN.md`.)* A build with
+`KETOCLUB_DIET_PREFERENCES=true` offers the thirteen preferences on first
+run and in Settings (`DietPreferencesController`); without the define the
+app is as it was. **Keto alone changes nothing** on any path. Any other
+choice asks `POST /v1/facts` once per menu, keeps the answer on the device
+(`KeptMenuFactsService`) and judges on the phone by the Dart port of the
+rules (`lib/utils/diet_rules.dart`), which replays
+`test/fixtures/diet/diet_rules.json`; here Python is the source of truth.
+With no facts a menu shows its dishes, no verdicts and the reason, never
+keto's verdicts under another preference's name. `FACTS_ENGINE` is `off`
+by default, so no server answers facts yet.
+
+**The map counts by the preferences from a tally on each pin.** When the
+server reads a stored menu's facts, or stores a menu whose facts it holds,
+it writes `fit` beside the menu (`app/facts/fit.py`,
+`app/services/diet_fit.py`): `{"v": 1, "dishes": {"<answers>": count}}`,
+how many food dishes got each combination of the thirteen preferences'
+answers, two bits a preference (suits; does not suit; neither is "with a
+change"). A pin, a restaurant and its page carry it, so the phone counts a
+place under any choice with no request (`lib/models/menu_fit.dart`), and
+nothing about the person is sent or stored. The share shown is dishes that
+suit as they are out of the dishes judged, green from 60, amber from 40.
+A place with no tally shows a dash and says it was not checked, never its
+keto score. **The order of `DietProfile` and `FIT_VERSION` are part of the
+wire**: the phone ignores a tally of another version, so a change to the
+rules or to the list bumps it on both sides. A menu whose dishes change
+loses its tally until its facts are read again. The Recent tab counts from
+the facts the device keeps and asks for none.
 
 **Verified.** `backend/check.sh`: the validator against the schema file
 and its own rules, every rule code and note, keto against `derive` on
