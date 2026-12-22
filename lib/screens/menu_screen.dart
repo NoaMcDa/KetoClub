@@ -582,9 +582,16 @@ class _MenuScreenState extends State<MenuScreen> {
   /// Laid out in the name's own direction, as the body header's is (issue
   /// #638): a Hebrew name in the English UI is cut after the last word
   /// shown, with the dots there, not before its first word.
+  ///
+  /// At 20px, not the bar's own 30: beside three icons on a phone that cut
+  /// a 16-letter name after its second word (#799).
   static Widget _appBarName(BuildContext context, String name) => Text(
     name,
     maxLines: 1,
+    style: AppTypography.displayStyle(
+      size: 20,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
     overflow: TextOverflow.ellipsis,
     textDirection: contentDirection(name, Directionality.of(context)),
   );
