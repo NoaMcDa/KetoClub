@@ -235,3 +235,8 @@ google-services.json
 GoogleService-Info.plist
 lib/firebase_options.dart
 config/firebase.*.json
+
+# The fact bake-off's work folder (D64, proposed): a model's predictions
+# about the owner's dishes and the reports made from them. Nothing in it
+# is committed. bakeoff_work/ anywhere, whichever folder the tool runs from.
+bakeoff_work/
