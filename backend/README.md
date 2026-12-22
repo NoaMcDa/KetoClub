@@ -714,7 +714,9 @@ days**: facts about a dish's text do not go stale, so the time only decides
 how soon a menu nobody opens leaves, and a shorter one would pay again for
 the same words. A menu read in part is kept in part, and only the dishes that
 are worth another try are asked for when it is next opened; a dish the model
-answered badly twice in one opening stays unread until its entry expires.
+answered badly twice in one opening stays unread until its entry expires. A
+menu of which nothing at all could be read is remembered for **a day**
+(#765): it answers 502 `badResponse` and is not paid for again until then.
 
 **What is kept and logged.** The provider gets dish text, headings and
 options: no install id, address, venue name or place. The cache row holds a

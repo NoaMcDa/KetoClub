@@ -25,7 +25,11 @@ and who asked are not in it, and nothing of them is kept beside the facts.
 read is never thrown away: dishes worth asking about another time
 (:class:`~app.services.facts_extract.Extraction`) are asked for, alone, when
 the menu is opened again. If that cannot be done now, the part that is
-kept is the answer.
+kept is the answer. A dish the model answered badly twice is given up and not
+asked about again. When that is every dish it was asked about, there is no
+part to keep, but it is remembered all the same, for
+:data:`NOTHING_READ_SECONDS` (#765): the menu answers ``badResponse`` and
+costs nothing until then.
 
 **One menu at a time.** Two requests for one menu at once would pay for it
 twice, so the second waits for the first and reads what it kept.
@@ -71,6 +75,10 @@ logger = logging.getLogger("ketoclub.facts")
 MAX_DISH_CHARS: Final = 8_000
 """The longest dish text the model is sent. A longer one is "unread" rather
 than cut: what was cut off could be the ingredient somebody avoids."""
+
+NOTHING_READ_SECONDS: Final = 24 * 60 * 60
+"""How long a menu of which nothing could be read is not paid for again. Much
+shorter than facts are kept: it may have been the model's bad day."""
 
 _STATUS: Final[Mapping[FactsRefusal, int]] = {
     "notConfigured": 503,
@@ -234,10 +242,10 @@ async def _records(
         for dish_id, dish in dishes
         if dish_id not in kept.records and dish_id not in kept.given_up
     ]
-    if kept.records and not pending:
-        return kept.records, "hit"
-    if not dishes:
-        # Every dish is unreadable (blank, or too long): nothing to ask.
+    if not pending:
+        if kept.records:
+            return kept.records, "hit"
+        # Every dish is given up, or unreadable (blank, or too long).
         raise _refused(context, "badResponse")
 
     reason: FactsRefusal
@@ -246,10 +254,10 @@ async def _records(
     elif not context.limiter.allow(context.install_id):
         reason = "rateLimited"
     else:
-        found = await context.extractor.extract(pending or dishes, deadline=deadline)
+        found = await context.extractor.extract(pending, deadline=deadline)
         if found.failure is None:
             return await _merged(context, key, kept, found), "miss"
-        if kept.records and found.given_up:
+        if found.given_up:
             # Remembered, so the same dishes are not paid for at every opening.
             await _merged(context, key, kept, found)
         reason = found.failure
@@ -264,12 +272,15 @@ async def _merged(
     """``kept`` with what was just read, kept for the next opening. A cache
     that cannot be written never fails an answer that was paid for."""
     records = {**kept.records, **found.records}
-    payload = {
+    now = datetime.now(UTC)
+    payload: dict[str, object] = {
         "dishes": records,
         "given_up": sorted(kept.given_up | found.given_up),
     }
+    if not records:
+        payload["until"] = now.timestamp() + NOTHING_READ_SECONDS
     try:
-        await context.cache.write(key, payload, datetime.now(UTC))
+        await context.cache.write(key, payload, now)
     except Exception as error:  # noqa: BLE001 - the answer goes out anyway
         logger.warning("facts_cache write failed error=%s", type(error).__name__)
     return records
@@ -278,9 +289,11 @@ async def _merged(
 async def _read_cache(context: FactsContext, key: str, dishes: Dishes) -> _Kept:
     """What the cache holds for ``key``. Each record is validated again, so
     a rule that got stricter is asked about again rather than broken; a read
-    that fails is a miss."""
+    that fails is a miss. So is a menu of which nothing was read, once its
+    ``until`` has passed."""
+    now = datetime.now(UTC)
     try:
-        payload = await context.cache.read(key, context.ttl_seconds, datetime.now(UTC))
+        payload = await context.cache.read(key, context.ttl_seconds, now)
     except Exception as error:  # noqa: BLE001 - a miss, never a failure
         logger.warning("facts_cache read failed error=%s", type(error).__name__)
         payload = None
@@ -291,10 +304,11 @@ async def _read_cache(context: FactsContext, key: str, dishes: Dishes) -> _Kept:
     if not isinstance(records, dict) or not isinstance(given_up, list):
         return _Kept({})
     asked = {dish_id for dish_id, _ in dishes}
-    return _Kept(
-        {i: r for i, r in records.items() if i in asked and not validate(r)},
-        frozenset(i for i in given_up if isinstance(i, str)),
-    )
+    valid = {i: r for i, r in records.items() if i in asked and not validate(r)}
+    until = payload.get("until")
+    if not valid and not (isinstance(until, int | float) and now.timestamp() < until):
+        return _Kept({})
+    return _Kept(valid, frozenset(i for i in given_up if isinstance(i, str)))
 
 
 def _refused(context: FactsContext, reason: FactsRefusal) -> BackendError:
