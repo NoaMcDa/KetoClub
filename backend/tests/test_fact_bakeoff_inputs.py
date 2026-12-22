@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from app.facts.record import validate as record_rules
 from app.facts_bakeoff.dishes import (
     InputError,
     plan_requests,
@@ -199,7 +200,10 @@ def test_effort_is_the_tables_lowest_unless_overridden_with_a_listed_level() -> 
 
 def test_the_fact_schema_is_read_from_the_facts_folder_and_is_supported() -> None:
     assert FACTS_SCHEMA_PATH.parts[-3:] == ("app", "facts", "dish_facts.schema.json")
-    assert len(GROUPS) == 12
+    assert len(GROUPS) == 13
+    assert enum_of(SCHEMA, "carb_load") == ("trace", "moderate", "high", "unknown")
+    assert enum_of(SCHEMA, "dairy_kind") == ("none", "clarified", "butter", "other")
+    assert enum_of(SCHEMA, "ingredient_flags") == ("animal_rennet_cheese",)
     assert enum_of(SCHEMA, "groups", "dairy") == (
         "none",
         "core",
@@ -226,6 +230,16 @@ def test_a_valid_record_has_no_errors() -> None:
         (facts(dairy=True), "facts.groups.dairy: is not an allowed value"),
         (facts(dairy=["core"]), "facts.groups.dairy: is not an allowed value"),
         (facts(protein_level=None), "facts.protein_level: is not an allowed value"),
+        (facts(carb_load="some"), "facts.carb_load: is not an allowed value"),
+        (facts(dairy_kind="ghee"), "facts.dairy_kind: is not an allowed value"),
+        (
+            facts(ingredient_flags=["rennet"]),
+            "facts.ingredient_flags[0]: is not an allowed value",
+        ),
+        (
+            facts(option_exists=["dairy", "dairy"]),
+            "facts.option_exists: holds a value twice",
+        ),
         (facts(carb_facts="keto_core"), "facts.carb_facts: must be an array"),
         (facts(carb_facts=["sweet"]), "facts.carb_facts[0]: is not an allowed value"),
         (
@@ -490,6 +504,7 @@ def test_the_prompts_own_example_answer_is_valid_under_the_schema() -> None:
     assert [entry["id"] for entry in entries] == ["d1", "d2", "d3"]
     for entry in entries:
         assert validate(entry["facts"], SCHEMA) == [], entry["id"]
+        assert record_rules(entry["facts"]) == [], entry["id"]
     example = prompt.rsplit("Input:", 1)[1].split("```")[1]
     for entry in entries:
         for words in entry["facts"].get("evidence", {}).values():

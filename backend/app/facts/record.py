@@ -1,4 +1,4 @@
-"""One dish's fact record and its validator (D64, proposed).
+"""One dish's fact record and its validator (D64, proposed; version 2).
 
 :func:`validate` checks a parsed JSON value against
 ``dish_facts.schema.json`` (written out by hand: the backend has no JSON
@@ -11,11 +11,18 @@ The rules beyond the schema, each named in ``docs/DIET_PROFILES.md``:
 
 * evidence is given only for a group that is not ``none``, and is not blank;
 * ``option_exists`` names only groups whose role is ``removable``;
-* an item that is not a dish has no group, evidence, option, protein level
-  or carb tag;
+* ``dairy_kind`` is ``none`` (or left out) exactly when ``dairy`` is
+  ``none``;
+* ``animal_rennet_cheese`` is flagged only on a dish whose dairy is of kind
+  ``other``: a cheese;
+* an item that is not a dish has no group, evidence, option, dairy kind,
+  ingredient flag, protein level, carb load or carb tag;
 * ``refined_grain`` is never stronger than ``grains``, nor
   ``processed_meat`` than ``meat`` (:data:`app.facts.names.SUBSETS`);
-* the item type, carb facts and carb flags pass Keton's own nine checks.
+* the item type, carb facts and carb flags pass Keton's own nine checks;
+* ``carb_load`` and the two sweetener groups agree with Keton's carb facts
+  (:func:`carb_consistency`), which is what keeps low carb from ever being
+  stricter than keto.
 
 Pure: no I/O, no clock, no network.
 """
@@ -29,26 +36,39 @@ from app.facts.names import (
     MAX_EVIDENCE_LENGTH,
     ROLE_STRENGTH,
     SUBSETS,
+    SWEETENERS,
+    CarbLoad,
+    DairyKind,
     Group,
+    IngredientFlag,
     ProteinLevel,
     Role,
 )
-from app.model.decision import FACTS, FLAGS, ITEM_TYPES, consistency
+from app.model.decision import FACTS, FLAGS, ITEM_TYPES, consistency, derive
 
 REQUIRED_KEYS: Final[tuple[str, ...]] = (
     "item_type",
     "groups",
     "protein_level",
+    "carb_load",
     "carb_facts",
     "carb_flags",
 )
 """The keys every record has, in the schema's order."""
 
-OPTIONAL_KEYS: Final[tuple[str, ...]] = ("evidence", "option_exists")
-"""The keys a record may leave out; a missing one reads as empty."""
+OPTIONAL_KEYS: Final[tuple[str, ...]] = (
+    "evidence",
+    "option_exists",
+    "dairy_kind",
+    "ingredient_flags",
+)
+"""The keys a record may leave out; a missing one reads as empty or none."""
 
 _GROUP_NAMES: Final = frozenset(Group)
 _ROLE_NAMES: Final = frozenset(Role)
+_SOLID_LOADS: Final = frozenset({CarbLoad.MODERATE, CarbLoad.HIGH})
+_KETON_SEES_NOTHING: Final = frozenset({"G1", "G2", "G3", "Y6"})
+"""Keton's rule codes for a dish it finds no carbohydrate to change in."""
 
 
 class FactsError(ValueError):
@@ -67,9 +87,11 @@ class DishFacts:
     item_type: str
     """One of Keton's item types (:data:`app.model.decision.ITEM_TYPES`)."""
     groups: Mapping[Group, Role]
-    """The role of every one of the twelve groups."""
+    """The role of every one of the thirteen groups."""
     protein_level: ProteinLevel
     """How much protein one portion gives."""
+    carb_load: CarbLoad
+    """How much carbohydrate stays once everything removable is taken away."""
     carb_facts: frozenset[str]
     """Keton's carb facts that are true of the dish."""
     carb_flags: frozenset[str]
@@ -78,6 +100,10 @@ class DishFacts:
     """The dish's own words that show a group, where the extractor gave them."""
     option_exists: frozenset[Group] = frozenset()
     """The ``removable`` groups the menu itself lets the diner avoid."""
+    dairy_kind: DairyKind = DairyKind.NONE
+    """Which dairy is in the dish; ``none`` when there is none."""
+    ingredient_flags: frozenset[IngredientFlag] = frozenset()
+    """The facts about a named ingredient that no group holds."""
 
 
 def _enum_error(key: str, value: object, allowed: frozenset[str]) -> list[str]:
@@ -128,33 +154,35 @@ def _evidence_errors(value: object) -> list[str]:
     return errors
 
 
+_ENUM_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
+    ("item_type", frozenset(ITEM_TYPES)),
+    ("dairy_kind", frozenset(DairyKind)),
+    ("protein_level", frozenset(ProteinLevel)),
+    ("carb_load", frozenset(CarbLoad)),
+)
+_LIST_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
+    ("option_exists", _GROUP_NAMES),
+    ("ingredient_flags", frozenset(IngredientFlag)),
+    ("carb_facts", frozenset(FACTS)),
+    ("carb_flags", frozenset(FLAGS)),
+)
+
+
 def _shape_errors(record: Mapping[str, object]) -> list[str]:
     """What ``dish_facts.schema.json`` itself refuses."""
     known = {*REQUIRED_KEYS, *OPTIONAL_KEYS}
     errors = [f"missing key: {key}" for key in REQUIRED_KEYS if key not in record]
     errors += [f"unknown key: {key!r}" for key in record if key not in known]
-    if "item_type" in record:
-        errors += _enum_error("item_type", record["item_type"], frozenset(ITEM_TYPES))
+    for key, allowed in _ENUM_KEYS:
+        if key in record:
+            errors += _enum_error(key, record[key], allowed)
     if "groups" in record:
         errors += _groups_errors(record["groups"])
     if "evidence" in record:
         errors += _evidence_errors(record["evidence"])
-    if "option_exists" in record:
-        errors += _name_list_errors(
-            "option_exists", record["option_exists"], _GROUP_NAMES
-        )
-    if "protein_level" in record:
-        errors += _enum_error(
-            "protein_level", record["protein_level"], frozenset(ProteinLevel)
-        )
-    if "carb_facts" in record:
-        errors += _name_list_errors(
-            "carb_facts", record["carb_facts"], frozenset(FACTS)
-        )
-    if "carb_flags" in record:
-        errors += _name_list_errors(
-            "carb_flags", record["carb_flags"], frozenset(FLAGS)
-        )
+    for key, allowed in _LIST_KEYS:
+        if key in record:
+            errors += _name_list_errors(key, record[key], allowed)
     return errors
 
 
@@ -163,17 +191,86 @@ def _build(record: Mapping[str, object]) -> DishFacts:
     groups = cast(Mapping[str, str], record["groups"])
     evidence = cast(Mapping[str, str], record.get("evidence", {}))
     options = cast(list[str], record.get("option_exists", []))
+    flags = cast(list[str], record.get("ingredient_flags", []))
     return DishFacts(
         item_type=cast(str, record["item_type"]),
         groups=MappingProxyType({group: Role(groups[group]) for group in Group}),
         protein_level=ProteinLevel(cast(str, record["protein_level"])),
+        carb_load=CarbLoad(cast(str, record["carb_load"])),
         carb_facts=frozenset(cast(list[str], record["carb_facts"])),
         carb_flags=frozenset(cast(list[str], record["carb_flags"])),
         evidence=MappingProxyType(
             {Group(name): words for name, words in evidence.items()}
         ),
         option_exists=frozenset(Group(name) for name in options),
+        dairy_kind=DairyKind(cast(str, record.get("dairy_kind", "none"))),
+        ingredient_flags=frozenset(IngredientFlag(name) for name in flags),
     )
+
+
+def carb_consistency(facts: DishFacts) -> list[str]:
+    """The rules that tie ``carb_load`` and the sweetener groups to Keton's
+    carb facts; returns the ones ``facts`` breaks.
+
+    Each says that low carb may not see more carbohydrate in a dish than
+    Keton's own tree does. Together they are why low carb is never stricter
+    than keto (``docs/DIET_PROFILES.md``, section 9.4). An item that is not
+    a dish is checked by its own rule and breaks none of these.
+    """
+    if facts.item_type == "not_a_dish":
+        return []
+    label, rule = derive(facts.item_type, facts.carb_facts, facts.carb_flags, False)
+    refused = label == "nonKeto"
+    sweet = {facts.groups[group] for group in SWEETENERS}
+    errors: list[str] = []
+    for fact in ("carb_body", "coated"):
+        if fact in facts.carb_facts and facts.carb_load not in _SOLID_LOADS:
+            errors.append(f"carb_load: {fact} needs moderate or high")
+    if facts.carb_load is CarbLoad.HIGH and not refused:
+        errors.append("carb_load: high on a dish Keton's tree does not refuse")
+    if facts.carb_load is CarbLoad.UNKNOWN and label == "orderAsIs":
+        errors.append("carb_load: unknown on a dish Keton's tree orders as is")
+    if Role.CORE in sweet and not refused:
+        errors.append("sweetener: core on a dish Keton's tree does not refuse")
+    if Role.REMOVABLE in sweet and rule in _KETON_SEES_NOTHING:
+        errors.append("sweetener: removable on a dish Keton's tree changes nothing in")
+    if "sweet_sauce_separable" in facts.carb_facts and sweet == {Role.NONE}:
+        errors.append("sweet_sauce_separable with no added_sugar or honey")
+    return errors
+
+
+def _not_a_dish_errors(facts: DishFacts) -> list[str]:
+    if facts.item_type != "not_a_dish":
+        return []
+    errors: list[str] = []
+    if (
+        any(role is not Role.NONE for role in facts.groups.values())
+        or facts.evidence
+        or facts.protein_level is not ProteinLevel.UNKNOWN
+    ):
+        errors.append("not_a_dish with a group, evidence or a protein level")
+    if (
+        facts.carb_load is not CarbLoad.UNKNOWN
+        or facts.dairy_kind is not DairyKind.NONE
+        or facts.ingredient_flags
+    ):
+        errors.append("not_a_dish with a carb load, a dairy kind or a flag")
+    return errors
+
+
+def _dairy_errors(facts: DishFacts) -> list[str]:
+    has_dairy = facts.groups[Group.DAIRY] is not Role.NONE
+    errors: list[str] = []
+    if has_dairy and facts.dairy_kind is DairyKind.NONE:
+        errors.append("dairy_kind: missing on a dish with dairy")
+    if not has_dairy and facts.dairy_kind is not DairyKind.NONE:
+        errors.append("dairy_kind: given on a dish with no dairy")
+    if (
+        IngredientFlag.ANIMAL_RENNET_CHEESE in facts.ingredient_flags
+        and facts.dairy_kind is not DairyKind.OTHER
+    ):
+        errors.append("ingredient_flags.animal_rennet_cheese: the dish has no cheese")
+    return errors
 
 
 def _rule_errors(record: Mapping[str, object]) -> list[str]:
@@ -197,21 +294,17 @@ def _rule_errors(record: Mapping[str, object]) -> list[str]:
         for group in Group
         if group in facts.option_exists and facts.groups[group] is not Role.REMOVABLE
     ]
-    if facts.item_type == "not_a_dish" and (
-        any(role is not Role.NONE for role in facts.groups.values())
-        or facts.evidence
-        or facts.protein_level is not ProteinLevel.UNKNOWN
-    ):
-        errors.append("not_a_dish with a group, evidence or a protein level")
+    errors += _dairy_errors(facts)
+    errors += _not_a_dish_errors(facts)
     errors += [
         f"{narrow} is stronger than {wide}"
         for narrow, wide in SUBSETS
         if ROLE_STRENGTH[facts.groups[narrow]] > ROLE_STRENGTH[facts.groups[wide]]
     ]
-    errors += [
-        f"carb tags: {broken}"
-        for broken in consistency(facts.item_type, facts.carb_facts, facts.carb_flags)
-    ]
+    broken = consistency(facts.item_type, facts.carb_facts, facts.carb_flags)
+    errors += [f"carb tags: {rule}" for rule in broken]
+    if not broken:
+        errors += carb_consistency(facts)
     return errors
 
 
@@ -219,7 +312,8 @@ def validate(record: object) -> list[str]:
     """Every rule ``record`` breaks, as short sentences; empty when valid.
 
     The schema's own rules are checked first; the rules beyond it only on a
-    record the schema accepts.
+    record the schema accepts, and the rules that read Keton's tree only on
+    carb tags that pass Keton's own checks.
     """
     if not isinstance(record, Mapping):
         return ["not an object"]

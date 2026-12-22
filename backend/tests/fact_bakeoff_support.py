@@ -54,6 +54,7 @@ def facts(**changes: Any) -> dict[str, Any]:
         "item_type": "dish",
         "groups": dict.fromkeys(GROUPS, "none"),
         "protein_level": "low",
+        "carb_load": "trace",
         "carb_facts": [],
         "carb_flags": [],
     }

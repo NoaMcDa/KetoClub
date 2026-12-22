@@ -23,7 +23,7 @@ https://ai.google.dev/gemini-api/docs/generate-content/structured-output,
 both read 2026-12-22). :func:`wire_schema` writes the reply's schema in that
 smaller language: references inlined, annotations and unenforced keywords
 dropped, and ``evidence`` (free keys in the fact schema) closed to the
-twelve group names. What the wire schema cannot say, :func:`validate` still
+group names. What the wire schema cannot say, :func:`validate` still
 checks on the answer.
 """
 
@@ -230,7 +230,7 @@ def wire_schema(schema: Schema, *, strict: bool = False) -> Schema:
     mode demands (its examples at
     https://developers.openai.com/api/docs/guides/structured-outputs, read
     2026-12-22, list every property under ``required``): ``evidence`` then
-    carries all twelve groups, an empty string for a group that is not in
+    carries every group, an empty string for a group that is not in
     the dish. An empty string is a valid evidence value in the fact schema,
     so nothing is rewritten after the model answers.
     """

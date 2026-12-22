@@ -1,11 +1,13 @@
 """Dish facts and diet profiles: every rule of ``docs/DIET_PROFILES.md``
-(D64, proposed).
+(D64, proposed; version 2).
 
-The unit table of sixty dishes is ``tests/test_diet_profiles_table.py``.
-These tests take each rule on its own: the names against the schema file,
-the validator's refusals, keto's delegation to Keton's tree, the proposed
-low-carb and high-protein rules, the avoidance rule and its precedence,
-combining, delivery mode and the waiter actions.
+The unit table of seventy-one dishes is
+``tests/test_diet_profiles_table.py``. These tests take each rule on its
+own: the names against the schema file, the validator's refusals, keto's
+delegation to Keton's tree, the low-carb rule and the proof that it is never
+stricter than keto, the high-protein rule, the avoidance rule and its
+precedence, paleo's dairy kinds, the notes, combining, delivery mode and the
+waiter actions.
 """
 
 import ast
@@ -22,7 +24,11 @@ from app.facts.names import (
     CARB_PROFILES,
     GOAL_PROFILES,
     NOT_MEDICAL_PROFILES,
+    CarbLoad,
+    DairyKind,
     Group,
+    IngredientFlag,
+    Note,
     Profile,
     ProteinLevel,
     Role,
@@ -30,8 +36,8 @@ from app.facts.names import (
 )
 from app.facts.profiles import (
     WaiterAction,
+    avoid_set,
     combined_verdict,
-    low_carb_facts,
     verdict,
     waiter_actions,
 )
@@ -53,15 +59,33 @@ def _record(
     flags: str = "",
     options: str = "",
     evidence: dict[str, str] | None = None,
+    load: str | None = None,
+    kind: str | None = None,
+    marks: str = "",
     **roles: str,
 ) -> dict[str, Any]:
-    """A fact record in the schema's JSON shape; a group not named is none."""
+    """A fact record in the schema's JSON shape; a group not named is none.
+
+    A carb load that is not given is the least the record's own rules
+    allow: ``unknown`` for an item that is not a dish, ``moderate`` under
+    ``carb_body`` or ``coated``, else ``trace``. A dairy kind that is not
+    given is ``other`` on a dish with dairy.
+    """
+    if load is None:
+        solid = {"carb_body", "coated"} & set(carb.split())
+        load = "moderate" if solid else "trace"
+        load = "unknown" if item_type == "not_a_dish" else load
+    if kind is None:
+        kind = "none" if roles.get("dairy", "none") == "none" else "other"
     return {
         "item_type": item_type,
         "groups": {g.value: roles.get(g.value, "none") for g in Group},
         "evidence": dict(evidence or {}),
         "option_exists": options.split(),
+        "dairy_kind": kind,
+        "ingredient_flags": marks.split(),
         "protein_level": protein,
+        "carb_load": load,
         "carb_facts": carb.split(),
         "carb_flags": flags.split(),
     }
@@ -102,6 +126,51 @@ def test_the_groups_are_the_schemas_in_its_order() -> None:
 def test_the_roles_and_levels_are_the_schemas() -> None:
     assert set(_SCHEMA["$defs"]["role"]["enum"]) == set(Role)
     assert _SCHEMA["properties"]["protein_level"]["enum"] == list(ProteinLevel)
+
+
+def test_the_new_facts_of_version_two_are_the_schemas() -> None:
+    properties = _SCHEMA["properties"]
+    assert properties["carb_load"]["enum"] == list(CarbLoad)
+    assert properties["dairy_kind"]["enum"] == list(DairyKind)
+    flags = properties["ingredient_flags"]
+    assert flags["items"]["enum"] == list(IngredientFlag)
+    assert flags["uniqueItems"] is True
+    assert len(Group) == 13
+    assert Group.GELATIN == "gelatin"
+
+
+def test_the_schema_uses_only_the_keywords_the_bakeoff_validator_reads() -> None:
+    allowed = {
+        "type",
+        "enum",
+        "required",
+        "properties",
+        "additionalProperties",
+        "items",
+        "uniqueItems",
+        "maxLength",
+        "$ref",
+        "$defs",
+        "$schema",
+        "$id",
+        "title",
+        "description",
+    }
+
+    def keywords(node: object, inside_properties: bool = False) -> set[str]:
+        if isinstance(node, list):
+            return {word for item in node for word in keywords(item)}
+        if not isinstance(node, dict):
+            return set()
+        found: set[str] = set()
+        for key, value in node.items():
+            if not inside_properties:
+                found.add(key)
+            named = key in {"properties", "$defs"} and not inside_properties
+            found |= keywords(value, inside_properties=named)
+        return found
+
+    assert keywords(_SCHEMA) - allowed == set()
 
 
 def test_the_carb_tags_and_item_types_are_ketons() -> None:
@@ -147,10 +216,10 @@ def test_the_avoid_sets() -> None:
         "no_added_sugar": ["added_sugar", "honey"],
         "dairy_free": ["dairy"],
         "gluten_free": ["gluten"],
-        "vegetarian": ["fish_seafood", "meat"],
-        "pescatarian": ["meat"],
-        "vegan": ["dairy", "egg", "fish_seafood", "honey", "meat"],
-        "paleo": ["added_sugar", "dairy", "grains", "legumes", "processed_meat"],
+        "vegetarian": ["fish_seafood", "gelatin", "meat"],
+        "pescatarian": ["gelatin", "meat"],
+        "vegan": ["dairy", "egg", "fish_seafood", "gelatin", "honey", "meat"],
+        "paleo": ["added_sugar", "dairy", "grains", "legumes"],
         "whole_food": ["added_sugar", "deep_fried", "processed_meat", "refined_grain"],
     }
 
@@ -187,14 +256,29 @@ def test_a_complete_record_is_valid_and_parses() -> None:
     assert facts.carb_flags == {"check_binder"}
     assert facts.evidence == {Group.GLUTEN: "פיתה", Group.MEAT: "קבב"}
     assert facts.option_exists == {Group.GLUTEN}
+    assert facts.carb_load is CarbLoad.TRACE
+    assert facts.dairy_kind is DairyKind.NONE
+    assert facts.ingredient_flags == frozenset()
 
 
-def test_evidence_and_option_exists_may_be_left_out() -> None:
+def test_the_new_facts_parse() -> None:
+    facts = parse(
+        _record(dairy="removable", kind="other", marks="animal_rennet_cheese")
+    )
+    assert facts.dairy_kind is DairyKind.OTHER
+    assert facts.ingredient_flags == {IngredientFlag.ANIMAL_RENNET_CHEESE}
+    assert parse(_record(carb="carb_body", load="high")).carb_load is CarbLoad.HIGH
+
+
+def test_the_optional_keys_may_be_left_out() -> None:
     bare = _record()
-    del bare["evidence"], bare["option_exists"]
+    for key in record.OPTIONAL_KEYS:
+        del bare[key]
     facts = parse(bare)
     assert facts.evidence == {}
     assert facts.option_exists == frozenset()
+    assert facts.dairy_kind is DairyKind.NONE
+    assert facts.ingredient_flags == frozenset()
 
 
 def _changed(**changes: Any) -> dict[str, Any]:
@@ -226,13 +310,26 @@ def _without_group(name: str) -> dict[str, Any]:
         ([], ["not an object"]),
         (_without("groups"), ["missing key: groups"]),
         (_without("carb_flags"), ["missing key: carb_flags"]),
+        (_without("carb_load"), ["missing key: carb_load"]),
+        (_changed(carb_load="lots"), ["carb_load: unknown value 'lots'"]),
+        (_changed(carb_load=12), ["carb_load: unknown value 12"]),
+        (_changed(dairy_kind="ghee"), ["dairy_kind: unknown value 'ghee'"]),
+        (_changed(ingredient_flags="rennet"), ["ingredient_flags: not a list"]),
+        (
+            _changed(ingredient_flags=["rennet"]),
+            ["ingredient_flags: unknown name 'rennet'"],
+        ),
+        (
+            _changed(ingredient_flags=["animal_rennet_cheese"] * 2),
+            ["ingredient_flags: animal_rennet_cheese is repeated"],
+        ),
         (_changed(calories=450), ["unknown key: 'calories'"]),
         (_changed(item_type="snack"), ["item_type: unknown value 'snack'"]),
         (_changed(item_type=3), ["item_type: unknown value 3"]),
         (_changed(protein_level="lots"), ["protein_level: unknown value 'lots'"]),
         (_changed(groups=["dairy"]), ["groups: not an object"]),
         (_without_group("honey"), ["groups: missing group honey"]),
-        (_with_group("gelatin", "core"), ["groups: unknown group 'gelatin'"]),
+        (_with_group("alcohol", "core"), ["groups: unknown group 'alcohol'"]),
         (_with_group("dairy", "maybe"), ["groups.dairy: unknown role 'maybe'"]),
         (_with_group("dairy", None), ["groups.dairy: unknown role None"]),
         (_changed(evidence="גבינה"), ["evidence: not an object"]),
@@ -250,8 +347,8 @@ def _without_group(name: str) -> dict[str, Any]:
         (_changed(carb_flags=["check_oil"]), ["carb_flags: unknown name 'check_oil'"]),
         (_changed(carb_flags=[4]), ["carb_flags: unknown name 4"]),
         (
-            _changed(option_exists=["gelatin"]),
-            ["option_exists: unknown name 'gelatin'"],
+            _changed(option_exists=["alcohol"]),
+            ["option_exists: unknown name 'alcohol'"],
         ),
         (
             _changed(option_exists=["meat", "meat"]),
@@ -267,8 +364,8 @@ def test_what_the_schema_refuses(broken: object, errors: list[str]) -> None:
     ("broken", "errors"),
     [
         (
-            _changed(evidence={"gelatin": "ג'לטין"}),
-            ["evidence: unknown group 'gelatin'"],
+            _changed(evidence={"alcohol": "יין"}),
+            ["evidence: unknown group 'alcohol'"],
         ),
         (
             _changed(evidence={"egg": "ביצה"}),
@@ -284,8 +381,25 @@ def test_what_the_schema_refuses(broken: object, errors: list[str]) -> None:
             ["option_exists.egg: the group's role is not removable"],
         ),
         (
-            _record(item_type="not_a_dish", protein="unknown", carb="", dairy="core"),
+            _record(item_type="not_a_dish", protein="unknown", carb="", meat="core"),
             ["not_a_dish with a group, evidence or a protein level"],
+        ),
+        (
+            _record(item_type="not_a_dish", protein="unknown", carb="", load="trace"),
+            ["not_a_dish with a carb load, a dairy kind or a flag"],
+        ),
+        (
+            _record(dairy="possible", kind="none"),
+            ["dairy_kind: missing on a dish with dairy"],
+        ),
+        (_record(kind="butter"), ["dairy_kind: given on a dish with no dairy"]),
+        (
+            _record(dairy="core", kind="butter", marks="animal_rennet_cheese"),
+            ["ingredient_flags.animal_rennet_cheese: the dish has no cheese"],
+        ),
+        (
+            _record(marks="animal_rennet_cheese"),
+            ["ingredient_flags.animal_rennet_cheese: the dish has no cheese"],
         ),
         (
             _record(item_type="not_a_dish", protein="low", carb=""),
@@ -324,6 +438,78 @@ def test_the_rules_beyond_the_schema(broken: object, errors: list[str]) -> None:
     assert validate(broken) == errors
 
 
+@pytest.mark.parametrize(
+    ("broken", "errors"),
+    [
+        (
+            _record(carb="carb_body", load="trace"),
+            ["carb_load: carb_body needs moderate or high"],
+        ),
+        (
+            _record(carb="keto_core coated", load="unknown"),
+            ["carb_load: coated needs moderate or high"],
+        ),
+        (
+            _record(carb="keto_core fixed_carb_side", load="high"),
+            ["carb_load: high on a dish Keton's tree does not refuse"],
+        ),
+        (
+            _record(carb="keto_core", flags="small_portion", load="unknown"),
+            ["carb_load: unknown on a dish Keton's tree orders as is"],
+        ),
+        (
+            _record(carb="keto_core fixed_carb_side", added_sugar="core"),
+            ["sweetener: core on a dish Keton's tree does not refuse"],
+        ),
+        (
+            _record(carb="keto_core", honey="core"),
+            ["sweetener: core on a dish Keton's tree does not refuse"],
+        ),
+        (
+            _record(carb="keto_core", added_sugar="removable"),
+            ["sweetener: removable on a dish Keton's tree changes nothing in"],
+        ),
+        (
+            _record(carb="keto_core", flags="check_binder", honey="removable"),
+            ["sweetener: removable on a dish Keton's tree changes nothing in"],
+        ),
+        (
+            _record(carb="keto_core sweet_sauce_separable"),
+            ["sweet_sauce_separable with no added_sugar or honey"],
+        ),
+        (
+            _record(carb="keto_core carb_body", load="trace"),
+            ["carb tags: carb_body with keto_core"],
+        ),
+    ],
+)
+def test_the_carb_load_and_the_sweeteners_agree_with_ketons_tree(
+    broken: object, errors: list[str]
+) -> None:
+    assert validate(broken) == errors
+
+
+@pytest.mark.parametrize(
+    "valid",
+    [
+        _record(carb="carb_body", load="moderate"),
+        _record(carb="carb_body", load="high", added_sugar="core"),
+        _record(carb="keto_core coated", load="moderate"),
+        _record(carb="keto_core sweet_or_starch_cooked_in", honey="core"),
+        _record(carb="keto_core sweet_sauce_separable", added_sugar="removable"),
+        _record(carb="keto_core sweet_sauce_separable", honey="possible"),
+        _record(carb="keto_core fixed_carb_side", added_sugar="removable"),
+        _record(item_type="drink", carb="adjustable_drink", added_sugar="removable"),
+        _record(carb="keto_core", added_sugar="possible"),
+        _record(carb="in_bread", load="unknown"),
+        _record(carb="missing_info", load="unknown", protein="unknown"),
+        _record(carb="keto_core", flags="check_binder", load="unknown"),
+    ],
+)
+def test_what_the_carb_rules_allow(valid: object) -> None:
+    assert validate(valid) == []
+
+
 def test_every_broken_rule_is_reported_at_once() -> None:
     broken = _changed(item_type="snack", protein_level="lots")
     del broken["carb_facts"]
@@ -336,8 +522,9 @@ def test_every_broken_rule_is_reported_at_once() -> None:
 
 def test_parse_raises_with_every_broken_rule() -> None:
     with pytest.raises(FactsError) as raised:
-        parse(_record(refined_grain="core", processed_meat="core"))
+        parse(_record(kind="butter", refined_grain="core", processed_meat="core"))
     assert raised.value.errors == (
+        "dairy_kind: given on a dish with no dairy",
         "refined_grain is stronger than grains",
         "processed_meat is stronger than meat",
     )
@@ -366,16 +553,26 @@ _FACT_SETS = [
 _FLAG_SETS = [frozenset(), frozenset({"check_binder"}), frozenset({"gray_keto"})]
 
 
+_NO_GROUPS = {group: Role.NONE for group in Group}
+
+
 def _loose(
-    item_type: str, carb_facts: frozenset[str], flags: frozenset[str]
+    item_type: str,
+    carb_facts: frozenset[str],
+    flags: frozenset[str],
+    load: CarbLoad = CarbLoad.UNKNOWN,
+    roles: dict[Group, Role] | None = None,
+    options: frozenset[Group] = frozenset(),
 ) -> DishFacts:
     """Facts built without the validator: the trees answer every combination."""
     return DishFacts(
         item_type=item_type,
-        groups={group: Role.NONE for group in Group},
+        groups={**_NO_GROUPS, **(roles or {})},
         protein_level=ProteinLevel.UNKNOWN,
+        carb_load=load,
         carb_facts=carb_facts,
         carb_flags=flags,
+        option_exists=options,
     )
 
 
@@ -405,84 +602,214 @@ def test_keto_calls_derive_and_holds_no_tree_of_its_own(
     assert calls == [("dish", {"keto_core"}, {"small_portion"}, True)]
 
 
-# --- Low carb (proposed) -----------------------------------------------------------
+# --- Low carb ----------------------------------------------------------------------
+
+_SUGAR = {"added_sugar": "removable"}
 
 
 @pytest.mark.parametrize(
-    ("carb", "kept"),
+    ("item_type", "carb", "extra", "restaurant", "delivery"),
     [
-        ("keto_core", "keto_core"),
-        ("keto_core sweet_sauce_separable", "keto_core"),
-        ("adjustable_drink", ""),
-        ("keto_core coated", "keto_core"),
-        ("keto_core sweet_or_starch_cooked_in", "keto_core"),
+        ("dish", "keto_core", {}, "LS0", "LS0"),
+        ("dip", "keto_core", {}, "LS0", "LS0"),
+        ("drink", "adjustable_drink", {}, "LS0", "LS0"),
+        ("dish", "keto_core coated", {}, "LS0", "LS0"),
+        ("dish", "carb_body", {}, "LS0", "LS0"),
+        ("dip", "carb_body", {}, "LS0", "LS0"),
+        ("dish", "keto_core sweet_or_starch_cooked_in", {}, "LS0", "LS0"),
+        ("dish", "keto_core", {"flags": "check_binder check_coating"}, "LS0", "LS0"),
+        ("dish", "keto_core", {"added_sugar": "possible"}, "LS0", "LS0"),
+        ("dish", "carb_body", {"load": "high"}, "LX1", "LX1"),
+        ("dish", "keto_core coated", {"load": "high"}, "LX1", "LX1"),
+        ("dish", "in_bread", {"load": "high"}, "LX1", "LX1"),
+        ("deal", "carb_choice", {"load": "high"}, "LX1", "LX1"),
+        ("dish", "keto_core fixed_carb_side", {}, "LM2", "LX3"),
+        ("dish", "keto_core carb_choice keto_option_exists", {}, "LM2", "LM2"),
+        ("dish", "keto_core in_bread", {}, "LM2", "LX3"),
+        ("dish", "keto_core carb_base_or_topping", {}, "LM2", "LX3"),
+        ("dish", "keto_core coated fixed_carb_side", {}, "LM2", "LX3"),
+        ("dish", "carb_body in_bread", {}, "LM2", "LX3"),
+        ("dish", "in_bread", {"load": "unknown"}, "LM2", "LX3"),
+        ("dish", "missing_info", {"load": "unknown"}, "LM3", "LM3"),
+        ("dish", "missing_info", {}, "LM3", "LM3"),
+        ("dish", "missing_info keto_core in_bread", {}, "LM3", "LM3"),
         (
-            "keto_core coated sweet_or_starch_cooked_in",
-            "keto_core coated sweet_or_starch_cooked_in",
+            "dish",
+            "keto_core",
+            {"flags": "check_binder", "load": "unknown"},
+            "LM3",
+            "LM3",
         ),
-        ("keto_core coated fixed_carb_side", "keto_core fixed_carb_side"),
-        ("carb_body in_bread", "carb_body in_bread"),
-        ("missing_info keto_option_exists", "missing_info keto_option_exists"),
+        ("dish", "carb_body", {"load": "unknown"}, "LM3", "LM3"),
     ],
 )
-def test_the_carb_facts_low_carb_judges(carb: str, kept: str) -> None:
-    assert low_carb_facts(frozenset(carb.split())) == frozenset(kept.split())
-
-
-@pytest.mark.parametrize(
-    ("item_type", "carb", "flags", "restaurant", "delivery"),
-    [
-        ("dish", "keto_core", "", "LG1", "LG1"),
-        ("dip", "keto_core", "", "LG2", "LG2"),
-        ("drink", "adjustable_drink", "", "LG3", "LG3"),
-        ("dish", "keto_core coated", "", "LG1", "LG1"),
-        ("dish", "keto_core sweet_or_starch_cooked_in", "", "LG1", "LG1"),
-        ("dish", "keto_core sweet_sauce_separable", "", "LG1", "LG1"),
-        ("dish", "keto_core", "check_binder check_coating", "LG1", "LG1"),
-        ("dish", "keto_core coated sweet_or_starch_cooked_in", "", "LR2", "LR2"),
-        ("dish", "keto_core fixed_carb_side", "", "LY1", "LR7"),
-        ("dish", "keto_core carb_choice keto_option_exists", "", "LY1", "LY1"),
-        ("dish", "keto_core in_bread", "", "LY2", "LR7"),
-        ("dish", "keto_core carb_base_or_topping", "", "LY3", "LR7"),
-        ("dish", "missing_info", "", "LY5", "LY5"),
-        ("dish", "carb_body", "", "LR1", "LR1"),
-        ("dip", "carb_body", "", "LR5", "LR5"),
-        ("dish", "in_bread", "", "LR4", "LR4"),
-        ("deal", "carb_choice", "", "LR6", "LR6"),
-    ],
-)
-def test_low_carb_rules(
-    item_type: str, carb: str, flags: str, restaurant: str, delivery: str
+def test_low_carb_rules_that_name_no_group(
+    item_type: str, carb: str, extra: dict[str, str], restaurant: str, delivery: str
 ) -> None:
-    facts = _facts(item_type=item_type, carb=carb, flags=flags)
+    if extra.get("load") == "unknown" and "carb_body" in carb:
+        # Not a valid record (carb_body needs a load), but the rule still reads.
+        facts = _loose(item_type, frozenset(carb.split()), frozenset())
+    else:
+        facts = _facts(item_type=item_type, carb=carb, **extra)
     for mode, code in ((False, restaurant), (True, delivery)):
         assert _answer(facts, "low_carb", mode) == (verdict_of(code).value, code, ())
 
 
-@pytest.mark.parametrize("delivery", [False, True])
-def test_low_carb_is_never_stricter_than_keto(delivery: bool) -> None:
+@pytest.mark.parametrize(
+    ("carb", "extra", "restaurant", "delivery"),
+    [
+        (
+            "keto_core sweet_or_starch_cooked_in",
+            {"added_sugar": "core"},
+            ("LX2", ("added_sugar",)),
+            ("LX2", ("added_sugar",)),
+        ),
+        (
+            "keto_core sweet_or_starch_cooked_in",
+            {"honey": "core", "added_sugar": "removable"},
+            ("LX2", ("honey",)),
+            ("LX2", ("honey",)),
+        ),
+        (
+            "keto_core sweet_sauce_separable",
+            _SUGAR,
+            ("LM1", ("added_sugar",)),
+            ("LX3", ("added_sugar",)),
+        ),
+        (
+            "keto_core sweet_sauce_separable",
+            {**_SUGAR, "options": "added_sugar"},
+            ("LM1", ("added_sugar",)),
+            ("LM1", ("added_sugar",)),
+        ),
+        (
+            "keto_core sweet_sauce_separable keto_option_exists",
+            _SUGAR,
+            ("LM1", ("added_sugar",)),
+            ("LM1", ("added_sugar",)),
+        ),
+        (
+            "keto_core fixed_carb_side",
+            {"honey": "removable", "added_sugar": "removable"},
+            ("LM1", ("honey", "added_sugar")),
+            ("LX3", ("honey", "added_sugar")),
+        ),
+        (
+            "keto_core fixed_carb_side",
+            {**_SUGAR, "options": "added_sugar"},
+            ("LM1", ("added_sugar",)),
+            ("LX3", ()),
+        ),
+    ],
+)
+def test_low_carb_rules_that_name_the_sugar(
+    carb: str,
+    extra: dict[str, str],
+    restaurant: tuple[str, tuple[str, ...]],
+    delivery: tuple[str, tuple[str, ...]],
+) -> None:
+    facts = _facts(carb=carb, **extra)
+    for mode, (code, groups) in ((False, restaurant), (True, delivery)):
+        assert _answer(facts, "low_carb", mode) == (
+            verdict_of(code).value,
+            code,
+            groups,
+        )
+
+
+def test_a_possible_sugar_never_changes_a_low_carb_verdict() -> None:
+    for row in TABLE:
+        if row.item_type == "not_a_dish":
+            continue
+        if "sweet_sauce_separable" in row.carb_facts:
+            continue  # the validator wants a sweetener beside this fact
+        with_sugar = row.record()
+        without = row.record()
+        for group in ("added_sugar", "honey"):
+            if with_sugar["groups"][group] == "none":
+                with_sugar["groups"][group] = "possible"
+            if without["groups"][group] == "possible":
+                without["groups"][group] = "none"
+                without["evidence"].pop(group, None)
+        for delivery in (False, True):
+            assert (
+                verdict(parse(with_sugar), "low_carb", delivery).rule
+                == verdict(parse(without), "low_carb", delivery).rule
+            ), row.gloss
+
+
+_PROOF_FLAGS = [frozenset(), frozenset({"check_binder"})]
+_SWEET_STATES: list[tuple[dict[Group, Role], frozenset[Group]]] = [
+    ({}, frozenset()),
+    ({Group.ADDED_SUGAR: Role.POSSIBLE}, frozenset()),
+    ({Group.ADDED_SUGAR: Role.REMOVABLE}, frozenset()),
+    ({Group.ADDED_SUGAR: Role.REMOVABLE}, frozenset({Group.ADDED_SUGAR})),
+    ({Group.HONEY: Role.CORE}, frozenset()),
+]
+
+
+def _valid_carb_records() -> list[DishFacts]:
+    """Every record the validator's carb rules allow, over every item type,
+    every combination of Keton's facts, a dish with and without a check
+    flag, every carb load and every state of the sweetener groups."""
+    found = []
+    for item_type in decision.ITEM_TYPES:
+        for carb_facts in _FACT_SETS:
+            for flags in _PROOF_FLAGS:
+                if decision.consistency(item_type, carb_facts, flags):
+                    continue
+                for load in CarbLoad:
+                    for roles, options in _SWEET_STATES:
+                        facts = _loose(
+                            item_type, carb_facts, flags, load, roles, options
+                        )
+                        if not record.carb_consistency(facts):
+                            found.append(facts)
+    return found
+
+
+def test_low_carb_is_never_stricter_than_keto() -> None:
+    valid = _valid_carb_records()
+    assert len(valid) > 10_000
     stricter = [
-        (item_type, sorted(carb_facts), sorted(flags))
-        for item_type in decision.ITEM_TYPES
-        for carb_facts in _FACT_SETS
-        for flags in _FLAG_SETS
-        if names.SEVERITY[
-            verdict(_loose(item_type, carb_facts, flags), "low_carb", delivery).verdict
-        ]
-        > names.SEVERITY[
-            verdict(_loose(item_type, carb_facts, flags), "keto", delivery).verdict
-        ]
+        (facts.item_type, sorted(facts.carb_facts), facts.carb_load, delivery)
+        for facts in valid
+        for delivery in (False, True)
+        if names.SEVERITY[verdict(facts, "low_carb", delivery).verdict]
+        > names.SEVERITY[verdict(facts, "keto", delivery).verdict]
     ]
     assert stricter == []
 
 
-def test_low_carb_is_looser_than_keto_somewhere() -> None:
+def test_low_carb_is_never_stricter_than_keto_on_the_table() -> None:
+    for row in TABLE:
+        facts = parse(row.record())
+        for delivery in (False, True):
+            low = verdict(facts, "low_carb", delivery).verdict
+            keto = verdict(facts, "keto", delivery).verdict
+            assert names.SEVERITY[low] <= names.SEVERITY[keto], row.gloss
+
+
+def test_without_the_carb_rules_low_carb_could_be_stricter() -> None:
+    # The proof above leans on the validator: a record it refuses breaks it.
+    steak = _loose("dish", frozenset({"keto_core"}), frozenset(), CarbLoad.HIGH)
+    assert record.carb_consistency(steak) != []
+    assert _answer(steak, "keto")[0] == "suitable"
+    assert _answer(steak, "low_carb")[0] == "notSuitable"
+
+
+def test_low_carb_is_looser_than_keto_where_the_research_says_so() -> None:
     schnitzel = _facts(carb="keto_core coated")
-    assert _answer(schnitzel, "keto")[0] == "notSuitable"
-    assert _answer(schnitzel, "low_carb")[0] == "suitable"
+    hummus = _facts(carb="carb_body", legumes="core")
+    for dish in (schnitzel, hummus):
+        assert _answer(dish, "keto")[0] == "notSuitable"
+        assert _answer(dish, "low_carb")[0] == "suitable"
+    teriyaki = _facts(carb="keto_core sweet_or_starch_cooked_in", added_sugar="core")
+    assert _answer(teriyaki, "keto")[0] == "notSuitable"
+    assert _answer(teriyaki, "low_carb")[0] == "notSuitable"
 
 
-# --- High protein (proposed) ---------------------------------------------------------
+# --- High protein ------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -536,7 +863,7 @@ def test_high_protein_rules(item_type: str, protein: str, code: str) -> None:
 def test_the_worst_role_over_the_avoid_set_decides(
     roles: dict[str, str], code: str, groups: tuple[str, ...]
 ) -> None:
-    # Vegan avoids meat, fish_seafood, egg, dairy and honey, and nothing else.
+    # Vegan avoids meat, fish_seafood, egg, dairy, honey and gelatin only.
     assert _answer(_facts(**roles), "vegan") == (verdict_of(code).value, code, groups)
 
 
@@ -549,10 +876,145 @@ def test_each_avoidance_profile_reads_only_its_avoid_set(
         roles |= {
             wide.value: "core" for narrow, wide in names.SUBSETS if narrow is group
         }
-        answer = verdict(_facts(**roles), profile)
+        # Keton's tree refuses a carb body, so a core sweetener is valid here.
+        answer = verdict(_facts(carb="carb_body", **roles), profile)
         refused = answer.verdict is Verdict.NOT_SUITABLE
         widened = {Group(name) for name in roles}
         assert refused == bool(widened & avoided), (profile, group)
+
+
+@pytest.mark.parametrize("role", ["core", "removable", "possible"])
+def test_gelatin_is_avoided_by_the_three_diets_that_avoid_meat(role: str) -> None:
+    dessert = _facts(gelatin=role)
+    avoiding = {
+        p for p in AVOID_SETS if verdict(dessert, p).verdict is not Verdict.SUITABLE
+    }
+    assert avoiding == {Profile.VEGETARIAN, Profile.PESCATARIAN, Profile.VEGAN}
+
+
+# --- Paleo reads dairy by its kind -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("role", "kind", "code", "notes"),
+    [
+        ("core", "other", "X1", []),
+        ("removable", "other", "M1", []),
+        ("possible", "other", "M2", []),
+        ("core", "butter", "S0", ["paleo_butter"]),
+        ("removable", "butter", "S0", ["paleo_butter"]),
+        ("possible", "butter", "S0", ["paleo_butter"]),
+        ("core", "clarified", "S0", []),
+        ("possible", "clarified", "S0", []),
+    ],
+)
+def test_paleo_refuses_only_dairy_that_is_not_butter_or_ghee(
+    role: str, kind: str, code: str, notes: list[str]
+) -> None:
+    facts = _facts(dairy=role, kind=kind)
+    answer = verdict(facts, "paleo")
+    assert (answer.rule, answer.verdict) == (code, verdict_of(code))
+    assert list(answer.notes) == notes
+    avoided = Group.DAIRY in avoid_set(facts, Profile.PALEO)
+    assert avoided == (kind == "other")
+
+
+@pytest.mark.parametrize("kind", ["clarified", "butter", "other"])
+def test_every_kind_of_dairy_is_dairy_for_dairy_free_and_vegan(kind: str) -> None:
+    facts = _facts(dairy="core", kind=kind)
+    for profile in (Profile.DAIRY_FREE, Profile.VEGAN):
+        assert _answer(facts, profile) == ("notSuitable", "X1", ("dairy",))
+        assert avoid_set(facts, profile) == AVOID_SETS[profile]
+
+
+def test_paleo_no_longer_refuses_processed_meat_or_honey() -> None:
+    sausage = _facts(meat="core", processed_meat="core")
+    glazed = _facts(carb="keto_core sweet_or_starch_cooked_in", honey="core")
+    for facts, note in ((sausage, "paleo_processed_meat"), (glazed, "paleo_honey")):
+        answer = verdict(facts, "paleo")
+        assert (answer.verdict, answer.rule) == (Verdict.SUITABLE, "S0")
+        assert list(answer.notes) == [note]
+
+
+# --- The notes ---------------------------------------------------------------------
+
+
+def test_the_notes_in_their_order() -> None:
+    assert [note.value for note in Note] == [
+        "low_carb_legumes",
+        "dairy_cooking_fat",
+        "rennet",
+        "paleo_butter",
+        "paleo_honey",
+        "paleo_processed_meat",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("role", "kind", "notes"),
+    [
+        ("possible", "butter", ["dairy_cooking_fat"]),
+        ("removable", "butter", ["dairy_cooking_fat"]),
+        ("possible", "clarified", ["dairy_cooking_fat"]),
+        ("possible", "other", []),
+        ("removable", "other", []),
+        ("core", "butter", []),
+    ],
+)
+def test_dairy_free_says_when_the_dairy_is_a_cooking_fat(
+    role: str, kind: str, notes: list[str]
+) -> None:
+    answer = verdict(_facts(dairy=role, kind=kind), "dairy_free")
+    assert list(answer.notes) == notes
+
+
+@pytest.mark.parametrize(
+    ("carb", "role", "notes"),
+    [
+        ("carb_body", "core", ["low_carb_legumes"]),
+        ("keto_core", "core", []),
+        ("carb_body", "removable", []),
+        ("carb_body", "possible", []),
+    ],
+)
+def test_low_carb_says_when_a_moderate_dish_is_a_legume_dish(
+    carb: str, role: str, notes: list[str]
+) -> None:
+    answer = verdict(_facts(carb=carb, legumes=role), "low_carb")
+    assert answer.verdict is Verdict.SUITABLE
+    assert list(answer.notes) == notes
+
+
+def test_rennet_is_a_note_for_vegetarians_and_never_a_verdict() -> None:
+    salad = _facts(dairy="removable", marks="animal_rennet_cheese")
+    plain = _facts(dairy="removable")
+    for profile in Profile:
+        with_flag = verdict(salad, profile)
+        assert (with_flag.verdict, with_flag.rule) == (
+            verdict(plain, profile).verdict,
+            verdict(plain, profile).rule,
+        )
+        wanted = ["rennet"] if profile is Profile.VEGETARIAN else []
+        assert list(with_flag.notes) == wanted
+
+
+def test_a_refused_dish_has_no_notes() -> None:
+    for row in TABLE:
+        facts = parse(row.record())
+        for profile in Profile:
+            for delivery in (False, True):
+                answer = verdict(facts, profile, delivery)
+                if answer.verdict in {Verdict.NOT_SUITABLE, Verdict.NOT_A_DISH}:
+                    assert answer.notes == (), (row.gloss, profile)
+
+
+def test_a_note_never_changes_a_verdict() -> None:
+    # Butter and ghee differ only in a note, for every profile but none's verdict.
+    for role in ("core", "removable", "possible"):
+        butter = _facts(dairy=role, kind="butter")
+        ghee = _facts(dairy=role, kind="clarified")
+        for profile in Profile:
+            assert verdict(butter, profile).rule == verdict(ghee, profile).rule
 
 
 def test_missing_info_makes_an_avoidance_profile_ask() -> None:
@@ -574,7 +1036,7 @@ def test_missing_info_makes_an_avoidance_profile_ask() -> None:
 
 
 def test_honey_is_refused_by_no_added_sugar_and_vegan_only() -> None:
-    glazed = _facts(honey="core")
+    glazed = _facts(carb="keto_core sweet_or_starch_cooked_in", honey="core")
     refusing = {
         p for p in AVOID_SETS if verdict(glazed, p).verdict is Verdict.NOT_SUITABLE
     }
@@ -651,7 +1113,7 @@ def test_delivery_keeps_a_possible_group_as_a_question() -> None:
 def test_delivery_changes_keto_and_low_carb_as_keton_does() -> None:
     plate = _facts(carb="keto_core fixed_carb_side")
     assert _answer(plate, "keto", delivery=True) == ("notSuitable", "R7", ())
-    assert _answer(plate, "low_carb", delivery=True) == ("notSuitable", "LR7", ())
+    assert _answer(plate, "low_carb", delivery=True) == ("notSuitable", "LX3", ())
 
 
 def test_delivery_is_never_kinder_than_the_restaurant() -> None:
@@ -756,6 +1218,29 @@ def test_a_goal_chosen_alone_gives_its_own_verdict() -> None:
     assert answer.goals == answer.by_profile
 
 
+def test_combining_gathers_the_notes_of_every_chosen_profile() -> None:
+    steak = _facts(
+        protein="high",
+        dairy="possible",
+        kind="butter",
+        meat="core",
+        processed_meat="possible",
+    )
+    answer = combined_verdict(steak, ["paleo", "dairy_free", "high_protein"])
+    assert (answer.verdict, answer.rule, answer.profile) == (
+        Verdict.MODIFIABLE,
+        "M2",
+        Profile.DAIRY_FREE,
+    )
+    assert answer.notes == (
+        Note.DAIRY_COOKING_FAT,
+        Note.PALEO_BUTTER,
+        Note.PALEO_PROCESSED_MEAT,
+    )
+    refused = combined_verdict(steak, ["paleo", "vegan"])
+    assert (refused.verdict, refused.notes) == (Verdict.NOT_SUITABLE, ())
+
+
 def test_combining_passes_delivery_mode_on() -> None:
     salad = _facts(dairy="removable")
     assert combined_verdict(salad, ["keto", "vegan"]).rule == "M1"
@@ -797,21 +1282,69 @@ def test_missing_info_asks_what_the_dish_contains() -> None:
     )
 
 
+def test_low_carb_names_the_sugar_and_then_each_starch() -> None:
+    facts = _facts(
+        carb="keto_core in_bread carb_choice carb_base_or_topping",
+        evidence={"added_sugar": "רוטב ברביקיו", "honey": "דבש"},
+        options="honey",
+        honey="removable",
+        added_sugar="removable",
+    )
+    assert waiter_actions(facts, verdict(facts, "low_carb")) == (
+        WaiterAction("choose", Group.HONEY, "דבש"),
+        WaiterAction("without", Group.ADDED_SUGAR, "רוטב ברביקיו"),
+        WaiterAction("without_bread", None, ""),
+        WaiterAction("swap_side", None, ""),
+        WaiterAction("without_topping", None, ""),
+    )
+
+
 @pytest.mark.parametrize(
-    ("profile", "roles"),
+    ("carb", "kinds"),
     [
-        ("vegan", {}),
-        ("vegan", {"meat": "core"}),
-        ("keto", {"gluten": "removable", "grains": "removable"}),
-        ("low_carb", {"gluten": "removable", "grains": "removable"}),
-        ("high_protein", {}),
+        ("keto_core in_bread", ["without_bread"]),
+        ("keto_core fixed_carb_side", ["swap_side"]),
+        ("keto_core carb_choice", ["swap_side"]),
+        ("keto_core fixed_carb_side carb_choice", ["swap_side"]),
+        ("keto_core carb_base_or_topping", ["without_topping"]),
+        ("missing_info", ["ask_contents"]),
     ],
 )
-def test_no_action_for_any_other_answer(profile: str, roles: dict[str, str]) -> None:
-    facts = _facts(protein="medium", carb="keto_core in_bread", **roles)
+def test_low_carb_has_one_action_per_kind_of_starch(
+    carb: str, kinds: list[str]
+) -> None:
+    facts = _facts(carb=carb)
+    actions = waiter_actions(facts, verdict(facts, "low_carb"))
+    assert [action.kind for action in actions] == kinds
+
+
+def test_an_unknown_carb_load_asks_what_the_dish_contains() -> None:
+    facts = _facts(carb="keto_core", flags="check_binder", load="unknown")
+    assert waiter_actions(facts, verdict(facts, "low_carb")) == (
+        WaiterAction("ask_contents", None, ""),
+    )
+
+
+@pytest.mark.parametrize(
+    ("profile", "carb", "roles"),
+    [
+        ("vegan", "keto_core in_bread", {}),
+        ("vegan", "keto_core in_bread", {"meat": "core"}),
+        ("keto", "keto_core in_bread", {"gluten": "removable", "grains": "removable"}),
+        ("low_carb", "keto_core", {"gluten": "possible", "grains": "possible"}),
+        ("low_carb", "carb_body", {"load": "high"}),
+        ("high_protein", "keto_core in_bread", {}),
+    ],
+)
+def test_no_action_for_any_other_answer(
+    profile: str, carb: str, roles: dict[str, str]
+) -> None:
+    facts = _facts(protein="medium", carb=carb, **roles)
     assert waiter_actions(facts, verdict(facts, profile)) == ()
 
 
 def test_delivery_has_no_action_for_a_refused_dish() -> None:
     facts = _facts(dairy="removable")
     assert waiter_actions(facts, verdict(facts, "dairy_free", delivery=True)) == ()
+    plate = _facts(carb="keto_core fixed_carb_side")
+    assert waiter_actions(plate, verdict(plate, "low_carb", delivery=True)) == ()

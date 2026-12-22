@@ -383,7 +383,7 @@ def _agreement(report: dict[str, Any]) -> list[str]:
         "Model",
         "Dishes both answered",
         "Roles alike",
-        "Dishes with all twelve roles alike",
+        "Dishes with all roles alike",
     ]
     return [
         "## How alike the models answer",

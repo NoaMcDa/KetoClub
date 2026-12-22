@@ -120,8 +120,8 @@ def agreement(
     first: dict[str, Facts], second: dict[str, Facts], schema: Schema
 ) -> dict[str, Any]:
     """How alike two models' valid answers are, on the dishes both
-    answered: the roles given alike, and the dishes whose twelve roles are
-    all alike."""
+    answered: the roles given alike, and the dishes whose roles are all
+    alike."""
     groups = group_names(schema)
     shared = [i for i in first if i in second]
     same = sum(
@@ -147,6 +147,9 @@ def known_values(schema: Schema) -> dict[str, tuple[str, ...]]:
         "group": group_names(schema),
         "role": enum_of(schema, "groups", group_names(schema)[0]),
         "protein_level": enum_of(schema, "protein_level"),
+        "carb_load": enum_of(schema, "carb_load"),
+        "dairy_kind": enum_of(schema, "dairy_kind"),
+        "ingredient_flag": enum_of(schema, "ingredient_flags"),
         "carb_fact": enum_of(schema, "carb_facts"),
         "carb_flag": enum_of(schema, "carb_flags"),
     }
