@@ -12,6 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 
 /// WCAG AA's minimum contrast ratio for normal-weight/small text — the
@@ -125,6 +127,20 @@ List<_Pair> _carbChipPairs(VerdictColors colors, Color surface) => [
   _Pair('red carb chip ink/tint', colors.red.ink, colors.red.tint),
 ];
 
+/// The menu header's "60% FIT YOU" badge in each of its bands (#778).
+List<_Pair> _fitBadgePairs(VerdictColors colors) => [
+  for (final (band, percent) in [
+    ('high', 100),
+    ('middle', dietFitAmberFloor),
+    ('low', 0),
+  ])
+    _Pair(
+      'fit badge $band band',
+      dietFitBadgeColors(percent, colors).foreground,
+      dietFitBadgeColors(percent, colors).background,
+    ),
+];
+
 void main() {
   group('relative luminance and contrast ratio (self-test)', () {
     test('identical colours have a ratio of 1.0', () {
@@ -156,6 +172,7 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.lightSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.lightSurface),
+      ..._fitBadgePairs(colors),
     ]);
 
     test('ink1, ink2 and ink3 all clear AA on the background', () {
@@ -194,6 +211,7 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.darkSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.darkSurface),
+      ..._fitBadgePairs(colors),
     ]);
 
     test('ink1, ink2 and ink3 all clear AA on the background', () {
