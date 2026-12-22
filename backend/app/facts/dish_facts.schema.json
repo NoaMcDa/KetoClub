@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/NoaMcDa/KetoClub/backend/app/facts/dish_facts.schema.json",
   "title": "DishFacts",
-  "description": "Diet-neutral facts about one menu dish (D53, draft; not yet approved by the owner). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 1.",
+  "description": "Diet-neutral facts about one menu dish (D64, proposed; not yet approved by the owner; the brief called it draft D53). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 1. The definitions and the rules a schema cannot say are in docs/DIET_PROFILES.md; app/facts/record.py checks both.",
   "type": "object",
   "additionalProperties": false,
   "required": ["item_type", "groups", "protein_level", "carb_facts", "carb_flags"],
@@ -39,6 +39,18 @@
       "description": "Optional: for a group that is not 'none', the words of the dish that show it, copied from the dish text (at most 60 characters). Never invented.",
       "type": "object",
       "additionalProperties": {"type": "string", "maxLength": 60}
+    },
+    "option_exists": {
+      "description": "Optional: the 'removable' groups the menu itself lets the diner avoid, with no waiter: a mandatory choice with an option that has none of the group, or a listed 'without' option. Keton's keto_option_exists, per group. Missing means none. Read in delivery mode only.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "dairy", "gluten", "grains", "refined_grain", "legumes", "meat",
+          "fish_seafood", "egg", "honey", "added_sugar", "deep_fried",
+          "processed_meat"
+        ]
+      }
     },
     "protein_level": {
       "description": "How much protein one portion gives, as a level and never a number.",
