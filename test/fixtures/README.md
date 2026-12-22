@@ -147,3 +147,20 @@ a bar with no address. `photon_restaurant_mapper_test.dart` reads it; the
 recorded `photon_herzl_tel_aviv_default.json` above also holds two real
 `amenity=restaurant` features, which the same test maps. No live restaurant
 search has been sent from the app.
+
+## Diet rules
+
+### `diet/diet_rules.json` — generated (`docs/DIET_PROFILES.md`)
+
+What the backend's diet rules (`backend/app/facts`) answer for the 75
+invented dishes of the unit table, for records at the edge of the validator
+and for 1,000 seeded random ones; Keton's tree over every combination of its
+facts; and records the validator refuses.
+`test/utils/diet_rules_parity_test.dart` replays it against
+`lib/utils/diet_rules.dart` and `lib/models/dish_facts.dart`. Python is the
+source of truth: never edit the file, and after a rule changes there rewrite
+it from `backend/`, or `tests/test_diet_rules_fixture.py` fails:
+
+```bash
+uv run python -m tests.test_diet_rules_fixture
+```
