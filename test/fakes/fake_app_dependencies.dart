@@ -187,6 +187,10 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// Whether the build offers the dietary preferences (D64); false by
+  /// default, as in every build until the menu and the map follow them.
+  bool dietPreferencesEnabled = false;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -221,5 +225,6 @@ final class FakeAppDependencies {
     reportClient: reportClient,
     moderationClient: moderationClient,
     suggestionClient: suggestionClient,
+    dietPreferencesEnabled: dietPreferencesEnabled,
   );
 }

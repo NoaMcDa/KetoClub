@@ -1209,5 +1209,60 @@
   "moderationTrustedTitle": "תורמים מהימנים",
   "moderationTrustedIntro": "ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.",
   "moderationTrustedEmpty": "עדיין אין אף אחד מהימן.",
-  "moderationTrustedAnonymous": "תורם/ת אנונימי/ת"
+  "moderationTrustedAnonymous": "תורם/ת אנונימי/ת",
+  "dietPreferencesTitle": "מה סגנון האכילה שלך?",
+  "dietPreferencesSubtitle": "אפשר לבחור כל מה שמתאים, ולשנות בכל רגע.",
+  "dietProfileKeto": "קיטו",
+  "dietProfileKetoHint": "מעט מאוד פחמימות",
+  "dietProfileLowCarb": "דל פחמימות",
+  "dietProfileLowCarbHint": "פחות פחמימות, בלי להגיע לקיטו",
+  "dietProfileNoAddedSugar": "ללא תוספת סוכר",
+  "dietProfileNoAddedSugarHint": "שום דבר ממותק",
+  "dietProfileHighProtein": "עתיר חלבון",
+  "dietProfileHighProteinHint": "מנות שהחלבון במרכז שלהן",
+  "dietProfileDairyFree": "ללא מוצרי חלב",
+  "dietProfileDairyFreeHint": "בלי חלב, גבינה, חמאה ושמנת",
+  "dietProfileLactoseFree": "ללא לקטוז",
+  "dietProfileLactoseFreeHint": "חמאה וגבינה קשה זה בסדר",
+  "dietProfileGlutenFree": "ללא גלוטן",
+  "dietProfileGlutenFreeHint": "בלי חיטה, שעורה ושיפון",
+  "dietProfileVegetarian": "צמחוני",
+  "dietProfileVegetarianHint": "בלי בשר ובלי דגים",
+  "dietProfilePescatarian": "פסקטריאני",
+  "dietProfilePescatarianHint": "דגים כן, בשר לא",
+  "dietProfileNoShellfish": "בלי פירות ים",
+  "dietProfileNoShellfishHint": "בלי שרימפס, קלמרי או מולים",
+  "dietProfileVegan": "טבעוני",
+  "dietProfileVeganHint": "שום דבר מן החי",
+  "dietProfilePaleo": "פליאו",
+  "dietProfilePaleoHint": "בלי דגנים, קטניות, מוצרי חלב וסוכר",
+  "dietProfileWholeFood": "מזון מלא",
+  "dietProfileWholeFoodHint": "שום דבר מזוקק, מטוגן בשמן עמוק או מעובד",
+  "dietPreferencesPicked": "{count, plural, =0{צריך לבחור לפחות אחת.} =1{נבחרה אחת.} =2{נבחרו 2. מנה צריכה להתאים לשתיהן.} other{נבחרו {count}. מנה צריכה להתאים לכולן.}}",
+  "@dietPreferencesPicked": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dietPreferencesNotMedical": "אלה העדפות, לא ייעוץ רפואי. לא מיועד לאלרגיות או לצליאק.",
+  "dietPreferencesShow": "להראות לי איפה לאכול",
+  "dietPreferencesSave": "שמירה",
+  "dietPreferencesSkip": "לדלג בינתיים",
+  "dietSafetyNotice": "האפליקציה קוראת תפריטים, לא מטבחים. {names} {count, plural, =1{היא כאן העדפה} other{הם כאן העדפות}}. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.",
+  "@dietSafetyNotice": {
+    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" } }
+  },
+  "dietSafetyNameGlutenFree": "ללא גלוטן",
+  "dietSafetyNameDairyFree": "ללא חלב",
+  "dietSafetyNameLactoseFree": "ללא לקטוז",
+  "dietSafetyNameNoShellfish": "בלי פירות ים",
+  "dietSafetyNamesNext": "{names}, {next}",
+  "@dietSafetyNamesNext": {
+    "placeholders": { "names": { "type": "String" }, "next": { "type": "String" } }
+  },
+  "dietSafetyNamesLast": "{names} ו{last}",
+  "@dietSafetyNamesLast": {
+    "placeholders": { "names": { "type": "String" }, "last": { "type": "String" } }
+  },
+  "settingsDietTitle": "ההעדפות שלי",
+  "settingsDietNote": "כל תפריט והמפה נשפטים לפיהן.",
+  "settingsDietChange": "לשנות"
 }

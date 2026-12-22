@@ -131,6 +131,10 @@ class AppDependencies {
   /// `di.dart` passes the backend's (issue #660). [suggestionClient]
   /// defaults to [NoSuggestionClient]: no suggestion action and nothing
   /// shown from suggestions (issue #662).
+  ///
+  /// [dietPreferencesEnabled] defaults to false: no picker, no Settings
+  /// card and no first-run question; `di.dart` passes the build's flag
+  /// (D64).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -172,6 +176,7 @@ class AppDependencies {
     this.reportClient = const NoReportClient(),
     this.moderationClient = const NoModerationClient(),
     this.suggestionClient = const NoSuggestionClient(),
+    this.dietPreferencesEnabled = false,
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -350,4 +355,8 @@ class AppDependencies {
   /// A signed-in diner's suggestions, and what approved ones show (issue
   /// #662).
   final SuggestionClient suggestionClient;
+
+  /// Whether this build lets a person choose dietary preferences (D64).
+  /// False until the menu and the map are judged by them.
+  final bool dietPreferencesEnabled;
 }

@@ -349,6 +349,10 @@ final class FakeAppDependencies {
   /// (D53): in memory, empty, so nothing opens unasked unless seeded.
   MemoryPaywallHistoryStore paywallHistory = MemoryPaywallHistoryStore();
 
+  /// Whether the build offers the dietary preferences (D64): false by
+  /// default, as in every build until the menu and the map follow them.
+  bool dietPreferencesEnabled = false;
+
   /// "I ordered this and it worked", as a count (issue #656): none by
   /// default, a build with no backend, so no menu shows a count or the
   /// share switch. A confirmation flow sets the real client over a
@@ -393,6 +397,7 @@ final class FakeAppDependencies {
     paywallHistory: paywallHistory,
     dishConfirmations: dishConfirmations,
     suggestionClient: suggestionClient,
+    dietPreferencesEnabled: dietPreferencesEnabled,
   );
 }
 
@@ -631,18 +636,21 @@ final class FlowFakeConnectivity implements Connectivity {
 
 /// A [SettingsStore] backed by one in-memory value.
 final class FlowFakeSettingsStore implements SettingsStore {
-  AppSettings _settings = const AppSettings();
+  AppSettings? _saved;
 
   @override
-  Future<AppSettings> read() async => _settings;
+  Future<AppSettings> read() async => _saved ?? const AppSettings();
 
   @override
-  Future<void> write(AppSettings settings) async => _settings = settings;
+  Future<bool> hasSaved() async => _saved != null;
+
+  @override
+  Future<void> write(AppSettings settings) async => _saved = settings;
 
   @override
   Future<AppSettings> update(
     AppSettings Function(AppSettings latest) change,
-  ) async => _settings = change(_settings);
+  ) async => _saved = change(_saved ?? const AppSettings());
 }
 
 /// A [Clock] fixed at a constant, so no flow test reads wall time.

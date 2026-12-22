@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -23,6 +24,31 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
 
       expect(result, isNotNull);
       expect(result, isA<AppSettings>());
+    });
+
+    test('hasSaved is false on a virgin store, even once read, and true '
+        'after a write or an update (D64)', () async {
+      final written = build();
+      final updated = build();
+
+      await written.read();
+      expect(await written.hasSaved(), isFalse);
+      expect(await updated.hasSaved(), isFalse);
+
+      await written.write(const AppSettings());
+      await updated.update((latest) => latest);
+      expect(await written.hasSaved(), isTrue);
+      expect(await updated.hasSaved(), isTrue);
+    });
+
+    test('write then read round-trips the dietary preferences (D64)', () async {
+      final store = build();
+      const chosen = {DietProfile.vegan, DietProfile.lowCarb};
+
+      expect((await store.read()).dietProfiles, {DietProfile.keto});
+      await store.write(const AppSettings(dietProfiles: chosen));
+
+      expect((await store.read()).dietProfiles, chosen);
     });
 
     test('write then read round-trips the written settings', () async {
