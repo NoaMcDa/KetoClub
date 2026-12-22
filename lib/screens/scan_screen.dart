@@ -453,7 +453,12 @@ class _ScanScreenState extends State<ScanScreen> {
         controller.lastFailureProblem == ScanReadProblem.tooSmall;
     final moveFocus = _moveFocus;
     return [
-      Text(l10n.scanScreenIntro, style: theme.textTheme.bodyMedium),
+      Text(
+        widget.pagePicker.canTakePhoto
+            ? l10n.scanScreenIntro
+            : l10n.scanScreenIntroNoCamera,
+        style: theme.textTheme.bodyMedium,
+      ),
       const SizedBox(height: 16),
       Wrap(
         spacing: 8,

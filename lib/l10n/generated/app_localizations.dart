@@ -2675,6 +2675,12 @@ abstract class AppLocalizations {
   /// **'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
   String get scanScreenIntro;
 
+  /// The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
+  String get scanScreenIntroNoCamera;
+
   /// No description provided for @scanScreenModePages.
   ///
   /// In en, this message translates to:

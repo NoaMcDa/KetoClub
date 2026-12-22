@@ -1790,6 +1790,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
 
   @override
+  String get scanScreenIntroNoCamera =>
+      'בחרו תמונות של עמודי התפריט או קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
+
+  @override
   String get scanScreenModePages => 'תמונות ו-PDF';
 
   @override

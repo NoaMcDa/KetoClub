@@ -689,6 +689,7 @@
   "provisionalBadge": "עדיין בבדיקה",
   "provisionalBadgeSemanticLabel": "עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת",
   "scanScreenIntro": "צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.",
+  "scanScreenIntroNoCamera": "בחרו תמונות של עמודי התפריט או קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.",
   "scanScreenModePages": "תמונות ו-PDF",
   "scanScreenModePaste": "הדבקת טקסט",
   "scanScreenModeQr": "קוד QR",

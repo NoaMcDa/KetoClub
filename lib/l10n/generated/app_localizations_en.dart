@@ -1780,6 +1780,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 
   @override
+  String get scanScreenIntroNoCamera =>
+      'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
+
+  @override
   String get scanScreenModePages => 'Photos & PDF';
 
   @override

@@ -914,6 +914,10 @@
   "provisionalBadge": "Still checking",
   "provisionalBadgeSemanticLabel": "Not final yet: KetoClub is still checking this dish",
   "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
+  "scanScreenIntroNoCamera": "Choose photos of a menu's pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
+  "@scanScreenIntroNoCamera": {
+    "description": "The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there."
+  },
   "scanScreenModePages": "Photos & PDF",
   "scanScreenModePaste": "Paste text",
   "scanScreenModeQr": "QR code",
