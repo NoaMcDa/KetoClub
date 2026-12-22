@@ -16,19 +16,19 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionRetry => 'נסו שוב';
 
   @override
-  String get actionReport => 'דווח על זה';
+  String get actionReport => 'דיווח על התקלה';
 
   @override
-  String get actionOpenSettings => 'פתח הגדרות';
+  String get actionOpenSettings => 'פתיחת ההגדרות';
 
   @override
-  String get actionCopy => 'העתק';
+  String get actionCopy => 'העתקה';
 
   @override
   String get actionCopied => 'הועתק';
 
   @override
-  String get actionRefreshMenu => 'רענן תפריט';
+  String get actionRefreshMenu => 'רענון התפריט';
 
   @override
   String get actionBackToExplore => 'חזרה לגילוי';
@@ -52,7 +52,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get offlineBannerMessage => 'אין חיבור לאינטרנט.';
 
   @override
-  String get actionShareMenu => 'שתף תפריט';
+  String get actionShareMenu => 'שיתוף התפריט';
 
   @override
   String get menuShareCopied =>
@@ -79,7 +79,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.';
 
   @override
-  String get venueSearchOpenLink => 'פתח קישור';
+  String get venueSearchOpenLink => 'פתיחת הקישור';
 
   @override
   String venueSearchContinueWith(String venue) {
@@ -149,7 +149,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String dishCardFullScreenSemanticLabel(String dish) {
-    return 'הצג כרטיס למלצר עבור $dish';
+    return 'הצגת כרטיס למלצר עבור $dish';
   }
 
   @override
@@ -170,7 +170,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
 
   @override
-  String get settingsConsentAccept => 'אפשר ניתוח';
+  String get settingsConsentAccept => 'אישור ניתוח';
 
   @override
   String get consentTurnedOff =>
@@ -268,7 +268,7 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String get settingsClearCache => 'נקה תפריטים שמורים';
+  String get settingsClearCache => 'ניקוי התפריטים';
 
   @override
   String get settingsClearCacheConfirmTitle => 'לנקות את התפריטים השמורים?';
@@ -278,7 +278,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים ואת המקומות שלי: המסעדות שאהבתם והמנות שסימנתם. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
 
   @override
-  String get settingsClearCacheConfirmAction => 'נקה';
+  String get settingsClearCacheConfirmAction => 'ניקוי';
 
   @override
   String get settingsCacheCleared =>
@@ -761,11 +761,11 @@ class AppLocalizationsHe extends AppLocalizations {
   String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
 
   @override
-  String get savedRemove => 'הסר';
+  String get savedRemove => 'הסרה';
 
   @override
   String savedRemoveSemanticLabel(String venue) {
-    return 'הסר את $venue';
+    return 'הסרת $venue';
   }
 
   @override
@@ -819,23 +819,23 @@ class AppLocalizationsHe extends AppLocalizations {
   String get savedScanKept => 'נשמר: העותק היחיד';
 
   @override
-  String get savedKeep => 'שמור';
+  String get savedKeep => 'שמירה';
 
   @override
   String savedKeepSemanticLabel(String venue) {
-    return 'שמור את $venue מעבר לתפוגה';
+    return 'שמירת $venue מעבר לתפוגה';
   }
 
   @override
-  String get savedUnkeep => 'הפסק לשמור';
+  String get savedUnkeep => 'ביטול השמירה';
 
   @override
   String savedUnkeepSemanticLabel(String venue) {
-    return 'הפסק לשמור את $venue';
+    return 'ביטול השמירה של $venue';
   }
 
   @override
-  String get savedUndo => 'בטל';
+  String get savedUndo => 'ביטול';
 
   @override
   String get savedOpenedJustNow => 'נפתח הרגע';
@@ -864,11 +864,11 @@ class AppLocalizationsHe extends AppLocalizations {
   String get savedScanGone => 'כבר לא שמור במכשיר הזה';
 
   @override
-  String get savedRename => 'שנה שם';
+  String get savedRename => 'שינוי שם';
 
   @override
   String savedRenameSemanticLabel(String venue) {
-    return 'שנה את השם של $venue';
+    return 'שינוי השם של $venue';
   }
 
   @override
@@ -899,7 +899,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get discoveryAroundYou => 'המיקום שלך';
 
   @override
-  String get discoveryChooseLocation => 'בחר מיקום';
+  String get discoveryChooseLocation => 'בחירת מיקום';
 
   @override
   String discoveryChipWithinKm(int km) {
@@ -910,7 +910,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get locationPickerTitle => 'איפה תרצו לאכול?';
 
   @override
-  String get locationPickerUseDevice => 'השתמש במיקום הנוכחי שלי';
+  String get locationPickerUseDevice => 'שימוש במיקום הנוכחי שלי';
 
   @override
   String get locationPickerSearchLabel => 'חיפוש עיר או רחוב';
@@ -1255,7 +1255,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String menuOpenOnPlatform(String platform) {
-    return 'פתח ב-$platform';
+    return 'פתיחה ב-$platform';
   }
 
   @override
@@ -1365,7 +1365,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get legendToggle => 'מה משמעות הצבעים?';
 
   @override
-  String get legendHide => 'הסתר את המקרא';
+  String get legendHide => 'הסתרת המקרא';
 
   @override
   String get legendNote => 'כך הכללים של קטוקלאב מגדירים כל תוצאה.';
@@ -1395,7 +1395,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.';
 
   @override
-  String get waiterCardCopyButton => 'העתק טקסט';
+  String get waiterCardCopyButton => 'העתקת הטקסט';
 
   @override
   String get waiterCardCopied => 'הועתק';
@@ -1407,21 +1407,21 @@ class AppLocalizationsHe extends AppLocalizations {
   String get waiterCardDone => 'סיום';
 
   @override
-  String get dishCardAddNote => 'הוסף הערה';
+  String get dishCardAddNote => 'הוספת הערה';
 
   @override
   String dishCardAddNoteSemanticLabel(String dish) {
-    return 'הוסיפו הערה למנה $dish';
+    return 'הוספת הערה למנה $dish';
   }
 
   @override
   String dishCardEditNoteSemanticLabel(String note) {
-    return 'ערוך את ההערה שלך: $note';
+    return 'עריכת ההערה שלכם: $note';
   }
 
   @override
   String dishCardEditNoteOfDishSemanticLabel(String dish, String note) {
-    return 'ערכו את ההערה שלכם למנה $dish: $note';
+    return 'עריכת ההערה שלכם למנה $dish: $note';
   }
 
   @override
@@ -1431,10 +1431,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get noteEditorHint => 'לדוגמה: הצוות החליף בשמחה לכרובית';
 
   @override
-  String get noteEditorSave => 'שמור';
+  String get noteEditorSave => 'שמירה';
 
   @override
-  String get noteEditorClear => 'מחק הערה';
+  String get noteEditorClear => 'מחיקת ההערה';
 
   @override
   String get menuFilters => 'סינון';
@@ -1468,7 +1468,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuSearchSemanticLabel => 'חיפוש מנות לפי שם או תיאור';
 
   @override
-  String get menuSearchClear => 'נקה חיפוש';
+  String get menuSearchClear => 'ניקוי החיפוש';
 
   @override
   String get menuNoResults => 'אין מנות שמתאימות לחיפוש שלכם.';
@@ -1484,10 +1484,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuUncountedHeading => 'משקאות ותוספות, לא נכללים בספירה';
 
   @override
-  String get menuClearFilter => 'נקה סינון';
+  String get menuClearFilter => 'ניקוי הסינון';
 
   @override
-  String get menuRenameAction => 'שנה שם';
+  String get menuRenameAction => 'שינוי שם';
 
   @override
   String get menuRenameTitle => 'תנו שם לתפריט';
@@ -1499,7 +1499,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuRenameCityHint => 'עיר';
 
   @override
-  String get menuRenameSave => 'שמור';
+  String get menuRenameSave => 'שמירה';
 
   @override
   String categoryChipSemanticLabel(String category) {
@@ -1959,7 +1959,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.';
+      'סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אשרו ניתוח בהגדרות כדי לסרוק תפריט.';
 
   @override
   String get scanScreenDisclosure =>
@@ -2135,7 +2135,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyConsentWithheld =>
-      'אפשרו ניתוח בהגדרות כדי לקרוא אותו.';
+      'אשרו ניתוח בהגדרות כדי לקרוא אותו.';
 
   @override
   String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של קטוקלאב.';
@@ -2685,7 +2685,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationStillShown =>
-      'עדיין מוצג: דווח על ידי מי שלא סימנת כאמין, ולכן נשאר עד שתחליטי';
+      'עדיין מוצג: דווח על ידי מי שלא סומן כאמין, ולכן נשאר עד להחלטה';
 
   @override
   String get moderationTakeDownWarning =>
@@ -3398,7 +3398,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationTrustedIntro =>
-      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק את מוסיפה או מסירה כאן.';
+      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק הבעלים של קטוקלאב מוסיפים או מסירים כאן.';
 
   @override
   String get moderationTrustedEmpty => 'עדיין אין אף אחד מהימן.';

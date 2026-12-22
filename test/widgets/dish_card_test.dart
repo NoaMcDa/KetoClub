@@ -200,7 +200,7 @@ void main() {
         );
 
         expect(find.text('עדיין בבדיקה'), findsOneWidget);
-        final note = tester.getTopLeft(find.byTooltip('הוסף הערה')).dx;
+        final note = tester.getTopLeft(find.byTooltip('הוספת הערה')).dx;
         expect(
           note,
           lessThan(tester.getTopLeft(find.byType(ProvisionalBadge)).dx),
@@ -212,7 +212,7 @@ void main() {
     group('a dish with no verdict (issue #610)', () {
       for (final (locale, tooltip) in [
         ('en', 'Add a note'),
-        ('he', 'הוסף הערה'),
+        ('he', 'הוספת הערה'),
       ]) {
         testWidgets('has no empty band above its name: the note icon sits '
             'beside it, in $locale', (tester) async {
@@ -995,7 +995,7 @@ void main() {
         );
 
         // Assert
-        expect(find.bySemanticsLabel('הוסיפו הערה למנה שניצל'), findsOneWidget);
+        expect(find.bySemanticsLabel('הוספת הערה למנה שניצל'), findsOneWidget);
         expect(
           find.bySemanticsLabel('שאלו את המלצר על המנה שניצל'),
           findsOneWidget,
@@ -1018,7 +1018,7 @@ void main() {
 
         // Assert
         expect(
-          find.bySemanticsLabel('ערכו את ההערה שלכם למנה שניצל: בלי חמאה'),
+          find.bySemanticsLabel('עריכת ההערה שלכם למנה שניצל: בלי חמאה'),
           findsOneWidget,
         );
         expect(

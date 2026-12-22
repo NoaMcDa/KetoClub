@@ -189,7 +189,7 @@ void main() {
 
     for (final entry in const {
       'en': ('Copy text', 'The text could not be copied here.'),
-      'he': ('העתק טקסט', 'לא ניתן היה להעתיק את הטקסט כאן.'),
+      'he': ('העתקת הטקסט', 'לא ניתן היה להעתיק את הטקסט כאן.'),
     }.entries) {
       testWidgets('a clipboard that refuses is said inside the card, where '
           'a snack bar would sit under it, and throws nothing '

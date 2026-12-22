@@ -39,6 +39,15 @@ final RegExp _feminineProduct = RegExp(
 /// A placeholder followed by a Latin unit, as in "{kb} KB".
 final RegExp _numberAndUnit = RegExp(r'\{\w+\} ?(?:KB|MB|GB)');
 
+/// A message that opens with an order to one man ("שמור", "בחר מיקום").
+/// The words that also read as something else at the start of a sentence
+/// ("אפשר לבחור", "דווח 3 פעמים", "סגור") are not here.
+final RegExp _singularOrder = RegExp(
+  '^(?:בחר|בטל|ערוך|השתמש|הוסף|הסר|הסתר|הפסק|הצג|העתק|מחק|נקה|פתח|רענן'
+  r'|שלח|שמור|שתף|לחץ|הקש|נסה|חזור)(?!\p{L})',
+  unicode: true,
+);
+
 /// U+2066 LEFT-TO-RIGHT ISOLATE, written by its code so no invisible
 /// direction mark sits in this file.
 final String _lri = String.fromCharCode(0x2066);
@@ -55,6 +64,18 @@ void main() {
     test('no Hebrew string says "נסה שוב": every retry is "נסו שוב"', () {
       expect(_offenders(hebrew, 'נסה שוב'), isEmpty);
       expect(hebrew['actionRetry'], 'נסו שוב');
+    });
+
+    test('no button gives an order to one man: a button is an action noun '
+        '("שמירה") or speaks to everyone ("נסו שוב") (issue #796)', () {
+      // The pattern finds the old forms, and passes the settled ones.
+      expect('שמור'.contains(_singularOrder), isTrue);
+      expect('בחר מיקום'.contains(_singularOrder), isTrue);
+      expect('בחרו תמונות'.contains(_singularOrder), isFalse);
+
+      expect(_offenders(hebrew, _singularOrder), isEmpty);
+      expect(hebrew['actionReport'], 'דיווח על התקלה');
+      expect(hebrew['settingsConsentAccept'], 'אישור ניתוח');
     });
 
     test('the product is "קטוקלאב" in every Hebrew string, never Latin', () {
