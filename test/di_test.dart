@@ -22,6 +22,8 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -53,6 +55,7 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
+import 'fakes/fake_clock.dart';
 import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_install_id_store.dart';
 import 'fakes/fake_menu_classifier.dart';
@@ -861,6 +864,30 @@ void main() {
     test('the production graph does not offer them unless the build asks', () {
       // KETOCLUB_DIET_PREFERENCES is not defined in a test run.
       expect(buildDependencies().dietPreferencesEnabled, isFalse);
+      expect(buildDependencies().menuFacts, isA<NoMenuFactsService>());
+    });
+
+    test('facts are read only with the preferences on and a backend', () {
+      MenuFactsService wire({required bool enabled, Uri? backendBase}) =>
+          menuFactsFor(
+            enabled: enabled,
+            backendBase: backendBase,
+            client: _UnreachableNetwork().client,
+            installIdStore: FakeInstallIdStore(),
+            connectivity: FakeConnectivity(),
+            clock: FakeClock(DateTime.utc(2026, 12, 22)),
+          );
+      final backend = Uri.parse('https://api.ketoclub.test');
+
+      expect(wire(enabled: true), isA<NoMenuFactsService>());
+      expect(
+        wire(enabled: false, backendBase: backend),
+        isA<NoMenuFactsService>(),
+      );
+      expect(
+        wire(enabled: true, backendBase: backend),
+        isA<KeptMenuFactsService>(),
+      );
     });
   });
 }
