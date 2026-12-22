@@ -376,7 +376,9 @@ deploy/cloud-run/deploy_service.sh
 
 It prints the service's URL and its `/v1/health` answer; with the bundle,
 `"model_configured":true,"model_version":"0.5.1"`. The first request after
-idle starts an instance, so allow a minute.
+idle starts an instance, so allow a minute. It stops with an error when
+that answer is a refusal, or says the bundle did not load (#776): the new
+revision is then serving, but not as it should.
 
 The web build's origins are admitted by default: the Cloudflare Pages site
 `ketoclub.pages.dev` and its previews (`docs/DEPLOY_WEB.md`). Once the web

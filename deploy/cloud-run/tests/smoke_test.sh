@@ -186,8 +186,17 @@ expect "no Firebase: App Check off" "^APP_CHECK_MODE: 'off'$"
 expect "no Firebase: no project" "^FIREBASE_PROJECT_ID: ''$"
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-nobundle" \
-  FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
-expect "no bundle: Keton off" "^CLASSIFIER_ENGINE: 'off'$"
+  FAKE_FIRESTORE=1 FAKE_HEALTH='{"status":"ok","model_configured":false}' \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "no bundle: Keton off, and that is no failure" "^CLASSIFIER_ENGINE: 'off'$"
+fresh
+refuses "a health check that answers an error (#776)" env FAKE_FIRESTORE=1 FAKE_HEALTH_DOWN=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+refuses "a deploy whose bundle did not load (#776)" env FAKE_FIRESTORE=1 \
+  FAKE_HEALTH='{"status":"ok","model_configured":false}' \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
 fresh
 # The cap's values are constants in config.sh: the environment cannot raise
 # them (#666).

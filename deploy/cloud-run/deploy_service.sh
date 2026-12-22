@@ -192,6 +192,16 @@ fi
 url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
   --region "${REGION}" --format 'value(status.url)')"
 say "health check (the first request starts an instance: allow a minute)"
-curl --silent --show-error --max-time 240 "${url}/v1/health" && echo
+# --fail: a refusal (a host missing from ALLOWED_HOSTS, a 503) stops here, so
+# neither a person nor the workflow takes it for a finished deploy (#776).
+# Asked again a few times first: public access takes a moment to reach
+# every Google front end after a first deploy.
+health="$(curl --silent --show-error --fail --max-time 240 \
+  --retry 5 --retry-delay 10 --retry-all-errors "${url}/v1/health")" ||
+  die "the revision is deployed and does not answer ${url}/v1/health; read its log: gcloud run services logs read ${SERVICE} --region ${REGION}"
+echo "${health}"
+if [[ "${image}" != *-nobundle && ! "${health}" =~ \"model_configured\":\ *true ]]; then
+  die "the revision is deployed without Keton (model_configured is not true), so every menu gets the rule engine; its log says why the bundle did not load"
+fi
 say "deployed: ${url}"
 echo "Build the app with --dart-define=KETOCLUB_BACKEND_URL=${url}"

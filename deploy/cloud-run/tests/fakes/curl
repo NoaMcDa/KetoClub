@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # A stand-in curl for smoke_test.sh: the health check answers 200, then
-# 403 once (the switch closed the service), then 200 again.
+# 403 once (the switch closed the service), then 200 again. Its body is
+# $FAKE_HEALTH; with $FAKE_HEALTH_DOWN it is an error's, which only --fail
+# turns into a failure.
 set -euo pipefail
 echo "curl $*" >>"${FAKE_LOG}"
 # Firestore's security rules (firestore_setup.sh): a new ruleset has a
@@ -16,7 +18,12 @@ case "$*" in
   ;;
 esac
 if [[ "$*" != *"%{http_code}"* ]]; then
-  echo '{"status":"ok"}'
+  if [[ -n "${FAKE_HEALTH_DOWN:-}" ]]; then
+    [[ " $* " != *" --fail "* ]] || exit 22
+    echo '{"reason":"invalidHost","status_code":400}'
+    exit 0
+  fi
+  echo "${FAKE_HEALTH:-{\"status\":\"ok\",\"model_configured\":true\}}"
   exit 0
 fi
 count_file="${FAKE_LOG}.curl"
