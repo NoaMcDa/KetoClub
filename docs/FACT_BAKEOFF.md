@@ -30,7 +30,7 @@ choosing it means.
 
 ## 1. What it costs to try
 
-It spends real money on your own API accounts. Three things keep that small:
+It spends real money on your own API accounts. Four things keep that small:
 
 - `--dry-run` sends nothing and prints every request it would make with an
   estimated cost. Run it first, always.
@@ -38,6 +38,13 @@ It spends real money on your own API accounts. Three things keep that small:
   together. Before each request the tool asks whether a deliberately high
   guess of that request (twice its estimated input, plus the whole output
   cap) still fits. If not, it stops and marks the rest "not sent".
+- `--max-requests` (default 30) is the most requests one provider ever gets,
+  over every run together and counting every retry. Each request takes a
+  numbered slot, an empty file in `backend/bakeoff_work/request_slots/`,
+  before it leaves; with every slot taken nothing is sent. A slot is never
+  given back and `--out` does not move the folder. The number counts requests
+  sent from this copy of the folder: another computer counts its own, and so
+  does this one after the folder is deleted.
 - A model whose key is not set is skipped. A model that fails three requests
   in a row is stopped (a wrong model id fails the same way every time).
 
@@ -156,6 +163,7 @@ On PowerShell write each command on one line, without the `\`.
 | `--models a,b` | none | Names from `--list-models`, in the order to run |
 | `--truth FILE` | none | Scores the answers. Without it: validity, cost, speed and agreement only |
 | `--max-usd N` | 2.00 | The spending limit of the whole run |
+| `--max-requests N` | 30 | The most requests one provider ever gets, over every run, retries included |
 | `--max-dishes-per-request N` | 60 | A longer menu is split into parts |
 | `--effort LEVEL` or `--effort NAME=LEVEL` | each model's lowest | The thinking level sent, for all models or one. May be given more than once |
 | `--max-output-tokens N` | 16000 | The output cap of one request, thinking included |

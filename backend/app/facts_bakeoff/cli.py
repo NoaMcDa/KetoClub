@@ -29,6 +29,11 @@ from app.facts_bakeoff.dishes import (
     read_truth,
 )
 from app.facts_bakeoff.report import build_report, prediction_lines, render_markdown
+from app.facts_bakeoff.request_cap import (
+    DEFAULT_MAX_REQUESTS,
+    SLOTS_DIR,
+    RequestCap,
+)
 from app.facts_bakeoff.run import (
     ModelRun,
     RunOptions,
@@ -86,6 +91,15 @@ def parser() -> argparse.ArgumentParser:
         type=float,
         default=2.00,
         help="stop before the request that could pass this (default 2.00)",
+    )
+    p.add_argument(
+        "--max-requests",
+        type=int,
+        default=DEFAULT_MAX_REQUESTS,
+        help=(
+            "the most requests one provider ever gets, over every run and "
+            f"with retries (default {DEFAULT_MAX_REQUESTS})"
+        ),
     )
     p.add_argument(
         "--effort",
@@ -221,13 +235,13 @@ def main(
     *,
     env: Mapping[str, str] | None = None,
     out: TextIO | None = None,
-    client: httpx.Client | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.perf_counter,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    slots_dir: Path = SLOTS_DIR,
 ) -> int:
-    """Runs the bake-off. ``env``, ``out``, ``client``, ``sleep``, ``clock``
-    and ``now`` exist for the tests; a person passes none of them."""
+    """Runs the bake-off. ``env``, ``out``, ``sleep``, ``clock``, ``now`` and
+    ``slots_dir`` exist for the tests; a person passes none of them."""
     env = os.environ if env is None else env
     out = sys.stdout if out is None else out
     args = parser().parse_args(argv)
@@ -245,6 +259,8 @@ def main(
             raise InputError(
                 "--max-usd, --max-output-tokens and --timeout must be positive"
             )
+        if args.max_requests < 0:
+            raise InputError("--max-requests must not be negative")
         schema = load_schema(args.schema)
         dishes = read_dishes(args.dishes)
         truth = None if args.truth is None else read_truth(args.truth, schema)
@@ -262,9 +278,8 @@ def main(
         _dry_run(entries, efforts, requests, schema, system, options, args, out)
         return 0
     budget = Budget(args.max_usd)
-    owned = client is None
-    http = httpx.Client() if client is None else client
-    try:
+    cap = RequestCap(slots_dir, args.max_requests)
+    with httpx.Client(event_hooks={"request": [cap.claim]}) as http:
         runs = [
             run_model(
                 entry,
@@ -282,9 +297,6 @@ def main(
             )
             for entry in entries
         ]
-    finally:
-        if owned:
-            http.close()
     header = {
         "run_at": now().strftime("%Y-%m-%d %H:%M UTC"),
         "dishes_file": args.dishes.name,
