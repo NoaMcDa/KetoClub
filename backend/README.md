@@ -1720,14 +1720,14 @@ route takes too; every other route keeps `reject_authorization`, and
 - A write and the deletion (any method but `GET`) also ask Firebase whether
   the token was revoked or its user disabled or deleted (`check_revoked`,
   D52): 401 if so, 503 `identityUnavailable` if Google cannot answer (it
-  needs the same credentials as deleting a user). A `GET` keeps the local
-  check. The app signs the person out on any 401.
+  needs Application Default Credentials with `firebaseauth.users.get`, #762).
+  A `GET` keeps the local check. The app signs the person out on any 401.
 - `PUT` body `{"nickname": str | null, "anonymous": bool}`; nickname rules
   in `app/accounts/nickname.py` (422 `nicknameTooShort`, `nicknameTooLong`,
   `nicknameCharacters`, `nicknameReserved`, `nicknameRequired`).
 - `DELETE` deletes the row, then the Firebase Auth user (needs Application
-  Default Credentials with `roles/firebaseauth.admin`); 204, or 503
-  `identityUnavailable` with the row already gone, safe to repeat.
+  Default Credentials with `firebaseauth.users.delete`,
+  `docs/ACCOUNTS_SETUP.md` section 5); 204, or 503 `identityUnavailable` with the row already gone, safe to repeat.
 - `ACCOUNTS_ENABLED=false` unmounts the router (404).
 
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity

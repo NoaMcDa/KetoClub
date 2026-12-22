@@ -42,10 +42,11 @@ ensure_service_account() {
   fi
 }
 
-# Grants a project-level role; repeating a grant changes nothing.
+# Grants a project-level role, on this project unless a third argument names
+# another; repeating a grant changes nothing.
 grant_project_role() {
-  local member="$1" role="$2"
-  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  local member="$1" role="$2" project="${3:-${PROJECT_ID}}"
+  gcloud projects add-iam-policy-binding "${project}" \
     --member "${member}" --role "${role}" --condition None \
     --format none
 }

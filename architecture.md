@@ -6243,6 +6243,9 @@ it; a map read a tile at a time costs a read per tile.
    `firestore.indexes.json` (big fields not indexed, the counts refresh's
    collection-group index, TTL on `expires_at` for `analysis_cache` and
    `predictions`); `deploy_service.sh` sets `STORE_BACKEND=firestore`.
+   *Amended 2026-12-22 (#762): the service has a second project role,
+   `roles/firebaseauth.viewer`, granted by `setup.sh`: D52's check for a
+   revoked sign-in is a lookup of the user, and was refused without it.*
 9. **One contract suite** runs on the SQL store, the in-memory stand-in and
    the real client against the Firestore emulator (when
    `FIRESTORE_EMULATOR_HOST` is set; a CI job of its own).

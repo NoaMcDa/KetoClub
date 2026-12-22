@@ -58,6 +58,15 @@ fresh
 expect "enables Cloud Run" "services enable .*run.googleapis.com"
 expect "keeps two images" "set-cleanup-policies ketoclub .*--no-dry-run"
 expect "creates the service's identity" "iam service-accounts create ketoclub-backend"
+expect "enables Firebase Authentication's API (#762)" "services enable --project test-project identitytoolkit.googleapis.com"
+expect "the service may look a signed-in user up (#762)" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role roles/firebaseauth.viewer "
+absent "and may not change one" "roles/firebaseauth.admin"
+fresh
+FIREBASE_PROJECT_ID=other-project "${scripts}/setup.sh" >/dev/null
+expect "in the project the sign-ins are in" "projects add-iam-policy-binding other-project .*--role roles/firebaseauth.viewer "
+fresh
+FIREBASE_PROJECT_ID='' "${scripts}/setup.sh" >/dev/null
+absent "no Firebase: no Firebase role" "firebaseauth|identitytoolkit"
 
 echo "== firestore_setup.sh"
 fresh

@@ -139,14 +139,33 @@ commit of their own once the project exists:
 ## 5. The backend
 
 - Set `FIREBASE_PROJECT_ID=<project-id>` on the server (`backend/.env`, or
-  the Cloud Run service's environment). That is all verification needs:
-  firebase-admin checks each ID token against Google's public
-  certificates.
-- **Deleting an account** also deletes the Firebase Auth user, which
-  needs credentials: on Cloud Run, grant the service's service account
-  **Firebase Authentication Admin** (`roles/firebaseauth.admin`) on the
-  project. Locally, `gcloud auth application-default login` with an
-  account that may manage users. Without them, `DELETE /v1/me` deletes the
+  the Cloud Run service's environment). A read of the caller's own profile
+  needs nothing more: firebase-admin checks the ID token against Google's
+  public certificates.
+- **Contributing** (a menu upload, a suggestion, a profile save) also asks
+  Firebase whether the sign-in was revoked (D52), which is a lookup of the
+  user and needs credentials: the permission `firebaseauth.users.get`. On
+  Cloud Run, `deploy/cloud-run/setup.sh` gives it to the service's identity
+  with **Firebase Authentication Viewer** (`roles/firebaseauth.viewer`) and
+  turns on the Identity Toolkit API (#762); run it again if the project was
+  set up before 2026-12-22. Locally, `gcloud auth application-default
+  login`. Without it every contribution answers `503 identityUnavailable`.
+- **Deleting an account** also deletes the Firebase Auth user, which the
+  viewer role does **not** allow. Do this before anyone can sign in: the app
+  offers the deletion, and Apple requires it to work. It is a step of its
+  own because it is the one right to remove people. The narrowest grant is
+  a role with that one permission:
+
+  ```bash
+  gcloud iam roles create ketoclubAccountDeleter --project <project-id> \
+    --title "KetoClub account deletion" --permissions firebaseauth.users.delete
+  gcloud projects add-iam-policy-binding <project-id> --condition None \
+    --member "serviceAccount:ketoclub-backend@<project-id>.iam.gserviceaccount.com" \
+    --role projects/<project-id>/roles/ketoclubAccountDeleter
+  ```
+
+  (`roles/firebaseauth.admin` holds it too, with every other right over
+  users and sign-in settings.) Without it, `DELETE /v1/me` deletes the
   profile row and answers `503 identityUnavailable`; the app says so and
   the person can try again.
 - The users live beside the store's other data (D47): the `user_accounts`

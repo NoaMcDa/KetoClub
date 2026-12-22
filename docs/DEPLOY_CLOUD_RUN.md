@@ -88,7 +88,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
-| Identity | `ketoclub-backend@…` with **one project role, `roles/datastore.user`** (D47) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings) and read the secret below |
+| Identity | `ketoclub-backend@…` with **two project roles, `roles/datastore.user`** (D47) and **`roles/firebaseauth.viewer`** (#762; not with `FIREBASE_PROJECT_ID=''`) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings), look up a signed-in user (to see whether the sign-in was revoked) and read the secrets below. Deleting an account needs one more grant: `docs/ACCOUNTS_SETUP.md`, section 5 |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
@@ -305,8 +305,9 @@ deploy/cloud-run/setup.sh
 ```
 
 Enables the APIs, creates the image repository in me-west1 with a cleanup
-policy (keep the two newest images), and the service's own identity. Safe to
-run again.
+policy (keep the two newest images), and the service's own identity, which
+may look up a signed-in user in the Firebase project
+(`roles/firebaseauth.viewer`). Safe to run again.
 
 ### Step 3b. Firestore
 
