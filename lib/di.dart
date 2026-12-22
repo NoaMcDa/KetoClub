@@ -277,6 +277,16 @@ TipJar? tipJarFor({
 /// surface shows.
 const String _configuredPremium = String.fromEnvironment('KETOCLUB_PREMIUM');
 
+/// Whether this build lets a person choose dietary preferences (D64,
+/// `docs/DIET_APP_PLAN.md`): `--dart-define=KETOCLUB_DIET_PREFERENCES=true`.
+///
+/// Off by default. The picker and the Settings card say that every menu
+/// and the map are judged by the choice, which is not built yet, so no
+/// released build may turn this on before it is.
+const bool kDietPreferencesEnabled = bool.fromEnvironment(
+  'KETOCLUB_DIET_PREFERENCES',
+);
+
 /// The Premium entitlement for [configured] (issue #664, D53).
 ///
 /// `preview` gives [PreviewEntitlement]: the gates and the paywall show as
@@ -861,5 +871,9 @@ AppDependencies buildDependencies() {
       installIdStore: installIdStore,
       appCheck: appCheck,
     ),
+    // The dietary preferences (D64): off unless the build asks. The value is
+    // the default only in a build, such as this analysis, without the define.
+    // ignore: avoid_redundant_argument_values
+    dietPreferencesEnabled: kDietPreferencesEnabled,
   );
 }

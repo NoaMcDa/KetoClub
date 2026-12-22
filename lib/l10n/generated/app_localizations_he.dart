@@ -3366,4 +3366,158 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationTrustedAnonymous => 'תורם/ת אנונימי/ת';
+
+  @override
+  String get dietPreferencesTitle => 'מה סגנון האכילה שלך?';
+
+  @override
+  String get dietPreferencesSubtitle =>
+      'אפשר לבחור כל מה שמתאים, ולשנות בכל רגע.';
+
+  @override
+  String get dietProfileKeto => 'קיטו';
+
+  @override
+  String get dietProfileKetoHint => 'מעט מאוד פחמימות';
+
+  @override
+  String get dietProfileLowCarb => 'דל פחמימות';
+
+  @override
+  String get dietProfileLowCarbHint => 'פחות פחמימות, בלי להגיע לקיטו';
+
+  @override
+  String get dietProfileNoAddedSugar => 'ללא תוספת סוכר';
+
+  @override
+  String get dietProfileNoAddedSugarHint => 'שום דבר ממותק';
+
+  @override
+  String get dietProfileHighProtein => 'עתיר חלבון';
+
+  @override
+  String get dietProfileHighProteinHint => 'מנות שהחלבון במרכז שלהן';
+
+  @override
+  String get dietProfileDairyFree => 'ללא מוצרי חלב';
+
+  @override
+  String get dietProfileDairyFreeHint => 'בלי חלב, גבינה, חמאה ושמנת';
+
+  @override
+  String get dietProfileLactoseFree => 'ללא לקטוז';
+
+  @override
+  String get dietProfileLactoseFreeHint => 'חמאה וגבינה קשה זה בסדר';
+
+  @override
+  String get dietProfileGlutenFree => 'ללא גלוטן';
+
+  @override
+  String get dietProfileGlutenFreeHint => 'בלי חיטה, שעורה ושיפון';
+
+  @override
+  String get dietProfileVegetarian => 'צמחוני';
+
+  @override
+  String get dietProfileVegetarianHint => 'בלי בשר ובלי דגים';
+
+  @override
+  String get dietProfilePescatarian => 'פסקטריאני';
+
+  @override
+  String get dietProfilePescatarianHint => 'דגים כן, בשר לא';
+
+  @override
+  String get dietProfileNoShellfish => 'בלי פירות ים';
+
+  @override
+  String get dietProfileNoShellfishHint => 'בלי שרימפס, קלמרי או מולים';
+
+  @override
+  String get dietProfileVegan => 'טבעוני';
+
+  @override
+  String get dietProfileVeganHint => 'שום דבר מן החי';
+
+  @override
+  String get dietProfilePaleo => 'פליאו';
+
+  @override
+  String get dietProfilePaleoHint => 'בלי דגנים, קטניות, מוצרי חלב וסוכר';
+
+  @override
+  String get dietProfileWholeFood => 'מזון מלא';
+
+  @override
+  String get dietProfileWholeFoodHint =>
+      'שום דבר מזוקק, מטוגן בשמן עמוק או מעובד';
+
+  @override
+  String dietPreferencesPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'נבחרו $count. מנה צריכה להתאים לכולן.',
+      two: 'נבחרו 2. מנה צריכה להתאים לשתיהן.',
+      one: 'נבחרה אחת.',
+      zero: 'צריך לבחור לפחות אחת.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dietPreferencesNotMedical =>
+      'אלה העדפות, לא ייעוץ רפואי. לא מיועד לאלרגיות או לצליאק.';
+
+  @override
+  String get dietPreferencesShow => 'להראות לי איפה לאכול';
+
+  @override
+  String get dietPreferencesSave => 'שמירה';
+
+  @override
+  String get dietPreferencesSkip => 'לדלג בינתיים';
+
+  @override
+  String dietSafetyNotice(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'הם כאן העדפות',
+      one: 'היא כאן העדפה',
+    );
+    return 'האפליקציה קוראת תפריטים, לא מטבחים. $names $_temp0. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.';
+  }
+
+  @override
+  String get dietSafetyNameGlutenFree => 'ללא גלוטן';
+
+  @override
+  String get dietSafetyNameDairyFree => 'ללא חלב';
+
+  @override
+  String get dietSafetyNameLactoseFree => 'ללא לקטוז';
+
+  @override
+  String get dietSafetyNameNoShellfish => 'בלי פירות ים';
+
+  @override
+  String dietSafetyNamesNext(String names, String next) {
+    return '$names, $next';
+  }
+
+  @override
+  String dietSafetyNamesLast(String names, String last) {
+    return '$names ו$last';
+  }
+
+  @override
+  String get settingsDietTitle => 'ההעדפות שלי';
+
+  @override
+  String get settingsDietNote => 'כל תפריט והמפה נשפטים לפיהן.';
+
+  @override
+  String get settingsDietChange => 'לשנות';
 }

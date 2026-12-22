@@ -856,4 +856,11 @@ void main() {
       }
     });
   });
+
+  group('dietary preferences wiring (D64)', () {
+    test('the production graph does not offer them unless the build asks', () {
+      // KETOCLUB_DIET_PREFERENCES is not defined in a test run.
+      expect(buildDependencies().dietPreferencesEnabled, isFalse);
+    });
+  });
 }

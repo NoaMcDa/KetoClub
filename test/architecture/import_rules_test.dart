@@ -428,6 +428,9 @@ const _boundaries = <_Boundary>[
   // in the composition root only, and no file sells it through a store
   // yet (the store plugin stays in the tip wrapper above).
   _Boundary('KETOCLUB_PREMIUM', {'di.dart'}),
+  // The dietary preferences (D64): whether a build offers them is read in
+  // the composition root only, and passed on as a dependency.
+  _Boundary('KETOCLUB_DIET_PREFERENCES', {'di.dart'}),
   // The secure storage plugin held the user's Gemini key (D17); it went
   // with the key (D32), and nothing may bring it back unannounced.
   _Boundary('package:flutter_secure_storage/', <String>{}),

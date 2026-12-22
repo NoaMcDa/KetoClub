@@ -3376,4 +3376,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderationTrustedAnonymous => 'An anonymous contributor';
+
+  @override
+  String get dietPreferencesTitle => 'How do you eat?';
+
+  @override
+  String get dietPreferencesSubtitle =>
+      'Pick what fits you. You can change it any time.';
+
+  @override
+  String get dietProfileKeto => 'Keto';
+
+  @override
+  String get dietProfileKetoHint => 'Very low carb';
+
+  @override
+  String get dietProfileLowCarb => 'Low carb';
+
+  @override
+  String get dietProfileLowCarbHint => 'Fewer carbs, without going keto';
+
+  @override
+  String get dietProfileNoAddedSugar => 'No added sugar';
+
+  @override
+  String get dietProfileNoAddedSugarHint => 'Nothing sweetened';
+
+  @override
+  String get dietProfileHighProtein => 'High protein';
+
+  @override
+  String get dietProfileHighProteinHint => 'Dishes built around protein';
+
+  @override
+  String get dietProfileDairyFree => 'Dairy-free';
+
+  @override
+  String get dietProfileDairyFreeHint => 'No milk, cheese, butter or cream';
+
+  @override
+  String get dietProfileLactoseFree => 'Lactose-free';
+
+  @override
+  String get dietProfileLactoseFreeHint => 'Butter and hard cheese are fine';
+
+  @override
+  String get dietProfileGlutenFree => 'Gluten-free';
+
+  @override
+  String get dietProfileGlutenFreeHint => 'No wheat, barley or rye';
+
+  @override
+  String get dietProfileVegetarian => 'Vegetarian';
+
+  @override
+  String get dietProfileVegetarianHint => 'No meat or fish';
+
+  @override
+  String get dietProfilePescatarian => 'Pescatarian';
+
+  @override
+  String get dietProfilePescatarianHint => 'Fish, but no meat';
+
+  @override
+  String get dietProfileNoShellfish => 'No shellfish';
+
+  @override
+  String get dietProfileNoShellfishHint => 'No shrimp, squid or mussels';
+
+  @override
+  String get dietProfileVegan => 'Vegan';
+
+  @override
+  String get dietProfileVeganHint => 'Nothing from animals';
+
+  @override
+  String get dietProfilePaleo => 'Paleo';
+
+  @override
+  String get dietProfilePaleoHint => 'No grains, legumes, dairy or sugar';
+
+  @override
+  String get dietProfileWholeFood => 'Whole food';
+
+  @override
+  String get dietProfileWholeFoodHint =>
+      'Nothing refined, deep-fried or processed';
+
+  @override
+  String dietPreferencesPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count picked. A dish has to fit all of them.',
+      two: '2 picked. A dish has to fit both.',
+      one: '1 picked.',
+      zero: 'Pick at least one.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dietPreferencesNotMedical =>
+      'Preferences, not medical advice. Not for allergies or coeliac disease.';
+
+  @override
+  String get dietPreferencesShow => 'Show me where to eat';
+
+  @override
+  String get dietPreferencesSave => 'Save';
+
+  @override
+  String get dietPreferencesSkip => 'Skip for now';
+
+  @override
+  String dietSafetyNotice(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'are preferences',
+      one: 'is a preference',
+    );
+    return 'This app reads menus, not kitchens. $names here $_temp0. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.';
+  }
+
+  @override
+  String get dietSafetyNameGlutenFree => 'gluten-free';
+
+  @override
+  String get dietSafetyNameDairyFree => 'dairy-free';
+
+  @override
+  String get dietSafetyNameLactoseFree => 'lactose-free';
+
+  @override
+  String get dietSafetyNameNoShellfish => 'no shellfish';
+
+  @override
+  String dietSafetyNamesNext(String names, String next) {
+    return '$names, $next';
+  }
+
+  @override
+  String dietSafetyNamesLast(String names, String last) {
+    return '$names and $last';
+  }
+
+  @override
+  String get settingsDietTitle => 'My preferences';
+
+  @override
+  String get settingsDietNote => 'Every menu and the map are judged by these.';
+
+  @override
+  String get settingsDietChange => 'Change';
 }

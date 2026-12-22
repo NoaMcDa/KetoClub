@@ -70,6 +70,9 @@ final class _GatedSettingsStore implements SettingsStore {
   Future<AppSettings> read() async => const AppSettings();
 
   @override
+  Future<bool> hasSaved() async => true;
+
+  @override
   Future<void> write(AppSettings settings) => release.future;
 
   @override
