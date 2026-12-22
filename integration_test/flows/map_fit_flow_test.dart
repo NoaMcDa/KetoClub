@@ -4,6 +4,8 @@
 // a pin's card says what was counted. In Settings they go back to keto, and
 // the same pins show the keto score again.
 
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -98,8 +100,16 @@ void main() {
   group('Map by preferences flow (D64)', () {
     testWidgets('A dairy-free person sees where they can eat, and keto brings '
         'the keto score back', (tester) async {
-      // Setup: someone who chose dairy-free before, looking round a street,
-      // close enough for pins.
+      // Setup: a phone-sized window, where a tapped pin's card is the only
+      // one on screen (from [mapSidePanelBreakpoint] up, the List is beside
+      // the map and shows the same counts).
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Someone who chose dairy-free before, looking round a street, close
+      // enough for pins.
       final fakes = FakeAppDependencies()
         ..dietPreferencesEnabled = true
         ..mapTileService = _FlowFakeMapTileService();
