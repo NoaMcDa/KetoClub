@@ -75,7 +75,7 @@ void main() {
 
       // Assert
       expect(find.text('5.0'), findsOneWidget);
-      expect(find.text('ציון קטוגני'), findsOneWidget);
+      expect(find.text('ציון קיטו'), findsOneWidget);
     });
 
     testWidgets('inline sets the label beside the score, not under it — the '

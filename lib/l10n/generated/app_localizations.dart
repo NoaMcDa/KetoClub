@@ -4712,7 +4712,7 @@ abstract class AppLocalizations {
   /// DRAFT copy (issue #664).
   ///
   /// In en, this message translates to:
-  /// **'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
+  /// **'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
   String get paywallIntro;
 
   /// DRAFT copy (issue #664).

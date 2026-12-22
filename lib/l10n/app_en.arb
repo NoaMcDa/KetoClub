@@ -1426,7 +1426,7 @@
   "@paywallReasonOffline": {"description": "DRAFT copy (issue #664). Why the paywall opened: Recent's Keep."},
   "paywallReasonFilters": "This filter is part of Premium.",
   "@paywallReasonFilters": {"description": "DRAFT copy (issue #664). Why the paywall opened: an advanced map filter."},
-  "paywallIntro": "Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.",
+  "paywallIntro": "Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.",
   "@paywallIntro": {"description": "DRAFT copy (issue #664)."},
   "paywallFeaturesHeading": "What Premium adds",
   "@paywallFeaturesHeading": {"description": "DRAFT copy (issue #664)."},

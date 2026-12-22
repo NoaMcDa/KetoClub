@@ -511,7 +511,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishCardScriptFallback =>
-      'שאלו את המלצר לגבי תחליף קטוגני למנה הזו.';
+      'שאלו את המלצר לגבי תחליף שמתאים לקיטו למנה הזו.';
 
   @override
   String engineChipModelSemanticLabel(String name, String version) {
@@ -1241,11 +1241,11 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String get menuKetoScoreLabel => 'ציון קטוגני';
+  String get menuKetoScoreLabel => 'ציון קיטו';
 
   @override
   String menuKetoScoreSemanticLabel(String score) {
-    return 'ציון קטוגני: $score מתוך 10';
+    return 'ציון קיטו: $score מתוך 10';
   }
 
   @override
@@ -1380,7 +1380,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get legendKetonModifiable =>
-      'קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.';
+      'מתאימה לקיטו אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.';
 
   @override
   String get legendKetonNonKeto => 'בנויה על פחמימות ששום שינוי לא יתקן: לדלג.';
@@ -2296,12 +2296,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String mapPinSemantic(String name, String score) {
-    return '$name, ציון קטוגני $score';
+    return '$name, ציון קיטו $score';
   }
 
   @override
   String mapPinNoScoreSemantic(String name) {
-    return '$name, עדיין אין ציון קטוגני';
+    return '$name, עדיין אין ציון קיטו';
   }
 
   @override
@@ -2311,7 +2311,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapUnnamedRestaurant => 'מסעדה ללא שם';
 
   @override
-  String get mapNoScore => 'עדיין אין ציון קטוגני';
+  String get mapNoScore => 'עדיין אין ציון קיטו';
 
   @override
   String get mapOpenMenu => 'פתיחת התפריט';
@@ -2416,7 +2416,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapFiltersClose => 'סגירה';
 
   @override
-  String get mapFiltersScoreHeading => 'ציון קטוגני';
+  String get mapFiltersScoreHeading => 'ציון קיטו';
 
   @override
   String get mapFiltersAny => 'הכול';
@@ -2428,7 +2428,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String mapFiltersScoreSemantic(int score) {
-    return 'ציון קטוגני $score ומעלה';
+    return 'ציון קיטו $score ומעלה';
   }
 
   @override
@@ -2490,7 +2490,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapRestaurantLoading => 'טוענים את המסעדה…';
 
   @override
-  String get mapRestaurantScoreCaption => 'ציון קטוגני, לפי התפריט';
+  String get mapRestaurantScoreCaption => 'ציון קיטו, לפי התפריט';
 
   @override
   String get mapRestaurantNoAnalysis =>
@@ -3116,7 +3116,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get paywallIntro =>
-      'כל מה שצריך כדי לאכול קטו נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.';
+      'כל מה שצריך כדי למצוא מה לאכול נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.';
 
   @override
   String get paywallFeaturesHeading => 'מה פרימיום מוסיף';

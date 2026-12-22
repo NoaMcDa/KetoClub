@@ -3122,7 +3122,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallIntro =>
-      'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.';
+      'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.';
 
   @override
   String get paywallFeaturesHeading => 'What Premium adds';

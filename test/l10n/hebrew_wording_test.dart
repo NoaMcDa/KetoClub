@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
+import 'package:ketoclub/utils/constants.dart';
 
 /// The Hebrew messages, by key.
 Map<String, String> _hebrew() {
@@ -48,6 +49,14 @@ final RegExp _singularOrder = RegExp(
   unicode: true,
 );
 
+/// Any spelling of the diet but "קיטו": "קטו", with or without a letter in
+/// front ("לקטו"), and the adjectives "קטוגני" and "קיטוגנית". The product's
+/// own name, "קטוקלאב", and "לקטוז" are other words.
+final RegExp _otherKetoSpelling = RegExp(
+  r'קי?טוגני|(?<!\p{L})[ולבהמש]?קטו(?!\p{L})',
+  unicode: true,
+);
+
 /// U+2066 LEFT-TO-RIGHT ISOLATE, written by its code so no invisible
 /// direction mark sits in this file.
 final String _lri = String.fromCharCode(0x2066);
@@ -76,6 +85,29 @@ void main() {
       expect(_offenders(hebrew, _singularOrder), isEmpty);
       expect(hebrew['actionReport'], 'דיווח על התקלה');
       expect(hebrew['settingsConsentAccept'], 'אישור ניתוח');
+    });
+
+    test('the diet is spelled "קיטו" wherever the app names it, in the '
+        "strings and in the rules' and Keton's own lines (issue #797)", () {
+      // The pattern finds the old forms, and passes the settled ones.
+      for (final old in ['ציון קטוגני', 'מנה קיטוגנית', 'מתאים לקטו']) {
+        expect(old.contains(_otherKetoSpelling), isTrue, reason: old);
+      }
+      for (final settled in ['מתאים לקיטו', 'קטוקלאב', 'ללא לקטוז']) {
+        expect(settled.contains(_otherKetoSpelling), isFalse, reason: settled);
+      }
+
+      expect(_offenders(hebrew, _otherKetoSpelling), isEmpty);
+      expect(hebrew['menuKetoScoreLabel'], 'ציון קיטו');
+      for (final line in [
+        yellowWhyHe,
+        redWhyHe,
+        dietaryRuleWhyHe,
+        ...ketonWaiterLinesHe.values,
+        ...ketonWhyHe.values,
+      ]) {
+        expect(line.contains(_otherKetoSpelling), isFalse, reason: line);
+      }
     });
 
     test('the product is "קטוקלאב" in every Hebrew string, never Latin', () {

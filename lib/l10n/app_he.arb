@@ -201,7 +201,7 @@
   "@dishCardHideScriptSemanticLabel": {
     "placeholders": { "dish": { "type": "String" } }
   },
-  "dishCardScriptFallback": "שאלו את המלצר לגבי תחליף קטוגני למנה הזו.",
+  "dishCardScriptFallback": "שאלו את המלצר לגבי תחליף שמתאים לקיטו למנה הזו.",
 
   "engineChipModelSemanticLabel": "מסווג {name}, גרסה {version}",
   "@engineChipModelSemanticLabel": {
@@ -472,8 +472,8 @@
   "@venueCardYellowCount": {
     "placeholders": { "count": { "type": "num" } }
   },
-  "menuKetoScoreLabel": "ציון קטוגני",
-  "menuKetoScoreSemanticLabel": "ציון קטוגני: {score} מתוך 10",
+  "menuKetoScoreLabel": "ציון קיטו",
+  "menuKetoScoreSemanticLabel": "ציון קיטו: {score} מתוך 10",
   "@menuKetoScoreSemanticLabel": {
     "placeholders": { "score": { "type": "String" } }
   },
@@ -530,7 +530,7 @@
   "legendNote": "כך הכללים של קטוקלאב מגדירים כל תוצאה.",
   "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.",
   "legendKetonOrderAsIs": "שום דבר בטקסט לא מצביע על פחמימות: להזמין כמו שהוא.",
-  "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
+  "legendKetonModifiable": "מתאימה לקיטו אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
   "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לדלג.",
   "legendEngineModel": "{name}: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.",
   "@legendEngineModel": {
@@ -902,13 +902,13 @@
   "mapLocationUnavailable": "לא הצלחנו למצוא את המיקום שלך. אפשר לבחור מיקום במקום.",
   "mapAround": "באזור {place}",
   "@mapAround": {"placeholders": {"place": {"type": "String"}}},
-  "mapPinSemantic": "{name}, ציון קטוגני {score}",
+  "mapPinSemantic": "{name}, ציון קיטו {score}",
   "@mapPinSemantic": {"placeholders": {"name": {"type": "String"}, "score": {"type": "String"}}},
-  "mapPinNoScoreSemantic": "{name}, עדיין אין ציון קטוגני",
+  "mapPinNoScoreSemantic": "{name}, עדיין אין ציון קיטו",
   "@mapPinNoScoreSemantic": {"placeholders": {"name": {"type": "String"}}},
   "mapPinSelectedHint": "נבחרה",
   "mapUnnamedRestaurant": "מסעדה ללא שם",
-  "mapNoScore": "עדיין אין ציון קטוגני",
+  "mapNoScore": "עדיין אין ציון קיטו",
   "mapOpenMenu": "פתיחת התפריט",
   "mapAboutPlace": "על המקום",
   "mapCloseCard": "סגירה",
@@ -937,11 +937,11 @@
   "mapExploreLink": "עוד דרכים לפתוח תפריט",
   "mapFiltersTitle": "סינון המפה",
   "mapFiltersClose": "סגירה",
-  "mapFiltersScoreHeading": "ציון קטוגני",
+  "mapFiltersScoreHeading": "ציון קיטו",
   "mapFiltersAny": "הכול",
   "mapFiltersScoreAtLeast": "{score}+",
   "@mapFiltersScoreAtLeast": {"placeholders": {"score": {"type": "int"}}},
-  "mapFiltersScoreSemantic": "ציון קטוגני {score} ומעלה",
+  "mapFiltersScoreSemantic": "ציון קיטו {score} ומעלה",
   "@mapFiltersScoreSemantic": {"placeholders": {"score": {"type": "int"}}},
   "mapFiltersDistanceHeading": "מרחק",
   "mapFiltersDistanceKm": "{km} ק״מ",
@@ -961,7 +961,7 @@
   "@mapChipRemove": {"placeholders": {"name": {"type": "String"}}},
   "mapRestaurantTitle": "מסעדה",
   "mapRestaurantLoading": "טוענים את המסעדה…",
-  "mapRestaurantScoreCaption": "ציון קטוגני, לפי התפריט",
+  "mapRestaurantScoreCaption": "ציון קיטו, לפי התפריט",
   "mapRestaurantNoAnalysis": "לתפריט הזה עדיין אין הכרעות. אפשר לפתוח אותו ולבדוק את המנות.",
   "mapRestaurantOpenFullMenu": "{count, plural, one{פתיחת התפריט המלא (מנה אחת)} other{פתיחת התפריט המלא ({count} מנות)}}",
   "@mapRestaurantOpenFullMenu": {"placeholders": {"count": {"type": "num"}}},
@@ -1141,7 +1141,7 @@
   "paywallReasonSync": "סנכרון ההיסטוריה בין מכשירים הוא חלק מפרימיום.",
   "paywallReasonOffline": "שמירת תפריט לפתיחה בלי חיבור היא חלק מפרימיום.",
   "paywallReasonFilters": "המסנן הזה הוא חלק מפרימיום.",
-  "paywallIntro": "כל מה שצריך כדי לאכול קטו נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.",
+  "paywallIntro": "כל מה שצריך כדי למצוא מה לאכול נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.",
   "paywallFeaturesHeading": "מה פרימיום מוסיף",
   "paywallFeatureSync": "ההיסטוריה שלך מגובה, ובכל המכשירים שלך",
   "paywallFeatureOffline": "שמירת תפריטים לפתיחה בלי חיבור לאינטרנט",

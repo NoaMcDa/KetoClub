@@ -174,7 +174,7 @@ const String yellowWhyEn =
 
 /// Shown for a `DishVerdict.modifiable` (yellow) dish, Hebrew.
 const String yellowWhyHe =
-    'בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר '
+    'בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר '
     'פחמימות. בקשו את השינוי שמופיע כאן.';
 
 /// Shown for a `DishVerdict.nonKeto` (red) dish, English. `{base}` is
@@ -186,7 +186,7 @@ const String redWhyEn = 'Built on {base}, which cannot be made keto.';
 /// replaced by the matched trigger's display label (see
 /// [nonKetoBaseLabelsHe]). Grammatical for every label with no gender or
 /// number agreement needed: do not prefix the label with `ה`.
-const String redWhyHe = 'המנה מבוססת על {base}, ואי אפשר להפוך אותה לקטוגנית.';
+const String redWhyHe = 'המנה מבוססת על {base}, ואי אפשר להתאים אותה לקיטו.';
 
 // ---------------------------------------------------------------------------
 // Shareable menu card text (issue #54)
@@ -249,7 +249,7 @@ const Map<String, String> ketonWaiterLinesEn = <String, String>{
 /// order as [ketonWaiterLinesEn].
 const Map<String, String> ketonWaiterLinesHe = <String, String>{
   'in_bread': 'בלי הלחם, בצלחת',
-  'fixed_carb_side': 'להחליף את התוספת באופציה קיטוגנית',
+  'fixed_carb_side': 'להחליף את התוספת באחת שמתאימה לקיטו',
   'carb_choice': 'לבחור את האפשרות בלי פחמימה',
   'carb_base_or_topping': 'בלי המצע / בלי התוספת מעל',
   'sweet_sauce_separable': 'בלי הרוטב המתוק, או רוטב בצד',
@@ -309,11 +309,12 @@ const Map<String, String> ketonWhyEn = <String, String>{
   ketonUnsureKey: 'Not sure this dish is keto',
 };
 
-/// **Approved 2026-12-08.** Keton's `why` per rule code, Hebrew. Same keys
+/// **Approved 2026-12-08**, with the diet's name respelled `קיטו` on
+/// 2026-12-22 (issue #797). Keton's `why` per rule code, Hebrew. Same keys
 /// and order as [ketonWhyEn].
 const Map<String, String> ketonWhyHe = <String, String>{
-  'G1': 'מנה קיטוגנית כמו שהיא',
-  'G2': 'מטבל קיטוגני',
+  'G1': 'מתאימה לקיטו כמו שהיא',
+  'G2': 'מטבל שמתאים לקיטו',
   'G3': 'משקה בלי סוכר',
   'Y1': 'מגיעה עם תוספת פחמימתית',
   'Y2': 'מוגשת בתוך לחם',
@@ -324,10 +325,10 @@ const Map<String, String> ketonWhyHe = <String, String>{
   'R1': 'המנה עצמה פחמימה',
   'R2': 'מצופה בציפוי פחמימתי',
   'R3': 'מבושלת עם סוכר או עמילן',
-  'R4': 'בתוך לחם, בלי עיקר קיטוגני',
+  'R4': 'בתוך לחם, בלי עיקר שמתאים לקיטו',
   'R5': 'מטבל פחמימתי',
-  'R6': 'ארוחה משולבת בלי עיקר קיטוגני',
-  ketonUnsureKey: 'לא בטוח שהמנה קיטוגנית',
+  'R6': 'ארוחה משולבת בלי עיקר שמתאים לקיטו',
+  ketonUnsureKey: 'לא בטוח שהמנה מתאימה לקיטו',
 };
 
 /// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
@@ -3844,7 +3845,7 @@ const String dietaryRuleWhyEn =
 
 /// Shown for a dish a dietary rule alone made yellow, Hebrew (issue #56).
 const String dietaryRuleWhyHe =
-    'המנה מתאימה לקטו, אבל לא לאחד הכללים שהפעלתם '
+    'המנה מתאימה לקיטו, אבל לא לאחד הכללים שהפעלתם '
     'בהגדרות. בקשו את השינוי שמופיע כאן.';
 
 // ---------------------------------------------------------------------------
