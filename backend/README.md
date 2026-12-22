@@ -1231,14 +1231,18 @@ hit, any rules answer (including the kill switch, an unlisted source, an
 empty bucket and a failed inference), a dish whose input did not validate,
 and a source listed in `PREDICTION_LOG_SKIP_SOURCES`.
 
-**It never slows down or fails a request.** `record` does no I/O: it starts
-one background task on the event loop (the SQL store writes on its own
-one-thread executor) and returns; its body cannot raise. Each write is
+**It never fails a request, and holds one for a moment only.** `record` does
+no I/O: it starts one task on the event loop (the SQL store writes on its own
+one-thread executor) and returns; its body cannot raise. The answer then
+waits for the write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most: Cloud Run
+gives an instance a CPU only while it answers a request, so a write left for
+after the answer was lost (#772). A slower one goes on behind it. Each write is
 bounded by `PREDICTION_LOG_TIMEOUT_SECONDS`; any error is one line
 `prediction_log outcome=failed error=<type name>` on `ketoclub.prediction_log`
 and the document is dropped. No line carries dish text, a dish id or an
 error's message. At most 64 writes wait; past that a write is dropped and
-counted (`outcome=dropped`). A write still waiting at shutdown is cancelled.
+counted (`outcome=dropped`). At shutdown the
+writes under way get the same wait, and what is left is cancelled.
 
 **Its outcomes are counted (#553)** in `GET /v1/admin/metrics`'s
 `prediction_log` block ("Classification counters" below): whether the log
@@ -2161,7 +2165,8 @@ the full list with defaults and descriptions.
 | `FACTS_MAX_CONCURRENT_REQUESTS` | `6` | Requests to the model at once, across the server |
 | `PREDICTION_LOG_ENABLED` | `false` | `true`, with `CLASSIFIER_ENGINE=keton`, writes one document per fresh Keton answer to the store's `predictions` (#535, D47). Replaces `MONGODB_URI` |
 | `PREDICTION_LOG_RETENTION_DAYS` | `90` | Days a prediction document is kept (`expires_at`); Firestore's TTL policy or the SQL purge deletes it after |
-| `PREDICTION_LOG_TIMEOUT_SECONDS` | `5` | Longest one write may take; past it the document is dropped and counted as failed. A request never waits |
+| `PREDICTION_LOG_TIMEOUT_SECONDS` | `5` | Longest one write may take; past it the document is dropped and counted as failed |
+| `PREDICTION_LOG_WAIT_SECONDS` | `1` | Longest an answer waits for its document to be written (#772); `0` never waits, which loses documents on a host that stops the CPU between requests |
 | `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
 | `STORE_BACKEND` | `sql` | `sql` (SQLAlchemy over `DATABASE_URL`) or `firestore` (D47); see "The store" |
 | `FIRESTORE_PROJECT` | unset | The Google Cloud project holding the Firestore database; unset → the client library's default (the service's project on Cloud Run) |

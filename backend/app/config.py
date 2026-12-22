@@ -293,7 +293,7 @@ class Settings(BaseSettings):
 
     # --- Keton's prediction log (#535, D47) -----------------------------------
     # Off by default. True (with CLASSIFIER_ENGINE keton) → every fresh Keton
-    # answer is written, in the background, as ONE document of the store's
+    # answer is written as ONE document of the store's
     # "predictions" (STORE_BACKEND: a Firestore collection, or the SQL
     # table): every dish's input, Keton's raw output and verdict, the
     # bundle version, the menu source and a time, never an install id.
@@ -305,8 +305,12 @@ class Settings(BaseSettings):
     # that (within a day or so); the SQL store's hourly purge does there.
     PREDICTION_LOG_RETENTION_DAYS: Annotated[int, Field(ge=1)] = 90
     # The longest one write may take, in seconds. A write past it is
-    # dropped and counted as failed; the request never waits for it.
+    # dropped and counted as failed.
     PREDICTION_LOG_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 5.0
+    # The longest an answer waits for its write, in seconds (#772); a slower
+    # write goes on behind it. 0: never waits, which loses records on a host
+    # that stops the CPU between requests (Cloud Run).
+    PREDICTION_LOG_WAIT_SECONDS: Annotated[float, Field(ge=0)] = 1.0
     # Sources whose predictions are NOT logged (open point of #535): comma-
     # separated MenuSourceName values, parsed like KETON_SOURCES. Default:
     # none, so a pasted menu ("scan") is logged like any other source; set

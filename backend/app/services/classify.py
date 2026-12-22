@@ -12,8 +12,8 @@ network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
   engine stamped ``notConfigured``, and so is every menu when the bundle is
   missing or failed to load. :func:`engine_plan` decides which. Each dish
   of a fresh Keton answer is handed to the prediction log
-  (``ClassifyContext.prediction_log``, #535), which never delays or fails
-  the answer.
+  (``ClassifyContext.prediction_log``, #535), which never fails the answer
+  and holds it for ``PREDICTION_LOG_WAIT_SECONDS`` at most (#772).
 * ``off`` (the default, Keton's kill switch): the rule engine stamped
   ``notConfigured`` for every menu, with no cache read, no bucket and no
   bundle.

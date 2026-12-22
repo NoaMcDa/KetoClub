@@ -1478,7 +1478,10 @@ not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
 default, so a pasted menu, `scan`, is logged). A write never delays or fails
 a request: it is a background task bounded by
 `PREDICTION_LOG_TIMEOUT_SECONDS`, and is dropped on any error with one log
-line that carries no dish text. `backend/tools/prediction_stats.py` reads
+line that carries no dish text. **Amended 2026-12-22 (#772):** the answer
+waits for that write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most, because
+Cloud Run stops an instance's CPU once the answer is out and the write was
+lost. `backend/tools/prediction_stats.py` reads
 it, read-only, for accuracy statistics against our own labels. No real
 Firestore has received a prediction yet.
 

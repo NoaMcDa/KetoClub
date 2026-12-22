@@ -63,8 +63,9 @@ The steps, in order:
    ``ClassifyContext.prediction_log`` as one entry of the answer's one
    document (:func:`app.services.prediction_log.prediction_documents`,
    D47), unless its
-   source is in ``PREDICTION_LOG_SKIP_SOURCES``. The hand-over returns at
-   once and never raises. A cache hit and every rules answer log nothing:
+   source is in ``PREDICTION_LOG_SKIP_SOURCES``. It never raises, and
+   the answer waits for the write for ``PREDICTION_LOG_WAIT_SECONDS`` at
+   most (#772). A cache hit and every rules answer log nothing:
    no new prediction was made. A batch skipped for its source, or whose
    records could not be built, is counted in ``ClassifyContext.metrics``
    (#553); the writer counts the rest.
@@ -355,7 +356,7 @@ async def classify_with_keton(
         invalid_input=len(all_dishes) - over_max - len(valid),
         over_max_dishes=over_max,
     )
-    _log_predictions(
+    await _log_predictions(
         context,
         source=source,
         version=runtime.version,
@@ -493,7 +494,7 @@ async def finish_tail(
             ):
                 decisions[index] = decision
             decided_all.extend(decided)
-            _log_predictions(
+            await _log_predictions(
                 context,
                 source=tail.menu.venue_ref.source,
                 version=runtime.version,
@@ -570,7 +571,7 @@ def _with_tail(
     )
 
 
-def _log_predictions(
+async def _log_predictions(
     context: ClassifyContext,
     *,
     source: str,
@@ -581,7 +582,8 @@ def _log_predictions(
     now: datetime,
 ) -> None:
     """Hand this answer's predictions to the log as one document (#535,
-    D47): one dish entry per decided dish.
+    D47), one dish entry per decided dish, and wait a bounded time for it
+    to be written.
 
     Builds nothing when the log is off or ``source`` is skipped; a skipped
     batch is counted (#553). Never raises: a document that cannot be built
@@ -615,6 +617,7 @@ def _log_predictions(
             retention_days=sink.retention_days,
         ):
             sink.record(document)
+        await sink.settle()
     except Exception as error:  # noqa: BLE001 - the answer must go out regardless
         context.metrics.count_log_batch("failed")
         logging.getLogger("ketoclub.prediction_log").warning(

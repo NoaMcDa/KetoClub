@@ -26,17 +26,26 @@ else.
 The log is off unless ``PREDICTION_LOG_ENABLED`` is set (and Keton is on):
 the app then holds a :class:`NullPredictionLog` and nothing is ever built.
 
-**Why the log can never slow down or fail a request.** :meth:`PredictionLog.
-record` is a plain function that does no I/O: it starts one task on the
-event loop that hands the document to the store, and returns. Its whole
-body is inside ``try``, so it never raises. The write is bounded by
-``PREDICTION_LOG_TIMEOUT_SECONDS``; any error or timeout is one log line,
-``prediction_log outcome=failed error=<type name>``, and is dropped.
-Nothing awaits the write. At most :data:`MAX_PENDING` writes wait at once;
-past that a new write is dropped and counted (``outcome=dropped``), so a
-slow store cannot fill memory. Firestore's client is asynchronous; the SQL
-store writes on a one-thread executor of its own (``app.store.sql``), so a
-stuck database never takes the threads other work needs.
+**Why the log can never fail a request, and hardly delays one.**
+:meth:`PredictionLog.record` is a plain function that does no I/O: it starts
+one task on the event loop that hands the document to the store, and
+returns. Its whole body is inside ``try``, so it never raises. The write is
+bounded by ``PREDICTION_LOG_TIMEOUT_SECONDS``; any error or timeout is one
+log line, ``prediction_log outcome=failed error=<type name>``, and is
+dropped.
+
+The answer then waits for the write (:meth:`PredictionLog.settle`), at most
+``PREDICTION_LOG_WAIT_SECONDS`` (#772): Cloud Run gives an instance a CPU
+only while it answers a request, so a write left for after the answer stood
+still, timed out when the next request woke the process, and was lost. A
+write takes some tens of milliseconds beside an inference of seconds. One
+that takes longer goes on in the background, as far as it can.
+
+At most :data:`MAX_PENDING` writes wait at once; past that a new write is
+dropped and counted (``outcome=dropped``), so a slow store cannot fill
+memory. Firestore's client is asynchronous; the SQL store writes on a
+one-thread executor of its own (``app.store.sql``), so a stuck database
+never takes the threads other work needs.
 
 A log line here never carries dish text, a dish id or an error's message
 (which may name a host): only the outcome, counts and the error's type name.
@@ -45,9 +54,9 @@ A log line here never carries dish text, a dish id or an error's message
 :class:`~app.services.metrics.Metrics` and counts each document by outcome
 there (``GET /v1/admin/metrics``, block ``prediction_log``): a batch is one
 document, a record one dish. Everything runs on the event loop, so the
-counting keeps that module's no-lock rule. A write still waiting when
-:meth:`PredictionLog.aclose` cancels it is not counted: the process is
-shutting down.
+counting keeps that module's no-lock rule. :meth:`PredictionLog.aclose`
+waits for the writes under way as an answer does, then cancels what is
+left; a cancelled write is not counted: the process is shutting down.
 """
 
 import asyncio
@@ -193,8 +202,12 @@ class PredictionSink(Protocol):
         raises."""
         ...
 
+    async def settle(self) -> None:
+        """Wait a bounded time for the writes under way; never raises."""
+        ...
+
     async def aclose(self) -> None:
-        """Drop waiting writes (app shutdown)."""
+        """Settle, then drop the writes still waiting (app shutdown)."""
         ...
 
 
@@ -212,6 +225,9 @@ class NullPredictionLog:
         return 0
 
     def record(self, document: Mapping[str, Any]) -> None:
+        """Does nothing."""
+
+    async def settle(self) -> None:
         """Does nothing."""
 
     async def aclose(self) -> None:
@@ -237,12 +253,14 @@ class PredictionLog:
         metrics: Metrics | None = None,
         retention_days: int = 90,
         timeout_seconds: float = 5.0,
+        wait_seconds: float = 1.0,
         max_pending: int = MAX_PENDING,
     ) -> None:
         """Wrap ``writer``; nothing is written yet."""
         self._writer = writer
         self._retention_days = retention_days
         self._timeout = timeout_seconds
+        self._wait = wait_seconds
         self._max_pending = max_pending
         self._tasks: set[asyncio.Task[None]] = set()
         self._closed = False
@@ -302,11 +320,19 @@ class PredictionLog:
         self._metrics.count_log_batch("written", records=dishes, at=datetime.now(UTC))
         logger.info("prediction_log outcome=written records=%d", dishes)
 
+    async def settle(self) -> None:
+        """Wait until the writes under way are done, or ``wait_seconds`` have
+        passed; one that is not done goes on. Never raises."""
+        if self._tasks and self._wait > 0:
+            await asyncio.wait(set(self._tasks), timeout=self._wait)
+
     async def aclose(self) -> None:
-        """Drop the writes still waiting (not counted: shutting down)."""
+        """Settle, then drop the writes still waiting (not counted: shutting
+        down)."""
         if self._closed:
             return
         self._closed = True
+        await self.settle()
         tasks = list(self._tasks)
         for task in tasks:
             task.cancel()
@@ -337,4 +363,5 @@ def prediction_log_for(
         metrics=metrics,
         retention_days=settings.PREDICTION_LOG_RETENTION_DAYS,
         timeout_seconds=settings.PREDICTION_LOG_TIMEOUT_SECONDS,
+        wait_seconds=settings.PREDICTION_LOG_WAIT_SECONDS,
     )
