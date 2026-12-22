@@ -3752,4 +3752,79 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dietLegendNote =>
       'A dish has to suit every preference you chose. The verdicts are worked out from the menu\'s text alone.';
+
+  @override
+  String get mapFitsMe => 'Fits me';
+
+  @override
+  String get mapFitPinsNote => 'Pins: % of dishes that fit you';
+
+  @override
+  String mapFitCounts(int suitable, int withChange) {
+    String _temp0 = intl.Intl.pluralLogic(
+      suitable,
+      locale: localeName,
+      other: '$suitable dishes fit you',
+      one: '1 dish fits you',
+      zero: 'No dish fits you as it is',
+    );
+    return '$_temp0 · $withChange with a change';
+  }
+
+  @override
+  String mapFitCountedFor(String names) {
+    return 'Counted for $names.';
+  }
+
+  @override
+  String get mapFitUnknown => 'Not checked yet';
+
+  @override
+  String get mapFitUnknownBody =>
+      'This menu has not been checked for your preferences yet. Open it to check its dishes.';
+
+  @override
+  String get mapFitCaption => 'Dishes that fit your preferences as they are';
+
+  @override
+  String mapPinFitSemantic(String name, int percent) {
+    return '$name, $percent% of the dishes fit you';
+  }
+
+  @override
+  String mapPinNoFitSemantic(String name) {
+    return '$name, not checked for your preferences yet';
+  }
+
+  @override
+  String get mapFiltersMatchTitle => 'Matches my preferences';
+
+  @override
+  String get mapFiltersMatchCaption => 'Only places with dishes that fit you';
+
+  @override
+  String get mapFiltersFitHeading => 'Dishes that fit you';
+
+  @override
+  String mapFiltersFitAtLeast(int percent) {
+    return '$percent%+';
+  }
+
+  @override
+  String mapFiltersFitSemantic(int percent) {
+    return '$percent% or more of the dishes fit you';
+  }
+
+  @override
+  String get mapFiltersFitCaption =>
+      'The number on each pin is the % of dishes that fit you.';
+
+  @override
+  String mapChipFit(int percent) {
+    return '$percent%+ fit you';
+  }
+
+  @override
+  String get savedNotCheckedForYou =>
+      'Not checked for your preferences on this device.';
 }

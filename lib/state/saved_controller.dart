@@ -2,13 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/menu_name.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 
 /// One row of the Recent list (issue #313): a menu opened on this device
 /// ([visit], from the [VisitHistoryStore]) joined with its cached copy
@@ -22,7 +28,7 @@ import 'package:ketoclub/utils/menu_name.dart';
 final class RecentEntry {
   /// Creates a row for [visit], with [cached] when its menu is still
   /// cached on this device.
-  const new({required this.visit, this.cached});
+  const new({required this.visit, this.cached, this.fit});
 
   /// The menu's entry in the visit history: which menu, under what name,
   /// when it was opened and the numbers it last had.
@@ -30,6 +36,11 @@ final class RecentEntry {
 
   /// The menu's cached copy, or null when none is on this device any more.
   final CachedMenuEntry? cached;
+
+  /// How the cached menu's dishes suit the chosen preferences (D64), from
+  /// the facts kept on this device; null for keto alone, and when the
+  /// device holds no facts or no menu to judge.
+  final FitCounts? fit;
 
   /// Which menu, on which platform, this row is for.
   VenueRef get ref => visit.ref;
@@ -126,15 +137,19 @@ final class RecentEntry {
     return RecentEntry(
       visit: visit,
       cached: current.withPinned(pinned: pinned),
+      fit: fit,
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is RecentEntry && other.visit == visit && other.cached == cached;
+      other is RecentEntry &&
+      other.visit == visit &&
+      other.cached == cached &&
+      other.fit == fit;
 
   @override
-  int get hashCode => Object.hash(visit, cached);
+  int get hashCode => Object.hash(visit, cached, fit);
 
   @override
   String toString() => 'RecentEntry(${ref.cacheKey}, cached: $isCached)';
@@ -202,10 +217,16 @@ final class SavedController extends ChangeNotifier {
   /// the menu that is [AppSettings.lastVenue] clears it too (R5 T3), as
   /// Settings' "Clear saved menus" does, so Explore's "Continue with…" row
   /// does not bring a removed menu back; an undo writes it back.
+  ///
+  /// With the person's preferences and the facts service, a menu is counted
+  /// for any choice but keto alone from the facts the device keeps (D64):
+  /// the list never asks for new ones, so it sends nothing.
   new(
     this._repository, [
     this._history = const NoVisitHistoryStore(),
     this._settings,
+    this._facts = const NoMenuFactsService(),
+    this._preferences,
   ]);
 
   final MenuRepository _repository;
@@ -215,6 +236,12 @@ final class SavedController extends ChangeNotifier {
 
   /// Where [AppSettings.lastVenue] is kept; null to leave it alone.
   final SettingsStore? _settings;
+
+  /// Where the facts of a menu kept on this device are read (D64).
+  final MenuFactsService _facts;
+
+  /// The person's dietary preferences; null means keto alone.
+  final DietPreferencesController? _preferences;
 
   bool _isLoading = false;
   List<RecentEntry> _entries = const <RecentEntry>[];
@@ -282,13 +309,47 @@ final class SavedController extends ChangeNotifier {
     final cachedByKey = <String, CachedMenuEntry>{
       for (final entry in saved) entry.ref.cacheKey: entry,
     };
+    final fits = await _fitsOf(saved);
     _entries = _sorted([
       for (final visit in visits)
-        RecentEntry(visit: visit, cached: cachedByKey[visit.ref.cacheKey]),
+        RecentEntry(
+          visit: visit,
+          cached: cachedByKey[visit.ref.cacheKey],
+          fit: fits[visit.ref.cacheKey],
+        ),
     ]);
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  /// The counts of [saved] under the chosen preferences, by cache key, for
+  /// those whose facts the device keeps; none for keto alone.
+  Future<Map<String, FitCounts>> _fitsOf(List<CachedMenuEntry> saved) async {
+    final profiles = _preferences?.profiles ?? AppSettings.defaultDietProfiles;
+    final fits = <String, FitCounts>{};
+    if (!needsDishFacts(profiles)) return fits;
+    for (final entry in saved) {
+      final fit = await _fitOf(entry.ref, profiles);
+      if (fit != null) fits[entry.ref.cacheKey] = fit;
+    }
+    return fits;
+  }
+
+  /// The counts of the menu [ref] under [profiles], or null.
+  Future<FitCounts?> _fitOf(VenueRef ref, Set<DietProfile> profiles) async {
+    final menu = (await _repository.cached(ref))?.menu;
+    if (menu == null) return null;
+    // Without consent only what the device already keeps is answered.
+    final result = await _facts.factsOf(menu, consentGiven: false);
+    if (result is! MenuFactsRead) return null;
+    final report = judgeByPreferences(menu, result.facts, profiles);
+    final counts = VerdictCounts.of(menu, report.analysis);
+    return FitCounts(
+      suitable: counts.green,
+      withChange: counts.yellow,
+      notSuitable: counts.red,
+    );
   }
 
   /// Removes the menu [ref] from the Recent list (issue #640): its row
@@ -373,6 +434,7 @@ final class SavedController extends ChangeNotifier {
       ..[index] = RecentEntry(
         visit: _renamed(current.visit, name: cleanName, city: cleanCity),
         cached: current.cached,
+        fit: current.fit,
       );
     notifyListeners();
   }

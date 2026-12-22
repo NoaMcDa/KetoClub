@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 
@@ -53,6 +54,7 @@ final class TilePin {
     required this.source,
     this.name,
     this.score,
+    this.fit,
   });
 
   /// Reads one pin of a tile's `pins`, or null when its id or coordinates
@@ -60,7 +62,8 @@ final class TilePin {
   /// as null; a score that is not a number from 0 to 10 reads as null; a
   /// green count that is not a whole number of zero or more reads as 0;
   /// a source this build does not know reads as [PinSource.scan], so a new
-  /// one on the server never hides a pin. Never throws.
+  /// one on the server never hides a pin; a [fit] that does not read is
+  /// null. Never throws.
   static TilePin? tryFrom(Object? json) {
     if (json is! Map<String, Object?>) return null;
     final id = json['id'];
@@ -92,6 +95,7 @@ final class TilePin {
       source:
           (source is String ? PinSource.tryParse(source) : null) ??
           PinSource.scan,
+      fit: MenuFit.tryFrom(json['fit']),
     );
   }
 
@@ -116,6 +120,10 @@ final class TilePin {
   /// Where its menu came from.
   final PinSource source;
 
+  /// How its dishes suit each dietary preference (D64), or null when the
+  /// server has not read their facts.
+  final MenuFit? fit;
+
   /// The pin as a [Restaurant] the map, its List and its filters read:
   /// addressed by the stored menu's own key ([refOfPin]), with the score
   /// and the green count and no other counts, dish count or time, which
@@ -127,6 +135,7 @@ final class TilePin {
     longitude: longitude,
     score: score,
     pinGreenCount: score == null ? null : green,
+    fit: fit,
   );
 
   @override
@@ -138,11 +147,12 @@ final class TilePin {
       other.longitude == longitude &&
       other.score == score &&
       other.green == green &&
-      other.source == source;
+      other.source == source &&
+      other.fit == fit;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, latitude, longitude, score, green, source);
+      Object.hash(id, name, latitude, longitude, score, green, source, fit);
 
   @override
   String toString() => 'TilePin($id, $name, $score)';

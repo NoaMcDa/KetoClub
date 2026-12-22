@@ -3736,4 +3736,78 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get dietLegendNote =>
       'מנה צריכה להתאים לכל ההעדפות שנבחרו. התוצאות מבוססות רק על הטקסט של התפריט.';
+
+  @override
+  String get mapFitsMe => 'מתאים לי';
+
+  @override
+  String get mapFitPinsNote => 'על הסיכות: % המנות שמתאימות לך';
+
+  @override
+  String mapFitCounts(int suitable, int withChange) {
+    String _temp0 = intl.Intl.pluralLogic(
+      suitable,
+      locale: localeName,
+      other: '$suitable מנות מתאימות לך',
+      one: 'מנה אחת מתאימה לך',
+      zero: 'אין מנה שמתאימה לך כמו שהיא',
+    );
+    return '$_temp0 · $withChange עם שינוי';
+  }
+
+  @override
+  String mapFitCountedFor(String names) {
+    return 'מחושב לפי $names.';
+  }
+
+  @override
+  String get mapFitUnknown => 'עוד לא נבדק';
+
+  @override
+  String get mapFitUnknownBody =>
+      'התפריט הזה עוד לא נבדק לפי ההעדפות שלך. אפשר לפתוח אותו ולבדוק את המנות.';
+
+  @override
+  String get mapFitCaption => 'מנות שמתאימות להעדפות שלך כמו שהן';
+
+  @override
+  String mapPinFitSemantic(String name, int percent) {
+    return '$name, $percent% מהמנות מתאימות לך';
+  }
+
+  @override
+  String mapPinNoFitSemantic(String name) {
+    return '$name, עוד לא נבדק לפי ההעדפות שלך';
+  }
+
+  @override
+  String get mapFiltersMatchTitle => 'מתאים להעדפות שלי';
+
+  @override
+  String get mapFiltersMatchCaption => 'רק מקומות שיש בהם מנות שמתאימות לך';
+
+  @override
+  String get mapFiltersFitHeading => 'מנות שמתאימות לך';
+
+  @override
+  String mapFiltersFitAtLeast(int percent) {
+    return '$percent%+';
+  }
+
+  @override
+  String mapFiltersFitSemantic(int percent) {
+    return '$percent% או יותר מהמנות מתאימות לך';
+  }
+
+  @override
+  String get mapFiltersFitCaption =>
+      'המספר על כל סיכה הוא אחוז המנות שמתאימות לך.';
+
+  @override
+  String mapChipFit(int percent) {
+    return '$percent%+ מתאימות לך';
+  }
+
+  @override
+  String get savedNotCheckedForYou => 'לא נבדק לפי ההעדפות שלך במכשיר הזה.';
 }

@@ -90,6 +90,7 @@ from app.services.classify import (
     UnsupportedLanguage,
     serves_language,
 )
+from app.services.diet_fit import fit_from_cache
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
 from app.services.write_cap import StoreWriteCap
@@ -334,6 +335,8 @@ async def put_menu(
         raise BackendError(413, "payloadTooLarge") from None
     # The map cells this upload changed are read again on their next ask.
     request.app.state.map_tile_cache.forget(stored.cells)
+    # What its pin says under other preferences, if its facts are known (D64).
+    await fit_from_cache(request, body.menu)
     return stored
 
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/venue.dart';
 
 /// A box on the map, in degrees: what the backend's restaurants route
@@ -143,13 +144,15 @@ final class Restaurant {
     this.placeId,
     this.score,
     this.counts,
+    this.fit,
   });
 
   /// Reads one `RestaurantSummary` (snake_case), or null when its source,
   /// id, coordinates, dish count or time is missing or malformed. A field
   /// the map can do without (name, city, address, place id) reads as null
   /// when it is not a non-blank string; a score outside 0..10 or counts
-  /// that do not read drop both, since the backend sends them together.
+  /// that do not read drop both, since the backend sends them together; a
+  /// [fit] that does not read is null.
   /// Never throws.
   static Restaurant? tryFrom(Map<String, Object?> json) {
     final rawSource = json['source'];
@@ -196,6 +199,7 @@ final class Restaurant {
       counts: scored ? counts : null,
       dishCount: dishCount,
       lastSeenAt: lastSeenAt,
+      fit: MenuFit.tryFrom(json['fit']),
     );
   }
 
@@ -242,6 +246,11 @@ final class Restaurant {
   /// which does not say (D48).
   final DateTime? lastSeenAt;
 
+  /// How its dishes suit each dietary preference (D64), or null when the
+  /// server has not read their facts. The map shows it in place of
+  /// [score] when the person chose anything but keto alone.
+  final MenuFit? fit;
+
   /// The food dishes to order as they are, from [counts] or, for a map
   /// tile's pin, [pinGreenCount]; zero when neither is known. What the
   /// map's "order as-is" filter reads.
@@ -261,7 +270,8 @@ final class Restaurant {
       other.counts == counts &&
       other.pinGreenCount == pinGreenCount &&
       other.dishCount == dishCount &&
-      other.lastSeenAt == lastSeenAt;
+      other.lastSeenAt == lastSeenAt &&
+      other.fit == fit;
 
   @override
   int get hashCode => Object.hash(
@@ -277,6 +287,7 @@ final class Restaurant {
     pinGreenCount,
     dishCount,
     lastSeenAt,
+    fit,
   );
 
   @override

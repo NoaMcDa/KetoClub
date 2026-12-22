@@ -246,10 +246,6 @@ final class DietWaiterAction {
   String toString() => 'DietWaiterAction(${kind.wire}, ${group?.wire})';
 }
 
-/// The preferences that are a goal, not an avoidance: in a combined verdict
-/// a goal is reported beside it and never makes it worse.
-const goalDietProfiles = <DietProfile>{DietProfile.highProtein};
-
 /// The two groups that are sugar somebody added.
 const _sweeteners = <FactGroup>{FactGroup.addedSugar, FactGroup.honey};
 

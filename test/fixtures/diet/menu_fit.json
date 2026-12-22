@@ -1,0 +1,381 @@
+{
+ "profiles": [
+  "keto",
+  "low_carb",
+  "no_added_sugar",
+  "high_protein",
+  "dairy_free",
+  "lactose_free",
+  "gluten_free",
+  "vegetarian",
+  "pescatarian",
+  "no_shellfish",
+  "vegan",
+  "paleo",
+  "whole_food"
+ ],
+ "fit": {
+  "v": 1,
+  "dishes": {
+   "0": 1,
+   "556": 1,
+   "5006": 1,
+   "5063": 1,
+   "6519": 1,
+   "7028": 1,
+   "8191": 2,
+   "10164": 1,
+   "16382": 1,
+   "66052": 1,
+   "69616": 1,
+   "73719": 1,
+   "91056": 1,
+   "95172": 1,
+   "8389556": 1,
+   "8395767": 1,
+   "9437956": 1,
+   "9444223": 2,
+   "11534892": 1,
+   "11534908": 3,
+   "11534910": 2,
+   "11534968": 1,
+   "11541103": 1,
+   "11541119": 1,
+   "11598456": 1,
+   "11672175": 1,
+   "13769071": 1,
+   "16777530": 1,
+   "16783359": 1,
+   "16790134": 1,
+   "16791542": 1,
+   "16847735": 1,
+   "16873460": 2,
+   "17332156": 1,
+   "25310182": 1,
+   "25559936": 1,
+   "25564111": 1,
+   "28860988": 1,
+   "33555380": 1,
+   "33621942": 1,
+   "33646516": 1,
+   "45089292": 1,
+   "50341812": 1,
+   "50356528": 1,
+   "50358260": 1,
+   "50391032": 1,
+   "50881412": 1,
+   "50948020": 1,
+   "50979744": 1,
+   "59139012": 1,
+   "59171656": 1,
+   "59237184": 1,
+   "59237248": 1,
+   "59368368": 1,
+   "59401124": 1,
+   "59663232": 1,
+   "59663236": 1,
+   "59728772": 1,
+   "59793776": 1,
+   "59794288": 1,
+   "59892592": 1,
+   "60302140": 1,
+   "61923896": 1,
+   "62382656": 1,
+   "62399036": 1,
+   "62399038": 1,
+   "62415420": 1,
+   "62448184": 1
+  }
+ },
+ "choices": [
+  {
+   "profiles": [
+    "keto"
+   ],
+   "counts": [
+    15,
+    20,
+    39
+   ]
+  },
+  {
+   "profiles": [
+    "low_carb"
+   ],
+   "counts": [
+    25,
+    19,
+    30
+   ]
+  },
+  {
+   "profiles": [
+    "no_added_sugar"
+   ],
+   "counts": [
+    53,
+    10,
+    11
+   ]
+  },
+  {
+   "profiles": [
+    "high_protein"
+   ],
+   "counts": [
+    33,
+    23,
+    18
+   ]
+  },
+  {
+   "profiles": [
+    "dairy_free"
+   ],
+   "counts": [
+    48,
+    12,
+    14
+   ]
+  },
+  {
+   "profiles": [
+    "lactose_free"
+   ],
+   "counts": [
+    56,
+    8,
+    10
+   ]
+  },
+  {
+   "profiles": [
+    "gluten_free"
+   ],
+   "counts": [
+    35,
+    24,
+    15
+   ]
+  },
+  {
+   "profiles": [
+    "vegetarian"
+   ],
+   "counts": [
+    36,
+    11,
+    27
+   ]
+  },
+  {
+   "profiles": [
+    "pescatarian"
+   ],
+   "counts": [
+    51,
+    4,
+    19
+   ]
+  },
+  {
+   "profiles": [
+    "no_shellfish"
+   ],
+   "counts": [
+    68,
+    5,
+    1
+   ]
+  },
+  {
+   "profiles": [
+    "vegan"
+   ],
+   "counts": [
+    17,
+    16,
+    41
+   ]
+  },
+  {
+   "profiles": [
+    "paleo"
+   ],
+   "counts": [
+    15,
+    21,
+    38
+   ]
+  },
+  {
+   "profiles": [
+    "whole_food"
+   ],
+   "counts": [
+    26,
+    18,
+    30
+   ]
+  },
+  {
+   "profiles": [
+    "low_carb",
+    "keto"
+   ],
+   "counts": [
+    15,
+    20,
+    39
+   ]
+  },
+  {
+   "profiles": [
+    "high_protein",
+    "keto"
+   ],
+   "counts": [
+    15,
+    20,
+    39
+   ]
+  },
+  {
+   "profiles": [
+    "high_protein",
+    "low_carb"
+   ],
+   "counts": [
+    25,
+    19,
+    30
+   ]
+  },
+  {
+   "profiles": [
+    "vegan",
+    "high_protein"
+   ],
+   "counts": [
+    17,
+    16,
+    41
+   ]
+  },
+  {
+   "profiles": [
+    "gluten_free",
+    "dairy_free"
+   ],
+   "counts": [
+    24,
+    25,
+    25
+   ]
+  },
+  {
+   "profiles": [
+    "no_shellfish",
+    "pescatarian"
+   ],
+   "counts": [
+    46,
+    8,
+    20
+   ]
+  },
+  {
+   "profiles": [
+    "vegan",
+    "vegetarian",
+    "pescatarian"
+   ],
+   "counts": [
+    17,
+    16,
+    41
+   ]
+  },
+  {
+   "profiles": [
+    "paleo",
+    "dairy_free",
+    "high_protein"
+   ],
+   "counts": [
+    12,
+    22,
+    40
+   ]
+  },
+  {
+   "profiles": [
+    "whole_food",
+    "no_added_sugar"
+   ],
+   "counts": [
+    25,
+    18,
+    31
+   ]
+  },
+  {
+   "profiles": [
+    "lactose_free",
+    "keto",
+    "no_shellfish"
+   ],
+   "counts": [
+    11,
+    21,
+    42
+   ]
+  },
+  {
+   "profiles": [
+    "paleo",
+    "low_carb"
+   ],
+   "counts": [
+    12,
+    20,
+    42
+   ]
+  },
+  {
+   "profiles": [
+    "paleo",
+    "lactose_free",
+    "gluten_free",
+    "no_added_sugar"
+   ],
+   "counts": [
+    13,
+    22,
+    39
+   ]
+  },
+  {
+   "profiles": [
+    "whole_food",
+    "paleo",
+    "vegan",
+    "no_shellfish",
+    "pescatarian",
+    "vegetarian",
+    "gluten_free",
+    "lactose_free",
+    "dairy_free",
+    "high_protein",
+    "no_added_sugar",
+    "low_carb",
+    "keto"
+   ],
+   "counts": [
+    3,
+    8,
+    63
+   ]
+  }
+ ]
+}

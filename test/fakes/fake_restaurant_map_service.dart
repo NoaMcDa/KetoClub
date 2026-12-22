@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -86,6 +88,7 @@ Restaurant sampleRestaurant(
   int red = 1,
   int dishCount = 12,
   MenuSource source = MenuSource.scan,
+  MenuFit? fit,
 }) => Restaurant(
   ref: VenueRef(source: source, platformId: id),
   name: name ?? 'Place $id',
@@ -104,4 +107,28 @@ Restaurant sampleRestaurant(
         ),
   dishCount: dishCount,
   lastSeenAt: DateTime.utc(2026, 12),
+  fit: fit,
 );
+
+/// A tally of a menu whose dishes suit, need a change for, and do not suit
+/// every one of [profiles] in the given numbers; no other preference is
+/// said to suit any dish.
+MenuFit fitOf(
+  Set<DietProfile> profiles, {
+  required int suitable,
+  int withChange = 0,
+  int notSuitable = 0,
+}) {
+  var bits = 0;
+  for (final profile in profiles) {
+    bits |= 1 << profile.index;
+  }
+  return MenuFit.tryFrom(<String, Object?>{
+    'v': MenuFit.version,
+    'dishes': <String, Object?>{
+      if (suitable > 0) '$bits': suitable,
+      if (withChange > 0) '0': withChange,
+      if (notSuitable > 0) '${bits << DietProfile.values.length}': notSuitable,
+    },
+  })!;
+}

@@ -1371,5 +1371,77 @@
   "dietLegendSuitable": "שום דבר בתפריט לא נוגד את ההעדפות שלך.",
   "dietLegendWithChange": "מתאים אחרי שינוי או שאלה: הכרטיס אומר מה.",
   "dietLegendNotSuitable": "מה שנוגד את ההעדפות שלך הוא חלק מהמנה.",
-  "dietLegendNote": "מנה צריכה להתאים לכל ההעדפות שנבחרו. התוצאות מבוססות רק על הטקסט של התפריט."
+  "dietLegendNote": "מנה צריכה להתאים לכל ההעדפות שנבחרו. התוצאות מבוססות רק על הטקסט של התפריט.",
+  "mapFitsMe": "מתאים לי",
+  "mapFitPinsNote": "על הסיכות: % המנות שמתאימות לך",
+  "mapFitCounts": "{suitable, plural, =0{אין מנה שמתאימה לך כמו שהיא} =1{מנה אחת מתאימה לך} other{{suitable} מנות מתאימות לך}} · {withChange} עם שינוי",
+  "@mapFitCounts": {
+    "placeholders": {
+      "suitable": {
+        "type": "int"
+      },
+      "withChange": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFitCountedFor": "מחושב לפי {names}.",
+  "@mapFitCountedFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mapFitUnknown": "עוד לא נבדק",
+  "mapFitUnknownBody": "התפריט הזה עוד לא נבדק לפי ההעדפות שלך. אפשר לפתוח אותו ולבדוק את המנות.",
+  "mapFitCaption": "מנות שמתאימות להעדפות שלך כמו שהן",
+  "mapPinFitSemantic": "{name}, {percent}% מהמנות מתאימות לך",
+  "@mapPinFitSemantic": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPinNoFitSemantic": "{name}, עוד לא נבדק לפי ההעדפות שלך",
+  "@mapPinNoFitSemantic": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mapFiltersMatchTitle": "מתאים להעדפות שלי",
+  "mapFiltersMatchCaption": "רק מקומות שיש בהם מנות שמתאימות לך",
+  "mapFiltersFitHeading": "מנות שמתאימות לך",
+  "mapFiltersFitAtLeast": "{percent}%+",
+  "@mapFiltersFitAtLeast": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersFitSemantic": "{percent}% או יותר מהמנות מתאימות לך",
+  "@mapFiltersFitSemantic": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersFitCaption": "המספר על כל סיכה הוא אחוז המנות שמתאימות לך.",
+  "mapChipFit": "{percent}%+ מתאימות לך",
+  "@mapChipFit": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "savedNotCheckedForYou": "לא נבדק לפי ההעדפות שלך במכשיר הזה."
 }

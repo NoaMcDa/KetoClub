@@ -4,18 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/diet_menu_copy.dart';
 import 'package:ketoclub/widgets/diet_profile_copy.dart';
-
-/// The share of a menu that suits the person, at which its badge is green
-/// rather than amber.
-const int dietFitGreenFloor = 60;
-
-/// The share under which the badge is red: few dishes here suit the person.
-const int dietFitAmberFloor = 40;
 
 /// "60% FIT YOU", beside a menu's name: how many of its judged dishes suit
 /// the chosen preferences as they are (D64). It takes the keto score's
@@ -83,6 +77,41 @@ class DietFitBadge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "60% FIT YOU" on one line, for a row of the Recent tab: the
+/// [DietFitBadge] where the keto score's inline badge stands.
+class DietFitInline extends StatelessWidget {
+  /// Creates the line for [percent].
+  const new({required this.percent, super.key});
+
+  /// The share of the menu's dishes that suit the chosen preferences.
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final verdicts = VerdictColors.of(context);
+    final tone = switch (percent) {
+      >= dietFitGreenFloor => verdicts.green,
+      >= dietFitAmberFloor => verdicts.amber,
+      _ => verdicts.red,
+    };
+    return Text.rich(
+      TextSpan(
+        text: l10n.dietFitPercent(percent),
+        style: AppTypography.displayStyle(size: 17, color: tone.ink),
+        children: [
+          TextSpan(
+            text: ' ${l10n.dietFitLabel.toUpperCase()}',
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(fontSize: 11, letterSpacing: 0.6),
+          ),
+        ],
+      ),
+      semanticsLabel: l10n.dietFitSemanticLabel(percent),
     );
   }
 }

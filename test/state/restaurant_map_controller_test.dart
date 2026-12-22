@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
@@ -111,6 +112,81 @@ void main() {
   });
 
   tearDown(() => controller.dispose());
+
+  group('Judged by the chosen preferences (D64)', () {
+    const dairyFree = <DietProfile>{DietProfile.dairyFree};
+
+    setUp(() async {
+      service.queueArea(
+        RestaurantsFound(<Restaurant>[
+          sampleRestaurant('keto', name: 'Best for keto', score: 9),
+          sampleRestaurant(
+            'few',
+            name: 'Few',
+            score: 8,
+            fit: fitOf(dairyFree, suitable: 2, notSuitable: 8),
+          ),
+          sampleRestaurant(
+            'most',
+            name: 'Most',
+            score: 2,
+            fit: fitOf(dairyFree, suitable: 7, notSuitable: 3),
+          ),
+        ]),
+      );
+      controller.setArea(_area);
+      await _settle();
+    });
+
+    List<String> shown() => <String>[
+      for (final restaurant in controller.visible) restaurant.ref.platformId,
+    ];
+
+    test('orders by what suits, the unjudged last, with no request', () {
+      expect(controller.preferences, {DietProfile.keto});
+      expect(shown(), ['keto', 'few', 'most']);
+      final asked = service.areaCalls.length;
+
+      controller.judgeBy(dairyFree);
+
+      expect(shown(), ['most', 'few', 'keto']);
+      expect(service.areaCalls, hasLength(asked));
+
+      controller.judgeBy({DietProfile.keto});
+      expect(shown(), ['keto', 'few', 'most']);
+    });
+
+    test('the filters follow, and those about keto are turned off', () {
+      controller
+        ..setFilters(const MapFilters(minScore: 7, radiusKm: 5))
+        ..judgeBy(dairyFree);
+      expect(controller.filters, const MapFilters(radiusKm: 5));
+
+      controller.setFilters(const MapFilters(minFit: 60));
+      expect(shown(), ['most']);
+      expect(
+        controller.restaurantsUnder(const MapFilters(fitsMeOnly: true)),
+        hasLength(2),
+      );
+    });
+
+    test('a card the change hides closes; the same choice says nothing', () {
+      controller
+        ..judgeBy(dairyFree)
+        ..setFilters(const MapFilters(fitsMeOnly: true))
+        ..select(controller.visible.first);
+      var told = 0;
+      controller
+        ..addListener(() => told++)
+        ..judgeBy({DietProfile.dairyFree});
+      expect(told, 0);
+
+      controller.judgeBy({DietProfile.vegan});
+      expect(told, 1);
+      expect(controller.selected, isNull);
+      expect(shown(), isEmpty);
+    });
+  });
 
   group('RestaurantMapController (issue #653)', () {
     test('reads the restaurants in the area the map shows', () async {

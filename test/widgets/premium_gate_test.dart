@@ -123,6 +123,7 @@ Widget _sheetPage(List<MapFilters?> closed) => Builder(
             initial: MapFilters.none,
             countFor: (_) => 3,
             distanceAvailable: false,
+            onEditPreferences: () {},
           ),
         );
       },

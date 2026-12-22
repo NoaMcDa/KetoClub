@@ -8,6 +8,7 @@ import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
@@ -252,7 +253,9 @@ class _LikedPlaceCard extends StatelessWidget {
       ?place.city,
       if (place.visits case final visits?) l10n.myPlacesVisits(visits),
     ].join(' · ');
-    final score = place.score;
+    // The visit's score is about keto alone: no number under any other
+    // preferences (D64).
+    final score = watchDietPreferences(context) == null ? place.score : null;
     final label = [title, if (details.isNotEmpty) details, ?highlight];
     return _TappableCard(
       label: label.join('. '),

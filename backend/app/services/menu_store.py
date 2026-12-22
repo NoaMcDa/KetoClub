@@ -49,6 +49,7 @@ from app.keto.models import AnalysisEngine, Menu, MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.models import StoredMenu
 from app.store.base import Area as Area
+from app.store.base import same_dishes
 
 _ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
@@ -303,6 +304,9 @@ def upsert(
             stored_dish_count=row.dish_count,
             stored_analysis_json=row.analysis_json,
         ):
+            if not same_dishes(row.menu_json, menu):
+                # It described the old dishes (D64).
+                row.fit_json = None
             row.menu_json = menu_json
             row.dish_count = dish_count
             row.analysis_json = analysis_json

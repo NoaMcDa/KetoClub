@@ -234,6 +234,7 @@ def test_a_scan_and_a_website_appear_with_a_score_and_counts(
         "counts": {"green": 1, "yellow": 1, "hidden_carb_yellow": 1, "red": 1},
         "dish_count": 4,
         "last_seen_at": scan["last_seen_at"],
+        "fit": None,
     }
     assert by_id["example.co.il/menu"]["source"] == "website"
     assert by_id["example.co.il/menu"]["score"] == 4.2

@@ -5716,6 +5716,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A dish has to suit every preference you chose. The verdicts are worked out from the menu\'s text alone.'**
   String get dietLegendNote;
+
+  /// The map under the chosen dietary preferences (D64). The chip over the map that shows only restaurants with dishes that suit the person. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits me'**
+  String get mapFitsMe;
+
+  /// The map under the chosen dietary preferences (D64). A small note over the pins. Approved in the mockup; the Hebrew is a draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins: % of dishes that fit you'**
+  String get mapFitPinsNote;
+
+  /// The map under the chosen dietary preferences (D64). On a restaurant's card. The line for several is approved in the mockup; the others and the Hebrew are drafts.
+  ///
+  /// In en, this message translates to:
+  /// **'{suitable, plural, =0{No dish fits you as it is} =1{1 dish fits you} other{{suitable} dishes fit you}} · {withChange} with a change'**
+  String mapFitCounts(int suitable, int withChange);
+
+  /// The map under the chosen dietary preferences (D64). Under a restaurant's counts. names is the chosen preferences joined by a plus sign. Approved in the mockup; the Hebrew is a draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted for {names}.'**
+  String mapFitCountedFor(String names);
+
+  /// The map under the chosen dietary preferences (D64). In place of the percentage on a card whose dishes were not judged by the preferences. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get mapFitUnknown;
+
+  /// The map under the chosen dietary preferences (D64). On a restaurant's card and page, in place of its counts. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu has not been checked for your preferences yet. Open it to check its dishes.'**
+  String get mapFitUnknownBody;
+
+  /// The map under the chosen dietary preferences (D64). Beside the percentage on a restaurant's page. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes that fit your preferences as they are'**
+  String get mapFitCaption;
+
+  /// The map under the chosen dietary preferences (D64). What a screen reader hears for a pin.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {percent}% of the dishes fit you'**
+  String mapPinFitSemantic(String name, int percent);
+
+  /// The map under the chosen dietary preferences (D64). What a screen reader hears for a pin with no number.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, not checked for your preferences yet'**
+  String mapPinNoFitSemantic(String name);
+
+  /// The map under the chosen dietary preferences (D64). The filter sheet's first switch. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches my preferences'**
+  String get mapFiltersMatchTitle;
+
+  /// The map under the chosen dietary preferences (D64). Under mapFiltersMatchTitle. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Only places with dishes that fit you'**
+  String get mapFiltersMatchCaption;
+
+  /// The map under the chosen dietary preferences (D64). The filter sheet's heading over the lowest percentage. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes that fit you'**
+  String get mapFiltersFitHeading;
+
+  /// The map under the chosen dietary preferences (D64). One step of the lowest percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%+'**
+  String mapFiltersFitAtLeast(int percent);
+
+  /// The map under the chosen dietary preferences (D64). What a screen reader hears for mapFiltersFitAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% or more of the dishes fit you'**
+  String mapFiltersFitSemantic(int percent);
+
+  /// The map under the chosen dietary preferences (D64). Under the lowest percentage. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'The number on each pin is the % of dishes that fit you.'**
+  String get mapFiltersFitCaption;
+
+  /// The map under the chosen dietary preferences (D64). The removable chip of the lowest percentage. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%+ fit you'**
+  String mapChipFit(int percent);
+
+  /// A row of the Recent tab under the chosen dietary preferences (D64), when the device holds no verdicts for its menu. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked for your preferences on this device.'**
+  String get savedNotCheckedForYou;
 }
 
 class _AppLocalizationsDelegate

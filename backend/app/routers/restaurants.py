@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 
 from app.errors import BackendError
+from app.facts.fit import readable_fit
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     RESTAURANTS_DEFAULT_LIMIT,
@@ -124,6 +125,7 @@ def _summary_fields(row: MenuSummary) -> dict[str, Any]:
         ),
         "dish_count": row.dish_count,
         "last_seen_at": row.last_seen_at,
+        "fit": readable_fit(row.fit),
     }
 
 
