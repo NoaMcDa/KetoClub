@@ -672,8 +672,9 @@ FACTS_ENGINE=model FACTS_MODEL=<its name in app/facts_model/prices.json> \
 
 The key is read from the process's environment when a request is sent, goes
 into one request header, and is in no log line, error, address or stored
-row. On Cloud Run nothing sets these yet: `deploy_service.sh` passes no
-`FACTS_*` setting and mounts no provider key.
+row. On Cloud Run `deploy_service.sh` passes the engine, the model and the
+month's cap, off by default, and mounts the key from Secret Manager
+(`docs/DEPLOY_CLOUD_RUN.md`, section 18).
 
 **How a menu is read** (`app/services/facts_extract.py`). Batches of
 `FACTS_BATCH_DISHES`, at most `FACTS_MAX_CONCURRENT_REQUESTS` at once, over
