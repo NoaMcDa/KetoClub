@@ -142,7 +142,8 @@ readonly MEMORY=2Gi
 # (MODEL_MAX_CONCURRENT_INFERENCES=1) and queues the rest in the process
 # until KETON_DEADLINE_SECONDS; the light routes (health, places, website)
 # run beside it. 8 bounds the request bodies held in memory: 8 scans of
-# 24 MiB are 192 MiB on top of Keton's peak.
+# 24 MiB are 192 MiB on top of Keton's peak. A scan holds its body or its
+# decoded pages, never both, and at most two wait for the reader (#769).
 readonly CONCURRENCY=8
 # Cloud Run's default. The app gives up after 120 s and reads the menu on
 # the device (backendMenuTimeout, llmRequestTimeout).

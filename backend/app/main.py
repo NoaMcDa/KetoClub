@@ -75,6 +75,7 @@ from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter, WindowLimiter
 from app.services.request_logging import RequestLoggingMiddleware
+from app.services.scan import ScanSlots
 from app.services.scan_improve import (
     ImprovementQueue,
     MenuImprovementQueue,
@@ -221,9 +222,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.keton_slots = asyncio.Semaphore(
             resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
         )
-        # How many scans are read at once (D33, #506), on the same loop.
-        app.state.scan_slots = asyncio.Semaphore(
-            resolved_settings.SCAN_MAX_CONCURRENT_READS
+        # How many scans are read at once (D33, #506), on the same loop,
+        # and how many wait for their turn (#764, #769).
+        app.state.scan_slots = ScanSlots(
+            resolved_settings.SCAN_MAX_CONCURRENT_READS,
+            resolved_settings.SCAN_MAX_WAITING,
         )
         # Keton's prediction log (#535, D47): the store's predictions when
         # PREDICTION_LOG_ENABLED is set and Keton is on, else a null log.

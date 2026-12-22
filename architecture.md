@@ -4827,6 +4827,16 @@ a server without it is not read. Every call into PDFium holds one lock, and
 `SCAN_MAX_CONCURRENT_READS` (default 1) scans are read at once, in a worker
 thread.
 
+**Amended 2026-12-22 (#760, #764, #769).** A read is bounded. A request's
+files are opened in a process of their own (`app/reading/pdf_worker.py`, one
+a file, 768 MiB and 30 s at most, killed when the read must stop): 2.4 KB of
+PDF drawing one form forty times took PDFium 3.9 GiB inside one call that no
+deadline can reach. A PDF page holds at most 30,000 characters and a request
+150,000. A scan has `SCAN_DEADLINE_SECONDS` (75, its wait included) and then
+answers with the pages read; it waits for its turn at most
+`SCAN_MAX_WAIT_SECONDS` (30), behind at most `SCAN_MAX_WAITING` (2) others,
+else 503 `busy`; and it stops when its client has gone.
+
 **How words become a menu (`structure.py`, pure).** #505 found that the
 letters are the easy part and the paste parser loses the layout. The
 structurer reads positions instead: words to segments in reading order

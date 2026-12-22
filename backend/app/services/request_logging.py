@@ -16,12 +16,10 @@ also drops the client's address (D52).
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable
 from typing import Final
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # Printed through the ``ketoclub`` parent's handler (``app.logs``, #467); the
 # fields are in the message as well as on the record, since that handler's
@@ -68,34 +66,48 @@ _ACCESS_REDACTOR: Final = _AccessLogRedactor()
 logging.getLogger("uvicorn.access").addFilter(_ACCESS_REDACTOR)
 
 
-class RequestLoggingMiddleware(BaseHTTPMiddleware):
-    """Logs one structured line per request and stamps ``X-Request-Id``."""
+class RequestLoggingMiddleware:
+    """Logs one structured line per request, when its response starts, and
+    stamps ``X-Request-Id``.
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
+    A plain ASGI middleware, not Starlette's ``BaseHTTPMiddleware``: behind
+    that one a route's ``request.is_disconnected()`` is never true, so a
+    scan would be read to its end for a client long gone (#764)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
         request_id = uuid.uuid4().hex
         started_at = time.perf_counter()
-        response = await call_next(request)
-        latency_ms = round((time.perf_counter() - started_at) * 1000, 2)
 
-        response.headers["X-Request-Id"] = request_id
-        route = redacted_path(request.url.path)
-        logger.info(
-            "request request_id=%s method=%s route=%s status=%s latency_ms=%s",
-            request_id,
-            request.method,
-            route,
-            response.status_code,
-            latency_ms,
-            extra={
-                "request_id": request_id,
-                "route": route,
-                "method": request.method,
-                "status": response.status_code,
-                "latency_ms": latency_ms,
-            },
-        )
-        return response
+        async def logged_send(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                latency_ms = round((time.perf_counter() - started_at) * 1000, 2)
+                MutableHeaders(scope=message)["X-Request-Id"] = request_id
+                _log(request_id, scope, message["status"], latency_ms)
+            await send(message)
+
+        await self.app(scope, receive, logged_send)
+
+
+def _log(request_id: str, scope: Scope, status: int, latency_ms: float) -> None:
+    route = redacted_path(scope["path"])
+    logger.info(
+        "request request_id=%s method=%s route=%s status=%s latency_ms=%s",
+        request_id,
+        scope["method"],
+        route,
+        status,
+        latency_ms,
+        extra={
+            "request_id": request_id,
+            "route": route,
+            "method": scope["method"],
+            "status": status,
+            "latency_ms": latency_ms,
+        },
+    )

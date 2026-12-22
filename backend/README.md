@@ -308,16 +308,26 @@ cache, Keton, then the rule engine.
 | 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
 | 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
 | 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
+| 503 `busy` | `SCAN_MAX_WAITING` scans wait for the reader already, or this one waited `SCAN_MAX_WAIT_SECONDS` (#764); the app reads it as the server being unavailable |
+| 504 `timeout` | `SCAN_DEADLINE_SECONDS` passed with no dish read (#764) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
-thread; a second waits its turn. A photographed page costs about 5 s of one
+thread; `SCAN_MAX_WAITING` more wait their turn, each holding its decoded
+pages only. A scan has `SCAN_DEADLINE_SECONDS`, its wait included: a read
+still going then stops and answers with the pages it has read (the others are
+in `unreadPages`), and a scan whose client has gone stops within about a
+second, a running Tesseract included. The files themselves are opened in a
+process of their own (`app/reading/pdf_worker.py`), with at most 768 MiB of
+memory and 30 s a file: 2.4 KB of PDF can ask PDFium for gigabytes. A PDF
+page holds at most 30,000 characters (one with more is unread) and a request
+150,000 (#760). A photographed page costs about 5 s of one
 desktop core with the `tessdata_best` models (the default since
 2026-12-16), and a dense page up to 19 s (#571, "Which models";
 `tessdata_fast` took about 3 s and 8 s). Reading spends no bucket; Keton's is spent only by a
 Keton inference, as for a paste. The route never writes `stored_menus`.
 Pages are dropped: nothing stores them, and the one log line,
-`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
-outcome=<...>`, carries counts only, never a word read from a page.
+`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> timedOut=<n>
+dishes=<n> outcome=<...>`, carries counts only, never a word read from a page.
 
 The answer may also carry `tooSmallPages` (#565: pages whose photograph was
 too small to read well; the app asks for them again) and `unreadPages` (pages
@@ -2161,7 +2171,10 @@ the full list with defaults and descriptions.
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the `tessdata_best` pair (#571, the owner's decision of 2026-12-16) in `backend/tessdata_best/`, which `tools/fetch_tessdata.py` fills and the image holds as `/srv/tessdata_best`; if that folder lacks either file, the models Tesseract was installed with, logged once at startup. See "Which models" |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_best` the slowest page measured took 19 s on a quiet desktop core, so on a slower or shared core use `60` (#571) |
-| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
+| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn |
+| `SCAN_MAX_WAITING` | `2` | Scans that may wait for their turn; one more is 503 `busy` (#769). Each holds its pages, at most 18 MiB |
+| `SCAN_MAX_WAIT_SECONDS` | `30` | Longest a scan waits for its turn; past it 503 `busy` (#764) |
+| `SCAN_DEADLINE_SECONDS` | `75` | One scan's time, its wait included; the read then stops and answers with what it has read (#764). The app waits 120 s, and Keton comes after the read |
 | `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
 | `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |

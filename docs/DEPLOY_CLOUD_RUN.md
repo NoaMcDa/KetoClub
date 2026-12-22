@@ -232,7 +232,8 @@ reads more dishes of a menu (D59); no deploy setting overrides any of them.
 | Menu store writes, every client together (D56) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
 | Website fetches | 10 a minute per install, 6 a minute per site | 429 |
 | Street searches per install | 20 a minute | 429 |
-| Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |
+| Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | 2 more wait (`SCAN_MAX_WAITING`), 30 s at most; then 503 `busy` |
+| One scan's time, its wait included | 75 s (`SCAN_DEADLINE_SECONDS`) | The pages read by then are the answer; 504 `timeout` with no dish |
 | Body sizes | `/v1/classify` 768 KiB, `/v1/menus` 1 MiB, `/v1/scan` 6 pages of 3 MiB | 413 |
 
 Two limits of these limits: **they live in the instance's memory**, so they

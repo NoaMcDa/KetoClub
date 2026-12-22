@@ -31,7 +31,8 @@ body adds ``tooSmallPages`` and, when any, ``unreadPages``) or 422
 ``noText`` (no writing on any page). Pages whose menu is in a language no
 engine answers yet (D40, English) are 422 ``unsupportedLanguage``
 (``otherLanguage`` in neither Hebrew nor English, #632), with no
-improvement job queued. Nothing is sent
+improvement job queued. A reader with no room or no time is 503 ``busy`` or
+504 ``timeout`` (#764, ``app.services.scan``). Nothing is sent
 anywhere (Keton spends this install's Keton bucket, as for a paste), and
 the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
@@ -64,7 +65,7 @@ from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
 from app.services.install_id import require_install_id
 from app.services.request_body import parse_body, read_capped_body
-from app.services.scan import ScanReader, scan
+from app.services.scan import PageBytes, ScanReader, scan
 
 router = APIRouter()
 
@@ -97,7 +98,9 @@ def max_scan_body_bytes(settings: Settings) -> int:
     "/scan",
     response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 503)},
+    responses={
+        status: {"model": ErrorResponse} for status in (400, 413, 422, 503, 504)
+    },
     openapi_extra=_OPENAPI,
 )
 async def scan_menu(
@@ -108,8 +111,11 @@ async def scan_menu(
     """The menu the body's pages show, its analysis, and the improvement
     job reading them again when one was queued (#567)."""
     settings: Settings = request.app.state.settings
+    # The body, then its base64, are let go as soon as they are read: a scan
+    # that waits for its turn holds its decoded pages alone (#769).
     raw = await read_capped_body(request, max_scan_body_bytes(settings))
     body = parse_body(ScanRequest, raw)
+    del raw
     if any(page.decoded_size > settings.SCAN_MAX_PAGE_BYTES for page in body.pages):
         # The server answered, and the page is too large for it: never read
         # as "could not be reached" (D35).
@@ -130,16 +136,14 @@ async def scan_menu(
             ]
         )
 
+    options = body.options.snapshot()
+    pages = [PageBytes(page.content()) for page in body.pages]
+    del body
     result = await scan(
-        body.pages,
-        body.options.snapshot(),
-        ClassifyContext.of(request, install_id),
-        ScanReader.of(request),
+        pages, options, ClassifyContext.of(request, install_id), ScanReader.of(request)
     )
     response.headers["X-KetoClub-Cache"] = result.cache
-    job_id = request.app.state.scan_improvements.offer(
-        body.pages, result, body.options.snapshot()
-    )
+    job_id = request.app.state.scan_improvements.offer(pages, result, options)
     # One ticket per answer: a better reading of the pages is classified in
     # the background and so judges every dish itself; without one, the
     # second pass over dishes past KETON_MAX_DISHES (D38).

@@ -409,6 +409,20 @@ class Settings(BaseSettings):
     # another, so a second scan waits its turn rather than competing for the
     # same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # How many scans may wait for their turn; one more is 503 busy (#769). A
+    # waiting scan holds its decoded pages, at most SCAN_MAX_PAGES x
+    # SCAN_MAX_PAGE_BYTES (18 MiB), and a request still arriving its body
+    # (24 MiB), so on Cloud Run no request holds more than the 24 MiB its
+    # memory was chosen for (deploy/cloud-run/config.sh, CONCURRENCY).
+    SCAN_MAX_WAITING: Annotated[int, Field(ge=0)] = 2
+    # The longest a scan waits for its turn, in seconds; past it 503 busy
+    # (#764), which the app shows as the server being unavailable.
+    SCAN_MAX_WAIT_SECONDS: Annotated[float, Field(gt=0)] = 30
+    # One scan's time, in seconds, its wait included (#764). A read still
+    # going then is stopped and answers with the pages it has read (504
+    # timeout with no dish). 75: the app waits 120 s, and Keton may need 40
+    # of them on the 1-vCPU estimate (KETON_MAX_DISHES).
+    SCAN_DEADLINE_SECONDS: Annotated[float, Field(gt=0)] = 75
     # The second reader for photographed pages (#561, #564): ``tesseract``
     # (the default) runs no Surya code at all; ``surya`` builds a Surya
     # reader (app.reading.surya) for the background job (#567) to call. Off
