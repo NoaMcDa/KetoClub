@@ -12,10 +12,10 @@ import 'package:ketoclub/widgets/diet_profile_copy.dart';
 
 /// The share of a menu that suits the person, at which its badge is green
 /// rather than amber.
-const int dietFitGreenFloor = 50;
+const int dietFitGreenFloor = 60;
 
-/// The share under which the badge is neutral: not a claim in colour.
-const int dietFitAmberFloor = 20;
+/// The share under which the badge is red: few dishes here suit the person.
+const int dietFitAmberFloor = 40;
 
 /// "60% FIT YOU", beside a menu's name: how many of its judged dishes suit
 /// the chosen preferences as they are (D64). It takes the keto score's
@@ -32,15 +32,11 @@ class DietFitBadge extends StatelessWidget {
     final percent = this.percent;
     if (percent == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final verdicts = VerdictColors.of(context);
     final (background, foreground) = switch (percent) {
       >= dietFitGreenFloor => (verdicts.green.pill, verdicts.green.on),
       >= dietFitAmberFloor => (verdicts.amber.pill, verdicts.amber.on),
-      _ => (
-        theme.colorScheme.surfaceContainerHighest,
-        theme.colorScheme.onSurface,
-      ),
+      _ => (verdicts.red.pill, verdicts.red.on),
     };
     return Semantics(
       container: true,
