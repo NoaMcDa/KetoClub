@@ -242,11 +242,11 @@ void main() {
       },
     );
 
-    testWidgets('user sees the List ask to zoom in while bubbles show', (
-      tester,
-    ) async {
+    testWidgets('user sees the List ask to zoom in while bubbles show, and '
+        'goes to the restaurants from it', (tester) async {
       // Setup
-      await _pumpMap(tester, _FlowFakeMapTileService());
+      final tiles = _FlowFakeMapTileService();
+      await _pumpMap(tester, tiles);
 
       // Act: on a phone the List takes the map's place; in a wide window
       // it is beside the map already.
@@ -255,6 +255,15 @@ void main() {
 
       // Assert
       expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapClustersGo));
+      await _rest(tester);
+
+      // Assert: the restaurant, listed.
+      expect(find.text(_en.mapClustersZoomIn(14)), findsNothing);
+      expect(find.text('Example grill'), findsWidgets);
+      expect(tiles.pinCalls, contains('sv8wr'));
     });
 
     testWidgets(

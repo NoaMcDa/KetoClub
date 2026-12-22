@@ -3,6 +3,7 @@ import 'dart:async';
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/account.dart';
@@ -21,6 +22,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_suggestions_section.dart';
+import 'package:ketoclub/widgets/route_title.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
@@ -403,6 +405,59 @@ void main() {
       expect(service.reads, hasLength(2));
     });
 
+    testWidgets('names the tab after the restaurant, and says the name once '
+        '(issue #801)', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'SystemChrome.setApplicationSwitcherDescription') {
+            final args = call.arguments as Map<Object?, Object?>;
+            titles.add(args['label']! as String);
+          }
+          return null;
+        });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final gate = Completer<void>();
+      final service = FakeRestaurantMapService()..gate = gate.future;
+      service.details[_grill.ref] = _detail();
+
+      // Act: a deep link, which knows no name until the read answers.
+      await _pump(tester, service);
+
+      // Assert
+      expect(titles.last, documentTitle(_en.mapRestaurantTitle));
+
+      // Act
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(titles.last, documentTitle('Example grill'));
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text(_en.mapRestaurantTitle), findsOneWidget);
+    });
+
+    testWidgets('a server out of reach is said without a word on the map '
+        '(issue #788)', (tester) async {
+      // Arrange
+      final service = FakeRestaurantMapService()
+        ..readFailure = const RestaurantMapFailed(
+          RestaurantMapFailureReason.backendUnreachable,
+        );
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text(_en.mapReadFailureUnreachable), findsOneWidget);
+      expect(find.text(_en.mapFailureUnreachable), findsNothing);
+      expect(find.text(_en.actionRetry), findsOneWidget);
+    });
+
     testWidgets('a place with no score says it has no verdicts yet', (
       tester,
     ) async {
@@ -448,6 +503,18 @@ void main() {
         final copies = {
           for (final reason in RestaurantMapFailureReason.values)
             restaurantMapFailureCopy(reason, l10n),
+        };
+
+        // Assert
+        expect(copies, hasLength(RestaurantMapFailureReason.values.length));
+      });
+
+      test('gives every reason for one restaurant its own words in '
+          '${l10n.localeName}', () {
+        // Act
+        final copies = {
+          for (final reason in RestaurantMapFailureReason.values)
+            restaurantReadFailureCopy(reason, l10n),
         };
 
         // Assert

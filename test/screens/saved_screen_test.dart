@@ -1511,6 +1511,52 @@ void main() {
       expect(find.text(_en.savedExpired), findsOneWidget);
     });
 
+    testWidgets("a map restaurant's menu claims no expiry, however long ago "
+        'it was stored (issue #786)', (tester) async {
+      // Arrange: opened just now, stored on the server three days ago.
+      const onMap = VenueRef(
+        source: MenuSource.website,
+        platformId: 'place/overture:0b5e1c',
+      );
+      const scannedOnMap = VenueRef(
+        source: MenuSource.scan,
+        platformId: 'place/osm:node/42',
+      );
+      final stored = DateTime.now().subtract(const Duration(days: 3));
+      final h = _Harness()
+        ..open(
+          CachedMenu(menu: _menuWith(onMap, stored)),
+          openedAt: DateTime.now(),
+          name: 'Pizza',
+        )
+        ..open(
+          CachedMenu(menu: _menuWith(scannedOnMap, stored)),
+          openedAt: DateTime.now(),
+          name: 'Grill',
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert: when it was opened, and no word it cannot stand behind.
+      expect(
+        find.text(
+          _en.menuSourceLine(_en.sourceWebsite, _en.savedOpenedJustNow),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_en.savedExpired), findsNothing);
+      expect(find.text(_en.savedScanKept), findsNothing);
+
+      // Act: keeping it still says so.
+      await tester.tap(_keepButton(_en.savedKeep));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.savedKept), findsOneWidget);
+    });
+
     testWidgets('the remove icon is red ink in both themes and the pin '
         'stays neutral (#254)', (tester) async {
       for (final (theme, verdicts) in [

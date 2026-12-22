@@ -3,10 +3,12 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/diet_rules.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 
 import '../fakes/fake_menu_facts_service.dart';
 
@@ -319,6 +321,58 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  group('menuFitOf (issue #779)', () {
+    /// Dishes that suit, need a change, are refused, and are left out.
+    final facts = <String, DishFacts>{
+      'plain': dishFacts(),
+      'cheese': dishFacts(groups: {FactGroup.dairy: FactRole.removable}),
+      'pasta': dishFacts(
+        groups: {FactGroup.gluten: FactRole.core, FactGroup.dairy: .possible},
+        carbLoad: CarbLoad.high,
+        carbFacts: {CarbFact.carbBody},
+        proteinLevel: ProteinLevel.low,
+      ),
+      'steak': dishFacts(groups: {FactGroup.meat: FactRole.core}),
+      'ad': dishFacts(itemType: DishItemType.notADish),
+    };
+    final menu = _menu({for (final id in facts.keys) id: 'מנה $id'});
+
+    test('counts what the menu screen counts, for every choice', () {
+      final fit = menuFitOf(menu, menuFacts(facts))!;
+
+      for (final one in DietProfile.values) {
+        for (final other in DietProfile.values) {
+          final profiles = {one, other};
+          final counts = VerdictCounts.of(
+            menu,
+            judgeByPreferences(menu, menuFacts(facts), profiles).analysis,
+          );
+          expect(
+            fit.countsFor(profiles),
+            FitCounts(
+              suitable: counts.green,
+              withChange: counts.yellow,
+              notSuitable: counts.red,
+            ),
+            reason: '$profiles',
+          );
+        }
+      }
+      expect(fit.countsFor({DietProfile.vegan}).total, 4);
+    });
+
+    test('is none with no food dish read', () {
+      expect(menuFitOf(menu, menuFacts({})), isNull);
+      expect(
+        menuFitOf(
+          _menu({'cola': 'קולה'}, category: 'שתייה קלה'),
+          menuFacts({'cola': dishFacts()}),
+        ),
+        isNull,
+      );
     });
   });
 

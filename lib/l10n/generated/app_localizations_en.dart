@@ -541,7 +541,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no page at this address. The link may be old or mistyped.';
 
   @override
-  String get notFoundAction => 'Go to Explore';
+  String get notFoundAction => 'Go to the map';
 
   @override
   String get savedPlaceholderBody =>
@@ -2305,6 +2305,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'No restaurant here matches your search and filters.';
 
   @override
+  String mapUncheckedHidden(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count places here have not been checked for your preferences yet.',
+      one: '1 place here has not been checked for your preferences yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapNoMatchesUnchecked(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'None of the places checked here match. $count more have not been checked for your preferences yet.',
+      one: 'None of the places checked here match. 1 more has not been checked for your preferences yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapUncheckedShow => 'Show them';
+
+  @override
   String get mapResetFilters => 'Reset filters';
 
   @override
@@ -2339,6 +2366,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mapClustersGo => 'Go to the restaurants';
+
+  @override
   String get mapFailureNotConfigured =>
       'This version of the app has no restaurant map.';
 
@@ -2348,7 +2378,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'KetoClub\'s server could not be reached, so the map has no restaurants.';
+      'KetoClub\'s server could not be reached, so restaurants may be missing from the map.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2360,6 +2390,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mapFailureBadResponse =>
       'KetoClub\'s server sent something the app cannot read.';
+
+  @override
+  String get mapReadFailureTimeout =>
+      'KetoClub\'s server took too long to answer.';
+
+  @override
+  String get mapReadFailureUnreachable =>
+      'KetoClub\'s server could not be reached.';
+
+  @override
+  String get mapReadFailureRateLimited =>
+      'Too many requests in a row. Wait a moment, then try again.';
 
   @override
   String get mapExploreLink => 'More ways to open a menu';
@@ -2427,6 +2469,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mapFiltersApplyUncounted => 'Apply filters';
 
   @override
   String mapChipScore(int score) {

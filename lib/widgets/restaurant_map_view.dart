@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/utils/map_cells.dart';
+import 'package:ketoclub/utils/map_clusters.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/widgets/map_cluster_bubble.dart';
@@ -13,15 +15,16 @@ import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:latlong2/latlong.dart';
 
 /// The map itself (issue #653): background tiles from [tiles], one
-/// [MapPin] per restaurant, or one [MapClusterBubble] per cluster when
-/// zoomed out (D48), a dot at the chosen [point], and the tile provider's
-/// credit, always shown. Tapping a bubble zooms in on it.
+/// [MapPin] per restaurant, or a [MapClusterBubble] per cluster when
+/// zoomed out (D48), joined where two would overlap (issue #784), a dot at
+/// the chosen [point], and the tile provider's credit, always shown.
+/// Tapping a bubble zooms in on it.
 ///
 /// The one file that touches `flutter_map` (the architecture test pins
 /// it), so the map package can change behind this widget alone.
 ///
 /// Reports the area it shows and its zoom through [onAreaChanged]
-/// whenever the camera moves, and moves to [point] each time
+/// whenever the camera moves, and moves to [viewpoint] each time
 /// [moveGeneration] goes up. With no [tiles] (a test) it draws the pins on
 /// the plain surface and sends nothing.
 class RestaurantMapView extends StatefulWidget {
@@ -39,6 +42,7 @@ class RestaurantMapView extends StatefulWidget {
     required this.initialZoom,
     required this.placeZoom,
     this.clusters = const <MapCluster>[],
+    this.viewpoint,
     super.key,
   });
 
@@ -57,7 +61,11 @@ class RestaurantMapView extends StatefulWidget {
   /// The chosen point, drawn as a dot, or null.
   final MapPoint? point;
 
-  /// Goes up each time the map should move to [point].
+  /// Where the map opens and where it moves each time [moveGeneration]
+  /// goes up; null for [initialCentre] at [initialZoom].
+  final MapViewpoint? viewpoint;
+
+  /// Goes up each time the map should move to [viewpoint].
   final int moveGeneration;
 
   /// Called with the area shown, and the zoom, after each camera change.
@@ -69,14 +77,14 @@ class RestaurantMapView extends StatefulWidget {
   /// Called when the map itself, not a pin, is tapped.
   final VoidCallback onMapTap;
 
-  /// Where the map opens with no [point].
+  /// Where the map opens with no [viewpoint].
   final MapPoint initialCentre;
 
-  /// The zoom the map opens at with no [point].
+  /// The zoom the map opens at with no [viewpoint].
   final double initialZoom;
 
-  /// The zoom the map moves to on [point], and at least the zoom a tapped
-  /// bubble moves to.
+  /// The zoom of a neighbourhood: at least the zoom a tapped bubble moves
+  /// to.
   final double placeZoom;
 
   @override
@@ -90,11 +98,11 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
   @override
   void didUpdateWidget(RestaurantMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final point = widget.point;
+    final viewpoint = widget.viewpoint;
     if (_ready &&
-        point != null &&
+        viewpoint != null &&
         widget.moveGeneration != oldWidget.moveGeneration) {
-      _map.move(LatLng(point.latitude, point.longitude), widget.placeZoom);
+      _map.move(_latLng(viewpoint.centre), viewpoint.zoom);
     }
   }
 
@@ -103,6 +111,9 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
     _map.dispose();
     super.dispose();
   }
+
+  static LatLng _latLng(MapPoint point) =>
+      LatLng(point.latitude, point.longitude);
 
   void _report(MapCamera camera) {
     final bounds = camera.visibleBounds;
@@ -117,14 +128,26 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
     );
   }
 
-  /// Zooms in on [cluster]: two steps, and at least to the place zoom,
-  /// where its cell's pins show.
-  void _zoomInOn(MapCluster cluster) {
+  /// Zooms in on [bubble]: two steps, and at least to the place zoom,
+  /// where its cell's pins show. A bubble of several cells (issue #784)
+  /// opens to all of them instead, which takes it apart.
+  void _zoomInOn(MergedCluster bubble) {
     if (!_ready) return;
-    _map.move(
-      LatLng(cluster.latitude, cluster.longitude),
-      math.max(_map.camera.zoom + 2, widget.placeZoom),
-    );
+    final camera = _map.camera;
+    final middle = LatLng(bubble.cluster.latitude, bubble.cluster.longitude);
+    if (bubble.members.length == 1) {
+      _map.move(middle, math.max(camera.zoom + 2, widget.placeZoom));
+      return;
+    }
+    final fitted = CameraFit.coordinates(
+      coordinates: [
+        for (final member in bubble.members)
+          LatLng(member.latitude, member.longitude),
+      ],
+      padding: const EdgeInsets.all(mapClusterMaxSize),
+      maxZoom: widget.placeZoom,
+    ).fit(camera);
+    _map.move(fitted.center, math.max(fitted.zoom, camera.zoom + 1));
   }
 
   @override
@@ -150,15 +173,10 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
             child: FlutterMap(
               mapController: _map,
               options: MapOptions(
-                initialCenter: point == null
-                    ? LatLng(
-                        widget.initialCentre.latitude,
-                        widget.initialCentre.longitude,
-                      )
-                    : LatLng(point.latitude, point.longitude),
-                initialZoom: point == null
-                    ? widget.initialZoom
-                    : widget.placeZoom,
+                initialCenter: _latLng(
+                  widget.viewpoint?.centre ?? widget.initialCentre,
+                ),
+                initialZoom: widget.viewpoint?.zoom ?? widget.initialZoom,
                 minZoom: 3,
                 maxZoom: 18,
                 interactionOptions: const InteractionOptions(
@@ -184,7 +202,7 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
                   MarkerLayer(
                     markers: [
                       Marker(
-                        point: LatLng(point.latitude, point.longitude),
+                        point: _latLng(point),
                         width: 20,
                         height: 20,
                         child: ExcludeSemantics(
@@ -202,22 +220,14 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
                       ),
                     ],
                   ),
+                if (widget.clusters.isNotEmpty)
+                  _ClusterLayer(
+                    clusters: widget.clusters,
+                    textDirection: Directionality.of(context),
+                    onTap: _zoomInOn,
+                  ),
                 MarkerLayer(
                   markers: [
-                    for (final cluster in widget.clusters)
-                      Marker(
-                        key: ValueKey<String>('mapCluster:${cluster.cell}'),
-                        point: LatLng(cluster.latitude, cluster.longitude),
-                        width: mapClusterMaxSize,
-                        height: mapClusterMaxSize,
-                        child: Directionality(
-                          textDirection: Directionality.of(context),
-                          child: MapClusterBubble(
-                            cluster: cluster,
-                            onTap: () => _zoomInOn(cluster),
-                          ),
-                        ),
-                      ),
                     for (final restaurant in ordered)
                       Marker(
                         key: ValueKey<String>(
@@ -253,6 +263,70 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
       ),
     );
   }
+}
+
+/// The count bubbles, joined where they would cover each other at the zoom
+/// shown (issue #784), so every number can be read.
+class _ClusterLayer extends StatefulWidget {
+  const new({
+    required this.clusters,
+    required this.textDirection,
+    required this.onTap,
+  });
+
+  final List<MapCluster> clusters;
+
+  /// The app's direction: the map around it is always left to right.
+  final TextDirection textDirection;
+
+  final ValueChanged<MergedCluster> onTap;
+
+  @override
+  State<_ClusterLayer> createState() => _ClusterLayerState();
+}
+
+class _ClusterLayerState extends State<_ClusterLayer> {
+  List<MergedCluster> _bubbles = const <MergedCluster>[];
+  List<MapCluster>? _joined;
+  double? _joinedAt;
+
+  /// The bubbles at [zoom], joined again only when it changed by a step or
+  /// the clusters did: a drag moves the map many times a second. The step
+  /// is rounded down, where bubbles are closer, so none ever covers
+  /// another in between.
+  List<MergedCluster> _at(double zoom) {
+    final step = (zoom * 4).floorToDouble() / 4;
+    if (!identical(_joined, widget.clusters) || _joinedAt != step) {
+      _joined = widget.clusters;
+      _joinedAt = step;
+      _bubbles = mergeOverlapping(
+        widget.clusters,
+        zoom: step,
+        sizeOf: mapClusterSize,
+      );
+    }
+    return _bubbles;
+  }
+
+  @override
+  Widget build(BuildContext context) => MarkerLayer(
+    markers: [
+      for (final bubble in _at(MapCamera.of(context).zoom))
+        Marker(
+          key: ValueKey<String>('mapCluster:${bubble.cluster.cell}'),
+          point: LatLng(bubble.cluster.latitude, bubble.cluster.longitude),
+          width: mapClusterMaxSize,
+          height: mapClusterMaxSize,
+          child: Directionality(
+            textDirection: widget.textDirection,
+            child: MapClusterBubble(
+              cluster: bubble.cluster,
+              onTap: () => widget.onTap(bubble),
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// The tile provider's credit, small, on the map's bottom corner.

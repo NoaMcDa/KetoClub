@@ -965,10 +965,10 @@ abstract class AppLocalizations {
   /// **'There is no page at this address. The link may be old or mistyped.'**
   String get notFoundBody;
 
-  /// No description provided for @notFoundAction.
+  /// The not-found page's way home: the first tab, the map (issue #792).
   ///
   /// In en, this message translates to:
-  /// **'Go to Explore'**
+  /// **'Go to the map'**
   String get notFoundAction;
 
   /// The empty Recent list, the same on a phone and in a browser (issue #733). Names no platform: menus are opened from the map, pasted, scanned or read from a website.
@@ -3407,6 +3407,24 @@ abstract class AppLocalizations {
   /// **'No restaurant here matches your search and filters.'**
   String get mapNoMatches;
 
+  /// Over the map, or in its List, while a filter about the chosen dietary preferences (D64) hides restaurants only because nobody has judged their dishes by them (issue #780). Before mapUncheckedShow. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place here has not been checked for your preferences yet.} other{{count} places here have not been checked for your preferences yet.}}'**
+  String mapUncheckedHidden(num count);
+
+  /// As mapUncheckedHidden, when no restaurant that was judged is left either (issue #780). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{None of the places checked here match. 1 more has not been checked for your preferences yet.} other{None of the places checked here match. {count} more have not been checked for your preferences yet.}}'**
+  String mapNoMatchesUnchecked(num count);
+
+  /// After mapUncheckedHidden or mapNoMatchesUnchecked: shows those restaurants too, each with a dash for its number (issue #780). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Show them'**
+  String get mapUncheckedShow;
+
   /// No description provided for @mapResetFilters.
   ///
   /// In en, this message translates to:
@@ -3437,6 +3455,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{1 restaurant in view.} other{{count} restaurants in view.}} Zoom in on the map to list them and filter them.'**
   String mapClustersZoomIn(num count);
 
+  /// After mapClustersZoomIn or mapClustersTruncated: moves the map to where most of the restaurants are, close enough to list them (issue #782). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the restaurants'**
+  String get mapClustersGo;
+
   /// No description provided for @mapFailureNotConfigured.
   ///
   /// In en, this message translates to:
@@ -3452,7 +3476,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapFailureUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the map has no restaurants.'**
+  /// **'KetoClub\'s server could not be reached, so restaurants may be missing from the map.'**
   String get mapFailureUnreachable;
 
   /// No description provided for @mapFailureRateLimited.
@@ -3472,6 +3496,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub\'s server sent something the app cannot read.'**
   String get mapFailureBadResponse;
+
+  /// Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server took too long to answer.'**
+  String get mapReadFailureTimeout;
+
+  /// Beside mapReadFailureTimeout: says nothing about the map, which may be full of restaurants. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached.'**
+  String get mapReadFailureUnreachable;
+
+  /// Beside mapReadFailureTimeout. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests in a row. Wait a moment, then try again.'**
+  String get mapReadFailureRateLimited;
 
   /// The map's link to Explore, whose page reads a restaurant's website or leads to the Scan tab (architecture.md D61). It named Wolt and 10bis until no device listed their venues.
   ///
@@ -3574,6 +3616,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}'**
   String mapFiltersApply(num count);
+
+  /// The filter sheet's main button in place of mapFiltersApply when how many restaurants match is not known: the map is zoomed out to count bubbles, or nobody has checked the places it would show (issue #783). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get mapFiltersApplyUncounted;
 
   /// No description provided for @mapChipScore.
   ///

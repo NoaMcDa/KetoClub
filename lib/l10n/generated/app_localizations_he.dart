@@ -537,7 +537,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get notFoundBody => 'אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.';
 
   @override
-  String get notFoundAction => 'מעבר לגילוי';
+  String get notFoundAction => 'מעבר למפה';
 
   @override
   String get savedPlaceholderBody =>
@@ -2310,6 +2310,34 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapNoMatches => 'אף מסעדה כאן לא מתאימה לחיפוש ולמסננים.';
 
   @override
+  String mapUncheckedHidden(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מקומות כאן עוד לא נבדקו לפי ההעדפות שלך.',
+      two: 'שני מקומות כאן עוד לא נבדקו לפי ההעדפות שלך.',
+      one: 'מקום אחד כאן עוד לא נבדק לפי ההעדפות שלך.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapNoMatchesUnchecked(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'אף מקום שנבדק כאן לא מתאים. עוד $count מקומות לא נבדקו לפי ההעדפות שלך.',
+      two: 'אף מקום שנבדק כאן לא מתאים. עוד שני מקומות לא נבדקו לפי ההעדפות שלך.',
+      one: 'אף מקום שנבדק כאן לא מתאים. עוד מקום אחד לא נבדק לפי ההעדפות שלך.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapUncheckedShow => 'הצגת המקומות האלה';
+
+  @override
   String get mapResetFilters => 'איפוס המסננים';
 
   @override
@@ -2346,6 +2374,9 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get mapClustersGo => 'מעבר אל המסעדות';
+
+  @override
   String get mapFailureNotConfigured =>
       'בגרסה הזו של האפליקציה אין מפת מסעדות.';
 
@@ -2354,7 +2385,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.';
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן ייתכן שחסרות מסעדות במפה.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2366,6 +2397,16 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get mapFailureBadResponse =>
       'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get mapReadFailureTimeout => 'השרת של קטוקלאב לא ענה בזמן.';
+
+  @override
+  String get mapReadFailureUnreachable => 'לא הצלחנו להגיע לשרת של קטוקלאב.';
+
+  @override
+  String get mapReadFailureRateLimited =>
+      'נשלחו יותר מדי בקשות ברצף. כדאי לחכות רגע ולנסות שוב.';
 
   @override
   String get mapExploreLink => 'עוד דרכים לפתוח תפריט';
@@ -2433,6 +2474,9 @@ class AppLocalizationsHe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mapFiltersApplyUncounted => 'החלת הסינון';
 
   @override
   String mapChipScore(int score) {

@@ -3,20 +3,24 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/map_tile.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/state/kept_menu_fit.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
+import 'package:ketoclub/utils/mercator.dart';
 
 /// Where the map's restaurants stand (issue #653).
 enum MapPhase {
@@ -158,6 +162,9 @@ final class RestaurantMapController extends ChangeNotifier {
   /// With a configured [tiles] service the map reads its pins cell by cell
   /// (D48) and [_service] serves only a restaurant's own read, and the
   /// area as a whole once the tiles routes answer 404 (an older backend).
+  ///
+  /// [facts] is asked only for what the device keeps of a menu it judged
+  /// itself ([refreshJudgedHere]); nothing is sent for it.
   new(
     this._service,
     this._settings,
@@ -165,16 +172,21 @@ final class RestaurantMapController extends ChangeNotifier {
     this._repository, {
     this.debounce = const Duration(milliseconds: 350),
     MapTileService tiles = const NoMapTileService(),
+    MenuFactsService facts = const NoMenuFactsService(),
   })
-    // The field is private and the parameter is not, so an initializing
-    // formal is not available.
+    // The fields are private and the parameters are not, so initializing
+    // formals are not available.
     // ignore: prefer_initializing_formals
-    : _tiles = tiles;
+    : _tiles = tiles,
+       // As above.
+       // ignore: prefer_initializing_formals
+       _facts = facts;
 
   /// How long the map must rest before its area is read.
   final Duration debounce;
 
   final MapTileService _tiles;
+  final MenuFactsService _facts;
   final RestaurantMapService _service;
   final SettingsStore _settings;
   final LocationService _location;
@@ -186,6 +198,11 @@ final class RestaurantMapController extends ChangeNotifier {
   /// What the last read answered, in its own order; [_restaurants] is the
   /// same ones in the order shown.
   List<Restaurant> _found = const <Restaurant>[];
+
+  /// How the menus of [_found] judged on this device suit each preference
+  /// (issue #779): shown over the server's own tally, since it is what the
+  /// menu screen shows.
+  Map<VenueRef, MenuFit> _judgedHere = const <VenueRef, MenuFit>{};
   List<Restaurant> _restaurants = const <Restaurant>[];
   Set<DietProfile> _preferences = AppSettings.defaultDietProfiles;
   bool _truncated = false;
@@ -207,6 +224,7 @@ final class RestaurantMapController extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
   double? _zoom;
+  MapViewpoint? _viewpoint;
   bool _tilesMissing = false;
   MapCellPlan? _plan;
   bool _showsClusters = false;
@@ -280,8 +298,15 @@ final class RestaurantMapController extends ChangeNotifier {
   /// Whether a [locate] is waiting for the device.
   bool get isLocating => _locating;
 
-  /// Goes up by one each time the map should move to [point]: a chosen
-  /// place, a street, the device's position or a restored choice.
+  /// Where the map looks, or null before it has shown anything: where it
+  /// last was, or where [moveGeneration] asks it to go. The map is not
+  /// there while a phone shows the List or another tab, so it opens again
+  /// here.
+  MapViewpoint? get viewpoint => _viewpoint;
+
+  /// Goes up by one each time the map should move to [viewpoint]: a chosen
+  /// place, a street, the device's position, a restored choice, or the
+  /// restaurants behind the count bubbles ([showRestaurants]).
   int get moveGeneration => _moveGeneration;
 
   /// The restaurants shown: [restaurants] under [filters] and [query], in
@@ -289,8 +314,7 @@ final class RestaurantMapController extends ChangeNotifier {
   /// than keto alone, the largest share of dishes that suit them first.
   List<Restaurant> get visible => restaurantsUnder(_filters);
 
-  /// The restaurants [filters] would show with the current [query]: what
-  /// the filter sheet's button counts before the filters are applied.
+  /// The restaurants [filters] would show with the current [query].
   List<Restaurant> restaurantsUnder(MapFilters filters) {
     final words = _queryWords(_query);
     return <Restaurant>[
@@ -303,6 +327,24 @@ final class RestaurantMapController extends ChangeNotifier {
             _matches(restaurant, words))
           restaurant,
     ];
+  }
+
+  /// How many restaurants [filters] hide for one reason alone (issue
+  /// #780): nobody has judged their dishes by [preferences]. They may well
+  /// suit the person, so the map says so rather than that none match.
+  int uncheckedUnder(MapFilters filters) =>
+      restaurantsUnder(filters.copyWith(showUnchecked: true)).length -
+      restaurantsUnder(filters).length;
+
+  /// How many restaurants [filters] would show, for the filter sheet's
+  /// button; null when that is not known (issue #783): while the map shows
+  /// count bubbles, which hold no restaurant to filter, before the area
+  /// has answered, and when all it could show are places nobody has
+  /// checked ([uncheckedUnder]).
+  int? countUnder(MapFilters filters) {
+    if (_phase != MapPhase.ready || _showsClusters) return null;
+    final count = restaurantsUnder(filters).length;
+    return count == 0 && uncheckedUnder(filters) > 0 ? null : count;
   }
 
   /// How far [restaurant] is from [point], in kilometres, or null with no
@@ -338,7 +380,7 @@ final class RestaurantMapController extends ChangeNotifier {
     } else {
       return;
     }
-    _moveGeneration++;
+    _lookAtPoint();
     _notify();
   }
 
@@ -350,6 +392,17 @@ final class RestaurantMapController extends ChangeNotifier {
   void setArea(MapArea area, {double? zoom}) {
     _area = area;
     _zoom = zoom;
+    if (zoom != null) {
+      _viewpoint = (
+        centre: (
+          latitude: mercatorLatitude(
+            (mercatorY(area.south) + mercatorY(area.north)) / 2,
+          ),
+          longitude: (area.west + area.east) / 2,
+        ),
+        zoom: zoom,
+      );
+    }
     if (!isConfigured) return;
     if (usesTiles) {
       final plan = MapCellPlan.of(area, zoom: zoom);
@@ -367,6 +420,33 @@ final class RestaurantMapController extends ChangeNotifier {
     }
     _timer?.cancel();
     _timer = Timer(debounce, () => unawaited(_read(area)));
+  }
+
+  /// Moves the map from its count bubbles ([showsClusters]) to where most
+  /// of their restaurants are, close enough for pins, so that the List
+  /// fills (issue #782). Reads them at once, since a phone showing the List
+  /// has no map to report the new area. Does nothing with no bubble.
+  void showRestaurants() {
+    final area = _area;
+    if (area == null || _clusters.isEmpty) return;
+    final closeUp = closeUpOf(
+      _clusters,
+      area: area,
+      zoom: _zoom ?? mapClusterMaxZoom,
+    );
+    _viewpoint = closeUp.viewpoint;
+    _moveGeneration++;
+    _area = closeUp.area;
+    _zoom = closeUp.viewpoint.zoom;
+    unawaited(retry());
+  }
+
+  /// Moves the map to [point], as close as a neighbourhood.
+  void _lookAtPoint() {
+    final point = _point;
+    if (point == null) return;
+    _viewpoint = (centre: point, zoom: mapPlaceZoom);
+    _moveGeneration++;
   }
 
   /// Reads the current area again: the failure notice's Retry.
@@ -400,6 +480,38 @@ final class RestaurantMapController extends ChangeNotifier {
     _show(_found);
     _dropHiddenSelection();
     _notify();
+    unawaited(refreshJudgedHere());
+  }
+
+  /// Reads again which of the restaurants shown have a menu this device
+  /// judged itself (issue #779), and shows its numbers on their pins,
+  /// cards and rows: called when the map is back on screen, since a menu
+  /// opened meanwhile may have been judged. Reads the device alone, and
+  /// under keto alone not even that.
+  Future<void> refreshJudgedHere() async {
+    final found = _found;
+    final judged = await _readJudgedHere(found);
+    // A read that ended meanwhile looked for itself.
+    if (_disposed || !identical(found, _found)) return;
+    if (mapEquals(judged, _judgedHere)) return;
+    _judgedHere = judged;
+    _show(_found);
+    _reselect();
+    _notify();
+  }
+
+  /// How the menus of [restaurants] that this device judged suit each
+  /// preference; none under keto alone, whose score is the server's.
+  Future<Map<VenueRef, MenuFit>> _readJudgedHere(
+    List<Restaurant> restaurants,
+  ) async {
+    final judged = <VenueRef, MenuFit>{};
+    if (!needsDishFacts(_preferences)) return judged;
+    for (final restaurant in restaurants) {
+      final fit = await keptMenuFit(_repository, _facts, restaurant.ref);
+      if (fit != null) judged[restaurant.ref] = fit;
+    }
+    return judged;
   }
 
   /// Turns every filter off (issue #654's Reset).
@@ -443,7 +555,7 @@ final class RestaurantMapController extends ChangeNotifier {
       _place = null;
       _street = null;
       _deviceChosen = true;
-      _moveGeneration++;
+      _lookAtPoint();
       _dropHiddenSelection();
       _notify();
       await _saveChoice();
@@ -461,7 +573,7 @@ final class RestaurantMapController extends ChangeNotifier {
     _deviceChosen = false;
     _locationOutcome = null;
     _point = (latitude: place.latitude, longitude: place.longitude);
-    _moveGeneration++;
+    _lookAtPoint();
     _dropHiddenSelection();
     _notify();
     await _saveChoice(placeId: place.id);
@@ -474,7 +586,7 @@ final class RestaurantMapController extends ChangeNotifier {
     _deviceChosen = false;
     _locationOutcome = null;
     _point = (latitude: street.latitude, longitude: street.longitude);
-    _moveGeneration++;
+    _lookAtPoint();
     _dropHiddenSelection();
     _notify();
     await _saveChoice(street: street);
@@ -533,6 +645,9 @@ final class RestaurantMapController extends ChangeNotifier {
           return;
       }
     }
+    final judged = await _readJudgedHere(found);
+    if (_isStale(generation)) return;
+    _judgedHere = judged;
     _show(found);
     _clusters = const <MapCluster>[];
     _showsClusters = false;
@@ -597,7 +712,11 @@ final class RestaurantMapController extends ChangeNotifier {
       if (area != null) await _read(area);
       return;
     }
-    _show(restaurants.values.toList()..sort(_byScore));
+    final found = restaurants.values.toList()..sort(_byScore);
+    final judged = await _readJudgedHere(found);
+    if (_isStale(generation)) return;
+    _judgedHere = judged;
+    _show(found);
     _clusters = List<MapCluster>.unmodifiable(clusters.values);
     _showsClusters = plan.clusters;
     _truncated = plan.truncated;
@@ -609,16 +728,19 @@ final class RestaurantMapController extends ChangeNotifier {
     _notify();
   }
 
-  /// Holds [found] as what the last read answered, in the order shown.
+  /// Holds [found] as what the last read answered, in the order shown,
+  /// with this device's own numbers where it has them ([_judgedHere]).
   void _show(List<Restaurant> found) {
-    _found = List<Restaurant>.unmodifiable(found);
+    _found = identical(found, _found)
+        ? found
+        : List<Restaurant>.unmodifiable(found);
     if (!needsDishFacts(_preferences)) {
       _restaurants = _found;
       return;
     }
     final ranked =
         <({int? percent, Restaurant restaurant})>[
-          for (final restaurant in found)
+          for (final restaurant in found.map(_withOwnFit))
             (
               percent: restaurant.fit?.countsFor(_preferences).percent,
               restaurant: restaurant,
@@ -632,6 +754,12 @@ final class RestaurantMapController extends ChangeNotifier {
     _restaurants = List<Restaurant>.unmodifiable(<Restaurant>[
       for (final entry in ranked) entry.restaurant,
     ]);
+  }
+
+  /// [restaurant] with this device's own numbers when it has them.
+  Restaurant _withOwnFit(Restaurant restaurant) {
+    final own = _judgedHere[restaurant.ref];
+    return own == null ? restaurant : restaurant.withFit(own);
   }
 
   /// Keeps the selected restaurant as the last read answers it, or none

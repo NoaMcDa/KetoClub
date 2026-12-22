@@ -256,6 +256,23 @@ final class Restaurant {
   /// map's "order as-is" filter reads.
   int get greenCount => counts?.green ?? pinGreenCount ?? 0;
 
+  /// This restaurant with [fit] in place of its own.
+  Restaurant withFit(MenuFit? fit) => Restaurant(
+    ref: ref,
+    name: name,
+    city: city,
+    address: address,
+    placeId: placeId,
+    latitude: latitude,
+    longitude: longitude,
+    score: score,
+    counts: counts,
+    pinGreenCount: pinGreenCount,
+    dishCount: dishCount,
+    lastSeenAt: lastSeenAt,
+    fit: fit,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is Restaurant &&

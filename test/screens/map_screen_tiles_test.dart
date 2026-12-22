@@ -51,8 +51,9 @@ Future<RestaurantMapController> _pump(
   WidgetTester tester, {
   required FakeMapTileService tiles,
   FakeRestaurantMapService? service,
+  Size size = const Size(420, 900),
 }) async {
-  tester.view.physicalSize = const Size(420, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -130,6 +131,66 @@ void main() {
       expect(find.text('Example grill'), findsOneWidget);
     });
 
+    testWidgets('bubbles that would cover each other are one, and a tap '
+        'opens it to all of its restaurants (issue #784)', (tester) async {
+      // Arrange: two neighbouring cells, and one a town away.
+      final tiles = FakeMapTileService(
+        heldPins: [
+          _grill,
+          samplePin('place_2', name: 'Pasta', latitude: 32.0877),
+        ],
+        heldClusters: const [
+          MapCluster(
+            cell: 'sv8wr',
+            count: 5,
+            latitude: 32.075,
+            longitude: 34.78,
+          ),
+          MapCluster(
+            cell: 'sv8wx',
+            count: 2,
+            latitude: 32.0877,
+            longitude: 34.78,
+          ),
+          MapCluster(
+            cell: 'sv8xq',
+            count: 9,
+            latitude: 32.17,
+            longitude: 34.84,
+          ),
+        ],
+      );
+
+      // Act
+      final controller = await _pump(tester, tiles: tiles);
+
+      // Assert: every restaurant counted once, no bubble over another.
+      expect(find.byType(MapClusterBubble), findsNWidgets(2));
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('9'), findsOneWidget);
+      expect(find.bySemanticsLabel(_en.mapClusterSemantic(7)), findsOneWidget);
+      expect(controller.clusterTotal, 16);
+      final bubbles = tester
+          .widgetList<MapClusterBubble>(find.byType(MapClusterBubble))
+          .map((b) => find.text('${b.cluster.count}'))
+          .map(
+            (number) => tester.getRect(
+              find.ancestor(of: number, matching: find.byType(InkWell)),
+            ),
+          )
+          .toList();
+      expect(bubbles.first.overlaps(bubbles.last), isFalse);
+      expect(bubbles.first.shortestSide, greaterThanOrEqualTo(44));
+
+      // Act
+      await tester.tap(find.text('7'));
+      await _settle(tester);
+
+      // Assert: both cells' restaurants on screen, as pins.
+      expect(controller.showsClusters, isFalse);
+      expect(find.byType(MapPin), findsNWidgets(2));
+    });
+
     testWidgets('the List says to zoom in while bubbles show', (tester) async {
       // Arrange
       final controller = await _pump(
@@ -144,6 +205,96 @@ void main() {
       // Assert
       expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
       expect(find.byType(RestaurantCard), findsNothing);
+    });
+
+    testWidgets('the List goes to the restaurants itself, and the map is '
+        'there too (issue #782)', (tester) async {
+      // Arrange
+      final tiles = FakeMapTileService(
+        heldPins: [
+          _grill,
+          samplePin('place_2', name: 'Pasta', latitude: 32.09),
+        ],
+        heldClusters: const [_bubble],
+      );
+      final controller = await _pump(tester, tiles: tiles);
+      await tester.tap(find.text(_en.mapShowList));
+      await _settle(tester);
+
+      // Act
+      await tester.tap(find.text(_en.mapClustersGo));
+      await _settle(tester);
+
+      // Assert
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text('Pasta'), findsOneWidget);
+      expect(find.text(_en.mapClustersGo), findsNothing);
+      final asked = tiles.pinCalls.length;
+
+      // Act: the map, which was not there meanwhile.
+      await tester.tap(find.text(_en.mapShowMap));
+      await _settle(tester);
+
+      // Assert: at the same place, with nothing read again.
+      expect(controller.showsClusters, isFalse);
+      expect(find.byType(MapPin), findsNWidgets(2));
+      expect(tiles.pinCalls, hasLength(asked));
+      expect(tiles.clusterCalls.toSet(), hasLength(tiles.clusterCalls.length));
+    });
+
+    testWidgets('on a wide window the map beside the List moves (issue '
+        '#782)', (tester) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        size: const Size(1400, 900),
+        tiles: FakeMapTileService(
+          heldPins: [_grill],
+          heldClusters: const [_bubble],
+        ),
+      );
+      expect(find.byType(MapClusterBubble), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapClustersGo));
+      await _settle(tester);
+
+      // Assert
+      expect(controller.showsClusters, isFalse);
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(find.byType(RestaurantCard), findsOneWidget);
+    });
+
+    testWidgets('the filter sheet claims no number while bubbles show '
+        '(issue #783)', (tester) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        tiles: FakeMapTileService(
+          heldPins: [_grill],
+          heldClusters: const [_bubble],
+        ),
+      );
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.mapFiltersApplyUncounted), findsOneWidget);
+      expect(find.text(_en.mapFiltersApply(0)), findsNothing);
+
+      // Act: applied, then zoomed in to the pins and opened again.
+      await tester.tap(find.text(_en.mapFiltersApplyUncounted));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('14'));
+      await _settle(tester);
+      expect(controller.showsClusters, isFalse);
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.mapFiltersApply(1)), findsOneWidget);
     });
 
     testWidgets('the whole country says only the middle is counted', (

@@ -20,6 +20,7 @@ import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_suggestions_section.dart';
+import 'package:ketoclub/widgets/route_title.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
@@ -76,6 +77,20 @@ class RestaurantScreen extends StatefulWidget {
 class _RestaurantScreenState extends State<RestaurantScreen> {
   bool _opening = false;
 
+  /// Whether no other route covers the page.
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // Back from the menu, which may have just been judged (issue #779).
+    if (onTop && !_onTop) {
+      unawaited(context.read<RestaurantPageController>().refreshJudgedHere());
+    }
+    _onTop = onTop;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,7 +108,14 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
-      await openRestaurantMenu(context, restaurant, controller.prepareMenu);
+      await openRestaurantMenu(
+        context,
+        restaurant,
+        controller.prepareMenu,
+        onRetry: () {
+          if (mounted) unawaited(_openMenu(controller, restaurant));
+        },
+      );
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -152,17 +174,13 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final preferences = watchDietPreferences(context);
     final fit = preferences == null
         ? null
-        : restaurant?.fit?.countsFor(preferences);
+        : (controller.judgedHere ?? restaurant?.fit)?.countsFor(preferences);
     final dishCount = detail?.restaurant.dishCount;
     final lastSeenAt = detail?.restaurant.lastSeenAt;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          restaurant == null
-              ? l10n.mapRestaurantTitle
-              : restaurantName(restaurant, l10n),
-        ),
-      ),
+    final page = Scaffold(
+      // The name is the page's own heading, right below, and the tab's
+      // title (issue #801).
+      appBar: AppBar(title: Text(l10n.mapRestaurantTitle)),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -233,7 +251,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
               const SizedBox(height: 16),
               AppNotice.info(
                 icon: Icons.cloud_off_outlined,
-                message: restaurantMapFailureCopy(failure, l10n),
+                message: restaurantReadFailureCopy(failure, l10n),
                 actions: [
                   AppNoticeAction(
                     label: l10n.actionRetry,
@@ -303,6 +321,12 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
           ],
         ),
       ),
+    );
+    return RouteTitle(
+      page: restaurant == null
+          ? l10n.mapRestaurantTitle
+          : restaurantName(restaurant, l10n),
+      child: page,
     );
   }
 }

@@ -19,14 +19,15 @@ import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 /// Counts the restaurants a set of filters would show, for the sheet's
-/// apply button.
-typedef MapFilterCount = int Function(MapFilters filters);
+/// apply button; null when that is not known (issue #783).
+typedef MapFilterCount = int? Function(MapFilters filters);
 
 /// Opens the map's filter sheet (issue #654) on [initial] and completes
 /// with the filters to apply, or null when it was dismissed.
 ///
 /// [countFor] counts what each choice would show, so the apply button's
-/// number is right before anything is applied. [distanceAvailable] is
+/// number is right before anything is applied; while it answers null the
+/// button claims no number. [distanceAvailable] is
 /// whether a point is chosen to measure from; without one the distance
 /// choice is disabled and says why.
 Future<MapFilters?> showMapFiltersSheet(
@@ -289,7 +290,11 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(_draft),
-                    child: Text(l10n.mapFiltersApply(count)),
+                    child: Text(
+                      count == null
+                          ? l10n.mapFiltersApplyUncounted
+                          : l10n.mapFiltersApply(count),
+                    ),
                   ),
                 ),
               ],
