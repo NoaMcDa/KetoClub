@@ -28,6 +28,9 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
+import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -69,6 +72,7 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/menu_facts_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/paywall_history_store.dart';
@@ -102,6 +106,10 @@ const String _myPlacesBoxName = 'my_places';
 /// The name of the Hive box holding the map's tiles (D48): each cell's
 /// last body and `ETag`, bounded by `mapTileCacheMaxEntries`.
 const String _mapTilesBoxName = 'map_tiles';
+
+/// The Hive box holding what each dish of a menu holds (D64), bounded by
+/// `menuFactsCacheMaxEntries`.
+const String _menuFactsBoxName = 'menu_facts';
 
 /// KetoClub's own backend, read at build time (`backend_plan.md` §4.1).
 /// Empty when the app was built with no `--dart-define=KETOCLUB_BACKEND_URL=…`,
@@ -411,6 +419,34 @@ MenuClassifier menuClassifierFor({
   heuristic,
   connectivity,
 );
+
+/// Reads what each dish of a menu holds (D64), or [NoMenuFactsService]
+/// where the build offers no preferences or has no [backendBase]: the
+/// device has no reader of its own. Constructing it performs no I/O.
+MenuFactsService menuFactsFor({
+  required bool enabled,
+  required Uri? backendBase,
+  required http.Client client,
+  required InstallIdStore installIdStore,
+  required Connectivity connectivity,
+  required Clock clock,
+}) => !enabled || backendBase == null
+    ? const NoMenuFactsService()
+    : KeptMenuFactsService(
+        BackendMenuFactsService(
+          client: client,
+          baseUrl: backendBase,
+          installIdStore: installIdStore,
+        ),
+        HiveMenuFactsCache(
+          openBox: () async {
+            await Hive.initFlutter();
+            return await Hive.openBox<String>(_menuFactsBoxName);
+          },
+          clock: clock,
+        ),
+        connectivity,
+      );
 
 /// The Scan tab's reader of photographed and PDF pages (architecture.md
 /// D15, D25, D32), also used for a website's PDF menu (D19).
@@ -875,5 +911,16 @@ AppDependencies buildDependencies() {
     // the default only in a build, such as this analysis, without the define.
     // ignore: avoid_redundant_argument_values
     dietPreferencesEnabled: kDietPreferencesEnabled,
+    // What each dish holds, for the preferences other than keto (D64):
+    // kept on the device, then the backend, with consent. The box is
+    // opened on first use; the constructors send and read nothing.
+    menuFacts: menuFactsFor(
+      enabled: kDietPreferencesEnabled,
+      backendBase: backendBase,
+      client: client,
+      installIdStore: installIdStore,
+      connectivity: connectivity,
+      clock: clock,
+    ),
   );
 }

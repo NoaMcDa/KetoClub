@@ -40,8 +40,13 @@ class VerdictCounterTiles extends StatelessWidget {
     required this.redCount,
     required this.filter,
     required this.onFilterChanged,
+    this.byPreferences = false,
     super.key,
   });
+
+  /// Whether the counts are verdicts by the person's preferences (D64), so
+  /// the tiles are labelled as the dishes' badges are.
+  final bool byPreferences;
 
   /// How many dishes are [DishVerdict.orderAsIs] — see
   /// `MenuController.greenCount`.
@@ -75,7 +80,9 @@ class VerdictCounterTiles extends StatelessWidget {
           Expanded(
             child: _Tile(
               count: greenCount,
-              label: l10n.tileGreenLabel,
+              label: byPreferences
+                  ? l10n.dietVerdictSuitable
+                  : l10n.tileGreenLabel,
               icon: Icons.check_circle,
               tone: verdictColors.green,
               active: filter == MenuFilter.greenOnly,
@@ -90,7 +97,9 @@ class VerdictCounterTiles extends StatelessWidget {
           Expanded(
             child: _Tile(
               count: yellowCount,
-              label: l10n.tileYellowLabel,
+              label: byPreferences
+                  ? l10n.dietVerdictWithChange
+                  : l10n.tileYellowLabel,
               icon: Icons.edit_note,
               tone: verdictColors.amber,
               active: filter == MenuFilter.yellowOnly,
@@ -105,7 +114,9 @@ class VerdictCounterTiles extends StatelessWidget {
           Expanded(
             child: _Tile(
               count: redCount,
-              label: l10n.tileRedLabel,
+              label: byPreferences
+                  ? l10n.dietVerdictNotSuitable
+                  : l10n.tileRedLabel,
               icon: Icons.cancel,
               tone: verdictColors.red,
               active: filter == MenuFilter.redOnly,

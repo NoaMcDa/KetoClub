@@ -1264,5 +1264,112 @@
   },
   "settingsDietTitle": "ההעדפות שלי",
   "settingsDietNote": "כל תפריט והמפה נשפטים לפיהן.",
-  "settingsDietChange": "לשנות"
+  "settingsDietChange": "לשנות",
+  "dietVerdictSuitable": "מתאים",
+  "dietVerdictWithChange": "עם שינוי",
+  "dietVerdictAskFirst": "לשאול קודם",
+  "dietVerdictNotSuitable": "לא מתאים",
+  "dietFitPercent": "{percent}%",
+  "@dietFitPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dietFitLabel": "מתאים לך",
+  "dietFitSemanticLabel": "{percent}% מהמנות מתאימות להעדפות שלך",
+  "@dietFitSemanticLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dietChosenSemanticLabel": "ההעדפות שלך: {names}",
+  "@dietChosenSemanticLabel": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "dietEditAction": "עריכה",
+  "dietEditSemanticLabel": "עריכת ההעדפות שלך",
+  "dietSayToWaiter": "לומר למלצר",
+  "dietAskWaiter": "לשאול את המלצר",
+  "dietShowWaiterCard": "להציג ככרטיס למלצר",
+  "dietHighProtein": "עתיר חלבון",
+  "dietReasonEvidence": "{group}: {evidence}",
+  "@dietReasonEvidence": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "evidence": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonPossible": "{group}: לא כתוב, כדאי לשאול",
+  "@dietReasonPossible": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonCarbs": "פחמימות",
+  "dietReasonKeto": "קיטו: {reason}",
+  "@dietReasonKeto": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonProteinLow": "מעט חלבון",
+  "dietReasonProteinMedium": "קצת חלבון",
+  "dietReasonUnknown": "אין מספיק פרטים בתפריט",
+  "dietGroupDairy": "מוצרי חלב",
+  "dietGroupGluten": "גלוטן",
+  "dietGroupGrains": "דגנים",
+  "dietGroupRefinedGrain": "קמח לבן או אורז לבן",
+  "dietGroupLegumes": "קטניות",
+  "dietGroupMeat": "בשר",
+  "dietGroupFishSeafood": "דגים או פירות ים",
+  "dietGroupShellfish": "פירות ים",
+  "dietGroupEgg": "ביצה",
+  "dietGroupHoney": "דבש",
+  "dietGroupAddedSugar": "סוכר",
+  "dietGroupDeepFried": "טיגון עמוק",
+  "dietGroupProcessedMeat": "בשר מעובד",
+  "dietGroupGelatin": "ג'לטין",
+  "dietNoteLowCarbLegumes": "קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן.",
+  "dietNoteDairyCookingFat": "מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום.",
+  "dietNotePaleoButter": "חמאה: תלוי בגרסת הפליאו שלך.",
+  "dietNotePaleoHoney": "דבש: תלוי בגרסת הפליאו שלך.",
+  "dietNotePaleoSyrup": "סילאן או מייפל: תלוי בגרסת הפליאו שלך.",
+  "dietNotePaleoProcessedMeat": "נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך.",
+  "dietFactsNotConfigured": "בינתיים האפליקציה יודעת לשפוט תפריטים רק לפי קיטו, ולכן התפריט הזה מוצג בלי תוצאות.",
+  "dietFactsBudgetSpent": "אי אפשר לבדוק תפריטים חדשים לפי ההעדפות שלך עד החודש הבא. התפריט מוצג בלי תוצאות.",
+  "dietFactsConsentWithheld": "כדי לבדוק את התפריט לפי ההעדפות שלך צריך לאשר ניתוח בהגדרות.",
+  "dietFactsOffline": "אין חיבור לאינטרנט, ולכן לא היה אפשר לבדוק את התפריט לפי ההעדפות שלך.",
+  "dietFactsTimeout": "בדיקת התפריט ארכה יותר מדי זמן. הוא מוצג בלי תוצאות.",
+  "dietFactsRateLimited": "המכשיר הזה הגיע למספר התפריטים החדשים שאפשר לבדוק כרגע. אפשר לנסות שוב מאוחר יותר.",
+  "dietFactsBadResponse": "לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות.",
+  "dietFactsBackendUnreachable": "לא היה אפשר להתחבר לשרת, ולכן התפריט מוצג בלי תוצאות.",
+  "dietFactsUnavailable": "השרת עמוס כרגע, ולכן התפריט מוצג בלי תוצאות. אפשר לנסות שוב בעוד דקה.",
+  "dietFactsTooLarge": "התפריט הזה גדול מדי לבדיקה. הוא מוצג בלי תוצאות.",
+  "dietFactsNoDishes": "לא נמצאו מנות בתפריט הזה.",
+  "dietFactsEnglish": "התפריט הזה כתוב באנגלית. בינתיים אפשר לבדוק רק תפריטים בעברית, ולכן אין בו תוצאות.",
+  "dietFactsOtherLanguage": "התפריט הזה לא כתוב בעברית. בינתיים אפשר לבדוק רק תפריטים בעברית, ולכן אין בו תוצאות.",
+  "dietShowingSuitable": "מוצגות מנות שמתאימות לך",
+  "dietShowingWithChange": "מוצגות מנות שדורשות שינוי או שאלה",
+  "dietShowingNotSuitable": "מוצגות מנות שלא מתאימות לך",
+  "dietShowingSuitableOrChange": "מוצגות מנות שמתאימות לך, כמו שהן או עם שינוי",
+  "dietLegendSuitable": "שום דבר בתפריט לא נוגד את ההעדפות שלך.",
+  "dietLegendWithChange": "מתאים אחרי שינוי או שאלה: הכרטיס אומר מה.",
+  "dietLegendNotSuitable": "מה שנוגד את ההעדפות שלך הוא חלק מהמנה.",
+  "dietLegendNote": "מנה צריכה להתאים לכל ההעדפות שנבחרו. התוצאות מבוססות רק על הטקסט של התפריט."
 }

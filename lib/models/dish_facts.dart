@@ -521,7 +521,7 @@ final class DishFacts {
       'protein: ${proteinLevel.wire})';
 }
 
-/// The facts of a whole menu, as `POST /v1/facts` answers them and as they
+/// The facts of a whole menu, as the facts route answers them and as they
 /// are kept with the menu.
 ///
 /// Immutable value type; round-trips through [toJson]/[tryFrom].

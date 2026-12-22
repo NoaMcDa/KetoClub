@@ -6,9 +6,11 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
@@ -43,8 +45,14 @@ class DishCard extends StatefulWidget {
     this.isUsual = false,
     this.onFeedback,
     this.confirmations = 0,
+    this.diet,
     super.key,
   });
+
+  /// What to show beside a verdict by the person's preferences (D64): its
+  /// own badge, the reasons in chips and the waiter's lines open. Null for
+  /// keto's own verdicts, whose card stays as it was.
+  final DietDishReport? diet;
 
   /// The dish, its category, and its verdict if any.
   final DishRow row;
@@ -138,6 +146,7 @@ class _DishCardState extends State<DishCard> {
     final row = widget.row;
     final dish = row.dish;
     final analysis = row.analysis;
+    final diet = analysis == null ? null : widget.diet;
     final verdict = analysis?.verdict;
     final tone = verdict == null
         ? null
@@ -271,6 +280,18 @@ class _DishCardState extends State<DishCard> {
                       const ProvisionalBadge(),
                     ],
                   )
+                else if (diet != null)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      StatusBadge.byPreferences(
+                        verdict: analysis.verdict,
+                        askFirst: diet.askFirst,
+                      ),
+                      if (diet.highProtein) const HighProteinBadge(),
+                    ],
+                  )
                 else
                   StatusBadge(verdict: analysis.verdict),
                 if (showAddNote || showFeedbackAction)
@@ -329,6 +350,18 @@ class _DishCardState extends State<DishCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           textColumn,
+          if (diet != null && tone != null) ...[
+            DietReasons(report: diet, tone: tone),
+            if (scriptText != null) ...[
+              const SizedBox(height: 10),
+              DietWaiterBox(
+                dishName: dish.name,
+                script: scriptText,
+                askFirst: diet.askFirst,
+                onShowCard: () => widget.onShowScript(row),
+              ),
+            ],
+          ],
           if (widget.confirmations > 0) ...[
             const SizedBox(height: 8),
             _ConfirmationsRow(count: widget.confirmations),
@@ -351,7 +384,7 @@ class _DishCardState extends State<DishCard> {
               onTap: () => widget.onEditNote!(row),
             ),
           ],
-          if (isModifiable && tone != null) ...[
+          if (isModifiable && tone != null && diet == null) ...[
             const SizedBox(height: 8),
             _ScriptDisclosure(
               dishName: dish.name,

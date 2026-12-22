@@ -12,9 +12,11 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_facts_failure.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
@@ -43,6 +45,9 @@ import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
+import 'package:ketoclub/widgets/diet_menu_copy.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
+import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/dish_confirmation_copy.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
@@ -995,6 +1000,7 @@ class _MenuScreenState extends State<MenuScreen> {
           greenCount: controller.greenCount,
           yellowCount: controller.yellowCount,
           redCount: controller.redCount,
+          byPreferences: controller.judgedByPreferences,
           filter: controller.filter,
           onFilterChanged: controller.setFilter,
         ),
@@ -1053,6 +1059,8 @@ class _MenuScreenState extends State<MenuScreen> {
       AnalysisProgressRow(phase: controller.phase),
       ?improvementLine,
       ...banners,
+      ?_factsFailureNotice(l10n, controller),
+      ?_dietSafetyNotice(l10n, controller),
       ?_namePlaceCard(l10n, controller),
       if (controller.engine != null) ...[
         RulesReasonBanner(
@@ -1199,6 +1207,51 @@ class _MenuScreenState extends State<MenuScreen> {
         return controller.refresh();
       },
       child: child,
+    );
+  }
+
+  /// Why the menu has no verdicts under the person's preferences (D64),
+  /// with the way on when there is one: asking again, or Settings.
+  Widget? _factsFailureNotice(
+    AppLocalizations l10n,
+    MenuController controller,
+  ) {
+    final reason = controller.factsFailure;
+    if (reason == null || controller.phase.isClassifying) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppNotice.info(
+        key: const ValueKey('menuFactsFailure'),
+        message: menuFactsFailureMessage(l10n, reason),
+        actions: [
+          if (reason == MenuFactsFailureReason.consentWithheld)
+            AppNoticeAction(
+              label: l10n.actionOpenSettings,
+              onPressed: () => Navigator.pushNamed(context, '/settings'),
+            ),
+          if (reason.canRetry)
+            AppNoticeAction(
+              label: l10n.actionRetry,
+              onPressed: () => _retry(controller.reanalyse),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The fixed safety wording (`docs/DIET_PROFILES.md` section 13), over
+  /// verdicts under a preference a person may take for a medical diet.
+  Widget? _dietSafetyNotice(AppLocalizations l10n, MenuController controller) {
+    if (!controller.judgedByPreferences) return null;
+    if (controller.analysis is! MenuAnalysed) return null;
+    final text = dietSafetyText(l10n, controller.dietProfiles);
+    if (text == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppNotice.info(
+        key: const ValueKey('menuDietSafety'),
+        message: text,
+      ),
     );
   }
 
@@ -1426,15 +1479,28 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
         Semantics(
           container: true,
-          child: KetoScoreBadge(score: controller.ketoScoreOutOfTen),
+          child: controller.judgedByPreferences
+              ? DietFitBadge(percent: controller.fitPercent)
+              : KetoScoreBadge(score: controller.ketoScoreOutOfTen),
         ),
       ],
     );
     final pages = _scannedPages;
-    if (pages == null) return titleRow;
+    if (pages == null && !controller.judgedByPreferences) return titleRow;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [titleRow, _scannedSourceRow(context, l10n, pages)],
+      children: [
+        titleRow,
+        if (pages != null) _scannedSourceRow(context, l10n, pages),
+        if (controller.judgedByPreferences) ...[
+          const SizedBox(height: 8),
+          DietChosenRow(
+            profiles: controller.dietProfiles,
+            onEdit: () =>
+                Navigator.pushNamed(context, dietPreferencesRoutePath),
+          ),
+        ],
+      ],
     );
   }
 
@@ -1675,11 +1741,18 @@ class _MenuScreenState extends State<MenuScreen> {
         .where((row) => !controller.countsTowardTiles(row.dish))
         .length;
     final dishes = shown.length - extras;
+    final diet = controller.judgedByPreferences;
     return switch (controller.filter) {
-      MenuFilter.greenOnly => l10n.menuShowingGreen,
-      MenuFilter.yellowOnly => l10n.menuShowingYellow,
-      MenuFilter.redOnly => l10n.menuShowingRed,
-      MenuFilter.greenAndYellow => l10n.menuShowingGreenAndYellow,
+      MenuFilter.greenOnly =>
+        diet ? l10n.dietShowingSuitable : l10n.menuShowingGreen,
+      MenuFilter.yellowOnly =>
+        diet ? l10n.dietShowingWithChange : l10n.menuShowingYellow,
+      MenuFilter.redOnly =>
+        diet ? l10n.dietShowingNotSuitable : l10n.menuShowingRed,
+      MenuFilter.greenAndYellow =>
+        diet
+            ? l10n.dietShowingSuitableOrChange
+            : l10n.menuShowingGreenAndYellow,
       MenuFilter.all =>
         extras == 0
             ? l10n.menuShowingAll(dishes)
@@ -1748,11 +1821,13 @@ class _MenuScreenState extends State<MenuScreen> {
     AppLocalizations l10n,
     AnalysisEngine? engine,
   ) {
-    final labels = [
-      l10n.verdictOrderAsIs,
-      l10n.verdictModifiable,
-      l10n.verdictNonKeto,
-    ];
+    final labels = engine is FactsEngine
+        ? [
+            l10n.dietVerdictSuitable,
+            l10n.dietVerdictWithChange,
+            l10n.dietVerdictNotSuitable,
+          ]
+        : [l10n.verdictOrderAsIs, l10n.verdictModifiable, l10n.verdictNonKeto];
     final List<String> definitions;
     final List<String> engineNotes;
     if (engine case final ModelEngine keton) {
@@ -1762,6 +1837,13 @@ class _MenuScreenState extends State<MenuScreen> {
         l10n.legendKetonNonKeto,
       ];
       engineNotes = [l10n.legendEngineModel(keton.displayName)];
+    } else if (engine is FactsEngine) {
+      definitions = [
+        l10n.dietLegendSuitable,
+        l10n.dietLegendWithChange,
+        l10n.dietLegendNotSuitable,
+      ];
+      engineNotes = [l10n.dietLegendNote];
     } else {
       final lines = verdictDefinitionsFor(defaultNetCarbLimitGrams).split('\n');
       if (lines.length != 3) return const SizedBox.shrink();
@@ -1822,6 +1904,8 @@ class _MenuScreenState extends State<MenuScreen> {
   ) {
     if (watcher == null) return null;
     final dishes = watcher.judgesDishes;
+    // Those are keto's verdicts, and none of them is on screen (D64).
+    if (dishes && controller.judgedByPreferences) return null;
     final checking = controller.stillCheckingCount;
     final waiting = !dishes
         ? l10n.scanImprovingLine
@@ -2137,6 +2221,7 @@ class _MenuScreenState extends State<MenuScreen> {
             : (marked) => unawaited(_openFeedback(controller, marked)),
         // What other diners shared about it (issue #656).
         confirmations: _confirmations?.dinersFor(row) ?? 0,
+        diet: controller.dietReportFor(row.dish.id),
       ),
     );
   }
@@ -2347,11 +2432,20 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// Opens the full-screen [WaiterCardSheet] for [row] as a modal.
   Future<void> _openWaiterCard(DishRow row) {
+    final controller = context.read<MenuController>();
     return showKetoClubSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) =>
-          WaiterCardSheet(row: row, screenBrightness: widget.screenBrightness),
+      builder: (_) => WaiterCardSheet(
+        row: row,
+        screenBrightness: widget.screenBrightness,
+        safetyText: controller.judgedByPreferences
+            ? dietSafetyText(
+                AppLocalizations.of(context)!,
+                controller.dietProfiles,
+              )
+            : null,
+      ),
     );
   }
 

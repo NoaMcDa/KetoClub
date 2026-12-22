@@ -1608,5 +1608,286 @@
   "settingsDietChange": "Change",
   "@settingsDietChange": {
     "description": "Settings' preferences card: opens the picker. The Hebrew is a draft."
+  },
+  "dietVerdictSuitable": "Suitable",
+  "@dietVerdictSuitable": {
+    "description": "Badge and counter tile for a dish that suits every chosen dietary preference as it is."
+  },
+  "dietVerdictWithChange": "With a change",
+  "@dietVerdictWithChange": {
+    "description": "Badge and counter tile for a dish that suits the chosen preferences after a change or a question."
+  },
+  "dietVerdictAskFirst": "Ask first",
+  "@dietVerdictAskFirst": {
+    "description": "Badge for a dish that suits the chosen preferences if the waiter's answer is the right one."
+  },
+  "dietVerdictNotSuitable": "Not suitable",
+  "@dietVerdictNotSuitable": {
+    "description": "Badge and counter tile for a dish that does not suit the chosen preferences."
+  },
+  "dietFitPercent": "{percent}%",
+  "@dietFitPercent": {
+    "description": "The share of a menu's dishes that suit the chosen preferences, the large number of its badge.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dietFitLabel": "Fit you",
+  "@dietFitLabel": {
+    "description": "The small label under dietFitPercent."
+  },
+  "dietFitSemanticLabel": "{percent}% of the dishes fit your preferences",
+  "@dietFitSemanticLabel": {
+    "description": "What a screen reader hears for the badge of dietFitPercent and dietFitLabel.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dietChosenSemanticLabel": "Your preferences: {names}",
+  "@dietChosenSemanticLabel": {
+    "description": "What a screen reader hears for the chips of the chosen preferences on a menu. names is a comma-separated list.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "dietEditAction": "Edit",
+  "@dietEditAction": {
+    "description": "Opens the preferences from a menu."
+  },
+  "dietEditSemanticLabel": "Edit your preferences",
+  "@dietEditSemanticLabel": {
+    "description": "What a screen reader hears for dietEditAction."
+  },
+  "dietSayToWaiter": "Say to the waiter",
+  "@dietSayToWaiter": {
+    "description": "Heading over the lines that ask for a change."
+  },
+  "dietAskWaiter": "Ask the waiter",
+  "@dietAskWaiter": {
+    "description": "Heading over the lines that only ask a question."
+  },
+  "dietShowWaiterCard": "Show as a waiter card",
+  "@dietShowWaiterCard": {
+    "description": "Opens the full-screen card with the lines for the waiter."
+  },
+  "dietHighProtein": "High protein",
+  "@dietHighProtein": {
+    "description": "Badge beside the verdict of a dish with a lot of protein."
+  },
+  "dietReasonEvidence": "{group}: {evidence}",
+  "@dietReasonEvidence": {
+    "description": "Why a dish is not simply suitable. evidence is the menu's own words, as in 'Dairy: parmesan'.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "evidence": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonPossible": "{group}: not written, worth asking",
+  "@dietReasonPossible": {
+    "description": "Why a dish needs a question: such dishes often hold the ingredient, and the menu does not say.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonCarbs": "Carbs",
+  "@dietReasonCarbs": {
+    "description": "Why a dish does not simply suit low carb."
+  },
+  "dietReasonKeto": "Keto: {reason}",
+  "@dietReasonKeto": {
+    "description": "Why a dish is not simply keto. reason is a short sentence.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dietReasonProteinLow": "Little protein",
+  "@dietReasonProteinLow": {
+    "description": "Why a dish does not suit high protein."
+  },
+  "dietReasonProteinMedium": "Some protein",
+  "@dietReasonProteinMedium": {
+    "description": "Why a dish suits high protein only with an addition."
+  },
+  "dietReasonUnknown": "The menu says too little",
+  "@dietReasonUnknown": {
+    "description": "Why a dish has to be asked about."
+  },
+  "dietGroupDairy": "Dairy",
+  "@dietGroupDairy": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupGluten": "Gluten",
+  "@dietGroupGluten": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupGrains": "Grains",
+  "@dietGroupGrains": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupRefinedGrain": "White flour or rice",
+  "@dietGroupRefinedGrain": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupLegumes": "Legumes",
+  "@dietGroupLegumes": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupMeat": "Meat",
+  "@dietGroupMeat": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupFishSeafood": "Fish or seafood",
+  "@dietGroupFishSeafood": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupShellfish": "Shellfish",
+  "@dietGroupShellfish": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupEgg": "Egg",
+  "@dietGroupEgg": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupHoney": "Honey",
+  "@dietGroupHoney": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupAddedSugar": "Sugar",
+  "@dietGroupAddedSugar": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupDeepFried": "Deep-fried",
+  "@dietGroupDeepFried": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupProcessedMeat": "Processed meat",
+  "@dietGroupProcessedMeat": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietGroupGelatin": "Gelatin",
+  "@dietGroupGelatin": {
+    "description": "An ingredient a dietary preference avoids, as a dish card names it."
+  },
+  "dietNoteLowCarbLegumes": "Legumes: some low-carb plans include them and some avoid them.",
+  "@dietNoteLowCarbLegumes": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietNoteDairyCookingFat": "A little dairy (butter or ghee). It can usually be cooked in oil instead.",
+  "@dietNoteDairyCookingFat": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietNotePaleoButter": "Butter: it depends on your version of paleo.",
+  "@dietNotePaleoButter": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietNotePaleoHoney": "Honey: it depends on your version of paleo.",
+  "@dietNotePaleoHoney": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietNotePaleoSyrup": "Date syrup or maple: it depends on your version of paleo.",
+  "@dietNotePaleoSyrup": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietNotePaleoProcessedMeat": "Sausage or cured meat: it depends on your version of paleo.",
+  "@dietNotePaleoProcessedMeat": {
+    "description": "A remark on a dish that does not change its verdict."
+  },
+  "dietFactsNotConfigured": "For now the app can judge menus for keto only, so this one is shown without verdicts.",
+  "@dietFactsNotConfigured": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences. The build or the server cannot read dishes for other preferences."
+  },
+  "dietFactsBudgetSpent": "New menus cannot be checked for your preferences until next month. This one is shown without verdicts.",
+  "@dietFactsBudgetSpent": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences. The server's monthly money limit is reached."
+  },
+  "dietFactsConsentWithheld": "Allow analysis in Settings to check this menu for your preferences.",
+  "@dietFactsConsentWithheld": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsOffline": "You are offline, so this menu could not be checked for your preferences.",
+  "@dietFactsOffline": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsTimeout": "Checking this menu took too long. It is shown without verdicts.",
+  "@dietFactsTimeout": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsRateLimited": "This device has checked as many new menus as it can for now. Try again later.",
+  "@dietFactsRateLimited": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsBadResponse": "The dishes on this menu could not be read. It is shown without verdicts.",
+  "@dietFactsBadResponse": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences. The server's answer was unusable."
+  },
+  "dietFactsBackendUnreachable": "The server could not be reached, so this menu is shown without verdicts.",
+  "@dietFactsBackendUnreachable": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsUnavailable": "The server is busy right now, so this menu is shown without verdicts. Try again in a minute.",
+  "@dietFactsUnavailable": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsTooLarge": "This menu is too large to be checked. It is shown without verdicts.",
+  "@dietFactsTooLarge": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsNoDishes": "No dishes were found on this menu.",
+  "@dietFactsNoDishes": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsEnglish": "This menu is in English. Only Hebrew menus can be checked for now, so it shows no verdicts.",
+  "@dietFactsEnglish": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietFactsOtherLanguage": "This menu is not in Hebrew. Only Hebrew menus can be checked for now, so it shows no verdicts.",
+  "@dietFactsOtherLanguage": {
+    "description": "Why a menu shows no verdicts under the chosen dietary preferences."
+  },
+  "dietShowingSuitable": "Showing dishes that suit you",
+  "@dietShowingSuitable": {
+    "description": "Over the dish list, filtered to suitable dishes."
+  },
+  "dietShowingWithChange": "Showing dishes that need a change or a question",
+  "@dietShowingWithChange": {
+    "description": "Over the dish list, filtered to dishes that need a change."
+  },
+  "dietShowingNotSuitable": "Showing dishes that do not suit you",
+  "@dietShowingNotSuitable": {
+    "description": "Over the dish list, filtered to unsuitable dishes."
+  },
+  "dietShowingSuitableOrChange": "Showing dishes that suit you, as they are or with a change",
+  "@dietShowingSuitableOrChange": {
+    "description": "Over the dish list, filtered to suitable dishes and dishes that need a change."
+  },
+  "dietLegendSuitable": "Nothing on the menu goes against your preferences.",
+  "@dietLegendSuitable": {
+    "description": "What the green verdict means, in the legend."
+  },
+  "dietLegendWithChange": "It suits you after a change or a question: the card says which.",
+  "@dietLegendWithChange": {
+    "description": "What the amber verdict means, in the legend."
+  },
+  "dietLegendNotSuitable": "What goes against your preferences is part of the dish.",
+  "@dietLegendNotSuitable": {
+    "description": "What the red verdict means, in the legend."
+  },
+  "dietLegendNote": "A dish has to suit every preference you chose. The verdicts are worked out from the menu's text alone.",
+  "@dietLegendNote": {
+    "description": "Closes the legend."
   }
 }

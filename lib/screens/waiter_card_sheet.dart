@@ -35,6 +35,7 @@ class WaiterCardSheet extends StatefulWidget {
     required this.row,
     this.screenBrightness = const NoOpScreenBrightness(),
     this.script,
+    this.safetyText,
     super.key,
   });
 
@@ -50,6 +51,10 @@ class WaiterCardSheet extends StatefulWidget {
   /// the line the person saved with their usual order (issue #655). Null
   /// shows the row's own script, as before.
   final String? script;
+
+  /// The fixed safety wording, for a dish judged under a preference a
+  /// person may take for a medical diet (D64), or null.
+  final String? safetyText;
 
   @override
   State<WaiterCardSheet> createState() => _WaiterCardSheetState();
@@ -147,6 +152,10 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
                   if (hiddenCarbs.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     _HiddenCarbsPanel(hiddenCarbs: hiddenCarbs),
+                  ],
+                  if (widget.safetyText case final String safety) ...[
+                    const SizedBox(height: 18),
+                    Text(safety, style: theme.textTheme.bodySmall),
                   ],
                 ],
               ),

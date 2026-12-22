@@ -9,6 +9,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
@@ -134,7 +135,8 @@ class AppDependencies {
   ///
   /// [dietPreferencesEnabled] defaults to false: no picker, no Settings
   /// card and no first-run question; `di.dart` passes the build's flag
-  /// (D64).
+  /// (D64). [menuFacts] defaults to [NoMenuFactsService], which has none and
+  /// sends nothing.
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -177,6 +179,7 @@ class AppDependencies {
     this.moderationClient = const NoModerationClient(),
     this.suggestionClient = const NoSuggestionClient(),
     this.dietPreferencesEnabled = false,
+    this.menuFacts = const NoMenuFactsService(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -359,4 +362,8 @@ class AppDependencies {
   /// Whether this build lets a person choose dietary preferences (D64).
   /// False until the menu and the map are judged by them.
   final bool dietPreferencesEnabled;
+
+  /// Reads what each dish of a menu holds, for the preferences other than
+  /// keto (D64).
+  final MenuFactsService menuFacts;
 }

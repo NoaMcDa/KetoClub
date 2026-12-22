@@ -56,6 +56,8 @@ const serviceRank = <String, int>{
   'premium': 0,
   'menu': 1,
   'classifier': 1,
+  // What each dish of a menu holds (architecture.md D64).
+  'facts': 2,
 };
 
 /// Paths under lib/ that hold generated code, as lib-relative prefixes.
@@ -262,6 +264,8 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/classify', {
     'services/classifier/backend_menu_classifier.dart',
   }),
+  // A menu's facts, for the preferences other than keto (D64): one client.
+  _Boundary('/v1/facts', {'services/facts/backend_menu_facts_service.dart'}),
   // `/v1/scan` is also the prefix of the better reading's status route
   // (issue #568), so the one client of that route names it too.
   _Boundary('/v1/scan', {

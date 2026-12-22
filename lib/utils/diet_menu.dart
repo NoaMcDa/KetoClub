@@ -1,0 +1,373 @@
+/// A menu judged by the preferences a person chose (D64): the dishes'
+/// facts and the choice in, verdicts and their reasons out, with no
+/// request.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/utils/classification_rules.dart';
+import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/diet_rules.dart';
+import 'package:ketoclub/utils/dish_kind.dart';
+
+/// Whether [profiles] need the dishes' facts: any choice but keto alone,
+/// which Keton answers as it always has.
+bool needsDishFacts(Set<DietProfile> profiles) =>
+    !setEquals(profiles, const <DietProfile>{DietProfile.keto});
+
+/// One thing about a dish that decided its verdict, shown on its card.
+@immutable
+sealed class DietReason {
+  /// Subclasses only.
+  const new();
+}
+
+/// The dish holds, or may hold, an ingredient group a preference avoids.
+final class IngredientReason extends DietReason {
+  /// Creates the reason.
+  const new(this.group, {this.evidence = '', this.possible = false});
+
+  /// The group.
+  final FactGroup group;
+
+  /// The menu's own words for it, or empty when it gave none.
+  final String evidence;
+
+  /// Whether the menu does not say so, and it has to be asked.
+  final bool possible;
+
+  @override
+  bool operator ==(Object other) =>
+      other is IngredientReason &&
+      other.group == group &&
+      other.evidence == evidence &&
+      other.possible == possible;
+
+  @override
+  int get hashCode => Object.hash(group, evidence, possible);
+
+  @override
+  String toString() => 'IngredientReason(${group.wire}, $evidence, $possible)';
+}
+
+/// The dish holds too many carbs for low carb.
+final class CarbsReason extends DietReason {
+  /// Creates the reason.
+  const new();
+}
+
+/// What Keton's rule [code] says of the dish, for keto.
+final class KetoReason extends DietReason {
+  /// Creates the reason.
+  const new(this.code);
+
+  /// The rule code, a key of `ketonWhyEn`.
+  final String code;
+
+  @override
+  bool operator ==(Object other) => other is KetoReason && other.code == code;
+
+  @override
+  int get hashCode => code.hashCode;
+
+  @override
+  String toString() => 'KetoReason($code)';
+}
+
+/// How much protein the dish has, for high protein.
+final class ProteinReason extends DietReason {
+  /// Creates the reason.
+  const new(this.level);
+
+  /// The level that fell short.
+  final ProteinLevel level;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProteinReason && other.level == level;
+
+  @override
+  int get hashCode => level.hashCode;
+
+  @override
+  String toString() => 'ProteinReason(${level.wire})';
+}
+
+/// The menu says too little about the dish to judge it.
+final class UnknownContentsReason extends DietReason {
+  /// Creates the reason.
+  const new();
+}
+
+/// What the card of one dish shows beside its verdict.
+@immutable
+final class DietDishReport {
+  /// Creates the report.
+  const new({
+    this.reasons = const <DietReason>[],
+    this.notes = const <DietNote>[],
+    this.askFirst = false,
+    this.highProtein = false,
+  });
+
+  /// Why the dish is not simply suitable, the first preference's reasons
+  /// first; empty for a suitable dish.
+  final List<DietReason> reasons;
+
+  /// Remarks that do not change the verdict.
+  final List<DietNote> notes;
+
+  /// Whether nothing has to be changed yet: the dish suits if the waiter's
+  /// answer is the right one.
+  final bool askFirst;
+
+  /// Whether to say the dish is high in protein: the person chose high
+  /// protein among other preferences, and it is.
+  final bool highProtein;
+}
+
+/// A menu's verdicts under one choice of preferences.
+@immutable
+final class DietMenuReport {
+  /// Creates the report.
+  const new({required this.analysis, required this.byDish});
+
+  /// The verdicts in the shape the rest of the app reads, stamped
+  /// [FactsEngine] and so never stored or uploaded.
+  final MenuAnalysed analysis;
+
+  /// What to show beside each verdict, by dish id.
+  final Map<String, DietDishReport> byDish;
+}
+
+/// Judges every dish of [menu] by [profiles], from [facts].
+///
+/// A dish with no facts is unclassified; so is one that [facts] say is not
+/// a dish, when the menu lists it as food (Keton's rule for the same).
+DietMenuReport judgeByPreferences(
+  Menu menu,
+  MenuFacts facts,
+  Set<DietProfile> profiles,
+) {
+  final kinds = dishKindsOf(menu);
+  final dishes = <AnalysedDish>[];
+  final unclassified = <String>[];
+  final byDish = <String, DietDishReport>{};
+  for (final dish in menu.allDishes) {
+    final record = facts.dishes[dish.id];
+    if (record == null) {
+      unclassified.add(dish.name);
+      continue;
+    }
+    final answer = combinedDietVerdict(record, profiles);
+    final verdict = switch (answer.verdict) {
+      DietVerdict.suitable => DishVerdict.orderAsIs,
+      DietVerdict.modifiable => DishVerdict.modifiable,
+      DietVerdict.notSuitable => DishVerdict.nonKeto,
+      DietVerdict.notADish => null,
+    };
+    if (verdict == null) {
+      if (kinds[dish.id] == DishKind.food) unclassified.add(dish.name);
+      continue;
+    }
+    final deciding = _deciding(answer);
+    final lines = <_WaiterLine>[
+      if (verdict == DishVerdict.modifiable)
+        for (final one in deciding) ..._waiterLines(record, one),
+    ];
+    // Two preferences can ask for the same thing; it is said once.
+    final hebrew = ClassificationRules.isHebrewDish(dish);
+    final script = <String>{
+      for (final line in lines)
+        if (hebrew) line.he else line.en,
+    };
+    dishes.add(
+      AnalysedDish(
+        dishId: dish.id,
+        name: dish.name,
+        verdict: verdict,
+        why: '',
+        modification: script.isEmpty ? null : script.join('\n'),
+      ),
+    );
+    byDish[dish.id] = DietDishReport(
+      reasons: verdict == DishVerdict.orderAsIs
+          ? const <DietReason>[]
+          : List<DietReason>.unmodifiable(<DietReason>{
+              for (final one in deciding) ..._reasonsOf(record, one),
+            }),
+      notes: answer.notes,
+      askFirst: lines.isNotEmpty && lines.every((line) => line.isQuestion),
+      highProtein:
+          answer.goals.length < answer.byProfile.length &&
+          answer.goals.any((goal) => goal.rule == 'P1'),
+    );
+  }
+  return DietMenuReport(
+    analysis: MenuAnalysed(
+      dishes: dishes,
+      unclassified: unclassified,
+      engine: FactsEngine(model: facts.model),
+      analysedAt: menu.fetchedAt,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    ),
+    byDish: Map<String, DietDishReport>.unmodifiable(byDish),
+  );
+}
+
+/// The answers that gave [answer] its verdict. A goal is one of them only
+/// when nothing else was chosen.
+List<DietAnswer> _deciding(CombinedDietAnswer answer) {
+  final goalsAlone = answer.goals.length == answer.byProfile.length;
+  return <DietAnswer>[
+    for (final one in answer.byProfile)
+      if (one.verdict == answer.verdict &&
+          (goalsAlone || !goalDietProfiles.contains(one.profile)))
+        one,
+  ];
+}
+
+/// Why [answer] is not simply suitable.
+List<DietReason> _reasonsOf(DishFacts facts, DietAnswer answer) {
+  if (answer.profile == DietProfile.keto) {
+    return <DietReason>[KetoReason(answer.rule)];
+  }
+  if (answer.profile == DietProfile.highProtein) {
+    return <DietReason>[ProteinReason(facts.proteinLevel)];
+  }
+  if (_saysTooLittle(answer)) return const [UnknownContentsReason()];
+  return <DietReason>[
+    if (answer.profile == DietProfile.lowCarb && _isAboutStarch(facts, answer))
+      const CarbsReason(),
+    for (final group in answer.groups)
+      IngredientReason(
+        group,
+        evidence: facts.evidence[group] ?? '',
+        possible: facts.roleOf(group) == FactRole.possible,
+      ),
+  ];
+}
+
+bool _saysTooLittle(DietAnswer answer) =>
+    answer.rule == 'M3' || answer.rule == 'LM3';
+
+/// Whether low carb decided by starch, and not by sugar alone.
+bool _isAboutStarch(DishFacts facts, DietAnswer answer) =>
+    answer.groups.isEmpty ||
+    dietWaiterActions(facts, answer).any((action) => action.group == null);
+
+/// One line to say to the waiter, in both of the languages a menu can be
+/// in.
+class _WaiterLine {
+  const new({required this.en, required this.he, this.isQuestion = false});
+
+  final String en;
+  final String he;
+
+  /// Whether it asks about the dish instead of changing it.
+  final bool isQuestion;
+}
+
+_WaiterLine get _askContents => _WaiterLine(
+  en: ketonWaiterLinesEn[CarbFact.missingInfo.wire]!,
+  he: ketonWaiterLinesHe[CarbFact.missingInfo.wire]!,
+  isQuestion: true,
+);
+
+/// What [answer]'s preference has to say to the waiter about a dish it
+/// would accept with a change. Never empty for such a dish.
+List<_WaiterLine> _waiterLines(DishFacts facts, DietAnswer answer) =>
+    switch (answer.profile) {
+      DietProfile.keto => _ketoLines(facts),
+      DietProfile.highProtein when answer.rule == 'P2' => const [
+        _WaiterLine(en: dietMoreProteinEn, he: dietMoreProteinHe),
+      ],
+      DietProfile.highProtein => [_askContents],
+      _ => [
+        for (final action in dietWaiterActions(facts, answer))
+          _actionLine(facts, action),
+      ],
+    };
+
+/// Keton's own lines: one for each fact that has one, one question for each
+/// check, or the general question when there is neither.
+List<_WaiterLine> _ketoLines(DishFacts facts) {
+  final carbFacts = <String>{for (final fact in facts.carbFacts) fact.wire};
+  final carbFlags = <String>{for (final flag in facts.carbFlags) flag.wire};
+  final lines = <_WaiterLine>[
+    for (final MapEntry(:key, value: en) in ketonWaiterLinesEn.entries)
+      if (carbFacts.contains(key))
+        _WaiterLine(
+          en: en,
+          he: ketonWaiterLinesHe[key]!,
+          isQuestion: key == CarbFact.missingInfo.wire,
+        ),
+    for (final MapEntry(:key, value: en) in ketonHiddenCarbQuestionsEn.entries)
+      if (carbFlags.contains(key))
+        _WaiterLine(
+          en: en,
+          he: ketonHiddenCarbQuestionsHe[key]!,
+          isQuestion: true,
+        ),
+  ];
+  if (lines.isNotEmpty) return lines;
+  return const [
+    _WaiterLine(
+      en: ketonFallbackQuestionEn,
+      he: ketonFallbackQuestionHe,
+      isQuestion: true,
+    ),
+  ];
+}
+
+/// The groups the bread around a filling belongs to.
+const Set<FactGroup> _breadGroups = <FactGroup>{
+  FactGroup.gluten,
+  FactGroup.grains,
+  FactGroup.refinedGrain,
+};
+
+_WaiterLine _actionLine(DishFacts facts, DietWaiterAction action) {
+  final key = action.group?.wire;
+  // The dish's own words are in the menu's language already.
+  String fill(String template, Map<String, String> names) =>
+      template.replaceFirst(
+        dietEvidencePlaceholder,
+        action.evidence.isEmpty ? names[key]! : action.evidence,
+      );
+  return switch (action.kind) {
+    DietActionKind.without => _WaiterLine(
+      en: fill(dietWithoutEn, dietGroupNamesEn),
+      he: fill(dietWithoutHe, dietGroupNamesHe),
+    ),
+    DietActionKind.choose
+        when _breadGroups.contains(action.group) &&
+            facts.carbFacts.contains(CarbFact.inBread) =>
+      const _WaiterLine(en: dietChoosePlateEn, he: dietChoosePlateHe),
+    DietActionKind.choose => _WaiterLine(
+      en: fill(dietChooseEn, dietGroupNamesEn),
+      he: fill(dietChooseHe, dietGroupNamesHe),
+    ),
+    DietActionKind.ask => _WaiterLine(
+      en: dietGroupQuestionsEn[key]!,
+      he: dietGroupQuestionsHe[key]!,
+      isQuestion: true,
+    ),
+    DietActionKind.askContents => _askContents,
+    DietActionKind.withoutBread => _WaiterLine(
+      en: ketonWaiterLinesEn[CarbFact.inBread.wire]!,
+      he: ketonWaiterLinesHe[CarbFact.inBread.wire]!,
+    ),
+    DietActionKind.swapSide => const _WaiterLine(
+      en: dietSwapSideEn,
+      he: dietSwapSideHe,
+    ),
+    DietActionKind.withoutTopping => const _WaiterLine(
+      en: dietWithoutToppingEn,
+      he: dietWithoutToppingHe,
+    ),
+  };
+}

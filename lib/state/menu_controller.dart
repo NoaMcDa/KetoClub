@@ -2,21 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_facts_failure.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
@@ -111,6 +117,10 @@ final class MenuController extends ChangeNotifier {
   /// The optional [MenuStoreClient] defaults to [NoMenuStoreClient], which
   /// sends nothing; the app passes the backend's (issue #312, D24).
   ///
+  /// The optional [MenuFactsService] and [DietPreferencesController] are
+  /// what judges a menu by other preferences than keto (D64). Without the
+  /// second the choice is keto alone and the first is never asked.
+  ///
   /// No `Clock` is injected. Every timestamp this controller exposes comes
   /// from the result it was read from — [cachedAt] and [fetchedAt] from
   /// `Menu.fetchedAt`, `analysedAt` from the classifier — so a clock here
@@ -123,7 +133,11 @@ final class MenuController extends ChangeNotifier {
     this._notes, [
     this._history = const NoVisitHistoryStore(),
     this._menuStore = const NoMenuStoreClient(),
-  ]);
+    this._facts = const NoMenuFactsService(),
+    this._preferences,
+  ]) {
+    _preferences?.addListener(_onPreferencesChanged);
+  }
 
   final MenuRepository _repository;
   final MenuClassifier _classifier;
@@ -138,6 +152,23 @@ final class MenuController extends ChangeNotifier {
   /// Contributes a fetched menu to the shared menu store (issue #312,
   /// D24); see [open] for when.
   final MenuStoreClient _menuStore;
+
+  /// Reads what each dish holds, for [judgedByPreferences].
+  final MenuFactsService _facts;
+
+  /// The person's preferences, or null where only keto is judged.
+  final DietPreferencesController? _preferences;
+
+  /// The facts of [menu], or null until they are read. Kept so that a
+  /// changed choice is judged again with no request.
+  MenuFacts? _menuFacts;
+
+  DietMenuReport? _dietReport;
+
+  MenuFactsFailureReason? _factsFailure;
+
+  /// Whether the last answer for [menu] was sought by the preferences.
+  bool _answeredByPreferences = false;
 
   /// The name the visit history holds for the open venue; see
   /// [historyName].
@@ -162,6 +193,7 @@ final class MenuController extends ChangeNotifier {
     _disposed = true;
     // Retires whatever load is in flight: its results land on nothing.
     _generation++;
+    _preferences?.removeListener(_onPreferencesChanged);
     super.dispose();
   }
 
@@ -200,6 +232,37 @@ final class MenuController extends ChangeNotifier {
 
   LoadPhase _phase = LoadPhase.idle;
   Menu? _menu;
+
+  /// The preferences the menu is judged by; never empty.
+  Set<DietProfile> get dietProfiles =>
+      _preferences?.profiles ?? AppSettings.defaultDietProfiles;
+
+  /// Whether the verdicts are the phone's own, worked out from the dishes'
+  /// facts (D64): any choice but keto alone, which is answered as it
+  /// always was. A menu judged so shows no keto verdict and no keto score.
+  bool get judgedByPreferences => needsDishFacts(dietProfiles);
+
+  /// Why [menu] has no verdicts under [dietProfiles], or null.
+  MenuFactsFailureReason? get factsFailure =>
+      judgedByPreferences && _analysis == null ? _factsFailure : null;
+
+  /// What to show beside the verdict of the dish [dishId], or null for a
+  /// verdict that is not by the preferences.
+  DietDishReport? dietReportFor(String dishId) {
+    final report = _dietReport;
+    return report != null && identical(report.analysis, _analysis)
+        ? report.byDish[dishId]
+        : null;
+  }
+
+  /// How many of the judged food dishes suit [dietProfiles] as they are,
+  /// in percent, or null when none was judged.
+  int? get fitPercent {
+    final counts = _counts;
+    return counts.total == 0
+        ? null
+        : (counts.green * 100 / counts.total).round();
+  }
 
   /// The job KetoClub's server started to judge the open menu's dishes
   /// past its per-request limit (architecture.md D38), as the answer shown
@@ -995,6 +1058,7 @@ final class MenuController extends ChangeNotifier {
         :final storedName,
       ):
         _menu = fetchedMenu;
+        _menuFacts = null;
         _isFromCache = fromCache;
         _staleReason = staleReason;
         _fetchFailure = null;
@@ -1020,20 +1084,12 @@ final class MenuController extends ChangeNotifier {
         // whatever engine made it: a server-side rules(reason) is shown at
         // once with its reason and Retry, never classified a second time
         // (issue #483, D25). Only without one is the cache consulted.
-        final reusable =
-            _arrivedReusable(fetchedAnalysis, fetchedMenu, options) ??
-            _reusableAnalysis(
-              await _repository.cached(ref),
-              fetchedMenu,
-              options,
-            );
-        if (!_isCurrent(generation)) return;
-        if (reusable != null) {
-          _analysis = reusable;
-          _settle();
-        } else {
-          await _classify(ref, fetchedMenu, options);
-        }
+        final classified = await _judge(
+          ref,
+          fetchedMenu,
+          options,
+          arrived: fetchedAnalysis,
+        );
         if (!_isCurrent(generation)) return;
         await _recordVisit(
           ref,
@@ -1041,7 +1097,7 @@ final class MenuController extends ChangeNotifier {
           hint: openHint,
           previous: previous,
           storedName: storedName,
-          classified: reusable == null,
+          classified: classified,
           analysedByFetch: fetchedAnalysis != null,
           generation: generation,
         );
@@ -1085,7 +1141,9 @@ final class MenuController extends ChangeNotifier {
     required int generation,
   }) async {
     final analysis = _analysis;
-    final counts = analysis is MenuAnalysed
+    // The history's score is keto's: verdicts by other preferences leave
+    // the last one it recorded alone (D64).
+    final counts = analysis is MenuAnalysed && analysis.engine is! FactsEngine
         ? VerdictCounts.of(menu, analysis)
         : null;
     // The store's name for a map restaurant's menu names it only when
@@ -1361,6 +1419,7 @@ final class MenuController extends ChangeNotifier {
     _ref = newRef;
     _openRef = newRef;
     _menu = menu;
+    _menuFacts = null;
     _analysis = analysis;
     _isFromCache = false;
     _staleReason = null;
@@ -1368,6 +1427,14 @@ final class MenuController extends ChangeNotifier {
     _historyCity = city;
     _dishNotes = notes;
     _pageFilter = null;
+    if (judgedByPreferences) {
+      // The analysis that came is keto's; it is kept for keto, and the
+      // better reading's dishes are judged by the choice (D64).
+      final options = _optionsFrom(await _settings.read());
+      if (!_isCurrent(generation)) return false;
+      await _judge(newRef, menu, options);
+      if (!_isCurrent(generation)) return false;
+    }
     // This replacement superseded whatever was loading; it ends the phase.
     _phase = LoadPhase.idle;
     notifyListeners();
@@ -1391,6 +1458,17 @@ final class MenuController extends ChangeNotifier {
     final ids = <String>{for (final dish in menu.allDishes) dish.id};
     if (!judged.dishes.every((dish) => ids.contains(dish.dishId))) {
       return false;
+    }
+    if (judgedByPreferences) {
+      // Keto's verdicts, for the day keto is chosen again: what is on
+      // screen is judged by the preferences and does not change (D64).
+      final kept = (await _repository.cached(ref))?.analysis;
+      await _repository.saveAnalysis(
+        ref,
+        _keptKetonVerdicts(menu, kept, judged),
+      );
+      _dishesJob = null;
+      return true;
     }
     final analysis = _keptKetonVerdicts(menu, _analysis, judged);
     final generation = ++_generation;
@@ -1503,6 +1581,7 @@ final class MenuController extends ChangeNotifier {
             TextNormaliser.menuFingerprint(previousMenu) ==
                 TextNormaliser.menuFingerprint(fetchedMenu);
         _menu = fetchedMenu;
+        _menuFacts = null;
         _isFromCache = fromCache;
         _staleReason = staleReason;
         _fetchFailure = null;
@@ -1511,7 +1590,9 @@ final class MenuController extends ChangeNotifier {
         final options = _optionsFrom(await _settings.read());
         if (!_isCurrent(generation)) return;
         if (unchanged &&
+            !judgedByPreferences &&
             previousAnalysis is MenuAnalysed &&
+            previousAnalysis.engine is! FactsEngine &&
             options.matches(previousAnalysis.options)) {
           // The dish text did not change, and neither did the options
           // that decide what a verdict means (issue #57): keep the
@@ -1519,21 +1600,140 @@ final class MenuController extends ChangeNotifier {
           // moves forward — and spend no classifier call
           // (architecture.md §6.4).
           _analysis = previousAnalysis;
-        } else if (_arrivedReusable(fetchedAnalysis, fetchedMenu, options)
-            case final arrived?) {
-          // The fetch itself carried a model analysis under these options
-          // (KetoClub's backend, D25; issue #331), and the repository has
-          // already cached it: classifying again would spend a second call.
-          _analysis = arrived;
         } else {
-          await _classify(currentRef, fetchedMenu, options);
+          // An analysis that came with the fetch under these options
+          // (KetoClub's backend, D25; issue #331) is already cached by the
+          // repository: classifying again would spend a second call.
+          await _judge(
+            currentRef,
+            fetchedMenu,
+            options,
+            arrived: fetchedAnalysis,
+            reuse: false,
+          );
         }
       case MenuFetchFailed(:final reason):
         // Nothing fresh, and nothing stale either: keep exactly what was
         // already shown, and say why a refresh could not improve on it.
         _staleReason = reason;
         _isFromCache = true;
+        // The choice may have changed while the request ran.
+        if (previousMenu != null &&
+            _answeredByPreferences != judgedByPreferences) {
+          final options = _optionsFrom(await _settings.read());
+          if (!_isCurrent(generation)) return;
+          await _judge(currentRef, previousMenu, options);
+        }
     }
+
+    if (!_isCurrent(generation)) return;
+    _phase = LoadPhase.idle;
+    notifyListeners();
+  }
+
+  /// Answers for [menu], already assigned to [menu] by the caller, by what
+  /// the person chose: keto alone through [_classify], anything else
+  /// through [_readFacts] (D64). Returns whether keto's classifier ran.
+  ///
+  /// Keto's [arrived] analysis is used when it can be, and with [reuse] the
+  /// cached one after it. A choice that changes while an answer is on its
+  /// way is answered next, so what is shown is never the other kind.
+  Future<bool> _judge(
+    VenueRef ref,
+    Menu menu,
+    ClassificationOptions options, {
+    MenuAnalysed? arrived,
+    bool reuse = true,
+  }) async {
+    final generation = _generation;
+    var classified = false;
+    do {
+      _answeredByPreferences = judgedByPreferences;
+      classified = false;
+      if (_answeredByPreferences) {
+        await _readFacts(menu);
+        continue;
+      }
+      var reusable = _arrivedReusable(arrived, menu, options);
+      if (reusable == null && reuse) {
+        final cached = await _repository.cached(ref);
+        if (!_isCurrent(generation)) return false;
+        reusable = _reusableAnalysis(cached, menu, options);
+      }
+      if (reusable != null) {
+        _analysis = reusable;
+        _settle();
+      } else {
+        await _classify(ref, menu, options);
+        classified = true;
+      }
+    } while (_isCurrent(generation) &&
+        _answeredByPreferences != judgedByPreferences);
+    return classified;
+  }
+
+  /// Reads what [menu]'s dishes hold and judges them by [dietProfiles]
+  /// (D64), or sets [factsFailure]: the menu then has no verdicts, and
+  /// never keto's under another preference's name.
+  ///
+  /// Clears [analysis] first and moves [phase] as [_classify] does.
+  Future<void> _readFacts(Menu menu) async {
+    final generation = _generation;
+    _analysis = null;
+    _factsFailure = null;
+    _phase = LoadPhase.classifying;
+    notifyListeners();
+    final consentGiven = (await _settings.read()).estimationConsentGiven;
+    if (!_isCurrent(generation)) return;
+    final result = await _facts.factsOf(menu, consentGiven: consentGiven);
+    if (!_isCurrent(generation)) return;
+    switch (result) {
+      case MenuFactsRead(:final facts):
+        _menuFacts = facts;
+        _judgeFacts(menu, facts);
+      case MenuFactsFailed(:final reason):
+        _factsFailure = reason;
+    }
+    _settle();
+  }
+
+  void _judgeFacts(Menu menu, MenuFacts facts) {
+    final report = judgeByPreferences(menu, facts, dietProfiles);
+    _dietReport = report;
+    _analysis = report.analysis;
+  }
+
+  /// Judges the open menu again under a choice that just changed: from the
+  /// facts already read when there are any, with no request.
+  void _onPreferencesChanged() {
+    final menu = _menu;
+    final ref = _ref;
+    if (_disposed || menu == null || ref == null) return;
+    final facts = _menuFacts;
+    if (judgedByPreferences && facts != null) {
+      _judgeFacts(menu, facts);
+      notifyListeners();
+      return;
+    }
+    // A load on its way reads the choice when it gets there ([_judge]).
+    if (_phase == LoadPhase.fetching || _phase.isClassifying) return;
+    unawaited(_answerAgain(ref, menu, reuse: true));
+  }
+
+  Future<void> _answerAgain(
+    VenueRef ref,
+    Menu menu, {
+    required bool reuse,
+  }) async {
+    final generation = ++_generation;
+    // Loading from the first synchronous moment, like open(); the
+    // listeners hear about it once the answer is sought, through the same
+    // path open() and refresh() use, so [phase] names the engine while the
+    // retry runs (issue #65).
+    _phase = LoadPhase.classifying;
+    final options = _optionsFrom(await _settings.read());
+    if (!_isCurrent(generation)) return;
+    await _judge(ref, menu, options, reuse: reuse);
 
     if (!_isCurrent(generation)) return;
     _phase = LoadPhase.idle;
@@ -1634,20 +1834,7 @@ final class MenuController extends ChangeNotifier {
     final currentMenu = _menu;
     final currentRef = _ref;
     if (currentMenu == null || currentRef == null || isLoading) return;
-    final generation = ++_generation;
-
-    // Loading from the first synchronous moment, like open(); the
-    // listeners hear about it once _classify notifies. Classified through
-    // the same path open() and refresh() use, so [phase] names the engine
-    // while the retry runs (issue #65).
-    _phase = LoadPhase.classifying;
-    final options = _optionsFrom(await _settings.read());
-    if (!_isCurrent(generation)) return;
-    await _classify(currentRef, currentMenu, options);
-
-    if (!_isCurrent(generation)) return;
-    _phase = LoadPhase.idle;
-    notifyListeners();
+    await _answerAgain(currentRef, currentMenu, reuse: false);
   }
 
   /// The [ClassificationOptions] [settings] ask for: consent, with the
