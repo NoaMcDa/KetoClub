@@ -373,10 +373,9 @@ class _PlanChoice extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      paywallPlanName(l10n, plan),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+                    // No style of its own: a theme style carries `ink`,
+                    // which cannot be read on the selected plan (#789).
+                    Text(paywallPlanName(l10n, plan)),
                     const SizedBox(height: 2),
                     WordWrapLabel(priceOf(plan), textAlign: TextAlign.center),
                   ],

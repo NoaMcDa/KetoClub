@@ -39,6 +39,7 @@ Future<_Harness> _pump(
   PremiumFeature? reason,
   PaywallMilestone? milestone,
   Locale locale = const Locale('en'),
+  ThemeData? theme,
 }) async {
   tester.view.physicalSize = const Size(420, 1800);
   tester.view.devicePixelRatio = 1.0;
@@ -50,7 +51,7 @@ Future<_Harness> _pump(
     ChangeNotifierProvider<PremiumController>.value(
       value: harness.controller,
       child: MaterialApp(
-        theme: AppTheme.light(),
+        theme: theme ?? AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
@@ -144,6 +145,38 @@ void main() {
         TextDirection.rtl,
       );
     });
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light()),
+      ('dark', AppTheme.dark()),
+    ]) {
+      testWidgets("in $name each plan's name and price are drawn in the "
+          "button's own text colour (#789)", (tester) async {
+        // Arrange and act
+        await _pump(tester, theme: theme);
+
+        // Assert
+        final scheme = theme.colorScheme;
+        for (final (plan, colour) in [
+          (PremiumPlan.yearly, scheme.onSecondaryContainer),
+          (PremiumPlan.monthly, scheme.onSurface),
+        ]) {
+          final name = find.text(paywallPlanName(_en, plan));
+          final lines = tester.widgetList<RichText>(
+            find.descendant(
+              of: find.ancestor(of: name, matching: find.byType(Column)).first,
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(lines, hasLength(2), reason: plan.name);
+          expect(
+            lines.map((line) => line.text.style?.color),
+            everyElement(colour),
+            reason: plan.name,
+          );
+        }
+      });
+    }
 
     testWidgets("the store's own price replaces the planned one", (
       tester,

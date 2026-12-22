@@ -10,6 +10,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
@@ -141,6 +142,17 @@ List<_Pair> _fitBadgePairs(VerdictColors colors) => [
     ),
 ];
 
+/// A segmented control's words, chosen and not (#789): what
+/// `SegmentedButton` draws from the scheme.
+List<_Pair> _segmentPairs(ColorScheme scheme) => [
+  _Pair(
+    'chosen segment',
+    scheme.onSecondaryContainer,
+    scheme.secondaryContainer,
+  ),
+  _Pair('other segment', scheme.onSurface, scheme.surface),
+];
+
 void main() {
   group('relative luminance and contrast ratio (self-test)', () {
     test('identical colours have a ratio of 1.0', () {
@@ -172,6 +184,7 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.lightSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.lightSurface),
+      ..._segmentPairs(AppTheme.light().colorScheme),
       ..._fitBadgePairs(colors),
     ]);
 
@@ -211,6 +224,7 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.darkSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.darkSurface),
+      ..._segmentPairs(AppTheme.dark().colorScheme),
       ..._fitBadgePairs(colors),
     ]);
 
