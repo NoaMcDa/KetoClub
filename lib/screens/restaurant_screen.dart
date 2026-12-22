@@ -20,6 +20,7 @@ import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_suggestions_section.dart';
+import 'package:ketoclub/widgets/route_title.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/suggest_sheet.dart';
 import 'package:provider/provider.dart';
@@ -176,14 +177,10 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
         : (controller.judgedHere ?? restaurant?.fit)?.countsFor(preferences);
     final dishCount = detail?.restaurant.dishCount;
     final lastSeenAt = detail?.restaurant.lastSeenAt;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          restaurant == null
-              ? l10n.mapRestaurantTitle
-              : restaurantName(restaurant, l10n),
-        ),
-      ),
+    final page = Scaffold(
+      // The name is the page's own heading, right below, and the tab's
+      // title (issue #801).
+      appBar: AppBar(title: Text(l10n.mapRestaurantTitle)),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -324,6 +321,12 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
           ],
         ),
       ),
+    );
+    return RouteTitle(
+      page: restaurant == null
+          ? l10n.mapRestaurantTitle
+          : restaurantName(restaurant, l10n),
+      child: page,
     );
   }
 }
