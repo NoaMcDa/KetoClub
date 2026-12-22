@@ -166,9 +166,9 @@ def test_an_upload_reads_and_writes_a_bounded_set(
 
     _store(client, "place/a", TEL_AVIV)
 
-    # Whether the place is already on the map (D62: a replacement waits
-    # for review): its menu and restaurant. Then the upsert's own:
-    # restaurant and menu, then one tile and one cluster cell.
-    assert documents.count.reads - reads == 6
+    # The restaurant and the menu, which also say whether the place is
+    # already on the map (D62: a replacement waits for review), then one
+    # tile and one cluster cell.
+    assert documents.count.reads - reads == 4
     # The menu, the restaurant, the tile and the cluster cell.
     assert documents.count.writes - writes == 4

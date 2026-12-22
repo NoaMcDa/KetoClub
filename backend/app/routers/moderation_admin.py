@@ -41,8 +41,9 @@ answer is ``Cache-Control: no-store``.
   trusted account's suggestions and menu replacements are approved as they
   arrive (:func:`approve_now`), with the note ``trusted contributor``.
 * **Approving a ``menuReplacement``** (D62) stores the queued upload, with
-  the server's analysis made when it arrived, in place of the menu on the
-  map (``app.routers.menus.put_menu``).
+  the server's analysis made when it arrived (made now when there was
+  none), in place of the menu on the map (``app.routers.menus.put_menu``).
+  It is the menu the map shows from then on, analysed or not.
 
 An item names its author only as the contributor chose to be shown: their
 nickname, or ``null`` (anonymous, or no account at all). No answer or log
@@ -72,9 +73,10 @@ from app.moderation.contributions import (
 )
 from app.moderation.kinds import PLACE_CORRECTION, ContentProblem, clean_content
 from app.routers.admin import require_admin
-from app.routers.menus import put_menu
+from app.routers.menus import StoreAnalysis, put_menu, shared_analysis
 from app.routers.reports import CONTRIBUTION_ID_PATTERN
 from app.schemas import ErrorResponse, MenuUploadRequest
+from app.services.classify import ClassifyContext
 from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 from app.store.base import Store
 
@@ -94,6 +96,10 @@ AccountHandle = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
 
 TRUSTED_NOTE = "trusted contributor"
 """The note on a contribution a trusted account's arrival approved (D62)."""
+
+
+REVIEW_BUCKET = "owner-review"
+"""The key of Keton's bucket an approval spends: no install's."""
 
 
 class QueueTarget(BaseModel):
@@ -299,11 +305,14 @@ async def on_approval(request: Request, contribution: Contribution) -> None:
     elif contribution.kind == MENU_REPLACEMENT:
         upload = MenuUploadRequest.model_validate(contribution.content["upload"])
         analysis = contribution.content.get("analysis")
+        if not isinstance(analysis, dict):
+            # The server had none when it arrived: asked again now, on a
+            # Keton bucket of the owner's own.
+            analyse: StoreAnalysis = request.app.state.store_analysis
+            context = ClassifyContext.of(request, REVIEW_BUCKET)
+            analysis = shared_analysis(await analyse(upload.menu, context))
         await put_menu(
-            request,
-            upload,
-            shared=analysis if isinstance(analysis, dict) else None,
-            origin=upload.origin,
+            request, upload, shared=analysis, origin=upload.origin, mode="replace"
         )
         logger.info("moderation menu replaced source=%s", target.source)
     elif contribution.kind == PLACE_CORRECTION:

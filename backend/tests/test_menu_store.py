@@ -42,7 +42,8 @@ def _upsert(engine: Engine, **overrides: Any) -> tuple[bool, int]:
         "now": _T0,
     }
     fields.update(overrides)
-    return menu_store.upsert(engine, **fields)
+    stored = menu_store.upsert(engine, **fields)
+    return stored.created, stored.submission_count
 
 
 def _row(engine: Engine, source: str = "website", key: str = "inventa") -> StoredMenu:

@@ -34,9 +34,12 @@ it is read ("write twice, read once"):
 sources are one restaurant and one pin.
 
 **One transaction per upload.** :meth:`FirestoreMenus.upsert` reads the
-restaurant and the menu, then the tiles and cluster cells the pin leaves
-and enters, and writes the menu, the restaurant, the tiles and the cluster
-cells together (4 to 6 reads, 4 to 6 writes). A cluster entry is
+restaurant and the menu (and the menu the map shows, when it is the
+place's other source's), decides what the upload may do
+(``app.store.uploads``, D62), then reads the tiles and cluster cells the
+pin leaves and enters, and writes the menu, the restaurant, the tiles and
+the cluster cells together (4 to 7 reads, 4 to 6 writes; a refused one 2
+or 3 reads and no write). A cluster entry is
 recomputed from its tile's pins, never incremented, so it cannot drift.
 
 **Reads per screen.** A tile is one read, a cluster cell one read, a menu
@@ -109,6 +112,7 @@ from app.store.base import (
     utc,
 )
 from app.store.documents import Document, Documents, Query, Transaction, Where
+from app.store.uploads import Upload, UploadMode
 
 logger = logging.getLogger("ketoclub.store")
 
@@ -252,6 +256,15 @@ def record_from(document: Mapping[str, Any]) -> StoredMenuRecord:
     )
 
 
+def _document_of(record: StoredMenuRecord) -> Document:
+    """A menu document's stored fields, from its record."""
+    return {
+        **{key: getattr(record, key) for key in _SUMMARY_KEYS},
+        "menu_json": record.menu_json,
+        "analysis_json": record.analysis_json,
+    }
+
+
 def _summary_json(document: Mapping[str, Any]) -> dict[str, Any]:
     return {key: document.get(key) for key in _SUMMARY_KEYS}
 
@@ -284,87 +297,38 @@ def menu_path(rid: str, source: str) -> str:
 # --- the upload, and the counts refresh, in one transaction ------------------------
 
 
-class _Upload:
-    """One upload's fields, prepared outside the transaction."""
-
-    def __init__(
-        self,
-        *,
-        platform_id: str,
-        venue_name: str | None,
-        city: str | None,
-        menu: dict[str, Any],
-        analysis: dict[str, Any] | None,
-        now: datetime,
-        latitude: float | None,
-        longitude: float | None,
-        address: str | None,
-        place_id: str | None,
-        origin: str | None,
-    ) -> None:
-        self.platform_id = platform_id
-        self.venue_name = venue_name
-        self.city = city
-        self.menu = menu
-        self.menu_json = menu_store.to_json(menu)
-        self.analysis_json = None if analysis is None else menu_store.to_json(analysis)
-        self.dish_count = menu_store.count_dishes(menu)
-        self.score = menu_store.score_of(analysis)
-        self.now = utc(now)
-        self.located = latitude is not None and longitude is not None
-        self.latitude = latitude
-        self.longitude = longitude
-        self.address = address
-        self.place_id = place_id
-        self.origin = origin
-
-    def merged(self, source: str, old: Document | None) -> Document:
-        """The menu document after this upload: ``menu_store.upsert``'s
-        rules, field for field."""
-        if old is None:
-            return {
-                "source": source,
-                "platform_id": self.platform_id,
-                "venue_name": self.venue_name,
-                "city": self.city,
-                "menu_json": self.menu_json,
-                "analysis_json": self.analysis_json,
-                "dish_count": self.dish_count,
-                "score": self.score,
-                "first_seen_at": self.now,
-                "last_seen_at": self.now,
-                "submission_count": 1,
-                "latitude": self.latitude if self.located else None,
-                "longitude": self.longitude if self.located else None,
-                "address": self.address,
-                "place_id": self.place_id,
-                "origin": self.origin,
-            }
-        new = dict(old)
-        # The menu and its analysis are replaced together; a weaker upload
-        # only counts as a sighting (#688).
-        if not menu_store.is_weaker_upload(
-            dish_count=self.dish_count,
-            analysis_json=self.analysis_json,
-            stored_dish_count=int(old["dish_count"]),
-            stored_analysis_json=old.get("analysis_json"),
-        ):
-            if not same_dishes(old["menu_json"], self.menu):
-                # It described the old dishes (D64).
-                new["fit"] = None
-            new["menu_json"] = self.menu_json
-            new["dish_count"] = self.dish_count
-            new["analysis_json"] = self.analysis_json
-            new["score"] = self.score
-        for key in ("venue_name", "city", "address", "place_id", "origin"):
-            if getattr(self, key) is not None:
-                new[key] = getattr(self, key)
-        if self.located:
-            new["latitude"] = self.latitude
-            new["longitude"] = self.longitude
-        new["last_seen_at"] = self.now
-        new["submission_count"] = int(old["submission_count"]) + 1
-        return new
+def _merged(
+    upload: Upload, source: str, platform_id: str, old: Document | None
+) -> Document:
+    """The menu document after a ``merge``: ``menu_store.upsert``'s rules,
+    field for field."""
+    if old is None:
+        return upload.replacing(source, platform_id, None, None)
+    new = dict(old)
+    # The menu and its analysis are replaced together; a weaker upload
+    # only counts as a sighting (#688).
+    if not menu_store.is_weaker_upload(
+        dish_count=upload.dish_count,
+        analysis_json=upload.analysis_json,
+        stored_dish_count=int(old["dish_count"]),
+        stored_analysis_json=old.get("analysis_json"),
+    ):
+        if not same_dishes(old["menu_json"], upload.menu):
+            # It described the old dishes (D64).
+            new["fit"] = None
+        new["menu_json"] = upload.menu_json
+        new["dish_count"] = upload.dish_count
+        new["analysis_json"] = upload.analysis_json
+        new["score"] = upload.score
+    for key in ("venue_name", "city", "address", "place_id", "origin"):
+        if getattr(upload, key) is not None:
+            new[key] = getattr(upload, key)
+    if upload.located:
+        new["latitude"] = upload.latitude
+        new["longitude"] = upload.longitude
+    new["last_seen_at"] = upload.now
+    new["submission_count"] = int(old["submission_count"]) + 1
+    return new
 
 
 def _with_counts(document: Document, rid: str) -> Document:
@@ -379,28 +343,98 @@ def _with_counts(document: Document, rid: str) -> Document:
     return document
 
 
-async def _rewrite(
+async def _shown(
+    transaction: Transaction,
+    rid: str,
+    restaurant: Mapping[str, Any],
+    read: Mapping[str, Document | None],
+) -> StoredMenuRecord | None:
+    """The menu the map shows of ``restaurant`` (``app.store.base.chosen``),
+    with its content: from the documents already ``read``, else one more
+    read."""
+    summary = chosen(
+        summary_from(entry) for entry in (restaurant.get("menus") or {}).values()
+    )
+    if summary is None:
+        return None
+    path = menu_path(rid, summary.source)
+    if path not in read:
+        read = await transaction.get_many([path])
+    document = read[path]
+    return None if document is None else record_from(document)
+
+
+async def _write_upload(
     transaction: Transaction,
     *,
     rid: str,
     source: str,
-    upload: _Upload | None,
-) -> Upserted | None:
-    """The one transaction behind an upload (``upload``) or a counts
-    refresh (``None``): the menu, its restaurant, its pin's tiles and
-    their cluster cells. None when a refresh finds no menu."""
+    platform_id: str,
+    upload: Upload,
+    mode: UploadMode,
+) -> Upserted:
+    """The one transaction behind an upload: what it may do to the
+    restaurant is decided here (``app.store.uploads``), then the menu, its
+    restaurant, its pin's tiles and their cluster cells are written."""
     rpath, mpath = restaurant_path(rid), menu_path(rid, source)
     found = await transaction.get_many([rpath, mpath])
-    old_menu = found[mpath]
-    if upload is None:
-        if old_menu is None:
-            return None
-        menu_doc = dict(old_menu)
+    restaurant, old = found[rpath] or {}, found[mpath]
+    shown = (
+        None if mode == "merge" else await _shown(transaction, rid, restaurant, found)
+    )
+    if mode == "guarded" and shown is not None:
+        if upload.changes(shown):
+            return Upserted(
+                created=False,
+                submission_count=shown.submission_count,
+                refused=True,
+            )
+        # A sighting of the menu shown, whichever source it came from.
+        menu_doc = {**_document_of(shown), **upload.sighted(shown)}
+        created = False
     else:
-        menu_doc = upload.merged(source, old_menu)
-    menu_doc = _checked(mpath, _with_counts(menu_doc, rid))
+        created = old is None
+        if mode == "replace":
+            before = None if old is None else record_from(old)
+            menu_doc = upload.replacing(source, platform_id, before, shown)
+        else:
+            menu_doc = _merged(upload, source, platform_id, old)
+    return await _rewrite(
+        transaction, rid=rid, menu_doc=menu_doc, restaurant=restaurant, created=created
+    )
 
-    restaurant = dict(found[rpath] or {})
+
+async def _recount(
+    transaction: Transaction, *, rid: str, source: str
+) -> Upserted | None:
+    """The one transaction behind a counts refresh; None with no menu."""
+    rpath, mpath = restaurant_path(rid), menu_path(rid, source)
+    found = await transaction.get_many([rpath, mpath])
+    stored = found[mpath]
+    if stored is None:
+        return None
+    return await _rewrite(
+        transaction,
+        rid=rid,
+        menu_doc=dict(stored),
+        restaurant=found[rpath] or {},
+        created=False,
+    )
+
+
+async def _rewrite(
+    transaction: Transaction,
+    *,
+    rid: str,
+    menu_doc: Document,
+    restaurant: Mapping[str, Any],
+    created: bool,
+) -> Upserted:
+    """Writes ``menu_doc`` with its counts, and with it its restaurant, its
+    pin's tiles and their cluster cells."""
+    source = str(menu_doc["source"])
+    mpath, rpath = menu_path(rid, source), restaurant_path(rid)
+    menu_doc = _checked(mpath, _with_counts(menu_doc, rid))
     menus = dict(restaurant.get("menus") or {})
     menus[source] = _summary_json(menu_doc)
     pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
@@ -414,7 +448,7 @@ async def _rewrite(
     tiles.write(transaction)
 
     return Upserted(
-        created=old_menu is None,
+        created=created,
         submission_count=int(menu_doc["submission_count"]),
         cells=tiles.cells,
     )
@@ -665,9 +699,9 @@ class FirestoreMenus:
         address: str | None = None,
         place_id: str | None = None,
         origin: str | None = None,
+        mode: UploadMode = "merge",
     ) -> Upserted:
-        upload = _Upload(
-            platform_id=platform_id,
+        upload = menu_store.prepare_upload(
             venue_name=venue_name,
             city=city,
             menu=menu,
@@ -681,12 +715,17 @@ class FirestoreMenus:
         )
         rid = restaurant_id(source, platform_id)
 
-        async def body(transaction: Transaction) -> Upserted | None:
-            return await _rewrite(transaction, rid=rid, source=source, upload=upload)
+        async def body(transaction: Transaction) -> Upserted:
+            return await _write_upload(
+                transaction,
+                rid=rid,
+                source=source,
+                platform_id=platform_id,
+                upload=upload,
+                mode=mode,
+            )
 
-        result = await self._documents.transaction(body)
-        assert result is not None  # an upload always writes its menu
-        return result
+        return await self._documents.transaction(body)
 
     async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
         path = menu_path(restaurant_id(source, platform_id), source)
@@ -829,9 +868,7 @@ class FirestoreMenus:
                 async def body(
                     transaction: Transaction, rid: str = rid, source: str = source
                 ) -> Upserted | None:
-                    return await _rewrite(
-                        transaction, rid=rid, source=source, upload=None
-                    )
+                    return await _recount(transaction, rid=rid, source=source)
 
                 if await self._documents.transaction(body) is not None:
                     refreshed += 1

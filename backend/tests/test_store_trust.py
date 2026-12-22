@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 from app.accounts.users import DocumentUserRepository, account_handle
 from app.config import Settings
 from app.main import create_app
+from app.store import geohash
 from app.store.documents import InMemoryDocuments
+from app.store.firestore_store import FirestoreStore
 from tests.server_engine import (
     UPLOADER_UID,
     judge_honestly,
@@ -39,16 +41,21 @@ def _settings() -> Settings:
     )
 
 
-@pytest.fixture
-def client() -> Iterator[TestClient]:
-    with TestClient(create_app(settings=_settings())) as test_client:
+@pytest.fixture(params=["sql", "firestore-memory"])
+def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
+    """The app over each store the tests can open."""
+    settings = _settings()
+    app = create_app(settings=settings)
+    if request.param != "sql":
+        app.state.store = FirestoreStore(InMemoryDocuments(), settings)
+    with TestClient(app) as test_client:
         stand_in_engine(test_client)
         yield test_client
 
 
-def _menu(*names: str) -> dict[str, Any]:
+def _menu(*names: str, source: str = "scan") -> dict[str, Any]:
     return {
-        "venueRef": {"source": "scan", "platformId": _PLACE_ID},
+        "venueRef": {"source": source, "platformId": _PLACE_ID},
         "currency": "ILS",
         "fetchedAt": "2026-12-16T10:00:00.000Z",
         "categories": [
@@ -87,6 +94,65 @@ def _stored_dishes(client: TestClient) -> list[str]:
     ]
 
 
+def _seed(client: TestClient, *names: str) -> None:
+    """The restaurant as KetoClub's own seed puts it on the map (D49)."""
+    response = client.post(
+        "/v1/admin/seed-menus",
+        json={
+            "source": "website",
+            "platform_id": _PLACE_ID,
+            "venue_name": "Hamosad",
+            "city": "Tel Aviv",
+            "menu": _menu(*names, source="website"),
+            "analysis": _analysis(*names),
+            "latitude": _TEL_AVIV[0],
+            "longitude": _TEL_AVIV[1],
+        },
+        headers=_ADMIN,
+    )
+    assert response.status_code == 201, response.text
+
+
+def _analysis(*names: str) -> dict[str, Any]:
+    """Keton's analysis of ``_menu(*names)``: every dish green."""
+    return {
+        "dishes": [
+            {
+                "dishId": f"d{index}",
+                "name": name,
+                "verdict": "orderAsIs",
+                "why": "סיבה",
+                "modification": None,
+                "hiddenCarbs": [],
+            }
+            for index, name in enumerate(names)
+        ],
+        "unclassified": [],
+        "engine": {"kind": "model", "model": "keton", "version": "0.5.1"},
+        "analysedAt": "2026-12-16T10:00:00.000Z",
+        "schemaVersion": 1,
+    }
+
+
+def _pins(client: TestClient) -> list[dict[str, Any]]:
+    cell = geohash.encode(*_TEL_AVIV, geohash.TILE_PRECISION)
+    answer = client.get(
+        f"/v1/map/tiles/{cell}", headers={"X-KetoClub-Install-Id": _INSTALL_ID}
+    )
+    pins: list[dict[str, Any]] = answer.json()["pins"]
+    return pins
+
+
+def _approve(client: TestClient, item: dict[str, Any]) -> None:
+    approved = client.post(
+        f"/v1/admin/contributions/{item['id']}/review",
+        json={"action": "approve"},
+        headers=_ADMIN,
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+
+
 def _queue(client: TestClient) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = client.get("/v1/admin/queue", headers=_ADMIN).json()[
         "items"
@@ -119,6 +185,88 @@ def test_a_replacement_waits_and_the_current_menu_stays(client: TestClient) -> N
     assert item["from_account"] is True
     assert item["author_trusted"] is False
     assert UPLOADER_UID not in str(item)
+
+
+def test_a_scan_of_a_seeded_restaurant_waits_too(client: TestClient) -> None:
+    """#759: a place under any source is one restaurant, so a stranger's
+    scan of it is a replacement of the seeded website menu."""
+    _seed(client, "סטייק אנטריקוט")
+    before = _pins(client)
+
+    response = _upload(client, "פסטה", venue_name="STRANGER", latitude=32.2)
+
+    assert response.status_code == 202
+    assert response.json()["queued"] is True
+    assert _pins(client) == before
+    assert before[0]["name"] == "Hamosad"
+    assert len(_queue(client)) == 1
+
+    _approve(client, _queue(client)[0])
+
+    assert _pins(client) == []  # it said the place is elsewhere, and it moved
+
+
+def test_the_same_dishes_under_another_city_wait(client: TestClient) -> None:
+    """#775."""
+    _upload(client, "סטייק אנטריקוט")
+
+    response = _upload(client, "סטייק אנטריקוט", city="visit evil.example")
+
+    assert response.status_code == 202
+    stored = client.get(f"/v1/menus/scan/{_PLACE_ID}").json()
+    assert stored["city"] == "Tel Aviv"
+
+
+def test_the_same_menu_read_later_is_a_sighting(client: TestClient) -> None:
+    """#767."""
+    _upload(client, "סטייק אנטריקוט")
+    again = {**_menu("סטייק אנטריקוט"), "fetchedAt": "2026-12-20T10:00:00.000Z"}
+
+    response = _upload(client, "סטייק אנטריקוט", menu=again)
+
+    assert response.status_code == 200
+    assert response.json()["queued"] is False
+    assert _queue(client) == []
+
+
+def test_an_approved_menu_with_no_analysis_replaces_an_analysed_one(
+    client: TestClient,
+) -> None:
+    """#766: the server had no analysis of the replacement, neither when it
+    arrived nor at the approval; the owner still published it."""
+    _seed(client, "סטייק אנטריקוט")
+    _upload(client, "סלט חסה", venue_name="NEW NAME")
+
+    _approve(client, _queue(client)[0])
+
+    [pin] = _pins(client)
+    assert (pin["name"], pin["score"], pin["source"]) == ("NEW NAME", None, "scan")
+    assert _stored_dishes(client) == ["סלט חסה"]
+
+
+def test_an_approval_asks_again_for_a_missing_analysis(client: TestClient) -> None:
+    _seed(client, "סטייק אנטריקוט")
+    _upload(client, "סלט חסה")  # no analysis when it arrives
+    engine = client.app.state.store_analysis  # type: ignore[attr-defined]
+    engine.judges(_menu("סלט חסה"), _analysis("סלט חסה"))
+
+    _approve(client, _queue(client)[0])
+
+    [pin] = _pins(client)
+    assert (pin["green"], pin["score"]) == (1, 10.0)
+
+
+def test_a_trusted_menu_with_no_analysis_replaces_too(client: TestClient) -> None:
+    """#766, the other half: a trusted upload answered 200 and kept the old
+    menu."""
+    _seed(client, "סטייק אנטריקוט")
+    trust_uploader(client)
+
+    assert _upload(client, "סלט חסה").status_code == 201
+
+    [pin] = _pins(client)
+    assert pin["score"] is None
+    assert _stored_dishes(client) == ["סלט חסה"]
 
 
 def test_approving_a_replacement_puts_it_on_the_map(client: TestClient) -> None:

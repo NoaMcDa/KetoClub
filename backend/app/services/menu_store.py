@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import Engine, delete, or_, select
+from sqlalchemy import Engine, Select, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,8 +48,21 @@ from app.db import get_session
 from app.keto.models import AnalysisEngine, Menu, MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.models import StoredMenu
+from app.store.base import (
+    PLACE_KEY_PREFIX,
+    StoredMenuRecord,
+    Upserted,
+    facts_payload,
+    facts_text,
+    pin_cells,
+    pin_of,
+    restaurant_id,
+    same_dishes,
+    utc,
+)
 from app.store.base import Area as Area
-from app.store.base import same_dishes
+from app.store.base import chosen as shown_menu
+from app.store.uploads import Upload, UploadMode
 
 _ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
@@ -225,11 +238,108 @@ def _existing(session: Session, source: str, platform_id: str) -> StoredMenu | N
     return session.get(StoredMenu, (source, platform_id))
 
 
-def upsert(
-    engine: Engine,
+def summary_fields(row: StoredMenu) -> dict[str, Any]:
+    """A row's :class:`~app.store.base.MenuSummary` fields."""
+    counts = stored_counts(row)
+    return {
+        "source": row.source,
+        "platform_id": row.platform_id,
+        "venue_name": row.venue_name,
+        "city": row.city,
+        "address": row.address,
+        "place_id": row.place_id,
+        "latitude": row.latitude,
+        "longitude": row.longitude,
+        "dish_count": row.dish_count,
+        "score": row.score,
+        "counts": counts,
+        "food_score": None if counts is None else row.food_score,
+        "first_seen_at": utc(row.first_seen_at),
+        "last_seen_at": utc(row.last_seen_at),
+        "submission_count": row.submission_count,
+        "origin": row.origin,
+        "fit": None if row.fit_json is None else facts_payload(row.fit_json),
+    }
+
+
+def record_of(row: StoredMenu) -> StoredMenuRecord:
+    """A ``stored_menus`` row as a :class:`~app.store.base.StoredMenuRecord`."""
+    return StoredMenuRecord(
+        **summary_fields(row),
+        menu_json=row.menu_json,
+        analysis_json=row.analysis_json,
+    )
+
+
+def restaurant_rows(source: str, platform_id: str) -> Select[tuple[StoredMenu]]:
+    """The rows of the restaurant ``(source, platform_id)`` is a menu of: a
+    place's under every source, any other key's own row alone
+    (``app.store.base.restaurant_id``)."""
+    statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
+    if platform_id.startswith(PLACE_KEY_PREFIX):
+        return statement
+    return statement.where(StoredMenu.source == source)
+
+
+def _cells(session: Session, source: str, platform_id: str) -> frozenset[str]:
+    """The map cells of the restaurant's pin as its rows stand now."""
+    rows = session.scalars(restaurant_rows(source, platform_id))
+    rid = restaurant_id(source, platform_id)
+    return pin_cells(pin_of(rid, [record_of(row) for row in rows]))
+
+
+def _write_fields(row: StoredMenu, fields: dict[str, Any]) -> None:
+    """Sets the menu fields ``app.store.uploads`` answered on ``row``."""
+    for name, value in fields.items():
+        if name == "fit":
+            row.fit_json = None if value is None else facts_text(value)
+        elif isinstance(value, datetime):
+            setattr(row, name, _naive_utc(value))
+        else:
+            setattr(row, name, value)
+
+
+def _merge(row: StoredMenu, upload: Upload) -> None:
+    """The ``merge`` rules on an existing row (:func:`upsert`)."""
+    # A weaker upload only counts as a sighting: replacing the menu alone
+    # would empty the row or pair the new menu with an analysis of the
+    # old one (#688).
+    if not is_weaker_upload(
+        dish_count=upload.dish_count,
+        analysis_json=upload.analysis_json,
+        stored_dish_count=row.dish_count,
+        stored_analysis_json=row.analysis_json,
+    ):
+        if not same_dishes(row.menu_json, upload.menu):
+            # It described the old dishes (D64).
+            row.fit_json = None
+        row.menu_json = upload.menu_json
+        row.dish_count = upload.dish_count
+        row.analysis_json = upload.analysis_json
+        row.score = upload.score
+    for name in ("venue_name", "city", "address", "place_id", "origin"):
+        if getattr(upload, name) is not None:
+            setattr(row, name, getattr(upload, name))
+    if upload.located:
+        row.latitude = upload.latitude
+        row.longitude = upload.longitude
+    row.last_seen_at = _naive_utc(upload.now)
+    row.submission_count += 1
+
+
+def _shown_and_old(
+    session: Session, source: str, platform_id: str
+) -> tuple[StoredMenuRecord | None, StoredMenuRecord | None]:
+    """The menu the map shows of the restaurant, and this source's own."""
+    records = [
+        record_of(row) for row in session.scalars(restaurant_rows(source, platform_id))
+    ]
+    old = next((record for record in records if record.source == source), None)
+    return shown_menu(records), old
+
+
+def prepare_upload(
     *,
-    source: str,
-    platform_id: str,
     venue_name: str | None,
     city: str | None,
     menu: dict[str, Any],
@@ -240,96 +350,99 @@ def upsert(
     address: str | None = None,
     place_id: str | None = None,
     origin: str | None = None,
-) -> tuple[bool, int]:
-    """Insert or refresh the row for ``(source, platform_id)``.
+) -> Upload:
+    """One upload as both stores read it. ``ValueError`` when ``menu`` or
+    ``analysis`` holds NaN/Infinity. Coordinates count only as a pair."""
+    located = latitude is not None and longitude is not None
+    return Upload(
+        menu=menu,
+        menu_json=to_json(menu),
+        analysis_json=None if analysis is None else to_json(analysis),
+        dish_count=count_dishes(menu),
+        score=score_of(analysis),
+        now=utc(now),
+        venue_name=venue_name,
+        city=city,
+        address=address,
+        place_id=place_id,
+        latitude=latitude if located else None,
+        longitude=longitude if located else None,
+        origin=origin,
+    )
 
-    Returns ``(created, submission_count)``. A new row starts with
-    ``first_seen_at = last_seen_at = now`` and a count of 1. An existing row
-    keeps ``first_seen_at``, moves ``last_seen_at`` to ``now`` and counts one
-    more upload. The menu and its analysis are replaced together, so a
-    stored analysis always describes the stored menu (#688): an upload with
-    an analysis replaces ``menu_json``, ``dish_count``, ``analysis_json``
-    and ``score``; one without replaces the menu only while the row has no
-    served analysis either (:func:`is_weaker_upload`), dropping a retired
-    one (#557) with it; and a menu with no dishes never replaces one with
-    some. ``venue_name`` and ``city`` are replaced whenever this upload
-    carries them. The place (#652) is kept the same way: ``latitude`` and
-    ``longitude`` are replaced together when this upload carries them,
-    ``address`` and ``place_id`` each when it carries one, and ``origin``
-    (D47) likewise. The food-only counts are recomputed from the row as
-    written.
+
+def upsert(
+    engine: Engine,
+    *,
+    source: str,
+    platform_id: str,
+    mode: UploadMode = "merge",
+    **given: Any,
+) -> Upserted:
+    """Insert or refresh the row for ``(source, platform_id)`` from what
+    :func:`prepare_upload` takes (``given``).
+
+    ``mode`` (``app.store.uploads``) says what the upload may do to a
+    restaurant already on the map. ``guarded`` stores it when the restaurant
+    shows no menu yet, as ``merge`` does, counts one that changes nothing
+    as a sighting of the menu shown, and otherwise writes nothing
+    (``refused``); ``replace`` makes it the menu shown. ``merge``:
+
+    A new row starts with ``first_seen_at = last_seen_at = now`` and a count
+    of 1. An existing row keeps ``first_seen_at``, moves ``last_seen_at`` to
+    ``now`` and counts one more upload. The menu and its analysis are
+    replaced together, so a stored analysis always describes the stored
+    menu (#688): an upload with an analysis replaces ``menu_json``,
+    ``dish_count``, ``analysis_json`` and ``score``; one without replaces the
+    menu only while the row has no served analysis either
+    (:func:`is_weaker_upload`), dropping a retired one (#557) with it; and a
+    menu with no dishes never replaces one with some. ``venue_name`` and
+    ``city`` are replaced whenever this upload carries them. The place (#652)
+    is kept the same way: ``latitude`` and ``longitude`` are replaced
+    together when this upload carries them, ``address`` and ``place_id`` each
+    when it carries one, and ``origin`` (D47) likewise. In every mode the
+    food-only counts are recomputed from the row as written.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
-
-    Raises ``ValueError`` when ``menu`` or ``analysis`` holds NaN/Infinity.
     """
-    stamp = _naive_utc(now)
-    menu_json = to_json(menu)
-    analysis_json = None if analysis is None else to_json(analysis)
-    dish_count = count_dishes(menu)
-    score = score_of(analysis)
+    upload = prepare_upload(**given)
 
-    def _write(session: Session) -> tuple[bool, int]:
-        row = _existing(session, source, platform_id)
+    def _write(session: Session) -> Upserted:
+        before = _cells(session, source, platform_id)
+        shown: StoredMenuRecord | None = None
+        old: StoredMenuRecord | None = None
+        if mode != "merge":
+            shown, old = _shown_and_old(session, source, platform_id)
+        target = source
+        if mode == "guarded" and shown is not None:
+            if upload.changes(shown):
+                return Upserted(
+                    created=False,
+                    submission_count=shown.submission_count,
+                    refused=True,
+                )
+            target = shown.source
+        row = _existing(session, target, platform_id)
+        created = row is None
         if row is None:
-            row = StoredMenu(
-                source=source,
-                platform_id=platform_id,
-                venue_name=venue_name,
-                city=city,
-                menu_json=menu_json,
-                analysis_json=analysis_json,
-                dish_count=dish_count,
-                score=score,
-                first_seen_at=stamp,
-                last_seen_at=stamp,
-                submission_count=1,
-                latitude=latitude if longitude is not None else None,
-                longitude=longitude if latitude is not None else None,
-                address=address,
-                place_id=place_id,
-                origin=origin,
-            )
-            _set_counts(row)
+            row = StoredMenu()
+            fields = upload.replacing(source, platform_id, None, shown)
+            _write_fields(row, fields)
             session.add(row)
-            session.flush()
-            return True, 1
-        # A weaker upload only counts as a sighting: replacing the menu alone
-        # would empty the row or pair the new menu with an analysis of the
-        # old one (#688).
-        if not is_weaker_upload(
-            dish_count=dish_count,
-            analysis_json=analysis_json,
-            stored_dish_count=row.dish_count,
-            stored_analysis_json=row.analysis_json,
-        ):
-            if not same_dishes(row.menu_json, menu):
-                # It described the old dishes (D64).
-                row.fit_json = None
-            row.menu_json = menu_json
-            row.dish_count = dish_count
-            row.analysis_json = analysis_json
-            row.score = score
-        if venue_name is not None:
-            row.venue_name = venue_name
-        if city is not None:
-            row.city = city
-        if latitude is not None and longitude is not None:
-            row.latitude = latitude
-            row.longitude = longitude
-        if address is not None:
-            row.address = address
-        if place_id is not None:
-            row.place_id = place_id
-        if origin is not None:
-            row.origin = origin
+        elif mode == "replace":
+            _write_fields(row, upload.replacing(source, platform_id, old, shown))
+        elif shown is not None:
+            _write_fields(row, upload.sighted(shown))
+        else:
+            _merge(row, upload)
         _set_counts(row)
-        row.last_seen_at = stamp
-        row.submission_count += 1
-        count = row.submission_count
         session.flush()
-        return False, count
+        return Upserted(
+            created=created,
+            submission_count=row.submission_count,
+            cells=before | _cells(session, source, platform_id),
+        )
 
     try:
         return _run_in_session(engine, _write)

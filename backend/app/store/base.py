@@ -37,13 +37,16 @@ import json
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 from urllib.parse import quote
 
 from app.facts.fit import readable_fit
 from app.keto.models import MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.store import geohash
+
+if TYPE_CHECKING:
+    from app.store.uploads import UploadMode
 
 PinSource = Literal["scan", "paste", "website", "pdf", "seed"]
 """Where a pin's menu came from, as the map shows it: the stored source,
@@ -131,6 +134,10 @@ class Upserted:
     created: bool
     submission_count: int
     cells: frozenset[str] = frozenset()
+    refused: bool = False
+    """A ``guarded`` upload that would have changed what the map shows of
+    the restaurant (``app.store.uploads``, D62): nothing was written, and
+    ``submission_count`` is the shown menu's."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,10 +230,14 @@ class MenuRepository(Protocol):
         address: str | None = None,
         place_id: str | None = None,
         origin: str | None = None,
+        mode: "UploadMode" = "merge",
     ) -> Upserted:
         """Insert or refresh one menu, and with it its restaurant's summary
-        and its pin on the map, in one transaction. ``ValueError`` for
-        NaN/Infinity; :class:`StoreFullError` past a document limit."""
+        and its pin on the map, in one transaction. ``mode`` says what the
+        upload may do to a restaurant already on the map
+        (``app.store.uploads``), decided in that same transaction.
+        ``ValueError`` for NaN/Infinity; :class:`StoreFullError` past a
+        document limit."""
         ...
 
     async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
@@ -538,7 +549,7 @@ def pin_source(summary: MenuSummary) -> str:
     return summary.source
 
 
-def chosen(summaries: Iterable[MenuSummary]) -> MenuSummary | None:
+def chosen[S: MenuSummary](summaries: Iterable[S]) -> S | None:
     """The menu a restaurant's pin shows: of those with coordinates, the
     one seen last, ties broken by the larger source name; None if none
     has coordinates."""
@@ -570,6 +581,14 @@ def pin_of(rid: str, summaries: Iterable[MenuSummary]) -> Pin | None:
 def tile_cell(pin: Pin) -> str:
     """The geohash5 cell a pin is filed under."""
     return geohash.encode(pin.lat, pin.lng, geohash.TILE_PRECISION)
+
+
+def pin_cells(pin: Pin | None) -> frozenset[str]:
+    """The tile and cluster cells that hold ``pin``; none without one."""
+    if pin is None:
+        return frozenset()
+    cell = tile_cell(pin)
+    return frozenset({cell, cell[: geohash.CLUSTER_PRECISION]})
 
 
 def cluster_of(cell: str, pins: Sequence[Pin]) -> Cluster | None:
