@@ -96,33 +96,19 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
     final picked = _ticked ?? (_firstRun ? const <DietProfile>{} : chosen);
     return Scaffold(
       appBar: _firstRun ? null : ContentAppBar(appBar: AppBar()),
+      // The bar, not the body, keeps clear of the bottom safe area.
       body: SafeArea(
+        bottom: false,
         child: ContentWidth(
-          child: LayoutBuilder(
-            // Built whole, not lazily, so Tab and a screen reader reach the
-            // button from the last row. The buttons are held at the foot of
-            // a tall window and follow the list on a short one.
-            builder: (context, window) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: window.maxHeight),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, _firstRun ? 20 : 4, 20, 24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _choices(context, picked),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: _answers(context, picked),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          // Built whole, not lazily, so Tab and a screen reader reach the
+          // bar from the last row.
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, _firstRun ? 20 : 4, 20, 24),
+            child: _choices(context, picked),
           ),
         ),
       ),
+      bottomNavigationBar: _answerBar(context, picked),
     );
   }
 
@@ -178,7 +164,57 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        if (safety != null) ...[
+          const SizedBox(height: 12),
+          Semantics(
+            key: dietSafetyNoticeKey,
+            container: true,
+            liveRegion: true,
+            child: AppNotice.warning(message: safety, icon: Icons.info_outline),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          l10n.dietPreferencesNotMedical,
+          style: theme.textTheme.bodySmall?.copyWith(height: 18 / 12.5),
+        ),
+      ],
+    );
+  }
+
+  /// The count and the buttons, held at the foot of the window over the
+  /// list (#781): under it, no phone showed a way on.
+  Widget _answerBar(BuildContext context, Set<DietProfile> picked) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: contentMaxWidth - 40),
+              child: _answers(context, picked),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _answers(BuildContext context, Set<DietProfile> picked) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         // Read out as it changes: a tick changes it far from the row.
         Semantics(
           container: true,
@@ -193,31 +229,7 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
             ),
           ),
         ),
-        if (safety != null) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            key: dietSafetyNoticeKey,
-            container: true,
-            liveRegion: true,
-            child: AppNotice.warning(message: safety, icon: Icons.info_outline),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// The "not medical advice" line and the buttons.
-  Widget _answers(BuildContext context, Set<DietProfile> picked) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.dietPreferencesNotMedical,
-          style: theme.textTheme.bodySmall?.copyWith(height: 18 / 12.5),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         FilledButton(
           key: dietPreferencesDoneKey,
           style: FilledButton.styleFrom(

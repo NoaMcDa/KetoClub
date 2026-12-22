@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
@@ -11,6 +12,7 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
@@ -21,6 +23,7 @@ import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:provider/provider.dart';
 
+import '../fakes/chosen_preferences.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_menu_repository.dart';
@@ -49,6 +52,7 @@ Future<void> _pump(
   Connectivity? connectivity,
   bool autofocusSearch = false,
   Size? surface,
+  DietPreferencesController? preferences,
 }) {
   if (surface == null) {
     _useTallSurface(tester);
@@ -56,8 +60,13 @@ Future<void> _pump(
     _useTallSurface(tester, size: surface);
   }
   return tester.pumpWidget(
-    ChangeNotifierProvider<VenueSearchController>.value(
-      value: controller,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<VenueSearchController>.value(value: controller),
+        ChangeNotifierProvider<DietPreferencesController?>.value(
+          value: preferences,
+        ),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -178,6 +187,33 @@ void main() {
       // Assert
       expect(pushedNames, contains(drinksRoutePath));
     });
+    testWidgets('the drinks guide, which is about carbs, is offered only '
+        'to someone who counts them (#791)', (tester) async {
+      for (final (profiles, offered) in <(Set<DietProfile>, bool)>[
+        ({DietProfile.keto}, true),
+        ({DietProfile.lowCarb}, true),
+        ({DietProfile.vegan, DietProfile.lowCarb}, true),
+        ({DietProfile.vegan}, false),
+        ({DietProfile.glutenFree, DietProfile.dairyFree}, false),
+      ]) {
+        // Act
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          preferences: await chosenPreferences(profiles),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          find.text(_l10n(tester).discoveryDrinksGuideCard),
+          offered ? findsOneWidget : findsNothing,
+          reason: '$profiles',
+        );
+      }
+    });
+
     testWidgets(
       'typing a link that names nothing says the field wants a website',
       (tester) async {

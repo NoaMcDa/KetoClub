@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -1085,6 +1086,40 @@ void main() {
       }
     });
 
+    test('Settings, Scan and the terms say the same of a shared menu: only '
+        'when its restaurant is named and sharing is left on (#787)', () {
+      for (final body in [
+        _en.settingsConsentBody,
+        _en.scanScreenDisclosure,
+        _en.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('shared with others only'));
+        expect(body, contains('leave sharing on'));
+        // What they said before: every pasted or scanned menu was stored.
+        expect(body, isNot(contains('stored on')));
+      }
+      for (final body in [
+        _he.settingsConsentBody,
+        _he.scanScreenDisclosure,
+        _he.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('משותף עם אחרים רק אם'));
+        expect(body, isNot(contains('נשמרים')));
+      }
+      expect(_en.termsMenusKept, contains('choose to share it'));
+      // The install id, and no claim that nothing is collected while the
+      // server may keep dish text.
+      expect(
+        _en.settingsConsentBody,
+        contains('used only to limit how often one device can ask'),
+      );
+      expect(
+        _he.settingsConsentBody,
+        contains('רק להגבלת מספר הבקשות ממכשיר אחד'),
+      );
+      expect(_he.settingsConsentBody, isNot(contains('אין איסוף נתונים')));
+    });
+
     test('the no-backend strings say no dish text leaves the device', () {
       expect(
         _en.settingsConsentBodyOnDevice,
@@ -1213,6 +1248,52 @@ void main() {
         lessThan(tester.getTopLeft(find.byKey(aboutPrivacyKey)).dy),
       );
     });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
+      testWidgets('the consent disclosure is announced as a button that says '
+          'whether it is open, without the checkbox (issue #802), '
+          '${platform.name}', (tester) async {
+        // Arrange
+        debugDefaultTargetPlatformOverride = platform;
+        final handle = tester.ensureSemantics();
+        await _pump(tester, _controllerFor(), backendConfigured: true);
+        await tester.pumpAndSettle();
+        final title = find.text(_en.settingsConsentTitle);
+
+        /// Whether the header's node is exactly the header, [open] or not.
+        void expectHeader({required bool open}) {
+          final node = tester.getSemantics(title);
+          expect(node.label, _en.settingsConsentTitle);
+          expect(
+            node,
+            isSemantics(
+              isButton: true,
+              isFocusable: true,
+              hasTapAction: true,
+              hasExpandedState: true,
+              isExpanded: open,
+            ),
+          );
+          expect(node.childrenCount, 0);
+        }
+
+        // Assert: closed.
+        expectHeader(open: false);
+
+        // Act: a screen reader's own tap.
+        tester.semantics.tap(find.semantics.byLabel(_en.settingsConsentTitle));
+        await tester.pumpAndSettle();
+
+        // Assert: open, with the text beside it as a node of its own.
+        expectHeader(open: true);
+        expect(
+          tester.getSemantics(find.text(_en.settingsConsentBody)).label,
+          _en.settingsConsentBody,
+        );
+        handle.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
 
     testWidgets('privacy row opens the server text with a backend', (
       tester,

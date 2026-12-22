@@ -130,6 +130,13 @@ abstract final class AppTheme {
     // with `--accent-ink` text once selected — no check mark.
     bool selected(Set<WidgetState> states) =>
         states.contains(WidgetState.selected);
+    // A keyboard user's focus, drawn as a 2px ring once a key has been
+    // pressed, like `FocusRing`'s: Material's own cue is a faint grey fill,
+    // easy to lose (issues #594, #790). A tap never leaves a ring behind.
+    bool keyboardFocused(Set<WidgetState> states) =>
+        states.contains(WidgetState.focused) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final focusSide = BorderSide(color: accent, width: 2);
     const chipLabel = TextStyle(
       fontFamily: AppTypography.uiFamily,
       fontFamilyFallback: AppTypography.uiFallback,
@@ -205,19 +212,19 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(size: 22, color: accent),
         unselectedIconTheme: IconThemeData(size: 22, color: ink3),
       ),
-      // A keyboard user's focus on an icon button was Material's faint grey
-      // fill, easy to lose (issue #594): it is a 2px ring in the accent
-      // colour, shown, like `FocusRing`'s, only once a key has been pressed,
-      // so a tap never leaves one behind.
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           side: WidgetStateBorderSide.resolveWith(
-            (states) =>
-                states.contains(WidgetState.focused) &&
-                    FocusManager.instance.highlightMode ==
-                        FocusHighlightMode.traditional
-                ? BorderSide(color: accent, width: 2)
-                : null,
+            (states) => keyboardFocused(states) ? focusSide : null,
+          ),
+        ),
+      ),
+      // The ring round the whole control; `FocusedSegmentLabel` marks the
+      // segment inside it.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateBorderSide.resolveWith(
+            (states) => keyboardFocused(states) ? focusSide : null,
           ),
         ),
       ),
@@ -229,9 +236,19 @@ abstract final class AppTheme {
         color: WidgetStateProperty.resolveWith(
           (states) => selected(states) ? accent : cardColor,
         ),
+        // A selected chip is `--accent` already, so its ring is
+        // `--accent-ink`, just inside the fill: it reads on any map tile.
         side: WidgetStateBorderSide.resolveWith(
-          (states) =>
-              BorderSide(color: selected(states) ? accent : dividerColor),
+          (states) => switch ((keyboardFocused(states), selected(states))) {
+            (true, true) => BorderSide(
+              color: accentInk,
+              width: 2,
+              strokeAlign: -3,
+            ),
+            (true, false) => focusSide,
+            (false, true) => BorderSide(color: accent),
+            (false, false) => BorderSide(color: dividerColor),
+          },
         ),
         // A plain style whose *colour* is state-dependent: a chip resolves
         // only `labelStyle.color` per state, so a WidgetStateTextStyle

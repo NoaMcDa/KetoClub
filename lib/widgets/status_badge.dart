@@ -78,15 +78,7 @@ class StatusBadge extends StatelessWidget {
               children: [
                 Icon(spec.icon, size: 12, color: foreground),
                 const SizedBox(width: 5),
-                Text(
-                  spec.label.toUpperCase(),
-                  style: TextStyle(
-                    color: foreground,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10,
-                    letterSpacing: 0.7,
-                  ),
-                ),
+                _PillLabel(spec.label, color: foreground),
               ],
             ),
           ),
@@ -243,15 +235,7 @@ class _NeutralPill extends StatelessWidget {
               children: [
                 Icon(icon, size: 12, color: foreground),
                 const SizedBox(width: 5),
-                Text(
-                  label.toUpperCase(),
-                  style: TextStyle(
-                    color: foreground,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10,
-                    letterSpacing: 0.7,
-                  ),
-                ),
+                _PillLabel(label, color: foreground),
               ],
             ),
           ),
@@ -259,4 +243,29 @@ class _NeutralPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A pill's upper-cased [text], always one line.
+///
+/// Aligned left in both directions: it is as wide as its words, so the
+/// alignment is never seen, but a right-to-left "start" has Flutter lay an
+/// unbounded text out a second time at exactly that width, and in a browser
+/// the rounding then broke "לא מתאים" into two lines (#800).
+class _PillLabel extends StatelessWidget {
+  const new(this.text, {required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    textAlign: TextAlign.left,
+    style: TextStyle(
+      color: color,
+      fontWeight: FontWeight.w800,
+      fontSize: 10,
+      letterSpacing: 0.7,
+    ),
+  );
 }

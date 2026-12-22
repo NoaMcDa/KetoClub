@@ -196,7 +196,9 @@ class _NamePlaceScreenState extends State<NamePlaceScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                l10n.namePlaceIntro(widget.dishCount),
+                widget.canShare
+                    ? l10n.namePlaceIntro(widget.dishCount)
+                    : l10n.namePlaceIntroKept(widget.dishCount),
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -486,10 +488,24 @@ class _NamePlaceScreenState extends State<NamePlaceScreen> {
     }
   }
 
-  /// The share tick, a failed share's reason, and the button.
+  /// What the step still needs before its button does anything (#793), or
+  /// null when it is ready: a typed name or street is not a picked one.
+  String? _missing(AppLocalizations l10n) {
+    if (_controller.chosen != null) return null;
+    if (_controller.mode == NamePlaceMode.search) {
+      return l10n.namePlaceMissingPlace;
+    }
+    return _controller.handName.trim().isEmpty
+        ? l10n.namePlaceMissingName
+        : l10n.namePlaceMissingStreet;
+  }
+
+  /// The share tick, a failed share's reason, what is still missing, and
+  /// the button.
   List<Widget> _shareSection(BuildContext context, AppLocalizations l10n) {
     final controller = _controller;
     final failure = controller.shareFailure;
+    final missing = _missing(l10n);
     return [
       const SizedBox(height: 16),
       CheckboxListTile(
@@ -509,6 +525,15 @@ class _NamePlaceScreenState extends State<NamePlaceScreen> {
         AppNotice.warning(message: placeShareFailureMessage(failure, l10n)),
       ],
       const SizedBox(height: 18),
+      if (missing != null) ...[
+        Text(
+          missing,
+          key: const ValueKey('namePlaceMissing'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+      ],
       FilledButton(
         key: const ValueKey('namePlaceSubmit'),
         onPressed: controller.canSubmit ? () => unawaited(_submit()) : null,

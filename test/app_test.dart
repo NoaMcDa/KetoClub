@@ -476,6 +476,46 @@ void main() {
     });
   });
 
+  group('wide windows', () {
+    testWidgets("Explore's bar lines up with the page under it on a wide "
+        'window (#798)', (tester) async {
+      // Arrange
+      tester.view
+        ..physicalSize = const Size(1440, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(exploreRoutePath)
+          .ignore();
+      await tester.pumpAndSettle();
+
+      // Assert: the same column, and the page's content starts inside it.
+      final bar = tester.getRect(
+        find.ancestor(
+          of: find.text(_en.navExplore),
+          matching: find.byType(AppBar),
+        ),
+      );
+      final page = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(VenueSearchScreen),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      expect(bar.left, page.left);
+      expect(bar.right, page.right);
+    });
+  });
+
   group('browser tab title (issue #226)', () {
     testWidgets('follows the route: tab label, drinks guide, then back', (
       tester,

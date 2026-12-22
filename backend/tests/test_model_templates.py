@@ -282,7 +282,7 @@ def test_facts_and_flags_may_be_any_iterable() -> None:
 
 def test_an_unsure_dish_gets_the_unsure_sentence() -> None:
     assert _texts(_HEBREW_DISH, rule_code="G1", unsure=True)[1] == (
-        "לא בטוח שהמנה קיטוגנית"
+        "לא בטוח שהמנה מתאימה לקיטו"
     )
     assert _texts(_ENGLISH_DISH, rule_code="Y1", unsure=True)[1] == (
         "Not sure this dish is keto"

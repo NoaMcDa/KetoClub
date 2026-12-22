@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
@@ -11,9 +11,14 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/state/locale_controller.dart';
+import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -23,8 +28,15 @@ import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_info.dart';
+import '../fakes/fake_clock.dart';
+import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_external_link_opener.dart';
+import '../fakes/fake_menu_classifier.dart';
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_menu_sharer.dart';
+import '../fakes/fake_my_places_store.dart';
+import '../fakes/fake_notes_store.dart';
+import '../fakes/fake_screen_brightness.dart';
 import '../fakes/fake_settings_store.dart';
 
 /// The bundled font files by family. flutter_test paints every family in
@@ -225,6 +237,21 @@ void main() {
             for (final element in labels.evaluate()) {
               final paragraph = element.renderObject! as RenderParagraph;
               final style = paragraph.text.style!;
+              // Two lines stand clear of the outline, which is drawn at the
+              // segment's own edge: 32px of letters filled a 32px outline
+              // inside a 40px segment (#794).
+              final label = find.byWidget(element.widget);
+              final segment = tester.getRect(
+                find.ancestor(of: label, matching: find.byType(InkWell)).first,
+              );
+              final lines = tester.getRect(label);
+              final outline = tester.widget<SegmentedButton<Object?>>(button);
+              expect(
+                outline.style?.tapTargetSize,
+                MaterialTapTargetSize.shrinkWrap,
+              );
+              expect(lines.top - segment.top, greaterThanOrEqualTo(8));
+              expect(segment.bottom - lines.bottom, greaterThanOrEqualTo(8));
               expect(style.fontSize, greaterThanOrEqualTo(13));
               final text = paragraph.text.toPlainText();
               final whole = TextPainter(
@@ -256,6 +283,101 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+    }
+  });
+
+  group("The menu's name in the app bar (#799)", () {
+    for (final locale in ['en', 'he']) {
+      testWidgets('a 16-letter name fits beside the icons at 390 px in '
+          '$locale', (tester) async {
+        // Arrange
+        const ref = VenueRef(source: MenuSource.website, platformId: 'w1');
+        final name = locale == 'he' ? 'המסעדה של דנה ונ' : 'The Danish Grill';
+        final repository = FakeMenuRepository()
+          ..stub(
+            ref,
+            MenuFetched(
+              menu: Menu(
+                venueRef: ref,
+                currency: 'ILS',
+                fetchedAt: DateTime.utc(2026),
+                venueName: name,
+                categories: [
+                  MenuCategory(
+                    id: 'c',
+                    name: 'Mains',
+                    dishes: [
+                      for (var i = 0; i < 40; i++) _dish('Dish $i', id: 'd$i'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        final settings = FakeSettingsStore();
+        final memory = PlaceMemoryController(
+          FakeMyPlacesStore(),
+          FakeClock(DateTime.utc(2026)),
+        );
+        addTearDown(memory.dispose);
+        _setView(tester, 390);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale(locale),
+            home: const SizedBox(),
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => MultiProvider(
+                providers: [
+                  ChangeNotifierProvider<MenuController>(
+                    create: (_) => MenuController(
+                      repository,
+                      FakeMenuClassifier(),
+                      settings,
+                      FakeNotesStore(),
+                    ),
+                  ),
+                  ChangeNotifierProvider<PlaceMemoryController?>.value(
+                    value: memory,
+                  ),
+                ],
+                child: MenuScreen(
+                  ref: ref,
+                  screenBrightness: FakeScreenBrightness(),
+                  connectivity: FakeConnectivity(),
+                  externalLinkOpener: FakeExternalLinkOpener(),
+                  menuSharer: FakeMenuSharer(),
+                ),
+              ),
+            ),
+          ),
+        );
+        // Over another page, so the bar has its Back arrow too.
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushNamed('/venue')
+            .ignore();
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+        await tester.pumpAndSettle();
+
+        // Assert: laid out whole, and in room it did not have at 30px.
+        final bar = find.byType(AppBar);
+        final title = find.descendant(of: bar, matching: find.text(name));
+        expect(title, findsOneWidget);
+        expect(
+          find.descendant(of: bar, matching: find.byType(IconButton)),
+          findsAtLeastNWidgets(3),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: title, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+      });
     }
   });
 

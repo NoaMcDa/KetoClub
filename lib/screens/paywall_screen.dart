@@ -12,6 +12,7 @@ import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
@@ -370,16 +371,17 @@ class _PlanChoice extends StatelessWidget {
                   priceOf(plan),
                 ),
                 excludeSemantics: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      paywallPlanName(l10n, plan),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    WordWrapLabel(priceOf(plan), textAlign: TextAlign.center),
-                  ],
+                child: FocusedSegmentLabel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // No style of its own: a theme style carries `ink`,
+                      // which cannot be read on the selected plan (#789).
+                      Text(paywallPlanName(l10n, plan)),
+                      const SizedBox(height: 2),
+                      WordWrapLabel(priceOf(plan), textAlign: TextAlign.center),
+                    ],
+                  ),
                 ),
               ),
             ),

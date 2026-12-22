@@ -163,7 +163,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.';
 
   @override
   String get settingsConsentBodyOnDevice =>
@@ -441,7 +441,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisNotConfigured =>
-      'Keton is not available on this build or server. Showing rule-based results.';
+      'These results are based on keywords only. Double-check with your waiter.';
 
   @override
   String get analysisOffline => 'Offline. Showing rule-based results.';
@@ -970,6 +970,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.';
 
   @override
+  String get namePlaceCardBodyKept =>
+      'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.';
+
+  @override
   String get namePlaceCardAction => 'Name the restaurant';
 
   @override
@@ -993,6 +997,18 @@ class AppLocalizationsEn extends AppLocalizations {
       other:
           'Pick the exact place so the menu lands on the right spot on the map. Your menu has $count dishes.',
       one: 'Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String namePlaceIntroKept(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pick the restaurant to find this menu later in My places. Your menu has $count dishes.',
+      one: 'Pick the restaurant to find this menu later in My places. Your menu has 1 dish.',
     );
     return '$_temp0';
   }
@@ -1077,6 +1093,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceSubmitKeep => 'Save the name';
+
+  @override
+  String get namePlaceMissingPlace =>
+      'Search for the restaurant, then pick it from the list.';
+
+  @override
+  String get namePlaceMissingName => 'Type the restaurant\'s name.';
+
+  @override
+  String get namePlaceMissingStreet =>
+      'Search for the street, then pick it from the list.';
 
   @override
   String get namePlaceShareFailedNotConfigured =>
@@ -1485,7 +1512,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPasteDisclosure =>
-      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.';
+      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.';
 
   @override
   String get scanAnalyse => 'Analyse';
@@ -1753,6 +1780,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 
   @override
+  String get scanScreenIntroNoCamera =>
+      'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
+
+  @override
   String get scanScreenModePages => 'Photos & PDF';
 
   @override
@@ -1922,7 +1953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenDisclosure =>
-      'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
+      'The pages are sent to KetoClub\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.';
 
   @override
   String get scanScreenPhotosNotAvailable =>
@@ -2180,6 +2211,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drinksGuideTitle => 'Drinks guide';
+
+  @override
+  String get drinksGuideTitleCarbs => 'Carbs in drinks';
+
+  @override
+  String get drinksGuideCarbsOnly =>
+      'This guide looks at carbs only, not at your other preferences.';
 
   @override
   String get drinksGuideDisclaimer =>
@@ -3129,7 +3167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallIntro =>
-      'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.';
+      'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.';
 
   @override
   String get paywallFeaturesHeading => 'What Premium adds';

@@ -86,7 +86,7 @@
 
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.",
   "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
   "settingsConsentAccept": "Allow analysis",
   "consentTurnedOff": "Analysis by KetoClub's server is off. Menus now stay on this device.",
@@ -233,7 +233,7 @@
   },
 
 
-  "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
+  "analysisNotConfigured": "These results are based on keywords only. Double-check with your waiter.",
   "analysisOffline": "Offline. Showing rule-based results.",
   "analysisTimeout": "KetoClub's server took too long to answer. Showing rule-based results.",
   "analysisRateLimited": "This device has reached KetoClub's analysis limit for now. Showing rule-based results.",
@@ -500,6 +500,10 @@
     "description": "Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651)."
   },
   "namePlaceCardBody": "Pick its exact place to put this menu on KetoClub's map, for everyone to find.",
+  "namePlaceCardBodyKept": "Name it to find it later in My places. Menus in this language do not go on KetoClub's map yet, so this one stays on this device.",
+  "@namePlaceCardBodyKept": {
+    "description": "In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40)."
+  },
   "namePlaceCardAction": "Name the restaurant",
   "namePlaceCardShared": "On the map as {place}.",
   "@namePlaceCardShared": {
@@ -513,6 +517,11 @@
   "namePlaceCardChange": "Change",
   "namePlaceIntro": "{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}",
   "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceIntroKept": "{count, plural, one{Pick the restaurant to find this menu later in My places. Your menu has 1 dish.} other{Pick the restaurant to find this menu later in My places. Your menu has {count} dishes.}}",
+  "@namePlaceIntroKept": {
+    "description": "In place of namePlaceIntro for a menu in a language the map does not take (issue #785, D40).",
     "placeholders": { "count": { "type": "num" } }
   },
   "namePlaceNameLabel": "Restaurant name",
@@ -547,6 +556,18 @@
   "namePlaceShareUnavailable": "Menus in this language are not shared yet, so this one stays on this device.",
   "namePlaceSubmitShare": "Put it on the map",
   "namePlaceSubmitKeep": "Save the name",
+  "namePlaceMissingPlace": "Search for the restaurant, then pick it from the list.",
+  "@namePlaceMissingPlace": {
+    "description": "Over the naming step's button while it is off (issue #793): what is still missing in the list of places."
+  },
+  "namePlaceMissingName": "Type the restaurant's name.",
+  "@namePlaceMissingName": {
+    "description": "As namePlaceMissingPlace, for a place added by hand that has no name yet (issue #793)."
+  },
+  "namePlaceMissingStreet": "Search for the street, then pick it from the list.",
+  "@namePlaceMissingStreet": {
+    "description": "As namePlaceMissingPlace, for a place added by hand whose street is typed or empty but not picked yet (issue #793)."
+  },
   "namePlaceShareFailedNotConfigured": "The name is saved. This app has no KetoClub server set up, so the menu was not shared.",
   "namePlaceShareFailedTooLarge": "The name is saved. The menu is too large to share.",
   "namePlaceShareFailedTimeout": "The name is saved. KetoClub's server took too long to answer. Try again in a moment.",
@@ -746,7 +767,7 @@
   "scanPasteIntro": "Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.",
   "scanPasteLabel": "Menu text",
   "scanPasteHint": "Grilled salmon\nCaesar salad, no croutons\nPasta carbonara",
-  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.",
+  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanAnalyse": "Analyse",
   "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
   "scanPasteLinkNotice": "This is a link, not the text of a menu.",
@@ -894,6 +915,10 @@
   "provisionalBadge": "Still checking",
   "provisionalBadgeSemanticLabel": "Not final yet: KetoClub is still checking this dish",
   "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
+  "scanScreenIntroNoCamera": "Choose photos of a menu's pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
+  "@scanScreenIntroNoCamera": {
+    "description": "The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there."
+  },
   "scanScreenModePages": "Photos & PDF",
   "scanScreenModePaste": "Paste text",
   "scanScreenModeQr": "QR code",
@@ -989,7 +1014,7 @@
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
-  "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
+  "scanScreenDisclosure": "The pages are sent to KetoClub's server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open the restaurant's own website.",
   "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
   "@scanScreenFailurePagesTooLarge": {
@@ -1099,6 +1124,14 @@
   "hiddenCarbsCertaintySuspected": "Suspected",
   "hiddenCarbsCertaintyLikely": "Likely",
   "drinksGuideTitle": "Drinks guide",
+  "drinksGuideTitleCarbs": "Carbs in drinks",
+  "@drinksGuideTitleCarbs": {
+    "description": "The drinks guide's title for a person whose preferences ask for more than few carbs (issue #791)."
+  },
+  "drinksGuideCarbsOnly": "This guide looks at carbs only, not at your other preferences.",
+  "@drinksGuideCarbsOnly": {
+    "description": "Under drinksGuideTitleCarbs, over the guide's sections: a drink it calls fine may still go against another preference, such as cream for a vegan (issue #791)."
+  },
   "drinksGuideDisclaimer": "Typical net-carb ranges per standard serving. All figures are estimates — actual values vary by brand, size, and recipe.",
   "drinksGuideSectionOrderAsIs": "ORDER AS-IS",
   "drinksGuideSectionSwap": "ASK FOR A SWAP",
@@ -1410,7 +1443,7 @@
   "@paywallReasonOffline": {"description": "DRAFT copy (issue #664). Why the paywall opened: Recent's Keep."},
   "paywallReasonFilters": "This filter is part of Premium.",
   "@paywallReasonFilters": {"description": "DRAFT copy (issue #664). Why the paywall opened: an advanced map filter."},
-  "paywallIntro": "Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.",
+  "paywallIntro": "Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.",
   "@paywallIntro": {"description": "DRAFT copy (issue #664)."},
   "paywallFeaturesHeading": "What Premium adds",
   "@paywallFeaturesHeading": {"description": "DRAFT copy (issue #664)."},

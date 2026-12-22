@@ -10,9 +10,11 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:ketoclub/widgets/website_keyboard.dart';
@@ -173,6 +175,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final controller = context.watch<VenueSearchController>();
     final lastVenue = controller.lastVenue;
     final textTheme = Theme.of(context).textTheme;
+    final profiles = watchDietPreferences(context);
 
     return Scaffold(
       body: ContentWidth(
@@ -205,9 +208,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
                 ],
                 const SizedBox(height: 16),
                 _ways(context, l10n, _websiteField(l10n, controller)),
-                // Found before a menu is open (issue #257).
-                const SizedBox(height: 12),
-                _drinksGuideCard(context, l10n),
+                // Found before a menu is open (issue #257). It is about
+                // carbs, so it is offered to those who count them (#791).
+                if (profiles == null || profiles.any(carbDietProfiles.contains))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: _drinksGuideCard(context, l10n),
+                  ),
               ],
             ),
           ),

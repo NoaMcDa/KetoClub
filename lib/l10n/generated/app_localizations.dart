@@ -374,7 +374,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -812,7 +812,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Keton is not available on this build or server. Showing rule-based results.'**
+  /// **'These results are based on keywords only. Double-check with your waiter.'**
   String get analysisNotConfigured;
 
   /// No description provided for @analysisOffline.
@@ -1541,6 +1541,12 @@ abstract class AppLocalizations {
   /// **'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.'**
   String get namePlaceCardBody;
 
+  /// In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40).
+  ///
+  /// In en, this message translates to:
+  /// **'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.'**
+  String get namePlaceCardBodyKept;
+
   /// No description provided for @namePlaceCardAction.
   ///
   /// In en, this message translates to:
@@ -1570,6 +1576,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}'**
   String namePlaceIntro(num count);
+
+  /// In place of namePlaceIntro for a menu in a language the map does not take (issue #785, D40).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Pick the restaurant to find this menu later in My places. Your menu has 1 dish.} other{Pick the restaurant to find this menu later in My places. Your menu has {count} dishes.}}'**
+  String namePlaceIntroKept(num count);
 
   /// No description provided for @namePlaceNameLabel.
   ///
@@ -1702,6 +1714,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save the name'**
   String get namePlaceSubmitKeep;
+
+  /// Over the naming step's button while it is off (issue #793): what is still missing in the list of places.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for the restaurant, then pick it from the list.'**
+  String get namePlaceMissingPlace;
+
+  /// As namePlaceMissingPlace, for a place added by hand that has no name yet (issue #793).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the restaurant\'s name.'**
+  String get namePlaceMissingName;
+
+  /// As namePlaceMissingPlace, for a place added by hand whose street is typed or empty but not picked yet (issue #793).
+  ///
+  /// In en, this message translates to:
+  /// **'Search for the street, then pick it from the list.'**
+  String get namePlaceMissingStreet;
 
   /// No description provided for @namePlaceShareFailedNotConfigured.
   ///
@@ -2246,7 +2276,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanPasteDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.'**
+  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanPasteDisclosure;
 
   /// No description provided for @scanAnalyse.
@@ -2645,6 +2675,12 @@ abstract class AppLocalizations {
   /// **'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
   String get scanScreenIntro;
 
+  /// The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
+  String get scanScreenIntroNoCamera;
+
   /// No description provided for @scanScreenModePages.
   ///
   /// In en, this message translates to:
@@ -2900,7 +2936,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
+  /// **'The pages are sent to KetoClub\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanScreenDisclosure;
 
   /// No description provided for @scanScreenPhotosNotAvailable.
@@ -3208,6 +3244,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drinks guide'**
   String get drinksGuideTitle;
+
+  /// The drinks guide's title for a person whose preferences ask for more than few carbs (issue #791).
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs in drinks'**
+  String get drinksGuideTitleCarbs;
+
+  /// Under drinksGuideTitleCarbs, over the guide's sections: a drink it calls fine may still go against another preference, such as cream for a vegan (issue #791).
+  ///
+  /// In en, this message translates to:
+  /// **'This guide looks at carbs only, not at your other preferences.'**
+  String get drinksGuideCarbsOnly;
 
   /// No description provided for @drinksGuideDisclaimer.
   ///
@@ -4712,7 +4760,7 @@ abstract class AppLocalizations {
   /// DRAFT copy (issue #664).
   ///
   /// In en, this message translates to:
-  /// **'Everything you need to eat keto stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
+  /// **'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
   String get paywallIntro;
 
   /// DRAFT copy (issue #664).

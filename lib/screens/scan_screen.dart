@@ -433,8 +433,9 @@ class _ScanScreenState extends State<ScanScreen> {
   /// A mode's label in the row of modes: centred, wrapping only between
   /// words, and drawn smaller when one word is wider than its segment,
   /// rather than broken inside it or run into the rounded edge (R5 T16).
-  static Widget _modeLabel(String text) =>
-      WordWrapLabel(text, textAlign: TextAlign.center);
+  static Widget _modeLabel(String text) => FocusedSegmentLabel(
+    child: WordWrapLabel(text, textAlign: TextAlign.center),
+  );
 
   /// "Photos & PDF": the three pickers, the pages collected, the analysis'
   /// progress or failure, Analyse pages, and under it the line saying
@@ -452,7 +453,12 @@ class _ScanScreenState extends State<ScanScreen> {
         controller.lastFailureProblem == ScanReadProblem.tooSmall;
     final moveFocus = _moveFocus;
     return [
-      Text(l10n.scanScreenIntro, style: theme.textTheme.bodyMedium),
+      Text(
+        widget.pagePicker.canTakePhoto
+            ? l10n.scanScreenIntro
+            : l10n.scanScreenIntroNoCamera,
+        style: theme.textTheme.bodyMedium,
+      ),
       const SizedBox(height: 16),
       Wrap(
         spacing: 8,
