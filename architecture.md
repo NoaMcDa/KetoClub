@@ -412,6 +412,7 @@ ketoclub/
 │   │   ├── venue_search_controller.dart  # Explore: the pasted link and the Continue row (no search, D61)
 │   │   ├── restaurant_map_controller.dart # the map: area reads, filters, search, selection, place (D44); app-lifetime
 │   │   ├── restaurant_page_controller.dart # one restaurant's page (#661, D44)
+│   │   ├── kept_menu_fit.dart            # how a restaurant's menu kept on this device suits the preferences (#779)
 │   │   ├── menu_controller.dart
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
@@ -533,6 +534,8 @@ ketoclub/
 │   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
 │   │   ├── geohash.dart                  # geohash encode, bounds, neighbours, cover; pure (D48)
 │   │   ├── map_cells.dart                # MapCellPlan: which ≤12 cells a view reads, pins or bubbles (D48)
+│   │   ├── map_clusters.dart             # mergeOverlapping: count bubbles joined where they would overlap (#784)
+│   │   ├── mercator.dart                 # the web map's projection: how far apart two points are drawn (#784)
 │   │   ├── restaurant_route.dart         # /restaurant/{source}/{id} and back (#661, D44)
 │   │   └── keto_score.dart               # menu-level score from the dish verdicts, for KetoScoreBadge
 │   │
