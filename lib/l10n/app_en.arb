@@ -1519,5 +1519,94 @@
   "moderationTrustedTitle": "Trusted contributors",
   "moderationTrustedIntro": "Their suggestions and new menus skip the queue. Only you add or remove someone here.",
   "moderationTrustedEmpty": "Nobody is trusted yet.",
-  "moderationTrustedAnonymous": "An anonymous contributor"
+  "moderationTrustedAnonymous": "An anonymous contributor",
+  "dietPreferencesTitle": "How do you eat?",
+  "@dietPreferencesTitle": {
+    "description": "The dietary preferences picker (D64). The page's heading and browser-tab title. Approved in the mockup."
+  },
+  "dietPreferencesSubtitle": "Pick what fits you. You can change it any time.",
+  "@dietPreferencesSubtitle": {
+    "description": "The dietary preferences picker (D64). Approved in the mockup."
+  },
+  "dietProfileKeto": "Keto",
+  "dietProfileKetoHint": "Very low carb",
+  "dietProfileLowCarb": "Low carb",
+  "dietProfileLowCarbHint": "Fewer carbs, without going keto",
+  "dietProfileNoAddedSugar": "No added sugar",
+  "dietProfileNoAddedSugarHint": "Nothing sweetened",
+  "dietProfileHighProtein": "High protein",
+  "dietProfileHighProteinHint": "Dishes built around protein",
+  "dietProfileDairyFree": "Dairy-free",
+  "dietProfileDairyFreeHint": "No milk, cheese, butter or cream",
+  "dietProfileLactoseFree": "Lactose-free",
+  "dietProfileLactoseFreeHint": "Butter and hard cheese are fine",
+  "dietProfileGlutenFree": "Gluten-free",
+  "dietProfileGlutenFreeHint": "No wheat, barley or rye",
+  "dietProfileVegetarian": "Vegetarian",
+  "dietProfileVegetarianHint": "No meat or fish",
+  "dietProfilePescatarian": "Pescatarian",
+  "dietProfilePescatarianHint": "Fish, but no meat",
+  "dietProfileNoShellfish": "No shellfish",
+  "dietProfileNoShellfishHint": "No shrimp, squid or mussels",
+  "dietProfileVegan": "Vegan",
+  "dietProfileVeganHint": "Nothing from animals",
+  "dietProfilePaleo": "Paleo",
+  "dietProfilePaleoHint": "No grains, legumes, dairy or sugar",
+  "dietProfileWholeFood": "Whole food",
+  "dietProfileWholeFoodHint": "Nothing refined, deep-fried or processed",
+  "dietPreferencesPicked": "{count, plural, =0{Pick at least one.} =1{1 picked.} =2{2 picked. A dish has to fit both.} other{{count} picked. A dish has to fit all of them.}}",
+  "@dietPreferencesPicked": {
+    "description": "The dietary preferences picker (D64). Under the list. The line for two is approved in the mockup; the lines for none, one and three or more are drafts.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dietPreferencesNotMedical": "Preferences, not medical advice. Not for allergies or coeliac disease.",
+  "@dietPreferencesNotMedical": {
+    "description": "The dietary preferences picker (D64). Always shown. Approved in the mockup."
+  },
+  "dietPreferencesShow": "Show me where to eat",
+  "@dietPreferencesShow": {
+    "description": "The dietary preferences picker (D64). The main button on first run. Approved in the mockup."
+  },
+  "dietPreferencesSave": "Save",
+  "@dietPreferencesSave": {
+    "description": "The dietary preferences picker (D64). The main button when the page was opened from Settings, to which it returns. A draft."
+  },
+  "dietPreferencesSkip": "Skip for now",
+  "@dietPreferencesSkip": {
+    "description": "The dietary preferences picker (D64). The quiet button on first run: keeps keto alone. The Hebrew is a draft."
+  },
+  "dietSafetyNotice": "This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.",
+  "@dietSafetyNotice": {
+    "description": "The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. The Hebrew for gluten-free with dairy-free is approved word for word; the other lists and the singular are drafts.",
+    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" } }
+  },
+  "dietSafetyNameGlutenFree": "gluten-free",
+  "@dietSafetyNameGlutenFree": {
+    "description": "One name inside dietSafetyNotice, mid-sentence."
+  },
+  "dietSafetyNameDairyFree": "dairy-free",
+  "dietSafetyNameLactoseFree": "lactose-free",
+  "dietSafetyNameNoShellfish": "no shellfish",
+  "dietSafetyNamesNext": "{names}, {next}",
+  "@dietSafetyNamesNext": {
+    "description": "Adds a name that is not the last to the list in dietSafetyNotice.",
+    "placeholders": { "names": { "type": "String" }, "next": { "type": "String" } }
+  },
+  "dietSafetyNamesLast": "{names} and {last}",
+  "@dietSafetyNamesLast": {
+    "description": "Adds the last name to the list in dietSafetyNotice.",
+    "placeholders": { "names": { "type": "String" }, "last": { "type": "String" } }
+  },
+  "settingsDietTitle": "My preferences",
+  "@settingsDietTitle": {
+    "description": "Settings' first card (D64), naming the chosen dietary preferences."
+  },
+  "settingsDietNote": "Every menu and the map are judged by these.",
+  "@settingsDietNote": {
+    "description": "Settings' preferences card. Shown only in a build that offers the preferences. The Hebrew is a draft."
+  },
+  "settingsDietChange": "Change",
+  "@settingsDietChange": {
+    "description": "Settings' preferences card: opens the picker. The Hebrew is a draft."
+  }
 }

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/my_suggestions_screen.dart';
@@ -14,6 +15,7 @@ import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/account_controller.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
@@ -22,6 +24,7 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/diet_preferences_card.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -82,7 +85,8 @@ final Uri reportProblemUri = Uri.parse(
   'https://github.com/NoaMcDa/KetoClub/issues',
 );
 
-/// The Settings screen, top to bottom (issue #255): the UI language, the
+/// The Settings screen, top to bottom (issue #255): the dietary
+/// preferences, in a build that offers them (D64); the UI language, the
 /// appearance, the default menu filter, "AI & privacy" (the AI-analysis consent
 /// checkbox under its collapsed disclosure), the recent-menus cache and
 /// its clearing (architecture.md §6.6, §11, §12, §13), and last an
@@ -111,13 +115,15 @@ class SettingsScreen extends StatefulWidget {
   /// (issue #330, D32). [showSupport] adds About's "Support KetoClub" row,
   /// in a build that takes tips (issue #676, D51). [showMySuggestions]
   /// adds "My suggestions" to the account group once someone is signed in
-  /// (issue #662).
+  /// (issue #662). [showDietPreferences] adds the "My preferences" card
+  /// first (D64), which reads the app's [DietPreferencesController].
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
     this.backendConfigured = false,
     this.showSupport = false,
     this.showMySuggestions = false,
+    this.showDietPreferences = false,
     super.key,
   });
 
@@ -136,6 +142,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Whether the account group offers "My suggestions" (issue #662).
   final bool showMySuggestions;
+
+  /// Whether the "My preferences" card comes first (D64).
+  final bool showDietPreferences;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -220,6 +229,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // privacy text — once the first thing on the page — sits in
             // its own "AI & privacy" section further down, collapsed.
             children: [
+              if (widget.showDietPreferences) ...[
+                DietPreferencesCard(
+                  profiles: context.watch<DietPreferencesController>().profiles,
+                  onChange: () =>
+                      Navigator.pushNamed(context, dietPreferencesRoutePath),
+                ),
+                const SizedBox(height: 20),
+              ],
               _languageSection(context, l10n, controller),
               const SizedBox(height: 20),
               _appearanceSection(context, l10n, controller),

@@ -12,6 +12,8 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/diet_first_run_gate.dart';
+import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
@@ -31,6 +33,7 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/map_tile_source_controller.dart';
@@ -102,6 +105,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final MapTileSourceController _mapTileSource;
   late final AccountController _account;
   late final PremiumController _premium;
+  late final DietPreferencesController _dietPreferences;
 
   @override
   void initState() {
@@ -150,12 +154,21 @@ class _KetoClubAppState extends State<KetoClubApp> {
       history: dependencies.paywallHistory,
       clock: dependencies.clock,
     );
+    // The dietary preferences (D64), app-lifetime: one choice for every
+    // screen. In a build that does not offer them it stays keto and reads
+    // nothing.
+    _dietPreferences = DietPreferencesController(
+      dependencies.settingsStore,
+      dependencies.visitHistory,
+      enabled: dependencies.dietPreferencesEnabled,
+    );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
     // #58).
     unawaited(_localeController.load());
     unawaited(_themeModeController.load());
+    unawaited(_dietPreferences.load());
     // A tip an earlier session left unfinished is finished as soon as the
     // store hands it back (issue #676, D51): after the first frame, so
     // building the app performs no plugin I/O.
@@ -174,6 +187,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _mapTileSource.dispose();
     _account.dispose();
     _premium.dispose();
+    _dietPreferences.dispose();
     super.dispose();
   }
 
@@ -204,6 +218,9 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ),
         ChangeNotifierProvider<AccountController>.value(value: _account),
         ChangeNotifierProvider<PremiumController>.value(value: _premium),
+        ChangeNotifierProvider<DietPreferencesController>.value(
+          value: _dietPreferences,
+        ),
       ],
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
@@ -289,21 +306,20 @@ Route<void>? generateRoute(
   if (name == '/' || name.isEmpty) {
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (_) => AppShell(
-        currentIndex: AppShell.mapIndex,
-        // No provider here: the screen reads the app-lifetime
-        // RestaurantMapController KetoClubApp provides (issue #653).
-        // Premium's reminders and milestone paywall (D53) open only here
-        // and on Recent, never on a menu or the Waiter Card.
-        child: PremiumPromptHost(
-          linkOpener: dependencies.externalLinkOpener,
-          child: MapScreen(
-            tiles: dependencies.mapTiles,
-            placeSearchService: dependencies.placeSearchService,
-            streetSearchThroughBackend: dependencies.backendConfigured,
-            suggestionClient: dependencies.suggestionClient,
-          ),
-        ),
+      builder: (_) => _mapPage(dependencies),
+    );
+  }
+
+  // The dietary preferences (D64), opened from Settings' first card. A
+  // page of its own with no navigation bar, as the paywall is: Back and
+  // Save both return to Settings. A build that does not offer them has no
+  // such page.
+  if (name == dietPreferencesRoutePath && dependencies.dietPreferencesEnabled) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => RouteTitle(
+        page: AppLocalizations.of(context)!.dietPreferencesTitle,
+        child: const DietPreferencesScreen(),
       ),
     );
   }
@@ -425,6 +441,7 @@ Route<void>? generateRoute(
             backendConfigured: dependencies.backendConfigured,
             showSupport: dependencies.tipJar != null,
             showMySuggestions: dependencies.suggestionClient.isConfigured,
+            showDietPreferences: dependencies.dietPreferencesEnabled,
           ),
         ),
       ),
@@ -625,6 +642,24 @@ Route<void>? generateRoute(
   return null;
 }
 
+/// The Map tab's page, inside the navigation shell.
+Widget _mapPage(AppDependencies dependencies) => AppShell(
+  currentIndex: AppShell.mapIndex,
+  // No provider here: the screen reads the app-lifetime
+  // RestaurantMapController KetoClubApp provides (issue #653).
+  // Premium's reminders and milestone paywall (D53) open only here
+  // and on Recent, never on a menu or the Waiter Card.
+  child: PremiumPromptHost(
+    linkOpener: dependencies.externalLinkOpener,
+    child: MapScreen(
+      tiles: dependencies.mapTiles,
+      placeSearchService: dependencies.placeSearchService,
+      streetSearchThroughBackend: dependencies.backendConfigured,
+      suggestionClient: dependencies.suggestionClient,
+    ),
+  ),
+);
+
 /// The routes the app starts on for [initialRoute] (issue #595): the map,
 /// and above it the route [generateRoute] builds for that path, or
 /// [notFoundRoute] when it builds none.
@@ -642,6 +677,10 @@ Route<void>? generateRoute(
 ///
 /// The path is read as [canonicalRoutePath] writes it (issue #635), so
 /// `/recent/`, `/RECENT` and `/index.html` open what `/recent` and `/` do.
+///
+/// Started on the map itself, a build that offers dietary preferences asks
+/// a fresh install for them first ([DietFirstRunGate], D64). Any other
+/// address opens at once: a link is never held up by the question.
 List<Route<dynamic>> generateInitialRoutes(
   String initialRoute,
   AppDependencies dependencies,
@@ -649,7 +688,15 @@ List<Route<dynamic>> generateInitialRoutes(
   final home = generateRoute(const RouteSettings(name: '/'), dependencies)!;
   final asked = Uri.tryParse(initialRoute)?.path ?? initialRoute;
   final path = canonicalRoutePath(asked);
-  if (path.isEmpty || path == '/') return <Route<dynamic>>[home];
+  if (path.isEmpty || path == '/') {
+    if (!dependencies.dietPreferencesEnabled) return <Route<dynamic>>[home];
+    return <Route<dynamic>>[
+      MaterialPageRoute<void>(
+        settings: home.settings,
+        builder: (_) => DietFirstRunGate(child: _mapPage(dependencies)),
+      ),
+    ];
+  }
   final settings = RouteSettings(name: initialRoute);
   final target =
       generateRoute(settings, dependencies) ??
@@ -712,6 +759,7 @@ const Set<String> _fixedRoutePaths = <String>{
   premiumRoutePath,
   moderationRoutePath,
   mySuggestionsRoutePath,
+  dietPreferencesRoutePath,
 };
 
 /// [path] as the app writes it (issue #635): one trailing slash dropped,

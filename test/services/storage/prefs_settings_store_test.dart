@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -612,6 +613,120 @@ void main() {
       expect(junk!.shareConfirmations, isTrue);
       expect(off!.shareConfirmations, isFalse);
       expect(off, isNot(const AppSettings()));
+    });
+
+    test('dietProfiles reads as keto alone when missing, empty or '
+        'unreadable, and drops only the names it does not know (D64)', () {
+      // Act
+      Set<DietProfile> read(Object? raw) =>
+          AppSettings.tryFrom(<String, Object?>{'dietProfiles': raw})!
+              .dietProfiles;
+
+      // Assert
+      for (final raw in <Object?>[
+        null,
+        'vegan',
+        3,
+        const <String, Object?>{'vegan': true},
+        const <Object?>[],
+        const <Object?>[1, null, 'carnivore'],
+      ]) {
+        expect(read(raw), const {DietProfile.keto}, reason: '$raw');
+      }
+      expect(AppSettings.tryFrom(<String, Object?>{})!.dietProfiles, const {
+        DietProfile.keto,
+      });
+      expect(read(const <Object?>['vegan', 'carnivore', 7, 'low_carb']), const {
+        DietProfile.lowCarb,
+        DietProfile.vegan,
+      });
+    });
+
+    test('dietProfiles is stored as wire names in enum order, never empty '
+        '(D64)', () {
+      // Arrange
+      const chosen = AppSettings(
+        dietProfiles: {
+          DietProfile.wholeFood,
+          DietProfile.dairyFree,
+          DietProfile.keto,
+        },
+      );
+
+      // Assert
+      expect(chosen.toJson()['dietProfiles'], const [
+        'keto',
+        'dairy_free',
+        'whole_food',
+      ]);
+      expect(
+        const AppSettings(dietProfiles: {}).toJson()['dietProfiles'],
+        const ['keto'],
+      );
+    });
+
+    test('a record saved before the dietary preferences keeps every other '
+        'field (D64)', () async {
+      // Arrange
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.ketoclub_settings':
+            '{"languageTag":"he","filter":"redOnly",'
+            '"estimationConsentGiven":false,"lastVenue":null,'
+            '"themeMode":"dark","discoveryPlaceId":"haifa",'
+            '"shareConfirmations":false}',
+      });
+      final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
+
+      // Act
+      final saved = await store.update(
+        (latest) => latest.copyWith(dietProfiles: const {DietProfile.vegan}),
+      );
+
+      // Assert
+      expect(
+        saved,
+        const AppSettings(
+          languageTag: 'he',
+          filter: MenuFilter.redOnly,
+          estimationConsentGiven: false,
+          themeMode: AppThemeMode.dark,
+          discoveryPlaceId: 'haifa',
+          shareConfirmations: false,
+          dietProfiles: {DietProfile.vegan},
+        ),
+      );
+      expect(await store.read(), saved);
+    });
+
+    test('equality and hashCode read dietProfiles whatever its order', () {
+      // Arrange
+      const one = AppSettings(
+        dietProfiles: {DietProfile.keto, DietProfile.vegan},
+      );
+      const other = AppSettings(
+        dietProfiles: {DietProfile.vegan, DietProfile.keto},
+      );
+
+      // Assert
+      expect(one, other);
+      expect(one.hashCode, other.hashCode);
+      expect(one, isNot(const AppSettings()));
+    });
+
+    test('hasSaved counts a record it cannot read, and storage it cannot '
+        'open, as saved, so no one is taken for new (D64)', () async {
+      // Arrange
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.ketoclub_settings': 'not valid json{',
+      });
+      final corrupt = PrefsSettingsStore(load: SharedPreferences.getInstance);
+      final broken = PrefsSettingsStore(
+        load: () async => throw PlatformException(code: 'boom'),
+      );
+
+      // Assert
+      expect(await corrupt.hasSaved(), isTrue);
+      expect(await broken.hasSaved(), isTrue);
     });
   });
 }

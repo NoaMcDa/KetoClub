@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,9 +50,9 @@ enum AppThemeMode {
 
 /// The user's on-device preferences (architecture.md §6.4): UI language,
 /// filter default, analysis consent, the last venue opened, the
-/// appearance (issue #58), the last-used filter (issue #55), and the
-/// place chosen to look around on the Discovery screen: a city (issue
-/// #443) or a street (issue #449).
+/// appearance (issue #58), the last-used filter (issue #55), the place
+/// chosen to look around on the Discovery screen: a city (issue #443) or a
+/// street (issue #449), and the dietary preferences (D64).
 ///
 /// The net-carb limit (issue #57) and the three "Your keto rules" toggles
 /// (issue #56) were removed on the owner's decision of 2026-12-07: no
@@ -82,7 +83,14 @@ final class AppSettings {
     this.discoveryPlaceId,
     this.discoveryStreet,
     this.shareConfirmations = true,
+    this.dietProfiles = defaultDietProfiles,
   });
+
+  /// The dietary preferences of a person who never chose any (D64): keto
+  /// alone, what the app has always judged by.
+  static const Set<DietProfile> defaultDietProfiles = <DietProfile>{
+    DietProfile.keto,
+  };
 
   /// Reads settings written by [toJson].
   ///
@@ -112,6 +120,10 @@ final class AppSettings {
   ///
   /// [shareConfirmations] (issue #656, D54) reads as true when missing or
   /// not a bool: the switch starts on until the person turns it off.
+  ///
+  /// [dietProfiles] (D64) reads as [defaultDietProfiles] when missing, not
+  /// a list, or left with no name this build knows; an unknown name is
+  /// dropped and the others are kept.
   ///
   /// The keys of the removed net-carb limit and dietary toggles, and of
   /// the removed `disclosureSeen` (D42), are ignored, whatever they hold.
@@ -155,7 +167,19 @@ final class AppSettings {
         final bool share => share,
         _ => true,
       },
+      dietProfiles: _readDietProfiles(json['dietProfiles']),
     );
+  }
+
+  /// [raw] as the stored preferences, in [DietProfile]'s order; see
+  /// [tryFrom].
+  static Set<DietProfile> _readDietProfiles(Object? raw) {
+    if (raw is! List<Object?>) return defaultDietProfiles;
+    final read = <DietProfile>{
+      for (final profile in DietProfile.values)
+        if (raw.contains(profile.wire)) profile,
+    };
+    return read.isEmpty ? defaultDietProfiles : read;
   }
 
   /// [raw] as the stored consent, failing closed (issue #281): a missing
@@ -224,6 +248,11 @@ final class AppSettings {
   /// person turns it off, then the last choice they saved with.
   final bool shareConfirmations;
 
+  /// The dietary preferences a dish has to fit, all of them (D64). Read
+  /// and changed through `DietPreferencesController` only, which never
+  /// saves none; an empty set is stored as [defaultDietProfiles].
+  final Set<DietProfile> dietProfiles;
+
   /// Returns a copy with the given fields replaced.
   ///
   /// Omitting [languageTag], [lastVenue], [lastFilter],
@@ -245,6 +274,7 @@ final class AppSettings {
     Object? discoveryPlaceId = _unset,
     Object? discoveryStreet = _unset,
     bool? shareConfirmations,
+    Set<DietProfile>? dietProfiles,
   }) => AppSettings(
     languageTag: identical(languageTag, _unset)
         ? this.languageTag
@@ -266,6 +296,7 @@ final class AppSettings {
         ? this.discoveryStreet
         : discoveryStreet as StreetPlace?,
     shareConfirmations: shareConfirmations ?? this.shareConfirmations,
+    dietProfiles: dietProfiles ?? this.dietProfiles,
   );
 
   /// Writes a form [tryFrom] can read back.
@@ -279,6 +310,12 @@ final class AppSettings {
     'discoveryPlaceId': discoveryPlaceId,
     'discoveryStreet': discoveryStreet?.toJson(),
     'shareConfirmations': shareConfirmations,
+    'dietProfiles': <String>[
+      for (final profile in DietProfile.values)
+        if ((dietProfiles.isEmpty ? defaultDietProfiles : dietProfiles)
+            .contains(profile))
+          profile.wire,
+    ],
   };
 
   @override
@@ -292,7 +329,8 @@ final class AppSettings {
       other.lastFilter == lastFilter &&
       other.discoveryPlaceId == discoveryPlaceId &&
       other.discoveryStreet == discoveryStreet &&
-      other.shareConfirmations == shareConfirmations;
+      other.shareConfirmations == shareConfirmations &&
+      setEquals(other.dietProfiles, dietProfiles);
 
   @override
   int get hashCode => Object.hash(
@@ -305,6 +343,7 @@ final class AppSettings {
     discoveryPlaceId,
     discoveryStreet,
     shareConfirmations,
+    Object.hashAllUnordered(dietProfiles),
   );
 
   @override
@@ -314,7 +353,8 @@ final class AppSettings {
       'lastFilter: $lastFilter, '
       'discoveryPlace: $discoveryPlaceId, '
       'discoveryStreet: ${discoveryStreet != null}, '
-      'shareConfirmations: $shareConfirmations)';
+      'shareConfirmations: $shareConfirmations, '
+      'dietProfiles: ${dietProfiles.length})';
 }
 
 /// On-device storage for [AppSettings] (architecture.md §6.4). Backed by
@@ -325,6 +365,14 @@ abstract interface class SettingsStore {
   ///
   /// Never null. Never throws.
   Future<AppSettings> read();
+
+  /// Whether anything was ever saved on this install (D64): false only on
+  /// a store known to hold nothing, which with an empty visit history is a
+  /// fresh install. A record that cannot be read counts as one, and so
+  /// does storage that cannot be opened, so nobody is mistaken for new.
+  ///
+  /// Never throws.
+  Future<bool> hasSaved();
 
   /// Saves [settings], replacing any previously stored value.
   ///
@@ -409,6 +457,16 @@ final class PrefsSettingsStore implements SettingsStore {
         await _write(next);
         return next;
       });
+
+  @override
+  Future<bool> hasSaved() => _serialised(() async {
+    try {
+      final prefs = await _preferences();
+      return prefs.containsKey(_settingsStorageKey);
+    } on Exception {
+      return true;
+    }
+  });
 
   /// The stored settings; see [read].
   Future<AppSettings> _read() async {

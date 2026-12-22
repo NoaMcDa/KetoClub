@@ -5086,6 +5086,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An anonymous contributor'**
   String get moderationTrustedAnonymous;
+
+  /// The dietary preferences picker (D64). The page's heading and browser-tab title. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you eat?'**
+  String get dietPreferencesTitle;
+
+  /// The dietary preferences picker (D64). Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick what fits you. You can change it any time.'**
+  String get dietPreferencesSubtitle;
+
+  /// No description provided for @dietProfileKeto.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto'**
+  String get dietProfileKeto;
+
+  /// No description provided for @dietProfileKetoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Very low carb'**
+  String get dietProfileKetoHint;
+
+  /// No description provided for @dietProfileLowCarb.
+  ///
+  /// In en, this message translates to:
+  /// **'Low carb'**
+  String get dietProfileLowCarb;
+
+  /// No description provided for @dietProfileLowCarbHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer carbs, without going keto'**
+  String get dietProfileLowCarbHint;
+
+  /// No description provided for @dietProfileNoAddedSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'No added sugar'**
+  String get dietProfileNoAddedSugar;
+
+  /// No description provided for @dietProfileNoAddedSugarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing sweetened'**
+  String get dietProfileNoAddedSugarHint;
+
+  /// No description provided for @dietProfileHighProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'High protein'**
+  String get dietProfileHighProtein;
+
+  /// No description provided for @dietProfileHighProteinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes built around protein'**
+  String get dietProfileHighProteinHint;
+
+  /// No description provided for @dietProfileDairyFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy-free'**
+  String get dietProfileDairyFree;
+
+  /// No description provided for @dietProfileDairyFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No milk, cheese, butter or cream'**
+  String get dietProfileDairyFreeHint;
+
+  /// No description provided for @dietProfileLactoseFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Lactose-free'**
+  String get dietProfileLactoseFree;
+
+  /// No description provided for @dietProfileLactoseFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Butter and hard cheese are fine'**
+  String get dietProfileLactoseFreeHint;
+
+  /// No description provided for @dietProfileGlutenFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluten-free'**
+  String get dietProfileGlutenFree;
+
+  /// No description provided for @dietProfileGlutenFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No wheat, barley or rye'**
+  String get dietProfileGlutenFreeHint;
+
+  /// No description provided for @dietProfileVegetarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetarian'**
+  String get dietProfileVegetarian;
+
+  /// No description provided for @dietProfileVegetarianHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No meat or fish'**
+  String get dietProfileVegetarianHint;
+
+  /// No description provided for @dietProfilePescatarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Pescatarian'**
+  String get dietProfilePescatarian;
+
+  /// No description provided for @dietProfilePescatarianHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish, but no meat'**
+  String get dietProfilePescatarianHint;
+
+  /// No description provided for @dietProfileNoShellfish.
+  ///
+  /// In en, this message translates to:
+  /// **'No shellfish'**
+  String get dietProfileNoShellfish;
+
+  /// No description provided for @dietProfileNoShellfishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No shrimp, squid or mussels'**
+  String get dietProfileNoShellfishHint;
+
+  /// No description provided for @dietProfileVegan.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegan'**
+  String get dietProfileVegan;
+
+  /// No description provided for @dietProfileVeganHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing from animals'**
+  String get dietProfileVeganHint;
+
+  /// No description provided for @dietProfilePaleo.
+  ///
+  /// In en, this message translates to:
+  /// **'Paleo'**
+  String get dietProfilePaleo;
+
+  /// No description provided for @dietProfilePaleoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No grains, legumes, dairy or sugar'**
+  String get dietProfilePaleoHint;
+
+  /// No description provided for @dietProfileWholeFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole food'**
+  String get dietProfileWholeFood;
+
+  /// No description provided for @dietProfileWholeFoodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing refined, deep-fried or processed'**
+  String get dietProfileWholeFoodHint;
+
+  /// The dietary preferences picker (D64). Under the list. The line for two is approved in the mockup; the lines for none, one and three or more are drafts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Pick at least one.} =1{1 picked.} =2{2 picked. A dish has to fit both.} other{{count} picked. A dish has to fit all of them.}}'**
+  String dietPreferencesPicked(int count);
+
+  /// The dietary preferences picker (D64). Always shown. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences, not medical advice. Not for allergies or coeliac disease.'**
+  String get dietPreferencesNotMedical;
+
+  /// The dietary preferences picker (D64). The main button on first run. Approved in the mockup.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me where to eat'**
+  String get dietPreferencesShow;
+
+  /// The dietary preferences picker (D64). The main button when the page was opened from Settings, to which it returns. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get dietPreferencesSave;
+
+  /// The dietary preferences picker (D64). The quiet button on first run: keeps keto alone. The Hebrew is a draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get dietPreferencesSkip;
+
+  /// The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. The Hebrew for gluten-free with dairy-free is approved word for word; the other lists and the singular are drafts.
+  ///
+  /// In en, this message translates to:
+  /// **'This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.'**
+  String dietSafetyNotice(String names, int count);
+
+  /// One name inside dietSafetyNotice, mid-sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'gluten-free'**
+  String get dietSafetyNameGlutenFree;
+
+  /// No description provided for @dietSafetyNameDairyFree.
+  ///
+  /// In en, this message translates to:
+  /// **'dairy-free'**
+  String get dietSafetyNameDairyFree;
+
+  /// No description provided for @dietSafetyNameLactoseFree.
+  ///
+  /// In en, this message translates to:
+  /// **'lactose-free'**
+  String get dietSafetyNameLactoseFree;
+
+  /// No description provided for @dietSafetyNameNoShellfish.
+  ///
+  /// In en, this message translates to:
+  /// **'no shellfish'**
+  String get dietSafetyNameNoShellfish;
+
+  /// Adds a name that is not the last to the list in dietSafetyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}, {next}'**
+  String dietSafetyNamesNext(String names, String next);
+
+  /// Adds the last name to the list in dietSafetyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {last}'**
+  String dietSafetyNamesLast(String names, String last);
+
+  /// Settings' first card (D64), naming the chosen dietary preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'My preferences'**
+  String get settingsDietTitle;
+
+  /// Settings' preferences card. Shown only in a build that offers the preferences. The Hebrew is a draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Every menu and the map are judged by these.'**
+  String get settingsDietNote;
+
+  /// Settings' preferences card: opens the picker. The Hebrew is a draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get settingsDietChange;
 }
 
 class _AppLocalizationsDelegate

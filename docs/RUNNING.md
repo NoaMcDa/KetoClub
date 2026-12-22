@@ -236,6 +236,11 @@ flutter build ios --no-codesign  # needs Xcode
 Add the same `--dart-define=KETOCLUB_BACKEND_URL=…` to a build that should
 talk to a backend — any platform, since D25.
 
+`--dart-define=KETOCLUB_DIET_PREFERENCES=true` turns on the choice of dietary
+preferences (D64, `docs/DIET_APP_PLAN.md`): the question on a fresh install,
+`/preferences` and Settings' "My preferences" card. It is off by default and
+must stay off in a release until the menu and the map follow the choice.
+
 A **release** build (`--release`) takes a public backend only over
 `https://` (#171): `http://` to a public host is treated as no backend at
 all, so the app answers on the device. `http://` to the device's own
