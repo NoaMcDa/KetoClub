@@ -11,6 +11,7 @@ its value, and the server starts.
 
 import importlib.util
 import logging
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -40,19 +41,49 @@ _SECRET = "AIza-a-key-nobody-should-ever-see"
 # --- the code ----------------------------------------------------------------
 
 
+_BAKEOFF_ONLY = ("app/facts_bakeoff/", "tools/fact_bakeoff.py")
+"""D64 (proposed): the fact-extractor bake-off, a tool a person runs on her
+own computer with her own keys, is the one place that may name a model
+provider. Exactly this folder and this file; no route, service or setting
+of the server imports them (a test below pins it)."""
+
+
+def _is_bakeoff(path: Path) -> bool:
+    relative = path.relative_to(_BACKEND).as_posix()
+    return relative.startswith(_BAKEOFF_ONLY[0]) or relative == _BAKEOFF_ONLY[1]
+
+
 def _shipped_files() -> list[Path]:
-    """Every file of the server and its tools, and ``.env.example``."""
+    """Every file of the server and its tools, and ``.env.example``, but
+    for the bake-off tool (:data:`_BAKEOFF_ONLY`)."""
     return sorted(
         [
             *(
                 path
                 for folder in ("app", "tools")
                 for path in (_BACKEND / folder).rglob("*")
-                if path.is_file() and "__pycache__" not in path.parts
+                if path.is_file()
+                and "__pycache__" not in path.parts
+                and not _is_bakeoff(path)
             ),
             _BACKEND / ".env.example",
         ]
     )
+
+
+def test_the_bake_off_is_the_only_exception_and_the_server_never_imports_it() -> None:
+    assert (_BACKEND / "tools" / "fact_bakeoff.py") not in _shipped_files()
+    assert (_BACKEND / "tools" / "model_eval.py") in _shipped_files()
+    imports = re.compile(
+        r"^\s*(?:from|import)\s+(?:app\.facts_bakeoff|tools\.fact_bakeoff)\b",
+        re.MULTILINE,
+    )
+    importers = [
+        str(path.relative_to(_BACKEND))
+        for path in _shipped_files()
+        if path.suffix == ".py" and imports.search(path.read_text(encoding="utf-8"))
+    ]
+    assert importers == []
 
 
 @pytest.mark.parametrize(

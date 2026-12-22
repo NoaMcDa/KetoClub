@@ -40,6 +40,16 @@ const _backendSourceSuffixes = <String>[
   '.md',
 ];
 
+/// D64 (proposed): the fact-extractor bake-off, a tool a person runs on her
+/// own computer with her own keys, is the one place in the backend that may
+/// name a model provider. Exactly this folder and this file are left out of
+/// the backend walk below; nothing under lib/ is, and no rule for lib/ is
+/// any looser for it.
+const _bakeoffFolder = 'backend/app/facts_bakeoff/';
+
+/// The bake-off's command-line file (see [_bakeoffFolder]).
+const _bakeoffTool = 'backend/tools/fact_bakeoff.py';
+
 /// Every `.dart` file under [root], as `/`-separated path to its lines,
 /// sorted by path.
 Map<String, List<String>> _dartFiles(String root) {
@@ -56,13 +66,16 @@ Map<String, List<String>> _dartFiles(String root) {
   };
 }
 
-/// Every source file under [root] (see [_backendSourceSuffixes]), as
-/// `/`-separated path to its text, sorted by path.
+/// Every source file under [root] (see [_backendSourceSuffixes]) but the
+/// bake-off's ([_bakeoffFolder], [_bakeoffTool]), as `/`-separated path to
+/// its text, sorted by path.
 Map<String, String> _backendSources(String root) {
   final files =
       Directory(root).listSync(recursive: true).whereType<File>().where((f) {
         final path = f.path.replaceAll(r'\', '/');
         return !path.contains('/__pycache__/') &&
+            !path.startsWith(_bakeoffFolder) &&
+            path != _bakeoffTool &&
             _backendSourceSuffixes.any(path.endsWith);
       }).toList()..sort((a, b) => a.path.compareTo(b.path));
   return <String, String>{
@@ -97,6 +110,18 @@ void main() {
       expect(violations, isEmpty, reason: violations.join('\n'));
     });
   }
+
+  test('only the bake-off is left out of the backend walk', () {
+    final app = _backendSources('backend/app').keys;
+    final tools = _backendSources('backend/tools').keys;
+
+    expect(app.where((p) => p.contains('facts_bakeoff')), isEmpty);
+    expect(tools, isNot(contains(_bakeoffTool)));
+    expect(tools, contains('backend/tools/model_eval.py'));
+    expect(app, contains('backend/app/main.py'));
+    expect(File(_bakeoffTool).existsSync(), isTrue);
+    expect(Directory(_bakeoffFolder).existsSync(), isTrue);
+  });
 
   test('the backend has no prompt or reply parser module', () {
     expect(File('backend/app/keto/prompt.py').existsSync(), isFalse);
