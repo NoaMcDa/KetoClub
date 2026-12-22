@@ -63,6 +63,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app.accounts.dependencies import SignedInUser, require_user
 from app.accounts.users import UserRepository
@@ -162,10 +163,11 @@ def _parse(raw: bytes) -> MenuUploadRequest:
         ) from None
 
 
-def _unserved_language(menu: Menu) -> MenuLanguage | None:
+async def _unserved_language(menu: Menu) -> MenuLanguage | None:
     """The language of ``menu`` when no engine answers it yet (D40, #632),
     which the app never uploads; else None."""
-    language = menu_language(menu)
+    # It reads every word: off the event loop (#761).
+    language = await run_in_threadpool(menu_language, menu)
     return None if serves_language(language) else language
 
 
@@ -203,7 +205,7 @@ async def store_menu(
     settings = request.app.state.settings
     raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
-    unserved = _unserved_language(body.menu)
+    unserved = await _unserved_language(body.menu)
     if unserved is not None:
         logger.info("menus store source=%s refused=unsupportedLanguage", body.source)
         raise UnsupportedLanguage(unserved)
@@ -396,7 +398,7 @@ async def store_seed_menu(request: Request, response: Response) -> MenuStoredRes
         raise _body_error(("body", "source"), "a seed menu is a website menu")
     if body.origin is not None:
         raise _body_error(("body", "origin"), "a seed menu names no origin")
-    unserved = _unserved_language(body.menu)
+    unserved = await _unserved_language(body.menu)
     if unserved is not None:
         logger.info("menus seed refused=unsupportedLanguage")
         raise UnsupportedLanguage(unserved)

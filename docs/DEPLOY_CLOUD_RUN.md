@@ -1123,6 +1123,9 @@ read -r -s -p "Hugging Face read token: " v; printf %s "$v" | \
   gcloud secrets create ketoclub-model-bundle-token --data-file=-; unset v
 gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
   --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+# Read-only: your own deploy by hand already let the backend read the
+# token, and a GitHub deploy only checks that. Do the same for the facts key
+# once it exists (section 18), after deploying by hand once with it.
 gcloud secrets add-iam-policy-binding ketoclub-admin-token \
   --member "serviceAccount:$SA" --role roles/secretmanager.viewer
 

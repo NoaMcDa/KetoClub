@@ -3069,6 +3069,7 @@ final GuardWords _heCauliflowerLikeGuard = _heGuard(const [
   'קונגאק',
   'שיראטקי',
   'קטו',
+  'קיטו',
   'כרוב',
   'חומץ',
 ]);
@@ -3091,12 +3092,14 @@ final GuardWords _heNoodleGuard = _heGuard(const [
   'קונגאק',
   'שיראטקי',
   'קטו',
+  'קיטו',
 ]);
 
 /// See [ketoQualifierGuardsHe] — `פיצה`.
 final GuardWords _hePizzaGuard = _heGuard(const [
   'כרובית',
   'קטו',
+  'קיטו',
   'שקדים',
   'דלת פחמימות',
 ]);
@@ -3106,6 +3109,7 @@ final GuardWords _hePizzaGuard = _heGuard(const [
 const List<String> _heKetoDoughWords = <String>[
   'כרובית',
   'קטו',
+  'קיטו',
   'שקדים',
   'דל פחמימות',
 ];
@@ -3120,7 +3124,7 @@ const GuardWords _heDoughGuard = (
 );
 
 /// See [ketoQualifierGuardsHe] — `ריזוטו`.
-final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו']);
+final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו', 'קיטו']);
 
 /// See [ketoQualifierGuardsHe] — `צ'יפס`. The one Hebrew guard that is
 /// not fully bidirectional (see [_heGuard]): a vegetable or `קטו` rescues
@@ -3129,24 +3133,35 @@ final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו']);
 /// for truffle-parmesan fries, so a cheese after `צ'יפס` is a topping;
 /// "פרמזן צ'יפס" before it is the parmesan crisp.
 const GuardWords _heChipsGuard = (
-  before: <String>['קישואים', 'כרוב', 'פרמזן', 'גבינה', 'קייל', 'קטו'],
-  after: <String>['קישואים', 'כרוב', 'קייל', 'קטו'],
+  before: <String>['קישואים', 'כרוב', 'פרמזן', 'גבינה', 'קייל', 'קטו', 'קיטו'],
+  after: <String>['קישואים', 'כרוב', 'קייל', 'קטו', 'קיטו'],
 );
 
 /// See [ketoQualifierGuardsHe] — shared by `לחמנייה` and `לחם`.
 final GuardWords _heBreadGuard = _heGuard(const [
   'קטו',
+  'קיטו',
   'ענן',
   'שקדים',
   'דלת פחמימות',
 ]);
 
 /// See [ketoQualifierGuardsHe] — `טוסט`.
-final GuardWords _heToastGuard = _heGuard(const ['קטו', 'ענן', 'שקדים']);
+final GuardWords _heToastGuard = _heGuard(const [
+  'קטו',
+  'קיטו',
+  'ענן',
+  'שקדים',
+]);
 
 /// See [ketoQualifierGuardsHe] — the burger words (issue #190): wrapped
 /// in lettuce, or keto, and it already has no bun.
-final GuardWords _heBurgerGuard = _heGuard(const ['חסה', 'בחסה', 'קטו']);
+final GuardWords _heBurgerGuard = _heGuard(const [
+  'חסה',
+  'בחסה',
+  'קטו',
+  'קיטו',
+]);
 
 /// See [ketoQualifierGuardsHe] — `שמרים`: nutritional yeast is a keto
 /// seasoning, not a pastry.
@@ -3294,6 +3309,7 @@ final Map<String, GuardWords> ketoQualifierGuardsHe = <String, GuardWords>{
     'ללא סוכר',
     'ללא סוכרים',
     'קטו',
+    'קיטו',
     'מריר',
     'דל פחמימות',
     'רוטב',
@@ -3451,7 +3467,7 @@ const List<String> _heRicelessRollWords = <String>[
 ];
 
 /// The words that mark a whole Hebrew dish name as adapted (issue #273).
-const List<String> _heKetoNameWords = <String>['קטו', 'דלת פחמימות'];
+const List<String> _heKetoNameWords = <String>['קטו', 'קיטו', 'דלת פחמימות'];
 
 /// See [ketoSubstituteNameWordsHe] — the pizza bases.
 const List<String> _hePizzaNameWords = <String>[

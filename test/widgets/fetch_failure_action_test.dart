@@ -442,6 +442,28 @@ void main() {
         });
       }
 
+      testWidgets('a menu opened from the map goes back to the map', (
+        tester,
+      ) async {
+        // Arrange
+        var wentBack = 0;
+
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: MenuFetchFailureReason.placeMenuNotFound,
+            opener: VenueOpener.map,
+            onBack: () => wentBack++,
+          ),
+        );
+        await tester.tap(find.text(_en.notFoundAction));
+
+        // Assert: Explore, which the diner never saw, is not named (#792).
+        expect(wentBack, 1);
+        expect(find.text(_en.actionBackToExplore), findsNothing);
+      });
+
       testWidgets('reads "חזרה לסריקה" in Hebrew, naming the tab', (
         tester,
       ) async {

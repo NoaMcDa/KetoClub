@@ -314,7 +314,7 @@ abstract class AppLocalizations {
   /// No description provided for @rulesNotVerifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Rule-based result, not checked by Keton.'**
+  /// **'Based on keywords only.'**
   String get rulesNotVerifiedHint;
 
   /// No description provided for @cachedFrom.
@@ -428,7 +428,7 @@ abstract class AppLocalizations {
   /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
   ///
   /// In en, this message translates to:
-  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
+  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
   String get termsMenusKept;
 
   /// Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24).
@@ -1406,7 +1406,7 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryWebScanBody.
   ///
   /// In en, this message translates to:
-  /// **'Paste its text, photograph its pages or upload a PDF in the Scan tab.'**
+  /// **'Paste its text, or upload photos of its pages or a PDF, in the Scan tab.'**
   String get discoveryWebScanBody;
 
   /// No description provided for @discoveryDrinksGuideCard.

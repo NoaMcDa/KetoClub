@@ -441,12 +441,24 @@ final class RestaurantMapController extends ChangeNotifier {
     unawaited(retry());
   }
 
-  /// Moves the map to [point], as close as a neighbourhood.
+  /// Moves the map to [point], as close as a neighbourhood. While the List
+  /// is showing, a phone has no map to report the new area, so it is read
+  /// here.
   void _lookAtPoint() {
     final point = _point;
     if (point == null) return;
     _viewpoint = (centre: point, zoom: mapPlaceZoom);
     _moveGeneration++;
+    final area = _area;
+    if (area == null || _view != MapView.list) return;
+    _area = areaAround(
+      point,
+      area: area,
+      zoom: _zoom ?? mapPlaceZoom,
+      at: mapPlaceZoom,
+    );
+    _zoom = mapPlaceZoom;
+    unawaited(retry());
   }
 
   /// Reads the current area again: the failure notice's Retry.

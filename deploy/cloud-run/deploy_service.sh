@@ -145,9 +145,16 @@ secret_pairs=("ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}" ${facts_pairs[@]+"${facts_pair
 for pair in "${secret_pairs[@]}"; do
   secret="${pair#*=}"
   if secret_exists "${secret}"; then
-    gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
-      --member "serviceAccount:${RUNTIME_SA}" \
-      --role roles/secretmanager.secretAccessor --format none
+    # Granted once: the GitHub deploys' account may read a secret's policy,
+    # not change it (docs/DEPLOY_CLOUD_RUN.md section 17).
+    if ! gcloud secrets get-iam-policy "${secret}" --project "${PROJECT_ID}" \
+      --flatten 'bindings[].members' --format 'value(bindings.members)' \
+      --filter 'bindings.role=roles/secretmanager.secretAccessor' |
+      grep --fixed-strings --line-regexp --quiet "serviceAccount:${RUNTIME_SA}"; then
+      gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
+        --member "serviceAccount:${RUNTIME_SA}" \
+        --role roles/secretmanager.secretAccessor --format none
+    fi
     secrets+=("${pair}:latest")
   else
     echo "secret ${secret} not found: ${pair%%=*} keeps its default"

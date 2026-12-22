@@ -8815,6 +8815,12 @@
   },
   {
     "containsHebrew": true,
+    "in": "קיטו",
+    "isRemovalOptionValue": false,
+    "normalised": "קיטו"
+  },
+  {
+    "containsHebrew": true,
     "in": "חומץ",
     "isRemovalOptionValue": false,
     "normalised": "חומצ"

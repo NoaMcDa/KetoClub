@@ -796,6 +796,7 @@ class _MenuScreenState extends State<MenuScreen> {
               onBack: () => switch (opener) {
                 VenueOpener.explore => _backToExplore(context),
                 VenueOpener.scan => _backToScan(context),
+                VenueOpener.map => _backToTab(context, '/'),
               },
               // Pasting or photographing the menu (issues #575, #598), or a
               // scan no longer saved pasted or photographed again (#595).

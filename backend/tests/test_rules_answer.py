@@ -16,6 +16,7 @@ import respx
 from app.keto.models import AnalysisOptionsSnapshot, Menu, to_json
 from app.main import create_app
 from app.model.runtime_state import NO_BUNDLE
+from app.routers import menus
 from app.services import classify
 from app.services.classify import ClassifyContext, menu_parts, rules_answer
 from app.services.rate_limit import RateLimiter
@@ -125,6 +126,23 @@ def test_the_event_loop_is_free_while_the_rule_engine_works(
     assert response.status_code == 200
     assert len(response.json()["analysis"]["dishes"]) == 200
     assert threads
+
+
+def test_an_uploads_language_is_read_off_the_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = menus.menu_language
+    threads: list[int] = []
+
+    def seen(menu: Menu) -> Any:
+        threads.append(threading.get_ident())
+        return real(menu)
+
+    monkeypatch.setattr(menus, "menu_language", seen)
+    menu = Menu.model_validate(json.loads(_body(3))["menu"])
+
+    assert asyncio.run(menus._unserved_language(menu)) is None
+    assert threads and threading.get_ident() not in threads
 
 
 def test_a_long_menu_lets_a_short_one_in(monkeypatch: pytest.MonkeyPatch) -> None:

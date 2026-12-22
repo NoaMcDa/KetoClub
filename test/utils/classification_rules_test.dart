@@ -881,6 +881,7 @@ void main() {
         isEmpty,
       );
       expect(ClassificationRules.match('המבורגר קטו').instructions, isEmpty);
+      expect(ClassificationRules.match('המבורגר קיטו').instructions, isEmpty);
       expect(
         ClassificationRules.match('Keto cheeseburger').instructions,
         isEmpty,

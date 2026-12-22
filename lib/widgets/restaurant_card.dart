@@ -499,7 +499,11 @@ Future<void> openRestaurantMenu(
     case MenuReady():
       await navigator.pushNamed<Object?>(
         venueRoutePath(restaurant.ref),
-        arguments: VenueOpenHint(name: restaurant.name, city: restaurant.city),
+        arguments: VenueOpenHint(
+          name: restaurant.name,
+          city: restaurant.city,
+          opener: VenueOpener.map,
+        ),
       );
     case MenuUnavailable(:final reason):
       messenger?.showSnackBar(

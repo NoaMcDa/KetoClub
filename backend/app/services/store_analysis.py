@@ -33,6 +33,8 @@ fallback); the ``menus`` counters are for answers a client was shown.
 
 from datetime import UTC, datetime
 
+from starlette.concurrency import run_in_threadpool
+
 from app.keto.language import menu_language
 from app.keto.models import (
     AnalysisOptionsSnapshot,
@@ -72,7 +74,7 @@ async def own_analysis(
     plan = engine_plan(
         context.settings,
         menu.venue_ref.source,
-        language=menu_language(menu),
+        language=await run_in_threadpool(menu_language, menu),
         bundle_loaded=isinstance(context.keton, ModelReady),
     )
     if plan != "keton":

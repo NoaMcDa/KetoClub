@@ -83,6 +83,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "contribution_payloads",
+      "fieldPath": "payload_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
       "collectionGroup": "contributions",
       "fieldPath": "report_reasons",
       "ttl": false,

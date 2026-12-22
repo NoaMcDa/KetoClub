@@ -56896,6 +56896,42 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו אורז להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם אורז קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם אורז עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי אורז להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם כרוב אורז להיום"
     },
     {
@@ -57340,6 +57376,42 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו נודלס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם נודלס קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם נודלס עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי נודלס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם קישואים אטריות להיום"
     },
     {
@@ -57548,6 +57620,42 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי אטריות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו אטריות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם אטריות קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם אטריות עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי אטריות להיום"
     },
     {
       "match": {
@@ -57772,6 +57880,42 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו פסטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטה קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטה עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי פסטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם קישואים פסטות להיום"
     },
     {
@@ -57980,6 +58124,42 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי פסטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו פסטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטות קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטות עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי פסטות להיום"
     },
     {
       "match": {
@@ -58204,6 +58384,42 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו פסטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטת קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פסטת עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי פסטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם כרובית פיצה להיום"
     },
     {
@@ -58268,6 +58484,42 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי פיצה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו פיצה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פיצה קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פיצה עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי פיצה להיום"
     },
     {
       "match": {
@@ -58412,6 +58664,42 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי ריזוטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו ריזוטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ריזוטו קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ריזוטו עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי ריזוטו להיום"
     },
     {
       "match": {
@@ -58656,6 +58944,44 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו צ'יפס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם צ'יפס קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם צ'יפס עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי צ'יפס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם קטו לחמנייה להיום"
     },
     {
@@ -58686,6 +59012,44 @@
         "kind": "yellow"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי לחמנייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו לחמנייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמנייה קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמנייה עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי לחמנייה להיום"
     },
     {
       "match": {
@@ -58848,6 +59212,44 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו לחמניית להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמניית קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמניית עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי לחמניית להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם ענן לחמניית להיום"
     },
     {
@@ -58994,6 +59396,44 @@
         "kind": "yellow"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי לחמנית להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו לחמנית להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמנית קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחמנית עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי לחמנית להיום"
     },
     {
       "match": {
@@ -59156,6 +59596,44 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו לחם להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לחם עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי לחם להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם ענן לחם להיום"
     },
     {
@@ -59302,6 +59780,44 @@
         "kind": "yellow"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי טוסט להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו טוסט להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם טוסט קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם טוסט עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי טוסט להיום"
     },
     {
       "match": {
@@ -59500,6 +60016,44 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו המבורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם המבורגר קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם המבורגר עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי המבורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם חסה בורגר להיום"
     },
     {
@@ -59614,6 +60168,44 @@
         "isNonKeto": false,
         "kind": "green"
       },
+      "text": "סלמון על הגריל עם קיטו בורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם בורגר קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם בורגר עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי בורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
       "text": "סלמון על הגריל עם חסה צ'יזבורגר להיום"
     },
     {
@@ -59720,6 +60312,44 @@
         "kind": "yellow"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי צ'יזבורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו צ'יזבורגר להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם צ'יזבורגר קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם צ'יזבורגר עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי צ'יזבורגר להיום"
     },
     {
       "match": {
@@ -59864,6 +60494,42 @@
         "kind": "red"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי בצק להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו בצק להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם בצק קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם בצק עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "בצק",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי בצק להיום"
     },
     {
       "match": {
@@ -64152,6 +64818,42 @@
         "kind": "red"
       },
       "text": "סלמון על הגריל עם קטו גדול שמן עסיסי שוקולד להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קיטו שוקולד להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם שוקולד קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם שוקולד עם קיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "שוקולד",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם קיטו גדול שמן עסיסי שוקולד להיום"
     },
     {
       "match": {

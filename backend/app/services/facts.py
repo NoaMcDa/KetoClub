@@ -50,6 +50,7 @@ from typing import Final, Literal
 from weakref import WeakValueDictionary
 
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
 from app.facts.record import validate
@@ -197,8 +198,9 @@ async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
     if not menu.all_dishes():
         raise BackendError(422, "noDishesFound")
     # The Hebrew part of a menu printed twice (#725), as /v1/classify.
-    part = served_part(menu).menu
-    language = menu_language(part)
+    # Both read every word: off the event loop, as the rules are (#761).
+    part = (await run_in_threadpool(served_part, menu)).menu
+    language = await run_in_threadpool(menu_language, part)
     if not serves_language(language):
         raise UnsupportedLanguage(language)
 

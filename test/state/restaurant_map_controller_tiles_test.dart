@@ -12,6 +12,7 @@ import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 
@@ -452,6 +453,24 @@ void main() {
       expect(viewpoint.centre.longitude, closeTo(34.78, 1e-9));
       expect(controller.moveGeneration, 0);
     });
+  });
+
+  test('a place chosen from the List fills it, with no map to ask', () async {
+    // Arrange: a phone showing the List has no map to report its area.
+    controller.setArea(
+      const MapArea(west: 34.95, south: 32.75, east: 35.05, north: 32.85),
+      zoom: 14,
+    );
+    await _settle();
+    expect(controller.restaurants.map((r) => r.name), isNot(contains('Grill')));
+    controller.setView(MapView.list);
+
+    // Act
+    await controller.choosePlace(knownPlaceById('tel-aviv')!);
+    await _settle();
+
+    // Assert
+    expect(controller.restaurants.map((r) => r.name), contains('Grill'));
   });
 
   group('A menu judged on this device (issue #779)', () {

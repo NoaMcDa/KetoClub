@@ -137,6 +137,22 @@ typedef MapViewpoint = ({MapPoint centre, double zoom});
   }
 }
 
+/// What a map showing [area] at [zoom] shows once it is moved to [centre]
+/// at the zoom [at].
+MapArea areaAround(
+  MapPoint centre, {
+  required MapArea area,
+  required double zoom,
+  required double at,
+}) {
+  final scale = math.pow(2, zoom - at);
+  return _around(
+    centre,
+    width: (area.east - area.west) * scale,
+    height: (area.north - area.south) * scale,
+  );
+}
+
 /// A street, past which going closer shows no more.
 const double _closestZoom = 18;
 

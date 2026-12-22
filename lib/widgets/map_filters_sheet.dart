@@ -13,6 +13,7 @@ import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -407,8 +408,10 @@ class _Segments<T> extends StatelessWidget {
       child: SegmentedButton<T>(
         showSelectedIcon: false,
         style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          // As the Settings screen's segments: room for two lines (#794).
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -422,7 +425,12 @@ class _Segments<T> extends StatelessWidget {
               label: Semantics(
                 label: option.semantic,
                 excludeSemantics: option.semantic != null,
-                child: WordWrapLabel(option.label, textAlign: TextAlign.center),
+                child: FocusedSegmentLabel(
+                  child: WordWrapLabel(
+                    option.label,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
             ),
         ],
