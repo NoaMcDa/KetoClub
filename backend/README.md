@@ -1456,12 +1456,23 @@ The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
 "submission_count": n}`, keeps `first_seen_at` and moves `last_seen_at`.
 The menu and its analysis are replaced together, so a stored analysis always
-describes the stored menu (#688): an upload without an analysis replaces the
-menu only when the row has no served analysis either (a retired engine's,
-#557, is dropped with it), and otherwise only counts as a sighting. A null
-(or omitted) `venue_name`, `city`, `analysis`, coordinate pair, `address` or
-`place_id` never erases what an earlier upload stored.
-`submission_count` counts uploads, not distinct installs.
+describes the stored menu (#688). A null (or omitted) `venue_name`, `city`,
+`analysis`, coordinate pair, `address` or `place_id` never erases what an
+earlier upload stored. `submission_count` counts uploads, not distinct
+installs.
+
+**What an upload may change** (D62, #759, `app/store/uploads.py`) is decided
+inside the write, against the *restaurant*: a place's menus under every
+source are one restaurant, and the menu compared is the one the map shows.
+A first menu is stored. The same menu again (the dishes, prices and currency
+the same; fetch times, dish ids and spacing do not count), with no name,
+city, address, place id or coordinates that differ, is a sighting: it counts,
+moves `last_seen_at` and changes nothing the map shows. Anything else is not
+stored: **202** `{"queued": true}`, and it waits for the owner's review, or,
+from an account she marked trusted, it is stored at once and becomes the menu
+shown. One account may have 20 replacements waiting; the next is 429
+`rateLimited`. Only the operator's seed route still merges an upload into the
+row of its own source.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,
 platform_id, venue_name, city, menu, analysis, dish_count, score,
@@ -1523,6 +1534,11 @@ sources and `vocabulary.json`. A dish's kind is never stored.
 | `source` | Optional and repeatable, `scan` or `website` |
 | `limit` | 1–200, default 100 |
 | `offset` | 0–2000, default 0 |
+
+A box is clipped to Israel first (one wholly outside answers an empty list
+and reads nothing), and a place with menus under two sources is listed once,
+by the menu the map shows. On Firestore a box larger than about 140 by 80 km
+is answered for its middle (see "Reads" below).
 
 It answers `{restaurants: [...], next_offset}`, best score first, then
 restaurants with no score, newer first within a score; `next_offset` is
@@ -1647,9 +1663,12 @@ dish facts' cache and monthly bill (D64).
 **Reads, as Firestore bills them** (pinned by `tests/test_map_read_budget.py`
 with a read-counting wrapper): a tile 1, a cluster cell 1, opening the map
 (a 3 x 3 block of tiles) at most 9 and nothing again for 10 minutes, a
-restaurant page 2, a stored menu 1. `GET /v1/restaurants?bbox=` reads every
-restaurant in the box's latitude band (at most 5,000), so the map should use
-the tiles.
+restaurant page 2, a stored menu 1, an upload 4. `GET /v1/restaurants?bbox=`
+(#763) reads the box's cluster cells (at most 32), then the tiles that hold a
+pin (at most 64, nearest the middle first), filters and orders by what the
+pins say, and reads one document for each restaurant it answers: at most 297
+for a page of 200, whatever the map holds. Past either limit it logs one
+warning. The map uses the tiles, which cost less.
 
 **Tests.** `tests/test_store_contract.py` runs one suite against the SQL
 store, the Firestore store over an in-memory stand-in of Firestore's rules,
@@ -1750,7 +1769,10 @@ in `app/moderation/contributions.py`: a `contributions` table and a
 `moderation_log` table on SQL, `contributions/{id}` and
 `moderation_log/{id}` documents on Firestore, behind
 `ContributionRepository` (`contribution_repository_for(store)`), outside
-the `Store` interface. The log holds what was done, by which action, and
+the `Store` interface. A queued menu is kept apart from its item
+(`contribution_payloads`, #768), so listing the queue never reads a menu:
+`GET /v1/admin/queue` shows the item's summary and
+`GET /v1/admin/contributions/{id}` the whole upload. The log holds what was done, by which action, and
 the operator's note, never a contribution's words or who sent it.
 
 - `POST /v1/reports` (no account; install id, App Check on writes): body
@@ -1783,6 +1805,8 @@ the operator's note, never a contribution's words or who sent it.
   Approving a restaurant's report takes the restaurant off the map: every
   menu of a `place/` key under every source, or the one menu otherwise
   (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  The diners' confirmation counts stay, for a restaurant that comes back
+  (#774).
   A `flagged` item (reported, still shown, D63) is kept with `approve` and
   taken down with `reject` or `remove`; what approval changes (a
   correction, a replacement menu) is applied only the first time.
@@ -1893,10 +1917,11 @@ buckets (D59), beside the per-install buckets: a light read
 `IP_RATE_LIMIT_PER_MINUTE` (120). Over either, `429
 {"reason":"rateLimited"}` with CORS headers, before any route runs
 (`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
-reads are the map's tiles and clusters, `GET /v1/restaurants` and a
-restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
+reads are the map's tiles and clusters, one restaurant (`GET
+/v1/restaurants/…`), a stored menu (`GET /v1/menus/…`), a scan's status, `GET
 /v1/me`, `GET /v1/suggestions` and `/mine`, the health check and the
-schema and docs pages; the heavy ones are the analyses (`/v1/classify`,
+schema and docs pages; the heavy ones are `GET /v1/restaurants?bbox=` (up to
+297 store reads, #763), the analyses (`/v1/classify`,
 `/v1/text-menu`), `/v1/scan`, the website routes, the street search,
 every write (`POST /v1/menus`, `POST /v1/reports`, `POST
 /v1/suggestions`, `PUT` and `DELETE /v1/me`), every operator route under

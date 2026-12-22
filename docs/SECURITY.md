@@ -73,7 +73,7 @@ Control 5 is the owner's own (below).
    is kept in memory only, for the length of the window. Over it: `429
    rateLimited`, which the app already handles. *Split in two by D59
    (the owner, 2026-12-16): the light reads (the map's tiles and clusters,
-   restaurants, stored menus, a scan's status, the health check and the
+   one restaurant, stored menus, a scan's status, the health check and the
    other cheap `GET`s) get 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`);
    analyses, scans, website reads, text menus, the street search and every
    write keep 120 (`IP_RATE_LIMIT_PER_MINUTE`). Every route is put in one
@@ -220,6 +220,10 @@ Hub (the same test keeps it).*
 - An upload that would change a restaurant already on the map is held in
   the review queue (`menuReplacement`) and stored only when the owner
   approves it; the stored analysis is still the server's own (D55).
+  *(2026-12-22, #759: the store decides this inside the write, against the
+  menu the map shows for the place under any source, so neither the other
+  source nor two uploads at once goes round the queue. One account may have
+  20 replacements waiting, #771.)*
 - The owner marks trusted accounts by hand: three `ADMIN_TOKEN` routes
   (`/v1/admin/contributions/{id}/author-trust`, `/v1/admin/trusted`,
   `/v1/admin/trusted/{handle}`), in the heavy per-address bucket, the body

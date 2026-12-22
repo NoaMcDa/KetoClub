@@ -6203,7 +6203,9 @@ it; a map read a tile at a time costs a read per tile.
    memory per cell, forgotten at once by an upload through the instance;
    400 `badResponse` for a cell that is not a geohash of the right length;
    the install id only for their own minute bucket. `/v1/restaurants?bbox=`
-   keeps working on both stores.
+   keeps working on both stores. *(Amended 2026-12-22, #770: the readers of
+   one cold cell share one read, and a read that an upload overlapped is
+   answered but not kept.)*
 5. **A pin's `source`** is the upload's optional `origin` (`paste` or `pdf`
    for a scan, `pdf` for a website) or the stored source; `seed` is written
    only through the store, by KetoClub's own script (D49), never accepted
@@ -6229,8 +6231,14 @@ it; a map read a tile at a time costs a read per tile.
 **Cost.** Two implementations of one interface to keep equal (the contract
 suite is what holds them together). On Firestore, `/v1/restaurants?bbox=`
 reads every restaurant in the box's latitude band (capped at 5,000), so a
-wide box is dear until the map uses tiles (D48). A tile holds about 6,000
-pins; past 800,000 bytes each write logs a warning and past 1 MiB the
+wide box is dear until the map uses tiles (D48). *(Amended 2026-12-22,
+#763: it now reads at most 32 cluster cells and the 64 occupied tiles
+nearest the box's middle, whose pins carry what the filters and the order
+need, and then one document for each restaurant it answers: at most 297
+reads for the largest page. A box is clipped to Israel, one past about 140
+by 80 km is answered for its middle with a warning in the log, and a place
+is listed once, by the menu the map shows, on both stores.)*
+A tile holds about 6,000 pins; past 800,000 bytes each write logs a warning and past 1 MiB the
 upload is refused, and **splitting a full tile into geohash6 is not built**.
 The cache is per instance (one instance, #666), so an upload through another
 instance would show within 10 minutes. Nothing has run against a real
@@ -6890,6 +6898,11 @@ and suggesting a change, so confirming a dish needs none.
    delegates to; the backend's normaliser is the golden-pinned port), so a
    count follows the dish across refreshes and ids.
 
+*(Amended 2026-12-22, #774: the counts outlive a take-down on Firestore, as
+they always did in SQL. The restaurant document then holds the counts and
+nothing else, because the marks stay and a diner counted once is never
+counted again.)*
+
 **Cost.** The marks carry no secret: anyone holding both the database and
 an install id could test whether that install confirmed a given dish. A
 confirmation cannot be taken back, and a repeat from a reinstalled app
@@ -7184,7 +7197,10 @@ store need the tighter number.
    `POST /v1/reports`, `POST /v1/suggestions`, `PUT` and `DELETE
    /v1/me`) and every operator route under `/v1/admin`, reads
    included: one person uses them and each request is a try at
-   `ADMIN_TOKEN`, so a guess spends the tighter bucket.
+   `ADMIN_TOKEN`, so a guess spends the tighter bucket. *(Amended
+   2026-12-22, #763: `GET /v1/restaurants`, the area list, is heavy: on
+   Firestore one request may read 297 documents. One restaurant stays
+   light.)*
 3. **Every route is classified by name**, in one table,
    `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
    and path template. `tests/test_security_hardening.py` fails when a
@@ -7526,9 +7542,35 @@ D56) and the review queue (D57, D58):
 
 **Cost.** An upload is one or two more store reads (whether the place is on
 the map; the uploader's record when it is), so the map's read budget for an
-upload is six reads, not four. Every uploader needs an account, so a person
+upload is six reads, not four *(four again since the amendment below)*.
+Every uploader needs an account, so a person
 who never signs in contributes nothing to the map. A trusted account is
 trusted with everything it sends until the owner un-marks it.
+
+**Amended 2026-12-22 (#759, #766, #767, #768, #771, #775): the rule is
+decided once, against the restaurant, inside the write.** The first version
+asked, before the write, whether the upload differed from the menu stored
+under the upload's *own source*, and the write then followed older rules of
+its own. So a menu of a place under its other source went live unreviewed,
+two first uploads at once could both pass, a menu read again at another time
+counted as another menu, and an approved or trusted replacement could be
+dropped without a word when it had no analysis.
+
+- **One rule** (`app/store/uploads.py`, the same on both stores). A place
+  under any source is one restaurant, and an upload is compared with the
+  menu the map shows for it: dishes, prices and currency, and the name,
+  city, address, place id and coordinates the upload gives. Fetch times,
+  dish ids, pages and spacing are not a difference. The same menu is a
+  sighting and changes nothing shown; anything else is refused by the write
+  itself and queued.
+- **An approved or trusted replacement becomes the menu shown**, with its
+  own analysis or none. An approval whose queued analysis is missing asks
+  the server's engine for one again.
+- **A queued menu is kept apart from its queue item**
+  (`contribution_payloads`), so the queue is listed without reading a menu
+  and in the order the items began to wait, and **one account may have 20
+  replacements waiting**; the next is 429 `rateLimited`.
+- The operator's seed (D49) keeps the older merge rules.
 
 ### D63 — Reports and the 48-hour reminder email the owner; the map's tile provider is switched on the server
 
