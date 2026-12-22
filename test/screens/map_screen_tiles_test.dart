@@ -131,6 +131,66 @@ void main() {
       expect(find.text('Example grill'), findsOneWidget);
     });
 
+    testWidgets('bubbles that would cover each other are one, and a tap '
+        'opens it to all of its restaurants (issue #784)', (tester) async {
+      // Arrange: two neighbouring cells, and one a town away.
+      final tiles = FakeMapTileService(
+        heldPins: [
+          _grill,
+          samplePin('place_2', name: 'Pasta', latitude: 32.0877),
+        ],
+        heldClusters: const [
+          MapCluster(
+            cell: 'sv8wr',
+            count: 5,
+            latitude: 32.075,
+            longitude: 34.78,
+          ),
+          MapCluster(
+            cell: 'sv8wx',
+            count: 2,
+            latitude: 32.0877,
+            longitude: 34.78,
+          ),
+          MapCluster(
+            cell: 'sv8xq',
+            count: 9,
+            latitude: 32.17,
+            longitude: 34.84,
+          ),
+        ],
+      );
+
+      // Act
+      final controller = await _pump(tester, tiles: tiles);
+
+      // Assert: every restaurant counted once, no bubble over another.
+      expect(find.byType(MapClusterBubble), findsNWidgets(2));
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('9'), findsOneWidget);
+      expect(find.bySemanticsLabel(_en.mapClusterSemantic(7)), findsOneWidget);
+      expect(controller.clusterTotal, 16);
+      final bubbles = tester
+          .widgetList<MapClusterBubble>(find.byType(MapClusterBubble))
+          .map((b) => find.text('${b.cluster.count}'))
+          .map(
+            (number) => tester.getRect(
+              find.ancestor(of: number, matching: find.byType(InkWell)),
+            ),
+          )
+          .toList();
+      expect(bubbles.first.overlaps(bubbles.last), isFalse);
+      expect(bubbles.first.shortestSide, greaterThanOrEqualTo(44));
+
+      // Act
+      await tester.tap(find.text('7'));
+      await _settle(tester);
+
+      // Assert: both cells' restaurants on screen, as pins.
+      expect(controller.showsClusters, isFalse);
+      expect(find.byType(MapPin), findsNWidgets(2));
+    });
+
     testWidgets('the List says to zoom in while bubbles show', (tester) async {
       // Arrange
       final controller = await _pump(
