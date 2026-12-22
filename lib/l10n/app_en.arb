@@ -86,7 +86,7 @@
 
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.",
   "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
   "settingsConsentAccept": "Allow analysis",
   "consentTurnedOff": "Analysis by KetoClub's server is off. Menus now stay on this device.",
@@ -766,7 +766,7 @@
   "scanPasteIntro": "Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.",
   "scanPasteLabel": "Menu text",
   "scanPasteHint": "Grilled salmon\nCaesar salad, no croutons\nPasta carbonara",
-  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.",
+  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanAnalyse": "Analyse",
   "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
   "scanPasteLinkNotice": "This is a link, not the text of a menu.",
@@ -1009,7 +1009,7 @@
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
-  "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
+  "scanScreenDisclosure": "The pages are sent to KetoClub's server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open the restaurant's own website.",
   "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
   "@scanScreenFailurePagesTooLarge": {

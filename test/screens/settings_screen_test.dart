@@ -1085,6 +1085,40 @@ void main() {
       }
     });
 
+    test('Settings, Scan and the terms say the same of a shared menu: only '
+        'when its restaurant is named and sharing is left on (#787)', () {
+      for (final body in [
+        _en.settingsConsentBody,
+        _en.scanScreenDisclosure,
+        _en.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('shared with others only'));
+        expect(body, contains('leave sharing on'));
+        // What they said before: every pasted or scanned menu was stored.
+        expect(body, isNot(contains('stored on')));
+      }
+      for (final body in [
+        _he.settingsConsentBody,
+        _he.scanScreenDisclosure,
+        _he.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('משותף עם אחרים רק אם'));
+        expect(body, isNot(contains('נשמרים')));
+      }
+      expect(_en.termsMenusKept, contains('choose to share it'));
+      // The install id, and no claim that nothing is collected while the
+      // server may keep dish text.
+      expect(
+        _en.settingsConsentBody,
+        contains('used only to limit how often one device can ask'),
+      );
+      expect(
+        _he.settingsConsentBody,
+        contains('רק להגבלת מספר הבקשות ממכשיר אחד'),
+      );
+      expect(_he.settingsConsentBody, isNot(contains('אין איסוף נתונים')));
+    });
+
     test('the no-backend strings say no dish text leaves the device', () {
       expect(
         _en.settingsConsentBodyOnDevice,

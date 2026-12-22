@@ -374,7 +374,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -2276,7 +2276,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanPasteDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.'**
+  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanPasteDisclosure;
 
   /// No description provided for @scanAnalyse.
@@ -2930,7 +2930,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
+  /// **'The pages are sent to KetoClub\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanScreenDisclosure;
 
   /// No description provided for @scanScreenPhotosNotAvailable.
