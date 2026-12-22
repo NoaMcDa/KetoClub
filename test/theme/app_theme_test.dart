@@ -10,6 +10,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 
 void main() {
   test('the light and dark palettes are not the same tones', () {
@@ -345,6 +346,128 @@ void main() {
       expect(node.hasFocus, isTrue);
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       expect(sideOf(tester), BorderSide.none);
+    });
+  });
+
+  group('chip and segment focus (issue #790)', () {
+    /// The outline of the chip labelled [label] right now.
+    BorderSide chipSide(WidgetTester tester, String label) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.widgetWithText(RawChip, label),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as OutlinedBorder).side;
+    }
+
+    /// The ring round the segment labelled [label], or null.
+    SegmentRingPainter? segmentRing(WidgetTester tester, String label) =>
+        tester
+                .widget<CustomPaint>(
+                  find
+                      .ancestor(
+                        of: find.text(label),
+                        matching: find.byType(CustomPaint),
+                      )
+                      .first,
+                )
+                .foregroundPainter
+            as SegmentRingPainter?;
+
+    Future<void> pumpControls(WidgetTester tester, ThemeData theme) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  ActionChip(label: const Text('plain'), onPressed: () {}),
+                  FilterChip(
+                    label: const Text('chosen'),
+                    selected: true,
+                    onSelected: (_) {},
+                  ),
+                  SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 0,
+                        label: FocusedSegmentLabel(child: Text('one')),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        label: FocusedSegmentLabel(child: Text('two')),
+                      ),
+                    ],
+                    selected: const {0},
+                    onSelectionChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light()),
+      ('dark', AppTheme.dark()),
+    ]) {
+      testWidgets('in $name the keyboard focus rings the chip or segment it '
+          'is on, and only that one', (tester) async {
+        // Arrange
+        final scheme = theme.colorScheme;
+        await pumpControls(tester, theme);
+        expect(chipSide(tester, 'plain').width, 1);
+
+        // Act and assert: a plain chip, in the accent.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          chipSide(tester, 'plain'),
+          BorderSide(color: scheme.primary, width: 2),
+        );
+        expect(chipSide(tester, 'chosen').width, 1);
+
+        // A chosen chip, inside its accent fill.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(chipSide(tester, 'plain').width, 1);
+        final chosen = chipSide(tester, 'chosen');
+        expect(chosen.width, 2);
+        expect(chosen.color, scheme.onPrimary);
+        expect(chosen.strokeOutset, lessThan(0));
+
+        // The chosen segment, then the other one.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(segmentRing(tester, 'one')?.color, scheme.onSecondaryContainer);
+        expect(segmentRing(tester, 'two'), isNull);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(segmentRing(tester, 'one'), isNull);
+        expect(segmentRing(tester, 'two')?.color, scheme.onSurface);
+        expect(
+          theme.segmentedButtonTheme.style?.side?.resolve({
+            WidgetState.focused,
+          }),
+          BorderSide(color: scheme.primary, width: 2),
+        );
+      });
+    }
+
+    testWidgets('a tap leaves no ring on a chip', (tester) async {
+      // Arrange
+      await pumpControls(tester, AppTheme.light());
+
+      // Act
+      await tester.tap(find.text('plain'));
+      Focus.of(tester.element(find.text('plain'))).requestFocus();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(chipSide(tester, 'plain').width, 1);
     });
   });
 }

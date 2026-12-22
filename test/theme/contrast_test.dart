@@ -153,6 +153,15 @@ List<_Pair> _segmentPairs(ColorScheme scheme) => [
   _Pair('other segment', scheme.onSurface, scheme.surface),
 ];
 
+/// The keyboard focus rings against the fill each one is drawn on, and the
+/// plain chip's against the page round it (#790). WCAG 1.4.11 asks 3:1 of
+/// them; the text bar the rest of this file holds is the stricter one.
+List<_Pair> _focusRingPairs(ColorScheme scheme, Color background) => [
+  _Pair('ring on a chip or segment', scheme.primary, scheme.surface),
+  _Pair('ring on the page', scheme.primary, background),
+  _Pair('ring in a chosen chip', scheme.onPrimary, scheme.primary),
+];
+
 void main() {
   group('relative luminance and contrast ratio (self-test)', () {
     test('identical colours have a ratio of 1.0', () {
@@ -185,6 +194,7 @@ void main() {
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.lightSurface),
       ..._segmentPairs(AppTheme.light().colorScheme),
+      ..._focusRingPairs(AppTheme.light().colorScheme, background),
       ..._fitBadgePairs(colors),
     ]);
 
@@ -225,6 +235,7 @@ void main() {
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.darkSurface),
       ..._segmentPairs(AppTheme.dark().colorScheme),
+      ..._focusRingPairs(AppTheme.dark().colorScheme, background),
       ..._fitBadgePairs(colors),
     ]);
 

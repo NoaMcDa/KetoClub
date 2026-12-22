@@ -25,6 +25,7 @@ import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_card.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -906,8 +907,9 @@ ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
 /// between words (R5 T16): at a large text size a word wider than its
 /// segment broke in the middle ("להזמי / ן"), and now the label is drawn
 /// just small enough for that word instead.
-Widget _segmentLabel(String text) =>
-    WordWrapLabel(text, textAlign: TextAlign.center);
+Widget _segmentLabel(String text) => FocusedSegmentLabel(
+  child: WordWrapLabel(text, textAlign: TextAlign.center),
+);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its

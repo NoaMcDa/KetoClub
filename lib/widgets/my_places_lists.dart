@@ -9,7 +9,6 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
-import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 
@@ -58,15 +57,12 @@ class MyPlacesChips extends StatelessWidget {
       selected: selected == view,
       label: label,
       onTap: () => onSelected(view),
-      child: FocusRing(
-        borderRadius: BorderRadius.circular(8),
-        child: ChoiceChip(
-          key: ValueKey<MyPlacesView>(view),
-          label: Text(label),
-          selected: selected == view,
-          showCheckmark: false,
-          onSelected: (_) => onSelected(view),
-        ),
+      child: ChoiceChip(
+        key: ValueKey<MyPlacesView>(view),
+        label: Text(label),
+        selected: selected == view,
+        showCheckmark: false,
+        onSelected: (_) => onSelected(view),
       ),
     );
     return SingleChildScrollView(
