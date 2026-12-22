@@ -541,7 +541,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no page at this address. The link may be old or mistyped.';
 
   @override
-  String get notFoundAction => 'Go to Explore';
+  String get notFoundAction => 'Go to the map';
 
   @override
   String get savedPlaceholderBody =>

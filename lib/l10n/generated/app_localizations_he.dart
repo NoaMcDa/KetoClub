@@ -537,7 +537,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get notFoundBody => 'אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.';
 
   @override
-  String get notFoundAction => 'מעבר לגילוי';
+  String get notFoundAction => 'מעבר למפה';
 
   @override
   String get savedPlaceholderBody =>

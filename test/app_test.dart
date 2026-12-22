@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -1086,9 +1087,8 @@ void main() {
     }
 
     for (final path in ['/nonsense', '/venue/foo/bar', '/venue/wolt']) {
-      testWidgets('a link to $path opens the not-found page over Explore', (
-        tester,
-      ) async {
+      testWidgets('a link to $path opens the not-found page, whose way home '
+          'is named for the map it opens (issue #792)', (tester) async {
         // Act
         await launchAt(tester, path);
 
@@ -1105,6 +1105,13 @@ void main() {
         // Assert
         expect(find.byType(NotFoundScreen), findsNothing);
         expect(find.byType(MapScreen), findsOneWidget);
+        for (final l10n in [_en, AppLocalizationsHe()]) {
+          expect(
+            l10n.notFoundAction.toLowerCase(),
+            contains(l10n.mapNavLabel.toLowerCase()),
+          );
+          expect(l10n.notFoundAction, isNot(contains(l10n.navExplore)));
+        }
       });
     }
 

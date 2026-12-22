@@ -216,7 +216,7 @@
   "navSettings": "הגדרות",
   "notFoundTitle": "הדף לא נמצא",
   "notFoundBody": "אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.",
-  "notFoundAction": "מעבר לגילוי",
+  "notFoundAction": "מעבר למפה",
   "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
   "savedEmptyFindOnMap": "חיפוש מסעדה במפה",
   "myPlacesTitle": "המקומות שלי",

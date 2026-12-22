@@ -965,10 +965,10 @@ abstract class AppLocalizations {
   /// **'There is no page at this address. The link may be old or mistyped.'**
   String get notFoundBody;
 
-  /// No description provided for @notFoundAction.
+  /// The not-found page's way home: the first tab, the map (issue #792).
   ///
   /// In en, this message translates to:
-  /// **'Go to Explore'**
+  /// **'Go to the map'**
   String get notFoundAction;
 
   /// The empty Recent list, the same on a phone and in a browser (issue #733). Names no platform: menus are opened from the map, pasted, scanned or read from a website.

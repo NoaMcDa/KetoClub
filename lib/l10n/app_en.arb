@@ -283,7 +283,8 @@
   "navSettings": "Settings",
   "notFoundTitle": "Page not found",
   "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
-  "notFoundAction": "Go to Explore",
+  "notFoundAction": "Go to the map",
+  "@notFoundAction": {"description": "The not-found page's way home: the first tab, the map (issue #792)."},
   "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "@savedPlaceholderBody": {
     "description": "The empty Recent list, the same on a phone and in a browser (issue #733). Names no platform: menus are opened from the map, pasted, scanned or read from a website."

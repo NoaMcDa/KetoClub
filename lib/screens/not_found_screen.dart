@@ -32,7 +32,7 @@ class NotFoundScreen extends StatelessWidget {
               Text(l10n.notFoundBody, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton(
-                // Explore alone, as a tab tap would leave it.
+                // The map alone, as a tab tap would leave it.
                 onPressed: () =>
                     Navigator.of(context)
                         .pushNamedAndRemoveUntil('/', (_) => false),
