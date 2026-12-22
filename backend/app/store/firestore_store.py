@@ -76,6 +76,7 @@ Nothing here holds an install id (D24).
 import asyncio
 import json
 import logging
+from collections import Counter
 from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
@@ -878,7 +879,8 @@ class FirestoreMenus:
 
     async def refresh_counts(self) -> int:
         """Recompute every menu whose ``counts_version`` is not the current
-        keto code's, with its restaurant, pin and tiles; how many."""
+        keto code's, with its restaurant, pin and tiles; how many. A menu
+        that fails is counted, logged and left for the next start (#773)."""
         current = menu_store.counts_version()
         query = Query(
             MENUS,
@@ -887,14 +889,11 @@ class FirestoreMenus:
             where=(Where("counts_version", "!=", current),),
         )
         refreshed = 0
-        seen: set[str] = set()
+        failed: Counter[str] = Counter()
+        cursor: Any = None
         while True:
-            page = await self._documents.query(query)
-            fresh = [path for path, _ in page.documents if path not in seen]
-            if not fresh:
-                return refreshed
-            for path in fresh:
-                seen.add(path)
+            page = await self._documents.query(query, cursor)
+            for path, _ in page.documents:
                 parts = path.split("/")
                 rid, source = parts[1], parts[3]
 
@@ -903,8 +902,22 @@ class FirestoreMenus:
                 ) -> Upserted | None:
                     return await _recount(transaction, rid=rid, source=source)
 
-                if await self._documents.transaction(body) is not None:
-                    refreshed += 1
+                try:
+                    if await self._documents.transaction(body) is not None:
+                        refreshed += 1
+                except Exception as error:  # noqa: BLE001 - the others go on
+                    failed[type(error).__name__] += 1
+            # On from the last one, so a menu that failed is not met again.
+            cursor = page.cursor
+            if cursor is None:
+                break
+        if failed:
+            logger.warning(
+                "store refresh menus failed=%d errors=%s",
+                failed.total(),
+                ",".join(sorted(failed)),
+            )
+        return refreshed
 
 
 class FirestoreTiles:

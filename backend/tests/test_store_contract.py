@@ -8,6 +8,7 @@ stores cannot drift apart.
 """
 
 import asyncio
+import logging
 import math
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -16,8 +17,12 @@ from typing import Any
 import pytest
 
 from app.keto.models import MenuAnalysed
-from app.store import geohash
+from app.keto.score import VerdictCounts
+from app.services import menu_store
+from app.store import firestore_store, geohash
 from app.store.base import Area, MonthSpend, Pin, Store, restaurant_id
+from app.store.firestore_store import FirestoreStore
+from app.store.sql import SqlStore
 from app.store.uploads import UploadMode
 from tests.store_support import (
     ALL_GREEN,
@@ -385,6 +390,46 @@ async def test_a_replacement_elsewhere_names_every_cell_it_changed(
 
     assert {_cell(TEL_AVIV), _cell(HAIFA)} <= result.cells
     assert await store.tiles.tile(_cell(TEL_AVIV)) == []
+
+
+# --- the recount after a change of the keto code ----------------------------------
+
+
+async def _recount(store: Store) -> int:
+    if isinstance(store, SqlStore):
+        return menu_store.refresh_counts(store.engine)
+    assert isinstance(store, FirestoreStore)
+    return await store.menus.refresh_counts()
+
+
+async def test_one_menu_that_fails_does_not_stop_the_recount(
+    store: Store, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#773: with every page full of menus already met, too."""
+    monkeypatch.setattr(firestore_store, "REFRESH_PAGE", 2)
+    monkeypatch.setattr(menu_store, "counts_version", lambda: "old")
+    for index in range(5):
+        await _put(store, f"scan/{index}")
+    monkeypatch.setattr(menu_store, "counts_version", lambda: "new")
+    count, calls = menu_store.food_counts, 0
+
+    def failing(menu_json: str, analysis_json: str | None) -> VerdictCounts | None:
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            raise ValueError("a menu that does not read")
+        return count(menu_json, analysis_json)
+
+    monkeypatch.setattr(menu_store, "food_counts", failing)
+
+    with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
+        assert await _recount(store) == 3
+
+    assert calls == 5
+    assert any("ValueError" in record.getMessage() for record in caplog.records)
+    # The two that failed are still stale: the next start tries them again.
+    monkeypatch.setattr(menu_store, "food_counts", count)
+    assert await _recount(store) == 2
 
 
 # --- the area query (GET /v1/restaurants) ----------------------------------------

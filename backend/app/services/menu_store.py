@@ -32,6 +32,7 @@ at startup for every row written under older keto code.
 
 import hashlib
 import json
+import logging
 import math
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -63,6 +64,8 @@ from app.store.base import (
 )
 from app.store.base import chosen as shown_menu
 from app.store.uploads import Upload, UploadMode
+
+logger = logging.getLogger("ketoclub.store")
 
 _ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
@@ -475,7 +478,8 @@ def refresh_counts(engine: Engine) -> int:
 
     Runs once, at startup: it fills the columns of rows stored before
     #652 added them, and of every row after a change to the keto code or
-    vocabulary. Rows are read in batches of 200 keys.
+    vocabulary. Rows are read in batches of 200 keys. A row that fails is
+    logged and left as it is, for the next start (#773).
     """
     current = counts_version()
     stale = or_(
@@ -485,13 +489,22 @@ def refresh_counts(engine: Engine) -> int:
         keys = session.execute(
             select(StoredMenu.source, StoredMenu.platform_id).where(stale)
         ).all()
+    refreshed = 0
     for start in range(0, len(keys), _REFRESH_BATCH):
         with Session(engine) as session, session.begin():
             for source, platform_id in keys[start : start + _REFRESH_BATCH]:
                 row = session.get(StoredMenu, (source, platform_id))
-                if row is not None:
+                if row is None:
+                    continue
+                try:
                     _set_counts(row)
-    return len(keys)
+                except Exception as error:  # noqa: BLE001 - the others go on
+                    logger.warning(
+                        "store refresh menu failed error=%s", type(error).__name__
+                    )
+                else:
+                    refreshed += 1
+    return refreshed
 
 
 def located_in(engine: Engine, area: Area, *, limit: int) -> list[StoredMenu]:
