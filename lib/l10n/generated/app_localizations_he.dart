@@ -3791,7 +3791,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String mapFiltersFitAtLeast(int percent) {
-    return '$percent%+';
+    return '‎$percent%+‎';
   }
 
   @override
@@ -3805,7 +3805,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String mapChipFit(int percent) {
-    return '$percent%+ מתאימות לך';
+    return '$percent% ומעלה מתאימות לך';
   }
 
   @override

@@ -1418,7 +1418,7 @@
   "mapFiltersMatchTitle": "מתאים להעדפות שלי",
   "mapFiltersMatchCaption": "רק מקומות שיש בהם מנות שמתאימות לך",
   "mapFiltersFitHeading": "מנות שמתאימות לך",
-  "mapFiltersFitAtLeast": "{percent}%+",
+  "mapFiltersFitAtLeast": "‎{percent}%+‎",
   "@mapFiltersFitAtLeast": {
     "placeholders": {
       "percent": {
@@ -1435,7 +1435,7 @@
     }
   },
   "mapFiltersFitCaption": "המספר על כל סיכה הוא אחוז המנות שמתאימות לך.",
-  "mapChipFit": "{percent}%+ מתאימות לך",
+  "mapChipFit": "{percent}% ומעלה מתאימות לך",
   "@mapChipFit": {
     "placeholders": {
       "percent": {
