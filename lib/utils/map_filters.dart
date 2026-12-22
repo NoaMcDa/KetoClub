@@ -1,11 +1,18 @@
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/geo.dart';
 
 /// The lowest keto scores the map's filter offers (issue #654): "5+",
 /// "7+" and "8+", beside "any score".
 const List<int> mapScoreFloors = <int>[5, 7, 8];
+
+/// The lowest shares of dishes that fit the person the map's filter
+/// offers in place of [mapScoreFloors] when they chose any preference but
+/// keto alone (D64), in percent, beside "any".
+const List<int> mapFitFloors = <int>[40, 60, 80];
 
 /// The distances the map's filter offers, in kilometres (issue #654): the
 /// same steps as Explore's distance filter (D26), beside "any distance".
@@ -36,11 +43,22 @@ enum MapFilterKind {
 
   /// One source ([MapFilters.source]).
   source,
+
+  /// Only restaurants with dishes that suit the chosen preferences
+  /// ([MapFilters.fitsMeOnly]).
+  fitsMe,
+
+  /// A lowest share of dishes that suit them ([MapFilters.minFit]).
+  minFit,
 }
 
 /// What the map shows of its restaurants (issue #654): a lowest keto
 /// score, only those with dishes to order as they are, a distance from
 /// the chosen point, and one source. The default shows every restaurant.
+///
+/// Under preferences other than keto alone (D64) the keto score and
+/// "as they are" give way to [fitsMeOnly] and [minFit], which read the
+/// chosen preferences; [suitedTo] keeps only the ones that apply.
 ///
 /// Applied on the device to the restaurants the area answered, so the
 /// map's pins, its list and the count on the filter sheet's button always
@@ -53,6 +71,8 @@ final class MapFilters {
     this.orderAsIsOnly = false,
     this.radiusKm,
     this.source,
+    this.fitsMeOnly = false,
+    this.minFit,
   });
 
   /// No filter on: every restaurant shows.
@@ -73,23 +93,37 @@ final class MapFilters {
   /// The one source shown, one of [mapSources], or null for every source.
   final MenuSource? source;
 
+  /// Whether only restaurants with at least one dish that suits the chosen
+  /// preferences show (D64). One whose dishes the server has not judged by
+  /// them is hidden while it is set.
+  final bool fitsMeOnly;
+
+  /// The lowest share of dishes that suit the chosen preferences, one of
+  /// [mapFitFloors], or null for any. One whose dishes the server has not
+  /// judged by them is hidden while it is set.
+  final int? minFit;
+
   /// How many filters are on.
   int get activeCount =>
       (minScore == null ? 0 : 1) +
       (orderAsIsOnly ? 1 : 0) +
       (radiusKm == null ? 0 : 1) +
-      (source == null ? 0 : 1);
+      (source == null ? 0 : 1) +
+      (fitsMeOnly ? 1 : 0) +
+      (minFit == null ? 0 : 1);
 
   /// Whether no filter is on.
   bool get isEmpty => activeCount == 0;
 
-  /// The value [kind] holds here: null (or false, for
-  /// [MapFilterKind.orderAsIs]) when it is off.
+  /// The value [kind] holds here: null (or false, for a yes-or-no filter)
+  /// when it is off.
   Object? valueOf(MapFilterKind kind) => switch (kind) {
     MapFilterKind.minScore => minScore,
     MapFilterKind.radius => radiusKm,
     MapFilterKind.orderAsIs => orderAsIsOnly,
     MapFilterKind.source => source,
+    MapFilterKind.fitsMe => fitsMeOnly,
+    MapFilterKind.minFit => minFit,
   };
 
   /// Whether [kind] is on here.
@@ -99,8 +133,19 @@ final class MapFilters {
   }
 
   /// Whether [restaurant] shows under these filters, measuring distance
-  /// from [from] (the chosen point; with none, distance is not filtered).
-  bool passes(Restaurant restaurant, {MapPoint? from}) {
+  /// from [from] (the chosen point; with none, distance is not filtered)
+  /// and what suits the person by [preferences].
+  bool passes(
+    Restaurant restaurant, {
+    MapPoint? from,
+    Set<DietProfile> preferences = const <DietProfile>{DietProfile.keto},
+  }) {
+    final fitFloor = minFit;
+    if (fitsMeOnly || fitFloor != null) {
+      final fit = restaurant.fit?.countsFor(preferences);
+      if (fit == null || fit.suitable == 0) return false;
+      if (fitFloor != null && (fit.percent ?? 0) < fitFloor) return false;
+    }
     final floor = minScore;
     if (floor != null) {
       final score = restaurant.score;
@@ -126,18 +171,22 @@ final class MapFilters {
   }
 
   /// A copy with the given filters replaced. A null argument keeps the
-  /// current value; use [withoutMinScore], [withoutRadius] or
-  /// [withoutSource] to turn one off.
+  /// current value; use [withoutMinScore], [withoutRadius],
+  /// [withoutSource] or [withoutMinFit] to turn one off.
   MapFilters copyWith({
     int? minScore,
     bool? orderAsIsOnly,
     int? radiusKm,
     MenuSource? source,
+    bool? fitsMeOnly,
+    int? minFit,
   }) => MapFilters(
     minScore: minScore ?? this.minScore,
     orderAsIsOnly: orderAsIsOnly ?? this.orderAsIsOnly,
     radiusKm: radiusKm ?? this.radiusKm,
     source: source ?? this.source,
+    fitsMeOnly: fitsMeOnly ?? this.fitsMeOnly,
+    minFit: minFit ?? this.minFit,
   );
 
   /// A copy with any score shown.
@@ -145,6 +194,8 @@ final class MapFilters {
     orderAsIsOnly: orderAsIsOnly,
     radiusKm: radiusKm,
     source: source,
+    fitsMeOnly: fitsMeOnly,
+    minFit: minFit,
   );
 
   /// A copy with any distance shown.
@@ -152,6 +203,8 @@ final class MapFilters {
     minScore: minScore,
     orderAsIsOnly: orderAsIsOnly,
     source: source,
+    fitsMeOnly: fitsMeOnly,
+    minFit: minFit,
   );
 
   /// A copy with every source shown.
@@ -159,7 +212,36 @@ final class MapFilters {
     minScore: minScore,
     orderAsIsOnly: orderAsIsOnly,
     radiusKm: radiusKm,
+    fitsMeOnly: fitsMeOnly,
+    minFit: minFit,
   );
+
+  /// A copy with any share of suitable dishes shown.
+  MapFilters withoutMinFit() => MapFilters(
+    minScore: minScore,
+    orderAsIsOnly: orderAsIsOnly,
+    radiusKm: radiusKm,
+    source: source,
+    fitsMeOnly: fitsMeOnly,
+  );
+
+  /// A copy with only the filters that apply under [preferences]: the keto
+  /// ones for keto alone, the ones about what suits the person for any
+  /// other choice. The distance and the source always apply.
+  MapFilters suitedTo(Set<DietProfile> preferences) =>
+      needsDishFacts(preferences)
+      ? MapFilters(
+          radiusKm: radiusKm,
+          source: source,
+          fitsMeOnly: fitsMeOnly,
+          minFit: minFit,
+        )
+      : MapFilters(
+          minScore: minScore,
+          orderAsIsOnly: orderAsIsOnly,
+          radiusKm: radiusKm,
+          source: source,
+        );
 
   @override
   bool operator ==(Object other) =>
@@ -167,15 +249,25 @@ final class MapFilters {
       other.minScore == minScore &&
       other.orderAsIsOnly == orderAsIsOnly &&
       other.radiusKm == radiusKm &&
-      other.source == source;
+      other.source == source &&
+      other.fitsMeOnly == fitsMeOnly &&
+      other.minFit == minFit;
 
   @override
-  int get hashCode => Object.hash(minScore, orderAsIsOnly, radiusKm, source);
+  int get hashCode => Object.hash(
+    minScore,
+    orderAsIsOnly,
+    radiusKm,
+    source,
+    fitsMeOnly,
+    minFit,
+  );
 
   @override
   String toString() =>
       'MapFilters(score: $minScore, asIs: $orderAsIsOnly, '
-      'km: $radiusKm, source: ${source?.name})';
+      'km: $radiusKm, source: ${source?.name}, '
+      'fitsMe: $fitsMeOnly, fit: $minFit)';
 }
 
 /// The score band a pin is drawn in (issue #653): the bands the keto
@@ -193,6 +285,15 @@ enum ScoreBand {
 
   /// No score: drawn neutral.
   none;
+
+  /// The band of a restaurant whose dishes suit the person by [percent]
+  /// (D64), or [none] with no answer.
+  static ScoreBand ofFit(int? percent) => switch (percent) {
+    null => ScoreBand.none,
+    >= dietFitGreenFloor => ScoreBand.high,
+    >= dietFitAmberFloor => ScoreBand.middle,
+    _ => ScoreBand.low,
+  };
 
   /// The band [score] falls in, read as it is printed (one decimal).
   static ScoreBand of(double? score) {

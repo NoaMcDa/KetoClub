@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
@@ -11,6 +12,7 @@ import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
@@ -180,7 +182,12 @@ final class RestaurantMapController extends ChangeNotifier {
 
   MapPhase _phase = MapPhase.idle;
   RestaurantMapFailureReason? _failure;
+
+  /// What the last read answered, in its own order; [_restaurants] is the
+  /// same ones in the order shown.
+  List<Restaurant> _found = const <Restaurant>[];
   List<Restaurant> _restaurants = const <Restaurant>[];
+  Set<DietProfile> _preferences = AppSettings.defaultDietProfiles;
   bool _truncated = false;
   MapArea? _area;
   MapArea? _loadedArea;
@@ -241,6 +248,10 @@ final class RestaurantMapController extends ChangeNotifier {
   /// The filters on (issue #654).
   MapFilters get filters => _filters;
 
+  /// The dietary preferences the restaurants are judged by (D64); keto
+  /// alone until [judgeBy] says otherwise.
+  Set<DietProfile> get preferences => _preferences;
+
   /// The name typed in the map's search field.
   String get query => _query;
 
@@ -274,7 +285,8 @@ final class RestaurantMapController extends ChangeNotifier {
   int get moveGeneration => _moveGeneration;
 
   /// The restaurants shown: [restaurants] under [filters] and [query], in
-  /// the backend's order, best score first.
+  /// the backend's order, best score first; or, under [preferences] other
+  /// than keto alone, the largest share of dishes that suit them first.
   List<Restaurant> get visible => restaurantsUnder(_filters);
 
   /// The restaurants [filters] would show with the current [query]: what
@@ -283,7 +295,11 @@ final class RestaurantMapController extends ChangeNotifier {
     final words = _queryWords(_query);
     return <Restaurant>[
       for (final restaurant in _restaurants)
-        if (filters.passes(restaurant, from: _point) &&
+        if (filters.passes(
+              restaurant,
+              from: _point,
+              preferences: _preferences,
+            ) &&
             _matches(restaurant, words))
           restaurant,
     ];
@@ -369,6 +385,19 @@ final class RestaurantMapController extends ChangeNotifier {
   void setFilters(MapFilters filters) {
     if (filters == _filters) return;
     _filters = filters;
+    _dropHiddenSelection();
+    _notify();
+  }
+
+  /// Judges the restaurants by [preferences] (D64), with no request: their
+  /// numbers, their order and the filters about them change at once. A
+  /// filter that means nothing under them is turned off
+  /// ([MapFilters.suitedTo]).
+  void judgeBy(Set<DietProfile> preferences) {
+    if (setEquals(preferences, _preferences)) return;
+    _preferences = preferences;
+    _filters = _filters.suitedTo(preferences);
+    _show(_found);
     _dropHiddenSelection();
     _notify();
   }
@@ -504,7 +533,7 @@ final class RestaurantMapController extends ChangeNotifier {
           return;
       }
     }
-    _restaurants = List<Restaurant>.unmodifiable(found);
+    _show(found);
     _clusters = const <MapCluster>[];
     _showsClusters = false;
     _truncated = truncated;
@@ -568,9 +597,7 @@ final class RestaurantMapController extends ChangeNotifier {
       if (area != null) await _read(area);
       return;
     }
-    _restaurants = List<Restaurant>.unmodifiable(
-      restaurants.values.toList()..sort(_byScore),
-    );
+    _show(restaurants.values.toList()..sort(_byScore));
     _clusters = List<MapCluster>.unmodifiable(clusters.values);
     _showsClusters = plan.clusters;
     _truncated = plan.truncated;
@@ -580,6 +607,31 @@ final class RestaurantMapController extends ChangeNotifier {
     _failure = failure == null ? null : _restaurantReason(failure);
     _reselect();
     _notify();
+  }
+
+  /// Holds [found] as what the last read answered, in the order shown.
+  void _show(List<Restaurant> found) {
+    _found = List<Restaurant>.unmodifiable(found);
+    if (!needsDishFacts(_preferences)) {
+      _restaurants = _found;
+      return;
+    }
+    final ranked =
+        <({int? percent, Restaurant restaurant})>[
+          for (final restaurant in found)
+            (
+              percent: restaurant.fit?.countsFor(_preferences).percent,
+              restaurant: restaurant,
+            ),
+        ]..sort((a, b) {
+          final byFit = (b.percent ?? -1).compareTo(a.percent ?? -1);
+          return byFit != 0
+              ? byFit
+              : (a.restaurant.name ?? '').compareTo(b.restaurant.name ?? '');
+        });
+    _restaurants = List<Restaurant>.unmodifiable(<Restaurant>[
+      for (final entry in ranked) entry.restaurant,
+    ]);
   }
 
   /// Keeps the selected restaurant as the last read answers it, or none

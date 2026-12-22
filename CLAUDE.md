@@ -327,6 +327,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > on Cloud Run after the first deploy** (step 11, `model_bench.py
 > first-pass --url`).
 >
+> **D64 (branch `claude/all-diets`, 2026-12-22, not in `claude/keton-epic`
+> or `main`) judges menus by thirteen dietary preferences, off by
+> default.** `--dart-define=KETOCLUB_DIET_PREFERENCES=true` offers them; the
+> server reads a dish once into neutral facts (`POST /v1/facts`,
+> `backend/app/facts/`, `FACTS_ENGINE=off` by default) and the phone judges
+> by rules (`lib/utils/diet_rules.dart`, a port: **Python is the source of
+> truth here**, `test/fixtures/diet/`). **Keto alone must leave every screen
+> and request as it was**, and no other choice may ever show a keto verdict
+> or score: ask `needsDishFacts` or `watchDietPreferences`. The map counts
+> from a tally on each pin (`fit`, `FIT_VERSION`): the order of
+> `DietProfile` and `Profile` is wire format, so append only and bump the
+> version on both sides. Rules: `docs/DIET_PROFILES.md`; contracts:
+> `docs/DIET_APP_PLAN.md`. No model is chosen, no real menu has been read,
+> and the app's name is undecided.
+>
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
 > "remove the dependency on Gemini completely" — a deletion, not a switch. No
@@ -1511,7 +1526,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D63, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D64, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

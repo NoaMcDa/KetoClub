@@ -13,6 +13,13 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/diet_rules.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 
+/// The share of a menu, in percent, that suits the person at which its
+/// number is green rather than amber, on the menu and on its pin.
+const int dietFitGreenFloor = 60;
+
+/// The share under which the number is red: few dishes there suit them.
+const int dietFitAmberFloor = 40;
+
 /// Whether [profiles] need the dishes' facts: any choice but keto alone,
 /// which Keton answers as it always has.
 bool needsDishFacts(Set<DietProfile> profiles) =>

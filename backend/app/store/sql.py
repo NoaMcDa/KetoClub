@@ -67,6 +67,7 @@ from app.store.base import (
     facts_text,
     pin_of,
     restaurant_id,
+    same_dishes,
     spend_reserved,
     spend_settled,
     tile_cell,
@@ -116,6 +117,7 @@ def _summary_fields(row: StoredMenu) -> dict[str, Any]:
         "last_seen_at": utc(row.last_seen_at),
         "submission_count": row.submission_count,
         "origin": row.origin,
+        "fit": None if row.fit_json is None else facts_payload(row.fit_json),
     }
 
 
@@ -206,6 +208,26 @@ class SqlMenus:
             )
         )
         return [summary_of(row) for row in rows]
+
+    async def set_fit(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        menu: Mapping[str, Any],
+        fit: dict[str, Any],
+    ) -> frozenset[str]:
+        """Sets ``fit_json`` on the row that has ``menu``'s dishes."""
+
+        def _set() -> frozenset[str]:
+            with Session(self._engine()) as session, session.begin():
+                row = session.get(StoredMenu, (source, platform_id))
+                if row is None or not same_dishes(row.menu_json, menu):
+                    return frozenset()
+                row.fit_json = facts_text(fit)
+                return frozenset(_cells_of(summary_of(row)))
+
+        return await run_in_threadpool(_set)
 
     async def take_down(self, source: str, platform_id: str) -> TakenDown:
         """Deletes the restaurant's rows (a place's under every source)."""

@@ -1889,5 +1889,114 @@
   "dietLegendNote": "A dish has to suit every preference you chose. The verdicts are worked out from the menu's text alone.",
   "@dietLegendNote": {
     "description": "Closes the legend."
+  },
+  "mapFitsMe": "Fits me",
+  "@mapFitsMe": {
+    "description": "The map under the chosen dietary preferences (D64). The chip over the map that shows only restaurants with dishes that suit the person. Approved in the mockup."
+  },
+  "mapFitPinsNote": "Pins: % of dishes that fit you",
+  "@mapFitPinsNote": {
+    "description": "The map under the chosen dietary preferences (D64). A small note over the pins. Approved in the mockup; the Hebrew is a draft."
+  },
+  "mapFitCounts": "{suitable, plural, =0{No dish fits you as it is} =1{1 dish fits you} other{{suitable} dishes fit you}} · {withChange} with a change",
+  "@mapFitCounts": {
+    "description": "The map under the chosen dietary preferences (D64). On a restaurant's card. The line for several is approved in the mockup; the others and the Hebrew are drafts.",
+    "placeholders": {
+      "suitable": {
+        "type": "int"
+      },
+      "withChange": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFitCountedFor": "Counted for {names}.",
+  "@mapFitCountedFor": {
+    "description": "The map under the chosen dietary preferences (D64). Under a restaurant's counts. names is the chosen preferences joined by a plus sign. Approved in the mockup; the Hebrew is a draft.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mapFitUnknown": "Not checked yet",
+  "@mapFitUnknown": {
+    "description": "The map under the chosen dietary preferences (D64). In place of the percentage on a card whose dishes were not judged by the preferences. A draft."
+  },
+  "mapFitUnknownBody": "This menu has not been checked for your preferences yet. Open it to check its dishes.",
+  "@mapFitUnknownBody": {
+    "description": "The map under the chosen dietary preferences (D64). On a restaurant's card and page, in place of its counts. A draft."
+  },
+  "mapFitCaption": "Dishes that fit your preferences as they are",
+  "@mapFitCaption": {
+    "description": "The map under the chosen dietary preferences (D64). Beside the percentage on a restaurant's page. A draft."
+  },
+  "mapPinFitSemantic": "{name}, {percent}% of the dishes fit you",
+  "@mapPinFitSemantic": {
+    "description": "The map under the chosen dietary preferences (D64). What a screen reader hears for a pin.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPinNoFitSemantic": "{name}, not checked for your preferences yet",
+  "@mapPinNoFitSemantic": {
+    "description": "The map under the chosen dietary preferences (D64). What a screen reader hears for a pin with no number.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mapFiltersMatchTitle": "Matches my preferences",
+  "@mapFiltersMatchTitle": {
+    "description": "The map under the chosen dietary preferences (D64). The filter sheet's first switch. Approved in the mockup."
+  },
+  "mapFiltersMatchCaption": "Only places with dishes that fit you",
+  "@mapFiltersMatchCaption": {
+    "description": "The map under the chosen dietary preferences (D64). Under mapFiltersMatchTitle. Approved in the mockup."
+  },
+  "mapFiltersFitHeading": "Dishes that fit you",
+  "@mapFiltersFitHeading": {
+    "description": "The map under the chosen dietary preferences (D64). The filter sheet's heading over the lowest percentage. Approved in the mockup."
+  },
+  "mapFiltersFitAtLeast": "{percent}%+",
+  "@mapFiltersFitAtLeast": {
+    "description": "The map under the chosen dietary preferences (D64). One step of the lowest percentage.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersFitSemantic": "{percent}% or more of the dishes fit you",
+  "@mapFiltersFitSemantic": {
+    "description": "The map under the chosen dietary preferences (D64). What a screen reader hears for mapFiltersFitAtLeast.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mapFiltersFitCaption": "The number on each pin is the % of dishes that fit you.",
+  "@mapFiltersFitCaption": {
+    "description": "The map under the chosen dietary preferences (D64). Under the lowest percentage. Approved in the mockup."
+  },
+  "mapChipFit": "{percent}%+ fit you",
+  "@mapChipFit": {
+    "description": "The map under the chosen dietary preferences (D64). The removable chip of the lowest percentage. A draft.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "savedNotCheckedForYou": "Not checked for your preferences on this device.",
+  "@savedNotCheckedForYou": {
+    "description": "A row of the Recent tab under the chosen dietary preferences (D64), when the device holds no verdicts for its menu. A draft."
   }
 }

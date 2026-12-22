@@ -83,6 +83,29 @@ out of date, and a Dart test replays it.
 | 2. Facts on the server | `claude/diet-facts-route` | `backend/` only |
 | 3. Choosing preferences | `claude/diet-preferences` | settings store field, controller, picker screen, Settings card, their ARB copy |
 | 4. The menu by preferences | after 1, 2 and 3 | the facts client, `MenuController`, the menu screen, the Waiter Card |
-| 5. The map and Recent by preferences | after 4 | stored facts, pins, filters |
+| 5. The map and Recent by preferences | `claude/diet-map` | the tally below, pins, filters, a restaurant's page, Recent |
+
+## The tally on a pin (`fit`)
+
+A pin (`GET /v1/map/tiles/{cell}`, which leaves the key out when there is
+none) and a restaurant (`GET /v1/restaurants`, null when there is none)
+carry how the menu's food dishes answered the thirteen preferences:
+
+```json
+{"v": 1, "dishes": {"8191": 2, "16": 6, "131072": 1}}
+```
+
+- Each key is a bit mask in decimal. Bit *i* (0 to 12, the order of
+  `Profile` and `DietProfile`) says preference *i* accepts the dish as it
+  is; bit 13 + *i* says it refuses it; neither means with a change or a
+  question. The value is how many dishes gave those answers.
+- Under a choice, `high_protein` counts only when it is alone. A dish any
+  counting preference refuses does not suit; one they all accept suits;
+  any other suits with a change.
+- `test/fixtures/diet/menu_fit.json`, written by
+  `backend/tests/test_diet_fit.py`, pins both sides to the same counts.
+- A tally with another `v` is ignored. Bump `FIT_VERSION`
+  (`backend/app/facts/fit.py`) and `MenuFit.version` together when the
+  list, its order or a rule changes.
 
 The app's name does not change in any of them: the new name is not chosen.

@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/suggestion.dart';
+import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/state/map_tile_source_controller.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/utils/restaurant_route.dart';
 import 'package:ketoclub/utils/venue_route.dart';
@@ -109,8 +111,14 @@ class _MapScreenState extends State<MapScreen> {
       initial: controller.filters,
       countFor: (filters) => controller.restaurantsUnder(filters).length,
       distanceAvailable: controller.point != null,
+      onEditPreferences: () =>
+          Navigator.pushNamed(context, dietPreferencesRoutePath),
     );
-    if (chosen != null) controller.setFilters(chosen);
+    // The preferences may have been changed from the sheet, which leaves a
+    // filter about the ones before.
+    if (chosen != null) {
+      controller.setFilters(chosen.suitedTo(controller.preferences));
+    }
   }
 
   Future<void> _chooseLocation(RestaurantMapController controller) async {
@@ -276,6 +284,12 @@ class _MapScreenState extends State<MapScreen> {
                 if (!wide) _searchField(controller, l10n),
                 if (!wide) const SizedBox(height: 8),
                 _chipRow(controller, l10n),
+                if (needsDishFacts(controller.preferences) &&
+                    !controller.showsClusters &&
+                    controller.visible.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const _PinsNote(),
+                ],
                 if (controller.phase == MapPhase.loading)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -469,6 +483,7 @@ class _MapScreenState extends State<MapScreen> {
     final score = filters.minScore;
     final radius = filters.radiusKm;
     final source = filters.source;
+    final minFit = filters.minFit;
     final place = controller.chosenPlace;
     final street = controller.chosenStreet;
     final placeLabel = place != null
@@ -488,6 +503,14 @@ class _MapScreenState extends State<MapScreen> {
         ),
         onPressed: () => _openFilters(controller),
       ),
+      if (needsDishFacts(controller.preferences))
+        FilterChip(
+          label: Text(l10n.mapFitsMe),
+          selected: filters.fitsMeOnly,
+          showCheckmark: false,
+          onSelected: (on) =>
+              controller.setFilters(filters.copyWith(fitsMeOnly: on)),
+        ),
       ActionChip(
         avatar: const Icon(Icons.place_outlined, size: 18),
         label: Text(placeLabel),
@@ -497,6 +520,11 @@ class _MapScreenState extends State<MapScreen> {
         _FilterChip(
           label: l10n.mapChipScore(score),
           onRemove: () => controller.setFilters(filters.withoutMinScore()),
+        ),
+      if (minFit != null)
+        _FilterChip(
+          label: l10n.mapChipFit(minFit),
+          onRemove: () => controller.setFilters(filters.withoutMinFit()),
         ),
       if (filters.orderAsIsOnly)
         _FilterChip(
@@ -609,6 +637,34 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
     return null;
+  }
+}
+
+/// What the pins' numbers are, under the chosen preferences (D64).
+class _PinsNote extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: StadiumBorder(
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          child: Text(
+            AppLocalizations.of(context)!.mapFitPinsNote,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

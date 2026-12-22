@@ -6,6 +6,7 @@ import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The side of a pin, in logical pixels.
@@ -40,6 +41,10 @@ String restaurantName(Restaurant restaurant, AppLocalizations l10n) =>
 /// no score. The band is never told by colour alone: the number is on the
 /// pin and in its label.
 ///
+/// Under preferences other than keto alone (D64) the number is the share of
+/// its dishes that suit them, and a dash when they were not judged: never
+/// the keto score.
+///
 /// The selected pin is larger and ringed in the theme's ink.
 class MapPin extends StatelessWidget {
   /// Creates the pin of [restaurant]; [onTap] selects it.
@@ -63,13 +68,27 @@ class MapPin extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final score = restaurant.score;
-    final colours = pinColours(ScoreBand.of(score), context);
-    final shown = score?.toStringAsFixed(1);
     final name = restaurantName(restaurant, l10n);
-    final label = shown == null
-        ? l10n.mapPinNoScoreSemantic(name)
-        : l10n.mapPinSemantic(name, shown);
+    final preferences = watchDietPreferences(context);
+    final String? shown;
+    final String label;
+    final ScoreBand band;
+    if (preferences != null) {
+      final percent = restaurant.fit?.countsFor(preferences).percent;
+      band = ScoreBand.ofFit(percent);
+      shown = percent == null ? null : l10n.dietFitPercent(percent);
+      label = percent == null
+          ? l10n.mapPinNoFitSemantic(name)
+          : l10n.mapPinFitSemantic(name, percent);
+    } else {
+      final score = restaurant.score;
+      band = ScoreBand.of(score);
+      shown = score?.toStringAsFixed(1);
+      label = shown == null
+          ? l10n.mapPinNoScoreSemantic(name)
+          : l10n.mapPinSemantic(name, shown);
+    }
+    final colours = pinColours(band, context);
     final size = selected ? mapPinSelectedSize : mapPinSize;
     return Center(
       child: ControlSemantics(
@@ -100,17 +119,20 @@ class MapPin extends StatelessWidget {
                     width: selected ? 3 : 2,
                   ),
                 ),
-                child: Text(
-                  shown ?? '–',
-                  textDirection: TextDirection.ltr,
-                  // A pin is a fixed circle: its number does not grow
-                  // with the text scale, which the card and the list
-                  // repeat at full size.
-                  textScaler: TextScaler.noScaling,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colours.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: selected ? 16 : 14,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    shown ?? '–',
+                    textDirection: TextDirection.ltr,
+                    // A pin is a fixed circle: its number does not grow
+                    // with the text scale, which the card and the list
+                    // repeat at full size.
+                    textScaler: TextScaler.noScaling,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colours.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: selected ? 16 : 14,
+                    ),
                   ),
                 ),
               ),

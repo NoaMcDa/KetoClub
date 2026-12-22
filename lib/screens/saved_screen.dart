@@ -15,6 +15,8 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
@@ -530,13 +532,17 @@ class _SavedEntryTile extends StatelessWidget {
         ? l10n.savedOpenedJustNow
         : l10n.savedOpenedAgo(_ageLabel(entry.visit.lastOpenedAt, now, l10n));
     final availability = _availabilityLabel(entry, now, l10n);
-    final score = entry.score;
+    // Under preferences other than keto alone (D64) the row shows how the
+    // menu suits them, or that this device cannot say: never keto numbers.
+    final byPreferences = watchDietPreferences(context) != null;
+    final fit = byPreferences ? entry.fit : null;
+    final score = byPreferences ? null : entry.score;
     final dishCount = entry.dishCount;
     final foodCount = entry.foodCount;
     final green = entry.greenCount;
     final yellow = entry.yellowCount;
     final red = entry.redCount;
-    final engine = entry.engine;
+    final engine = byPreferences ? null : entry.engine;
     final openCount = entry.visit.openCount;
     final verdicts = VerdictColors.of(context);
     // The menu's three tiles, by the same names (issue #591): the row
@@ -546,7 +552,26 @@ class _SavedEntryTile extends StatelessWidget {
       // An English menu has no verdicts for now (D40): the row says why
       // it shows no score or counts (issue #610).
       if (entry.inUnservedLanguage)
-        _NoVerdictsNote(text: l10n.savedEntryNoVerdictsEnglish),
+        _NoVerdictsNote(text: l10n.savedEntryNoVerdictsEnglish)
+      else if (byPreferences && fit == null)
+        _NoVerdictsNote(text: l10n.savedNotCheckedForYou),
+      if (fit != null) ...[
+        _VerdictCount(
+          label: l10n.dietVerdictSuitable,
+          count: fit.suitable,
+          tone: verdicts.green,
+        ),
+        _VerdictCount(
+          label: l10n.dietVerdictWithChange,
+          count: fit.withChange,
+          tone: verdicts.amber,
+        ),
+        _VerdictCount(
+          label: l10n.dietVerdictNotSuitable,
+          count: fit.notSuitable,
+          tone: verdicts.red,
+        ),
+      ],
       if (score != null && green != null)
         _VerdictCount(
           label: l10n.tileGreenLabel,
@@ -599,7 +624,11 @@ class _SavedEntryTile extends StatelessWidget {
               focusColor: focusColor,
               enabled: onTap != null,
               onTap: onTap,
-              title: _title(context, title, score),
+              title: _title(context, title, switch ((score, fit?.percent)) {
+                (final score?, _) => KetoScoreBadge(score: score, inline: true),
+                (_, final percent?) => DietFitInline(percent: percent),
+                _ => null,
+              }),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -666,7 +695,7 @@ class _SavedEntryTile extends StatelessWidget {
     );
   }
 
-  /// The row's name, with the keto [score] at the end of the row when
+  /// The row's name, with its number, [badge], at the end of the row when
   /// there is one.
   ///
   /// [title] reads in the direction of its own words (issue #591) and
@@ -688,7 +717,7 @@ class _SavedEntryTile extends StatelessWidget {
   /// interface's direction, so the name keeps the whole line (R5 T14): the
   /// badge beside it left the name less than half of it. A web address
   /// breaks only after a dot, never inside a word.
-  Widget _title(BuildContext context, String title, double? score) {
+  Widget _title(BuildContext context, String title, Widget? badge) {
     final direction = contentDirection(title, Directionality.of(context));
     final shown = _breakableAddress(title);
     final name = Text(
@@ -700,8 +729,7 @@ class _SavedEntryTile extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    if (score == null) return SizedBox(width: double.infinity, child: name);
-    final badge = KetoScoreBadge(score: score, inline: true);
+    if (badge == null) return SizedBox(width: double.infinity, child: name);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < _scoreBesideNameWidth) {

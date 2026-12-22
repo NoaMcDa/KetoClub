@@ -61,3 +61,7 @@ enum DietProfile {
     return null;
   }
 }
+
+/// The preferences that are a goal, not an avoidance: in a combined verdict
+/// a goal is reported beside it and never makes it worse.
+const goalDietProfiles = <DietProfile>{DietProfile.highProtein};

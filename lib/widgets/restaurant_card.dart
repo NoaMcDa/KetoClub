@@ -2,6 +2,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -11,6 +13,8 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
+import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 
 /// Where a restaurant's menu came from, in words (issue #654).
@@ -53,6 +57,9 @@ String restaurantDetailsLine(
 /// line, its keto score boxed in its band's colour, the three food-only
 /// verdict counts, and the actions that open its menu and its page.
 ///
+/// Under preferences other than keto alone (D64) the box and the counts say
+/// how many of its dishes suit them, and which they are.
+///
 /// The selected pin's card over the map, with [onClose]; and each row of
 /// the List view, without it. Nothing in it is written by diners: the
 /// rating, the confirmations and the like of the mockup wait for a
@@ -92,6 +99,10 @@ class RestaurantCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final close = onClose;
+    final preferences = watchDietPreferences(context);
+    final fit = preferences == null
+        ? null
+        : restaurant.fit?.countsFor(preferences);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -128,11 +139,24 @@ class RestaurantCard extends StatelessWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (fit != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.mapFitCounts(fit.suitable, fit.withChange),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: VerdictColors.of(context).green.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                RestaurantScoreBox(score: restaurant.score),
+                if (preferences == null)
+                  RestaurantScoreBox(score: restaurant.score)
+                else
+                  RestaurantFitBox(percent: fit?.percent),
                 if (close != null)
                   IconButton(
                     tooltip: l10n.mapCloseCard,
@@ -142,7 +166,10 @@ class RestaurantCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            RestaurantCountTiles(counts: restaurant.counts),
+            if (preferences == null)
+              RestaurantCountTiles(counts: restaurant.counts)
+            else
+              RestaurantFitDetails(fit: fit, preferences: preferences),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -166,6 +193,75 @@ class RestaurantCard extends StatelessWidget {
   }
 }
 
+/// The share of a restaurant's dishes that suit the chosen preferences
+/// (D64), in a box of its band's colour over "FIT YOU"; a quiet box saying
+/// it was not checked without one.
+class RestaurantFitBox extends StatelessWidget {
+  /// Creates the box for [percent], or null for none.
+  const new({required this.percent, this.large = false, super.key});
+
+  /// The share, or null.
+  final int? percent;
+
+  /// Whether to draw it at the restaurant page's size.
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final value = percent;
+    return _NumberBox(
+      number: value == null ? null : l10n.dietFitPercent(value),
+      label: value == null ? l10n.mapFitUnknown : l10n.dietFitLabel,
+      semanticLabel: value == null
+          ? l10n.mapFitUnknownBody
+          : l10n.dietFitSemanticLabel(value),
+      band: ScoreBand.ofFit(value),
+      large: large,
+    );
+  }
+}
+
+/// How many of a restaurant's dishes suit the chosen preferences, need a
+/// change, and do not suit (D64), over the preferences they were counted
+/// for; or, with no counts, that the menu was not checked for them.
+class RestaurantFitDetails extends StatelessWidget {
+  /// Creates the details of [fit], counted for [preferences].
+  const new({required this.fit, required this.preferences, super.key});
+
+  /// The counts, or null for none.
+  final FitCounts? fit;
+
+  /// The chosen preferences.
+  final Set<DietProfile> preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final verdicts = VerdictColors.of(context);
+    final names = preferences
+        .map((profile) => dietProfileName(l10n, profile))
+        .join(' + ');
+    final counts = fit;
+    if (counts == null) {
+      return Text(l10n.mapFitUnknownBody, style: theme.textTheme.bodyMedium);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CountTiles([
+          (counts.suitable, l10n.dietVerdictSuitable, verdicts.green),
+          (counts.withChange, l10n.dietVerdictWithChange, verdicts.amber),
+          (counts.notSuitable, l10n.dietVerdictNotSuitable, verdicts.red),
+        ]),
+        const SizedBox(height: 10),
+        Text(l10n.mapFitCountedFor(names), style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
 /// A restaurant's keto score in a box of its band's colour, over a small
 /// "KETO SCORE" label; a quiet "no score yet" box without one. The number
 /// is always printed, so the band is never told by colour alone.
@@ -182,14 +278,43 @@ class RestaurantScoreBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final value = score;
-    final colours = pinColours(ScoreBand.of(value), context);
-    final shown = value?.toStringAsFixed(1);
-    return Semantics(
-      label: shown == null
+    final shown = score?.toStringAsFixed(1);
+    return _NumberBox(
+      number: shown,
+      label: shown == null ? l10n.mapNoScore : l10n.menuKetoScoreLabel,
+      semanticLabel: shown == null
           ? l10n.mapNoScore
           : l10n.menuKetoScoreSemanticLabel(shown),
+      band: ScoreBand.of(score),
+      large: large,
+    );
+  }
+}
+
+/// A restaurant's one number in a box of its [band]'s colour, over a small
+/// [label]; a dash with no number.
+class _NumberBox extends StatelessWidget {
+  const new({
+    required this.number,
+    required this.label,
+    required this.semanticLabel,
+    required this.band,
+    required this.large,
+  });
+
+  final String? number;
+  final String label;
+  final String semanticLabel;
+  final ScoreBand band;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colours = pinColours(band, context);
+    final shown = number;
+    return Semantics(
+      label: semanticLabel,
       excludeSemantics: true,
       child: Container(
         constraints: BoxConstraints(minWidth: large ? 96 : 64),
@@ -214,9 +339,7 @@ class RestaurantScoreBox extends StatelessWidget {
               ),
             ),
             Text(
-              shown == null
-                  ? l10n.mapNoScore
-                  : l10n.menuKetoScoreLabel.toUpperCase(),
+              shown == null ? label : label.toUpperCase(),
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: colours.ink,
@@ -247,34 +370,31 @@ class RestaurantCountTiles extends StatelessWidget {
     final verdicts = VerdictColors.of(context);
     final value = counts;
     if (value == null) return const SizedBox.shrink();
-    return Row(
-      children: [
+    return _CountTiles([
+      (value.green, l10n.verdictOrderAsIs, verdicts.green),
+      (value.yellow, l10n.verdictModifiable, verdicts.amber),
+      (value.red, l10n.verdictNonKeto, verdicts.red),
+    ]);
+  }
+}
+
+/// Tinted tiles side by side, each a count over its label.
+class _CountTiles extends StatelessWidget {
+  const new(this.tiles);
+
+  final List<(int, String, VerdictTone)> tiles;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (index, (count, label, tone)) in tiles.indexed) ...[
+        if (index > 0) const SizedBox(width: 8),
         Expanded(
-          child: _CountTile(
-            count: value.green,
-            label: l10n.verdictOrderAsIs,
-            tone: verdicts.green,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _CountTile(
-            count: value.yellow,
-            label: l10n.verdictModifiable,
-            tone: verdicts.amber,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _CountTile(
-            count: value.red,
-            label: l10n.verdictNonKeto,
-            tone: verdicts.red,
-          ),
+          child: _CountTile(count: count, label: label, tone: tone),
         ),
       ],
-    );
-  }
+    ],
+  );
 }
 
 class _CountTile extends StatelessWidget {

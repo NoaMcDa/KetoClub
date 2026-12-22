@@ -4,11 +4,15 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/state/premium_controller.dart';
+import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -30,18 +34,25 @@ Future<MapFilters?> showMapFiltersSheet(
   required MapFilters initial,
   required MapFilterCount countFor,
   required bool distanceAvailable,
+  required VoidCallback onEditPreferences,
 }) => showKetoClubSheet<MapFilters>(
   context: context,
   builder: (context) => MapFiltersSheet(
     initial: initial,
     countFor: countFor,
     distanceAvailable: distanceAvailable,
+    onEditPreferences: onEditPreferences,
   ),
 );
 
 /// The map's filter sheet (issue #654, `MapFilters.dc.html`): a lowest
 /// keto score, a distance, "has dishes to order as-is", and where the
 /// menu came from; Reset and "Show N restaurants".
+///
+/// Under preferences other than keto alone (D64, `MapFilters` in the
+/// approved mockups) it opens on them: "Matches my preferences", and the
+/// lowest share of dishes that fit in place of the keto score and of
+/// "order as-is", which say nothing about them.
 ///
 /// "Open now", the kind of restaurant, "confirmed by diners" and "places
 /// I liked" are not offered: the map's restaurants carry no opening hours
@@ -52,6 +63,7 @@ class MapFiltersSheet extends StatefulWidget {
     required this.initial,
     required this.countFor,
     required this.distanceAvailable,
+    required this.onEditPreferences,
     super.key,
   });
 
@@ -63,6 +75,9 @@ class MapFiltersSheet extends StatefulWidget {
 
   /// Whether the distance choice can be used.
   final bool distanceAvailable;
+
+  /// Opens the preferences, over the sheet.
+  final VoidCallback onEditPreferences;
 
   @override
   State<MapFiltersSheet> createState() => _MapFiltersSheetState();
@@ -102,6 +117,7 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final preferences = watchDietPreferences(context);
     final count = widget.countFor(_draft);
     return SafeArea(
       child: SingleChildScrollView(
@@ -127,26 +143,70 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                 ),
               ],
             ),
-            _heading(l10n.mapFiltersScoreHeading, MapFilterKind.minScore, l10n),
-            _Segments<int?>(
-              selected: _draft.minScore,
-              options: [
-                (value: null, label: l10n.mapFiltersAny, semantic: null),
-                for (final floor in mapScoreFloors)
-                  (
-                    value: floor,
-                    label: l10n.mapFiltersScoreAtLeast(floor),
-                    semantic: l10n.mapFiltersScoreSemantic(floor),
+            if (preferences != null) ...[
+              const SizedBox(height: 12),
+              _PreferencesCard(
+                preferences: preferences,
+                on: _draft.fitsMeOnly,
+                onChanged: (value) =>
+                    unawaited(_set(_draft.copyWith(fitsMeOnly: value))),
+                onEdit: widget.onEditPreferences,
+              ),
+              _heading(l10n.mapFiltersFitHeading, MapFilterKind.minFit, l10n),
+              _Segments<int?>(
+                selected: _draft.minFit,
+                options: [
+                  (value: null, label: l10n.mapFiltersAny, semantic: null),
+                  for (final floor in mapFitFloors)
+                    (
+                      value: floor,
+                      label: l10n.mapFiltersFitAtLeast(floor),
+                      semantic: l10n.mapFiltersFitSemantic(floor),
+                    ),
+                ],
+                onChanged: (value) => unawaited(
+                  _set(
+                    value == null
+                        ? _draft.withoutMinFit()
+                        : _draft.copyWith(minFit: value),
                   ),
-              ],
-              onChanged: (value) => unawaited(
-                _set(
-                  value == null
-                      ? _draft.withoutMinScore()
-                      : _draft.copyWith(minScore: value),
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.mapFiltersFitCaption,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ] else ...[
+              _heading(
+                l10n.mapFiltersScoreHeading,
+                MapFilterKind.minScore,
+                l10n,
+              ),
+              _Segments<int?>(
+                selected: _draft.minScore,
+                options: [
+                  (value: null, label: l10n.mapFiltersAny, semantic: null),
+                  for (final floor in mapScoreFloors)
+                    (
+                      value: floor,
+                      label: l10n.mapFiltersScoreAtLeast(floor),
+                      semantic: l10n.mapFiltersScoreSemantic(floor),
+                    ),
+                ],
+                onChanged: (value) => unawaited(
+                  _set(
+                    value == null
+                        ? _draft.withoutMinScore()
+                        : _draft.copyWith(minScore: value),
+                  ),
+                ),
+              ),
+            ],
             _heading(
               l10n.mapFiltersDistanceHeading,
               MapFilterKind.radius,
@@ -183,19 +243,21 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                   ),
                 ),
               ),
-            _heading(
-              l10n.mapFiltersShowOnlyHeading,
-              MapFilterKind.orderAsIs,
-              l10n,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.mapFiltersOrderAsIs),
-              subtitle: Text(l10n.mapFiltersOrderAsIsCaption),
-              value: _draft.orderAsIsOnly,
-              onChanged: (value) =>
-                  unawaited(_set(_draft.copyWith(orderAsIsOnly: value))),
-            ),
+            if (preferences == null) ...[
+              _heading(
+                l10n.mapFiltersShowOnlyHeading,
+                MapFilterKind.orderAsIs,
+                l10n,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.mapFiltersOrderAsIs),
+                subtitle: Text(l10n.mapFiltersOrderAsIsCaption),
+                value: _draft.orderAsIsOnly,
+                onChanged: (value) =>
+                    unawaited(_set(_draft.copyWith(orderAsIsOnly: value))),
+              ),
+            ],
             _heading(l10n.mapFiltersSourceHeading, MapFilterKind.source, l10n),
             _Segments<MenuSource?>(
               selected: _draft.source,
@@ -232,6 +294,47 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The chosen preferences on the filter sheet (D64): the switch that keeps
+/// only places with dishes that suit them, their names, and Edit.
+class _PreferencesCard extends StatelessWidget {
+  const new({
+    required this.preferences,
+    required this.on,
+    required this.onChanged,
+    required this.onEdit,
+  });
+
+  final Set<DietProfile> preferences;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      color: VerdictColors.of(context).green.tint,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.mapFiltersMatchTitle),
+              subtitle: Text(l10n.mapFiltersMatchCaption),
+              value: on,
+              onChanged: onChanged,
+            ),
+            DietChosenRow(profiles: preferences, onEdit: onEdit),
           ],
         ),
       ),

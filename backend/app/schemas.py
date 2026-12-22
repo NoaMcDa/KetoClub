@@ -310,6 +310,7 @@ class RestaurantSummary(BaseModel):
     counts: RestaurantCounts | None
     dish_count: int
     last_seen_at: datetime
+    fit: dict[str, Any] | None = None
 
 
 class RestaurantsResponse(BaseModel):

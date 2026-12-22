@@ -101,6 +101,7 @@ from app.store.base import (
     matches,
     pin_of,
     restaurant_id,
+    same_dishes,
     spend_reserved,
     spend_settled,
     summary_sort_key,
@@ -206,6 +207,7 @@ _SUMMARY_KEYS: Final = (
     "last_seen_at",
     "submission_count",
     "origin",
+    "fit",
 )
 """What a restaurant keeps of each of its menus, and every menu field but
 its content."""
@@ -235,6 +237,7 @@ def summary_from(document: Mapping[str, Any]) -> MenuSummary:
         last_seen_at=utc(document["last_seen_at"]),
         submission_count=int(document["submission_count"]),
         origin=document.get("origin"),
+        fit=document.get("fit"),
     )
 
 
@@ -266,6 +269,7 @@ def _pin_from(value: Mapping[str, Any]) -> Pin:
         score=_float(value.get("score")),
         green=int(value["green"]),
         source=str(value["source"]),
+        fit=value.get("fit"),
     )
 
 
@@ -301,6 +305,7 @@ class _Upload:
         self.platform_id = platform_id
         self.venue_name = venue_name
         self.city = city
+        self.menu = menu
         self.menu_json = menu_store.to_json(menu)
         self.analysis_json = None if analysis is None else menu_store.to_json(analysis)
         self.dish_count = menu_store.count_dishes(menu)
@@ -344,6 +349,9 @@ class _Upload:
             stored_dish_count=int(old["dish_count"]),
             stored_analysis_json=old.get("analysis_json"),
         ):
+            if not same_dishes(old["menu_json"], self.menu):
+                # It described the old dishes (D64).
+                new["fit"] = None
             new["menu_json"] = self.menu_json
             new["dish_count"] = self.dish_count
             new["analysis_json"] = self.analysis_json
@@ -546,6 +554,39 @@ async def _correct_place(
     return PlaceCorrected(menus=len(changed), cells=tiles.cells)
 
 
+async def _set_fit(
+    transaction: Transaction,
+    rid: str,
+    source: str,
+    menu: Mapping[str, Any],
+    fit: dict[str, Any],
+) -> frozenset[str]:
+    """The one transaction that puts ``fit`` on a menu, its restaurant and
+    its pin (D64); no cell when the stored menu has other dishes."""
+    rpath, mpath = restaurant_path(rid), menu_path(rid, source)
+    found = await transaction.get_many([rpath, mpath])
+    restaurant, stored = found[rpath], found[mpath]
+    if restaurant is None or stored is None:
+        return frozenset()
+    if not same_dishes(stored["menu_json"], menu):
+        return frozenset()
+    document = _checked(mpath, {**stored, "fit": fit})
+    menus = dict(restaurant.get("menus") or {})
+    menus[source] = _summary_json(document)
+    pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
+    tiles = _TileChange(rid, restaurant.get("cell"), pin)
+    await tiles.read(transaction)
+
+    # Every read is done: from here on, only writes.
+    transaction.set(mpath, document)
+    restaurant_doc = _restaurant_doc(
+        restaurant, menus, pin, restaurant.get("updated_at") or datetime.now(UTC)
+    )
+    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    tiles.write(transaction)
+    return tiles.cells
+
+
 def _restaurant_doc(
     previous: Mapping[str, Any],
     menus: dict[str, Any],
@@ -714,6 +755,21 @@ class FirestoreMenus:
                 break
         summaries.sort(key=summary_sort_key)
         return summaries[offset : offset + limit]
+
+    async def set_fit(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        menu: Mapping[str, Any],
+        fit: dict[str, Any],
+    ) -> frozenset[str]:
+        rid = restaurant_id(source, platform_id)
+
+        async def body(transaction: Transaction) -> frozenset[str]:
+            return await _set_fit(transaction, rid, source, menu, fit)
+
+        return await self._documents.transaction(body)
 
     async def take_down(self, source: str, platform_id: str) -> TakenDown:
         rid = restaurant_id(source, platform_id)

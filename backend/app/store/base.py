@@ -27,7 +27,7 @@ answer a tile or a cluster cell byte for byte the same:
   than Firestore's 1,500 bytes is ``<prefix>h_<sha256>`` instead.
 - **A pin** (:func:`pin_of`): of a restaurant's menus that have
   coordinates, the one seen last (ties by source name) gives the pin its
-  name, place, score, green count and source.
+  name, place, score, green count, source and fit (D64).
 - **A cluster** (:func:`clusters_of`): per non-empty geohash5 child, the
   number of pins and the mean of their coordinates.
 """
@@ -40,6 +40,7 @@ from datetime import UTC, datetime
 from typing import Any, Final, Literal, Protocol
 from urllib.parse import quote
 
+from app.facts.fit import readable_fit
 from app.keto.models import MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.store import geohash
@@ -102,6 +103,9 @@ class MenuSummary:
     origin: str | None = None
     """What the upload said the menu came from (``paste``, ``pdf``,
     ``seed``...), or None: the pin then shows ``source``."""
+    fit: dict[str, Any] | None = None
+    """How many food dishes suit which preferences (``app.facts.fit``, D64),
+    or None while nobody read the menu's facts."""
 
     @property
     def located(self) -> bool:
@@ -141,10 +145,11 @@ class Pin:
     score: float | None
     green: int
     source: str
+    fit: dict[str, Any] | None = None
 
     def as_json(self) -> dict[str, Any]:
-        """The pin as the route answers it."""
-        return {
+        """The pin as the route answers it; ``fit`` only when it has one."""
+        pin = {
             "id": self.id,
             "name": self.name,
             "lat": self.lat,
@@ -153,6 +158,7 @@ class Pin:
             "green": self.green,
             "source": self.source,
         }
+        return pin if self.fit is None else {**pin, "fit": self.fit}
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,6 +252,20 @@ class MenuRepository(Protocol):
     ) -> list[MenuSummary]:
         """Menus inside ``area`` with coordinates, best food score first
         (none last), then newest, then by key; ``GET /v1/restaurants``."""
+        ...
+
+    async def set_fit(
+        self,
+        source: str,
+        platform_id: str,
+        *,
+        menu: Mapping[str, Any],
+        fit: dict[str, Any],
+    ) -> frozenset[str]:
+        """Puts ``fit`` (``app.facts.fit``, D64) on the stored menu and its
+        pin, in one transaction, and answers the map cells it changed. Does
+        nothing unless the stored menu has ``menu``'s very dishes
+        (:func:`same_dishes`). A later upload of other dishes drops it."""
         ...
 
     async def take_down(self, source: str, platform_id: str) -> TakenDown:
@@ -477,6 +497,18 @@ def facts_text(payload: Mapping[str, Any]) -> str:
     )
 
 
+def same_dishes(menu_json: str, menu: Mapping[str, Any]) -> bool:
+    """Whether the stored ``menu_json`` lists exactly ``menu``'s categories
+    and dishes; its venue, time and currency may differ."""
+    try:
+        stored = json.loads(menu_json)
+    except ValueError:
+        return False
+    return isinstance(stored, dict) and stored.get("categories") == menu.get(
+        "categories"
+    )
+
+
 def _encoded(text: str) -> str:
     return quote(text, safe=":,")
 
@@ -531,6 +563,7 @@ def pin_of(rid: str, summaries: Iterable[MenuSummary]) -> Pin | None:
         score=None if summary.counts is None else summary.food_score,
         green=0 if summary.counts is None else summary.counts.green,
         source=pin_source(summary),
+        fit=readable_fit(summary.fit),
     )
 
 

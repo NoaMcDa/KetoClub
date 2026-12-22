@@ -78,6 +78,8 @@ def test_the_table_has_no_install_id_column(engine: Engine) -> None:
         "counts_version",
         # D47: what the upload said the menu came from, for its pin.
         "origin",
+        # D64: how many dishes suit each dietary preference.
+        "fit_json",
     }
     assert not any("install" in name for name in columns)
 

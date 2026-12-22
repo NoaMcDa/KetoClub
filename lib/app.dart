@@ -162,6 +162,11 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.visitHistory,
       enabled: dependencies.dietPreferencesEnabled,
     );
+    // The map judges its restaurants by the same choice, wherever it is
+    // changed from.
+    _dietPreferences.addListener(
+      () => _restaurantMap.judgeBy(_dietPreferences.profiles),
+    );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
@@ -400,10 +405,12 @@ Route<void>? generateRoute(
         child: MultiProvider(
           providers: [
             ChangeNotifierProvider<SavedController>(
-              create: (_) => SavedController(
+              create: (context) => SavedController(
                 dependencies.menuRepository,
                 dependencies.visitHistory,
                 dependencies.settingsStore,
+                dependencies.menuFacts,
+                context.read<DietPreferencesController>(),
               ),
             ),
             // The liked restaurants and marked dishes (issue #655).

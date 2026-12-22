@@ -97,6 +97,10 @@ class StoredMenu(Base):
     # upload). Null: the pin shows ``source``. Like the name, a null never
     # erases a stored value.
     origin: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # --- D64: which preferences its dishes suit (app.facts.fit), as JSON ------
+    # Made by the server from facts it read; null until then, and again when
+    # an upload brings other dishes.
+    fit_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class AnalysisCache(Base):

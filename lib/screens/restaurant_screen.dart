@@ -14,6 +14,7 @@ import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
@@ -148,6 +149,10 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final detail = controller.detail;
     final restaurant = detail?.restaurant ?? widget.hint;
     final failure = controller.failure;
+    final preferences = watchDietPreferences(context);
+    final fit = preferences == null
+        ? null
+        : restaurant?.fit?.countsFor(preferences);
     final dishCount = detail?.restaurant.dishCount;
     final lastSeenAt = detail?.restaurant.lastSeenAt;
     return Scaffold(
@@ -183,19 +188,25 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  RestaurantScoreBox(score: restaurant.score, large: true),
+                  if (preferences == null)
+                    RestaurantScoreBox(score: restaurant.score, large: true)
+                  else
+                    RestaurantFitBox(percent: fit?.percent, large: true),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      restaurant.score == null
-                          ? l10n.mapRestaurantNoAnalysis
-                          : l10n.mapRestaurantScoreCaption,
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    child: Text(switch (preferences) {
+                      null when restaurant.score == null =>
+                        l10n.mapRestaurantNoAnalysis,
+                      null => l10n.mapRestaurantScoreCaption,
+                      _ when fit == null => l10n.mapFitUnknownBody,
+                      _ => l10n.mapFitCaption,
+                    }, style: theme.textTheme.bodyMedium),
                   ),
                 ],
               ),
-              if (restaurant.counts != null) ...[
+              if (preferences == null
+                  ? restaurant.counts != null
+                  : fit != null) ...[
                 const SizedBox(height: 20),
                 Semantics(
                   header: true,
@@ -208,7 +219,10 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                RestaurantCountTiles(counts: restaurant.counts),
+                if (preferences == null)
+                  RestaurantCountTiles(counts: restaurant.counts)
+                else
+                  RestaurantFitDetails(fit: fit, preferences: preferences),
               ],
             ],
             if (controller.isLoading) ...[

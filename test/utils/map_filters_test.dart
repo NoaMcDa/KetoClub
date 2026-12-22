@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 
@@ -103,8 +104,12 @@ void main() {
         orderAsIsOnly: true,
         radiusKm: 2,
         source: MenuSource.website,
+        fitsMeOnly: true,
+        minFit: 60,
       );
 
+      expect(filters.valueOf(MapFilterKind.fitsMe), isTrue);
+      expect(filters.valueOf(MapFilterKind.minFit), 60);
       expect(filters.valueOf(MapFilterKind.minScore), 7);
       expect(filters.valueOf(MapFilterKind.radius), 2);
       expect(filters.valueOf(MapFilterKind.orderAsIs), isTrue);
@@ -112,6 +117,99 @@ void main() {
       for (final kind in MapFilterKind.values) {
         expect(filters.isOn(kind), isTrue, reason: '$kind');
       }
+    });
+  });
+
+  group('MapFilters by preferences (D64)', () {
+    const dairyFree = <DietProfile>{DietProfile.dairyFree};
+    const keto = <DietProfile>{DietProfile.keto};
+    // 6 of 10 dishes suit a dairy-free choice; none suits vegan.
+    final fitting = sampleRestaurant(
+      'a',
+      fit: fitOf({DietProfile.dairyFree}, suitable: 6, notSuitable: 4),
+    );
+    final none = sampleRestaurant(
+      'b',
+      fit: fitOf({DietProfile.dairyFree}, suitable: 0, notSuitable: 4),
+    );
+    final unknown = sampleRestaurant('c');
+
+    test('fits me keeps places with a dish that suits, and hides the rest', () {
+      const filters = MapFilters(fitsMeOnly: true);
+
+      expect(filters.passes(fitting, preferences: dairyFree), isTrue);
+      expect(filters.passes(none, preferences: dairyFree), isFalse);
+      expect(filters.passes(unknown, preferences: dairyFree), isFalse);
+    });
+
+    test('a lowest share is read as the pin shows it', () {
+      expect(
+        const MapFilters(minFit: 60).passes(fitting, preferences: dairyFree),
+        isTrue,
+      );
+      expect(
+        const MapFilters(minFit: 80).passes(fitting, preferences: dairyFree),
+        isFalse,
+      );
+      expect(
+        const MapFilters(minFit: 40).passes(unknown, preferences: dairyFree),
+        isFalse,
+      );
+    });
+
+    test('suitedTo keeps only the filters that apply', () {
+      const every = MapFilters(
+        minScore: 7,
+        orderAsIsOnly: true,
+        radiusKm: 2,
+        source: MenuSource.scan,
+        fitsMeOnly: true,
+        minFit: 40,
+      );
+
+      expect(
+        every.suitedTo(dairyFree),
+        const MapFilters(
+          radiusKm: 2,
+          source: MenuSource.scan,
+          fitsMeOnly: true,
+          minFit: 40,
+        ),
+      );
+      expect(
+        every.suitedTo(keto),
+        const MapFilters(
+          minScore: 7,
+          orderAsIsOnly: true,
+          radiusKm: 2,
+          source: MenuSource.scan,
+        ),
+      );
+    });
+
+    test('turning one off leaves the others on', () {
+      const filters = MapFilters(radiusKm: 2, fitsMeOnly: true, minFit: 40);
+
+      expect(
+        filters.withoutMinFit(),
+        const MapFilters(radiusKm: 2, fitsMeOnly: true),
+      );
+      expect(
+        filters.withoutRadius(),
+        const MapFilters(fitsMeOnly: true, minFit: 40),
+      );
+      expect(filters.withoutSource(), filters);
+      expect(filters.withoutMinScore(), filters);
+      expect(filters.activeCount, 3);
+    });
+
+    test('a share falls in the band the mockup draws it in', () {
+      expect(ScoreBand.ofFit(72), ScoreBand.high);
+      expect(ScoreBand.ofFit(60), ScoreBand.high);
+      expect(ScoreBand.ofFit(55), ScoreBand.middle);
+      expect(ScoreBand.ofFit(40), ScoreBand.middle);
+      expect(ScoreBand.ofFit(22), ScoreBand.low);
+      expect(ScoreBand.ofFit(null), ScoreBand.none);
     });
   });
 

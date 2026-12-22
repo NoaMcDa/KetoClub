@@ -269,6 +269,56 @@ async def test_in_area_filters_and_pages(store: Store) -> None:
     assert await area(limit=2, offset=2) == everything[2:4]
 
 
+# --- which preferences a menu's dishes suit (D64) --------------------------------
+
+FIT: dict[str, Any] = {"v": 1, "dishes": {"67100672": 2, "8191": 1}}
+
+
+async def test_a_menus_fit_is_on_its_record_and_its_pin(store: Store) -> None:
+    await _put(store, "place/osm:node/123")
+
+    cells = await store.menus.set_fit(
+        "scan", "place/osm:node/123", menu=menu(), fit=FIT
+    )
+
+    assert cells == {_cell(TEL_AVIV), _cell(TEL_AVIV)[: geohash.CLUSTER_PRECISION]}
+    record = await store.menus.get("scan", "place/osm:node/123")
+    assert record is not None and record.fit == FIT
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert pin.as_json()["fit"] == FIT
+    assert pin.green == 1  # everything else about it is as it was
+    [listed] = await store.menus.in_area(
+        CENTRE, min_score=None, verdict=None, sources=(), limit=10, offset=0
+    )
+    assert listed.fit == FIT
+
+
+async def test_a_fit_of_other_dishes_is_not_kept(store: Store) -> None:
+    await _put(store, "scan/a")
+    other = {**menu(), "categories": menu()["categories"][:1]}
+
+    assert not await store.menus.set_fit("scan", "scan/a", menu=other, fit=FIT)
+    assert not await store.menus.set_fit("scan", "scan/none", menu=menu(), fit=FIT)
+
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert "fit" not in pin.as_json()
+
+
+async def test_the_same_dishes_keep_a_fit_and_others_drop_it(store: Store) -> None:
+    await _put(store, "scan/a")
+    await store.menus.set_fit("scan", "scan/a", menu=menu(), fit=FIT)
+
+    read_again = {**menu(), "fetchedAt": "2026-12-05T12:00:00.000Z"}
+    await _put(store, "scan/a", menu_json=read_again)
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert pin.fit == FIT
+
+    other = {**menu(), "categories": menu()["categories"][:1]}
+    await _put(store, "scan/a", menu_json=other)
+    [pin] = await store.tiles.tile(_cell(TEL_AVIV))
+    assert pin.fit is None
+
+
 # --- tiles and clusters --------------------------------------------------------
 
 

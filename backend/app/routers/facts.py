@@ -31,6 +31,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.schemas import ErrorResponse, FactsRequest, FactsResponse, MenuFactsBody
 from app.services.auth import reject_authorization
+from app.services.diet_fit import keep_fit
 from app.services.facts import FactsContext, read_facts
 from app.services.install_id import require_install_id
 from app.services.request_body import json_body_openapi, parse_body, read_capped_body
@@ -58,7 +59,10 @@ async def menu_facts(
     raw = await read_capped_body(
         request, request.app.state.settings.CLASSIFY_MAX_BODY_BYTES
     )
-    result = await read_facts(parse_body(FactsRequest, raw).menu, context)
+    menu = parse_body(FactsRequest, raw).menu
+    result = await read_facts(menu, context)
+    # The map's pin of this very menu, if it has one (D64).
+    await keep_fit(request, menu, result.dishes)
     response.headers["X-KetoClub-Cache"] = result.cache
     return FactsResponse(
         facts=MenuFactsBody(
