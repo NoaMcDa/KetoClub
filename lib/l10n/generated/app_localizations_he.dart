@@ -2463,6 +2463,9 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get mapFiltersApplyUncounted => 'החלת הסינון';
+
+  @override
   String mapChipScore(int score) {
     return 'ציון $score+';
   }

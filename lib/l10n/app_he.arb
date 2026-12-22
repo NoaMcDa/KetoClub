@@ -949,6 +949,7 @@
   "mapFiltersReset": "איפוס",
   "mapFiltersApply": "{count, plural, =0{אין מסעדות מתאימות} one{הצגת מסעדה אחת} other{הצגת {count} מסעדות}}",
   "@mapFiltersApply": {"placeholders": {"count": {"type": "num"}}},
+  "mapFiltersApplyUncounted": "החלת הסינון",
   "mapChipScore": "ציון {score}+",
   "@mapChipScore": {"placeholders": {"score": {"type": "int"}}},
   "mapChipRemove": "הסרת המסנן {name}",

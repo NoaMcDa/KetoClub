@@ -146,6 +146,38 @@ void main() {
       expect(find.byType(RestaurantCard), findsNothing);
     });
 
+    testWidgets('the filter sheet claims no number while bubbles show '
+        '(issue #783)', (tester) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        tiles: FakeMapTileService(
+          heldPins: [_grill],
+          heldClusters: const [_bubble],
+        ),
+      );
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.mapFiltersApplyUncounted), findsOneWidget);
+      expect(find.text(_en.mapFiltersApply(0)), findsNothing);
+
+      // Act: applied, then zoomed in to the pins and opened again.
+      await tester.tap(find.text(_en.mapFiltersApplyUncounted));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('14'));
+      await _settle(tester);
+      expect(controller.showsClusters, isFalse);
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.mapFiltersApply(1)), findsOneWidget);
+    });
+
     testWidgets('the whole country says only the middle is counted', (
       tester,
     ) async {

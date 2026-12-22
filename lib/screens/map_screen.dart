@@ -127,7 +127,7 @@ class _MapScreenState extends State<MapScreen> {
     final chosen = await showMapFiltersSheet(
       context,
       initial: controller.filters,
-      countFor: (filters) => controller.restaurantsUnder(filters).length,
+      countFor: controller.countUnder,
       distanceAvailable: controller.point != null,
       onEditPreferences: () =>
           Navigator.pushNamed(context, dietPreferencesRoutePath),

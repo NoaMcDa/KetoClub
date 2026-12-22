@@ -3593,6 +3593,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}'**
   String mapFiltersApply(num count);
 
+  /// The filter sheet's main button in place of mapFiltersApply when how many restaurants match is not known: the map is zoomed out to count bubbles, or nobody has checked the places it would show (issue #783). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get mapFiltersApplyUncounted;
+
   /// No description provided for @mapChipScore.
   ///
   /// In en, this message translates to:

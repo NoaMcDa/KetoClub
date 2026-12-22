@@ -359,6 +359,12 @@ void main() {
       expect(find.byType(MapPin), findsNothing);
       expect(find.text(_en.mapUncheckedHidden(1)), findsOneWidget);
       expect(find.text(_en.mapUncheckedShow), findsOneWidget);
+
+      // Nor does the filter sheet's button say it (issue #783).
+      await tester.tap(find.text(_en.mapFiltersButtonCount(1)));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.mapFiltersApply(0)), findsNothing);
+      expect(find.text(_en.mapFiltersApplyUncounted), findsOneWidget);
     });
 
     testWidgets('the sheet filters by the share that fits', (tester) async {

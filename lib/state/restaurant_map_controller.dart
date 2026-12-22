@@ -305,8 +305,7 @@ final class RestaurantMapController extends ChangeNotifier {
   /// than keto alone, the largest share of dishes that suit them first.
   List<Restaurant> get visible => restaurantsUnder(_filters);
 
-  /// The restaurants [filters] would show with the current [query]: what
-  /// the filter sheet's button counts before the filters are applied.
+  /// The restaurants [filters] would show with the current [query].
   List<Restaurant> restaurantsUnder(MapFilters filters) {
     final words = _queryWords(_query);
     return <Restaurant>[
@@ -327,6 +326,17 @@ final class RestaurantMapController extends ChangeNotifier {
   int uncheckedUnder(MapFilters filters) =>
       restaurantsUnder(filters.copyWith(showUnchecked: true)).length -
       restaurantsUnder(filters).length;
+
+  /// How many restaurants [filters] would show, for the filter sheet's
+  /// button; null when that is not known (issue #783): while the map shows
+  /// count bubbles, which hold no restaurant to filter, before the area
+  /// has answered, and when all it could show are places nobody has
+  /// checked ([uncheckedUnder]).
+  int? countUnder(MapFilters filters) {
+    if (_phase != MapPhase.ready || _showsClusters) return null;
+    final count = restaurantsUnder(filters).length;
+    return count == 0 && uncheckedUnder(filters) > 0 ? null : count;
+  }
 
   /// How far [restaurant] is from [point], in kilometres, or null with no
   /// point.
