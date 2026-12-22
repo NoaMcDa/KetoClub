@@ -145,10 +145,10 @@ By hand, over the four scored dishes (a, b, c, d):
   core a, b = 2; core called none b = 1.
 * gluten: exact b, c, d = 3; present 4 (a is removable against core).
 * egg: exact a, c, d = 3; present 3 (b is possible against none).
-* meat and the other nine groups: 4 of 4 on both; meat's truth core is
+* meat and the other ten groups: 4 of 4 on both; meat's truth core is
   a, d = 2.
-* all thirteen groups: exact 2 + 3 + 3 + 4 x 10 = 48 of 52; present
-  3 + 4 + 3 + 40 = 50 of 52; truth core 2 + 2 = 4; core called none 1.
+* all fourteen groups: exact 2 + 3 + 3 + 4 x 11 = 52 of 56; present
+  3 + 4 + 3 + 44 = 54 of 56; truth core 2 + 2 = 4; core called none 1.
 * protein level: a, d right; b wrong; c right (low) = 3 of 4.
 * item type: c wrong = 3 of 4.
 * carb facts: truth 2 + 0 + 1 + 1 = 4, given 2 + 0 + 1 + 1 = 4, shared
@@ -181,11 +181,11 @@ def test_the_scorer_gives_the_numbers_worked_out_by_hand() -> None:
     assert result["groups"]["meat"]["exact_accuracy"] == 1.0
     assert result["groups"]["meat"]["truth_core"] == 2
     assert result["all_groups"] == {
-        "n": 52,
-        "exact": 48,
-        "exact_accuracy": 48 / 52,
-        "present": 50,
-        "present_accuracy": 50 / 52,
+        "n": 56,
+        "exact": 52,
+        "exact_accuracy": 52 / 56,
+        "present": 54,
+        "present_accuracy": 54 / 56,
         "truth_core": 4,
         "core_called_none": 1,
     }
@@ -233,9 +233,9 @@ def test_two_models_agreement_counts_roles_and_whole_dishes() -> None:
 
     assert result == {
         "dishes": 4,
-        "roles": 52,
-        "roles_alike": 48,
-        "role_agreement": 48 / 52,
+        "roles": 56,
+        "roles_alike": 52,
+        "role_agreement": 52 / 56,
         "dishes_all_roles_alike": 1,
         "dish_agreement": 0.25,
     }

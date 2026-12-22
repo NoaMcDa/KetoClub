@@ -149,7 +149,7 @@ def known_values(schema: Schema) -> dict[str, tuple[str, ...]]:
         "protein_level": enum_of(schema, "protein_level"),
         "carb_load": enum_of(schema, "carb_load"),
         "dairy_kind": enum_of(schema, "dairy_kind"),
-        "ingredient_flag": enum_of(schema, "ingredient_flags"),
+        "sugar_kind": enum_of(schema, "sugar_kind"),
         "carb_fact": enum_of(schema, "carb_facts"),
         "carb_flag": enum_of(schema, "carb_flags"),
     }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/NoaMcDa/KetoClub/backend/app/facts/dish_facts.schema.json",
   "title": "DishFacts",
-  "description": "Diet-neutral facts about one menu dish (D64, proposed; not yet approved by the owner). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 2, written after the research of docs/DIET_RESEARCH.md: it adds carb_load, dairy_kind, the gelatin group and ingredient_flags. The definitions and the rules a schema cannot say are in docs/DIET_PROFILES.md; app/facts/record.py checks both.",
+  "description": "Diet-neutral facts about one menu dish (D64; the owner's decisions of 2026-12-22). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 3: it adds the shellfish group, sugar_kind and the low_lactose dairy kind, and drops ingredient_flags. The definitions and the rules a schema cannot say are in docs/DIET_PROFILES.md; app/facts/record.py checks both.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,7 +25,7 @@
       ]
     },
     "groups": {
-      "description": "For each of the thirteen ingredient groups, the role it plays in the dish.",
+      "description": "For each of the fourteen ingredient groups, the role it plays in the dish.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -36,6 +36,7 @@
         "legumes",
         "meat",
         "fish_seafood",
+        "shellfish",
         "egg",
         "honey",
         "added_sugar",
@@ -63,6 +64,9 @@
           "$ref": "#/$defs/role"
         },
         "fish_seafood": {
+          "$ref": "#/$defs/role"
+        },
+        "shellfish": {
           "$ref": "#/$defs/role"
         },
         "egg": {
@@ -106,6 +110,7 @@
           "legumes",
           "meat",
           "fish_seafood",
+          "shellfish",
           "egg",
           "honey",
           "added_sugar",
@@ -116,23 +121,22 @@
       }
     },
     "dairy_kind": {
-      "description": "Which dairy is in the dish. Required whenever the dairy role is not 'none', and 'none' (or left out) when it is. clarified: ghee, samneh or clarified butter only. butter: butter (and maybe ghee), nothing heavier. other: cheese, cream, milk, yogurt, labaneh, whey or anything else made of milk. When several are present the heaviest wins: other, then butter, then clarified.",
+      "description": "Which dairy is in the dish. Required whenever the dairy role is not 'none', and 'none' (or left out) when it is. clarified: ghee, samneh or clarified butter only. butter: butter (and maybe ghee), nothing heavier. low_lactose: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyere, Israeli yellow cheese) or dairy the menu calls lactose-free, and nothing heavier. other: milk, cream, yogurt, labaneh, fresh, soft or brined cheese (mozzarella, feta, cream cheese), an unnamed cheese, whey or anything else made of milk. When several are present the heaviest wins: other, then low_lactose, then butter, then clarified.",
       "enum": [
         "none",
         "clarified",
         "butter",
+        "low_lactose",
         "other"
       ]
     },
-    "ingredient_flags": {
-      "description": "Optional: facts about a named ingredient that no group holds. animal_rennet_cheese: the dish names a cheese that is traditionally set with animal rennet: Parmesan (Parmigiano Reggiano) always; usually Pecorino Romano, Gruyere, Manchego, Emmental, Gorgonzola and Roquefort (the Vegetarian Society's list). Missing means none.",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "enum": [
-          "animal_rennet_cheese"
-        ]
-      }
+    "sugar_kind": {
+      "description": "Which added sugar is in the dish. Required whenever the added_sugar role is not 'none', and 'none' (or left out) when it is. syrup: date syrup (silan) or maple syrup, and no other added sugar. other: sugar, any other syrup, a sweet sauce, jam, a dessert, a sweetened drink, or a sugar that is only usual and not written. When several are present, other wins.",
+      "enum": [
+        "none",
+        "syrup",
+        "other"
+      ]
     },
     "protein_level": {
       "description": "How much protein one portion gives, as a level and never a number.",

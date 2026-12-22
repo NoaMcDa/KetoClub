@@ -1,12 +1,13 @@
 """Dish facts and diet profiles: every rule of ``docs/DIET_PROFILES.md``
-(D64, proposed; version 2).
+(D64; version 3).
 
-The unit table of seventy-one dishes is
+The unit table of seventy-five dishes is
 ``tests/test_diet_profiles_table.py``. These tests take each rule on its
 own: the names against the schema file, the validator's refusals, keto's
 delegation to Keton's tree, the low-carb rule and the proof that it is never
 stricter than keto, the high-protein rule, the avoidance rule and its
-precedence, paleo's dairy kinds, the notes, combining, delivery mode and the
+precedence, the kinds of
+dairy and of added sugar, the notes, combining, delivery mode and the
 waiter actions.
 """
 
@@ -27,11 +28,11 @@ from app.facts.names import (
     CarbLoad,
     DairyKind,
     Group,
-    IngredientFlag,
     Note,
     Profile,
     ProteinLevel,
     Role,
+    SugarKind,
     Verdict,
 )
 from app.facts.profiles import (
@@ -61,7 +62,7 @@ def _record(
     evidence: dict[str, str] | None = None,
     load: str | None = None,
     kind: str | None = None,
-    marks: str = "",
+    sugar: str | None = None,
     **roles: str,
 ) -> dict[str, Any]:
     """A fact record in the schema's JSON shape; a group not named is none.
@@ -69,7 +70,8 @@ def _record(
     A carb load that is not given is the least the record's own rules
     allow: ``unknown`` for an item that is not a dish, ``moderate`` under
     ``carb_body`` or ``coated``, else ``trace``. A dairy kind that is not
-    given is ``other`` on a dish with dairy.
+    given is ``other`` on a dish with dairy, and so is a sugar kind on a
+    dish with added sugar.
     """
     if load is None:
         solid = {"carb_body", "coated"} & set(carb.split())
@@ -77,13 +79,15 @@ def _record(
         load = "unknown" if item_type == "not_a_dish" else load
     if kind is None:
         kind = "none" if roles.get("dairy", "none") == "none" else "other"
+    if sugar is None:
+        sugar = "none" if roles.get("added_sugar", "none") == "none" else "other"
     return {
         "item_type": item_type,
         "groups": {g.value: roles.get(g.value, "none") for g in Group},
         "evidence": dict(evidence or {}),
         "option_exists": options.split(),
         "dairy_kind": kind,
-        "ingredient_flags": marks.split(),
+        "sugar_kind": sugar,
         "protein_level": protein,
         "carb_load": load,
         "carb_facts": carb.split(),
@@ -128,14 +132,13 @@ def test_the_roles_and_levels_are_the_schemas() -> None:
     assert _SCHEMA["properties"]["protein_level"]["enum"] == list(ProteinLevel)
 
 
-def test_the_new_facts_of_version_two_are_the_schemas() -> None:
+def test_the_kinds_and_the_carb_load_are_the_schemas() -> None:
     properties = _SCHEMA["properties"]
     assert properties["carb_load"]["enum"] == list(CarbLoad)
     assert properties["dairy_kind"]["enum"] == list(DairyKind)
-    flags = properties["ingredient_flags"]
-    assert flags["items"]["enum"] == list(IngredientFlag)
-    assert flags["uniqueItems"] is True
-    assert len(Group) == 13
+    assert properties["sugar_kind"]["enum"] == list(SugarKind)
+    assert "ingredient_flags" not in properties
+    assert len(Group) == 14
     assert Group.GELATIN == "gelatin"
 
 
@@ -193,31 +196,40 @@ def test_a_role_is_stronger_the_more_surely_the_group_is_in_the_dish() -> None:
     assert [names.ROLE_STRENGTH[role] for role in Role] == [0, 1, 2, 3]
 
 
-def test_the_eleven_profiles_of_version_one() -> None:
+def test_the_thirteen_profiles_of_version_one() -> None:
     assert [p.value for p in Profile] == [
         "keto",
         "low_carb",
         "no_added_sugar",
         "high_protein",
         "dairy_free",
+        "lactose_free",
         "gluten_free",
         "vegetarian",
         "pescatarian",
+        "no_shellfish",
         "vegan",
         "paleo",
         "whole_food",
     ]
     assert set(Profile) == CARB_PROFILES | GOAL_PROFILES | set(AVOID_SETS)
-    assert NOT_MEDICAL_PROFILES == {Profile.GLUTEN_FREE, Profile.DAIRY_FREE}
+    assert NOT_MEDICAL_PROFILES == {
+        Profile.GLUTEN_FREE,
+        Profile.DAIRY_FREE,
+        Profile.LACTOSE_FREE,
+        Profile.NO_SHELLFISH,
+    }
 
 
 def test_the_avoid_sets() -> None:
     assert {p.value: sorted(g.value for g in s) for p, s in AVOID_SETS.items()} == {
         "no_added_sugar": ["added_sugar", "honey"],
         "dairy_free": ["dairy"],
+        "lactose_free": ["dairy"],
         "gluten_free": ["gluten"],
         "vegetarian": ["fish_seafood", "gelatin", "meat"],
-        "pescatarian": ["gelatin", "meat"],
+        "pescatarian": ["meat"],
+        "no_shellfish": ["shellfish"],
         "vegan": ["dairy", "egg", "fish_seafood", "gelatin", "honey", "meat"],
         "paleo": ["added_sugar", "dairy", "grains", "legumes"],
         "whole_food": ["added_sugar", "deep_fried", "processed_meat", "refined_grain"],
@@ -258,15 +270,19 @@ def test_a_complete_record_is_valid_and_parses() -> None:
     assert facts.option_exists == {Group.GLUTEN}
     assert facts.carb_load is CarbLoad.TRACE
     assert facts.dairy_kind is DairyKind.NONE
-    assert facts.ingredient_flags == frozenset()
+    assert facts.sugar_kind is SugarKind.NONE
 
 
 def test_the_new_facts_parse() -> None:
-    facts = parse(
-        _record(dairy="removable", kind="other", marks="animal_rennet_cheese")
+    facts = _facts(
+        carb="keto_core sweet_sauce_separable",
+        dairy="removable",
+        kind="low_lactose",
+        added_sugar="removable",
+        sugar="syrup",
     )
-    assert facts.dairy_kind is DairyKind.OTHER
-    assert facts.ingredient_flags == {IngredientFlag.ANIMAL_RENNET_CHEESE}
+    assert facts.dairy_kind is DairyKind.LOW_LACTOSE
+    assert facts.sugar_kind is SugarKind.SYRUP
     assert parse(_record(carb="carb_body", load="high")).carb_load is CarbLoad.HIGH
 
 
@@ -278,7 +294,7 @@ def test_the_optional_keys_may_be_left_out() -> None:
     assert facts.evidence == {}
     assert facts.option_exists == frozenset()
     assert facts.dairy_kind is DairyKind.NONE
-    assert facts.ingredient_flags == frozenset()
+    assert facts.sugar_kind is SugarKind.NONE
 
 
 def _changed(**changes: Any) -> dict[str, Any]:
@@ -314,15 +330,8 @@ def _without_group(name: str) -> dict[str, Any]:
         (_changed(carb_load="lots"), ["carb_load: unknown value 'lots'"]),
         (_changed(carb_load=12), ["carb_load: unknown value 12"]),
         (_changed(dairy_kind="ghee"), ["dairy_kind: unknown value 'ghee'"]),
-        (_changed(ingredient_flags="rennet"), ["ingredient_flags: not a list"]),
-        (
-            _changed(ingredient_flags=["rennet"]),
-            ["ingredient_flags: unknown name 'rennet'"],
-        ),
-        (
-            _changed(ingredient_flags=["animal_rennet_cheese"] * 2),
-            ["ingredient_flags: animal_rennet_cheese is repeated"],
-        ),
+        (_changed(sugar_kind="honey"), ["sugar_kind: unknown value 'honey'"]),
+        (_changed(ingredient_flags=[]), ["unknown key: 'ingredient_flags'"]),
         (_changed(calories=450), ["unknown key: 'calories'"]),
         (_changed(item_type="snack"), ["item_type: unknown value 'snack'"]),
         (_changed(item_type=3), ["item_type: unknown value 3"]),
@@ -386,7 +395,7 @@ def test_what_the_schema_refuses(broken: object, errors: list[str]) -> None:
         ),
         (
             _record(item_type="not_a_dish", protein="unknown", carb="", load="trace"),
-            ["not_a_dish with a carb load, a dairy kind or a flag"],
+            ["not_a_dish with a carb load, a dairy kind or a sugar kind"],
         ),
         (
             _record(dairy="possible", kind="none"),
@@ -394,12 +403,16 @@ def test_what_the_schema_refuses(broken: object, errors: list[str]) -> None:
         ),
         (_record(kind="butter"), ["dairy_kind: given on a dish with no dairy"]),
         (
-            _record(dairy="core", kind="butter", marks="animal_rennet_cheese"),
-            ["ingredient_flags.animal_rennet_cheese: the dish has no cheese"],
+            _record(added_sugar="possible", sugar="none"),
+            ["sugar_kind: missing on a dish with added_sugar"],
         ),
         (
-            _record(marks="animal_rennet_cheese"),
-            ["ingredient_flags.animal_rennet_cheese: the dish has no cheese"],
+            _record(sugar="syrup"),
+            ["sugar_kind: given on a dish with no added_sugar"],
+        ),
+        (
+            _record(shellfish="core", fish_seafood="possible"),
+            ["shellfish is stronger than fish_seafood"],
         ),
         (
             _record(item_type="not_a_dish", protein="low", carb=""),
@@ -728,9 +741,13 @@ def test_a_possible_sugar_never_changes_a_low_carb_verdict() -> None:
         for group in ("added_sugar", "honey"):
             if with_sugar["groups"][group] == "none":
                 with_sugar["groups"][group] = "possible"
+                if group == "added_sugar":
+                    with_sugar["sugar_kind"] = "other"
             if without["groups"][group] == "possible":
                 without["groups"][group] = "none"
                 without["evidence"].pop(group, None)
+                if group == "added_sugar":
+                    without["sugar_kind"] = "none"
         for delivery in (False, True):
             assert (
                 verdict(parse(with_sugar), "low_carb", delivery).rule
@@ -884,15 +901,34 @@ def test_each_avoidance_profile_reads_only_its_avoid_set(
 
 
 @pytest.mark.parametrize("role", ["core", "removable", "possible"])
-def test_gelatin_is_avoided_by_the_three_diets_that_avoid_meat(role: str) -> None:
+def test_gelatin_is_avoided_by_vegetarian_and_vegan_only(role: str) -> None:
     dessert = _facts(gelatin=role)
     avoiding = {
         p for p in AVOID_SETS if verdict(dessert, p).verdict is not Verdict.SUITABLE
     }
-    assert avoiding == {Profile.VEGETARIAN, Profile.PESCATARIAN, Profile.VEGAN}
+    assert avoiding == {Profile.VEGETARIAN, Profile.VEGAN}
 
 
-# --- Paleo reads dairy by its kind -------------------------------------------------
+def test_a_pescatarian_avoids_gelatin_the_menu_says_is_from_beef() -> None:
+    # The record sets meat beside gelatin when the words name the animal.
+    dessert = _facts(gelatin="core", meat="core")
+    assert _answer(dessert, "pescatarian") == ("notSuitable", "X1", ("meat",))
+
+
+def test_shellfish_is_its_own_preference_and_a_pescatarian_eats_it() -> None:
+    mussels = _facts(fish_seafood="core", shellfish="core")
+    salmon = _facts(fish_seafood="core")
+    assert _answer(mussels, "no_shellfish") == ("notSuitable", "X1", ("shellfish",))
+    assert _answer(salmon, "no_shellfish")[0] == "suitable"
+    assert _answer(mussels, "pescatarian")[0] == "suitable"
+    both = combined_verdict(mussels, ["pescatarian", "no_shellfish"])
+    assert (both.verdict, both.profile) == (
+        Verdict.NOT_SUITABLE,
+        Profile.NO_SHELLFISH,
+    )
+
+
+# --- Dairy and added sugar by their kind -------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -901,6 +937,7 @@ def test_gelatin_is_avoided_by_the_three_diets_that_avoid_meat(role: str) -> Non
         ("core", "other", "X1", []),
         ("removable", "other", "M1", []),
         ("possible", "other", "M2", []),
+        ("core", "low_lactose", "X1", []),
         ("core", "butter", "S0", ["paleo_butter"]),
         ("removable", "butter", "S0", ["paleo_butter"]),
         ("possible", "butter", "S0", ["paleo_butter"]),
@@ -916,10 +953,50 @@ def test_paleo_refuses_only_dairy_that_is_not_butter_or_ghee(
     assert (answer.rule, answer.verdict) == (code, verdict_of(code))
     assert list(answer.notes) == notes
     avoided = Group.DAIRY in avoid_set(facts, Profile.PALEO)
-    assert avoided == (kind == "other")
+    assert avoided == (kind in {"low_lactose", "other"})
 
 
-@pytest.mark.parametrize("kind", ["clarified", "butter", "other"])
+@pytest.mark.parametrize(
+    ("role", "kind", "code"),
+    [
+        ("core", "other", "X1"),
+        ("removable", "other", "M1"),
+        ("possible", "other", "M2"),
+        ("core", "low_lactose", "S0"),
+        ("core", "butter", "S0"),
+        ("core", "clarified", "S0"),
+    ],
+)
+def test_lactose_free_refuses_only_dairy_that_holds_lactose(
+    role: str, kind: str, code: str
+) -> None:
+    answer = verdict(_facts(dairy=role, kind=kind), "lactose_free")
+    assert (answer.rule, answer.verdict, answer.notes) == (code, verdict_of(code), ())
+
+
+def test_lactose_free_is_never_stricter_than_dairy_free() -> None:
+    for row in TABLE:
+        facts = parse(row.record())
+        for delivery in (False, True):
+            lactose = verdict(facts, "lactose_free", delivery).verdict
+            dairy = verdict(facts, "dairy_free", delivery).verdict
+            assert names.SEVERITY[lactose] <= names.SEVERITY[dairy], row.gloss
+
+
+def test_only_paleo_accepts_syrup_and_it_says_so() -> None:
+    silan = _facts(
+        carb="keto_core sweet_or_starch_cooked_in", added_sugar="core", sugar="syrup"
+    )
+    sugar = _facts(carb="keto_core sweet_or_starch_cooked_in", added_sugar="core")
+    answer = verdict(silan, "paleo")
+    assert (answer.rule, answer.notes) == ("S0", (Note.PALEO_SYRUP,))
+    assert _answer(sugar, "paleo") == ("notSuitable", "X1", ("added_sugar",))
+    for profile in ("no_added_sugar", "whole_food"):
+        assert _answer(silan, profile) == ("notSuitable", "X1", ("added_sugar",))
+    assert _answer(silan, "low_carb") == ("notSuitable", "LX2", ("added_sugar",))
+
+
+@pytest.mark.parametrize("kind", ["clarified", "butter", "low_lactose", "other"])
 def test_every_kind_of_dairy_is_dairy_for_dairy_free_and_vegan(kind: str) -> None:
     facts = _facts(dairy="core", kind=kind)
     for profile in (Profile.DAIRY_FREE, Profile.VEGAN):
@@ -943,9 +1020,9 @@ def test_the_notes_in_their_order() -> None:
     assert [note.value for note in Note] == [
         "low_carb_legumes",
         "dairy_cooking_fat",
-        "rennet",
         "paleo_butter",
         "paleo_honey",
+        "paleo_syrup",
         "paleo_processed_meat",
     ]
 
@@ -983,19 +1060,6 @@ def test_low_carb_says_when_a_moderate_dish_is_a_legume_dish(
     answer = verdict(_facts(carb=carb, legumes=role), "low_carb")
     assert answer.verdict is Verdict.SUITABLE
     assert list(answer.notes) == notes
-
-
-def test_rennet_is_a_note_for_vegetarians_and_never_a_verdict() -> None:
-    salad = _facts(dairy="removable", marks="animal_rennet_cheese")
-    plain = _facts(dairy="removable")
-    for profile in Profile:
-        with_flag = verdict(salad, profile)
-        assert (with_flag.verdict, with_flag.rule) == (
-            verdict(plain, profile).verdict,
-            verdict(plain, profile).rule,
-        )
-        wanted = ["rennet"] if profile is Profile.VEGETARIAN else []
-        assert list(with_flag.notes) == wanted
 
 
 def test_a_refused_dish_has_no_notes() -> None:

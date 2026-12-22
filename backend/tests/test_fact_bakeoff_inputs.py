@@ -200,10 +200,16 @@ def test_effort_is_the_tables_lowest_unless_overridden_with_a_listed_level() -> 
 
 def test_the_fact_schema_is_read_from_the_facts_folder_and_is_supported() -> None:
     assert FACTS_SCHEMA_PATH.parts[-3:] == ("app", "facts", "dish_facts.schema.json")
-    assert len(GROUPS) == 13
+    assert len(GROUPS) == 14
     assert enum_of(SCHEMA, "carb_load") == ("trace", "moderate", "high", "unknown")
-    assert enum_of(SCHEMA, "dairy_kind") == ("none", "clarified", "butter", "other")
-    assert enum_of(SCHEMA, "ingredient_flags") == ("animal_rennet_cheese",)
+    assert enum_of(SCHEMA, "dairy_kind") == (
+        "none",
+        "clarified",
+        "butter",
+        "low_lactose",
+        "other",
+    )
+    assert enum_of(SCHEMA, "sugar_kind") == ("none", "syrup", "other")
     assert enum_of(SCHEMA, "groups", "dairy") == (
         "none",
         "core",
@@ -232,10 +238,7 @@ def test_a_valid_record_has_no_errors() -> None:
         (facts(protein_level=None), "facts.protein_level: is not an allowed value"),
         (facts(carb_load="some"), "facts.carb_load: is not an allowed value"),
         (facts(dairy_kind="ghee"), "facts.dairy_kind: is not an allowed value"),
-        (
-            facts(ingredient_flags=["rennet"]),
-            "facts.ingredient_flags[0]: is not an allowed value",
-        ),
+        (facts(sugar_kind="honey"), "facts.sugar_kind: is not an allowed value"),
         (
             facts(option_exists=["dairy", "dairy"]),
             "facts.option_exists: holds a value twice",

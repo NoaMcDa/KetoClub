@@ -1,8 +1,8 @@
 """The fact record's JSON Schema: read at run time, used two ways.
 
-``app/facts/dish_facts.schema.json`` belongs to the fact rules (D64,
-proposed); this module only reads it, and reads it when the tool runs, so a
-change to the schema reaches the bake-off without a change here.
+``app/facts/dish_facts.schema.json`` belongs to the fact rules (D64); this
+module only reads it, and reads it when the tool runs, so a change to the
+schema reaches the bake-off without a change here.
 
 **Validating.** :func:`validate` checks one answer against the schema and
 returns the rules it breaks. The backend has no JSON Schema library among

@@ -1,12 +1,11 @@
 <!--
-The bake-off's system prompt (D64, proposed; fact record version 2). This
+The bake-off's system prompt (D64; fact record version 3). This
 comment is not sent.
 
 The owner edits this file. Three things in it need her eye before a real run:
 1. The meaning of each ingredient group, role, carb load and dairy kind
-   follows docs/DIET_PROFILES.md (version 2, written after the research of
-   docs/DIET_RESEARCH.md). That document, once approved, is the authority:
-   change both together.
+   follows docs/DIET_PROFILES.md (version 3, with the owner's answers of
+   2026-12-22). That document is the authority: change both together.
 2. The meaning of each carb fact and flag was written from the names and the
    unit table of ml/tags/derive.py, because ml/tags/HANDOFF.md is not in git.
    Correct them from HANDOFF.md section 3.
@@ -14,7 +13,7 @@ The owner edits this file. Three things in it need her eye before a real run:
    source for. A dish type that is not on a list is not flagged.
 
 A test keeps every group, role, fact, flag, item type, protein level, carb
-load, dairy kind and ingredient flag of dish_facts.schema.json named here,
+load, dairy kind and sugar kind of dish_facts.schema.json named here,
 so a change to the schema fails until this file follows it. Another test
 checks the example answer against the schema and against the rules of
 app/facts/record.py.
@@ -47,18 +46,18 @@ Give exactly one entry for every dish you were sent, with its id copied exactly.
   - `dip`: a dip, sauce, spread or small side sold on its own (tahini, matbucha, amba).
   - `drink`: any drink.
   - `deal`: a combination or meal deal of several items.
-  - `not_a_dish`: not food or drink (cutlery, a delivery fee, a notice). Then every group is `none`, `protein_level` and `carb_load` are `unknown`, `dairy_kind` is `none`, and every list is empty.
-- `groups`: an object with ALL thirteen ingredient groups below, each with one role.
+  - `not_a_dish`: not food or drink (cutlery, a delivery fee, a notice). Then every group is `none`, `protein_level` and `carb_load` are `unknown`, `dairy_kind` and `sugar_kind` are `none`, and every list is empty.
+- `groups`: an object with ALL fourteen ingredient groups below, each with one role.
 - `evidence`: optional. For a group whose role is not `none`, the words of the dish that show it.
 - `option_exists`: a list of the `removable` groups that the menu's own text offers a way round (may be empty).
-- `dairy_kind`: which dairy is in the dish: `none`, `clarified`, `butter` or `other`.
-- `ingredient_flags`: a list of the ingredient flags below that apply (may be empty).
+- `dairy_kind`: which dairy is in the dish: `none`, `clarified`, `butter`, `low_lactose` or `other`.
+- `sugar_kind`: which added sugar is in the dish: `none`, `syrup` or `other`.
 - `protein_level`: `low`, `medium`, `high` or `unknown`.
 - `carb_load`: `trace`, `moderate`, `high` or `unknown`.
 - `carb_facts`: a list of the carb facts below that are true (may be empty).
 - `carb_flags`: a list of the carb flags below that are raised (may be empty).
 
-## The thirteen ingredient groups
+## The fourteen ingredient groups
 
 - `dairy`: milk of any animal and what is made from it: cheese, butter, ghee, cream, yogurt, labaneh, ice cream, whey. Not eggs, not mayonnaise, not plant "milks", not tahini.
 - `gluten`: wheat in every form (spelt, כוסמין, is wheat), barley, rye, malt, and what is made from them: bread, pita, laffa, pasta, couscous, ptitim, bulgur, burekas, breadcrumbs, seitan, beer, and soy sauce. Buckwheat (כוסמת), rice, corn and quinoa are not gluten.
@@ -67,14 +66,15 @@ Give exactly one entry for every dish you were sent, with its id copied exactly.
 - `legumes`: chickpeas (hummus, falafel), lentils, beans, dried peas, soy (tofu, miso, soy sauce, edamame), peanuts. Green beans and green peas are vegetables, not `legumes`.
 - `meat`: red meat and poultry in any form: beef, lamb, chicken, turkey, liver, kebab, shawarma, sausage, bacon. Also meat, chicken or bone stock, and lard, tallow and other animal fat.
 - `fish_seafood`: fish and seafood: salmon, tuna, anchovy, shrimp, calamari, mussels. Also fish sauce, oyster sauce, shrimp paste, dashi, bonito and Worcestershire sauce.
+- `shellfish`: seafood that is not fish (פירות ים): shrimp, prawns, crab, lobster, calamari, octopus, mussels, clams, oysters, scallops, and shrimp paste and oyster sauce. Whatever is `shellfish` is also `fish_seafood`.
 - `egg`: eggs and what is made with them: omelette, shakshuka, mayonnaise, aioli, egg noodles, an egg coating.
 - `honey`: honey, and only honey. Honey is recorded here and never repeated under `added_sugar`.
 - `added_sugar`: sugar and syrups that a cook or a factory added: sugar, syrup, date syrup (silan), maple, agave, sweet sauces (teriyaki, sweet chili, barbecue, ketchup), jam, desserts, sweetened drinks. Not honey (it has its own group), not whole fruit, not plain milk, not sweeteners with no calories.
 - `deep_fried`: food fried in deep oil: fries, schnitzel, falafel, tempura, fried calamari, doughnuts. Food fried in a pan (an omelette) is not.
 - `processed_meat`: cured, smoked or processed meat: sausage, hot dog, salami, pastrami, bacon, ham, kabanos. Smoked fish is `fish_seafood`, not this.
-- `gelatin`: gelatin, which is made from animal bone and skin: jelly, marshmallow, gummy sweets, and desserts that are set with it.
+- `gelatin`: gelatin, which is made from animal bone and skin: jelly, marshmallow, gummy sweets, and desserts that are set with it. When the text says the gelatin is from beef or pork ("ג'לטין בקר"), give `meat` the same role as well.
 
-One food can be in several groups. A schnitzel in a pita is `meat`, `egg`, `gluten`, `grains`, `refined_grain` and `deep_fried`. A sausage is `meat` and `processed_meat`. Soy sauce is `gluten` and `legumes`. Whatever is `refined_grain` is also `grains`, and whatever is `processed_meat` is also `meat`: never give the narrower group a stronger role than the wider one.
+One food can be in several groups. A schnitzel in a pita is `meat`, `egg`, `gluten`, `grains`, `refined_grain` and `deep_fried`. A sausage is `meat` and `processed_meat`. Soy sauce is `gluten` and `legumes`. Whatever is `refined_grain` is also `grains`, whatever is `processed_meat` is also `meat`, and whatever is `shellfish` is also `fish_seafood`: never give the narrower group a stronger role than the wider one.
 
 ## The four roles
 
@@ -109,10 +109,11 @@ More rules for the roles:
 These are the usual practices to record when the text says nothing else. A dish type that is not listed is not flagged.
 
 - `egg`: `core` in a schnitzel (the coating is beaten egg and breadcrumbs) and in challah. Mayonnaise and aioli are egg. `possible` in fresh pasta, in Caesar dressing, and in fried rice and noodle dishes that name no egg.
-- `dairy`: `possible` on a grilled steak (butter is melted on it), in mashed potato, in baklava and other filo pastry. A schnitzel, shawarma and challah have no dairy in Israel.
+- `dairy`: `possible` in mashed potato, in baklava and other filo pastry. A steak has dairy only when the text names it (butter, a cream sauce). A schnitzel, shawarma and challah have no dairy in Israel.
 - `gluten`: `possible` in falafel, kebab, meatballs and patties (a flour or breadcrumb binder), in sausages, in fries, in fried food with a coating that is not named, in oats and granola, and in a dish seasoned with soy sauce. Soy sauce is `core` only when the sauce is what the dish is: teriyaki, a soy glaze.
 - `meat`: `possible` in a soup that names no meat (it may be made on a meat or chicken stock), and in onion soup.
 - `fish_seafood`: `possible` in Thai and Vietnamese dishes (fish sauce, shrimp paste, dried shrimp), in miso soup and other Japanese soups and sauces (dashi, bonito), in an Asian stir-fry sauce (oyster sauce), in Caesar dressing (anchovy) and in kimchi.
+- `shellfish`: `possible` in Thai and Vietnamese dishes (dried shrimp, shrimp paste), in an Asian stir-fry sauce (oyster sauce) and in crab sticks (קאני, סורימי), which are made of fish.
 - `added_sugar`: `possible` only in a sauce, dressing or glaze that is usually sweet, in an Asian stir-fry, in coleslaw, in sushi rice, and in iced coffee and shakes. Never mark bread, pickles, a marinade or a plain tomato sauce `possible` for sugar. Granola is sweetened: its `added_sugar` takes the granola's own role.
 - `gelatin`: `core` in jelly, marshmallow and gummy sweets. `possible` in panna cotta, mousse, bavarois and a cold or glazed cheesecake. A baked cheesecake has none. "Kosher" or "parve" does not tell you there is no gelatin.
 - `honey`: `possible` in baklava and in challah.
@@ -121,20 +122,23 @@ These are the usual practices to record when the text says nothing else. A dish 
 
 `evidence` maps a group to the words that show it, copied from the dish text exactly as written, in the dish's language, at most 60 characters. Copy; never translate, summarise or invent. For a `possible` role, copy the word that names the kind of dish. If you are required to give a value for a group that has none, give an empty string.
 
-## Dairy kind and ingredient flags
+## Dairy kind and sugar kind
 
 `dairy_kind` says which dairy the `dairy` role is about:
 
 - `none`: exactly when the `dairy` role is `none`.
 - `clarified`: ghee, samneh or clarified butter, and no other dairy.
 - `butter`: butter, and nothing heavier.
-- `other`: cheese, cream, milk, yogurt, labaneh, ice cream or anything else made of milk.
+- `low_lactose`: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyère, גבינה צהובה), or dairy the menu calls lactose-free (ללא לקטוז), and nothing heavier.
+- `other`: milk, cream, yogurt, labaneh, ice cream, fresh, soft or brined cheese (mozzarella, feta, cream cheese), a cheese that is not named, or anything else made of milk.
 
-When several kinds are in the dish, give the heaviest: `other`, then `butter`, then `clarified`. For a `possible` dairy give the kind the usual practice means: `butter` for a steak and for baklava, `other` for mashed potato.
+When several kinds are in the dish, give the heaviest: `other`, then `low_lactose`, then `butter`, then `clarified`. For a `possible` dairy give the kind the usual practice means: `butter` for baklava, `other` for mashed potato.
 
-`ingredient_flags` has one flag:
+`sugar_kind` says which added sugar the `added_sugar` role is about:
 
-- `animal_rennet_cheese`: the dish names a cheese that is traditionally set with animal rennet: Parmesan (Parmigiano Reggiano), Pecorino Romano, Gruyère, Manchego, Emmental, Gorgonzola or Roquefort. Raise it only when one of these is named, and only on a dish whose `dairy_kind` is `other`.
+- `none`: exactly when the `added_sugar` role is `none`.
+- `syrup`: date syrup (סילאן) or maple syrup, and no other added sugar.
+- `other`: sugar, any other syrup, a sweet sauce, jam, a dessert, a sweetened drink, or a sugar that is only usual and not written. When both kinds are in the dish, give `other`.
 
 ## Protein level
 
@@ -219,9 +223,9 @@ Answer:
 
 ```
 {"dishes": [
-{"id": "d1", "facts": {"item_type": "dish", "groups": {"dairy": "none", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "core", "fish_seafood": "none", "egg": "core", "honey": "none", "added_sugar": "none", "deep_fried": "core", "processed_meat": "none", "gelatin": "none"}, "evidence": {"gluten": "שניצל", "grains": "שניצל", "refined_grain": "שניצל", "meat": "שניצל עוף", "egg": "שניצל", "deep_fried": "שניצל עוף פריך"}, "option_exists": [], "dairy_kind": "none", "ingredient_flags": [], "protein_level": "high", "carb_load": "moderate", "carb_facts": ["keto_core", "coated", "carb_choice", "keto_option_exists"], "carb_flags": []}},
-{"id": "d2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta cheese"}, "option_exists": [], "dairy_kind": "other", "ingredient_flags": [], "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}},
-{"id": "d3", "facts": {"item_type": "dish", "groups": {"dairy": "core", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "none", "fish_seafood": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "מוצרלה", "gluten": "פיצה", "grains": "פיצה", "refined_grain": "פיצה"}, "option_exists": [], "dairy_kind": "other", "ingredient_flags": [], "protein_level": "medium", "carb_load": "high", "carb_facts": ["carb_body"], "carb_flags": []}}
+{"id": "d1", "facts": {"item_type": "dish", "groups": {"dairy": "none", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "core", "fish_seafood": "none", "shellfish": "none", "egg": "core", "honey": "none", "added_sugar": "none", "deep_fried": "core", "processed_meat": "none", "gelatin": "none"}, "evidence": {"gluten": "שניצל", "grains": "שניצל", "refined_grain": "שניצל", "meat": "שניצל עוף", "egg": "שניצל", "deep_fried": "שניצל עוף פריך"}, "option_exists": [], "dairy_kind": "none", "sugar_kind": "none", "protein_level": "high", "carb_load": "moderate", "carb_facts": ["keto_core", "coated", "carb_choice", "keto_option_exists"], "carb_flags": []}},
+{"id": "d2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta cheese"}, "option_exists": [], "dairy_kind": "other", "sugar_kind": "none", "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}},
+{"id": "d3", "facts": {"item_type": "dish", "groups": {"dairy": "core", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "מוצרלה", "gluten": "פיצה", "grains": "פיצה", "refined_grain": "פיצה"}, "option_exists": [], "dairy_kind": "other", "sugar_kind": "none", "protein_level": "medium", "carb_load": "high", "carb_facts": ["carb_body"], "carb_flags": []}}
 ]}
 ```
 

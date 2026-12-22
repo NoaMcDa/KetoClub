@@ -1,4 +1,4 @@
-# The fact-extractor bake-off (D64, proposed)
+# The fact-extractor bake-off (D64)
 
 A tool the owner runs on her own computer to measure which paid model reads
 dish facts best and cheapest. It sends each menu's dishes to the models she
@@ -105,11 +105,12 @@ sending anything and names the line and the rule. An invented example for
 the second dish above:
 
 ```json
-{"id": "m1-2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta"}, "dairy_kind": "other", "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}}
+{"id": "m1-2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta"}, "dairy_kind": "other", "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}}
 ```
 
-This is a record of version 2 of the schema: `carb_load` and the `gelatin`
-group are required, and a dish with dairy names its `dairy_kind`
+This is a record of version 3 of the schema: `carb_load` and the
+`shellfish` group are required, a dish with dairy names its `dairy_kind`,
+and a dish with added sugar its `sugar_kind`
 (`docs/DIET_PROFILES.md`, section 3). The tool checks a truth line and a
 model's answer against the schema only. The rules a schema cannot say
 (section 3.5 there, `app.facts.record.validate`) are not applied by the
@@ -176,10 +177,10 @@ The report records the level that was sent.
 ## 5. What goes to a model
 
 - The system prompt, `prompt.md` (English instructions, Hebrew and English
-  examples). **Its definitions of the thirteen groups, the carb load and
-  the carb facts and flags were rewritten for version 2 of the fact record
-  from `docs/DIET_PROFILES.md`, and are still a draft the owner has not
-  approved**; the comment at the top of the file says what to correct them
+  examples). **Its definitions of the fourteen groups, the carb load and
+  the kinds follow version 3 of the fact record in `docs/DIET_PROFILES.md`,
+  with the owner's answers of 2026-12-22; its wording has not been read by
+  her**; the comment at the top of the file says what to correct them
   from. Edit that file, not the code. A test fails if
   the prompt stops naming any value of the schema.
 - One menu's dishes as text, each under a short id (`[d1]`, `[d2]`, ...) in
@@ -258,7 +259,7 @@ English, some with options), with the price table as read on 2026-12-22.
 The dry run guesses tokens as UTF-8 bytes divided by 3; real tokenizers
 differ, and Hebrew is where they differ most.
 
-**The dishes were not run again for version 2 of the fact record.** The
+**The dishes were not run again for versions 2 and 3 of the fact record.** The
 input figures below are the version 1 dry run plus the growth of the
 instructions and the schema, measured with the tool's own estimator: 3,400
 tokens a request (3,415 for GPT-6 Luna's strict schema, 3,261 where no
@@ -296,7 +297,7 @@ more than asked, the limit is what stops it, not this table.
 Notes on the table:
 
 - DeepSeek's price is its peak price; off-peak is half.
-- GPT-6 Luna in `schema` mode must list an evidence entry for all thirteen
+- GPT-6 Luna in `schema` mode must list an evidence entry for all fourteen
   groups of every dish (OpenAI's strict mode needs every key present), so
   its real output will sit nearer the high case than the others'. The note
   on its entry in `prices.json` says how to compare it in plain JSON mode.
@@ -339,10 +340,10 @@ Your own estimate, on your own dishes: the `--dry-run` command of section 4.
 - **The prices** are a reading of public pages on one day. Each entry of
   `prices.json` carries its source and date; read the source again before a
   run that matters, and edit the table, never the code.
-- **The new facts of version 2 are not scored.** The scorer compares the
-  thirteen roles, the protein level, the item type and Keton's carb facts
+- **Three facts are not scored.** The scorer compares the
+  fourteen roles, the protein level, the item type and Keton's carb facts
   and flags. It does not compare `carb_load`, `dairy_kind` or
-  `ingredient_flags`, so a model's reading of them is checked for validity
+  `sugar_kind`, so a model's reading of them is checked for validity
   only.
 - **The prompt's definitions** are a draft (section 5). Scores measure the
   model *with this prompt*; a better prompt changes them.
@@ -351,6 +352,6 @@ Your own estimate, on your own dishes: the `--dry-run` command of section 4.
   tool reads it at run time and refuses, loudly, a schema that uses a
   keyword its validator does not know.
 - **The number D64** is the one the fact rules' own entry in the decisions
-  log of `architecture.md` carries (proposed, not approved). An early brief
+  log of `architecture.md` carries (its rules decided by the owner on 2026-12-22). An early brief
   called this work D53, which the log already uses for KetoClub Premium.
 - Nothing here has run on Windows.

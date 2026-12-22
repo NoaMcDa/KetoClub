@@ -7632,11 +7632,14 @@ whether a trusted contributor's report on a restaurant should hide it
 
 ### D64 — Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference
 
-**PROPOSED, not approved by the owner.** *(Written 2026-12-22 on branch
+**The rules are decided by the owner (2026-12-22); the model that fills
+the facts is not chosen, and nothing is served.** *(Written 2026-12-22 on branch
 `claude/diet-facts-spec`, for the integration branch `claude/all-diets`.
 Amended the same day on branch `claude/diet-rules-research` as **version
 2 of the fact record**, after a research round and the owner's rulings;
-this entry describes version 2. The brief calls this "draft D53"; D53 is
+and again that evening on branch `claude/diet-rules-v3` as **version 3**,
+after she answered 23 of 25 questions. This entry describes version 3.
+The brief calls this "draft D53"; D53 is
 KetoClub Premium, so it takes the next free number, which may move if
 another decision lands first. Nothing below is served: no route, service
 or screen uses it.)*
@@ -7647,7 +7650,7 @@ and low carb, no added sugar, high protein, dairy-free, gluten-free,
 vegetarian, pescatarian, vegan, paleo and whole food. Kosher, calories,
 coeliac disease, allergies, FODMAP, diabetes and low sodium are out.
 Keton answers one question, is this dish keto, so a model per preference
-would mean eleven models.
+would mean a model for each.
 
 **The research behind version 2.** The first draft was written from
 general knowledge, and the owner said it lacked research. A research
@@ -7663,27 +7666,37 @@ sauce is built in too; most versions of paleo allow ghee and butter; high
 protein is a verdict alone and a badge when combined; honey is avoided by
 no added sugar and by vegan; there is no kosher feature. Every rule of
 `docs/DIET_PROFILES.md` now says whether it is sourced, an inference, the
-owner's ruling or unknown, and its first section lists each change with
+owner's ruling or unknown, and its opening sections list each change with
 the unit-table rows it moved.
 
-**What is proposed.** `docs/DIET_PROFILES.md` is the specification; this
+**Her answers, version 3.** Most keep version 2's default. Six changed a
+rule: dairy-free and lactose-free are two settings (`lactose_free`, and a
+`low_lactose` dairy kind); rennet is not mentioned; a pescatarian does not
+avoid gelatin unless the menu says it is from beef (the record then sets
+`meat` too); "no shellfish" is a preference of its own (`no_shellfish`, and
+a `shellfish` group inside `fish_seafood`); butter on a grilled steak
+counts only when it is written; and paleo takes date syrup and maple syrup
+as it takes honey, with a note (`sugar_kind`). The rules are to run on the
+phone. All 25 are in `docs/DIET_PROFILES.md` section 16.
+
+**What is decided.** `docs/DIET_PROFILES.md` is the specification; this
 is its summary.
 
 1. **A fact record per dish, diet-neutral, made once and stored with the
-   menu** (`backend/app/facts/dish_facts.schema.json`, version 2): Keton's
-   item type; for each of thirteen ingredient groups (`dairy`, `gluten`,
+   menu** (`backend/app/facts/dish_facts.schema.json`, version 3): Keton's
+   item type; for each of fourteen ingredient groups (`dairy`, `gluten`,
    `grains`, `refined_grain`, `legumes`, `meat`, `fish_seafood`, `egg`,
-   `honey`, `added_sugar`, `deep_fried`, `processed_meat` and, new,
-   `gelatin`) a role, `none`, `core`, `removable` or `possible`; optional
+   `shellfish`, `honey`, `added_sugar`, `deep_fried`, `processed_meat`
+   and `gelatin`) a role, `none`, `core`, `removable` or `possible`; optional
    evidence copied from the dish; `option_exists`, the removable groups
    the menu itself offers a way round (an option, a phrase of offer, a
    plate version); a protein level, `low`, `medium`, `high` or `unknown`,
    never a number; and Keton's twelve carb facts and five flags,
-   unchanged. Version 2 adds three facts: **`carb_load`** (required:
+   unchanged. Three more facts: **`carb_load`** (required:
    `trace`, `moderate`, `high`, `unknown`; the carbohydrate that stays
    once everything removable is taken away), **`dairy_kind`**
-   (`clarified`, `butter`, `other`) and **`ingredient_flags`** (one flag,
-   `animal_rennet_cheese`). A version 1 record is not valid under it.
+   (`clarified`, `butter`, `low_lactose`, `other`) and **`sugar_kind`**
+   (`syrup`, `other`). A record of an earlier version is not valid.
 2. **A role is chosen by six questions asked in order**, the menu's own
    offer first: what a dish is built around, or what was combined before
    the order, is `core`; a separate part added when the plate is put
@@ -7691,18 +7704,19 @@ is its summary.
    names. Bread that is a container filled to order is swappable for the
    plate version, which may be a separate, dearer item; bread cooked with
    its filling (arayes, a toastie) is `core`.
-3. **A diet profile is a pure rule over the record.** Eight are avoidance
+3. **A diet profile is a pure rule over the record.** Ten of the
+   thirteen are avoidance
    profiles, a set of groups: the worst role over the set decides, `core`
    not suitable (`X1`), `removable` modifiable (`M1`), `possible`
    modifiable (`M2`), and Keton's `missing_info` makes every one of them
    ask (`M3`). `no_added_sugar` avoids `added_sugar` and `honey`.
-   Vegetarian, pescatarian and vegan avoid `gelatin`. Paleo avoids
-   `grains`, `legumes`, `added_sugar` and only dairy of kind `other`, and
-   no longer `processed_meat`.
+   Vegetarian and vegan avoid `gelatin`; pescatarian avoids `meat` only.
+   Paleo avoids `grains`, `legumes`, `added_sugar` of kind `other`, and
+   dairy but for butter and ghee. Lactose-free avoids only dairy of kind
+   `other`.
 4. **A verdict carries notes that never change it** (new): legumes under
-   low carb, butter or ghee as the only dairy under dairy-free, a cheese
-   set with animal rennet under vegetarian, and butter, honey and
-   processed meat under paleo ("it depends on your version"). A refused
+   low carb, butter or ghee as the only dairy under dairy-free,
+   and butter, honey, syrup and processed meat under paleo ("it depends on your version"). A refused
    dish has none.
 5. **Keto is Keton's tree, unchanged and not copied**:
    `app.model.decision.derive` is called as it is, and reads none of the
@@ -7726,36 +7740,36 @@ is its summary.
 9. **Delivery mode** follows Keton's `v3`: a removable group the menu
    offers no way round is not suitable (`X2`; `LX3` for low carb; the `R7`
    of the other profiles); a possible group stays a question, as `Y5` and
-   `Y6` do. The research would ask where this refuses; that is an open
-   point.
-10. **Gluten-free and dairy-free are preferences.** The fixed safety
-    wording of `docs/DIET_PROFILES.md` section 13 goes wherever either is
-    chosen or shown: the app is not for coeliac disease or allergies, and
+   `Y6` do. The research would ask where this refuses; the
+   owner kept the refusal.
+10. **Gluten-free, dairy-free, lactose-free and no shellfish are
+    preferences.** The fixed safety wording of `docs/DIET_PROFILES.md`
+    section 13 goes wherever one of them is chosen or shown: the app is not for coeliac disease or allergies, and
     it says "no gluten ingredients listed", never "gluten-free".
 11. **The reference rules** are a pure Python package, `backend/app/facts/`
     (`names`, `record` with the validator, `profiles` with `verdict`,
     `combined_verdict`, `avoid_set` and `waiter_actions`), pinned to the
-    document by a unit table of seventy-one invented dishes
+    document by a unit table of seventy-five invented dishes
     (`backend/tests/test_diet_profiles_table.py`), which the document
     prints and a test compares.
 
-**What it amends, if approved.**
+**What it amends.**
 
 - **D2** (the backend classifies, the device's rule engine is the
   fallback): the unit of analysis becomes a fact record, and a verdict is
   computed from it per chosen profile. The device's rule engine knows keto
-  only, so what the fallback answers for the other ten profiles is not
+  only, so what the fallback answers for the other twelve profiles is not
   designed.
 - **D31** (Keton): Keton's carb facts, flags and tree are kept whole and
-  keep deciding keto. Keton is to grow heads for the thirteen groups, the
-  dairy kind, the carb load and the protein level; until it has them,
+  keep deciding keto. Keton is to grow heads for the fourteen groups, the
+  dairy and sugar kinds, the carb load and the protein level; until it has them,
   something else must fill them.
 - **D32 and D34** ("no Gemini, anywhere", and the removal of everything
   kept for a language model): the owner's model plan is hybrid, a paid
   language model extracts the facts from day one and its answers train
   the extended Keton. This decision does not choose that model or call
   one; a measured bake-off does (`docs/FACT_BAKEOFF.md`, whose prompt and
-  fixtures were moved to version 2 with this amendment). The guard tests
+  fixtures follow version 3). The guard tests
   of D32 and D34 are untouched here and still pass.
 - **#537** ("menu analysis must cost nothing"): reversed by the same
   plan, under a hard monthly cap of $10 to start (the owner's decision 4
@@ -7782,18 +7796,18 @@ keto on every record the validator accepts, combining, delivery mode,
 and the unit table against both the rules and the document.
 
 **Not verified, and open.** No extractor has produced a fact record: the
-seventy-one records were written by hand, and so were their expected
+seventy-five records were written by hand, and so were their expected
 verdicts, by the same author as the rules. Whether a model can tell
 `core` from `removable` from `possible`, or `moderate` from `high`, as
 the document defines them is unmeasured; the bake-off's scorer does not
-score the three new facts. The research itself read pages through a
+score the carb load or the two kinds. The research itself read pages through a
 reader that relays quotations, found no Israeli source on what kitchens
 change, and left the WHO sugars guideline, NOVA and the Primal version
 of paleo unread, so whole food is an inference and butter under paleo
 rests on the owner's ruling with a note. No dietitian and no diner has
-read the definitions. The open points are `docs/DIET_PROFILES.md` section
-16: the research's fifteen decisions and twenty-one others, each with the
-default the code follows until she answers.
+read the definitions. Her answers and the points still open, each with the
+default the code follows until she answers, are `docs/DIET_PROFILES.md`
+section 16.
 
 ---
 

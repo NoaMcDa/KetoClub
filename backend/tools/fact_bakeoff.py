@@ -1,5 +1,4 @@
-"""Measure which paid model extracts dish facts best and cheapest (D64,
-proposed).
+"""Measure which paid model extracts dish facts best and cheapest (D64).
 
 A person-run tool for the owner's own computer, where her approved dishes
 and her API keys are. It sends each menu's dishes to the models she names,

@@ -1,4 +1,4 @@
-"""The names of dish facts and diet profiles (D64, proposed; version 2).
+"""The names of dish facts and diet profiles (D64; version 3).
 
 Every list here is in the order ``dish_facts.schema.json`` and
 ``docs/DIET_PROFILES.md`` give it; a test pins the lists to the schema file.
@@ -13,7 +13,7 @@ from typing import Final
 
 
 class Group(StrEnum):
-    """The thirteen ingredient groups a fact record gives a role to."""
+    """The fourteen ingredient groups a fact record gives a role to."""
 
     DAIRY = "dairy"
     GLUTEN = "gluten"
@@ -22,6 +22,7 @@ class Group(StrEnum):
     LEGUMES = "legumes"
     MEAT = "meat"
     FISH_SEAFOOD = "fish_seafood"
+    SHELLFISH = "shellfish"
     EGG = "egg"
     HONEY = "honey"
     ADDED_SUGAR = "added_sugar"
@@ -66,13 +67,17 @@ class DairyKind(StrEnum):
     NONE = "none"
     CLARIFIED = "clarified"
     BUTTER = "butter"
+    LOW_LACTOSE = "low_lactose"
     OTHER = "other"
 
 
-class IngredientFlag(StrEnum):
-    """A fact about a named ingredient that no group holds."""
+class SugarKind(StrEnum):
+    """Which added sugar is in the dish. ``syrup`` is date syrup or maple
+    syrup and nothing else; with any other sugar beside it, ``other``."""
 
-    ANIMAL_RENNET_CHEESE = "animal_rennet_cheese"
+    NONE = "none"
+    SYRUP = "syrup"
+    OTHER = "other"
 
 
 class Profile(StrEnum):
@@ -83,9 +88,11 @@ class Profile(StrEnum):
     NO_ADDED_SUGAR = "no_added_sugar"
     HIGH_PROTEIN = "high_protein"
     DAIRY_FREE = "dairy_free"
+    LACTOSE_FREE = "lactose_free"
     GLUTEN_FREE = "gluten_free"
     VEGETARIAN = "vegetarian"
     PESCATARIAN = "pescatarian"
+    NO_SHELLFISH = "no_shellfish"
     VEGAN = "vegan"
     PALEO = "paleo"
     WHOLE_FOOD = "whole_food"
@@ -106,9 +113,9 @@ class Note(StrEnum):
 
     LOW_CARB_LEGUMES = "low_carb_legumes"
     DAIRY_COOKING_FAT = "dairy_cooking_fat"
-    RENNET = "rennet"
     PALEO_BUTTER = "paleo_butter"
     PALEO_HONEY = "paleo_honey"
+    PALEO_SYRUP = "paleo_syrup"
     PALEO_PROCESSED_MEAT = "paleo_processed_meat"
 
 
@@ -130,9 +137,11 @@ AVOID_SETS: Final[Mapping[Profile, frozenset[Group]]] = MappingProxyType(
     {
         Profile.NO_ADDED_SUGAR: SWEETENERS,
         Profile.DAIRY_FREE: frozenset({Group.DAIRY}),
+        Profile.LACTOSE_FREE: frozenset({Group.DAIRY}),
         Profile.GLUTEN_FREE: frozenset({Group.GLUTEN}),
         Profile.VEGETARIAN: frozenset({Group.MEAT, Group.FISH_SEAFOOD, Group.GELATIN}),
-        Profile.PESCATARIAN: frozenset({Group.MEAT, Group.GELATIN}),
+        Profile.PESCATARIAN: frozenset({Group.MEAT}),
+        Profile.NO_SHELLFISH: frozenset({Group.SHELLFISH}),
         Profile.VEGAN: frozenset(
             {
                 Group.MEAT,
@@ -156,13 +165,26 @@ AVOID_SETS: Final[Mapping[Profile, frozenset[Group]]] = MappingProxyType(
         ),
     }
 )
-"""The groups each avoidance profile avoids. Paleo's ``dairy`` is read by
-kind (:data:`PALEO_DAIRY_AVOIDED`): only dairy of kind ``other`` is avoided."""
+"""The groups each avoidance profile avoids. Two profiles read ``dairy`` by
+its kind (:data:`DAIRY_KINDS_AVOIDED`) and one reads ``added_sugar`` by its
+kind (:data:`SUGAR_KINDS_AVOIDED`)."""
 
-PALEO_DAIRY_AVOIDED: Final[frozenset[DairyKind]] = frozenset({DairyKind.OTHER})
-"""The kinds of dairy paleo avoids. Ghee (``clarified``) is accepted by most
-published versions that name it, and butter is a split between versions, so
-butter gives :attr:`Note.PALEO_BUTTER` and no refusal."""
+DAIRY_KINDS_AVOIDED: Final[Mapping[Profile, frozenset[DairyKind]]] = MappingProxyType(
+    {
+        Profile.LACTOSE_FREE: frozenset({DairyKind.OTHER}),
+        Profile.PALEO: frozenset({DairyKind.LOW_LACTOSE, DairyKind.OTHER}),
+    }
+)
+"""The kinds of dairy avoided by the profiles that do not avoid every kind.
+Lactose-free accepts ghee, butter, hard cheese and lactose-free milk. Paleo
+accepts ghee, and butter with :attr:`Note.PALEO_BUTTER`."""
+
+SUGAR_KINDS_AVOIDED: Final[Mapping[Profile, frozenset[SugarKind]]] = MappingProxyType(
+    {Profile.PALEO: frozenset({SugarKind.OTHER})}
+)
+"""The kinds of added sugar avoided by the profiles that do not avoid every
+kind. Paleo accepts date syrup and maple syrup as it accepts honey, with
+:attr:`Note.PALEO_SYRUP`."""
 
 CARB_PROFILES: Final[frozenset[Profile]] = frozenset({Profile.KETO, Profile.LOW_CARB})
 """The profiles decided from the carbohydrate facts, not an avoid-set: keto
@@ -174,14 +196,21 @@ GOAL_PROFILES: Final[frozenset[Profile]] = frozenset({Profile.HIGH_PROTEIN})
 goal is reported beside the verdict and never makes it worse."""
 
 NOT_MEDICAL_PROFILES: Final[frozenset[Profile]] = frozenset(
-    {Profile.GLUTEN_FREE, Profile.DAIRY_FREE}
+    {
+        Profile.GLUTEN_FREE,
+        Profile.DAIRY_FREE,
+        Profile.LACTOSE_FREE,
+        Profile.NO_SHELLFISH,
+    }
 )
 """The profiles that must always be shown with the fixed safety wording:
-they are preferences, never a promise for coeliac disease or an allergy."""
+they are preferences, never a promise for coeliac disease, an allergy or an
+intolerance."""
 
 SUBSETS: Final[tuple[tuple[Group, Group], ...]] = (
     (Group.REFINED_GRAIN, Group.GRAINS),
     (Group.PROCESSED_MEAT, Group.MEAT),
+    (Group.SHELLFISH, Group.FISH_SEAFOOD),
 )
 """Each (narrower, wider) pair: whatever is in the narrower group is in the
 wider one, so the wider group's role is never the weaker of the two."""

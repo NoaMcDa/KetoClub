@@ -1,18 +1,22 @@
-"""Dish facts and diet profiles: the reference rules (D64, proposed).
+"""Dish facts and diet profiles: the reference rules (D64).
 
-**Proposed, not approved by the owner.** ``docs/DIET_PROFILES.md`` is the
-specification; this package is its executable form, and the two are held
-together by the unit table in ``tests/test_diet_profiles_table.py``.
+The owner decided the rules on 2026-12-22; no model fills the record yet.
+``docs/DIET_PROFILES.md`` is the specification; this package is its
+executable form, and the two are held together by the unit table in
+``tests/test_diet_profiles_table.py``.
 
 A *fact record* says what is true of one menu dish whatever the diner eats:
-the role each of thirteen ingredient groups plays in it, the kind of dairy,
-a protein level, how much carbohydrate stays once everything removable is
-taken away, and Keton's carbohydrate facts and flags. A *diet profile* is a
+the role each of fourteen ingredient groups plays in it, the kind of dairy
+and of added sugar, a protein level, how much carbohydrate stays once
+everything removable is taken away, and Keton's carbohydrate facts and
+flags. A *diet profile* is a
 short rule over that record, so a new dietary preference needs no new model.
 
-This is version 2 of the record, revised after the research in
-``docs/DIET_RESEARCH.md``: ``carb_load``, ``dairy_kind``, the ``gelatin``
-group, ``ingredient_flags`` and the notes that go with a verdict are new.
+This is version 3 of the record. Version 2 followed the research in
+``docs/DIET_RESEARCH.md``; version 3 follows the owner's answers: the
+``shellfish`` group, ``sugar_kind``, the ``low_lactose`` dairy kind and the
+``lactose_free`` and ``no_shellfish`` profiles are new, and the rennet flag
+and its note are gone.
 
 * :mod:`app.facts.names` holds the names: groups, roles, profiles,
   verdicts, notes, and each avoidance profile's avoid-set.

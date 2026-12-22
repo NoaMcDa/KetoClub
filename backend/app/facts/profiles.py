@@ -1,4 +1,4 @@
-"""The diet profiles: a fact record to a verdict (D64, proposed; version 2).
+"""The diet profiles: a fact record to a verdict (D64; version 3).
 
 :func:`verdict` answers one profile and :func:`combined_verdict` several
 chosen together. Each answer carries the verdict, the rule code that decided
@@ -40,19 +40,20 @@ from typing import Final
 
 from app.facts.names import (
     AVOID_SETS,
+    DAIRY_KINDS_AVOIDED,
     GOAL_PROFILES,
-    PALEO_DAIRY_AVOIDED,
     SEPARABLE_STARCH,
     SEVERITY,
+    SUGAR_KINDS_AVOIDED,
     SWEETENERS,
     CarbLoad,
     DairyKind,
     Group,
-    IngredientFlag,
     Note,
     Profile,
     ProteinLevel,
     Role,
+    SugarKind,
     Verdict,
 )
 from app.facts.record import DishFacts
@@ -78,6 +79,8 @@ the order Keton's tree reads them."""
 
 _REFUSED: Final = frozenset({Verdict.NOT_SUITABLE, Verdict.NOT_A_DISH})
 _SOFT_ROLES: Final = frozenset({Role.POSSIBLE, Role.REMOVABLE})
+_EVERY_DAIRY: Final = frozenset(DairyKind)
+_EVERY_SUGAR: Final = frozenset(SugarKind)
 _COOKING_FATS: Final = frozenset({DairyKind.CLARIFIED, DairyKind.BUTTER})
 
 Answer = tuple[Verdict, str, tuple[Group, ...]]
@@ -186,13 +189,16 @@ def _high_protein(facts: DishFacts) -> Answer:
 def avoid_set(facts: DishFacts, profile: Profile) -> frozenset[Group]:
     """The groups ``profile`` avoids in this dish.
 
-    It is the profile's avoid-set, except that paleo reads ``dairy`` by its
-    kind: ghee and butter are not avoided
-    (:data:`app.facts.names.PALEO_DAIRY_AVOIDED`).
+    It is the profile's avoid-set, less ``dairy`` or ``added_sugar`` when the
+    profile accepts the kind this dish has
+    (:data:`app.facts.names.DAIRY_KINDS_AVOIDED`,
+    :data:`app.facts.names.SUGAR_KINDS_AVOIDED`).
     """
     avoided = AVOID_SETS[profile]
-    if profile is Profile.PALEO and facts.dairy_kind not in PALEO_DAIRY_AVOIDED:
-        return avoided - {Group.DAIRY}
+    if facts.dairy_kind not in DAIRY_KINDS_AVOIDED.get(profile, _EVERY_DAIRY):
+        avoided -= {Group.DAIRY}
+    if facts.sugar_kind not in SUGAR_KINDS_AVOIDED.get(profile, _EVERY_SUGAR):
+        avoided -= {Group.ADDED_SUGAR}
     return avoided
 
 
@@ -229,12 +235,12 @@ def _notes(facts: DishFacts, profile: Profile) -> tuple[Note, ...]:
         Note.DAIRY_COOKING_FAT: profile is Profile.DAIRY_FREE
         and dairy in _SOFT_ROLES
         and facts.dairy_kind in _COOKING_FATS,
-        Note.RENNET: profile is Profile.VEGETARIAN
-        and IngredientFlag.ANIMAL_RENNET_CHEESE in facts.ingredient_flags,
         Note.PALEO_BUTTER: profile is Profile.PALEO
         and has(Group.DAIRY)
         and facts.dairy_kind is DairyKind.BUTTER,
         Note.PALEO_HONEY: profile is Profile.PALEO and has(Group.HONEY),
+        Note.PALEO_SYRUP: profile is Profile.PALEO
+        and facts.sugar_kind is SugarKind.SYRUP,
         Note.PALEO_PROCESSED_MEAT: profile is Profile.PALEO
         and has(Group.PROCESSED_MEAT),
     }
