@@ -105,8 +105,15 @@ sending anything and names the line and the rule. An invented example for
 the second dish above:
 
 ```json
-{"id": "m1-2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none"}, "evidence": {"dairy": "feta"}, "protein_level": "low", "carb_facts": ["keto_core"], "carb_flags": []}}
+{"id": "m1-2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta"}, "dairy_kind": "other", "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}}
 ```
+
+This is a record of version 2 of the schema: `carb_load` and the `gelatin`
+group are required, and a dish with dairy names its `dairy_kind`
+(`docs/DIET_PROFILES.md`, section 3). The tool checks a truth line and a
+model's answer against the schema only. The rules a schema cannot say
+(section 3.5 there, `app.facts.record.validate`) are not applied by the
+tool: check your truth file with that function before a run that matters.
 
 A dish with no truth line is sent and counted but not scored. A truth line
 for a dish that is not in the dishes file is never scored.
@@ -169,9 +176,11 @@ The report records the level that was sent.
 ## 5. What goes to a model
 
 - The system prompt, `prompt.md` (English instructions, Hebrew and English
-  examples). **Its definitions of the twelve groups and of the carb facts
-  and flags are a first draft**; the comment at the top of the file says
-  what to correct them from. Edit that file, not the code. A test fails if
+  examples). **Its definitions of the thirteen groups, the carb load and
+  the carb facts and flags were rewritten for version 2 of the fact record
+  from `docs/DIET_PROFILES.md`, and are still a draft the owner has not
+  approved**; the comment at the top of the file says what to correct them
+  from. Edit that file, not the code. A test fails if
   the prompt stops naming any value of the schema.
 - One menu's dishes as text, each under a short id (`[d1]`, `[d2]`, ...) in
   the four Hebrew-labelled lines Keton reads. Your file's `id` and `menu_id`
@@ -249,10 +258,16 @@ English, some with options), with the price table as read on 2026-12-22.
 The dry run guesses tokens as UTF-8 bytes divided by 3; real tokenizers
 differ, and Hebrew is where they differ most.
 
-Input, per request: the instructions (about 3,200 tokens), the schema where
-it is sent (about 900), and 50 dishes (about 3,000): about 7,100 tokens, or
-6,200 for the two models that are sent no schema. Four requests: about
-28,400 (24,700).
+**The dishes were not run again for version 2 of the fact record.** The
+input figures below are the version 1 dry run plus the growth of the
+instructions and the schema, measured with the tool's own estimator: 3,400
+tokens a request (3,415 for GPT-6 Luna's strict schema, 3,261 where no
+schema is sent). Run `--dry-run` on your own dishes for a fresh figure.
+
+Input, per request: the instructions (about 6,400 tokens, 3,200 in version
+1), the schema where it is sent (about 1,050), and 50 dishes (about 3,000):
+about 10,500 tokens, or 9,400 for the two models that are sent no schema.
+Four requests: about 42,000 (37,700).
 
 Output is the real unknown. Two cases:
 
@@ -264,29 +279,29 @@ Output is the real unknown. Two cases:
 
 | Model | $ per 1M in / out | Low: arithmetic | Low | High: arithmetic | High |
 |---|---|---|---|---|---|
-| `claude-haiku-5-5` | 0.10 / 0.50 | (28,320 x 0.10 + 20,000 x 0.50) / 1M | $0.013 | (28,320 x 0.10 + 50,000 x 0.50) / 1M | $0.028 |
-| `gpt-6-luna` | 0.10 / 0.50 | (28,660 x 0.10 + 20,000 x 0.50) / 1M | $0.013 | (28,660 x 0.10 + 50,000 x 0.50) / 1M | $0.028 |
-| `gemini-3.1-flash-lite` | 0.25 / 1.50 | (28,412 x 0.25 + 20,000 x 1.50) / 1M | $0.037 | (28,412 x 0.25 + 50,000 x 1.50) / 1M | $0.082 |
-| `gemini-3.5-flash-lite` | 0.30 / 2.50 | (28,412 x 0.30 + 20,000 x 2.50) / 1M | $0.059 | (28,412 x 0.30 + 50,000 x 2.50) / 1M | $0.134 |
-| `gemma-4-26b-cloudflare` | 0.10 / 0.30 | (24,636 x 0.10 + 20,000 x 0.30) / 1M | $0.008 | (24,636 x 0.10 + 50,000 x 0.30) / 1M | $0.017 |
-| `gemini-helium` (ceiling only) | 1.50 / 7.50 | (28,412 x 1.50 + 20,000 x 7.50) / 1M | $0.193 | (28,412 x 1.50 + 50,000 x 7.50) / 1M | $0.418 |
-| `deepseek-flash` (optional) | 0.30 / 1.20 | (24,700 x 0.30 + 20,000 x 1.20) / 1M | $0.031 | (24,700 x 0.30 + 50,000 x 1.20) / 1M | $0.067 |
-| **All seven** | | | **$0.35** | | **$0.77** |
+| `claude-haiku-5-5` | 0.10 / 0.50 | (41,920 x 0.10 + 20,000 x 0.50) / 1M | $0.014 | (41,920 x 0.10 + 50,000 x 0.50) / 1M | $0.029 |
+| `gpt-6-luna` | 0.10 / 0.50 | (42,320 x 0.10 + 20,000 x 0.50) / 1M | $0.014 | (42,320 x 0.10 + 50,000 x 0.50) / 1M | $0.029 |
+| `gemini-3.1-flash-lite` | 0.25 / 1.50 | (42,012 x 0.25 + 20,000 x 1.50) / 1M | $0.041 | (42,012 x 0.25 + 50,000 x 1.50) / 1M | $0.086 |
+| `gemini-3.5-flash-lite` | 0.30 / 2.50 | (42,012 x 0.30 + 20,000 x 2.50) / 1M | $0.063 | (42,012 x 0.30 + 50,000 x 2.50) / 1M | $0.138 |
+| `gemma-4-26b-cloudflare` | 0.10 / 0.30 | (37,680 x 0.10 + 20,000 x 0.30) / 1M | $0.010 | (37,680 x 0.10 + 50,000 x 0.30) / 1M | $0.019 |
+| `gemini-helium` (ceiling only) | 1.50 / 7.50 | (42,012 x 1.50 + 20,000 x 7.50) / 1M | $0.213 | (42,012 x 1.50 + 50,000 x 7.50) / 1M | $0.438 |
+| `deepseek-flash` (optional) | 0.30 / 1.20 | (37,744 x 0.30 + 20,000 x 1.20) / 1M | $0.035 | (37,744 x 0.30 + 50,000 x 1.20) / 1M | $0.071 |
+| **All seven** | | | **$0.39** | | **$0.81** |
 
 So one pass of all seven models over 200 dishes should cost well under a
 dollar, and the five real candidates without Helium and DeepSeek about
-$0.13 to $0.29. The default limit of $2.00 covers it. If a model thinks far
+$0.14 to $0.30. The default limit of $2.00 covers it. If a model thinks far
 more than asked, the limit is what stops it, not this table.
 
 Notes on the table:
 
 - DeepSeek's price is its peak price; off-peak is half.
-- GPT-6 Luna in `schema` mode must list an evidence entry for all twelve
+- GPT-6 Luna in `schema` mode must list an evidence entry for all thirteen
   groups of every dish (OpenAI's strict mode needs every key present), so
   its real output will sit nearer the high case than the others'. The note
   on its entry in `prices.json` says how to compare it in plain JSON mode.
 - The spending guard's own guess is much higher than these on purpose. For
-  Helium it is about $0.14 a request with the default output cap, so a
+  Helium it is about $0.15 a request with the default output cap, so a
   `--max-usd` below that sends Helium nothing.
 
 Your own estimate, on your own dishes: the `--dry-run` command of section 4.
@@ -324,6 +339,11 @@ Your own estimate, on your own dishes: the `--dry-run` command of section 4.
 - **The prices** are a reading of public pages on one day. Each entry of
   `prices.json` carries its source and date; read the source again before a
   run that matters, and edit the table, never the code.
+- **The new facts of version 2 are not scored.** The scorer compares the
+  thirteen roles, the protein level, the item type and Keton's carb facts
+  and flags. It does not compare `carb_load`, `dairy_kind` or
+  `ingredient_flags`, so a model's reading of them is checked for validity
+  only.
 - **The prompt's definitions** are a draft (section 5). Scores measure the
   model *with this prompt*; a better prompt changes them.
 - **The token estimate** of the dry run is rough (section 7).
