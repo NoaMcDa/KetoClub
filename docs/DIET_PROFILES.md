@@ -1,12 +1,17 @@
 # Dish facts and diet profiles
 
-**Status: PROPOSED (decision D64 in `architecture.md`). Not approved by the
-owner. Nothing in the app or the server uses it yet.**
+**Status: the rules are decided (decision D64 in `architecture.md`). The
+owner answered the open questions on 2026-12-22. Nothing in the app or the
+server uses them yet, and the model that fills the facts is not chosen.**
 
 **Version 2, 2026-12-22.** Version 1 was written the same day from general
 knowledge. The owner said it lacked research. A research round followed
 (`docs/DIET_RESEARCH.md`), she ruled on four points, and this version was
-rewritten from both. The first section below lists every change.
+rewritten from both. The second section below lists every change.
+
+**Version 3, 2026-12-22 (evening).** The owner answered 23 of the 25
+decisions put to her. Most of her answers keep version 2's default. The
+first section below lists the ones that changed a rule.
 
 It specifies how the app can serve many ordinary dietary preferences from
 one reading of each dish.
@@ -27,12 +32,13 @@ carries one of four marks:
 
 Contents:
 
+- [What changed in version 3: the owner's answers](#what-changed-in-version-3-the-owners-answers)
 - [What changed in version 2 and why](#what-changed-in-version-2-and-why)
 
 1. [The idea in one page](#1-the-idea-in-one-page)
 2. [Glossary](#2-glossary)
 3. [The fact record](#3-the-fact-record)
-4. [The thirteen ingredient groups](#4-the-thirteen-ingredient-groups)
+4. [The fourteen ingredient groups](#4-the-fourteen-ingredient-groups)
 5. [Boundary cases, each decided one way](#5-boundary-cases-each-decided-one-way)
 6. [How a role is chosen](#6-how-a-role-is-chosen)
 7. [The protein level](#7-the-protein-level)
@@ -49,7 +55,34 @@ Contents:
 
 ---
 
+## What changed in version 3: the owner's answers
+
+"Decision N" is the number on the decisions page she answered. Section 16
+lists all 25 with her answer.
+
+| Decision | Version 2 | Her answer | What changed | Rows it moved |
+|---|---|---|---|---|
+| 5. What dairy-free is for | All dairy, one profile | Two separate settings | A new profile, `lactose_free`, beside `dairy_free`. A new dairy kind, `low_lactose`: hard cheese, or dairy the menu calls lactose-free. Lactose-free avoids only dairy of kind `other`. | none for dairy-free; the new column |
+| 7. Rennet | A soft note for vegetarians | Not mentioned at all | The note `rennet` and the field `ingredient_flags` are deleted. | 9 (its note) |
+| 8. Gelatin and pescatarians | Avoided | Not avoided, "only if it is beef gelatin" | `gelatin` leaves pescatarian's avoid-set. When the menu's words name the animal ("ג'לטין בקר"), the record gives `meat` the same role, and pescatarian refuses the meat. | 36, 69, 70: pescatarian to yes; new 72 |
+| 9. Shellfish | Included, no other option | Included, and a separate "no shellfish" preference | A fourteenth group, `shellfish`, always inside `fish_seafood`, and a new profile, `no_shellfish`. | new 73, 75; the new column |
+| 19. Grilled steak and dairy-free | Ask about butter on every steak | Ask only when butter is written ("it usually is written") | A steak's unwritten butter is no longer `possible`. | 1: dairy-free change to yes |
+| 21. Date syrup and maple under paleo | Refused, as added sugar | Accepted with a note, like honey | A new fact, `sugar_kind` (`syrup` or `other`), and the note `paleo_syrup`. Paleo avoids only added sugar of kind `other`. | new 74 |
+
+Her answer to decision 8 is short, and it was read this way: gelatin whose
+source the menu does not name is not a question for a pescatarian.
+
+Two things follow from her answers and were not asked: the safety wording
+(section 13) also goes with `lactose_free` and `no_shellfish`, because both
+name something people are allergic or intolerant to; and crab sticks are
+`possible` shellfish (4.8).
+
+---
+
 ## What changed in version 2 and why
+
+This section is the record of version 2. Where the table above differs, the
+table above is the rule.
 
 The shape is kept: groups with four roles, evidence, a protein level,
 Keton's carb facts and flags, and keto decided by Keton's own tree. Four
@@ -85,16 +118,16 @@ profile's verdict on it changed. Rows 61 to 71 are new.
 | 9 | Paleo avoided `processed_meat`. | Not avoided. The note `paleo_processed_meat` says versions differ. | **Sourced** split: Cordain's site refuses bacon, Kresser allows it in moderation. | 27 no to change |
 | 10 | Paleo accepted honey with no remark. | Accepted, with the note `paleo_honey`. | **Sourced** split: occasional on Cordain's site, refused in the 30-day versions. | none (notes on 32, 60) |
 | 11 | Dairy was one fact for every profile. | Still one group. `dairy_kind` says `clarified`, `butter` or `other`. Dairy-free and vegan read every kind as dairy. Dairy-free adds the note `dairy_cooking_fat` when butter or ghee is `possible` or `removable`. | **Sourced**: butter and ghee are on the milk-allergy list (FARE) and "still dairy" (Go Dairy Free); ghee holds under 3 mg of lactose per 100 g, butter about 0.7 g (Portnoi and MacDonald 2015). **Inference**: the soft note. | none (notes on 1, 34, 62) |
-| 12 | Gelatin was not tracked. A panna cotta read suitable for a vegetarian. | A thirteenth group, `gelatin`. Vegetarian, pescatarian and vegan avoid it. | **Sourced**: the Vegetarian Society, V-Label and the American Vegan Society exclude gelatin by name. The dessert list is sourced in part (4.13). | 36: vegetarian and pescatarian yes to change; new 69, 70 |
+| 12 | Gelatin was not tracked. A panna cotta read suitable for a vegetarian. | A thirteenth group, `gelatin`. Vegetarian, pescatarian and vegan avoid it. | **Sourced**: the Vegetarian Society, V-Label and the American Vegan Society exclude gelatin by name. The dessert list is sourced in part (4.14). | 36: vegetarian and pescatarian yes to change; new 69, 70 |
 | 13 | Rennet was not tracked. | A flag, `animal_rennet_cheese`, and a soft note for vegetarians. Never a verdict. | **Sourced**: the Vegetarian Society's cheese list. Practice varies (Healthline). | none (note on 9) |
 | 14 | Egg was `possible` in schnitzel and challah. | `core` in both. | **Sourced**: an Israeli schnitzel is coated with beaten egg and breadcrumbs; challah is made with eggs (Wikipedia). | none (facts of 2, 3; new 67) |
 | 15 | "Oats are not gluten." | Oats and granola are `possible` for gluten. | **Sourced**: ordinary oats are contaminated with wheat (Coeliac UK; https://celiac.org/gluten-free-living/gluten-free-foods/). | 33, 42, 60: gluten-free yes to change |
-| 16 | Soy sauce in a stir-fry was `core` gluten. | Soy sauce is a gluten ingredient. Its role is `possible`, unless the sauce is what the dish is (teriyaki, a soy glaze): then `core`. | **Sourced** ingredient (Celiac Disease Foundation). **Inference**: the role. The owner's open decision 6. | 56: gluten-free no to change |
+| 16 | Soy sauce in a stir-fry was `core` gluten. | Soy sauce is a gluten ingredient. Its role is `possible`, unless the sauce is what the dish is (teriyaki, a soy glaze): then `core`. | **Sourced** ingredient (Celiac Disease Foundation). **Inference**: the role. The owner's decision 6. | 56: gluten-free no to change |
 | 17 | A grilled steak had no dairy. | `dairy` is `possible`, kind `butter`. Butter written on top is `removable`. | **Sourced**: "You can't see the butter after it melts" (FARE). | 1: dairy-free yes to change; new 62 |
 | 18 | Fries and sausages had no gluten. | `possible`: a flour coating on fries, a filler in sausages. | **Sourced**: both are named hidden sources (Celiac Disease Foundation). | 27, 58: gluten-free yes to change; 58: paleo yes to change |
 | 19 | Hidden fish: Thai and Vietnamese dishes, Caesar dressing. | Also dashi and bonito (miso soup, Japanese sauces), shrimp paste, oyster sauce in an Asian stir-fry, Worcestershire sauce, kimchi. | **Sourced**: The Takeout, VRG, https://en.wikipedia.org/wiki/Miso_soup. | 56: vegetarian and vegan yes to change; new 64 |
 | 20 | Hidden meat: onion soup, risotto, gravy. | Also any soup that names no meat. Lard is named as meat. | **Sourced** rule (Vegetarian Society; VRG on mulukhiya; https://en.wikipedia.org/wiki/French_onion_soup). Where lard hides: **unknown**. | none; new 71 |
-| 21 | No added sugar asked wherever sugar was "usual". | It asks only on a short list: sauces, dressings and glazes that are usually sweet, Asian stir-fries, coleslaw, sushi rice, iced coffee and shakes. Never for bread, pickles, a marinade or a tomato sauce. | **Inference**: the long list marks most of a menu "ask". The owner's open decision 10. | 56: no added sugar and whole food yes to change (an Asian stir-fry) |
+| 21 | No added sugar asked wherever sugar was "usual". | It asks only on a short list: sauces, dressings and glazes that are usually sweet, Asian stir-fries, coleslaw, sushi rice, iced coffee and shakes. Never for bread, pickles, a marinade or a tomato sauce. | **Inference**: the long list marks most of a menu "ask". The owner's decision 10. | 56: no added sugar and whole food yes to change (an Asian stir-fry) |
 | 22 | Granola's sugar was `possible`. | Granola is sweetened by its recipe, so its sugar takes the granola's own role. | **Sourced**: "rolled oats, nuts, seeds, honey (or other sweeteners such as brown sugar)" (https://en.wikipedia.org/wiki/Granola). | 33: whole food in delivery, change to no; facts of 60 |
 | 23 | A kebab had no `added_sugar`. | Unchanged, and now said out loud: two kebab recipes were read, and only one adds date syrup. Both bind with breadcrumbs. | **Sourced**: Makor Rishon; https://www.bhol.co.il/news/1673768. One recipe of two is not a practice. | none |
 | 24 | Firm tofu as the body was `high` protein. | Unchanged, now sourced. The EU's "high protein" claim is a different measure and is named in 7. | **Sourced**: half a cup of firm tofu is 21.76 g (USDA). | none; new 68 |
@@ -131,7 +164,7 @@ So a new preference costs a rule and a row in a table, not a model.
 
 | | Today | Proposed |
 |---|---|---|
-| What the model answers | keto verdict, 12 carb facts, 5 flags | the same, plus 13 ingredient groups, a dairy kind, a protein level and a carb load |
+| What the model answers | keto verdict, 12 carb facts, 5 flags | the same, plus 14 ingredient groups, a dairy kind, a sugar kind, a protein level and a carb load |
 | Who decides a verdict | the owner's tree (`derive`) | the same tree for keto; one short rule per other profile |
 | Adding a preference | a new model | a new rule |
 | Keto | Keton | Keton, unchanged |
@@ -152,19 +185,19 @@ extractor (that is the bake-off) and it builds no screen.
 |---|---|
 | **Dish fact** | Something true of a dish whatever the diner eats. Example: "contains cheese, as a topping". |
 | **Fact record** | All the facts of one dish, in one JSON object (`backend/app/facts/dish_facts.schema.json`). |
-| **Ingredient group** | One of thirteen families of ingredients a diet may avoid: `dairy`, `gluten`, `grains`, `refined_grain`, `legumes`, `meat`, `fish_seafood`, `egg`, `honey`, `added_sugar`, `deep_fried`, `processed_meat`, `gelatin`. |
+| **Ingredient group** | One of fourteen families of ingredients a diet may avoid: `dairy`, `gluten`, `grains`, `refined_grain`, `legumes`, `meat`, `fish_seafood`, `shellfish`, `egg`, `honey`, `added_sugar`, `deep_fried`, `processed_meat`, `gelatin`. |
 | **Role** | What part a group plays in a dish. One of four values, below. |
 | `none` | The group is not in the dish. |
 | `core` | The group is built into the dish. The kitchen cannot leave it out. The app suggests another dish. |
 | `removable` | The group is a separate part that the kitchen can leave off or swap, or the menu itself offers a way round it. |
 | `possible` | The group is not written, but dishes of this kind usually have it. The diner should ask. |
 | **Evidence** | The dish's own words that show a group. Copied, never invented. At most 60 characters. Example: `"גבינת פטה"`. |
-| **Dairy kind** | Which dairy is in the dish: `clarified` (ghee), `butter` or `other`. |
+| **Dairy kind** | Which dairy is in the dish: `clarified` (ghee), `butter`, `low_lactose` (hard cheese) or `other`. |
+| **Sugar kind** | Which added sugar is in the dish: `syrup` (date syrup or maple) or `other`. |
 | **Carb load** | How much carbohydrate stays once everything removable is taken away: `trace`, `moderate`, `high` or `unknown`. A level, never a number. |
 | **Protein level** | How much protein one portion gives: `low`, `medium`, `high` or `unknown`. A level, never a number. |
-| **Ingredient flag** | A fact about a named ingredient that no group holds. There is one: `animal_rennet_cheese`. |
-| **Diet profile** | One dietary preference as a rule over the fact record. Version 1 of the app has eleven. |
-| **Avoidance profile** | A profile that is only a list of groups to avoid (its *avoid-set*). Eight of the eleven. |
+| **Diet profile** | One dietary preference as a rule over the fact record. Version 1 of the app has thirteen. |
+| **Avoidance profile** | A profile that is only a list of groups to avoid (its *avoid-set*). Ten of the thirteen. |
 | **Goal profile** | A profile that wants more of something. There is one: `high_protein`. |
 | **Verdict** | What a profile says of a dish. One of four values, below. |
 | `suitable` | Order it as it is. |
@@ -193,27 +226,34 @@ The four verdicts are Keton's four colours under diet-neutral names:
 | Field | Required | Values | Meaning |
 |---|---|---|---|
 | `item_type` | yes | `dish`, `dip`, `drink`, `deal`, `not_a_dish` | Keton's item types, unchanged. |
-| `groups` | yes | all thirteen groups, each with a role | The heart of the record. |
+| `groups` | yes | all fourteen groups, each with a role | The heart of the record. |
 | `evidence` | no | group to a string of at most 60 characters | The dish's words for a group that is not `none`. |
 | `option_exists` | no | a list of groups | The `removable` groups the menu itself lets the diner avoid. Section 11. |
-| `dairy_kind` | when dairy is not `none` | `none`, `clarified`, `butter`, `other` | **New.** Section 3.3. |
-| `ingredient_flags` | no | a list; one value, `animal_rennet_cheese` | **New.** Section 3.4. |
+| `dairy_kind` | when dairy is not `none` | `none`, `clarified`, `butter`, `low_lactose`, `other` | Section 3.3. |
+| `sugar_kind` | when added sugar is not `none` | `none`, `syrup`, `other` | **New.** Section 3.4. |
 | `protein_level` | yes | `low`, `medium`, `high`, `unknown` | Section 7. |
-| `carb_load` | yes | `trace`, `moderate`, `high`, `unknown` | **New.** Section 3.2. |
+| `carb_load` | yes | `trace`, `moderate`, `high`, `unknown` | Section 3.2. |
 | `carb_facts` | yes | Keton's twelve facts | Unchanged (`ml/tags/derive.py`). They keep driving keto. |
 | `carb_flags` | yes | Keton's five flags | Unchanged. |
 
 ### 3.1 What changed in the schema file
 
-This is version 2 of the schema. A version 1 record is not valid under it:
-`carb_load` and the `gelatin` group are required.
+This is version 3 of the schema. A version 2 record is not valid under it:
+the `shellfish` group is required, a dish with added sugar needs a
+`sugar_kind`, and `ingredient_flags` is refused.
 
-| Change | Why |
+| Change in version 3 | Why |
+|---|---|
+| `shellfish`, a fourteenth group | "No shellfish" is a preference of its own (decision 9). |
+| `sugar_kind` | Paleo accepts date syrup and maple syrup and no other sugar (decision 21). |
+| `low_lactose`, a dairy kind | Lactose-free accepts hard cheese (decision 5). |
+| `ingredient_flags`, removed | Its one flag, on rennet, is not used (decision 7). |
+
+| Change in version 2 | Why |
 |---|---|
 | `carb_load`, required | Low carb needs the size of the carbohydrate, not only where it sits. |
 | `gelatin`, a thirteenth group | Every vegetarian standard read excludes gelatin. |
 | `dairy_kind`, optional in the schema | Paleo and dairy-free read butter and ghee differently from cheese. |
-| `ingredient_flags`, optional | A soft note on cheeses set with animal rennet. |
 | `dairy_kind` may be `none` | A provider's strict output mode makes every key required, so the key needs a value for a dish with no dairy. |
 
 The schema uses only the keywords the bake-off's validator reads (`type`,
@@ -271,29 +311,37 @@ recorded by Keton's fact `fixed_carb_side`, and low carb answers
 | `none` | The `dairy` role is `none`. The key may also be left out. |
 | `clarified` | Ghee, samneh or clarified butter, and no other dairy. |
 | `butter` | Butter, and nothing heavier. |
-| `other` | Cheese, cream, milk, yogurt, labaneh, ice cream, whey, or anything else made of milk. |
+| `low_lactose` | Hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyère, "גבינה צהובה"), or dairy the menu itself calls lactose-free, and nothing heavier. |
+| `other` | Milk, cream, yogurt, labaneh, ice cream, whey, a fresh, soft or brined cheese (mozzarella, feta, cream cheese), a cheese the menu does not name, or anything else made of milk. |
 
 When several kinds are in the dish, the heaviest is recorded: `other`, then
-`butter`, then `clarified`. For a `possible` dairy the kind is the one the
-usual practice means: `butter` on a steak, `other` in mashed potato (butter
-or milk).
+`low_lactose`, then `butter`, then `clarified`. For a `possible` dairy the
+kind is the one the usual practice means: `butter` in baklava, `other` in
+mashed potato (butter or milk).
+
+That butter, ghee and hard cheese are low in lactose is **sourced**
+(`docs/DIET_RESEARCH.md`). Which cheeses count as hard, and mozzarella and
+feta falling outside, is an **inference** on the careful side.
 
 | Who reads it | How |
 |---|---|
 | dairy-free, vegan | Every kind is dairy. **Sourced**: FARE's milk-allergy list names butter and ghee; Go Dairy Free says of ghee "it's still dairy". |
 | dairy-free, as a note | Butter or ghee that is `possible` or `removable` adds `dairy_cooking_fat`: "a little dairy, can usually be cooked in oil". **Inference.** |
-| paleo | Only `other` is avoided. Butter adds a note. Section 9.12. |
+| lactose-free | Only `other` is avoided. Section 9.14. |
+| paleo | `low_lactose` and `other` are avoided: cheese is cheese. Butter adds a note. Section 9.12. |
 
-### 3.4 `ingredient_flags`
+### 3.4 `sugar_kind`
 
-One flag, `animal_rennet_cheese`: the dish names a cheese that is
-traditionally set with animal rennet.
-
-| | |
+| Kind | Meaning |
 |---|---|
-| Cheeses | Parmesan (Parmigiano Reggiano) always. Usually: Pecorino Romano, Gruyère, Manchego, Emmental, Gorgonzola, Roquefort. **Sourced**: the Vegetarian Society's list. |
-| Not on the list | Grana Padano: **unknown** (the page opened, https://en.wikipedia.org/wiki/Grana_Padano, does not mention rennet). Which rennet Israeli dairies use: **unknown**. |
-| Effect | A note for vegetarians, never a verdict. Sources disagree on practice: the societies exclude animal rennet, and Healthline calls it "largely a matter of personal choice". |
+| `none` | The `added_sugar` role is `none`. The key may also be left out. |
+| `syrup` | Date syrup (silan) or maple syrup, and no other added sugar. |
+| `other` | Sugar, any other syrup, a sweet sauce, jam, a dessert, a sweetened drink, or a sugar that is only usual and not written. |
+
+When both are in the dish, `other` is recorded. Only paleo reads the kind:
+it accepts `syrup` with the note `paleo_syrup` (**owner's decision** 21).
+For every other profile a syrup is an added sugar like any other. Agave,
+molasses and coconut sugar are `other`: her answer named two syrups.
 
 ### 3.5 Rules the schema cannot say
 
@@ -304,10 +352,11 @@ The validator (`backend/app/facts/record.py`) checks the schema and these:
 | Evidence is given only for a group that is not `none`, and is not blank. | Evidence for nothing is a mistake. |
 | `option_exists` names only groups whose role is `removable`. | A core group has no way round. A possible group is not written. |
 | `dairy_kind` is `none` (or left out) exactly when `dairy` is `none`. | The kind describes the dairy that is there. |
-| `animal_rennet_cheese` only on a dish whose dairy kind is `other`. | The flag is about a cheese. |
-| An item that is `not_a_dish` has every group `none`, no evidence, protein and carb load `unknown`, no dairy kind, no flag, no carb facts or flags. | Cutlery has no ingredients. |
+| `sugar_kind` is `none` (or left out) exactly when `added_sugar` is `none`. | The kind describes the sugar that is there. |
+| An item that is `not_a_dish` has every group `none`, no evidence, protein and carb load `unknown`, no dairy or sugar kind, no carb facts or flags. | Cutlery has no ingredients. |
 | `refined_grain` is never stronger than `grains`. | Every refined grain is a grain. |
 | `processed_meat` is never stronger than `meat`. | Every processed meat is meat. |
+| `shellfish` is never stronger than `fish_seafood`. | All shellfish is seafood. |
 | The item type, carb facts and carb flags pass Keton's own nine checks. | The same checks Keton's labels passed. |
 
 "Stronger" uses one order: `none` < `possible` < `removable` < `core`.
@@ -327,7 +376,7 @@ are what makes "low carb is never stricter than keto" true (9.4).
 
 ---
 
-## 4. The thirteen ingredient groups
+## 4. The fourteen ingredient groups
 
 Each group below has: a definition, what counts, what does not, example
 words in Hebrew and English, and its hard cases. The Hebrew word lists are
@@ -346,9 +395,9 @@ sugar, and lactose-free milk is still dairy (Monash University).
 | Does not count | eggs, mayonnaise, coconut milk or cream, soy, oat or almond "milk", cocoa butter, peanut butter, tahini |
 | Hebrew | חלב, שמנת, שמנת חמוצה, חמאה, גהי, יוגורט, לבנה, גבינה, פטה, מוצרלה, פרמזן, חלומי, קוטג', גלידה, רוטב רוזה, אלפרדו |
 | English | milk, cream, butter, ghee, yogurt, labneh, cheese, feta, mozzarella, parmesan, halloumi, ice cream, Alfredo |
-| Hidden, `possible` | A grilled steak (butter melted on it; **sourced**, FARE). Mashed potato (butter or milk). Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Plain "chocolate". |
+| Hidden, `possible` | Mashed potato (butter or milk). Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Plain "chocolate". |
 | Not in Israel | An Israeli schnitzel is fried in oil, shawarma comes with tahini, challah is parve: dairy is `none` (**sourced**, Wikipedia). |
-| Not flagged | Butter on fish, vegetables or rice, and milk in an omelette: **unknown**, no source was read, so `none`. |
+| Not flagged | Butter on a grilled steak that the menu does not write: FARE warns of it, and the owner decided to flag only written butter, because menus here usually write it (decision 19). Butter on fish, vegetables or rice, and milk in an omelette: **unknown**, no source was read, so `none`. |
 
 The kind of dairy is its own fact (3.3).
 
@@ -366,9 +415,9 @@ Foundation.
 | English | bread, pita, bun, pasta, couscous, bulgur, flour, breadcrumbs, batter, dough, schnitzel, soy sauce, teriyaki, seitan, beer, spelt |
 | A Hebrew trap | כוסמין (spelt) is wheat. כוסמת (buckwheat) is not. |
 | Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. |
-| Soy sauce | `possible` as a seasoning. `core` when the sauce is what the dish is: teriyaki, a soy glaze. The role is an **inference**, and the owner's open decision 6. |
+| Soy sauce | `possible` as a seasoning. `core` when the sauce is what the dish is: teriyaki, a soy glaze. The role is an **inference**, and the owner's decision 6. |
 | Oats | `possible`, not `none`. **Sourced**: sources disagree; ordinary oats are contaminated (Coeliac UK; Celiac Disease Foundation). |
-| Not flagged | Omelettes, cream soups, dressings and marinades are named as hidden sources by the Celiac Disease Foundation, and are not flagged here: it would mark most of a menu "ask". Open point 9. Gluten in miso: **unknown**. |
+| Not flagged | Omelettes, cream soups, dressings and marinades are named as hidden sources by the Celiac Disease Foundation, and are not flagged here: it would mark most of a menu "ask". The owner's decision 20. Gluten in miso: **unknown**. |
 | The menu's word | A menu that says "ללא גלוטן" sets it to `none`. The app then says "no gluten ingredients listed", never "gluten-free" (section 13). |
 
 ### 4.3 `grains`
@@ -439,10 +488,25 @@ made from them.
 | English | fish, salmon, tuna, sea bream, cod, anchovy, herring, shrimp, calamari, mussels, roe, fish sauce, oyster sauce, dashi, bonito |
 | Hidden, `possible` | Thai and Vietnamese dishes (fish sauce, shrimp paste, dried shrimp). Miso soup and other Japanese soups and sauces (dashi, bonito). An Asian stir-fry sauce (oyster sauce). Caesar dressing (anchovy, Worcestershire). Kimchi. |
 | Sources | **Sourced**: The Takeout (fish sauce, oyster sauce, shrimp paste, dashi); VRG (fish paste in a Thai curry "will not be noted in the menu item"); https://en.wikipedia.org/wiki/Miso_soup (dashi of dried sardines, kelp, bonito or shiitake; "Kelp or shiitake dashi give a vegetarian soup stock"); https://en.wikipedia.org/wiki/Caesar_salad ("Contemporary recipes typically include anchovies"). |
-| Pescatarian | Needs none of these flags: fish is fine. |
+| Pescatarian | Needs none of these flags: fish and shellfish are fine. |
 | Not flagged | Anchovy in puttanesca and tapenade, fish broth in ramen: **unknown**. |
 
-### 4.8 `egg`
+### 4.8 `shellfish`
+
+**Definition.** Seafood that is not fish: crustaceans and molluscs, and
+anything made from them. Always inside `fish_seafood`, with a role that is
+never stronger.
+
+| | |
+|---|---|
+| Counts | shrimp, prawns, crab, lobster, calamari, octopus, mussels, clams, oysters, scallops; shrimp paste, dried shrimp, oyster sauce |
+| Does not count | fish of any kind, roe, fish sauce, anchovy, dashi |
+| Hebrew | פירות ים, שרימפס, חסילונים, סרטן, לובסטר, קלמרי, תמנון, מולים, צדפות, סקאלופ, רוטב צדפות |
+| English | shellfish, shrimp, prawn, crab, lobster, calamari, octopus, mussels, clams, oysters, scallops, oyster sauce |
+| Hidden, `possible` | Thai and Vietnamese dishes (dried shrimp, shrimp paste). An Asian stir-fry sauce (oyster sauce). **Sourced**, the same pages as 4.7. Crab sticks ("קאני", "סורימי"): made of white fish, and some brands add crab extract. **Inference.** |
+| Who avoids it | Only `no_shellfish`. Vegetarian and vegan already avoid `fish_seafood`. |
+
+### 4.9 `egg`
 
 **Definition.** Birds' eggs, and anything made mainly with them.
 
@@ -455,7 +519,7 @@ made from them.
 | `core` by recipe | A schnitzel: "coated with beaten egg and breadcrumbs" (**sourced**, Wikipedia: Israeli schnitzel). Challah: eggs in the dough and an egg wash; a "water challah" has none (**sourced**, Wikipedia: Challah). |
 | Hidden, `possible` | Fresh pasta ("usually made with a mixture of eggs and ... flour", https://en.wikipedia.org/wiki/Pasta; dry pasta needs none). Caesar dressing ("eggs or egg yolks", https://en.wikipedia.org/wiki/Caesar_salad). Fried rice and noodle dishes that name no egg (**sourced**, VRG). Brioche and cakes. |
 
-### 4.9 `honey`
+### 4.10 `honey`
 
 **Definition.** Bees' honey.
 
@@ -468,7 +532,7 @@ made from them.
 | Hard cases | **Honey is recorded here and nowhere else.** It is never repeated as `added_sugar`. Baklava ("sweetened with either syrup or honey", https://en.wikipedia.org/wiki/Baklava) and challah are `possible`. |
 | Who avoids it | No added sugar, vegan (**owner's ruling** R4; **sourced**: FDA counts honey as added sugar, and The Vegan Society excludes it). Low carb refuses it cooked in. Paleo and whole food accept it; paleo adds a note. |
 
-### 4.10 `added_sugar`
+### 4.11 `added_sugar`
 
 **Definition.** Sugar and sweet syrups put into a dish or a drink, other
 than honey.
@@ -482,12 +546,12 @@ than honey.
 | The definition | **Sourced**: the FDA counts as added sugars the sugars added in processing, and also honey, syrups and concentrated fruit or vegetable juices; the sugars of milk, fruit and vegetables do not count (https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label). The EU allows "with no added sugars" only where no mono- or disaccharides were added "or any other food used for its sweetening properties" (https://www.legislation.gov.uk/eur/2006/1924/annex). So date syrup and date paste used to sweeten count. |
 | `core` by recipe | Teriyaki: soy sauce, mirin or sake, and sugar, brushed on while the food cooks (https://en.wikipedia.org/wiki/Teriyaki). Challah: sugar is a main ingredient (Wikipedia). |
 | Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. |
-| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's open decision 10. |
+| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
-| Dried fruit used to sweeten | **Unknown** as a menu rule. The EU wording would count it; whole dried fruit in a dish is not counted here. Open decision 11. |
+| Dried fruit used to sweeten | **Unknown** as a menu rule. The EU wording would count it; whole dried fruit in a dish is not counted here (the owner's decision 11). |
 
-### 4.11 `deep_fried`
+### 4.12 `deep_fried`
 
 **Definition.** Cooked under oil, or breaded or battered and then fried.
 
@@ -499,7 +563,7 @@ than honey.
 | English | fried, deep-fried, fries, chips, falafel, schnitzel, tempura, crispy, battered, onion rings. Not counted: stir-fried, seared, grilled, baked |
 | Hard cases | A schnitzel is deep-fried even if the kitchen uses a pan. A baked schnitzel is not. Hot wings are `possible`. |
 
-### 4.12 `processed_meat`
+### 4.13 `processed_meat`
 
 **Definition.** Red meat or poultry that was cured, smoked, salted, or made
 into a sausage. Always inside `meat`.
@@ -513,7 +577,7 @@ into a sausage. Always inside `meat`.
 | Hard cases | Every sausage counts, fresh ones too. Smoked salmon does not. A cholent is `possible` (a sausage in the pot: **unknown**, background knowledge only). |
 | Who avoids it | Whole food. Paleo no longer does: it adds a note (9.12). |
 
-### 4.13 `gelatin`
+### 4.14 `gelatin`
 
 **Definition.** Gelatin: a setting agent made from animal bone and skin.
 **Sourced**: https://en.wikipedia.org/wiki/Gelatin_dessert.
@@ -528,9 +592,10 @@ into a sausage. Always inside `meat`.
 | `possible` | Panna cotta (main ingredients "cream, sugar, gelatin", https://en.wikipedia.org/wiki/Panna_cotta). Mousse ("sometimes stabilized with gelatin", https://en.wikipedia.org/wiki/Mousse). Bavarois (custard "and gelatin or isinglass", https://en.wikipedia.org/wiki/Bavarian_cream). A cold or glazed cheesecake. |
 | Cold cheesecake | **Unknown** as a rule. The page read names gelatin for one unbaked variety only (https://en.wikipedia.org/wiki/Cheesecake). It stays `possible`, on the report's list. |
 | `none` | A baked cheesecake: it is set by its eggs (the same page). |
-| Who avoids it | Vegetarian, pescatarian, vegan. **Sourced**: the Vegetarian Society excludes "Gelatine, aspic, gelatine-based block or jelly crystals, or isinglass"; V-Label and the American Vegan Society say the same. |
+| Who avoids it | Vegetarian and vegan. **Sourced**: the Vegetarian Society excludes "Gelatine, aspic, gelatine-based block or jelly crystals, or isinglass"; V-Label and the American Vegan Society say the same. |
 | Kosher does not answer it | **Sourced**: kosher products use gelatin from animal bones and treat it as parve; stricter ones use fish gelatin (Yeshiva.org.il). "Parve" on a dessert says nothing about gelatin. |
-| Fish gelatin | Not told apart from bone gelatin. A pescatarian could eat it, and the facts cannot see which it is: pescatarian asks. **Inference.** |
+| Beef or pork gelatin, written | When the menu names the animal ("ג'לטין בקר"), `meat` takes the same role as `gelatin`. That is how a pescatarian avoids it (**owner's decision** 8). |
+| A source the menu does not name | Not a question for a pescatarian (**owner's decision** 8). A vegetarian still asks. |
 
 ---
 
@@ -540,10 +605,10 @@ into a sausage. Always inside `meat`.
 |---|---|---|
 | Butter | `dairy`, kind `butter` | It is made of milk. A dairy-free or vegan diner expects to be told. Paleo reads the kind. |
 | Ghee | `dairy`, kind `clarified` | It is made from butter. Dairy-free and vegan count it. Paleo accepts it (**owner's ruling** R2). |
-| Butter melted on a steak, not written | `dairy` is `possible`, kind `butter` | **Sourced** (FARE). The six questions, question 6. |
+| Butter melted on a steak, not written | not a fact | **Owner's decision** 19: only written butter counts. |
 | Garlic butter written on a steak | `dairy` is `removable` | A separate part added at the end. Question 4. |
 | Soy sauce, teriyaki | `gluten` and `legumes`. Not `grains`. | It is brewed from wheat and soy. It is a seasoning, not a grain food. |
-| Soy sauce as a seasoning | `gluten` is `possible` | A preference eater reduces gluten and does not eliminate it (**sourced** surveys). The role is an **inference**; open decision 6. |
+| Soy sauce as a seasoning | `gluten` is `possible` | A preference eater reduces gluten and does not eliminate it (**sourced** surveys). The role is an **inference**, accepted by the owner (decision 6). |
 | Soy sauce as the dish's identity (teriyaki) | `gluten` is `core` | The sauce is what the dish is. |
 | Soy sauce bottle on the table | not a fact | Only what is in the dish is a fact. The same for the pita that comes with hummus when the menu does not write it. |
 | Quinoa, buckwheat | `grains`. Not `gluten`. Not `refined_grain`. | Paleo treats these seeds as grains. They have no gluten (**sourced**). |
@@ -557,7 +622,7 @@ into a sausage. Always inside `meat`.
 | Green beans, green peas | not `legumes` | They are eaten as vegetables. Paleo versions differ. |
 | Tahini, sesame | no group | A seed. No paleo version read bans seeds. |
 | Honey | `honey` only. Never also `added_sugar`. | The groups do not overlap, so each profile decides. |
-| Date syrup ("date honey"), maple, agave | `added_sugar` | Syrups. The FDA and EU wordings count them. The facts cannot tell them from sugar, so paleo refuses them, though some versions treat maple like honey. |
+| Date syrup ("date honey"), maple, agave | `added_sugar` | Syrups. The FDA and EU wordings count them. Date syrup and maple are of kind `syrup`, which paleo accepts with a note (**owner's decision** 21). Agave is of kind `other`. |
 | Fresh juice, whole fruit, dates | no `added_sugar` | Nothing was added. Juice is still a `high` carb load. |
 | "Zero" and diet drinks | no group | Sweeteners are not tracked (section 15). |
 | Pan-fried schnitzel | `deep_fried` | A menu never says pan or fryer. A breaded coating soaks up oil either way. |
@@ -568,9 +633,11 @@ into a sausage. Always inside `meat`.
 | Egg in fresh pasta | `possible` | Usually an egg dough. A dry shape (penne, spaghetti) is `none`. |
 | Mayonnaise | `egg`. Not `dairy`. | It is egg and oil. `core` when mixed in (tuna salad, coleslaw). `removable` when spread or served beside. |
 | Caesar dressing | `egg` and `fish_seafood` are `possible` | It usually holds egg and anchovy. Kitchens differ. |
-| Parmesan on a Caesar salad | `dairy` is `removable`; flag `animal_rennet_cheese` | A topping. The rennet is a note. |
+| Parmesan on a Caesar salad | `dairy` is `removable`, kind `low_lactose` | A topping, and a hard cheese: lactose-free accepts it. Rennet is not mentioned (**owner's decision** 7). |
+| Shrimp, calamari, mussels | `fish_seafood` and `shellfish` | Pescatarian eats them. "No shellfish" does not. |
+| Crab sticks | `fish_seafood`; `shellfish` is `possible` | Made of fish; some hold crab extract (**inference**). |
 | Fish sauce, oyster sauce, dashi | `fish_seafood` | It is fish. `possible` where the dish type usually has it (4.7). |
-| Gelatin | its own group | Section 4.13. |
+| Gelatin | its own group | Section 4.14. |
 | Fining in wine, bone-char sugar | not tracked | Invisible in menu text. PETA: "We discourage vegans from grilling waiters at restaurants about micro-ingredients". |
 | Smoked salmon, canned tuna | `fish_seafood` only | "Processed meat" means meat. Pescatarian must not be touched. |
 | Fresh sausage (merguez) | `processed_meat` | One rule for every sausage. A menu does not say how it was cured. |
@@ -606,7 +673,7 @@ synthesis of what chefs and diner guides say (sources below the table).
 | 3 | Was it combined before the order: mixed, marinated, battered, breaded, stuffed, baked, simmered, blended, cured, or inside a sauce made ahead? | `core` | flour in a coating; mayonnaise in a tuna salad; sugar in a teriyaki glaze; tofu cooked into a pad thai |
 | 4 | Is it a separate part added when the plate is put together: a slice, a topping, a drizzle, a garnish, a side, bread beside or around, an egg on top? | go to 5 | feta on a salad; croutons; fries; the bun; butter on a steak |
 | 5 | Is there a standard alternative the kitchen already has: another side, a plate or lettuce, another milk, oil and lemon? | `removable` either way: swapped if yes, left off if no. If what is left is not a meal: `core`. | fries for a salad; a pita for a plate |
-| 6 | Is it not written, but usual for this kind of dish? | `possible`: ask | sugar in a stir-fry sauce; breadcrumbs in a kebab; butter on a steak; fish sauce in a Thai dish |
+| 6 | Is it not written, but usual for this kind of dish? | `possible`: ask | sugar in a stir-fry sauce; breadcrumbs in a kebab; fish sauce in a Thai dish |
 
 If no question answers, the role is `none`.
 
@@ -716,7 +783,7 @@ menu says three eggs or more.
 (https://www.legislation.gov.uk/eur/2006/1924/annex). That is a share of
 energy, not grams in a portion. A dish can pass one and fail the other.
 The app's `high_protein` is the grams reading, and its text must not cite
-the EU claim. Open decision 12.
+the EU claim. The owner chose grams (decision 12).
 
 **Unknown**: portion weight, the number of eggs, how much of a "chicken
 salad" is chicken.
@@ -768,9 +835,9 @@ line in section 12.
 |---|---|---|---|---|
 | `low_carb_legumes` | low carb | `legumes` is `core` and the carb load is `moderate` | Legumes: some low-carb plans include them and some avoid them. | קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן. |
 | `dairy_cooking_fat` | dairy-free | `dairy` is `possible` or `removable`, of kind `butter` or `clarified` | A little dairy (butter or ghee). It can usually be cooked in oil instead. | מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום. |
-| `rennet` | vegetarian | the flag `animal_rennet_cheese` is set | This cheese is traditionally made with animal rennet. | הגבינה הזאת מיוצרת באופן מסורתי עם מעמיד מן החי. |
 | `paleo_butter` | paleo | the dish has dairy of kind `butter` | Butter: it depends on your version of paleo. | חמאה: תלוי בגרסת הפליאו שלך. |
 | `paleo_honey` | paleo | `honey` is not `none` | Honey: it depends on your version of paleo. | דבש: תלוי בגרסת הפליאו שלך. |
+| `paleo_syrup` | paleo | the added sugar is of kind `syrup` | Date syrup or maple: it depends on your version of paleo. | סילאן או מייפל: תלוי בגרסת הפליאו שלך. |
 | `paleo_processed_meat` | paleo | `processed_meat` is not `none` | Sausage or cured meat: it depends on your version of paleo. | נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך. |
 
 Each note's evidence is beside its profile in section 9.
@@ -803,11 +870,13 @@ groups. The first row that matches decides. Unchanged from version 1.
 | `no_added_sugar` | avoidance | avoid `added_sugar`, `honey` | none |
 | `high_protein` | goal | from the protein level | none |
 | `dairy_free` | avoidance | avoid `dairy`, of every kind | `dairy_cooking_fat` |
+| `lactose_free` | avoidance | avoid `dairy` of kind `other` | none |
 | `gluten_free` | avoidance | avoid `gluten` | none |
-| `vegetarian` | avoidance | avoid `meat`, `fish_seafood`, `gelatin` | `rennet` |
-| `pescatarian` | avoidance | avoid `meat`, `gelatin` | none |
+| `vegetarian` | avoidance | avoid `meat`, `fish_seafood`, `gelatin` | none |
+| `pescatarian` | avoidance | avoid `meat` | none |
+| `no_shellfish` | avoidance | avoid `shellfish` | none |
 | `vegan` | avoidance | avoid `meat`, `fish_seafood`, `egg`, `dairy`, `honey`, `gelatin` | none |
-| `paleo` | avoidance | avoid `grains`, `legumes`, `added_sugar`, and `dairy` of kind `other` | `paleo_butter`, `paleo_honey`, `paleo_processed_meat` |
+| `paleo` | avoidance | avoid `grains`, `legumes`, `added_sugar` of kind `other`, and `dairy` of kind `low_lactose` or `other` | `paleo_butter`, `paleo_honey`, `paleo_syrup`, `paleo_processed_meat` |
 | `whole_food` | avoidance | avoid `refined_grain`, `added_sugar`, `deep_fried`, `processed_meat` | none |
 
 ### 9.3 `keto`
@@ -825,7 +894,7 @@ One thing stays upstream: Keton's green guard, which turns an unsure green
 into "check with the kitchen". It works on the model's probabilities, not on
 facts, so it is applied before a fact record exists.
 
-### 9.4 `low_carb` (PROPOSED)
+### 9.4 `low_carb`
 
 **What low carb is.** A daily carbohydrate budget about three to four times
 keto's, in which whole food groups come back in portions and sugar does
@@ -838,7 +907,7 @@ not.
 | What comes back in portions: legumes, whole grains, root vegetables, fruit, milk, yogurt, and a breaded coating ("a relatively small indulgence"). | **Sourced**: StatPearls; Diabetes UK; Diet Doctor. |
 | What does not come back: the starch body of a dish, and sugar ("The worst choice, period"). | **Sourced**: Diet Doctor; Diabetes UK. |
 | A dish budget of about 30 g, against keto's 7 to 10 g. | **Inference**: the daily figures divided by three meals. Nobody publishes a per-dish number. |
-| The tier meant here is the liberal one. | Open decision 1. |
+| The tier meant here is the liberal one. | **Owner's decision** 1. |
 
 **The rule.** The first row that matches decides.
 
@@ -908,8 +977,8 @@ steak with a `high` load, which rule C2 refuses, would break it.
 | | |
 |---|---|
 | Avoid-set | `added_sugar`, `honey` (**owner's ruling** R4) |
-| What it means | No sugar, honey or syrup that a cook or a factory added. The sugar of whole fruit and plain milk is not counted. **Sourced**: the FDA's and the EU's wordings (4.10). |
-| When it asks | Only on the short list of 4.10. |
+| What it means | No sugar, honey or syrup that a cook or a factory added. The sugar of whole fruit and plain milk is not counted. **Sourced**: the FDA's and the EU's wordings (4.11). |
+| When it asks | Only on the short list of 4.11. |
 | Waiter line | "Without the sweet chili sauce". "Is sugar or a sweet sauce added?" |
 | Does not promise | A sugar-free dish. Fruit, juice, milk and wine have their own sugar. Sweeteners are not seen: a diet drink reads suitable, and the app claims no more than that. Sugar in bread, pickles, a marinade or a tomato sauce is not asked about. |
 | Unknown | The WHO free-sugars guideline was not read. Nothing was read on Israel's sugar guidance or its red front-of-pack label. |
@@ -951,7 +1020,7 @@ the "high protein" badge.
 | Avoid-set | `dairy`, of every kind. Butter and ghee are dairy (**sourced**, FARE; Go Dairy Free). |
 | Note | `dairy_cooking_fat`: the only dairy is butter or ghee, and it is `possible` or `removable`. A dish cooked in butter (`core`) is refused like any other. **Inference.** |
 | Waiter line | "Without the feta". "Does it contain dairy: milk, butter, cream or cheese?" |
-| What it is for | All dairy, not only lactose. For lactose alone, butter, ghee and hard cheese would pass. Open decision 5. |
+| What it is for | All dairy, not only lactose. Someone who avoids only lactose chooses `lactose_free` (9.14). **Owner's decision** 5. |
 | Does not promise | **Not for a milk allergy** (section 13). Butter on fish, vegetables or rice. Milk in an omelette. Butter or margarine in a purée, a pastry or a bun. Traces. A shared pan. |
 | Unknown | Whether people who avoid dairy by preference skip butter and ghee: no survey was found. |
 
@@ -972,18 +1041,18 @@ the "high protein" badge.
 |---|---|
 | Avoid-set | `meat`, `fish_seafood`, `gelatin` |
 | Allowed | eggs, dairy, honey. **Sourced**: a vegetarian with no qualifier is lacto-ovo in every society text read. |
-| Note | `rennet`, on a named cheese of 3.4. A note and not a verdict, because practice varies. Open decision 7. |
+| Rennet | Not tracked and not mentioned (**owner's decision** 7). A cheese set with animal rennet reads suitable, though the societies read exclude it. |
 | Waiter line | "Without the chicken breast". "Is it made with meat or a meat stock?" "Is it set with gelatin?" |
-| Does not promise | The rennet of a cheese that is not on the list. A stock or a fat the menu does not name and the dish type does not usually have. Fining in wine. A shared grill. |
+| Does not promise | Anything about the rennet of a cheese. A stock or a fat the menu does not name and the dish type does not usually have. Fining in wine. A shared grill. |
 
 ### 9.10 `pescatarian`
 
 | | |
 |---|---|
-| Avoid-set | `meat`, `gelatin` |
+| Avoid-set | `meat` |
 | Allowed | fish, shellfish, eggs, dairy, honey. **Sourced**: "a vegetarian diet that also includes seafood" (Harvard Health). No society publishes a pescatarian standard. |
-| Gelatin | Avoided, as a meat derivative (**inference**). Fish gelatin would be fine and cannot be told apart, so a set dessert is a question. |
-| Shellfish | Included, by the definition. A diner who avoids it for another reason needs a separate option. Open decision 9. |
+| Gelatin | Accepted, unless the menu says it is from beef or pork: then the record sets `meat`, and the dish is refused (**owner's decision** 8). |
+| Shellfish | Included, by the definition. A diner who avoids it adds `no_shellfish` (9.15). **Owner's decision** 9. |
 | Waiter line | "Without the bacon". "Is it made with meat or a meat stock?" |
 | Does not promise | The same as vegetarian. |
 
@@ -1009,11 +1078,12 @@ fruit, nuts or seeds.
 
 | | |
 |---|---|
-| Avoid-set | `grains`, `legumes`, `added_sugar`, and `dairy` of kind `other` |
+| Avoid-set | `grains`, `legumes`, `added_sugar` of kind `other`, and `dairy` of kind `low_lactose` or `other` |
 | Ghee | Accepted, with no note. **Owner's ruling** R2. **Sourced**: of the three versions that name ghee, Whole30 and Paleo Leap allow it and Cordain's site refuses. |
-| Butter | Accepted, with the note `paleo_butter`. **Owner's ruling** R2 says most versions allow it. The count read is one version of five (Paleo Leap); the version usually cited for butter, Primal, could not be read. The note keeps both in view. Open decision 3. |
+| Butter | Accepted, with the note `paleo_butter`. **Owner's ruling** R2 says most versions allow it. The count read is one version of five (Paleo Leap); the version usually cited for butter, Primal, could not be read. The note keeps both in view (**owner's decision** 3). |
 | Cheese, cream, milk, yogurt | Refused when `core`. **Sourced**: four versions refuse; Paleo Leap calls it a grey zone. |
 | Honey | Accepted, with the note `paleo_honey`. **Sourced** split. |
+| Date syrup, maple syrup | Accepted, with the note `paleo_syrup`. **Owner's decision** 21: some versions treat them like honey. |
 | Sausage, bacon, cured meat | Accepted, with the note `paleo_processed_meat`. **Sourced** split. |
 | Waiter line | "Without the rice". "Does it contain legumes, soy or peanuts?" |
 
@@ -1026,11 +1096,11 @@ holds them. The app says nothing about them on a dish.
 | Wine and spirits | occasional, avoided, or no | No fact holds alcohol. |
 | White rice | four of five refuse; Paleo Leap: "save the rice for eating out" | Refused, as a grain. |
 | Green beans and green peas | accepted by two, refused or limited by two | Not `legumes`, so accepted. |
-| Maple and date syrup | treated like honey by some | `added_sugar`, so refused: the facts cannot tell a syrup from sugar. |
 | Seed oils, added salt | Whole30 dropped its seed-oil ban in August 2024; Cordain's site is the outlier on salt | A menu does not state them. |
 
 A setting for a strict version (Whole30-style) would settle most of this
-ring. It is not built. Open decision 2.
+ring. It is not built: the owner chose one rule with
+notes (decision 2).
 
 ### 9.13 `whole_food`
 
@@ -1043,9 +1113,29 @@ food close to how it grew or was raised, cooked in an ordinary kitchen.
 | Allowed | whole grains, legumes, dairy, eggs, meat, fish, honey, potatoes |
 | Evidence | **Inference.** No source read supports the avoid-set item by item. It is a plain-language rule, stated as such. |
 | Not NOVA | The NOVA classification was not read, so this profile is never described as NOVA. By the researcher's unverified recollection, NOVA does not penalise white rice, plain pasta or kitchen frying, and this rule does. |
-| Two other meanings | **Sourced**: Whole-Food Plant-Based avoids meat, eggs, dairy and added oils (Forks Over Knives): closer to vegan. Whole30 bans all grains, legumes and dairy except ghee: closer to a strict paleo. This profile is neither. Open decision 4. |
+| Two other meanings | **Sourced**: Whole-Food Plant-Based avoids meat, eggs, dairy and added oils (Forks Over Knives): closer to vegan. Whole30 bans all grains, legumes and dairy except ghee: closer to a strict paleo. This profile is neither. **Owner's decision** 4. |
 | Waiter line | "Without the fries". "Is it deep-fried?" |
 | Does not promise | It sees four things only. It cannot see whether a sauce, a stock or a patty is made in the kitchen or bought ready, sweeteners, margarine or a seed oil. A "zero" drink reads suitable. |
+
+### 9.14 `lactose_free`
+
+| | |
+|---|---|
+| Avoid-set | `dairy` of kind `other` |
+| Allowed | ghee, butter, hard cheese, and dairy the menu calls lactose-free. **Sourced**: they are low in lactose (`docs/DIET_RESEARCH.md`). |
+| Beside dairy-free | Two separate settings (**owner's decision** 5). Lactose-free is never stricter than dairy-free; a test checks it on every row. |
+| Waiter line | The same as dairy-free. |
+| Does not promise | **Not for a diagnosed intolerance or a milk allergy** (section 13). How much lactose a person can take. Milk powder in a sauce or a bun. |
+| A known gap | A coffee offered with ordinary or lactose-free milk is recorded by the heavier kind. In delivery mode it can read "not suitable" although the menu has the answer: `option_exists` is per group, and lactose-free milk is still `dairy`. |
+
+### 9.15 `no_shellfish`
+
+| | |
+|---|---|
+| Avoid-set | `shellfish` |
+| What it is for | A diner who does not eat shellfish, whatever the reason. It is usually chosen with another preference. |
+| Waiter line | "Without the shrimp". "Does it contain shrimp, oyster sauce or other shellfish?" |
+| Does not promise | **Not for a shellfish allergy** (section 13). A shared fryer, grill or stock. It is not a kosher feature (**owner's ruling** R5): it says nothing about anything else. |
 
 ---
 
@@ -1072,7 +1162,7 @@ Examples, all from the tests:
 | Salad with cheese, croutons, maybe egg | dairy-free, gluten-free, vegan | `M1`, `M1`, `M1` | `modifiable`, `M1`, dairy-free, groups `dairy`, `gluten`, `egg` |
 | Plain vegetable salad | vegan, high protein | `S0`, `P3` | `suitable`, `S0`, vegan. Badge: high protein `P3`. |
 | The same salad | high protein | `P3` | `notSuitable`, `P3` |
-| Steak, maybe finished with butter, maybe a sausage beside | paleo, dairy-free, high protein | `S0`, `M2`, `P1` | `modifiable`, `M2`, dairy-free. Notes: `dairy_cooking_fat`, `paleo_butter`, `paleo_processed_meat`. |
+| Steak, butter `possible`, maybe a sausage beside | paleo, dairy-free, high protein | `S0`, `M2`, `P1` | `modifiable`, `M2`, dairy-free. Notes: `dairy_cooking_fat`, `paleo_butter`, `paleo_processed_meat`. |
 
 Nothing special happens for diets that overlap. Vegan with vegetarian is
 just vegan. Keto with low carb is just keto.
@@ -1113,9 +1203,10 @@ venue carries no promise that it is followed (Wolt's help page).
 
 **Where the research would be softer.** The report says a delivery order
 with no matching option "downgrades swappable to ask and keeps only the
-simplest leave-offs". Version 2 keeps Keton's rule instead: no offer, not
+simplest leave-offs". These rules keep Keton's instead: no offer, not
 suitable. It is simpler, it matches what keto already does, and "the
-simplest leave-offs" has no definition that a rule can apply. Open point 4.
+simplest leave-offs" has no definition that a rule can apply. The
+owner kept Keton's rule (decision 18).
 
 **A printed "no changes" line.** The report says it downgrades removable
 and swappable to "ask". It is a fact about the whole menu, and a record of
@@ -1158,6 +1249,7 @@ read, the plate cost ₪25 to ₪65 more than the same filling in bread
 | `legumes` | legumes | קטניות | Does it contain legumes, soy or peanuts? | יש במנה קטניות, סויה או בוטנים? |
 | `meat` | meat | בשר | Is it made with meat or a meat stock? | יש במנה בשר או ציר בשר? |
 | `fish_seafood` | fish or seafood | דגים או פירות ים | Does it contain fish, anchovy or fish sauce? | יש במנה דג, אנשובי או רוטב דגים? |
+| `shellfish` | shellfish | פירות ים | Does it contain shrimp, oyster sauce or other shellfish? | יש במנה שרימפס, רוטב צדפות או פירות ים אחרים? |
 | `egg` | egg | ביצה | Does it contain egg or mayonnaise? | יש במנה ביצה או מיונז? |
 | `honey` | honey | דבש | Does it contain honey? | יש במנה דבש? |
 | `added_sugar` | sugar | סוכר | Is sugar or a sweet sauce added? | מוסיפים למנה סוכר או רוטב מתוק? |
@@ -1174,13 +1266,15 @@ Keto's lines are Keton's own and high protein's one line is fixed, so
 
 ## 13. The fixed safety wording
 
-Gluten-free and dairy-free are **preferences**. The app is not for coeliac
-disease or for allergies. This is decided and is not an open point.
+Gluten-free, dairy-free, lactose-free and "no shellfish" are
+**preferences**. The app is not for coeliac disease, allergies or
+intolerances. This is decided and is not an open point.
 
 The rules:
 
-1. This wording is shown, unchanged, when a diner chooses `gluten_free` or
-   `dairy_free`, and on the dish sheet of every dish judged under either.
+1. This wording is shown when a diner chooses `gluten_free`, `dairy_free`,
+   `lactose_free` or `no_shellfish`, and on the dish sheet of every dish
+   judged under any of them. The owner approved both places (decision 22).
 2. The app never says a dish "is gluten-free" or "is dairy-free". It says
    "no gluten ingredients listed", or that no dairy is listed.
 3. No verdict colour, badge, note or map score may be read as a medical
@@ -1190,7 +1284,10 @@ The rules:
    someone with an allergy (**sourced**), and the app has no kosher feature
    (**owner's ruling** R5).
 
-The wording (the sentences are fixed; the owner approves the final text):
+The wording. The owner approved the Hebrew text below on 2026-12-22
+(decision 22); the English is its source. She approved it for gluten-free
+and dairy-free. For `lactose_free` and `no_shellfish` only the names in the
+second sentence change, and that variant is still hers to approve:
 
 > **English.** This app reads menus, not kitchens. Gluten-free and
 > dairy-free here are preferences. Do not rely on this app if you have
@@ -1198,12 +1295,12 @@ The wording (the sentences are fixed; the owner approves the final text):
 > cross-contamination, a shared fryer, or an ingredient the menu does not
 > list. Always ask the restaurant.
 
-> **Hebrew.** האפליקציה קוראת תפריטים, לא מטבחים. "ללא גלוטן" ו"ללא חלב" כאן
-> הם העדפה תזונתית בלבד. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או
-> תזונה רפואית כלשהי. היא לא יודעת על זיהום צולב, על שמן טיגון משותף או על
-> רכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.
+> **Hebrew.** האפליקציה קוראת תפריטים, לא מטבחים. ללא גלוטן וללא חלב הם כאן
+> העדפות. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא
+> לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול
+> במסעדה.
 
-In the code these two profiles are `NOT_MEDICAL_PROFILES`
+In the code these four profiles are `NOT_MEDICAL_PROFILES`
 (`backend/app/facts/names.py`), so a screen can find them without a list of
 its own.
 
@@ -1211,7 +1308,7 @@ its own.
 
 ## 14. The unit table
 
-Seventy-one **invented** dishes of the kind Israeli restaurants serve. None
+Seventy-five **invented** dishes of the kind Israeli restaurants serve. None
 comes from a real menu. Each has its full fact record, the expected verdict
 under every profile, and the expected notes.
 
@@ -1227,13 +1324,16 @@ How to read a verdict cell: the word is the verdict (`yes` is suitable,
 `change` is modifiable, `no` is not suitable) and the code is the rule
 (section 8).
 
-Every expected verdict and note of version 2 was derived again by hand from
-the rules before the code ran. The first run of the code agreed on all 71
-rows.
+Every expected verdict and note was derived by hand from the rules before
+the code ran. The first run of version 3 agreed on all 75 rows.
 
 The table covers every group in every role, every item type, every protein
-level, every carb load, every dairy kind, the ingredient flag, every note
+level, every carb load, every dairy kind, every sugar kind, every note
 and every rule code. Tests check each of those claims.
+
+Rows for the owner's answers of version 3: 1 (a steak with no butter
+written), 9, 15 and 16 (hard cheese for lactose-free), 72 (beef gelatin),
+73 and 75 (shellfish), 74 (date syrup under paleo).
 
 Rows for the cases version 2 corrected: 11 and 61 (a pizza without and
 with a menu option), 4 (hummus on a plate), 3 (a schnitzel alone), 23
@@ -1249,11 +1349,11 @@ bowl).
 
 A group that is not listed is `none`. The words in brackets are the
 evidence. "option" means the group is in `option_exists`, and "kind"
-is the dish's `dairy_kind`. "Load" is `carb_load`.
+is the dish's `dairy_kind` or `sugar_kind`. "Load" is `carb_load`.
 
 | # | Dish | Type | Groups | Protein | Load | Carb facts | Flags |
 |---|---|---|---|---|---|---|---|
-| 1 | **סטייק אנטריקוט על הגריל**<br>*Grilled entrecôte steak* | dish | `dairy` possible, kind butter (סטייק אנטריקוט); `meat` core (אנטריקוט) | high | trace | `keto_core` | none |
+| 1 | **סטייק אנטריקוט על הגריל**<br>*Grilled entrecôte steak* | dish | `meat` core (אנטריקוט) | high | trace | `keto_core` | none |
 | 2 | **שניצל עוף עם צ'יפס**<br>*Chicken schnitzel with fries* | dish | `gluten` core (שניצל); `grains` core (שניצל); `refined_grain` core (שניצל); `meat` core (עוף); `egg` core (שניצל); `deep_fried` core (שניצל) | high | moderate | `keto_core`, `coated`, `fixed_carb_side` | none |
 | 3 | **שניצל עוף אפוי בתנור**<br>*Oven-baked chicken schnitzel* | dish | `gluten` core (שניצל); `grains` core (שניצל); `refined_grain` core (שניצל); `meat` core (עוף); `egg` core (שניצל) | high | moderate | `keto_core`, `coated` | none |
 | 4 | **חומוס פטריות**<br>*Hummus with mushrooms*<br>חומוס, פטריות מוקפצות, טחינה | dish | `legumes` core (חומוס) | medium | moderate | `carb_body` | none |
@@ -1261,23 +1361,23 @@ is the dish's `dairy_kind`. "Load" is `carb_load`.
 | 6 | **שווארמה הודו**<br>*Turkey shawarma*<br>הגשה לבחירה: בפיתה / בלאפה / בצלחת [בחירת חובה] | dish | `gluten` removable, option (פיתה); `grains` removable, option (פיתה); `refined_grain` removable, option (פיתה); `meat` core (שווארמה הודו) | high | trace | `keto_core`, `carb_choice`, `keto_option_exists` | none |
 | 7 | **קבב טלה על האש**<br>*Grilled lamb kebab*<br>מוגש עם טחינה ועגבנייה צלויה | dish | `gluten` possible (קבב); `grains` possible (קבב); `refined_grain` possible (קבב); `meat` core (קבב טלה) | high | trace | `keto_core` | `check_binder` |
 | 8 | **סלט יווני**<br>*Greek salad*<br>עגבנייה, מלפפון, זיתים, בצל סגול, גבינת פטה | dish | `dairy` removable, kind other (גבינת פטה) | medium | trace | `keto_core` | none |
-| 9 | **סלט קיסר עם חזה עוף**<br>*Caesar salad with chicken breast*<br>חסה רומית, קרוטונים, פרמזן, רוטב קיסר | dish | `dairy` removable, kind other (פרמזן); `gluten` removable (קרוטונים); `grains` removable (קרוטונים); `refined_grain` removable (קרוטונים); `meat` removable (חזה עוף); `fish_seafood` possible (רוטב קיסר); `egg` possible (רוטב קיסר); flag `animal_rennet_cheese` | high | trace | `keto_core`, `carb_base_or_topping` | none |
+| 9 | **סלט קיסר עם חזה עוף**<br>*Caesar salad with chicken breast*<br>חסה רומית, קרוטונים, פרמזן, רוטב קיסר | dish | `dairy` removable, kind low_lactose (פרמזן); `gluten` removable (קרוטונים); `grains` removable (קרוטונים); `refined_grain` removable (קרוטונים); `meat` removable (חזה עוף); `fish_seafood` possible (רוטב קיסר); `egg` possible (רוטב קיסר) | high | trace | `keto_core`, `carb_base_or_topping` | none |
 | 10 | **שקשוקה**<br>*Shakshuka*<br>שתי ביצים ברוטב עגבניות ופלפלים, מוגשת עם לחם | dish | `gluten` removable (לחם); `grains` removable (לחם); `refined_grain` removable (לחם); `egg` core (ביצים) | medium | moderate | `keto_core`, `fixed_carb_side` | none |
 | 11 | **פיצה מרגריטה**<br>*Pizza Margherita*<br>רוטב עגבניות, מוצרלה, בזיליקום | dish | `dairy` core, kind other (מוצרלה); `gluten` core (פיצה); `grains` core (פיצה); `refined_grain` core (פיצה) | medium | high | `carb_body` | none |
 | 12 | **פסטה טרייה ברוטב שמנת ופטריות**<br>*Fresh pasta in a mushroom cream sauce* | dish | `dairy` core, kind other (שמנת); `gluten` core (פסטה); `grains` core (פסטה); `refined_grain` core (פסטה); `egg` possible (פסטה טרייה) | low | high | `carb_body` | none |
 | 13 | **פנה ארביאטה**<br>*Penne arrabbiata*<br>רוטב עגבניות חריף, שום, פטרוזיליה | dish | `gluten` core (פנה); `grains` core (פנה); `refined_grain` core (פנה) | low | high | `carb_body` | none |
 | 14 | **המבורגר 200 גרם**<br>*200 g burger*<br>בלחמנייה, עם חסה, עגבנייה ומיונז. תוספת לבחירה: צ'יפס / סלט ירוק [בחירת חובה]. תוספת גבינה 6 ₪ [תוספת אופציונלית בתשלום] | dish | `gluten` removable (לחמנייה); `grains` removable (לחמנייה); `refined_grain` removable (לחמנייה); `meat` core (המבורגר); `egg` removable (מיונז); `deep_fried` removable, option (צ'יפס) | high | trace | `keto_core`, `in_bread`, `carb_choice` | none |
-| 15 | **המבורגר בייקון וצ'דר**<br>*Bacon and cheddar burger*<br>בלחמנייה, עם חסה ובצל | dish | `dairy` removable, kind other (צ'דר); `gluten` removable (לחמנייה); `grains` removable (לחמנייה); `refined_grain` removable (לחמנייה); `meat` core (המבורגר); `processed_meat` removable (בייקון) | high | trace | `keto_core`, `in_bread` | none |
-| 16 | **טוסט גבינה צהובה**<br>*Yellow-cheese toastie* | dish | `dairy` core, kind other (גבינה צהובה); `gluten` core (טוסט); `grains` core (טוסט); `refined_grain` core (טוסט) | medium | high | `in_bread` | none |
+| 15 | **המבורגר בייקון וצ'דר**<br>*Bacon and cheddar burger*<br>בלחמנייה, עם חסה ובצל | dish | `dairy` removable, kind low_lactose (צ'דר); `gluten` removable (לחמנייה); `grains` removable (לחמנייה); `refined_grain` removable (לחמנייה); `meat` core (המבורגר); `processed_meat` removable (בייקון) | high | trace | `keto_core`, `in_bread` | none |
+| 16 | **טוסט גבינה צהובה**<br>*Yellow-cheese toastie* | dish | `dairy` core, kind low_lactose (גבינה צהובה); `gluten` core (טוסט); `grains` core (טוסט); `refined_grain` core (טוסט) | medium | high | `in_bread` | none |
 | 17 | **סביח בפיתה**<br>*Sabich in a pita*<br>חציל מטוגן, ביצה קשה, טחינה, סלט קצוץ | dish | `gluten` removable (פיתה); `grains` removable (פיתה); `refined_grain` removable (פיתה); `egg` removable (ביצה קשה); `deep_fried` core (חציל מטוגן) | medium | trace | `keto_core`, `in_bread` | `check_coating` |
 | 18 | **פילה סלמון בתנור**<br>*Oven-baked salmon fillet*<br>עם ירקות ירוקים ולימון | dish | `fish_seafood` core (סלמון) | high | trace | `keto_core` | none |
-| 19 | **מולים בחמאה ושום**<br>*Mussels in butter and garlic* | dish | `dairy` core, kind butter (חמאה); `fish_seafood` core (מולים) | high | trace | `keto_core` | `small_portion` |
+| 19 | **מולים בחמאה ושום**<br>*Mussels in butter and garlic* | dish | `dairy` core, kind butter (חמאה); `fish_seafood` core (מולים); `shellfish` core (מולים) | high | trace | `keto_core` | `small_portion` |
 | 20 | **דאל עדשים כתומות**<br>*Red lentil dal*<br>מבושל בגהי עם כורכום וכמון | dish | `dairy` core, kind clarified (גהי); `legumes` core (עדשים) | medium | moderate | `carb_body` | none |
 | 21 | **פיש אנד צ'יפס**<br>*Fish and chips*<br>פילה בקלה מטוגן בבלילת בירה, צ'יפס | dish | `gluten` core (בלילת בירה); `grains` core (בלילת בירה); `refined_grain` core (בלילת בירה); `fish_seafood` core (בקלה); `deep_fried` core (מטוגן) | high | moderate | `keto_core`, `coated`, `fixed_carb_side` | none |
-| 22 | **פאד תאי טופו**<br>*Tofu pad thai*<br>אטריות אורז, טופו, ביצה, נבטים, בוטנים | dish | `gluten` possible (פאד תאי); `grains` core (אטריות אורז); `refined_grain` core (אטריות אורז); `legumes` core (טופו); `fish_seafood` possible (פאד תאי); `egg` removable (ביצה); `added_sugar` possible (פאד תאי) | medium | high | `carb_body` | none |
-| 23 | **עוף בטריאקי עם אורז לבן**<br>*Teriyaki chicken with white rice* | dish | `gluten` core (טריאקי); `grains` removable (אורז לבן); `refined_grain` removable (אורז לבן); `legumes` core (טריאקי); `meat` core (עוף); `added_sugar` core (טריאקי) | high | trace | `keto_core`, `sweet_or_starch_cooked_in`, `fixed_carb_side` | none |
-| 24 | **עוף פריך ברוטב חמוץ מתוק**<br>*Crispy chicken in sweet-and-sour sauce*<br>נתחי עוף בציפוי פריך | dish | `gluten` possible (ציפוי פריך); `grains` possible (ציפוי פריך); `refined_grain` possible (ציפוי פריך); `meat` core (עוף); `added_sugar` core (חמוץ מתוק); `deep_fried` core (ציפוי פריך) | high | high | `keto_core`, `coated`, `sweet_or_starch_cooked_in` | none |
-| 25 | **כנפיים על הגריל**<br>*Grilled chicken wings*<br>רוטב צ'ילי מתוק בצד | dish | `meat` core (כנפיים); `added_sugar` removable (צ'ילי מתוק) | high | trace | `keto_core`, `sweet_sauce_separable` | none |
+| 22 | **פאד תאי טופו**<br>*Tofu pad thai*<br>אטריות אורז, טופו, ביצה, נבטים, בוטנים | dish | `gluten` possible (פאד תאי); `grains` core (אטריות אורז); `refined_grain` core (אטריות אורז); `legumes` core (טופו); `fish_seafood` possible (פאד תאי); `shellfish` possible (פאד תאי); `egg` removable (ביצה); `added_sugar` possible, kind other (פאד תאי) | medium | high | `carb_body` | none |
+| 23 | **עוף בטריאקי עם אורז לבן**<br>*Teriyaki chicken with white rice* | dish | `gluten` core (טריאקי); `grains` removable (אורז לבן); `refined_grain` removable (אורז לבן); `legumes` core (טריאקי); `meat` core (עוף); `added_sugar` core, kind other (טריאקי) | high | trace | `keto_core`, `sweet_or_starch_cooked_in`, `fixed_carb_side` | none |
+| 24 | **עוף פריך ברוטב חמוץ מתוק**<br>*Crispy chicken in sweet-and-sour sauce*<br>נתחי עוף בציפוי פריך | dish | `gluten` possible (ציפוי פריך); `grains` possible (ציפוי פריך); `refined_grain` possible (ציפוי פריך); `meat` core (עוף); `added_sugar` core, kind other (חמוץ מתוק); `deep_fried` core (ציפוי פריך) | high | high | `keto_core`, `coated`, `sweet_or_starch_cooked_in` | none |
+| 25 | **כנפיים על הגריל**<br>*Grilled chicken wings*<br>רוטב צ'ילי מתוק בצד | dish | `meat` core (כנפיים); `added_sugar` removable, kind other (צ'ילי מתוק) | high | trace | `keto_core`, `sweet_sauce_separable` | none |
 | 26 | **כנפיים חריפות**<br>*Hot wings* | dish | `gluten` possible (כנפיים חריפות); `grains` possible (כנפיים חריפות); `refined_grain` possible (כנפיים חריפות); `meat` core (כנפיים); `deep_fried` possible (כנפיים חריפות) | high | trace | `keto_core` | `check_coating` |
 | 27 | **נקניקיות מרגז עם פירה**<br>*Merguez sausages with mashed potato* | dish | `dairy` possible, kind other (פירה); `gluten` possible (נקניקיות); `grains` possible (נקניקיות); `refined_grain` possible (נקניקיות); `meat` core (נקניקיות מרגז); `processed_meat` core (נקניקיות) | high | trace | `keto_core`, `fixed_carb_side` | none |
 | 28 | **חמין של שבת**<br>*Sabbath cholent*<br>בשר בקר, תפוחי אדמה, שעועית, חיטה, ביצה | dish | `gluten` core (חיטה); `grains` core (חיטה); `legumes` core (שעועית); `meat` core (בשר בקר); `egg` removable (ביצה); `processed_meat` possible (חמין) | high | high | `carb_body` | none |
@@ -1285,121 +1385,129 @@ is the dish's `dairy_kind`. "Load" is `carb_load`.
 | 30 | **קערת אורז מלא וירקות**<br>*Brown rice and vegetable bowl*<br>ירקות צלויים, טחינה | dish | `grains` core (אורז מלא) | low | high | `carb_body` | none |
 | 31 | **סלט קינואה**<br>*Quinoa salad*<br>עשבי תיבול, שקדים, לימון ושמן זית | dish | `grains` core (קינואה) | low | high | `carb_body` | none |
 | 32 | **חזה עוף בחרדל ודבש**<br>*Chicken breast in honey and mustard* | dish | `meat` core (חזה עוף); `honey` core (דבש) | high | trace | `keto_core`, `sweet_or_starch_cooked_in` | none |
-| 33 | **יוגורט עם גרנולה ודבש**<br>*Yogurt with granola and honey* | dish | `dairy` core, kind other (יוגורט); `gluten` possible (גרנולה); `grains` removable (גרנולה); `honey` removable (דבש); `added_sugar` removable (גרנולה) | medium | moderate | `keto_core`, `carb_base_or_topping` | none |
-| 34 | **בקלאווה**<br>*Baklava* | dish | `dairy` possible, kind butter (בקלאווה); `gluten` core (בקלאווה); `grains` core (בקלאווה); `refined_grain` core (בקלאווה); `honey` possible (בקלאווה); `added_sugar` core (בקלאווה) | low | high | `carb_body` | none |
-| 35 | **עוגת גבינה אפויה**<br>*Baked cheesecake* | dish | `dairy` core, kind other (גבינה); `gluten` possible (עוגת); `grains` possible (עוגת); `refined_grain` possible (עוגת); `egg` possible (עוגת גבינה אפויה); `added_sugar` core (עוגת) | low | high | `carb_body` | none |
-| 36 | **פנה קוטה**<br>*Panna cotta*<br>שמנת מתוקה, רוטב פירות יער | dish | `dairy` core, kind other (שמנת); `added_sugar` core (שמנת מתוקה); `gelatin` possible (פנה קוטה) | low | high | `carb_body` | none |
+| 33 | **יוגורט עם גרנולה ודבש**<br>*Yogurt with granola and honey* | dish | `dairy` core, kind other (יוגורט); `gluten` possible (גרנולה); `grains` removable (גרנולה); `honey` removable (דבש); `added_sugar` removable, kind other (גרנולה) | medium | moderate | `keto_core`, `carb_base_or_topping` | none |
+| 34 | **בקלאווה**<br>*Baklava* | dish | `dairy` possible, kind butter (בקלאווה); `gluten` core (בקלאווה); `grains` core (בקלאווה); `refined_grain` core (בקלאווה); `honey` possible (בקלאווה); `added_sugar` core, kind other (בקלאווה) | low | high | `carb_body` | none |
+| 35 | **עוגת גבינה אפויה**<br>*Baked cheesecake* | dish | `dairy` core, kind other (גבינה); `gluten` possible (עוגת); `grains` possible (עוגת); `refined_grain` possible (עוגת); `egg` possible (עוגת גבינה אפויה); `added_sugar` core, kind other (עוגת) | low | high | `carb_body` | none |
+| 36 | **פנה קוטה**<br>*Panna cotta*<br>שמנת מתוקה, רוטב פירות יער | dish | `dairy` core, kind other (שמנת); `added_sugar` core, kind other (שמנת מתוקה); `gelatin` possible (פנה קוטה) | low | high | `carb_body` | none |
 | 37 | **חביתת ירק**<br>*Herb omelette* | dish | `egg` core (חביתת) | medium | trace | `keto_core` | none |
 | 38 | **סלט טונה**<br>*Tuna salad*<br>טונה, מיונז, בצל ירוק, סלרי | dish | `fish_seafood` core (טונה); `egg` core (מיונז) | high | trace | `keto_core` | none |
-| 39 | **רול סלמון אבוקדו**<br>*Salmon and avocado roll*<br>8 יחידות, אורז סושי, אצה | dish | `grains` core (אורז סושי); `refined_grain` core (אורז סושי); `fish_seafood` core (סלמון); `added_sugar` possible (אורז סושי) | medium | high | `carb_body` | none |
+| 39 | **רול סלמון אבוקדו**<br>*Salmon and avocado roll*<br>8 יחידות, אורז סושי, אצה | dish | `grains` core (אורז סושי); `refined_grain` core (אורז סושי); `fish_seafood` core (סלמון); `added_sugar` possible, kind other (אורז סושי) | medium | high | `carb_body` | none |
 | 40 | **מרק בצל**<br>*Onion soup*<br>עם קרוטון וגבינה מוקרמת | dish | `dairy` removable, kind other (גבינה מוקרמת); `gluten` removable (קרוטון); `grains` removable (קרוטון); `refined_grain` removable (קרוטון); `meat` possible (מרק בצל) | low | moderate | `carb_base_or_topping` | `check_sugar_or_starch` |
 | 41 | **מרק היום**<br>*Soup of the day* | dish | none | unknown | unknown | `missing_info` | none |
 | 42 | **קפה הפוך**<br>*Cappuccino*<br>חלב לבחירה: רגיל / סויה / שיבולת שועל [בחירת חובה] | drink | `dairy` removable, option, kind other (חלב); `gluten` removable, option (שיבולת שועל); `grains` removable, option (שיבולת שועל); `legumes` removable, option (סויה) | low | trace | `adjustable_drink` | none |
-| 43 | **לימונדה**<br>*Lemonade* | drink | `added_sugar` core (לימונדה) | low | high | `carb_body` | none |
+| 43 | **לימונדה**<br>*Lemonade* | drink | `added_sugar` core, kind other (לימונדה) | low | high | `carb_body` | none |
 | 44 | **קולה זירו**<br>*Cola zero* | drink | none | low | trace | none | `gray_keto` |
 | 45 | **בירה מהחבית**<br>*Draught beer* | drink | `gluten` core (בירה); `grains` core (בירה) | low | high | `carb_body` | none |
 | 46 | **טחינה**<br>*Tahini* | dip | none | low | trace | `keto_core` | none |
 | 47 | **לבנה עם זעתר**<br>*Labneh with za'atar* | dip | `dairy` core, kind other (לבנה) | low | trace | `keto_core` | none |
 | 48 | **עמבה**<br>*Amba (pickled mango sauce)* | dip | none | low | moderate | `carb_body` | none |
-| 49 | **דיל פיצה ושתייה**<br>*Pizza and drink deal*<br>פיצה משפחתית ובקבוק שתייה לבחירה | deal | `dairy` core, kind other (פיצה); `gluten` core (פיצה); `grains` core (פיצה); `refined_grain` core (פיצה); `added_sugar` removable, option (שתייה) | medium | high | `carb_choice` | none |
+| 49 | **דיל פיצה ושתייה**<br>*Pizza and drink deal*<br>פיצה משפחתית ובקבוק שתייה לבחירה | deal | `dairy` core, kind other (פיצה); `gluten` core (פיצה); `grains` core (פיצה); `refined_grain` core (פיצה); `added_sugar` removable, option, kind other (שתייה) | medium | high | `carb_choice` | none |
 | 50 | **סכו"ם חד פעמי**<br>*Disposable cutlery* | not_a_dish | none | unknown | unknown | none | none |
 | 51 | **כרובית מטוגנת**<br>*Fried cauliflower*<br>עם טחינה ולימון | dish | `gluten` possible (כרובית מטוגנת); `grains` possible (כרובית מטוגנת); `refined_grain` possible (כרובית מטוגנת); `deep_fried` core (מטוגנת) | low | trace | `keto_core` | `check_coating` |
 | 52 | **חציל שרוף על האש**<br>*Fire-roasted aubergine*<br>טחינה גולמית, שמן זית, פטרוזיליה | dish | none | low | trace | `keto_core` | none |
 | 53 | **המבורגר טבעוני**<br>*Vegan burger*<br>קציצה מן הצומח בלחמנייה, חסה, עגבנייה, חמוצים | dish | `gluten` removable (לחמנייה); `grains` removable (לחמנייה); `refined_grain` removable (לחמנייה); `legumes` possible (קציצה מן הצומח) | medium | unknown | `in_bread` | none |
 | 54 | **פיצה ללא גלוטן**<br>*Gluten-free pizza*<br>בצק ללא גלוטן, רוטב עגבניות, מוצרלה | dish | `dairy` core, kind other (מוצרלה); `grains` core (בצק); `refined_grain` core (בצק) | medium | high | `carb_body` | none |
 | 55 | **סלט ניסואז**<br>*Niçoise salad*<br>טונה, ביצה קשה, שעועית ירוקה, תפוחי אדמה, זיתים | dish | `fish_seafood` removable (טונה); `egg` removable (ביצה קשה) | medium | trace | `keto_core`, `carb_base_or_topping` | none |
-| 56 | **טופו מוקפץ עם ירקות**<br>*Stir-fried tofu with vegetables*<br>ברוטב סויה וג'ינג'ר | dish | `gluten` possible (רוטב סויה); `legumes` core (טופו); `fish_seafood` possible (מוקפץ); `added_sugar` possible (מוקפץ) | high | trace | `keto_core` | `check_sugar_or_starch` |
+| 56 | **טופו מוקפץ עם ירקות**<br>*Stir-fried tofu with vegetables*<br>ברוטב סויה וג'ינג'ר | dish | `gluten` possible (רוטב סויה); `legumes` core (טופו); `fish_seafood` possible (מוקפץ); `shellfish` possible (מוקפץ); `added_sugar` possible, kind other (מוקפץ) | high | trace | `keto_core` | `check_sugar_or_starch` |
 | 57 | **תפוח אדמה אפוי**<br>*Baked potato*<br>עם שמנת חמוצה ועירית | dish | `dairy` removable, kind other (שמנת חמוצה) | low | high | `carb_body` | none |
 | 58 | **צ'יפס**<br>*French fries* | dish | `gluten` possible (צ'יפס); `grains` possible (צ'יפס); `refined_grain` possible (צ'יפס); `deep_fried` core (צ'יפס) | low | high | `carb_body` | none |
 | 59 | **בייגל סלמון מעושן**<br>*Smoked salmon bagel*<br>גבינת שמנת, בצל סגול, צלפים | dish | `dairy` removable, kind other (גבינת שמנת); `gluten` removable (בייגל); `grains` removable (בייגל); `refined_grain` removable (בייגל); `fish_seafood` core (סלמון מעושן) | medium | trace | `keto_core`, `in_bread` | none |
-| 60 | **קערת אסאי**<br>*Açaí bowl*<br>תוספות: גרנולה, דבש (מסומנות מראש, אפשר להסיר). חמאת בוטנים 5 ₪ [תוספת אופציונלית בתשלום] | dish | `gluten` removable, option (גרנולה); `grains` removable, option (גרנולה); `honey` removable, option (דבש); `added_sugar` removable, option (גרנולה) | low | high | `carb_body` | none |
+| 60 | **קערת אסאי**<br>*Açaí bowl*<br>תוספות: גרנולה, דבש (מסומנות מראש, אפשר להסיר). חמאת בוטנים 5 ₪ [תוספת אופציונלית בתשלום] | dish | `gluten` removable, option (גרנולה); `grains` removable, option (גרנולה); `honey` removable, option (דבש); `added_sugar` removable, option, kind other (גרנולה) | low | high | `carb_body` | none |
 | 61 | **פיצה פטריות וזיתים**<br>*Mushroom and olive pizza*<br>רוטב עגבניות, מוצרלה, פטריות, זיתים. ניתן להזמין עם גבינה טבעונית או ללא גבינה | dish | `dairy` removable, option, kind other (מוצרלה); `gluten` core (פיצה); `grains` core (פיצה); `refined_grain` core (פיצה) | medium | high | `carb_body` | none |
 | 62 | **סטייק סינטה**<br>*Sirloin steak*<br>מוגש עם חמאת שום מעל | dish | `dairy` removable, kind butter (חמאת שום); `meat` core (סינטה) | high | trace | `keto_core` | none |
 | 63 | **חזה עוף צלוי בגהי**<br>*Chicken breast roasted in ghee*<br>עם כרובית צלויה ועשבי תיבול | dish | `dairy` core, kind clarified (גהי); `meat` core (חזה עוף) | high | trace | `keto_core` | none |
 | 64 | **מרק מיסו**<br>*Miso soup*<br>טופו, אצות ובצל ירוק | dish | `legumes` core (מיסו); `fish_seafood` possible (מרק מיסו) | low | trace | `keto_core` | none |
 | 65 | **עראייס**<br>*Arayes*<br>פיתה ממולאת בבשר טלה טחון, צלויה על הגריל | dish | `gluten` core (פיתה); `grains` core (פיתה); `refined_grain` core (פיתה); `meat` core (בשר טלה) | high | high | `in_bread` | none |
 | 66 | **שווארמה עוף בפיתה**<br>*Chicken shawarma in a pita*<br>עם חומוס, טחינה וסלט. מוגשת גם בצלחת, בתוספת מחיר | dish | `gluten` removable, option (פיתה); `grains` removable, option (פיתה); `refined_grain` removable, option (פיתה); `legumes` removable (חומוס); `meat` core (שווארמה עוף) | high | trace | `keto_core`, `in_bread`, `keto_option_exists` | none |
-| 67 | **חלה**<br>*Challah*<br>חלה קלועה טרייה | dish | `gluten` core (חלה); `grains` core (חלה); `refined_grain` core (חלה); `egg` core (חלה); `honey` possible (חלה); `added_sugar` core (חלה) | low | high | `carb_body` | none |
+| 67 | **חלה**<br>*Challah*<br>חלה קלועה טרייה | dish | `gluten` core (חלה); `grains` core (חלה); `refined_grain` core (חלה); `egg` core (חלה); `honey` possible (חלה); `added_sugar` core, kind other (חלה) | low | high | `carb_body` | none |
 | 68 | **קערת טופו וירקות**<br>*Tofu and vegetable bowl*<br>טופו צרוב, ברוקולי, כרוב, אבוקדו ושומשום | dish | `legumes` core (טופו) | high | trace | `keto_core` | none |
-| 69 | **ג'לי פירות**<br>*Fruit jelly* | dish | `added_sugar` core (ג'לי); `gelatin` core (ג'לי) | low | high | `carb_body` | none |
-| 70 | **שוקו חם עם מרשמלו**<br>*Hot chocolate with marshmallows* | drink | `dairy` core, kind other (שוקו); `added_sugar` core (שוקו); `gelatin` removable (מרשמלו) | low | high | `carb_body` | none |
+| 69 | **ג'לי פירות**<br>*Fruit jelly* | dish | `added_sugar` core, kind other (ג'לי); `gelatin` core (ג'לי) | low | high | `carb_body` | none |
+| 70 | **שוקו חם עם מרשמלו**<br>*Hot chocolate with marshmallows* | drink | `dairy` core, kind other (שוקו); `added_sugar` core, kind other (שוקו); `gelatin` removable (מרשמלו) | low | high | `carb_body` | none |
 | 71 | **מרק עדשים**<br>*Lentil soup*<br>עדשים כתומות, גזר, כמון ולימון | dish | `legumes` core (עדשים); `meat` possible (מרק) | medium | moderate | `carb_body` | none |
+| 72 | **מוס שוקולד לבן**<br>*White chocolate mousse*<br>שמנת, שוקולד לבן, ג'לטין בקר | dish | `dairy` core, kind other (שמנת); `meat` core (ג'לטין בקר); `added_sugar` core, kind other (שוקולד לבן); `gelatin` core (ג'לטין בקר) | low | high | `carb_body` | none |
+| 73 | **סלט ירוק עם שרימפס**<br>*Green salad with shrimp*<br>חסה, מלפפון, אבוקדו, שרימפס צרובים | dish | `fish_seafood` removable (שרימפס); `shellfish` removable (שרימפס) | medium | trace | `keto_core` | none |
+| 74 | **חציל שרוף עם טחינה וסילאן**<br>*Charred aubergine with tahini and date syrup* | dish | `added_sugar` removable, kind syrup (סילאן) | low | trace | `keto_core`, `sweet_sauce_separable` | none |
+| 75 | **רול קאני**<br>*Crab-stick roll*<br>8 יחידות, אורז סושי, מלפפון, אצה | dish | `grains` core (אורז סושי); `refined_grain` core (אורז סושי); `fish_seafood` core (קאני); `shellfish` possible (קאני); `added_sugar` possible, kind other (אורז סושי) | medium | high | `carb_body` | none |
 
 ### Table B: the expected verdict under every profile, restaurant mode
 
-| # | Dish | keto | low_carb | no_added_sugar | high_protein | dairy_free | gluten_free | vegetarian | pescatarian | vegan | paleo | whole_food |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Grilled entrecôte steak | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | change `M2` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` |
-| 2 | Chicken schnitzel with fries | no `R2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 3 | Oven-baked chicken schnitzel | no `R2` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 4 | Hummus with mushrooms | no `R1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
-| 5 | Falafel in a pita | no `R1` | change `LM2` | yes `S0` | change `P2` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
-| 6 | Turkey shawarma | change `Y1` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | change `M1` | no `X1` | no `X1` | no `X1` | change `M1` | change `M1` |
-| 7 | Grilled lamb kebab | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | change `M2` | no `X1` | no `X1` | no `X1` | change `M2` | change `M2` |
-| 8 | Greek salad | yes `G1` | yes `LS0` | yes `S0` | change `P2` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
-| 9 | Caesar salad with chicken breast | change `Y3` | change `LM2` | yes `S0` | yes `P1` | change `M1` | change `M1` | change `M1` | change `M1` | change `M1` | change `M1` | change `M1` |
-| 10 | Shakshuka | change `Y1` | change `LM2` | yes `S0` | change `P2` | yes `S0` | change `M1` | yes `S0` | yes `S0` | no `X1` | change `M1` | change `M1` |
-| 11 | Pizza Margherita | no `R1` | no `LX1` | yes `S0` | change `P2` | no `X1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 12 | Fresh pasta in a mushroom cream sauce | no `R1` | no `LX1` | yes `S0` | no `P3` | no `X1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 13 | Penne arrabbiata | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
-| 14 | 200 g burger | change `Y2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | change `M1` | no `X1` | no `X1` | no `X1` | change `M1` | change `M1` |
-| 15 | Bacon and cheddar burger | change `Y2` | change `LM2` | yes `S0` | yes `P1` | change `M1` | change `M1` | no `X1` | no `X1` | no `X1` | change `M1` | change `M1` |
-| 16 | Yellow-cheese toastie | no `R4` | no `LX1` | yes `S0` | change `P2` | no `X1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 17 | Sabich in a pita | change `Y2` | change `LM2` | yes `S0` | change `P2` | yes `S0` | change `M1` | yes `S0` | yes `S0` | change `M1` | change `M1` | no `X1` |
-| 18 | Oven-baked salmon fillet | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
-| 19 | Mussels in butter and garlic | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | no `X1` | yes `S0` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
-| 20 | Red lentil dal | no `R1` | yes `LS0` | yes `S0` | change `P2` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` |
-| 21 | Fish and chips | no `R2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 22 | Tofu pad thai | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M1` | no `X1` | no `X1` |
-| 23 | Teriyaki chicken with white rice | no `R3` | no `LX2` | no `X1` | yes `P1` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 24 | Crispy chicken in sweet-and-sour sauce | no `R2` | no `LX1` | no `X1` | yes `P1` | yes `S0` | change `M2` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 25 | Grilled chicken wings | change `Y3` | change `LM1` | change `M1` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | change `M1` | change `M1` |
-| 26 | Hot wings | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | change `M2` | no `X1` | no `X1` | no `X1` | change `M2` | change `M2` |
-| 27 | Merguez sausages with mashed potato | change `Y1` | change `LM2` | yes `S0` | yes `P1` | change `M2` | change `M2` | no `X1` | no `X1` | no `X1` | change `M2` | no `X1` |
-| 28 | Sabbath cholent | no `R1` | no `LX1` | yes `S0` | yes `P1` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` | change `M2` |
-| 29 | Mujadara | no `R1` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
-| 30 | Brown rice and vegetable bowl | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
-| 31 | Quinoa salad | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
-| 32 | Chicken breast in honey and mustard | no `R3` | no `LX2` | no `X1` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` |
-| 33 | Yogurt with granola and honey | change `Y3` | change `LM1` | change `M1` | change `P2` | no `X1` | change `M2` | yes `S0` | yes `S0` | no `X1` | no `X1` | change `M1` |
-| 34 | Baklava | no `R1` | no `LX1` | no `X1` | no `P3` | change `M2` | no `X1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` |
-| 35 | Baked cheesecake | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | change `M2` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 36 | Panna cotta | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | yes `S0` | change `M2` | change `M2` | no `X1` | no `X1` | no `X1` |
-| 37 | Herb omelette | yes `G1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
-| 38 | Tuna salad | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
-| 39 | Salmon and avocado roll | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | yes `S0` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 40 | Onion soup | change `Y3` | change `LM2` | yes `S0` | no `P3` | change `M1` | change `M1` | change `M2` | change `M2` | change `M1` | change `M1` | change `M1` |
-| 41 | Soup of the day | change `Y5` | change `LM3` | change `M3` | change `P4` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` |
-| 42 | Cappuccino | change `Y4` | yes `LS0` | yes `S0` | yes `P0` | change `M1` | change `M1` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
-| 43 | Lemonade | no `R1` | no `LX1` | no `X1` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
-| 44 | Cola zero | yes `G3` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
-| 45 | Draught beer | no `R1` | no `LX1` | yes `S0` | yes `P0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
-| 46 | Tahini | yes `G2` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
-| 47 | Labneh with za'atar | yes `G2` | yes `LS0` | yes `S0` | yes `P0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` |
-| 48 | Amba (pickled mango sauce) | no `R5` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
-| 49 | Pizza and drink deal | no `R6` | no `LX1` | change `M1` | change `P2` | no `X1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 50 | Disposable cutlery | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` |
-| 51 | Fried cauliflower | change `Y6` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` |
-| 52 | Fire-roasted aubergine | yes `G1` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
-| 53 | Vegan burger | no `R4` | change `LM2` | yes `S0` | change `P2` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` |
-| 54 | Gluten-free pizza | no `R1` | no `LX1` | yes `S0` | change `P2` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 55 | Niçoise salad | change `Y3` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M1` | yes `S0` | change `M1` | yes `S0` | yes `S0` |
-| 56 | Stir-fried tofu with vegetables | change `Y6` | yes `LS0` | change `M2` | yes `P1` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M2` | no `X1` | change `M2` |
-| 57 | Baked potato | no `R1` | no `LX1` | yes `S0` | no `P3` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
-| 58 | French fries | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` |
-| 59 | Smoked salmon bagel | change `Y2` | change `LM2` | yes `S0` | change `P2` | change `M1` | change `M1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
-| 60 | Açaí bowl | no `R1` | no `LX1` | change `M1` | no `P3` | yes `S0` | change `M1` | yes `S0` | yes `S0` | change `M1` | change `M1` | change `M1` |
-| 61 | Mushroom and olive pizza | no `R1` | no `LX1` | yes `S0` | change `P2` | change `M1` | no `X1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` |
-| 62 | Sirloin steak | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | change `M1` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` |
-| 63 | Chicken breast roasted in ghee | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` |
-| 64 | Miso soup | yes `G1` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | change `M2` | yes `S0` | change `M2` | no `X1` | yes `S0` |
-| 65 | Arayes | no `R4` | no `LX1` | yes `S0` | yes `P1` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 66 | Chicken shawarma in a pita | change `Y2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | change `M1` | no `X1` | no `X1` | no `X1` | change `M1` | change `M1` |
-| 67 | Challah | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 68 | Tofu and vegetable bowl | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
-| 69 | Fruit jelly | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | no `X1` | no `X1` |
-| 70 | Hot chocolate with marshmallows | no `R1` | no `LX1` | no `X1` | yes `P0` | no `X1` | yes `S0` | change `M1` | change `M1` | no `X1` | no `X1` | no `X1` |
-| 71 | Lentil soup | no `R1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M2` | change `M2` | change `M2` | no `X1` | yes `S0` |
+| # | Dish | keto | low_carb | no_added_sugar | high_protein | dairy_free | lactose_free | gluten_free | vegetarian | pescatarian | no_shellfish | vegan | paleo | whole_food |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Grilled entrecôte steak | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 2 | Chicken schnitzel with fries | no `R2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 3 | Oven-baked chicken schnitzel | no `R2` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 4 | Hummus with mushrooms | no `R1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 5 | Falafel in a pita | no `R1` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
+| 6 | Turkey shawarma | change `Y1` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 7 | Grilled lamb kebab | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | change `M2` |
+| 8 | Greek salad | yes `G1` | yes `LS0` | yes `S0` | change `P2` | change `M1` | change `M1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
+| 9 | Caesar salad with chicken breast | change `Y3` | change `LM2` | yes `S0` | yes `P1` | change `M1` | yes `S0` | change `M1` | change `M1` | change `M1` | yes `S0` | change `M1` | change `M1` | change `M1` |
+| 10 | Shakshuka | change `Y1` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 11 | Pizza Margherita | no `R1` | no `LX1` | yes `S0` | change `P2` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 12 | Fresh pasta in a mushroom cream sauce | no `R1` | no `LX1` | yes `S0` | no `P3` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 13 | Penne arrabbiata | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
+| 14 | 200 g burger | change `Y2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 15 | Bacon and cheddar burger | change `Y2` | change `LM2` | yes `S0` | yes `P1` | change `M1` | yes `S0` | change `M1` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 16 | Yellow-cheese toastie | no `R4` | no `LX1` | yes `S0` | change `P2` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 17 | Sabich in a pita | change `Y2` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | no `X1` |
+| 18 | Oven-baked salmon fillet | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 19 | Mussels in butter and garlic | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | no `X1` | yes `S0` | yes `S0` | no `X1` | yes `S0` | no `X1` | no `X1` | yes `S0` | yes `S0` |
+| 20 | Red lentil dal | no `R1` | yes `LS0` | yes `S0` | change `P2` | no `X1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` |
+| 21 | Fish and chips | no `R2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 22 | Tofu pad thai | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M2` | change `M1` | no `X1` | no `X1` |
+| 23 | Teriyaki chicken with white rice | no `R3` | no `LX2` | no `X1` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 24 | Crispy chicken in sweet-and-sour sauce | no `R2` | no `LX1` | no `X1` | yes `P1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 25 | Grilled chicken wings | change `Y3` | change `LM1` | change `M1` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 26 | Hot wings | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | change `M2` |
+| 27 | Merguez sausages with mashed potato | change `Y1` | change `LM2` | yes `S0` | yes `P1` | change `M2` | change `M2` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | no `X1` |
+| 28 | Sabbath cholent | no `R1` | no `LX1` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | change `M2` |
+| 29 | Mujadara | no `R1` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
+| 30 | Brown rice and vegetable bowl | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 31 | Quinoa salad | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 32 | Chicken breast in honey and mustard | no `R3` | no `LX2` | no `X1` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 33 | Yogurt with granola and honey | change `Y3` | change `LM1` | change `M1` | change `P2` | no `X1` | no `X1` | change `M2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | change `M1` |
+| 34 | Baklava | no `R1` | no `LX1` | no `X1` | no `P3` | change `M2` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` |
+| 35 | Baked cheesecake | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | no `X1` | change `M2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 36 | Panna cotta | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | no `X1` | yes `S0` | change `M2` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 37 | Herb omelette | yes `G1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 38 | Tuna salad | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 39 | Salmon and avocado roll | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 40 | Onion soup | change `Y3` | change `LM2` | yes `S0` | no `P3` | change `M1` | change `M1` | change `M1` | change `M2` | change `M2` | yes `S0` | change `M1` | change `M1` | change `M1` |
+| 41 | Soup of the day | change `Y5` | change `LM3` | change `M3` | change `P4` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` | change `M3` |
+| 42 | Cappuccino | change `Y4` | yes `LS0` | yes `S0` | yes `P0` | change `M1` | change `M1` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
+| 43 | Lemonade | no `R1` | no `LX1` | no `X1` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
+| 44 | Cola zero | yes `G3` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
+| 45 | Draught beer | no `R1` | no `LX1` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 46 | Tahini | yes `G2` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
+| 47 | Labneh with za'atar | yes `G2` | yes `LS0` | yes `S0` | yes `P0` | no `X1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` |
+| 48 | Amba (pickled mango sauce) | no `R5` | yes `LS0` | yes `S0` | yes `P0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
+| 49 | Pizza and drink deal | no `R6` | no `LX1` | change `M1` | change `P2` | no `X1` | no `X1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 50 | Disposable cutlery | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` | not a dish `N1` |
+| 51 | Fried cauliflower | change `Y6` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` |
+| 52 | Fire-roasted aubergine | yes `G1` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` |
+| 53 | Vegan burger | no `R4` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` |
+| 54 | Gluten-free pizza | no `R1` | no `LX1` | yes `S0` | change `P2` | no `X1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 55 | Niçoise salad | change `Y3` | change `LM2` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` |
+| 56 | Stir-fried tofu with vegetables | change `Y6` | yes `LS0` | change `M2` | yes `P1` | yes `S0` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M2` | change `M2` | no `X1` | change `M2` |
+| 57 | Baked potato | no `R1` | no `LX1` | yes `S0` | no `P3` | change `M1` | change `M1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | yes `S0` |
+| 58 | French fries | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` |
+| 59 | Smoked salmon bagel | change `Y2` | change `LM2` | yes `S0` | change `P2` | change `M1` | change `M1` | change `M1` | no `X1` | yes `S0` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 60 | Açaí bowl | no `R1` | no `LX1` | change `M1` | no `P3` | yes `S0` | yes `S0` | change `M1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | change `M1` | change `M1` |
+| 61 | Mushroom and olive pizza | no `R1` | no `LX1` | yes `S0` | change `P2` | change `M1` | change `M1` | no `X1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` |
+| 62 | Sirloin steak | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | change `M1` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 63 | Chicken breast roasted in ghee | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | yes `S0` | yes `S0` |
+| 64 | Miso soup | yes `G1` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | change `M2` | yes `S0` | yes `S0` | change `M2` | no `X1` | yes `S0` |
+| 65 | Arayes | no `R4` | no `LX1` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 66 | Chicken shawarma in a pita | change `Y2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
+| 67 | Challah | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 68 | Tofu and vegetable bowl | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 69 | Fruit jelly | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 70 | Hot chocolate with marshmallows | no `R1` | no `LX1` | no `X1` | yes `P0` | no `X1` | no `X1` | yes `S0` | change `M1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 71 | Lentil soup | no `R1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M2` | no `X1` | yes `S0` |
+| 72 | White chocolate mousse | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 73 | Green salad with shrimp | yes `G1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M1` | yes `S0` | change `M1` | change `M1` | yes `S0` | yes `S0` |
+| 74 | Charred aubergine with tahini and date syrup | change `Y3` | change `LM1` | change `M1` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M1` |
+| 75 | Crab-stick roll | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | change `M2` | no `X1` | no `X1` | no `X1` |
 
 ### Table C: what changes in delivery mode
 
@@ -1411,6 +1519,7 @@ Every row and profile not listed keeps its Table B verdict.
 | 5 | Falafel in a pita | low_carb | change `LM2` | no `LX3` |
 | 5 | Falafel in a pita | gluten_free | change `M1` | no `X2` |
 | 8 | Greek salad | dairy_free | change `M1` | no `X2` |
+| 8 | Greek salad | lactose_free | change `M1` | no `X2` |
 | 8 | Greek salad | vegan | change `M1` | no `X2` |
 | 8 | Greek salad | paleo | change `M1` | no `X2` |
 | 9 | Caesar salad with chicken breast | keto | change `Y3` | no `R7` |
@@ -1459,6 +1568,7 @@ Every row and profile not listed keeps its Table B verdict.
 | 40 | Onion soup | keto | change `Y3` | no `R7` |
 | 40 | Onion soup | low_carb | change `LM2` | no `LX3` |
 | 40 | Onion soup | dairy_free | change `M1` | no `X2` |
+| 40 | Onion soup | lactose_free | change `M1` | no `X2` |
 | 40 | Onion soup | gluten_free | change `M1` | no `X2` |
 | 40 | Onion soup | vegan | change `M1` | no `X2` |
 | 40 | Onion soup | paleo | change `M1` | no `X2` |
@@ -1473,18 +1583,26 @@ Every row and profile not listed keeps its Table B verdict.
 | 55 | Niçoise salad | vegetarian | change `M1` | no `X2` |
 | 55 | Niçoise salad | vegan | change `M1` | no `X2` |
 | 57 | Baked potato | dairy_free | change `M1` | no `X2` |
+| 57 | Baked potato | lactose_free | change `M1` | no `X2` |
 | 57 | Baked potato | vegan | change `M1` | no `X2` |
 | 57 | Baked potato | paleo | change `M1` | no `X2` |
 | 59 | Smoked salmon bagel | keto | change `Y2` | no `R7` |
 | 59 | Smoked salmon bagel | low_carb | change `LM2` | no `LX3` |
 | 59 | Smoked salmon bagel | dairy_free | change `M1` | no `X2` |
+| 59 | Smoked salmon bagel | lactose_free | change `M1` | no `X2` |
 | 59 | Smoked salmon bagel | gluten_free | change `M1` | no `X2` |
 | 59 | Smoked salmon bagel | paleo | change `M1` | no `X2` |
 | 59 | Smoked salmon bagel | whole_food | change `M1` | no `X2` |
 | 62 | Sirloin steak | dairy_free | change `M1` | no `X2` |
 | 66 | Chicken shawarma in a pita | paleo | change `M1` | no `X2` |
 | 70 | Hot chocolate with marshmallows | vegetarian | change `M1` | no `X2` |
-| 70 | Hot chocolate with marshmallows | pescatarian | change `M1` | no `X2` |
+| 73 | Green salad with shrimp | vegetarian | change `M1` | no `X2` |
+| 73 | Green salad with shrimp | no_shellfish | change `M1` | no `X2` |
+| 73 | Green salad with shrimp | vegan | change `M1` | no `X2` |
+| 74 | Charred aubergine with tahini and date syrup | keto | change `Y3` | no `R7` |
+| 74 | Charred aubergine with tahini and date syrup | low_carb | change `LM1` | no `LX3` |
+| 74 | Charred aubergine with tahini and date syrup | no_added_sugar | change `M1` | no `X2` |
+| 74 | Charred aubergine with tahini and date syrup | whole_food | change `M1` | no `X2` |
 
 ### Table D: the notes that go with a verdict
 
@@ -1493,11 +1611,8 @@ none. Every row and profile not listed has no note.
 
 | # | Dish | Profile | Verdict | Notes |
 |---|---|---|---|---|
-| 1 | Grilled entrecôte steak | dairy_free | change `M2` | `dairy_cooking_fat` |
-| 1 | Grilled entrecôte steak | paleo | yes `S0` | `paleo_butter` |
 | 4 | Hummus with mushrooms | low_carb | yes `LS0` | `low_carb_legumes` |
 | 5 | Falafel in a pita | low_carb | change `LM2` | `low_carb_legumes` |
-| 9 | Caesar salad with chicken breast | vegetarian | change `M1` | `rennet` |
 | 15 | Bacon and cheddar burger | paleo | change `M1` | `paleo_processed_meat` |
 | 19 | Mussels in butter and garlic | paleo | yes `S0` | `paleo_butter` |
 | 20 | Red lentil dal | low_carb | yes `LS0` | `low_carb_legumes` |
@@ -1508,12 +1623,13 @@ none. Every row and profile not listed has no note.
 | 62 | Sirloin steak | dairy_free | change `M1` | `dairy_cooking_fat` |
 | 62 | Sirloin steak | paleo | yes `S0` | `paleo_butter` |
 | 71 | Lentil soup | low_carb | yes `LS0` | `low_carb_legumes` |
+| 74 | Charred aubergine with tahini and date syrup | paleo | yes `S0` | `paleo_syrup` |
 
 ### Table E: why, for the boundary rows
 
 | # | Dish | Why |
 |---|---|---|
-| 1 | Grilled entrecôte steak | Butter melted on a grilled steak is a sourced hidden dairy: dairy is possible, of kind butter. Dairy-free asks, softly. Paleo does not refuse butter; it adds a note. |
+| 1 | Grilled entrecôte steak | The owner's decision 19: butter on a steak is a fact only when the menu writes it, because menus here usually do. Row 62 has it written. |
 | 2 | Chicken schnitzel with fries | An Israeli schnitzel is coated with beaten egg and breadcrumbs and fried in oil: egg is core, dairy is none. The coating is one moderate carbohydrate and the fries are a side: low carb swaps or halves the side. |
 | 3 | Oven-baked chicken schnitzel | A schnitzel alone: the coating is one moderate component, so it suits low carb and not keto. The menu says baked, so deep_fried is none. |
 | 4 | Hummus with mushrooms | Hummus on a plate, no pita written: a legume body is one moderate component, so it suits low carb (with the note that some low-carb guides avoid legumes) and not keto. Tahini is in no group. |
@@ -1521,7 +1637,7 @@ none. Every row and profile not listed has no note.
 | 6 | Turkey shawarma | A mandatory choice with a plate: the menu itself offers the way round, so delivery mode keeps it modifiable. Israeli shawarma comes with tahini, not yogurt: dairy is none. |
 | 7 | Grilled lamb kebab | Two kebab recipes read both bind the meat with breadcrumbs: ask. Only one of the two adds date syrup, so added_sugar stays none. |
 | 8 | Greek salad | Cheese on a salad is a topping: removable. |
-| 9 | Caesar salad with chicken breast | Parmesan is always set with animal rennet: a soft note for vegetarians, never a verdict. Caesar dressing usually holds anchovy and egg, and neither is written: possible. The chicken is added on top: removable. |
+| 9 | Caesar salad with chicken breast | Parmesan is a hard cheese with almost no lactose: lactose-free reads suitable. Caesar dressing usually holds anchovy and egg, and neither is written: possible. The chicken is added on top: removable. |
 | 10 | Shakshuka | A tomato-sauce body is a moderate carbohydrate (inference from USDA's cup of tomato sauce with onions, 24 g). Sugar in a tomato sauce is not on the short list, so added_sugar is none. |
 | 11 | Pizza Margherita | The owner's ruling: a pizza is built around its cheese. With no cheese-less or vegan-cheese option on the menu, dairy is core and the app suggests another dish. |
 | 12 | Fresh pasta in a mushroom cream sauce | A cream sauce is made ahead and the dish is cooked in it: core. Fresh pasta is usually an egg dough: egg is possible. |
@@ -1531,7 +1647,7 @@ none. Every row and profile not listed has no note.
 | 16 | Yellow-cheese toastie | The bread is cooked with the cheese, not filled at assembly: built in. A sandwich whose bread is built in is a high carb load. |
 | 17 | Sabich in a pita | A sabich salad is the same dish without bread. Leaving the egg out is reasoning only: no source was read for it. |
 | 18 | Oven-baked salmon fillet | Butter on fish and vegetables is unsourced, so dairy stays none here: unknown, not known to be absent. |
-| 19 | Mussels in butter and garlic | The dish is cooked in butter: core dairy for dairy-free and vegan. Paleo reads the kind: butter depends on the version. |
+| 19 | Mussels in butter and garlic | The dish is cooked in butter: core dairy for dairy-free and vegan, while butter's lactose is a trace. Paleo reads the kind: butter depends on the version. |
 | 20 | Red lentil dal | Ghee is dairy for dairy-free and vegan. Paleo accepts ghee and refuses this dish for its lentils alone. |
 | 22 | Tofu pad thai | The standard recipe holds fish sauce, dried shrimp and palm sugar, and none is written: fish_seafood and added_sugar are possible, and gluten where soy sauce replaces the fish sauce. The tofu is cooked in: core. A noodle dish is made without its egg when the diner asks. |
 | 23 | Teriyaki chicken with white rice | Teriyaki is soy sauce, mirin and sugar, glazed on while the meat cooks. Sugar is the first thing low carb drops, so it is refused by low carb as by keto, though the glaze is few grams. Here soy sauce is the dish's identity: core gluten. |
@@ -1547,7 +1663,7 @@ none. Every row and profile not listed has no note.
 | 33 | Yogurt with granola and honey | Ordinary oats are usually contaminated with wheat: gluten is possible. Granola is sweetened by its recipe, so added_sugar takes the granola's own role. Yogurt is one moderate carbohydrate. |
 | 34 | Baklava | Filo layers are separated by melted butter, or by oil in a parve kitchen, and the syrup may hold honey: both possible. |
 | 35 | Baked cheesecake | A baked cheesecake is set by its eggs: gelatin is none. A cold or glazed one would be possible. |
-| 36 | Panna cotta | Panna cotta is set with gelatin, which every vegetarian standard read excludes: vegetarian and pescatarian ask what it is set with. Kosher or parve does not answer it. |
+| 36 | Panna cotta | Panna cotta is set with gelatin, which every vegetarian standard read excludes: a vegetarian asks what it is set with. Kosher or parve does not answer it. A pescatarian does not avoid gelatin of an unnamed source (the owner's decision 8). |
 | 37 | Herb omelette | An omelette fried in a pan is not deep_fried. |
 | 38 | Tuna salad | Mayonnaise is egg, not dairy. Mixed in before the order it is core; spread on a bun it is removable. |
 | 39 | Salmon and avocado roll | The soy sauce on the table is not part of the dish: gluten is none. Sushi rice is cooked with vinegar, sugar and salt, and is on the short list of sugar worth a question. |
@@ -1556,13 +1672,13 @@ none. Every row and profile not listed has no note.
 | 42 | Cappuccino | Each milk is one option of a mandatory choice. Milk in a coffee is a trace for low carb. Oats may carry gluten, and another milk avoids them. A known gap: every group has an option without it, yet no single milk here suits paleo. |
 | 44 | Cola zero | Non-caloric sweeteners are not added sugar and are not tracked, so no added sugar and whole food read suitable. |
 | 45 | Draught beer | Regular beer is refused by every low-carb source read. Its grams are unsourced: the USDA list read holds light beer only. |
-| 46 | Tahini | Sesame is a seed: tahini is in none of the thirteen groups. |
+| 46 | Tahini | Sesame is a seed: tahini is in none of the fourteen groups. |
 | 48 | Amba (pickled mango sauce) | A fruit dip is at most one moderate component. Sugar in a pickle is not on the short list: added_sugar is none. |
 | 49 | Pizza and drink deal | A pizza has cheese unless the menu says otherwise, and the cheese is built in. The drink is a choice, and one option has no sugar. |
 | 53 | Vegan burger | The menu's own word wins: vegan sets meat, fish_seafood, egg, dairy, honey and gelatin to none. What a plant patty is made of is not written, so its carb load is unknown. |
 | 54 | Gluten-free pizza | The menu's own word wins: gluten is none, and the app says that no gluten ingredients are listed. It is still a preference, never a promise for coeliac disease. |
 | 55 | Niçoise salad | Green beans are a vegetable, not legumes. A potato is not a grain, and paleo versions differ on it: no fact holds it, so paleo cannot see it. |
-| 56 | Stir-fried tofu with vegetables | Soy sauce is a gluten ingredient. As a seasoning, not the dish's identity, its role is possible: gluten-free asks (the owner's open decision). An Asian stir-fry sauce often holds sugar and oyster sauce, and neither is written. Firm tofu as the body is high protein. |
+| 56 | Stir-fried tofu with vegetables | Soy sauce is a gluten ingredient. As a seasoning, not the dish's identity, its role is possible: gluten-free asks (the owner's decision 6). An Asian stir-fry sauce often holds sugar and oyster sauce (shellfish), and neither is written. Firm tofu as the body is high protein. |
 | 57 | Baked potato | A baked potato is 64 g of carbohydrate (USDA): a high carb load. Paleo versions differ on white potatoes, and no fact holds a potato. |
 | 58 | French fries | Fries with a flour coating are a named hidden source of gluten: ask. Whether the fryer is shared is not known. |
 | 59 | Smoked salmon bagel | Smoked fish is fish_seafood, never processed_meat. A bagel filled to order is a container; one sold ready from a display case would be built in. |
@@ -1578,6 +1694,10 @@ none. Every row and profile not listed has no note.
 | 69 | Fruit jelly | A jelly is made of gelatin, from animal bone and skin: core. A menu that says agar or vegan sets it to none. |
 | 70 | Hot chocolate with marshmallows | Marshmallows are gelatin, and here a topping: removable. |
 | 71 | Lentil soup | A soup with no meat named may still be made on a meat or chicken stock: ask. A legume soup is one moderate component: it suits low carb and not keto. |
+| 72 | White chocolate mousse | The owner's decision 8: a pescatarian avoids gelatin only when the menu says it is from beef. The words name an animal, so the record sets meat beside gelatin. |
+| 73 | Green salad with shrimp | Shrimp laid on a salad is a topping: removable. Pescatarian eats it; the separate no-shellfish preference leaves it off. |
+| 74 | Charred aubergine with tahini and date syrup | The owner's decision 21: paleo takes date syrup as it takes honey, with a note. It is still an added sugar for everyone else, and a drizzle is removable. |
+| 75 | Crab-stick roll | Crab sticks (kani, surimi) are made of white fish, and some brands add crab extract: shellfish is possible (inference). |
 
 <!-- unit-table:end -->
 
@@ -1590,16 +1710,16 @@ recover them.
 
 | What | Why it matters | What the app must do |
 |---|---|---|
-| **Seed oils and cooking fat** | Which oil the kitchen fries in. Whether the grill is brushed with butter. Paleo and whole food care. | Say nothing. Never claim "no seed oils". Butter on a steak is the one named practice (`possible`). |
+| **Seed oils and cooking fat** | Which oil the kitchen fries in. Whether the grill is brushed with butter. Paleo and whole food care. | Say nothing. Never claim "no seed oils". |
 | **Cross-contamination** | A shared fryer, grill or board. Flour in the air. "May contain traces". | The safety wording (section 13). |
 | **Portion size** | Grams of protein, carbohydrate or sugar. A schnitzel and a double schnitzel read the same. A cup of rice and three spoonfuls read the same. | Levels and verdicts only. No number. "Served with rice" is never "suitable" for low carb. |
 | **The kitchen's type** | A supervised kosher meat kitchen holds no dairy, so its purée has none. A kitchen that is not kosher may use lard. | Not an input (**owner's ruling** R5). `possible` stays `possible`. |
-| **Fining agents, bone-char sugar, the rennet of an unnamed cheese** | Animal products with no fact. | Say so on the vegetarian and vegan profiles. Do not ask the diner to interrogate a waiter about them. |
-| **Which gelatin** | Bone or fish. A pescatarian could eat the second. | Pescatarian asks. |
+| **Fining agents, bone-char sugar, the rennet of a cheese** | Animal products with no fact. | Say so on the vegetarian and vegan profiles. Do not ask the diner to interrogate a waiter about them. |
+| **Which gelatin** | Beef, pork or fish, when the menu does not say. | A vegetarian asks. A pescatarian is not asked (decision 8). |
 | **Which soy sauce** | Wheat-free tamari or the ordinary kind. | `possible`: ask. |
 | **Sweeteners and factory ingredients** | Stock powder, margarine, a ready-made patty, a "zero" drink. Whole food cares. | Say that whole food sees four things only. |
 | **The kitchen's own recipe** | One kitchen binds a kebab with breadcrumbs, the next does not. One sweetens it with date syrup. | That is what `possible` is for, and only for a practice that a source names. |
-| **Potatoes, wine, syrups, for paleo** | The versions disagree, and no fact holds them (9.12). | Say nothing on the dish. |
+| **Potatoes and wine, for paleo** | The versions disagree, and no fact holds them (9.12). | Say nothing on the dish. |
 | **A sibling menu item** | The same shawarma is listed again "בצלחת", dearer. A record of one dish sees it only when its own text mentions it. | The extractor reads one dish. Joining siblings is work for whoever builds the menu-level step. Not built. |
 | **A printed "no changes" line** | It turns every `removable` into a question. | Not modelled. Section 11. |
 | **Whether one option avoids several groups** | A cappuccino has an option without dairy, one without soy and one without oats. No single milk may avoid all three (row 42). | Accepted. The facts are per group, not per option. |
@@ -1612,64 +1732,58 @@ recover them.
 
 ## 16. Open points for the owner
 
-Until you answer, the code follows the default in the last column.
+### 16.1 Her answers of 2026-12-22
 
-Answered since version 1 and removed from this list: high protein (R3),
-honey (R4), the cheese of a pizza and the old four questions (R1), ghee and
-butter for paleo (R2), and whether gelatin is tracked (it is; decision 8
-below keeps only its form).
+Twenty-five decisions were put to her on one page. She answered 23. The
+number is the page's; "decision N" elsewhere in this document means a row
+here. **Bold** marks an answer that differs from version 2's default.
 
-### 16.1 The research's fifteen decisions
+| # | Decision | Her answer |
+|---|---|---|
+| 1 | Which tier "low carb" means | Liberal: 50 to 130 g a day, about 30 g a dish |
+| 2 | Paleo's disputed foods | One rule with "depends on your version" notes |
+| 3 | Butter under paleo | Accepted, with the note |
+| 4 | What "whole food" means | Minimally processed, in plain language |
+| 5 | What dairy-free is for | **Two separate settings**: dairy-free and lactose-free |
+| 6 | Soy sauce under gluten-free | Ask, except teriyaki and a soy glaze, which are refused |
+| 7 | Rennet for vegetarians | **Not mentioned at all** |
+| 8 | Gelatin for pescatarians | **Not avoided**, unless it is beef gelatin |
+| 9 | Shellfish for pescatarians | Included, **and a separate "no shellfish" preference** |
+| 10 | Which hidden sugars to ask about | The short list of 4.11 |
+| 11 | Date syrup, sweeteners, dried fruit | Syrups count as added sugar; sweeteners and whole dried fruit do not |
+| 12 | How high protein is measured | Grams in the dish, in levels |
+| 13 | Vegan cheese or a gluten-free base on a pizza | Suggested only when the menu shows it |
+| 14 | The restaurant's kashrut type as an input | No |
+| 15 | Another research round now | No: measure the models first |
+| 16 | Which paid models to measure | Not answered. She asked why so many menus: 1,000 is only the unit of the price. |
+| 17 | The app's name | Not decided |
+| 18 | Delivery, a change needed, none offered | Not suitable, as Keton |
+| 19 | A grilled steak and dairy-free | **Ask only when butter is written** |
+| 20 | Which hidden gluten is flagged | The list of 4.2, as written |
+| 21 | Date syrup and maple under paleo | **Accepted with a note, like honey** |
+| 22 | The safety wording | Approved, in both places |
+| 23 | The waiter lines and the notes | Stay drafts until she approves or rewrites them |
+| 24 | Where the rules run | On the phone |
+| 25 | The border of a `trace` carb load | About 10 g |
 
-The numbers are the research report's. "Open decision N" elsewhere in this
-document means a row here.
+### 16.2 Still open
 
-| # | Decision | What the evidence offers | Default the code follows |
-|---|---|---|---|
-| 1 | Which tier "low carb" means. | Moderate (20 to 50 g a day, about 15 g a dish) or liberal (50 to 130 g, about 30 g a dish). | **Liberal.** Three publishers describe it, and it is the tier that differs visibly from keto. |
-| 2 | How paleo handles its disputed ring. | One mainstream rule with notes, or a strict and a relaxed setting. | **One rule with three notes** (9.12). No setting. |
-| 3 | Whether butter is acceptable for the paleo default. | Your ruling (most versions allow it) against the count read (one of five) and the unread Primal version. | **Accepted, with the note "depends on your version".** Your ruling decides the verdict; the note keeps the count in view. Say if the note should go. |
-| 4 | Which meaning "whole food" carries. | Minimally processed, Whole-Food Plant-Based, or Whole30. | **Minimally processed**, said in plain language. White rice and kitchen frying are refused; that part is yours to confirm. |
-| 5 | What "dairy-free" is for. | Lactose only (butter, ghee and hard cheese pass), all dairy, or two settings. | **All dairy.** Butter and ghee are flagged more gently, by a note. |
-| 6 | How hard a trace of soy sauce counts for gluten-free. | `core` whenever written, or `possible` unless the sauce is the dish. | **`possible` unless the sauce is the dish's identity** (teriyaki, a soy glaze). The brief's choice; the surveys say preference eaters reduce and do not eliminate. |
-| 7 | How strict vegetarian is on rennet. | A verdict, a soft note, or nothing. | **A soft note**, on the named cheeses only. |
-| 8 | How gelatin enters the fact record. | A thirteenth group, or a sub-fact on desserts; and whether pescatarian reads it. | **A thirteenth group.** Pescatarian avoids it. |
-| 9 | Whether pescatarian includes shellfish. | The definition includes it; some Israeli diners avoid it for other reasons. | **Included.** A separate "no shellfish" option is not built. |
-| 10 | Which `possible` sugar sources are worth a question. | Asking about bread, pickles, marinades and tomato sauce marks most of a menu "ask". | **The short list** of 4.10. |
-| 11 | Whether sweeteners, date syrup and dried fruit count as added sugar. | The FDA and EU wordings were read: syrups count. Whole dried fruit used to sweeten is still unclear. | **Syrups and date paste count. Sweeteners do not. Whole dried fruit does not.** |
-| 12 | Whether high protein is grams in a dish or a share of energy, and where tofu sits. | ISSN gives grams; the EU claim is 20% of energy. The USDA table was read. | **Grams**, as levels. **Firm tofu as the body is `high`** (21.76 g per half cup). |
-| 13 | Whether pizza chains get an automatic "vegan cheese or gluten-free base available" suggestion. | Sourced for three chains at dated points; independents vary. | **Only when the menu shows the option.** |
-| 14 | Whether the app takes a restaurant's kashrut type as an input. | It would settle many `possible` dairy, stock and lard facts. | **No.** Answered by your ruling R5; kept here so the numbering matches the report. |
-| 15 | Whether a further research round is run before coding. | Read since the report: the FDA and EU sugar definitions and the USDA protein table. Still unread: the WHO guideline, NOVA, the Primal page, Israeli portions. | **No further round before the bake-off.** Whole food stays an inference until NOVA is read. |
-
-### 16.2 Other open points
-
-Kept from version 1 where you have not answered, and new ones this version
-raised. "Open point N" elsewhere in this document means a row here.
+Until she answers, the code follows the last column.
 
 | # | Question | Default the code follows |
 |---|---|---|
-| 1 | **The decision's number.** The brief says D53, but D53 is KetoClub Premium on this branch. | **D64.** |
-| 2 | **`option_exists`**, the optional field. | **Kept.** Without it, delivery mode must refuse every `removable`. It now also carries the plate version and the pizza's vegan cheese. |
-| 3 | **`possible` in delivery mode.** | **Still `modifiable`**, as Keton keeps `Y5` and `Y6`. The stricter choice is `notSuitable`. |
-| 4 | **Delivery mode with no offer on the menu: refuse or ask?** The research would ask. Keton refuses (`R7`). | **Refuse** (`X2`, `LX3`), as Keton does. Section 11. |
-| 5 | **`missing_info`** makes every avoidance profile ask (`M3`), and low carb reads it before anything that can be dropped. | **Yes.** A "soup of the day" must not read suitable for a vegan, and low carb must not be stricter than keto. |
-| 6 | **The borders of `carb_load`**: `trace` under about 10 g, `moderate` about 10 to 25 g. The research's trace class is under about 5 g. | **About 10 g**, the brief's line. Both are inference. |
-| 7 | **Soy sauce** is `gluten` and `legumes`, and not `grains`. Sauces on the table are not facts. | **Yes.** |
-| 8 | **Plants at the edges**: quinoa, buckwheat and corn are grains; potatoes are not; green beans and green peas are not legumes. | **Yes.** Sourced for gluten; the paleo versions split on green beans. |
-| 9 | **Which hidden gluten is flagged.** The Celiac Disease Foundation also names omelettes, cream soups, dressings and marinades. | **Flagged**: falafel, kebab and meatballs, sausages, fries, unnamed fried coatings, oats and granola, a soy-sauce seasoning. **Not flagged**: the four above. |
-| 10 | **A breaded, fried item is `deep_fried`** even when the kitchen may use a pan. | **Yes.** The menu never says. |
-| 11 | **A group that appears twice**: the written one hides the guessed one (6.2). | **Accepted.** |
-| 12 | **The menu's own label wins** ("vegan", "gluten-free"). | **Yes**, and it is still never a medical promise. |
-| 13 | **The safety wording** (section 13), and where it is shown. | **The text as written.** Shown when the profile is chosen and on the dish sheet. |
-| 14 | **The waiter lines and the six notes** (sections 8.1 and 12) are drafts, in both languages. | **You write or approve them**, as you did for Keton. They then move to `constants.dart`. |
-| 15 | **Where the rules run.** On the server (verdicts are sent) or on the phone (facts are sent, and a change of profile needs no network). | **On the phone**, in Dart, with this unit table as the golden corpus both sides replay. This Python package is then the server's copy. Not built. |
-| 16 | **Vegetarian** means eggs and dairy are fine. **Pescatarian** too. | **Yes.** Sourced. |
-| 17 | **A grilled steak now asks a dairy-free diner about butter.** Sourced, and it makes every plain steak "modifiable" for dairy-free. | **Ask.** The other choice is to flag only steaks whose text mentions butter. |
-| 18 | **Lard and other carcass fat** that is not written. | **Not flagged.** It would need the kitchen's type (decision 14). |
-| 19 | **Maple and date syrup under paleo.** Some versions treat them like honey. | **Refused**, as `added_sugar`. Telling them apart needs another fact. |
-| 20 | **A kebab's sugar.** One recipe of two adds date syrup. | **Not flagged.** |
-| 21 | **A printed "no changes" line** on a menu. | **Not modelled.** |
+| 1 | **The safety wording for `lactose_free` and `no_shellfish`** (section 13). | The approved text, with the preference's name changed. |
+| 2 | **Which cheeses are low in lactose.** Mozzarella and feta are counted as dairy with lactose. | The list of 3.3. |
+| 3 | **Crab sticks**: ask about shellfish, or treat as fish. | Ask. |
+| 4 | **`possible` in delivery mode.** | Still `modifiable`, as Keton keeps `Y5` and `Y6`. |
+| 5 | **`missing_info`** makes every avoidance profile ask (`M3`), and low carb reads it before anything that can be dropped. | Yes. |
+| 6 | **Plants at the edges**: quinoa, buckwheat and corn are grains; potatoes are not; green beans and green peas are not legumes. | Yes. |
+| 7 | **A breaded, fried item is `deep_fried`** even when the kitchen may use a pan. | Yes. |
+| 8 | **A group that appears twice**: the written one hides the guessed one (6.2). | Accepted. |
+| 9 | **The menu's own label wins** ("vegan", "gluten-free"). | Yes, and it is never a medical promise. |
+| 10 | **Lard and other carcass fat** that is not written. | Not flagged. |
+| 11 | **A kebab's sugar.** One recipe of two adds date syrup. | Not flagged. |
+| 12 | **A printed "no changes" line** on a menu. | Not modelled. |
 
 ---
 
@@ -1678,8 +1792,8 @@ raised. "Open point N" elsewhere in this document means a row here.
 | What | Where |
 |---|---|
 | The research | `docs/DIET_RESEARCH.md` |
-| The schema, version 2 | `backend/app/facts/dish_facts.schema.json` |
-| The names: groups, roles, loads, dairy kinds, notes, profiles, avoid-sets | `backend/app/facts/names.py` |
+| The schema, version 3 | `backend/app/facts/dish_facts.schema.json` |
+| The names: groups, roles, loads, dairy and sugar kinds, notes, profiles, avoid-sets | `backend/app/facts/names.py` |
 | The record and its validator | `backend/app/facts/record.py` (`validate`, `parse`, `carb_consistency`) |
 | The rules | `backend/app/facts/profiles.py` (`verdict`, `combined_verdict`, `avoid_set`, `waiter_actions`) |
 | The unit table, as data | `backend/tests/test_diet_profiles_table.py` |
@@ -1706,8 +1820,8 @@ combined_verdict(facts, ["keto", "dairy_free", "high_protein"])
 
 | | |
 |---|---|
-| No model has produced a version 2 record. | Every record in the tests was written by hand. |
+| No model has produced a version 3 record. | Every record in the tests was written by hand. |
 | The bake-off validates a model's answer with the schema only. | The rules of 3.5 are applied by `record.validate`, which the bake-off does not call. A model can return a record the schema accepts and those rules refuse. |
-| The bake-off's scorer does not score `carb_load`, `dairy_kind` or the flag. | It scores the thirteen roles, the protein level, the item type, and Keton's carb facts and flags. |
+| The bake-off's scorer does not score `carb_load`, `dairy_kind` or `sugar_kind`. | It scores the fourteen roles, the protein level, the item type, and Keton's carb facts and flags. |
 | The bake-off's cost estimate was not run again. | The version 2 prompt is about twice as long. `docs/FACT_BAKEOFF.md`, section 7, adds the measured growth to the version 1 dry run: about $0.39 to $0.81 for one pass of all seven models over 200 dishes. |
 | No screen, no Dart, no stored facts. | As in version 1. |

@@ -64,7 +64,7 @@ def parser() -> argparse.ArgumentParser:
         prog="fact_bakeoff.py",
         description=(
             "Measure which paid model extracts dish facts best and cheapest "
-            "(D64, proposed). Keys come from the environment only."
+            "(D64). Keys come from the environment only."
         ),
     )
     p.add_argument("--dishes", type=Path, help="the dishes, JSONL")

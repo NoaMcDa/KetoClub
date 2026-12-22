@@ -170,7 +170,7 @@ def test_a_run_with_truth_writes_predictions_and_a_scored_costed_report(
     assert haiku["scores"]["scored_dishes"] == 3
     assert haiku["scores"]["groups"]["dairy"]["exact"] == 2
     assert haiku["scores"]["groups"]["gluten"]["core_called_none"] == 1
-    assert haiku["scores"]["all_groups"]["exact"] == 36
+    assert haiku["scores"]["all_groups"]["exact"] == 39
     assert haiku["scores"]["protein_level"]["correct"] == 2
     assert haiku["scores"]["carb_facts"]["micro_f1"] == pytest.approx(0.5)
 
@@ -181,7 +181,7 @@ def test_a_run_with_truth_writes_predictions_and_a_scored_costed_report(
     )
     assert flash["scores"]["all_groups"]["core_called_none"] == 2
     assert report["usd_spent"] == pytest.approx(0.0004 + 0.0022)
-    assert report["agreement"][0]["roles_alike"] == 37
+    assert report["agreement"][0]["roles_alike"] == 40
     assert "Spent $0.0026" in printed
 
     rows = [
@@ -245,16 +245,16 @@ def test_without_truth_the_report_has_validity_cost_and_agreement_only(
             "first": "claude-haiku-5-5",
             "second": "gpt-6-luna",
             "dishes": 3,
-            "roles": 39,
-            "roles_alike": 36,
-            "role_agreement": 36 / 39,
+            "roles": 42,
+            "roles_alike": 39,
+            "role_agreement": 39 / 42,
             "dishes_all_roles_alike": 0,
             "dish_agreement": 0.0,
         }
     ]
     assert "No truth file: validity, cost, speed and agreement only." in text
     assert "## Quality against the approved truth" not in text
-    assert "| Claude Haiku 5.5 | GPT-6 Luna | 3 | 92.3% (36 of 39) | 0.0% (0) |" in text
+    assert "| Claude Haiku 5.5 | GPT-6 Luna | 3 | 92.9% (39 of 42) | 0.0% (0) |" in text
 
 
 def test_invalid_missing_and_unreadable_answers_are_counted_and_kept_as_written(

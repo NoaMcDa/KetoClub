@@ -1,4 +1,4 @@
-"""The fact-extractor bake-off (D64, proposed): which paid model reads dish
+"""The fact-extractor bake-off (D64): which paid model reads dish
 facts best and cheapest.
 
 A person-run measuring tool, not part of the server: no route, service or

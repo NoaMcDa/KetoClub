@@ -1,4 +1,4 @@
-"""One dish's fact record and its validator (D64, proposed; version 2).
+"""One dish's fact record and its validator (D64; version 3).
 
 :func:`validate` checks a parsed JSON value against
 ``dish_facts.schema.json`` (written out by hand: the backend has no JSON
@@ -13,12 +13,13 @@ The rules beyond the schema, each named in ``docs/DIET_PROFILES.md``:
 * ``option_exists`` names only groups whose role is ``removable``;
 * ``dairy_kind`` is ``none`` (or left out) exactly when ``dairy`` is
   ``none``;
-* ``animal_rennet_cheese`` is flagged only on a dish whose dairy is of kind
-  ``other``: a cheese;
+* ``sugar_kind`` is ``none`` (or left out) exactly when ``added_sugar`` is
+  ``none``;
 * an item that is not a dish has no group, evidence, option, dairy kind,
-  ingredient flag, protein level, carb load or carb tag;
-* ``refined_grain`` is never stronger than ``grains``, nor
-  ``processed_meat`` than ``meat`` (:data:`app.facts.names.SUBSETS`);
+  sugar kind, protein level, carb load or carb tag;
+* ``refined_grain`` is never stronger than ``grains``, ``processed_meat``
+  than ``meat``, nor ``shellfish`` than ``fish_seafood``
+  (:data:`app.facts.names.SUBSETS`);
 * the item type, carb facts and carb flags pass Keton's own nine checks;
 * ``carb_load`` and the two sweetener groups agree with Keton's carb facts
   (:func:`carb_consistency`), which is what keeps low carb from ever being
@@ -40,9 +41,9 @@ from app.facts.names import (
     CarbLoad,
     DairyKind,
     Group,
-    IngredientFlag,
     ProteinLevel,
     Role,
+    SugarKind,
 )
 from app.model.decision import FACTS, FLAGS, ITEM_TYPES, consistency, derive
 
@@ -60,7 +61,7 @@ OPTIONAL_KEYS: Final[tuple[str, ...]] = (
     "evidence",
     "option_exists",
     "dairy_kind",
-    "ingredient_flags",
+    "sugar_kind",
 )
 """The keys a record may leave out; a missing one reads as empty or none."""
 
@@ -87,7 +88,7 @@ class DishFacts:
     item_type: str
     """One of Keton's item types (:data:`app.model.decision.ITEM_TYPES`)."""
     groups: Mapping[Group, Role]
-    """The role of every one of the thirteen groups."""
+    """The role of every one of the fourteen groups."""
     protein_level: ProteinLevel
     """How much protein one portion gives."""
     carb_load: CarbLoad
@@ -102,8 +103,8 @@ class DishFacts:
     """The ``removable`` groups the menu itself lets the diner avoid."""
     dairy_kind: DairyKind = DairyKind.NONE
     """Which dairy is in the dish; ``none`` when there is none."""
-    ingredient_flags: frozenset[IngredientFlag] = frozenset()
-    """The facts about a named ingredient that no group holds."""
+    sugar_kind: SugarKind = SugarKind.NONE
+    """Which added sugar is in the dish; ``none`` when there is none."""
 
 
 def _enum_error(key: str, value: object, allowed: frozenset[str]) -> list[str]:
@@ -157,12 +158,12 @@ def _evidence_errors(value: object) -> list[str]:
 _ENUM_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("item_type", frozenset(ITEM_TYPES)),
     ("dairy_kind", frozenset(DairyKind)),
+    ("sugar_kind", frozenset(SugarKind)),
     ("protein_level", frozenset(ProteinLevel)),
     ("carb_load", frozenset(CarbLoad)),
 )
 _LIST_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("option_exists", _GROUP_NAMES),
-    ("ingredient_flags", frozenset(IngredientFlag)),
     ("carb_facts", frozenset(FACTS)),
     ("carb_flags", frozenset(FLAGS)),
 )
@@ -191,7 +192,6 @@ def _build(record: Mapping[str, object]) -> DishFacts:
     groups = cast(Mapping[str, str], record["groups"])
     evidence = cast(Mapping[str, str], record.get("evidence", {}))
     options = cast(list[str], record.get("option_exists", []))
-    flags = cast(list[str], record.get("ingredient_flags", []))
     return DishFacts(
         item_type=cast(str, record["item_type"]),
         groups=MappingProxyType({group: Role(groups[group]) for group in Group}),
@@ -204,7 +204,7 @@ def _build(record: Mapping[str, object]) -> DishFacts:
         ),
         option_exists=frozenset(Group(name) for name in options),
         dairy_kind=DairyKind(cast(str, record.get("dairy_kind", "none"))),
-        ingredient_flags=frozenset(IngredientFlag(name) for name in flags),
+        sugar_kind=SugarKind(cast(str, record.get("sugar_kind", "none"))),
     )
 
 
@@ -252,24 +252,24 @@ def _not_a_dish_errors(facts: DishFacts) -> list[str]:
     if (
         facts.carb_load is not CarbLoad.UNKNOWN
         or facts.dairy_kind is not DairyKind.NONE
-        or facts.ingredient_flags
+        or facts.sugar_kind is not SugarKind.NONE
     ):
-        errors.append("not_a_dish with a carb load, a dairy kind or a flag")
+        errors.append("not_a_dish with a carb load, a dairy kind or a sugar kind")
     return errors
 
 
-def _dairy_errors(facts: DishFacts) -> list[str]:
-    has_dairy = facts.groups[Group.DAIRY] is not Role.NONE
+def _kind_errors(facts: DishFacts) -> list[str]:
+    """A kind is given exactly when its group is in the dish."""
     errors: list[str] = []
-    if has_dairy and facts.dairy_kind is DairyKind.NONE:
-        errors.append("dairy_kind: missing on a dish with dairy")
-    if not has_dairy and facts.dairy_kind is not DairyKind.NONE:
-        errors.append("dairy_kind: given on a dish with no dairy")
-    if (
-        IngredientFlag.ANIMAL_RENNET_CHEESE in facts.ingredient_flags
-        and facts.dairy_kind is not DairyKind.OTHER
+    for key, group, given in (
+        ("dairy_kind", Group.DAIRY, facts.dairy_kind is not DairyKind.NONE),
+        ("sugar_kind", Group.ADDED_SUGAR, facts.sugar_kind is not SugarKind.NONE),
     ):
-        errors.append("ingredient_flags.animal_rennet_cheese: the dish has no cheese")
+        present = facts.groups[group] is not Role.NONE
+        if present and not given:
+            errors.append(f"{key}: missing on a dish with {group}")
+        if given and not present:
+            errors.append(f"{key}: given on a dish with no {group}")
     return errors
 
 
@@ -294,7 +294,7 @@ def _rule_errors(record: Mapping[str, object]) -> list[str]:
         for group in Group
         if group in facts.option_exists and facts.groups[group] is not Role.REMOVABLE
     ]
-    errors += _dairy_errors(facts)
+    errors += _kind_errors(facts)
     errors += _not_a_dish_errors(facts)
     errors += [
         f"{narrow} is stronger than {wide}"
