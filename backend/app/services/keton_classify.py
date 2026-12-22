@@ -24,7 +24,7 @@ The steps, in order:
    again under the request's options, as a fresh answer would decide it.
    A hit spends no bucket and runs no inference.
 3. **Keton's bucket** (``ClassifyContext.keton_limiter``). Empty: the rule
-   engine stamped ``rateLimited``, on every route, never a 429 (#557).
+   engine stamped ``rateLimited``, on every route (#557).
    A background classification (``install_id`` ``None``: a scan read
    again, #561) spends no bucket.
 4. **Convert and validate** every dish (#544). A menu the converter does not
@@ -63,8 +63,9 @@ The steps, in order:
    ``ClassifyContext.prediction_log`` as one entry of the answer's one
    document (:func:`app.services.prediction_log.prediction_documents`,
    D47), unless its
-   source is in ``PREDICTION_LOG_SKIP_SOURCES``. The hand-over returns at
-   once and never raises. A cache hit and every rules answer log nothing:
+   source is in ``PREDICTION_LOG_SKIP_SOURCES``. It never raises, and
+   the answer waits for the write for ``PREDICTION_LOG_WAIT_SECONDS`` at
+   most (#772). A cache hit and every rules answer log nothing:
    no new prediction was made. A batch skipped for its source, or whose
    records could not be built, is counted in ``ClassifyContext.metrics``
    (#553); the writer counts the rest.
@@ -127,10 +128,9 @@ from app.services import analysis_cache
 from app.services.classify import (
     Classified,
     ClassifyContext,
-    RulesReason,
     _fits,
     dart_now,
-    rules_analysis,
+    rules_answer,
     scrubbed,
 )
 from app.services.prediction_log import prediction_documents, prediction_record
@@ -209,8 +209,9 @@ async def classify_with_keton(
 ) -> Classified:
     """``menu`` (which holds at least one dish) analysed by Keton.
 
-    See the module docstring for the steps. Never raises: an empty bucket
-    and every failure are a rules answer stamped with their reason (#557).
+    See the module docstring for the steps. Raises only what the rules
+    answer raises (``RulesRateLimited``, #761): an empty Keton bucket and
+    every failure are a rules answer stamped with their reason (#557).
     ``now`` stamps ``analysedAt`` and measures the cache's TTL.
     """
     # The latest an inference may start (#552), from the start of this call;
@@ -222,15 +223,15 @@ async def classify_with_keton(
     converter = converter_for(source)
     if not keton_reads(source, context.settings):
         metrics.count_keton_fallback("source_not_listed")
-        return _rules(menu, options, "notConfigured", now)
+        return await rules_answer(menu, options, "notConfigured", context, now=now)
     if converter is None:
         metrics.count_keton_fallback("no_converter")
-        return _rules(menu, options, "notConfigured", now)
+        return await rules_answer(menu, options, "notConfigured", context, now=now)
     state = context.keton
     if not isinstance(state, ModelReady):
         # Set to keton with no bundle loaded: the rule engine answers.
         metrics.count_keton_fallback("no_bundle")
-        return _rules(menu, options, "notConfigured", now)
+        return await rules_answer(menu, options, "notConfigured", context, now=now)
     runtime: KetonRuntime = state.runtime
     engine = ModelEngine(model=KETON_MODEL, version=runtime.version)
     settings = context.settings
@@ -267,13 +268,13 @@ async def classify_with_keton(
     # A background classification (no install id, #561) spends no bucket.
     if install_id is not None and not context.keton_limiter.allow(install_id):
         metrics.count_keton_fallback("rate_limited")
-        return _rules(menu, options, "rateLimited", now)
+        return await rules_answer(menu, options, "rateLimited", context, now=now)
 
     all_dishes = menu.all_dishes()
-    inputs = converter(menu)
+    inputs: DishInputs = await run_in_threadpool(converter, menu)
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in all_dishes]:
         metrics.count_keton_fallback("invalid_input")
-        return _rules(menu, options, "badResponse", now)
+        return await rules_answer(menu, options, "badResponse", context, now=now)
     # Only the first KETON_MAX_DISHES go to Keton (#552); the rest take the
     # rule engine's verdict in step 6, as a dish whose input is invalid does.
     max_dishes = settings.KETON_MAX_DISHES
@@ -285,7 +286,7 @@ async def classify_with_keton(
     ]
     if not valid:
         metrics.count_keton_fallback("invalid_input")
-        return _rules(menu, options, "badResponse", now)
+        return await rules_answer(menu, options, "badResponse", context, now=now)
 
     texts = [dish_text(dish_input) for _, dish_input in valid]
     if install_id is None:
@@ -295,7 +296,7 @@ async def classify_with_keton(
         # No slot in time (#552): the rule engine answers now, inside the
         # app's own wait, rather than an answer nobody is waiting for.
         metrics.count_keton_fallback("queue_timeout")
-        return _rules(menu, options, "timeout", now)
+        return await rules_answer(menu, options, "timeout", context, now=now)
     try:
         try:
             # Timed inside the slot: the inference, not the queue for it.
@@ -325,7 +326,7 @@ async def classify_with_keton(
             "classify engine=keton inference failed: %s", type(error).__name__
         )
         metrics.count_keton_fallback("inference_error")
-        return _rules(menu, options, "badResponse", now)
+        return await rules_answer(menu, options, "badResponse", context, now=now)
 
     analysis = await run_in_threadpool(
         _finished_analysis,
@@ -338,7 +339,7 @@ async def classify_with_keton(
     )
     if analysis is None:
         metrics.count_keton_fallback("invalid_analysis")
-        return _rules(menu, options, "badResponse", now)
+        return await rules_answer(menu, options, "badResponse", context, now=now)
 
     await context.analysis_cache.write(key, analysis, now)
     logger.info(
@@ -355,7 +356,7 @@ async def classify_with_keton(
         invalid_input=len(all_dishes) - over_max - len(valid),
         over_max_dishes=over_max,
     )
-    _log_predictions(
+    await _log_predictions(
         context,
         source=source,
         version=runtime.version,
@@ -493,7 +494,7 @@ async def finish_tail(
             ):
                 decisions[index] = decision
             decided_all.extend(decided)
-            _log_predictions(
+            await _log_predictions(
                 context,
                 source=tail.menu.venue_ref.source,
                 version=runtime.version,
@@ -570,7 +571,7 @@ def _with_tail(
     )
 
 
-def _log_predictions(
+async def _log_predictions(
     context: ClassifyContext,
     *,
     source: str,
@@ -581,7 +582,8 @@ def _log_predictions(
     now: datetime,
 ) -> None:
     """Hand this answer's predictions to the log as one document (#535,
-    D47): one dish entry per decided dish.
+    D47), one dish entry per decided dish, and wait a bounded time for it
+    to be written.
 
     Builds nothing when the log is off or ``source`` is skipped; a skipped
     batch is counted (#553). Never raises: a document that cannot be built
@@ -615,6 +617,7 @@ def _log_predictions(
             retention_days=sink.retention_days,
         ):
             sink.record(document)
+        await sink.settle()
     except Exception as error:  # noqa: BLE001 - the answer must go out regardless
         context.metrics.count_log_batch("failed")
         logging.getLogger("ketoclub.prediction_log").warning(
@@ -771,15 +774,3 @@ def _rules_dishes_redecided(
             return None
         dishes.append(dish if dish.confidence is not None else again)
     return _validated(analysis.model_copy(update={"dishes": dishes}))
-
-
-def _rules(
-    menu: Menu,
-    options: AnalysisOptionsSnapshot,
-    reason: RulesReason,
-    now: datetime,
-) -> Classified:
-    """The rule engine's answer stamped ``rules(reason)``; never cached."""
-    return Classified(
-        analysis=rules_analysis(menu, options, reason, now=now), cache="bypass"
-    )

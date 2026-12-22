@@ -293,7 +293,7 @@ class Settings(BaseSettings):
 
     # --- Keton's prediction log (#535, D47) -----------------------------------
     # Off by default. True (with CLASSIFIER_ENGINE keton) → every fresh Keton
-    # answer is written, in the background, as ONE document of the store's
+    # answer is written as ONE document of the store's
     # "predictions" (STORE_BACKEND: a Firestore collection, or the SQL
     # table): every dish's input, Keton's raw output and verdict, the
     # bundle version, the menu source and a time, never an install id.
@@ -305,8 +305,12 @@ class Settings(BaseSettings):
     # that (within a day or so); the SQL store's hourly purge does there.
     PREDICTION_LOG_RETENTION_DAYS: Annotated[int, Field(ge=1)] = 90
     # The longest one write may take, in seconds. A write past it is
-    # dropped and counted as failed; the request never waits for it.
+    # dropped and counted as failed.
     PREDICTION_LOG_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 5.0
+    # The longest an answer waits for its write, in seconds (#772); a slower
+    # write goes on behind it. 0: never waits, which loses records on a host
+    # that stops the CPU between requests (Cloud Run).
+    PREDICTION_LOG_WAIT_SECONDS: Annotated[float, Field(ge=0)] = 1.0
     # Sources whose predictions are NOT logged (open point of #535): comma-
     # separated MenuSourceName values, parsed like KETON_SOURCES. Default:
     # none, so a pasted menu ("scan") is logged like any other source; set
@@ -409,6 +413,20 @@ class Settings(BaseSettings):
     # another, so a second scan waits its turn rather than competing for the
     # same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # How many scans may wait for their turn; one more is 503 busy (#769). A
+    # waiting scan holds its decoded pages, at most SCAN_MAX_PAGES x
+    # SCAN_MAX_PAGE_BYTES (18 MiB), and a request still arriving its body
+    # (24 MiB), so on Cloud Run no request holds more than the 24 MiB its
+    # memory was chosen for (deploy/cloud-run/config.sh, CONCURRENCY).
+    SCAN_MAX_WAITING: Annotated[int, Field(ge=0)] = 2
+    # The longest a scan waits for its turn, in seconds; past it 503 busy
+    # (#764), which the app shows as the server being unavailable.
+    SCAN_MAX_WAIT_SECONDS: Annotated[float, Field(gt=0)] = 30
+    # One scan's time, in seconds, its wait included (#764). A read still
+    # going then is stopped and answers with the pages it has read (504
+    # timeout with no dish). 75: the app waits 120 s, and Keton may need 40
+    # of them on the 1-vCPU estimate (KETON_MAX_DISHES).
+    SCAN_DEADLINE_SECONDS: Annotated[float, Field(gt=0)] = 75
     # The second reader for photographed pages (#561, #564): ``tesseract``
     # (the default) runs no Surya code at all; ``surya`` builds a Surya
     # reader (app.reading.surya) for the background job (#567) to call. Off
@@ -729,6 +747,16 @@ class Settings(BaseSettings):
     # instance all day.
     KETON_RATE_LIMIT_PER_MINUTE: int = 3
     KETON_RATE_LIMIT_PER_DAY: int = 180
+    # Per-install-ID limit on answers of the rule engine (#761): with
+    # CLASSIFIER_ENGINE=off every analysis, with Keton every one it could not
+    # give. Past it → 429 rateLimited, and the app judges the menu with its
+    # own rule engine. 20 a minute is more menus than one person opens.
+    RULES_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 20
+    RULES_RATE_LIMIT_PER_DAY: Annotated[int, Field(ge=1)] = 400
+    # The most dishes a menu may hold to be analysed at all (#761); more is
+    # 413 tooLarge, on which the app judges it itself. A pasted menu and a
+    # website's are cut at 1,000 (maxAnalysedDishes) before they get here.
+    CLASSIFY_MAX_DISHES: Annotated[int, Field(ge=1)] = 2000
     # Largest POST /v1/classify body in bytes (768 KiB), checked against
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.

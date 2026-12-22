@@ -58,7 +58,7 @@ else
     --retention "${FIRESTORE_BACKUP_RETENTION}"
 fi
 
-say "the service may read and write documents (roles/datastore.user only)"
+say "the service may read and write documents (roles/datastore.user)"
 grant_project_role "serviceAccount:${RUNTIME_SA}" roles/datastore.user
 
 say "security rules: deny every client (firestore.rules)"

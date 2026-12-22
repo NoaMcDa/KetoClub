@@ -36,7 +36,7 @@ store release.
 
 | Area | Finding on 2026-12-13 |
 |---|---|
-| Keys in code | **Done.** No key, token or password in the app or the backend (no model key exists since D32). The one server secret, `ADMIN_TOKEN`, is read from Secret Manager by the Cloud Run deploy (`deploy/cloud-run/deploy_service.sh`), never from a file in git. Since D52 CI also scans the whole git history for secrets. |
+| Keys in code | **Done.** No key, token or password in the app or the backend (D32). The server's secrets, `ADMIN_TOKEN` and, only with `FACTS_ENGINE=model` (D64), that model's key, are read from Secret Manager by the Cloud Run deploy (`deploy/cloud-run/deploy_service.sh`), never from a file in git. Since D52 CI also scans the whole git history for secrets. |
 | Sign-in | **Done.** Firebase ID tokens are verified on the server by firebase-admin (signature, audience, issuer, expiry) in `require_user`; no route trusts a uid the app claims (D50). |
 | CORS | **Done.** The backend answers browser requests only from the origins `CORS_ORIGIN_REGEX` names (localhost by default), with no credentials (`backend/app/main.py`). |
 | Host check | **Done.** `AllowedHostsMiddleware` refuses a request whose `Host` is not in `ALLOWED_HOSTS`. |
@@ -200,7 +200,10 @@ over `pubspec.lock` (188 packages): nothing. `flutter pub outdated` lists
 **Noted, not filed** (inside what "Still open" already accepts): `/v1/scan`
 and a website's PDF (up to 30 pages read with Tesseract) have no
 per-install bucket in front of the reader, only the per-address limit and
-one reading slot, so one address can keep the reader busy. ~~The image's
+one reading slot, so one address can keep the reader busy. *(Since
+2026-12-22, #760, #764 and #769: one request keeps it busy for 75 s at most,
+its files are opened in a separate process with bounded memory and time and
+none of the server's settings, and at most two scans wait.)* ~~The image's
 base is pinned by tag, not digest, and `uv` is installed without a hash.~~
 *Fixed 2026-12-16 (#709): `backend/Dockerfile` pins the base by digest and
 installs `uv` with `--require-hashes`, and `tests/test_image_files.py`

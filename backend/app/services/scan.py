@@ -9,7 +9,8 @@ this server:
 1. :class:`app.reading.reader.PageReader` reads each page the cheapest way
    that works: a PDF's text layer (pypdfium2), else Tesseract on the page's
    pixels. At most ``SCAN_MAX_CONCURRENT_READS`` scans are read at once, in
-   a worker thread.
+   a worker thread, and at most ``SCAN_MAX_WAITING`` wait for their turn
+   (:class:`ScanSlots`); see "One scan's time" below.
 2. :func:`app.reading.structure.structure` turns the words into a ``Menu``:
    headings as categories, each dish with its ``page`` (D22), addressed
    ``scan/<fingerprint hex>`` (D18, D23), price 0.0.
@@ -44,21 +45,34 @@ could not be decoded, none is configured, or the page was past the OCR
 cap. A page in ``unread_pages`` is never also in ``too_small_pages``
 (:func:`page_marks`).
 
+**One scan's time** (#764). A scan has ``SCAN_DEADLINE_SECONDS`` from when
+it starts to wait until it is read. It waits for the reader at most
+``SCAN_MAX_WAIT_SECONDS`` of them: past that, or when ``SCAN_MAX_WAITING``
+scans wait already, it is 503 ``busy`` (the app reads it as the server
+being unavailable, and the user may try again). A read still going at the
+deadline is stopped: the pages read by then are the answer, the others are
+in ``unread_pages``, and with no dish read it is 504 ``timeout``. A scan
+whose client has gone gives up its place, or its read, within about a
+second.
+
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
 """
 
 import asyncio
 import logging
-from collections.abc import Sequence
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
+from app.reading.budget import ReadBudget
 from app.reading.readable import (
     Readability,
     page_readability,
@@ -68,7 +82,6 @@ from app.reading.readable import (
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
 from app.reading.words import PageWords, letter_counts, other_letter_count
-from app.schemas import ScanPage
 from app.services.classify import (
     ClassifyContext,
     UnsupportedLanguage,
@@ -103,19 +116,147 @@ class Scanned:
     tail: "KetonTail | None" = None
 
 
+GONE_POLL_SECONDS: Final = 0.5
+"""How often a waiting or running scan asks whether its client is there."""
+
+ROOM_SECONDS: Final = 1.5
+"""How long a scan that finds the line full waits for a place: long enough
+that scans whose clients have just gone (a person trying again) have left
+it."""
+
+ROOM_POLL_SECONDS: Final = 0.1
+"""How often that scan looks for its place."""
+
+
+class ClientGone(BackendError):
+    """The client closed the connection before its scan was read (#764): 499
+    ``clientGone``, which nobody receives; it is what the request log
+    shows."""
+
+    def __init__(self) -> None:
+        super().__init__(499, "clientGone")
+
+
+class ScanSlots:
+    """The reader's places: ``reads`` scans read at once
+    (``SCAN_MAX_CONCURRENT_READS``) and ``waiting`` more in line
+    (``SCAN_MAX_WAITING``), so that the pages held in memory are bounded
+    (#769). Belongs to one event loop."""
+
+    def __init__(self, reads: int, waiting: int) -> None:
+        self._reads = asyncio.Semaphore(reads)
+        self._places = reads + waiting
+        self._taken = 0
+
+    @asynccontextmanager
+    async def taken(
+        self, *, seconds: float, gone: Callable[[], Awaitable[bool]]
+    ) -> AsyncIterator[None]:
+        """A turn at the reader, for as long as the block runs. Raises 503
+        ``busy`` when there is no place in line, or no turn within
+        ``seconds``, and :class:`ClientGone` as soon as ``gone()`` is
+        true."""
+        until = time.monotonic() + min(seconds, ROOM_SECONDS)
+        while self._taken >= self._places:
+            if time.monotonic() >= until:
+                raise busy()
+            await asyncio.sleep(ROOM_POLL_SECONDS)
+        self._taken += 1
+        try:
+            await self._turn(seconds, gone)
+            try:
+                yield
+            finally:
+                self._reads.release()
+        finally:
+            self._taken -= 1
+
+    async def _turn(self, seconds: float, gone: Callable[[], Awaitable[bool]]) -> None:
+        until = time.monotonic() + seconds
+        # One waiter for the whole wait, so that it keeps its place in line.
+        turn = asyncio.ensure_future(self._reads.acquire())
+        try:
+            while True:
+                left = until - time.monotonic()
+                await asyncio.wait(
+                    {turn}, timeout=max(0.0, min(left, GONE_POLL_SECONDS))
+                )
+                if turn.done():
+                    return
+                if await gone():
+                    raise ClientGone
+                if left <= 0:
+                    raise busy()
+        except BaseException:
+            if turn.done():
+                self._reads.release()  # Its turn came just as it gave up.
+            else:
+                turn.cancel()
+            raise
+
+
+def busy() -> BackendError:
+    """503 ``busy``: too many scans wait for the reader."""
+    logger.info("scan outcome=busy")
+    return BackendError(503, "busy")
+
+
+async def _never_gone() -> bool:
+    return False
+
+
 @dataclass(frozen=True, slots=True)
 class ScanReader:
-    """The server's page reader and the slots that bound how many scans are
-    read at once (``SCAN_MAX_CONCURRENT_READS``)."""
+    """The server's page reader, its places, and one scan's time (see the
+    module docstring). ``gone`` says whether the scan's client has closed
+    the connection."""
 
     reader: PageReader
-    slots: asyncio.Semaphore
+    slots: ScanSlots
+    max_wait_seconds: float
+    deadline_seconds: float
+    gone: Callable[[], Awaitable[bool]] = _never_gone
 
     @classmethod
     def of(cls, request: Request) -> "ScanReader":
-        """The app's reader and slots."""
+        """The app's reader and places, for ``request``."""
         state = request.app.state
-        return cls(reader=state.page_reader, slots=state.scan_slots)
+        return cls(
+            reader=state.page_reader,
+            slots=state.scan_slots,
+            max_wait_seconds=state.settings.SCAN_MAX_WAIT_SECONDS,
+            deadline_seconds=state.settings.SCAN_DEADLINE_SECONDS,
+            gone=request.is_disconnected,
+        )
+
+    async def read(
+        self, pages: Sequence[bytes], *, fetched_at: str
+    ) -> tuple[Reading, Menu | None]:
+        """``pages`` read and structured in a worker thread, in turn and in
+        time. The slot is given back only once the thread has ended."""
+        budget = ReadBudget(time.monotonic() + self.deadline_seconds)
+
+        def read() -> tuple[Reading, Menu | None]:
+            reading = self.reader.read(pages, budget)
+            return reading, structure(reading.pages, now=fetched_at)
+
+        wait = min(self.max_wait_seconds, self.deadline_seconds)
+        async with self.slots.taken(seconds=wait, gone=self.gone):
+            work = asyncio.ensure_future(asyncio.to_thread(read))
+            left = False
+            try:
+                while not work.done():
+                    await asyncio.wait({work}, timeout=GONE_POLL_SECONDS)
+                    if not left and not work.done() and await self.gone():
+                        left = True
+                        budget.stop()
+            except asyncio.CancelledError:
+                budget.stop()
+                await asyncio.wait({work})
+                raise
+            if left:
+                raise ClientGone
+            return work.result()
 
 
 async def read_menu(
@@ -125,7 +266,8 @@ async def read_menu(
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
     ``noDishesFound`` when no dish was read, or ``otherLanguage`` when the
-    pages are written in another script (:func:`in_other_script`)."""
+    pages are written in another script (:func:`in_other_script`); and what
+    a full or slow reader answers ("One scan's time")."""
     menu, _ = await _read_menu(pages, scan_reader, now=now, explain=False)
     return menu
 
@@ -143,17 +285,12 @@ async def _read_menu(
     answer rather than a bare ``noDishesFound``."""
     if not pages:
         raise BackendError(422, "noDishesFound")
-    fetched_at = dart_now(now)
-
-    def read() -> tuple[Reading, Menu | None]:
-        reading = scan_reader.reader.read(pages)
-        return reading, structure(reading.pages, now=fetched_at)
-
-    async with scan_reader.slots:
-        reading, menu = await asyncio.to_thread(read)
+    reading, menu = await scan_reader.read(pages, fetched_at=dart_now(now))
     if menu is None:
         if reading.needs_ocr:
             error = BackendError(503, "notConfigured")
+        elif reading.timed_out:
+            error = BackendError(504, "timeout")
         elif in_other_script(reading.pages):
             error = UnsupportedLanguage("other")
         elif explain:
@@ -172,13 +309,14 @@ def _log_read(
 ) -> None:
     """One line of counts for a scan read: never a word or a page."""
     logger.info(
-        "scan pages=%d read=%d needsOcr=%d unreadable=%d skipped=%d dishes=%d "
-        "outcome=%s",
+        "scan pages=%d read=%d needsOcr=%d unreadable=%d skipped=%d "
+        "timedOut=%d dishes=%d outcome=%s",
         len(pages),
         len(reading.pages),
         reading.needs_ocr,
         reading.unreadable,
         reading.skipped,
+        reading.timed_out,
         dishes,
         outcome,
     )
@@ -234,8 +372,28 @@ def no_dish_error(reading: Reading, count: int) -> BackendError:
     return BackendError(422, "noDishesFound")
 
 
+class PageContent(Protocol):
+    """One page of a scan, as far as the improver's job reads it."""
+
+    def content(self) -> bytes:
+        """The page's bytes."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class PageBytes:
+    """A page decoded: what a scan holds while it waits and is read, not the
+    request's body nor its base64 (#769)."""
+
+    data: bytes
+
+    def content(self) -> bytes:
+        """The page's bytes."""
+        return self.data
+
+
 async def scan(
-    pages: Sequence[ScanPage],
+    pages: Sequence[PageContent],
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
     scan_reader: ScanReader,

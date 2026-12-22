@@ -13,7 +13,8 @@ menu in a language no engine answers yet (D40, English) is 422
 #632), likewise. The
 analysis is ``app.services.classify.classify``'s: Keton's or the rule
 engine's, stamped with its reason; an empty Keton bucket is the rule engine
-stamped ``rateLimited``, never a 429 (#557). This route never writes
+stamped ``rateLimited`` (#557), and only the rule engine's own empty bucket
+is a 429 (#761). This route never writes
 ``stored_menus``. An answer that left dishes past ``KETON_MAX_DISHES`` to the
 rule engine carries ``improvement`` (``kind: "dishes"``), the second pass
 judging them (D38), as ``POST /v1/classify`` does. The body is read by
@@ -50,7 +51,7 @@ router = APIRouter()
     "/text-menu",
     response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 413, 422)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 429)},
     openapi_extra=json_body_openapi(TextMenuRequest),
 )
 async def read_text_menu(

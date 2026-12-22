@@ -1478,7 +1478,10 @@ not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
 default, so a pasted menu, `scan`, is logged). A write never delays or fails
 a request: it is a background task bounded by
 `PREDICTION_LOG_TIMEOUT_SECONDS`, and is dropped on any error with one log
-line that carries no dish text. `backend/tools/prediction_stats.py` reads
+line that carries no dish text. **Amended 2026-12-22 (#772):** the answer
+waits for that write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most, because
+Cloud Run stops an instance's CPU once the answer is out and the write was
+lost. `backend/tools/prediction_stats.py` reads
 it, read-only, for accuracy statistics against our own labels. No real
 Firestore has received a prediction yet.
 
@@ -4791,6 +4794,14 @@ announces.
 backend, and no real Keton result has reached a device (D31's "unverified
 beyond one laptop" still holds).
 
+**Amended 2026-12-22 (#761): the rule engine has a bucket too.** It ran on
+the server's event loop, so one legal menu stopped every route for seconds.
+It now works in worker threads, 40 dishes at a time, and spends
+`RULES_RATE_LIMIT_*` (20 a minute and 400 a day per install id). An empty one
+is 429 `rateLimited`, and a menu of more than `CLASSIFY_MAX_DISHES` (2,000)
+dishes 413 `tooLarge`; the app answers both with the rule engine it carries.
+An empty Keton bucket is still the server's rules, stamped `rateLimited`.
+
 ### D33 — Scans are read with no tokens: a PDF's text layer, else Tesseract
 
 *(Amends D15, D22, D25 and D32. Issues #506 and #507, built together on
@@ -4826,6 +4837,16 @@ it (empty by default) and `TESSDATA_DIR` its models. A page that needs it on
 a server without it is not read. Every call into PDFium holds one lock, and
 `SCAN_MAX_CONCURRENT_READS` (default 1) scans are read at once, in a worker
 thread.
+
+**Amended 2026-12-22 (#760, #764, #769).** A read is bounded. A request's
+files are opened in a process of their own (`app/reading/pdf_worker.py`, one
+a file, 768 MiB and 30 s at most, killed when the read must stop): 2.4 KB of
+PDF drawing one form forty times took PDFium 3.9 GiB inside one call that no
+deadline can reach. A PDF page holds at most 30,000 characters and a request
+150,000. A scan has `SCAN_DEADLINE_SECONDS` (75, its wait included) and then
+answers with the pages read; it waits for its turn at most
+`SCAN_MAX_WAIT_SECONDS` (30), behind at most `SCAN_MAX_WAITING` (2) others,
+else 503 `busy`; and it stops when its client has gone.
 
 **How words become a menu (`structure.py`, pure).** #505 found that the
 letters are the easy part and the paste parser loses the layout. The
@@ -6224,6 +6245,9 @@ it; a map read a tile at a time costs a read per tile.
    `firestore.indexes.json` (big fields not indexed, the counts refresh's
    collection-group index, TTL on `expires_at` for `analysis_cache` and
    `predictions`); `deploy_service.sh` sets `STORE_BACKEND=firestore`.
+   *Amended 2026-12-22 (#762): the service has a second project role,
+   `roles/firebaseauth.viewer`, granted by `setup.sh`: D52's check for a
+   revoked sign-in is a lookup of the user, and was refused without it.*
 9. **One contract suite** runs on the SQL store, the in-memory stand-in and
    the real client against the Firestore emulator (when
    `FIRESTORE_EMULATOR_HOST` is set; a CI job of its own).

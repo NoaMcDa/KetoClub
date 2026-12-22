@@ -10,11 +10,13 @@ parsing.
 The analysis is ``app.services.classify.classify``'s: Keton's, an
 analysis-cache hit of it, or the rule engine stamped with its reason (200,
 not an error). An empty Keton bucket is the rule engine stamped
-``rateLimited``, never a 429 (#557): every text menu is answered by Keton or
-a stamped rules result. A menu with no dish is 422 ``noDishesFound``, with
-nothing spent, and so is a menu in a language no engine answers yet (D40,
-English) as 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
-Hebrew nor English, #632). This route never writes
+``rateLimited`` (#557). The rule engine's own empty bucket is 429
+``rateLimited``, and more than ``CLASSIFY_MAX_DISHES`` dishes 413
+``tooLarge`` (#761): the app answers both with its own rule engine. A menu
+with no dish is 422 ``noDishesFound``, with nothing spent, and so is a menu
+in a language no engine answers yet (D40, English) as 422
+``unsupportedLanguage`` (``otherLanguage`` in neither Hebrew nor English,
+#632). This route never writes
 ``stored_menus``: the client's own upload rule covers a menu it already
 held (``backend_plan.md`` §3.3).
 
@@ -59,7 +61,7 @@ _OPENAPI: dict[str, Any] = {
     "/classify",
     response_model=ClassifyResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 413, 422)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 429)},
     openapi_extra=_OPENAPI,
 )
 async def classify_menu(

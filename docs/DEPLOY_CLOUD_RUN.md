@@ -88,7 +88,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
-| Identity | `ketoclub-backend@…` with **one project role, `roles/datastore.user`** (D47) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings) and read the secret below |
+| Identity | `ketoclub-backend@…` with **two project roles, `roles/datastore.user`** (D47) and **`roles/firebaseauth.viewer`** (#762; not with `FIREBASE_PROJECT_ID=''`) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings), look up a signed-in user (to see whether the sign-in was revoked) and read the secrets below. Deleting an account needs one more grant: `docs/ACCOUNTS_SETUP.md`, section 5 |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
@@ -102,6 +102,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 10 (`config.sh`) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -225,6 +226,8 @@ reads more dishes of a menu (D59); no deploy setting overrides any of them.
 | Light reads per network address (the map's tiles and clusters, one restaurant, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
 | Every other request per network address (analyses, scans, website reads, text menus, the area list `GET /v1/restaurants` (#763), the street search, every write, the operator's `/v1/admin` routes) | 120 a minute (`IP_RATE_LIMIT_PER_MINUTE`, D52, D59) | 429 |
 | Keton analyses per install id | 3 a minute, 180 a day (`KETON_RATE_LIMIT_*`) | The rule engine answers, stamped `rateLimited` (200) |
+| Rule engine answers per install id | 20 a minute, 400 a day (`RULES_RATE_LIMIT_*`) | 429 `rateLimited`; the app's own rule engine answers |
+| Dishes in one menu | 2,000 (`CLASSIFY_MAX_DISHES`) | 413 `tooLarge`; the app's own rule engine answers |
 | Keton inferences at once | 1 (`MODEL_MAX_CONCURRENT_INFERENCES`) | The request waits its turn |
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 110 (`KETON_MAX_DISHES`, D59; was 100) | The rest get the rule engine's verdict; measure it on Cloud Run (step 11) |
@@ -232,7 +235,8 @@ reads more dishes of a menu (D59); no deploy setting overrides any of them.
 | Menu store writes, every client together (D56) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
 | Website fetches | 10 a minute per install, 6 a minute per site | 429 |
 | Street searches per install | 20 a minute | 429 |
-| Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |
+| Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | 2 more wait (`SCAN_MAX_WAITING`), 30 s at most; then 503 `busy` |
+| One scan's time, its wait included | 75 s (`SCAN_DEADLINE_SECONDS`) | The pages read by then are the answer; 504 `timeout` with no dish |
 | Body sizes | `/v1/classify` 768 KiB, `/v1/menus` 1 MiB, `/v1/scan` 6 pages of 3 MiB | 413 |
 
 Two limits of these limits: **they live in the instance's memory**, so they
@@ -302,8 +306,9 @@ deploy/cloud-run/setup.sh
 ```
 
 Enables the APIs, creates the image repository in me-west1 with a cleanup
-policy (keep the two newest images), and the service's own identity. Safe to
-run again.
+policy (keep the two newest images), and the service's own identity, which
+may look up a signed-in user in the Firebase project
+(`roles/firebaseauth.viewer`). Safe to run again.
 
 ### Step 3b. Firestore
 
@@ -372,7 +377,9 @@ deploy/cloud-run/deploy_service.sh
 
 It prints the service's URL and its `/v1/health` answer; with the bundle,
 `"model_configured":true,"model_version":"0.5.1"`. The first request after
-idle starts an instance, so allow a minute.
+idle starts an instance, so allow a minute. It stops with an error when
+that answer is a refusal, or says the bundle did not load (#776): the new
+revision is then serving, but not as it should.
 
 The web build's origins are admitted by default: the Cloudflare Pages site
 `ketoclub.pages.dev` and its previews (`docs/DEPLOY_WEB.md`). Once the web
@@ -1150,6 +1157,44 @@ Not verified: no workflow run has reached Google (there is no project).
 The roles above are the least the scripts' calls appear to need, read from
 the scripts, not from a run; a missing one shows as a permission error in
 the run's log.
+
+## 18. Dish facts from a paid model (D64)
+
+`POST /v1/facts` is off until these steps. It sends restaurant dish text to
+the model's provider, and costs money **the provider bills**: the $10 budget
+and its kill switch (section 1) see Google's bill only. What bounds it is
+`FACTS_MONTHLY_BUDGET_USD`, kept in Firestore, and the limit to set in the
+provider's own console as well.
+
+1. Choose the model with the bake-off (`docs/FACT_BAKEOFF.md`): a `name` in
+   `backend/app/facts_model/prices.json`. Its `key_env` is the environment
+   variable that holds the key.
+2. Put the key in Secret Manager, under `ketoclub-` and that variable's name
+   in lower case with `-` for `_` (`EXAMPLE_API_KEY` is
+   `ketoclub-example-api-key`), typed at the prompt and written nowhere else:
+
+   ```bash
+   read -r -s -p "Key: " v; printf %s "$v" | gcloud secrets create ketoclub-example-api-key --data-file=-; unset v
+   ```
+
+   A model whose `base_url` names another variable in braces, such as an
+   account id, needs that one as a secret in the same way.
+3. Deploy with it on:
+
+   ```bash
+   FACTS_ENGINE=model FACTS_MODEL=<name> FACTS_MONTHLY_BUDGET_USD=10 \
+     deploy/cloud-run/deploy_service.sh
+   ```
+
+   The script stops when the model is not in the price table or a secret
+   does not exist. **Every deploy sets these again**, so to keep them on, set
+   the three in `config.sh` in a reviewed commit, or as repository variables
+   of the same names for the automatic deploys (section 17). The deploy
+   account must be able to see the secret, as it does the admin token.
+
+To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
+
+Not verified: no deploy has run with it on.
 
 ## Sources
 

@@ -449,6 +449,55 @@ def test_what_was_read_is_the_answer_when_a_batch_is_lost(
     assert "מספר 1" not in sent_user(model.requests[0])
 
 
+def test_a_menu_nothing_can_be_read_of_is_paid_for_once_a_day(
+    upstream: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = FakeModel(lambda _id, _text: INVALID)
+    upstream.post(URL).mock(side_effect=model)
+
+    with client(facts_settings()) as test_client:
+        for install_id in (INSTALL_ID, INSTALL_ID, "b" * len(INSTALL_ID)):
+            answer = post(test_client, numbered_menu(2), install_id)
+            assert_error(answer, 502, "badResponse")
+        # One request and its retry, whoever asks.
+        assert len(model.requests) == 2
+        paid = spend(test_client)
+
+        monkeypatch.setattr("app.services.facts.NOTHING_READ_SECONDS", -1)
+        post(test_client, menu(dish("a", "דג")))
+        assert len(model.requests) == 4
+        model.answer = lambda _id, _text: facts()
+        # Past the day it is asked about again.
+        later = post(test_client, menu(dish("a", "דג")))
+
+    assert paid[2] == 2
+    assert later.status_code == 200
+    assert later.json()["facts"]["unread"] == []
+
+
+def test_a_dish_given_up_leaves_the_lost_ones_to_be_asked(
+    upstream: respx.MockRouter,
+) -> None:
+    model = FakeModel(lambda _id, _text: INVALID)
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        if "מספר 2" in sent_user(request):
+            return httpx.Response(400, json={"error": {"message": "no"}})
+        return model(request)
+
+    upstream.post(URL).mock(side_effect=flaky)
+
+    with client(facts_settings(FACTS_BATCH_DISHES=1)) as test_client:
+        assert_error(post(test_client, numbered_menu(2)), 502, "badResponse")
+        good = FakeModel()
+        upstream.post(URL).mock(side_effect=good)
+        again = post(test_client, numbered_menu(2))
+
+    [request] = good.requests
+    assert "מספר 2" in sent_user(request)
+    assert again.json()["facts"]["unread"] == ["dish-1"]
+
+
 @pytest.mark.parametrize("status", [429, 503, 529])
 def test_a_busy_provider_is_asked_once_more(
     upstream: respx.MockRouter, status: int

@@ -60,7 +60,17 @@ gcloud artifacts repositories set-cleanup-policies "${REPOSITORY}" \
   --project "${PROJECT_ID}" --location "${REGION}" \
   --policy "${policy}" --no-dry-run --format none
 
-say "the service's identity (its one project role, Firestore's, is firestore_setup.sh's)"
+say "the service's identity (its Firestore role is firestore_setup.sh's)"
 ensure_service_account "${RUNTIME_SA_NAME}" "KetoClub backend (Cloud Run)"
+if [[ -n "${FIREBASE_PROJECT_ID// /}" ]]; then
+  # Every contribution asks Firebase whether the sign-in was revoked (D52),
+  # which is a read of one user: without this role each of them is refused
+  # with 503 identityUnavailable (#762). Read only: deleting an account needs
+  # one more permission (docs/ACCOUNTS_SETUP.md, section 5).
+  say "the service may look up a signed-in user (roles/firebaseauth.viewer)"
+  gcloud services enable --project "${FIREBASE_PROJECT_ID}" identitytoolkit.googleapis.com
+  grant_project_role "serviceAccount:${RUNTIME_SA}" roles/firebaseauth.viewer \
+    "${FIREBASE_PROJECT_ID}"
+fi
 
 say "done; next: deploy/cloud-run/firestore_setup.sh"

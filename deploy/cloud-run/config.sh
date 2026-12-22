@@ -114,6 +114,21 @@ APP_CHECK_MODE="${APP_CHECK_MODE:-monitor}"
 MAP_TILE_URL_TEMPLATE="${MAP_TILE_URL_TEMPLATE:-}"
 MAP_TILE_ATTRIBUTION="${MAP_TILE_ATTRIBUTION:-}"
 
+# --- Dish facts from a paid model (D64) ----------------------------------------
+# off (the default, and the kill switch) or model: POST /v1/facts then asks
+# FACTS_MODEL, a "name" in backend/app/facts_model/prices.json, for money.
+# Restaurant dish text leaves the server then. Its key is never here:
+# deploy_service.sh mounts it from Secret Manager, from the secret named
+# after the variable the price table gives (facts_secret_name in lib.sh),
+# and stops when that secret does not exist. Set these three here or in the
+# deploy workflow's repository variables of the same names, and deploy again.
+FACTS_ENGINE="${FACTS_ENGINE:-off}"
+FACTS_MODEL="${FACTS_MODEL:-}"
+# The most the model may cost in a calendar month (UTC), in US dollars. The
+# provider bills it, not Google, so the budget below never sees it: this,
+# and a limit set at the provider, are its cap.
+FACTS_MONTHLY_BUDGET_USD="${FACTS_MONTHLY_BUDGET_USD:-10}"
+
 # --- The web build's origins (Cloudflare Pages, D60) --------------------------------
 # The browser origins the backend answers (its CORS_ORIGIN_REGEX). The web
 # build is served by Cloudflare Pages from https://<PAGES_PROJECT>.pages.dev,
@@ -142,7 +157,8 @@ readonly MEMORY=2Gi
 # (MODEL_MAX_CONCURRENT_INFERENCES=1) and queues the rest in the process
 # until KETON_DEADLINE_SECONDS; the light routes (health, places, website)
 # run beside it. 8 bounds the request bodies held in memory: 8 scans of
-# 24 MiB are 192 MiB on top of Keton's peak.
+# 24 MiB are 192 MiB on top of Keton's peak. A scan holds its body or its
+# decoded pages, never both, and at most two wait for the reader (#769).
 readonly CONCURRENCY=8
 # Cloud Run's default. The app gives up after 120 s and reads the menu on
 # the device (backendMenuTimeout, llmRequestTimeout).
@@ -221,5 +237,6 @@ export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   BUNDLE_SHA256 BUNDLE_PATH_IN_IMAGE KILL_SWITCH_MODE KILL_SWITCH_DRY_RUN \
   BUDGET_AMOUNT BUDGET_CURRENCY FIREBASE_PROJECT_ID APP_CHECK_MODE \
   MAP_TILE_URL_TEMPLATE MAP_TILE_ATTRIBUTION \
+  FACTS_ENGINE FACTS_MODEL FACTS_MONTHLY_BUDGET_USD \
   PAGES_PROJECT WEB_DOMAIN CORS_ORIGIN_REGEX \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR

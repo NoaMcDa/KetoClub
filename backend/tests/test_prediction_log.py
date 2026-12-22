@@ -539,7 +539,65 @@ def test_a_slow_write_times_out_and_is_counted_failed(
     assert metrics.snapshot()["prediction_log"]["failed_batches"] == 1
 
 
-def test_a_hanging_store_does_not_delay_the_answer() -> None:
+def test_the_answer_waits_for_its_own_write() -> None:
+    """Cloud Run stops the CPU once the answer is out (#772): what is not
+    written by then is lost."""
+    writer = FakeWriter()
+    add = writer.add
+
+    async def slowly(document: Mapping[str, Any]) -> None:
+        await asyncio.sleep(0.05)
+        await add(document)
+
+    writer.add = slowly  # type: ignore[method-assign]
+    log = _log(writer)
+
+    async def run() -> tuple[int, int]:
+        await classify.classify(_menu(), _OPTIONS, _context(log), now=_NOW)
+        return len(writer.documents), log.pending
+
+    assert asyncio.run(run()) == (1, 0)
+
+
+def test_the_wait_for_a_write_is_the_settings() -> None:
+    settings = Settings(
+        CLASSIFIER_ENGINE="keton",
+        PREDICTION_LOG_ENABLED=True,
+        PREDICTION_LOG_WAIT_SECONDS=0,
+    )
+    writer = FakeWriter(hold=True)
+
+    async def run() -> float:
+        sink = prediction_log.prediction_log_for(settings, writer)
+        sink.record(_document("a"))
+        started = time.perf_counter()
+        await sink.settle()
+        elapsed = time.perf_counter() - started
+        await sink.aclose()
+        return elapsed
+
+    assert Settings().PREDICTION_LOG_WAIT_SECONDS == 1.0
+    assert asyncio.run(run()) < 0.5
+
+
+def test_closing_finishes_the_writes_under_way() -> None:
+    """Shutting down closes the store under them otherwise."""
+    writer = FakeWriter(hold=True)
+    log = _log(writer)
+
+    async def run() -> None:
+        log.record(_document("a"))
+        await asyncio.sleep(0)
+        assert writer.release is not None
+        asyncio.get_running_loop().call_later(0.05, writer.release.set)
+        await log.aclose()
+
+    asyncio.run(run())
+
+    assert [dish["key"] for dish in writer.dishes] == ["a"]
+
+
+def test_a_hanging_store_delays_the_answer_a_bounded_time() -> None:
     writer = FakeWriter(hold=True)
     log = _log(writer)
     context = _context(log)
@@ -959,7 +1017,7 @@ def test_a_failing_store_leaves_the_route_response_identical(
     assert _lines(caplog) == ["prediction_log outcome=failed error=TimeoutError"]
 
 
-def test_a_hanging_store_does_not_delay_the_route(
+def test_a_hanging_store_delays_the_route_a_bounded_time(
     keton_bundle: Path, google: respx.Route, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     writer = FakeWriter()
