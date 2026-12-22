@@ -32,10 +32,13 @@ prediction log is configured and what became of its writes, never the
 URI. ``started_at`` says since when they count: they are in process
 memory and reset on every restart. ``bundle_version`` is the loaded Keton
 bundle's card version, or ``null`` with none (the same rule as
-``/v1/health``). The reply is ``Cache-Control: no-store``.
+``/v1/health``). ``facts`` (D64) is the paid model's month: its name, the
+budget and what is billed and held of it, read from the store, so unlike the
+counters it outlives a restart. The reply is ``Cache-Control: no-store``.
 """
 
 import hmac
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request, Response
@@ -46,7 +49,12 @@ from app.model.runtime_state import ModelReady
 from app.schemas import ErrorResponse
 from app.services.admin_guard import AdminGuard
 from app.services.client_ip import request_client_key
+from app.services.facts_budget import MICRO, SpendCap
+from app.services.facts_extract import FactsExtractor
 from app.services.metrics import Metrics
+from app.store.base import MonthSpend
+
+logger = logging.getLogger("ketoclub.facts")
 
 router = APIRouter()
 
@@ -78,6 +86,28 @@ def require_admin(
     guard.right_token(sender)
 
 
+class FactsSpend(BaseModel):
+    """The paid model's calendar month so far (D64). The money is ``None``
+    when the store could not be read."""
+
+    engine: str
+    """``FACTS_ENGINE``."""
+    model: str | None
+    """The price table's name for the model, or ``None`` when off."""
+    month: str | None
+    """The UTC month, ``YYYY-MM``."""
+    budget_usd: float
+    """``FACTS_MONTHLY_BUDGET_USD``."""
+    billed_usd: float | None
+    """What the answered requests cost, by the price table."""
+    held_usd: float | None
+    """What is held for requests in flight, and for those whose bill never
+    became known. ``billed_usd`` and this together are what the budget is
+    compared with."""
+    requests: int | None
+    """How many requests the budget let through."""
+
+
 class AdminMetricsResponse(BaseModel):
     """The counters, since when they count, and the Keton bundle."""
 
@@ -88,6 +118,29 @@ class AdminMetricsResponse(BaseModel):
     """The loaded Keton bundle's version, or ``None`` with none."""
     metrics: dict[str, Any]
     """``Metrics.snapshot()``."""
+    facts: FactsSpend
+    """The paid model's month (D64)."""
+
+
+async def _facts_spend(request: Request) -> FactsSpend:
+    state = request.app.state
+    extractor: FactsExtractor | None = state.facts_extractor
+    cap: SpendCap = state.facts_spend
+    spend: MonthSpend | None
+    try:
+        spend = await cap.month()
+    except Exception as error:  # noqa: BLE001 - the counters are still an answer
+        logger.warning("facts spend read failed error=%s", type(error).__name__)
+        spend = None
+    return FactsSpend(
+        engine=state.settings.FACTS_ENGINE,
+        model=None if extractor is None else extractor.name,
+        month=None if spend is None else spend.month,
+        budget_usd=cap.limit_usd,
+        billed_usd=None if spend is None else spend.billed / MICRO,
+        held_usd=None if spend is None else spend.reserved / MICRO,
+        requests=None if spend is None else spend.requests,
+    )
 
 
 @router.get(
@@ -114,4 +167,5 @@ async def admin_metrics(request: Request, response: Response) -> AdminMetricsRes
         started_at=snapshot.pop("started_at"),
         bundle_version=bundle_version,
         metrics=snapshot,
+        facts=await _facts_spend(request),
     )

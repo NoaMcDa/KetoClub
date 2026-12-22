@@ -87,6 +87,18 @@
       "fieldPath": "report_reasons",
       "ttl": false,
       "indexes": []
+    },
+    {
+      "collectionGroup": "facts_cache",
+      "fieldPath": "facts_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "facts_cache",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

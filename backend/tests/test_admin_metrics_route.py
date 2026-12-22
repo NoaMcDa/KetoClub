@@ -145,7 +145,10 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     body = response.json()
-    assert set(body) == {"started_at", "bundle_version", "metrics"}
+    assert set(body) == {"started_at", "bundle_version", "metrics", "facts"}
+    assert body["facts"]["engine"] == "off"
+    assert body["facts"]["model"] is None
+    assert body["facts"]["billed_usd"] == 0
     assert body["started_at"].endswith("+00:00")
     assert body["bundle_version"] is None
     assert set(body["metrics"]) == {
@@ -160,6 +163,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "photo_reader",
         "app_check",
         "menu_store",
+        "facts",
     }
     # PREDICTION_LOG_ENABLED unset: the null log, not configured.
     assert body["metrics"]["prediction_log"] == {

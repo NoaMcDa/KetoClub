@@ -1,9 +1,18 @@
-"""Gemini is gone from the backend, and stays gone (#557).
+"""Gemini is gone from the backend's analysis, and stays gone (#557).
 
-The owner's words: "remove the dependency on Gemini completely". These pin
-it: no file of the server, its tools or ``.env.example`` names Gemini,
-Google's generative-language host or its key header, no setting turns a
-language model on, ``/v1/chat`` no longer exists, and no analysis route
+The owner's words on 2026-12-02: "remove the dependency on Gemini
+completely". On 2026-12-22 she decided on a hybrid (D64,
+``docs/DIET_APP_PLAN.md``): a paid model, picked by measuring several
+providers' and not named anywhere in code, reads a menu's dishes into facts
+for ``POST /v1/facts``. So the guard is narrower than it was, by exactly one
+folder: :data:`_PROVIDER_PACKAGE`, which holds the providers' request shapes
+and the price table and is shared by that route and the bake-off tool. It is
+off until an operator turns it on.
+
+Everything else is guarded as before: no other file of the server, its tools
+or ``.env.example`` names Gemini, Google's generative-language host or its
+key header, no setting turns a language model on by default, ``/v1/chat`` no
+longer exists, and no *analysis* route (verdicts are Keton's or the rules')
 sends a request to the old host under either engine. A setting left in
 ``.env`` that nothing reads is ignored with a warning that names it, never
 its value, and the server starts.
@@ -41,21 +50,14 @@ _SECRET = "AIza-a-key-nobody-should-ever-see"
 # --- the code ----------------------------------------------------------------
 
 
-_BAKEOFF_ONLY = ("app/facts_bakeoff/", "tools/fact_bakeoff.py")
-"""D64 (proposed): the fact-extractor bake-off, a tool a person runs on her
-own computer with her own keys, is the one place that may name a model
-provider. Exactly this folder and this file; no route, service or setting
-of the server imports them (a test below pins it)."""
-
-
-def _is_bakeoff(path: Path) -> bool:
-    relative = path.relative_to(_BACKEND).as_posix()
-    return relative.startswith(_BAKEOFF_ONLY[0]) or relative == _BAKEOFF_ONLY[1]
+_PROVIDER_PACKAGE = "app/facts_model/"
+"""The one folder that may name a model provider (D64, the owner's decision
+of 2026-12-22; see the module docstring)."""
 
 
 def _shipped_files() -> list[Path]:
-    """Every file of the server and its tools, and ``.env.example``, but
-    for the bake-off tool (:data:`_BAKEOFF_ONLY`)."""
+    """Every file of the server and its tools, the bake-off's included, and
+    ``.env.example``, but for :data:`_PROVIDER_PACKAGE`."""
     return sorted(
         [
             *(
@@ -64,26 +66,61 @@ def _shipped_files() -> list[Path]:
                 for path in (_BACKEND / folder).rglob("*")
                 if path.is_file()
                 and "__pycache__" not in path.parts
-                and not _is_bakeoff(path)
+                and not path.relative_to(_BACKEND)
+                .as_posix()
+                .startswith(_PROVIDER_PACKAGE)
             ),
             _BACKEND / ".env.example",
         ]
     )
 
 
-def test_the_bake_off_is_the_only_exception_and_the_server_never_imports_it() -> None:
-    assert (_BACKEND / "tools" / "fact_bakeoff.py") not in _shipped_files()
-    assert (_BACKEND / "tools" / "model_eval.py") in _shipped_files()
-    imports = re.compile(
-        r"^\s*(?:from|import)\s+(?:app\.facts_bakeoff|tools\.fact_bakeoff)\b",
-        re.MULTILINE,
-    )
-    importers = [
-        str(path.relative_to(_BACKEND))
+def _importers(module: str) -> set[str]:
+    """The guarded files that import ``module``, a dotted-name pattern."""
+    imports = re.compile(rf"^\s*(?:from|import)\s+(?:{module})\b", re.MULTILINE)
+    return {
+        path.relative_to(_BACKEND).as_posix()
         for path in _shipped_files()
         if path.suffix == ".py" and imports.search(path.read_text(encoding="utf-8"))
-    ]
-    assert importers == []
+    }
+
+
+def test_one_folder_is_exempt_and_the_rest_is_guarded() -> None:
+    guarded = {path.relative_to(_BACKEND).as_posix() for path in _shipped_files()}
+    assert (_BACKEND / _PROVIDER_PACKAGE / "providers.py").is_file()
+    assert not [name for name in guarded if name.startswith(_PROVIDER_PACKAGE)]
+    assert {
+        "app/services/facts_extract.py",
+        "app/routers/facts.py",
+        "app/facts_bakeoff/run.py",
+        "tools/fact_bakeoff.py",
+        "tools/model_eval.py",
+        ".env.example",
+    } <= guarded
+
+
+def test_only_the_facts_route_and_the_bake_off_use_the_provider_package() -> None:
+    """No verdict can come from it: the classifier, Keton and the scan
+    reader never import it."""
+    server = {
+        name
+        for name in _importers(r"app\.facts_model")
+        if not name.startswith(("app/facts_bakeoff/", "tools/"))
+    }
+    assert server == {
+        "app/routers/facts.py",
+        "app/services/facts.py",
+        "app/services/facts_extract.py",
+    }
+
+
+def test_the_server_never_imports_the_bake_off_tool() -> None:
+    importers = _importers(r"app\.facts_bakeoff|tools\.fact_bakeoff")
+    assert {
+        name
+        for name in importers
+        if not name.startswith("app/facts_bakeoff/") and name != "tools/fact_bakeoff.py"
+    } == set()
 
 
 @pytest.mark.parametrize(
@@ -130,7 +167,10 @@ _OLD_SETTINGS = (
 """Settings an older release read and this one does not."""
 
 
-def test_no_setting_enables_a_language_model() -> None:
+def test_no_setting_enables_a_language_model_by_default() -> None:
+    """``FACTS_ENGINE`` can (D64), and ships off with no model named."""
+    built = Settings(DATABASE_URL="sqlite:///:memory:")
+    assert (built.FACTS_ENGINE, built.FACTS_MODEL) == ("off", "")
     fields = set(Settings.model_fields)
     assert not fields & set(_OLD_SETTINGS)
     assert not [

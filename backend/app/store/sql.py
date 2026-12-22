@@ -20,6 +20,11 @@ writes its tiles with, so both answer the same.
 one-thread executor of its own so a stuck database never takes the threads
 the event loop's other work needs. Expired rows go in the periodic purge.
 
+**The paid model's bill** (D64) is one ``model_spend`` row a month. A change
+is written only if the row's ``version`` is still the one it was read at,
+else read again: no lost update, whoever else writes, without a lock the
+database would have to know.
+
 **Startup** (:meth:`SqlStore.open`): the engine is built, every table
 created, columns a model gained added, retired tables and platform menus
 dropped and stale counts refreshed, exactly as the lifespan did before.
@@ -27,20 +32,22 @@ dropped and stale counts refreshed, exactly as the lifespan did before.
 
 import asyncio
 import json
+import threading
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from typing import Any, Final
+from datetime import datetime, timedelta
+from typing import Any, Final, cast
 
-from sqlalchemy import Engine, select, tuple_
+from sqlalchemy import CursorResult, Engine, select, tuple_, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
 from app.db import add_missing_columns, build_engine
 from app.keto.models import MenuAnalysed
-from app.models import Base, Prediction, StoredMenu
+from app.models import Base, FactsCache, ModelSpend, Prediction, StoredMenu
 from app.services import analysis_cache, cache_purge, menu_store
 from app.store import geohash
 from app.store.base import (
@@ -48,14 +55,20 @@ from app.store.base import (
     Area,
     Cluster,
     MenuSummary,
+    MonthSpend,
     Pin,
     PlaceCorrected,
+    SpendReserved,
     StoredMenuRecord,
     TakenDown,
     Upserted,
     clusters_of,
+    facts_payload,
+    facts_text,
     pin_of,
     restaurant_id,
+    spend_reserved,
+    spend_settled,
     tile_cell,
     utc,
 )
@@ -396,6 +409,129 @@ class SqlPredictions:
             self._executor = None
 
 
+class SqlFactsCache:
+    """:class:`app.store.base.FactsCacheRepository` over ``facts_cache``."""
+
+    def __init__(self, engine: EngineRef) -> None:
+        self._engine = engine
+
+    async def read(
+        self, key: str, ttl_seconds: int, now: datetime
+    ) -> dict[str, Any] | None:
+        engine = self._engine()
+
+        def _read() -> dict[str, Any] | None:
+            with Session(engine) as session:
+                row = session.get(FactsCache, key)
+                if row is None:
+                    return None
+                if utc(now) - utc(row.created_at) > timedelta(seconds=ttl_seconds):
+                    return None
+                return facts_payload(row.facts_json)
+
+        return await run_in_threadpool(_read)
+
+    async def write(self, key: str, payload: Mapping[str, Any], now: datetime) -> None:
+        row = FactsCache(
+            key=key, facts_json=facts_text(payload), created_at=_naive(now)
+        )
+        engine = self._engine()
+
+        def _write() -> None:
+            with Session(engine) as session, session.begin():
+                session.merge(row)
+
+        await run_in_threadpool(_write)
+
+
+class SqlSpend:
+    """:class:`app.store.base.SpendRepository` over ``model_spend`` (module
+    docstring)."""
+
+    MAX_TRIES: Final = 100
+    """How often a change that lost the race is tried again."""
+
+    def __init__(self, engine: EngineRef) -> None:
+        self._engine = engine
+        # An in-memory SQLite is one connection for every thread, and two
+        # transactions on one connection are one.
+        self._lock = threading.Lock()
+
+    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+        def step(before: MonthSpend) -> tuple[MonthSpend, SpendReserved]:
+            result = spend_reserved(before, amount, limit)
+            return result.spend, result
+
+        return await run_in_threadpool(self._change, month, step)
+
+    async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:
+        def step(before: MonthSpend) -> tuple[MonthSpend, MonthSpend]:
+            after = spend_settled(before, reserved, billed)
+            return after, after
+
+        return await run_in_threadpool(self._change, month, step)
+
+    async def read(self, month: str) -> MonthSpend:
+        def _read() -> MonthSpend:
+            with self._lock, Session(self._engine()) as session:
+                return self._row(session, month)[0]
+
+        return await run_in_threadpool(_read)
+
+    @staticmethod
+    def _row(session: Session, month: str) -> tuple[MonthSpend, int | None]:
+        """The month, and its row's version; None when it has no row."""
+        row = session.get(ModelSpend, month)
+        if row is None:
+            return MonthSpend(month=month), None
+        spend = MonthSpend(
+            month=month,
+            billed=row.billed,
+            reserved=row.reserved,
+            requests=row.requests,
+            warned_limit=row.warned_limit,
+        )
+        return spend, row.version
+
+    def _change[T](
+        self, month: str, step: Callable[[MonthSpend], tuple[MonthSpend, T]]
+    ) -> T:
+        """Applies ``step`` to the month as read, and writes it only if
+        nobody else wrote in between."""
+        for _ in range(self.MAX_TRIES):
+            with self._lock, Session(self._engine()) as session:
+                before, version = self._row(session, month)
+                after, result = step(before)
+                if after == before or self._written(session, after, version):
+                    return result
+        raise RuntimeError("model_spend is too contended")
+
+    @staticmethod
+    def _written(session: Session, after: MonthSpend, version: int | None) -> bool:
+        fields = {
+            "billed": after.billed,
+            "reserved": after.reserved,
+            "requests": after.requests,
+            "warned_limit": after.warned_limit,
+            "version": (version or 0) + 1,
+        }
+        if version is None:
+            session.add(ModelSpend(month=after.month, **fields))
+            try:
+                session.commit()
+            except IntegrityError:
+                return False
+            return True
+        changed = session.execute(
+            update(ModelSpend)
+            .where(ModelSpend.month == after.month, ModelSpend.version == version)
+            .values(**fields)
+            .execution_options(synchronize_session=False)
+        )
+        session.commit()
+        return cast(CursorResult[Any], changed).rowcount == 1
+
+
 class SqlStore:
     """Every repository over one SQLAlchemy engine (``DATABASE_URL``).
 
@@ -410,6 +546,8 @@ class SqlStore:
         self._tiles = SqlTiles(lambda: self.engine)
         self._analysis_cache = SqlAnalysisCache(lambda: self.engine)
         self._predictions = SqlPredictions(lambda: self.engine)
+        self._facts_cache = SqlFactsCache(lambda: self.engine)
+        self._spend = SqlSpend(lambda: self.engine)
 
     @property
     def engine(self) -> Engine:
@@ -433,6 +571,14 @@ class SqlStore:
     @property
     def predictions(self) -> SqlPredictions:
         return self._predictions
+
+    @property
+    def facts_cache(self) -> SqlFactsCache:
+        return self._facts_cache
+
+    @property
+    def spend(self) -> SqlSpend:
+        return self._spend
 
     async def open(self) -> None:
         """Build the engine and prepare the tables (once per lifespan)."""

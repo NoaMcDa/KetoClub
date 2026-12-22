@@ -10,15 +10,21 @@ approved records and writes what each model cost and how long it took.
 against mocked HTTP only. Section 8 lists what that leaves unverified. Read
 it before trusting a number.
 
-It is not part of the server. No route, service or setting imports it, the
-phone app knows nothing about it, and CI never calls a model.
+The tool is not part of the server: no route, service or setting imports it,
+the phone app knows nothing about it, and CI never calls a model. What it
+measures is the server's, though: the instructions, the schema sent, the
+request shapes, the reply reading and the prices are one package
+(`backend/app/facts_model/`) that `POST /v1/facts` uses too
+(`backend/README.md`, "Dish facts"), so the model it picks answers there as
+it answered here. Setting `FACTS_MODEL` to the winner's `name` is what
+choosing it means.
 
 | What | Where |
 |---|---|
 | The command | `backend/tools/fact_bakeoff.py` |
 | The logic | `backend/app/facts_bakeoff/` |
-| The price table (the only place a price is written) | `backend/app/facts_bakeoff/prices.json` |
-| The instructions the models get | `backend/app/facts_bakeoff/prompt.md` |
+| The price table (the only place a price is written) | `backend/app/facts_model/prices.json` |
+| The instructions the models get | `backend/app/facts_model/prompt.md` |
 | The price research the table came from | `docs/MODEL_COSTS.md` |
 | The results (git-ignored) | `bakeoff_work/` in the folder you run from |
 

@@ -1,0 +1,418 @@
+"""Reading dishes into fact records with a paid model (D64).
+
+:class:`FactsExtractor` is the seam ``app.services.facts`` reads menus
+through: dishes in, validated records out. :class:`ModelExtractor` is its one
+implementation, over the model ``FACTS_MODEL`` names in the price table;
+nothing here or anywhere else names one.
+
+**One menu** goes out in batches of ``FACTS_BATCH_DISHES`` dishes, at most
+``FACTS_MAX_CONCURRENT_REQUESTS`` at once, each carrying the same
+instructions and schema (:mod:`app.facts_model`, what the bake-off
+measures). A dish is sent as the text Keton reads (category, name,
+description, options) under a short id of the batch's own, ``d1`` to ``dN``:
+no dish id, install id, venue name, address or place is ever in a request.
+
+**Every record is checked.** An answer counts only for an id the batch asked
+about, exactly once, and only when :func:`app.facts.record.validate` finds
+nothing wrong with it. Dishes with no such answer are asked for once more,
+in one retry batch; a dish that fails there too is given up on.
+
+**Every request is paid for first.** The most it can cost is held from the
+month's budget (:class:`app.services.facts_budget.SpendCap`) before it is
+sent and settled to the bill after. A request that may have been billed and
+says nothing of it keeps its hold.
+
+**What is not logged.** A log line holds counts, a status number and error
+type names. A provider's own error text can quote the request, so it is
+dropped, and a key reaches one header and nothing else. A price-table
+address may carry an account's id in its path, so httpx's own request line
+is cut to the host (:class:`_HostOnly`).
+"""
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import time
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Final, Literal, Protocol
+
+import httpx
+
+from app.config import Settings
+from app.facts.record import validate
+from app.facts_model.cost import ceiling_usd, request_usd
+from app.facts_model.parse import parse_reply
+from app.facts_model.prices import ModelEntry, PriceTableError, load_prices
+from app.facts_model.prompt import system_prompt, user_message
+from app.facts_model.providers import (
+    BUSY_STATUSES,
+    MissingSecret,
+    Outcome,
+    RequestSettings,
+    build_body,
+    destination,
+    retry_delay,
+    send_once,
+)
+from app.facts_model.schema import load_schema
+from app.keto.text_menu import scrub_lone_surrogates
+from app.model.dish_input import KetonDishInput
+from app.model.dish_text import dish_text
+from app.services.facts_budget import SpendCap
+from app.services.metrics import FactsRequestOutcome, Metrics
+
+logger = logging.getLogger("ketoclub.facts")
+
+MAX_BATCH_CHARS: Final = 40_000
+"""The most dish text one request carries, whatever the number of dishes: it
+bounds what a request is held at, and keeps it under the prompt length past
+which a provider charges more a token than the price table says."""
+
+MIN_REQUEST_SECONDS: Final = 5.0
+"""A request is not started with less time than this left: it would be paid
+for and thrown away."""
+
+FactsRecord = dict[str, Any]
+"""One dish's record, as the wire and the cache hold it."""
+
+FactsFailure = Literal["budgetSpent", "timeout", "badResponse", "internalError"]
+"""Why no dish at all was read."""
+
+
+@dataclass(frozen=True, slots=True)
+class Extraction:
+    """What became of the dishes an extractor was given. A dish in neither
+    :attr:`records` nor :attr:`given_up` is worth asking about another time:
+    no time, money or connection was left for it."""
+
+    records: dict[str, FactsRecord] = field(default_factory=dict)
+    """The valid records, by dish id."""
+
+    given_up: frozenset[str] = frozenset()
+    """The dishes the model was asked about twice and gave no valid record
+    for."""
+
+    failure: FactsFailure | None = None
+    """Set exactly when :attr:`records` is empty."""
+
+
+class FactsExtractor(Protocol):
+    """Something that reads dishes into fact records."""
+
+    @property
+    def name(self) -> str:
+        """The extractor's id, the reply's ``model``."""
+        ...
+
+    @property
+    def fingerprint(self) -> str:
+        """Changes when the same dish could be answered differently: the
+        model, its settings, the instructions or the schema."""
+        ...
+
+    @property
+    def ready(self) -> bool:
+        """Whether it has what it needs to be asked (a key)."""
+        ...
+
+    async def extract(
+        self, dishes: Sequence[tuple[str, KetonDishInput]], *, deadline: float
+    ) -> Extraction:
+        """Reads ``dishes`` (id and input, each id once) and answers by
+        ``deadline``, a ``time.monotonic`` moment."""
+        ...
+
+
+Ask = Sequence[tuple[str, KetonDishInput]]
+
+
+@dataclass(slots=True)
+class _Asked:
+    """How one batch ended."""
+
+    records: dict[str, FactsRecord] = field(default_factory=dict)
+    refused: list[str] = field(default_factory=list)
+    """Dishes the model answered badly, or left out of its answer."""
+    lost: list[str] = field(default_factory=list)
+    """Dishes that got no answer at all."""
+    failure: FactsFailure | None = None
+    again: bool = True
+    """Whether asking for the same dishes now could help."""
+    wait: float = 0.0
+    """Seconds the provider wants before it is asked again."""
+
+
+class _HostOnly(logging.Filter):
+    """Leaves only the host of the addresses it holds in httpx's request
+    line."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.hosts: set[str] = set()
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                arg.copy_with(path="/", query=None)
+                if isinstance(arg, httpx.URL) and arg.host in self.hosts
+                else arg
+                for arg in record.args
+            )
+        return True
+
+
+_HOST_ONLY: Final = _HostOnly()
+logging.getLogger("httpx").addFilter(_HOST_ONLY)
+
+
+class ModelExtractor:
+    """:class:`FactsExtractor` over one entry of the price table (module
+    docstring)."""
+
+    def __init__(
+        self,
+        entry: ModelEntry,
+        cap: SpendCap,
+        client: Callable[[], httpx.AsyncClient],
+        *,
+        batch_dishes: int,
+        max_output_tokens: int,
+        max_concurrent: int,
+        metrics: Metrics | None = None,
+        env: Mapping[str, str] | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        """``client`` finds the app's HTTP client, which its lifespan makes;
+        ``env`` (the process's environment by default) is read for the key
+        at each request."""
+        self._entry = entry
+        self._cap = cap
+        self._client = client
+        self._batch_dishes = batch_dishes
+        self._max_output = max_output_tokens
+        self._slots = asyncio.Semaphore(max_concurrent)
+        self._metrics = metrics if metrics is not None else Metrics()
+        self._env = os.environ if env is None else env
+        self._sleep = sleep
+        self._system = system_prompt()
+        self._schema = load_schema()
+        _HOST_ONLY.hosts.add(httpx.URL(entry.base_url).host)
+
+    @property
+    def name(self) -> str:
+        return self._entry.name
+
+    @property
+    def fingerprint(self) -> str:
+        """The sha256 of a request with no dishes in it. The output cap is
+        left out: it decides whether an answer fits, not what it says."""
+        body = self._body("", max_output=0)
+        text = json.dumps(body, ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    @property
+    def ready(self) -> bool:
+        try:
+            destination(self._entry, self._env)
+        except MissingSecret:
+            return False
+        return True
+
+    def _body(self, user: str, *, max_output: int) -> dict[str, Any]:
+        ask = RequestSettings(effort=self._entry.effort, max_output_tokens=max_output)
+        return build_body(self._entry, self._system, user, self._schema, ask)
+
+    async def extract(self, dishes: Ask, *, deadline: float) -> Extraction:
+        first = await asyncio.gather(
+            *(self._ask(batch, deadline) for batch in self._batches(dishes))
+        )
+        records = {k: v for asked in first for k, v in asked.records.items()}
+        # Bad answers before lost ones: a lost dish is asked for again when
+        # the menu is next opened, a badly answered one only here.
+        wanted = [i for asked in first if asked.again for i in asked.refused]
+        wanted += [i for asked in first if asked.again for i in asked.lost]
+        given_up: frozenset[str] = frozenset()
+        failures = [asked.failure for asked in first]
+        by_id = dict(dishes)
+        retry = next(self._batches([(i, by_id[i]) for i in wanted]), None)
+        wait = max((asked.wait for asked in first), default=0.0)
+        if retry and time.monotonic() + wait + MIN_REQUEST_SECONDS < deadline:
+            if wait:
+                await self._sleep(wait)
+            asked = await self._ask(retry, deadline)
+            records.update(asked.records)
+            given_up = frozenset(asked.refused)
+            failures.append(asked.failure)
+        if records:
+            return Extraction(records, given_up)
+        return Extraction({}, given_up, _worst(failures))
+
+    def _batches(self, dishes: Ask) -> Iterator[Ask]:
+        """``dishes`` in order, cut by count and by text."""
+        batch: list[tuple[str, KetonDishInput]] = []
+        chars = 0
+        for dish in dishes:
+            size = len(dish_text(dish[1]))
+            if batch and (
+                len(batch) == self._batch_dishes or chars + size > MAX_BATCH_CHARS
+            ):
+                yield batch
+                batch, chars = [], 0
+            batch.append(dish)
+            chars += size
+        if batch:
+            yield batch
+
+    async def _ask(self, dishes: Ask, deadline: float) -> _Asked:
+        """One batch: a slot, the hold, the request, the bill, the reply."""
+        lost = [dish_id for dish_id, _ in dishes]
+        try:
+            async with asyncio.timeout_at(_loop_time(deadline - MIN_REQUEST_SECONDS)):
+                await self._slots.acquire()
+        except TimeoutError:
+            return _Asked(lost=lost, failure="timeout", again=False)
+        try:
+            return await self._paid(dishes, lost, deadline)
+        finally:
+            self._slots.release()
+
+    async def _paid(self, dishes: Ask, lost: list[str], deadline: float) -> _Asked:
+        local = {f"d{n}": dish_id for n, (dish_id, _) in enumerate(dishes, start=1)}
+        numbered = list(zip(local, (dish for _, dish in dishes), strict=True))
+        body = self._body(user_message(numbered), max_output=self._max_output)
+        try:
+            hold = await self._cap.hold(
+                ceiling_usd(self._entry, body, self._max_output)
+            )
+        except Exception as error:  # noqa: BLE001 - not counted, so not sent
+            logger.warning("facts hold failed error=%s", type(error).__name__)
+            return _Asked(lost=lost, failure="internalError", again=False)
+        if hold is None:
+            return _Asked(lost=lost, failure="budgetSpent", again=False)
+        left = deadline - time.monotonic()
+        if left < MIN_REQUEST_SECONDS / 2:
+            await self._cap.settle(hold, 0.0)
+            return _Asked(lost=lost, failure="timeout", again=False)
+        try:
+            outcome = await send_once(
+                self._client(), self._entry, body, self._env, timeout=left
+            )
+        except MissingSecret:
+            await self._cap.settle(hold, 0.0)
+            return _Asked(lost=lost, failure="badResponse", again=False)
+        if not outcome.bill_unknown:
+            await self._cap.settle(hold, self._bill(outcome))
+        kind = _kind(outcome)
+        self._metrics.count_facts_request(kind)
+        if outcome.reply is None:
+            logger.warning(
+                "facts request failed kind=%s status=%s", kind, outcome.status
+            )
+            return _Asked(
+                lost=lost,
+                failure="timeout" if outcome.timed_out else "badResponse",
+                again=kind in ("busy", "failed"),
+                wait=retry_delay(1, outcome.retry_after) if kind == "busy" else 0.0,
+            )
+        return self._read(outcome.reply.text, local)
+
+    def _bill(self, outcome: Outcome) -> float:
+        reply = outcome.reply
+        if reply is None:
+            return 0.0
+        return request_usd(self._entry, reply.input_tokens, reply.output_tokens)
+
+    def _read(self, text: str | None, local: Mapping[str, str]) -> _Asked:
+        """The reply's records, each valid or refused."""
+        asked = _Asked(failure="badResponse")
+        for short, answer in parse_reply(
+            text, list(local), self._schema
+        ).answers.items():
+            record = tidied(answer.facts) if answer.status == "ok" else None
+            if record is None or validate(record):
+                asked.refused.append(local[short])
+            else:
+                asked.records[local[short]] = record
+        return asked
+
+
+def tidied(facts: FactsRecord) -> FactsRecord:
+    """A record of the schema's shape, less its empty evidence.
+
+    A provider's strict mode needs every group named under ``evidence``, so
+    the instructions ask for an empty string where there is nothing to show;
+    in a record, no evidence is no entry. Nothing else is mended. A lone
+    surrogate in the copied words, which no reply could be written with,
+    becomes U+FFFD.
+    """
+    if "evidence" not in facts:
+        return facts
+    evidence = {
+        group: scrub_lone_surrogates(words)
+        for group, words in facts["evidence"].items()
+        if words.strip()
+    }
+    return {**facts, "evidence": evidence}
+
+
+def _loop_time(moment: float) -> float:
+    """A ``time.monotonic`` moment on the running loop's own clock."""
+    return asyncio.get_running_loop().time() + (moment - time.monotonic())
+
+
+def _kind(outcome: Outcome) -> FactsRequestOutcome:
+    """What became of one request, as the counters name it."""
+    if outcome.reply is not None:
+        return "answered"
+    if outcome.timed_out:
+        return "timeout"
+    if outcome.status in BUSY_STATUSES:
+        return "busy"
+    if outcome.status is not None and 300 <= outcome.status < 500:
+        # A wrong key, model id or request: the same again would fail again.
+        return "refused"
+    return "failed"
+
+
+_BY_WEIGHT: Final[tuple[FactsFailure, ...]] = (
+    "budgetSpent",
+    "timeout",
+    "internalError",
+    "badResponse",
+)
+
+
+def _worst(failures: Sequence[FactsFailure | None]) -> FactsFailure:
+    """The reason to give when several batches failed differently."""
+    return next((each for each in _BY_WEIGHT if each in failures), "badResponse")
+
+
+def extractor_for(
+    settings: Settings,
+    cap: SpendCap,
+    client: Callable[[], httpx.AsyncClient],
+    metrics: Metrics,
+) -> FactsExtractor | None:
+    """The extractor ``FACTS_ENGINE`` and ``FACTS_MODEL`` name; None when it
+    is ``off``. Sends nothing. A model the price table does not have is a
+    ``ValueError``, so a typo stops the server at startup."""
+    if settings.FACTS_ENGINE == "off":
+        return None
+    table = load_prices()
+    entry = table.get(settings.FACTS_MODEL.strip())
+    if entry is None:
+        raise PriceTableError(
+            "FACTS_MODEL names no model of the price table; it has: " + ", ".join(table)
+        )
+    return ModelExtractor(
+        entry,
+        cap,
+        client,
+        batch_dishes=settings.FACTS_BATCH_DISHES,
+        max_output_tokens=settings.FACTS_MAX_OUTPUT_TOKENS,
+        max_concurrent=settings.FACTS_MAX_CONCURRENT_REQUESTS,
+        metrics=metrics,
+    )

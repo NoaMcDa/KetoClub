@@ -1,10 +1,18 @@
-// Architecture test: nothing in the app or the backend exists for a
-// language model (architecture.md D32, D34; issue #557).
+// Architecture test: nothing in the app, and one folder of the backend at
+// most, exists for a language model (architecture.md D32, D34; issue #557).
 //
 // D32 took Gemini out of the request path; D34 removed what was left of
 // it: the prompt and the reply parser, the `llm` engine kind, the carb
 // budget and the net-carb estimate it filtered by. This test keeps them
-// out. Written in the same style as theme_tokens_test.dart: walk a tree,
+// out.
+//
+// On 2026-12-22 the owner decided on a hybrid (D64, docs/DIET_APP_PLAN.md):
+// a paid model, picked by measuring several providers', reads a menu's
+// dishes into facts on the server, off by default. The backend half of this
+// test is narrower by exactly the one folder that holds the providers'
+// request shapes (_providerFolder); lib/ is guarded as before.
+//
+// Written in the same style as theme_tokens_test.dart: walk a tree,
 // match per file, and fail with every violation named in one `expect`.
 
 import 'dart:io';
@@ -40,15 +48,10 @@ const _backendSourceSuffixes = <String>[
   '.md',
 ];
 
-/// D64 (proposed): the fact-extractor bake-off, a tool a person runs on her
-/// own computer with her own keys, is the one place in the backend that may
-/// name a model provider. Exactly this folder and this file are left out of
-/// the backend walk below; nothing under lib/ is, and no rule for lib/ is
-/// any looser for it.
-const _bakeoffFolder = 'backend/app/facts_bakeoff/';
-
-/// The bake-off's command-line file (see [_bakeoffFolder]).
-const _bakeoffTool = 'backend/tools/fact_bakeoff.py';
+/// The one backend folder that may name a model provider: the request shapes
+/// and the price table `POST /v1/facts` and the bake-off tool share (D64, see
+/// the top of this file). Nothing under lib/ is left out of anything.
+const _providerFolder = 'backend/app/facts_model/';
 
 /// Every `.dart` file under [root], as `/`-separated path to its lines,
 /// sorted by path.
@@ -66,16 +69,14 @@ Map<String, List<String>> _dartFiles(String root) {
   };
 }
 
-/// Every source file under [root] (see [_backendSourceSuffixes]) but the
-/// bake-off's ([_bakeoffFolder], [_bakeoffTool]), as `/`-separated path to
-/// its text, sorted by path.
+/// Every source file under [root] (see [_backendSourceSuffixes]) but those in
+/// [_providerFolder], as `/`-separated path to its text, sorted by path.
 Map<String, String> _backendSources(String root) {
   final files =
       Directory(root).listSync(recursive: true).whereType<File>().where((f) {
         final path = f.path.replaceAll(r'\', '/');
         return !path.contains('/__pycache__/') &&
-            !path.startsWith(_bakeoffFolder) &&
-            path != _bakeoffTool &&
+            !path.startsWith(_providerFolder) &&
             _backendSourceSuffixes.any(path.endsWith);
       }).toList()..sort((a, b) => a.path.compareTo(b.path));
   return <String, String>{
@@ -111,16 +112,22 @@ void main() {
     });
   }
 
-  test('only the bake-off is left out of the backend walk', () {
+  test('only the provider folder is left out of the backend walk', () {
     final app = _backendSources('backend/app').keys;
     final tools = _backendSources('backend/tools').keys;
 
-    expect(app.where((p) => p.contains('facts_bakeoff')), isEmpty);
-    expect(tools, isNot(contains(_bakeoffTool)));
-    expect(tools, contains('backend/tools/model_eval.py'));
-    expect(app, contains('backend/app/main.py'));
-    expect(File(_bakeoffTool).existsSync(), isTrue);
-    expect(Directory(_bakeoffFolder).existsSync(), isTrue);
+    expect(Directory(_providerFolder).existsSync(), isTrue);
+    expect(app.where((p) => p.startsWith(_providerFolder)), isEmpty);
+    expect(
+      app,
+      containsAll(<String>[
+        'backend/app/main.py',
+        'backend/app/routers/facts.py',
+        'backend/app/services/facts_extract.py',
+        'backend/app/facts_bakeoff/run.py',
+      ]),
+    );
+    expect(tools, contains('backend/tools/fact_bakeoff.py'));
   });
 
   test('the backend has no prompt or reply parser module', () {

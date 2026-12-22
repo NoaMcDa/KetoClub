@@ -316,9 +316,9 @@ me-west1 (native mode) unless it exists, gives the service's identity
 `roles/datastore.user`, uploads and releases `deploy/cloud-run/firestore.rules`
 (every client refused) and applies `deploy/cloud-run/firestore.indexes.json`:
 the big fields left out of indexing (a menu, an analysis, the pins, a
-cluster's children, the predictions' dishes), the one collection-group index
+cluster's children, the predictions' dishes, a menu's facts), the one collection-group index
 the counts refresh needs (`menus.counts_version`), and a TTL policy on
-`expires_at` for `analysis_cache` and `predictions`. Firestore applies the
+`expires_at` for `analysis_cache`, `predictions` and `facts_cache`. Firestore applies the
 indexes and TTL policies in the background, in minutes; a TTL policy
 deletes an expired document within a day or so, not to the second. Safe to
 run again.
@@ -821,7 +821,7 @@ for a store of a few megabytes that is fractions of a cent (**estimate**).
      "$(gcloud config get-value project)" '(default)' restore-drill <<'PY'
    import sys
    from google.cloud import firestore
-   groups = ["restaurants", "menus", "map_tiles", "map_clusters", "analysis_cache", "predictions"]
+   groups = ["restaurants", "menus", "map_tiles", "map_clusters", "analysis_cache", "predictions", "facts_cache", "model_spend"]
    for database in sys.argv[2:]:
        client = firestore.Client(project=sys.argv[1], database=database)
        counts = {g: client.collection_group(g).count().get()[0][0].value for g in groups}

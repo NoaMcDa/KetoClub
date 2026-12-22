@@ -27,7 +27,7 @@ Everything here is pure arithmetic over plain dicts.
 
 from typing import Any
 
-from app.facts_bakeoff.schema import Schema, enum_of, group_names
+from app.facts_model.schema import Schema, enum_of, group_names
 
 Facts = dict[str, Any]
 

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db import build_engine
 from app.main import create_app
-from app.models import AnalysisCache, Base, StoredMenu
+from app.models import AnalysisCache, Base, FactsCache, StoredMenu
 from app.services import rate_limit, website_fetch
 from app.services.cache_purge import (
     RETIRED_TABLES,
@@ -171,6 +171,17 @@ def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
 
     assert removed == 1
     assert _count(engine, AnalysisCache) == 1
+
+
+def test_a_menus_facts_are_kept_for_ninety_days(engine: Engine) -> None:
+    settings = Settings(DATABASE_URL="sqlite:///:memory:")
+    with Session(engine) as session, session.begin():
+        for days in (89, 91):
+            stamp = _NOW - timedelta(days=days)
+            session.add(FactsCache(key=f"{days}", facts_json="{}", created_at=stamp))
+
+    assert purge_expired(engine, settings, _NOW.replace(tzinfo=UTC)) == 1
+    assert _count(engine, FactsCache) == 1
 
 
 # --- Gemini's completion cache is dropped (#557) -----------------------------------

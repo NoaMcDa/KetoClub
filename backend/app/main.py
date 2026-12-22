@@ -46,6 +46,7 @@ from app.routers import (
     admin,
     classify,
     confirmations,
+    facts,
     health,
     map_config,
     map_tiles,
@@ -65,6 +66,9 @@ from app.routers import (
 from app.services.admin_guard import AdminGuard
 from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS
+from app.services.facts import MenuLocks
+from app.services.facts_budget import SpendCap
+from app.services.facts_extract import extractor_for
 from app.services.ip_rate_limit import IpRateLimitMiddleware
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
@@ -364,6 +368,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=resolved_settings.MENU_STORE_WRITES_PER_DAY,
         metrics=app.state.metrics,
     )
+    # Dish facts a paid model reads (D64): the month's money, held in the
+    # store; the extractor, None while FACTS_ENGINE is off; one lock a menu,
+    # so no menu is paid for twice at once; and the per-install bucket. A
+    # FACTS_MODEL the price table does not have stops the server here.
+    app.state.facts_spend = SpendCap(
+        resolved_settings.FACTS_MONTHLY_BUDGET_USD,
+        lambda: app.state.store.spend,
+        metrics=app.state.metrics,
+    )
+    app.state.facts_extractor = extractor_for(
+        resolved_settings,
+        app.state.facts_spend,
+        lambda: app.state.http_client,
+        app.state.metrics,
+    )
+    app.state.facts_locks = MenuLocks()
+    app.state.facts_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.FACTS_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.FACTS_RATE_LIMIT_PER_DAY,
+    )
     # What the shared store keeps as an upload's analysis (D55, #704): the
     # server's own, never the uploader's. A test swaps it for a stand-in
     # engine.
@@ -470,6 +494,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix="/v1")
     app.include_router(website.router, prefix="/v1")
     app.include_router(classify.router, prefix="/v1")
+    # Mounted while FACTS_ENGINE is off too (D64): it answers notConfigured.
+    app.include_router(facts.router, prefix="/v1")
     app.include_router(text_menu.router, prefix="/v1")
     app.include_router(scan.router, prefix="/v1")
     app.include_router(scan_improvements.router, prefix="/v1")

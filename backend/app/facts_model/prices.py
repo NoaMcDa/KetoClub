@@ -1,12 +1,12 @@
-"""The bake-off's price table: every model it can call, and what each costs.
+"""The price table: every model that can be asked for facts, and its price.
 
 ``prices.json`` beside this file is the only place a price, a model id, a
 base URL or the name of a key's environment variable is written. The owner
-edits it; nothing else in the tool holds one. Each entry is dated and names
+edits it; nothing else holds one. Each entry is dated and names
 the page its price was read on.
 
 An entry never holds a key. ``key_env`` names the environment variable the
-key is read from when a request is sent (:mod:`app.facts_bakeoff.providers`).
+key is read from when a request is sent (:mod:`app.facts_model.providers`).
 """
 
 import json
