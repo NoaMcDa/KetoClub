@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NoaMcDa/KetoClub/backend/app/facts/dish_facts.schema.json",
+  "title": "DishFacts",
+  "description": "Diet-neutral facts about one menu dish (D53, draft; not yet approved by the owner). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["item_type", "groups", "protein_level", "carb_facts", "carb_flags"],
+  "properties": {
+    "item_type": {
+      "description": "Keton's item types, unchanged (ml/tags/derive.py).",
+      "enum": ["dish", "dip", "drink", "deal", "not_a_dish"]
+    },
+    "groups": {
+      "description": "For each ingredient group, the role it plays in the dish.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dairy", "gluten", "grains", "refined_grain", "legumes", "meat",
+        "fish_seafood", "egg", "honey", "added_sugar", "deep_fried",
+        "processed_meat"
+      ],
+      "properties": {
+        "dairy": {"$ref": "#/$defs/role"},
+        "gluten": {"$ref": "#/$defs/role"},
+        "grains": {"$ref": "#/$defs/role"},
+        "refined_grain": {"$ref": "#/$defs/role"},
+        "legumes": {"$ref": "#/$defs/role"},
+        "meat": {"$ref": "#/$defs/role"},
+        "fish_seafood": {"$ref": "#/$defs/role"},
+        "egg": {"$ref": "#/$defs/role"},
+        "honey": {"$ref": "#/$defs/role"},
+        "added_sugar": {"$ref": "#/$defs/role"},
+        "deep_fried": {"$ref": "#/$defs/role"},
+        "processed_meat": {"$ref": "#/$defs/role"}
+      }
+    },
+    "evidence": {
+      "description": "Optional: for a group that is not 'none', the words of the dish that show it, copied from the dish text (at most 60 characters). Never invented.",
+      "type": "object",
+      "additionalProperties": {"type": "string", "maxLength": 60}
+    },
+    "protein_level": {
+      "description": "How much protein one portion gives, as a level and never a number.",
+      "enum": ["low", "medium", "high", "unknown"]
+    },
+    "carb_facts": {
+      "description": "Keton's twelve carbohydrate facts that are true (ml/tags/derive.py FACTS).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "keto_core", "carb_body", "coated", "sweet_or_starch_cooked_in",
+          "in_bread", "fixed_carb_side", "carb_choice",
+          "carb_base_or_topping", "sweet_sauce_separable",
+          "adjustable_drink", "keto_option_exists", "missing_info"
+        ]
+      }
+    },
+    "carb_flags": {
+      "description": "Keton's five flags that are raised (ml/tags/derive.py FLAGS).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "check_binder", "check_coating", "check_sugar_or_starch",
+          "small_portion", "gray_keto"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "role": {
+      "description": "none: not in the dish. core: part of the dish's body, cannot be left out. removable: a topping, side, sauce or one option of a choice that the diner can leave out or swap. possible: not written, but usual in this kind of dish, so the diner should ask.",
+      "enum": ["none", "core", "removable", "possible"]
+    }
+  }
+}
