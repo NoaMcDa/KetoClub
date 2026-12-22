@@ -1,6 +1,7 @@
 """The store's small parts (D47): geohash cells, the tile cache, and the
 in-memory documents' Firestore rules and read counting."""
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -167,6 +168,69 @@ async def test_forget_drops_a_cells_tiles_and_clusters() -> None:
     cache.forget(["sv8wr", "sv8w"])
 
     assert len(cache) == 1
+
+
+class _SlowStore:
+    """A cell whose reads wait: each answers what the cell held when the
+    read began."""
+
+    def __init__(self) -> None:
+        self.held = b"old"
+        self.reads = 0
+        self.go = asyncio.Event()
+
+    async def load(self) -> bytes:
+        self.reads += 1
+        body = self.held
+        await self.go.wait()
+        return body
+
+
+async def test_a_read_that_overlaps_a_change_is_not_kept() -> None:
+    """#770: a pin taken down while its cell was being read stayed on the
+    map for the cache's ten minutes."""
+    cache, store = TileCache(600, clock=_Clock()), _SlowStore()
+    early = asyncio.create_task(cache.answer(("tile", "a"), store.load))
+    await asyncio.sleep(0)
+
+    store.held = b"new"
+    cache.forget(["a"])
+    late = asyncio.create_task(cache.answer(("tile", "a"), store.load))
+    await asyncio.sleep(0)
+    store.go.set()
+    await asyncio.gather(early, late)
+
+    assert (await late).body == b"new"
+    assert (await cache.answer(("tile", "a"), store.load)).body == b"new"
+    assert store.reads == 2
+
+
+async def test_readers_of_one_cold_cell_share_a_read() -> None:
+    cache, store = TileCache(600, clock=_Clock()), _SlowStore()
+    readers = [
+        asyncio.create_task(cache.answer(("tile", "a"), store.load)) for _ in range(8)
+    ]
+    await asyncio.sleep(0)
+
+    readers[0].cancel()  # the one that began it gives up
+    await asyncio.sleep(0)
+    store.go.set()
+    answers = await asyncio.gather(*readers[1:])
+
+    assert {answer.body for answer in answers} == {b"old"}
+    assert store.reads == 1
+
+
+async def test_a_failed_read_is_not_kept() -> None:
+    cache = TileCache(600, clock=_Clock())
+
+    async def broken() -> bytes:
+        raise TimeoutError
+
+    with pytest.raises(TimeoutError):
+        await cache.answer(("tile", "a"), broken)
+
+    assert (await cache.answer(("tile", "a"), _loader([b"x"]))).body == b"x"
 
 
 async def test_the_oldest_cell_goes_first() -> None:
