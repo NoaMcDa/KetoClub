@@ -13,9 +13,11 @@ the answers against her approved records and writes what each model cost::
         --truth truth.jsonl --models claude-haiku-5-5,gpt-6-luna
 
 It spends real money: ``--dry-run`` first, and ``--max-usd`` (default 2.00)
-stops the run before the request that could pass it. Keys are read from
-the environment only and are never printed or written. The server never
-runs this, and CI never calls a model: the tests mock every request.
+stops the run before the request that could pass it. ``--max-requests``
+(default 30) is the most requests a provider ever gets, over every run.
+Keys are read from the environment only and are never printed or written.
+The server never runs this, and CI never calls a model: the tests mock every
+request.
 
 The logic is ``app/facts_bakeoff/``; the guide is ``docs/FACT_BAKEOFF.md``.
 """

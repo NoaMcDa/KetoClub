@@ -12,6 +12,8 @@ A model's run stops early, leaving the rest ``not_sent``, when:
   ``--max-usd``): the guard asks with a deliberately high guess of the next
   request (twice the estimated input, and the whole output cap), so the
   limit is not passed even when a model thinks far more than expected;
+* the provider has had every request it may get, over every run
+  (:class:`~app.facts_bakeoff.request_cap.RequestCap`, ``--max-requests``);
 * :data:`FAILURES_IN_A_ROW` requests failed one after another: a wrong
   model id or a refused key fails the same way every time.
 
@@ -29,6 +31,7 @@ import httpx
 
 from app.facts_bakeoff.cost import Budget, Estimate
 from app.facts_bakeoff.dishes import MenuRequest
+from app.facts_bakeoff.request_cap import RequestCapReached
 from app.facts_model.cost import estimate_tokens, request_usd
 from app.facts_model.parse import MISSING, DishAnswer, parse_reply
 from app.facts_model.prices import ModelEntry
@@ -188,9 +191,22 @@ def run_model(
         if run.halted is not None:
             _skip(run, request)
             continue
-        outcome = send(
-            client, entry, body, env, timeout=options.timeout, sleep=sleep, clock=clock
-        )
+        try:
+            outcome = send(
+                client,
+                entry,
+                body,
+                env,
+                timeout=options.timeout,
+                sleep=sleep,
+                clock=clock,
+            )
+        except RequestCapReached as reached:
+            # Refused before it left, or before a retry of an attempt the
+            # provider had turned away: either way there is no answer.
+            run.halted = str(reached)
+            _skip(run, request)
+            continue
         ids = request.local_ids()
         common = (request.menu_id, request.part, request.parts, len(request.dishes))
         if outcome.reply is None:

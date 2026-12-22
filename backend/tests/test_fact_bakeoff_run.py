@@ -15,8 +15,10 @@ import httpx
 import pytest
 import respx
 
+from app.facts_bakeoff import cli
 from app.facts_bakeoff.cli import main, parser
 from app.facts_bakeoff.dishes import plan_requests, read_dishes
+from app.facts_bakeoff.request_cap import SLOTS_DIR
 from app.facts_bakeoff.run import RunOptions, body_for, guard_usd
 from app.facts_model.prompt import system_prompt
 from tests.fact_bakeoff_support import (
@@ -99,6 +101,7 @@ def run(
         sleep=lambda seconds: None,
         clock=lambda: float(next(ticks)),
         now=lambda: datetime(2026, 12, 22, 9, 30, tzinfo=UTC),
+        slots_dir=files["out"].parent / "request_slots",
     )
     return code, out.getvalue()
 
@@ -404,6 +407,92 @@ def test_a_limit_of_zero_sends_nothing(files: dict[str, Path]) -> None:
 
     assert code == 0
     assert route.call_count == 0
+
+
+# --- the request limit -----------------------------------------------------------
+
+
+def slots(files: dict[str, Path], url: str) -> int:
+    """How many requests the provider of ``url`` has been counted."""
+    folder = files["out"].parent / "request_slots" / httpx.URL(url).host
+    return len(list(folder.iterdir())) if folder.is_dir() else 0
+
+
+def test_the_default_request_limit_is_thirty_in_one_fixed_folder() -> None:
+    assert parser().parse_args([]).max_requests == 30
+    assert SLOTS_DIR == Path(cli.__file__).parents[2] / "bakeoff_work/request_slots"
+
+
+def test_the_request_limit_holds_over_every_run(files: dict[str, Path]) -> None:
+    """Two requests a run and a limit of three: the second run sends one,
+    the third none, each into a work folder of its own."""
+    args = ["--models", "gemini-3.1-flash-lite", "--max-requests", "3"]
+    sent = []
+    printed = ""
+    for name in ("first", "second", "third"):
+        with respx.mock(assert_all_called=False) as router:
+            route = router.post(GEMINI_URL).mock(side_effect=answering(gemini_reply))
+            code, printed = run([*args, "--out", str(files["out"] / name)], files)
+        assert code == 0
+        sent.append(route.call_count)
+
+    assert sent == [2, 1, 0]
+    assert slots(files, GEMINI_URL) == 3
+    assert (
+        "gemini-3.1-flash-lite stopped early: the limit of 3 requests to "
+        "generativelanguage.googleapis.com, over every run, is reached"
+    ) in printed
+    report = json.loads(
+        (files["out"] / "third" / "report.json").read_text(encoding="utf-8")
+    )
+    assert report["models"][0]["dishes"]["not_sent"] == 3
+
+
+def test_a_retry_takes_a_slot_of_its_own(files: dict[str, Path]) -> None:
+    with respx.mock() as router:
+        route = router.post(GEMINI_URL).respond(429)
+        run(["--models", "gemini-3.1-flash-lite", "--max-requests", "2"], files)
+
+    assert route.call_count == 2, "the first try and one retry, then no more"
+    assert slots(files, GEMINI_URL) == 2
+
+
+def test_two_models_of_one_provider_share_its_limit(files: dict[str, Path]) -> None:
+    second = gemini_url("gemini-3.5-flash-lite")
+    with respx.mock(assert_all_called=False) as router:
+        one = router.post(GEMINI_URL).mock(side_effect=answering(gemini_reply))
+        two = router.post(second).mock(side_effect=answering(gemini_reply))
+        run(
+            [
+                "--models",
+                "gemini-3.1-flash-lite,gemini-3.5-flash-lite",
+                "--max-requests",
+                "3",
+            ],
+            files,
+        )
+
+    assert (one.call_count, two.call_count) == (2, 1)
+
+
+def test_a_request_that_never_arrived_keeps_its_slot(files: dict[str, Path]) -> None:
+    with respx.mock() as router:
+        router.post(GEMINI_URL).mock(side_effect=httpx.ReadTimeout("slow"))
+        run(["--models", "gemini-3.1-flash-lite"], files)
+
+    assert slots(files, GEMINI_URL) == 2
+
+
+def test_a_limit_of_no_requests_sends_none(files: dict[str, Path]) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        route = router.post(GEMINI_URL).mock(side_effect=answering(gemini_reply))
+        code, _ = run(["--models", "gemini-3.1-flash-lite", "--max-requests=0"], files)
+        refused, printed = run(
+            ["--models", "gemini-3.1-flash-lite", "--max-requests=-1"], files
+        )
+
+    assert (code, refused, route.call_count) == (0, 2, 0)
+    assert "--max-requests must not be negative" in printed
 
 
 def test_a_request_with_an_unknown_bill_counts_against_the_limit(
