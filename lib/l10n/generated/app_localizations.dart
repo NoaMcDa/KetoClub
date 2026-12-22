@@ -3476,7 +3476,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapFailureUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the map has no restaurants.'**
+  /// **'KetoClub\'s server could not be reached, so restaurants may be missing from the map.'**
   String get mapFailureUnreachable;
 
   /// No description provided for @mapFailureRateLimited.
@@ -3496,6 +3496,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub\'s server sent something the app cannot read.'**
   String get mapFailureBadResponse;
+
+  /// Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server took too long to answer.'**
+  String get mapReadFailureTimeout;
+
+  /// Beside mapReadFailureTimeout: says nothing about the map, which may be full of restaurants. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached.'**
+  String get mapReadFailureUnreachable;
+
+  /// Beside mapReadFailureTimeout. A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests in a row. Wait a moment, then try again.'**
+  String get mapReadFailureRateLimited;
 
   /// The map's link to Explore, whose page reads a restaurant's website or leads to the Scan tab (architecture.md D61). It named Wolt and 10bis until no device listed their venues.
   ///

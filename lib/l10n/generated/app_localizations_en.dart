@@ -2378,7 +2378,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'KetoClub\'s server could not be reached, so the map has no restaurants.';
+      'KetoClub\'s server could not be reached, so restaurants may be missing from the map.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2390,6 +2390,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mapFailureBadResponse =>
       'KetoClub\'s server sent something the app cannot read.';
+
+  @override
+  String get mapReadFailureTimeout =>
+      'KetoClub\'s server took too long to answer.';
+
+  @override
+  String get mapReadFailureUnreachable =>
+      'KetoClub\'s server could not be reached.';
+
+  @override
+  String get mapReadFailureRateLimited =>
+      'Too many requests in a row. Wait a moment, then try again.';
 
   @override
   String get mapExploreLink => 'More ways to open a menu';

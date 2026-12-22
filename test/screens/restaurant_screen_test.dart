@@ -403,6 +403,23 @@ void main() {
       expect(service.reads, hasLength(2));
     });
 
+    testWidgets('a server out of reach is said without a word on the map '
+        '(issue #788)', (tester) async {
+      // Arrange
+      final service = FakeRestaurantMapService()
+        ..readFailure = const RestaurantMapFailed(
+          RestaurantMapFailureReason.backendUnreachable,
+        );
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text(_en.mapReadFailureUnreachable), findsOneWidget);
+      expect(find.text(_en.mapFailureUnreachable), findsNothing);
+      expect(find.text(_en.actionRetry), findsOneWidget);
+    });
+
     testWidgets('a place with no score says it has no verdicts yet', (
       tester,
     ) async {
@@ -448,6 +465,18 @@ void main() {
         final copies = {
           for (final reason in RestaurantMapFailureReason.values)
             restaurantMapFailureCopy(reason, l10n),
+        };
+
+        // Assert
+        expect(copies, hasLength(RestaurantMapFailureReason.values.length));
+      });
+
+      test('gives every reason for one restaurant its own words in '
+          '${l10n.localeName}', () {
+        // Act
+        final copies = {
+          for (final reason in RestaurantMapFailureReason.values)
+            restaurantReadFailureCopy(reason, l10n),
         };
 
         // Assert

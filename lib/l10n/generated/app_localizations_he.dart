@@ -2385,7 +2385,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.';
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן ייתכן שחסרות מסעדות במפה.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2397,6 +2397,16 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get mapFailureBadResponse =>
       'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get mapReadFailureTimeout => 'השרת של קטוקלאב לא ענה בזמן.';
+
+  @override
+  String get mapReadFailureUnreachable => 'לא הצלחנו להגיע לשרת של קטוקלאב.';
+
+  @override
+  String get mapReadFailureRateLimited =>
+      'נשלחו יותר מדי בקשות ברצף. כדאי לחכות רגע ולנסות שוב.';
 
   @override
   String get mapExploreLink => 'עוד דרכים לפתוח תפריט';

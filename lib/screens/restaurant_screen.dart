@@ -107,7 +107,14 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
-      await openRestaurantMenu(context, restaurant, controller.prepareMenu);
+      await openRestaurantMenu(
+        context,
+        restaurant,
+        controller.prepareMenu,
+        onRetry: () {
+          if (mounted) unawaited(_openMenu(controller, restaurant));
+        },
+      );
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -247,7 +254,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
               const SizedBox(height: 16),
               AppNotice.info(
                 icon: Icons.cloud_off_outlined,
-                message: restaurantMapFailureCopy(failure, l10n),
+                message: restaurantReadFailureCopy(failure, l10n),
                 actions: [
                   AppNoticeAction(
                     label: l10n.actionRetry,

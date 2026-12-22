@@ -185,6 +185,9 @@ class _MapScreenState extends State<MapScreen> {
         context,
         restaurant,
         () => controller.prepareMenu(restaurant),
+        onRetry: () {
+          if (mounted) unawaited(_openMenu(controller, restaurant));
+        },
       );
     } finally {
       if (mounted) setState(() => _opening = false);

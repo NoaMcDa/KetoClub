@@ -440,8 +440,9 @@ class _CountTile extends StatelessWidget {
   }
 }
 
-/// What the map says when its restaurants, or one of them, could not be
-/// read: one sentence per reason, no two alike (architecture.md §10).
+/// What the map says when its restaurants could not be read: one sentence
+/// per reason, no two alike (architecture.md §10). For one restaurant, see
+/// [restaurantReadFailureCopy].
 String restaurantMapFailureCopy(
   RestaurantMapFailureReason reason,
   AppLocalizations l10n,
@@ -454,14 +455,42 @@ String restaurantMapFailureCopy(
   RestaurantMapFailureReason.badResponse => l10n.mapFailureBadResponse,
 };
 
+/// Why one restaurant, or its menu, could not be read: one sentence per
+/// reason, no two alike, that says nothing about the map, whose other
+/// restaurants may be right there (issue #788).
+String restaurantReadFailureCopy(
+  RestaurantMapFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  RestaurantMapFailureReason.notConfigured => l10n.mapFailureNotConfigured,
+  RestaurantMapFailureReason.timeout => l10n.mapReadFailureTimeout,
+  RestaurantMapFailureReason.backendUnreachable =>
+    l10n.mapReadFailureUnreachable,
+  RestaurantMapFailureReason.rateLimited => l10n.mapReadFailureRateLimited,
+  RestaurantMapFailureReason.notFound => l10n.mapFailureNotFound,
+  RestaurantMapFailureReason.badResponse => l10n.mapFailureBadResponse,
+};
+
+/// Whether asking again could end differently.
+bool _canRetry(RestaurantMapFailureReason reason) => switch (reason) {
+  RestaurantMapFailureReason.timeout ||
+  RestaurantMapFailureReason.backendUnreachable ||
+  RestaurantMapFailureReason.rateLimited ||
+  RestaurantMapFailureReason.badResponse => true,
+  RestaurantMapFailureReason.notConfigured ||
+  RestaurantMapFailureReason.notFound => false,
+};
+
 /// Opens [restaurant]'s menu once [prepare] has put it in the device's
 /// cache: the menu route, named by the restaurant's name and city; or a
-/// snack bar saying why it could not be opened.
+/// snack bar saying why it could not be opened, with a Retry that runs
+/// [onRetry] when asking again could help.
 Future<void> openRestaurantMenu(
   BuildContext context,
   Restaurant restaurant,
-  Future<MenuPreparation> Function() prepare,
-) async {
+  Future<MenuPreparation> Function() prepare, {
+  required VoidCallback onRetry,
+}) async {
   final l10n = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final navigator = Navigator.of(context);
@@ -476,8 +505,15 @@ Future<void> openRestaurantMenu(
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            l10n.mapOpenMenuFailed(restaurantMapFailureCopy(reason, l10n)),
+            l10n.mapOpenMenuFailed(restaurantReadFailureCopy(reason, l10n)),
           ),
+          // Long enough to read and reach; one with an action would
+          // otherwise stay for good in this SDK.
+          duration: const Duration(seconds: 8),
+          persist: false,
+          action: _canRetry(reason)
+              ? SnackBarAction(label: l10n.actionRetry, onPressed: onRetry)
+              : null,
         ),
       );
   }
