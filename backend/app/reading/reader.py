@@ -257,7 +257,8 @@ class _Found:
 def _drawn(drawing: _Drawing, budget: ReadBudget) -> _Job | None:
     """``drawing`` as Tesseract's job: a PDF page drawn, or a photograph
     decoded in grey and scaled up, its own bytes when it is no picture
-    PDFium can carry; ``None`` when nothing is to be read from it."""
+    PDFium can carry and not too large (#807); ``None`` when nothing is to
+    be read from it."""
     if drawing.index is not None:
         picture = pdf_process.pdf_page(
             drawing.data, budget, drawing.index, drawing.scale
@@ -270,5 +271,7 @@ def _drawn(drawing: _Drawing, budget: ReadBudget) -> _Job | None:
         except pdf_process.Unreadable:
             return None
         if picture is None:
+            if images.too_large_to_hand_over(drawing.data):
+                return None
             return _Job(drawing.page, drawing.data, None, None)
     return _Job(drawing.page, picture.pgm, picture.width, picture.height, picture.scale)

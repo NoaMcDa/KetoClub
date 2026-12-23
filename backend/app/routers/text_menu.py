@@ -22,6 +22,7 @@ hand so its size is checked first: over ``TEXT_MENU_MAX_BODY_BYTES`` is 413
 ``payloadTooLarge`` before any parsing (#689).
 """
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -64,7 +65,8 @@ async def read_text_menu(
     raw = await read_capped_body(request, settings.TEXT_MENU_MAX_BODY_BYTES)
     body = parse_body(TextMenuRequest, raw)
     now = datetime.now(UTC)
-    menu = text_menu.parse(body.text, now=dart_now(now))
+    # Off the event loop: the longest text allowed takes seconds (#808).
+    menu = await asyncio.to_thread(text_menu.parse, body.text, now=dart_now(now))
     if menu is None:
         raise BackendError(422, "noDishesFound")
 

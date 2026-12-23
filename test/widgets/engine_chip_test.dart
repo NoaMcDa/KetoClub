@@ -201,9 +201,9 @@ void main() {
         expect(find.text('Rules'), findsOneWidget);
         expect(find.textContaining('not configured'), findsNothing);
         expect(find.byType(Icon), findsOneWidget);
-        expect(tooltip.message, 'Rule-based result, not checked by Keton.');
+        expect(tooltip.message, 'Based on keywords only.');
         expect(
-          find.bySemanticsLabel('Rule-based result, not checked by Keton.'),
+          find.bySemanticsLabel('Based on keywords only.'),
           findsOneWidget,
         );
       },

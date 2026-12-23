@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from app.reading import images, pdf
-from tests.reading_support import png
+from tests.reading_support import png, webp
 
 
 def _chunk(kind: bytes, data: bytes) -> bytes:
@@ -80,6 +80,34 @@ def _jpeg(width: int, height: int, *segments: bytes, components: int = 3) -> byt
 )
 def test_a_picture_is_known_by_its_first_bytes(data: bytes, kind: str | None) -> None:
     assert images.sniff(data) == kind
+
+
+@pytest.mark.parametrize(
+    ("data", "size"),
+    [
+        pytest.param(webp(4032, 3024), (4032, 3024), id="extended WebP"),
+        pytest.param(
+            b"RIFF\x00\x00\x00\x00WEBPVP8L\x0a\x00\x00\x00\x2f"
+            + (4031 | 3023 << 14).to_bytes(4, "little")
+            + bytes(5),
+            (4032, 3024),
+            id="lossless WebP",
+        ),
+        pytest.param(
+            b"RIFF\x00\x00\x00\x00WEBPVP8 \x0a\x00\x00\x00\x10\x02\x00\x9d\x01\x2a"
+            + struct.pack("<HH", 4032, 3024),
+            (4032, 3024),
+            id="lossy WebP",
+        ),
+        pytest.param(png(30, 20), (30, 20), id="PNG"),
+        pytest.param(b"\x89PNG\r\n\x1a\n cut", None, id="PNG with no header"),
+        pytest.param(b"\xff\xd8\xff\xda\x00\x02", None, id="JPEG with no frame"),
+        pytest.param(b"RIFF\x00\x00\x00\x00WEBPVP8 ", None, id="cut WebP"),
+        pytest.param(b"GIF89a", None, id="not a picture we take"),
+    ],
+)
+def test_a_picture_says_its_size(data: bytes, size: tuple[int, int] | None) -> None:
+    assert images.picture_size(data) == size
 
 
 @pytest.mark.parametrize(

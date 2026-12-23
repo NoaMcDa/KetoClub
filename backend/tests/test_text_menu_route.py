@@ -7,6 +7,7 @@ network block from ``conftest``, and no test may reach it.
 """
 
 import logging
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.keto import text_menu
 from app.keto.fingerprint import fingerprint_hex
 from app.keto.models import Menu, to_json
 from app.models import StoredMenu
@@ -142,6 +144,25 @@ def test_text_with_no_dish_is_422_and_spends_nothing(
     assert response.status_code == 422
     assert response.json() == {"reason": "noDishesFound", "status_code": 422}
     assert not google.called
+
+
+def test_the_text_is_read_off_the_event_loop(
+    app_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#808: the longest text allowed takes seconds to read, and the server
+    answers others meanwhile."""
+    readers: list[str] = []
+    parse = text_menu.parse
+
+    def recorded(*args: Any, **kwargs: Any) -> Menu | None:
+        readers.append(threading.current_thread().name)
+        return parse(*args, **kwargs)
+
+    monkeypatch.setattr(text_menu, "parse", recorded)
+
+    assert _post(app_client, "Grilled salmon 68\nGreek salad 48").status_code == 200
+    assert len(readers) == 1
+    assert readers[0].startswith("asyncio_")
 
 
 def test_an_empty_keton_bucket_is_the_rules_rate_limited(
