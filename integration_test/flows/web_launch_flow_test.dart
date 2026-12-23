@@ -310,6 +310,14 @@ Future<void> _rest(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Takes away the snack bar on screen, so it covers nothing.
+Future<void> _clearSnackBar(WidgetTester tester) async {
+  tester
+      .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+      .removeCurrentSnackBar();
+  await tester.pumpAndSettle();
+}
+
 /// Opens the Map tab.
 Future<void> _openMap(WidgetTester tester) async {
   await tapAndSettle(tester, navDestination(_en.mapNavLabel));
@@ -373,7 +381,9 @@ void main() {
       await _openMap(tester);
       expect(find.byType(MapClusterBubble), findsOneWidget);
 
-      // Act: zoom in, open its page and report it.
+      // Act: zoom in, open its page and report it. In a browser the "on the
+      // map" message is still up, over the card's buttons.
+      await _clearSnackBar(tester);
       await tester.tap(find.byType(MapClusterBubble));
       await _rest(tester);
       await tapAndSettle(tester, find.byType(MapPin));
