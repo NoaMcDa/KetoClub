@@ -692,8 +692,9 @@ Auth emulators.
   and was answered 500. Fixed in the same change.
 - From `docker run` to the first health answer: **2.2 to 2.7 s**, five
   starts. Memory: 97 MiB idle, **310 to 370 MiB** at most with five scans of
-  six photographs at once beside a 300-dish menu. Six photographs took about
-  12 s. A desktop core, not Cloud Run's, and without Keton.
+  six photographs sent at once (three read, two answered `busy`) beside a
+  300-dish menu. Six photographs took about 12 s. This is that machine's
+  core, not Cloud Run's, and without Keton.
 - Tesseract was built from its 5.3.0 source, Debian's version, because
   Debian's mirror was not reachable there. CI installs Debian's own package.
 

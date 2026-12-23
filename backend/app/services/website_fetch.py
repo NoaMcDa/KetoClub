@@ -142,6 +142,10 @@ class SiteVisitor:
     deadline_seconds: float = field(
         default_factory=lambda: WEBSITE_FETCH_DEADLINE_SECONDS
     )
+    refuses_platforms: bool = True
+    """Whether the fetch itself turns Wolt and 10bis away (D39). The seed
+    turns off this check alone: its own client refuses them and more, and
+    names the reason in the owner's report (``app.seed.polite``)."""
 
 
 def is_bot_wall(response: httpx.Response) -> bool:
@@ -185,6 +189,7 @@ async def fetch_document(
             return await _follow(
                 request,
                 url,
+                visitor,
                 judge_page=judge_page,
             )
     except TimeoutError:
@@ -197,6 +202,7 @@ async def fetch_document(
 async def _follow(
     request: Request,
     url: str,
+    visitor: SiteVisitor,
     *,
     judge_page: bool,
 ) -> WebsiteDocument:
@@ -204,7 +210,8 @@ async def _follow(
     for _ in range(MAX_REDIRECTS + 1):
         host = checked_host(url)
         try:
-            if is_never_fetched(host):  # Before its name is even looked up.
+            # Before its name is even looked up.
+            if visitor.refuses_platforms and is_never_fetched(host):
                 raise BackendError(403, "disallowedByRobots")
             await _require_public(request, host)
             await _require_robots_allow(request, url, host)
