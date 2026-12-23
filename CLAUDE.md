@@ -271,13 +271,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > shuts the Cloud Run service down (reversible, billing never detached;
 > `deploy/cloud-run/install_cost_cap.sh`), App Check in `monitor` at launch
 > and `enforce-writes` about two weeks later (`docs/DEPLOY_CLOUD_RUN.md`
-> §15), and the web build on Cloudflare Pages
-> (`deploy/cloudflare-pages/build.sh`, `docs/DEPLOY_WEB.md`) with a
-> Content-Security-Policy written per build into `_headers` by
+> §15), and the web build on static hosting,
+> Firebase Hosting since D65 (`deploy/firebase-hosting/build.sh`, `docs/DEPLOY_WEB.md`) with a
+> Content-Security-Policy written per build into `build/firebase.json` by
 > `web_headers.py` (#707). **`web/index.html` takes no inline script or
 > style** (the splash lives in `web/splash.css` and `web/splash.js`;
 > `test/web_shell_test.dart` pins it). A new origin the web build talks to
-> must be added to `web_headers.py`, or the browser blocks it. Chain
+> must be added to `web_headers.py`, or the browser blocks it. **Since D65
+> nothing deploys by itself:** the owner starts `deploy.yml` by hand
+> and approves each run. Chain
 > nutrition (#183) is dropped. Nothing is deployed.
 >
 > **D52 (2026-12-13; branches `claude/security-hardening`, `-app-check`,
@@ -1529,7 +1531,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D64, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D65, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

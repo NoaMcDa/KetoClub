@@ -100,7 +100,7 @@ Otherwise the role is `none`.
 More rules for the roles:
 
 - When a group shows up in more than one way, give the strongest role: `core` beats `removable`, and `removable` beats `possible`.
-- Bread is `removable` when it is a container filled when the order is made: the pita or laffa around shawarma, falafel, schnitzel or sabich, a burger's bun, a bagel filled to order. Bread is `core` when it was cooked with the filling or made ahead: arayes (the meat is grilled inside the pita), a toastie, burekas, a ready sandwich from a display case.
+- Bread is `removable` when it is a container filled when the order is made: the pita or laffa around shawarma, falafel, schnitzel or sabich, a burger's bun, a sandwich, baguette or bagel filled to order. Bread is `core` when it was cooked with the filling or made ahead: arayes (the meat is grilled inside the pita), a toastie, a panini or a melt (טוסט, פניני), burekas, a ready or packed sandwich (מוכן, ארוז).
 - The cheese of a pizza is `core`. It is `removable`, with `dairy` in `option_exists`, only when the menu offers that pizza without cheese or with a vegan cheese. One topping on a pizza (olives, onion, sausage) is `removable`.
 - A cream sauce, a tomato sauce and a curry are cooked with the dish: what is in them is `core`.
 - Use `possible` only for a practice on the lists below. Do not mark everything `possible` to be safe: a `possible` sends the diner to ask the waiter.
@@ -111,15 +111,15 @@ More rules for the roles:
 
 These are the usual practices to record when the text says nothing else. A dish type that is not listed is not flagged.
 
-- `egg`: `core` in a schnitzel (the coating is beaten egg and breadcrumbs) and in challah. Mayonnaise and aioli are egg. `possible` in fresh pasta, in Caesar dressing, and in fried rice and noodle dishes that name no egg.
-- `dairy`: `possible` in mashed potato, in baklava and other filo pastry. A steak has dairy only when the text names it (butter, a cream sauce). A schnitzel, shawarma and challah have no dairy in Israel.
-- `gluten`: `possible` in falafel, kebab, meatballs and patties (a flour or breadcrumb binder), in sausages, in fries, in fried food with a coating that is not named, in oats and granola, and in a dish seasoned with soy sauce. Soy sauce is `core` only when the sauce is what the dish is: teriyaki, a soy glaze.
+- `egg`: `core` in a schnitzel (the coating is beaten egg and breadcrumbs) and in challah. Mayonnaise and aioli are egg. `possible` in fresh pasta, in tempura batter, in Caesar dressing, and in fried rice and noodle dishes that name no egg.
+- `dairy`: `possible` in mashed potato, in baklava and other filo pastry, in malawach (מלאווח), in the dough of a pie, tart or quiche, and in rogan josh. A steak has dairy only when the text names it (butter, a cream sauce). A schnitzel, shawarma and challah have no dairy in Israel.
+- `gluten`: `possible` in falafel, kebab, meatballs and patties (a flour or breadcrumb binder), in sausages, in fries, in fried food with a coating that is not named, in oats and granola, in injera (אינג'רה, often mixed with wheat), and in a dish seasoned with soy sauce. Soy sauce is `core` only when the sauce is what the dish is: teriyaki, a soy glaze.
 - `meat`: `possible` in a soup that names no meat (it may be made on a meat or chicken stock), and in onion soup.
 - `fish_seafood`: `possible` in Thai and Vietnamese dishes (fish sauce, shrimp paste, dried shrimp), in miso soup and other Japanese soups and sauces (dashi, bonito), in an Asian stir-fry sauce (oyster sauce), in Caesar dressing (anchovy) and in kimchi.
 - `shellfish`: `possible` in Thai and Vietnamese dishes (dried shrimp, shrimp paste), in an Asian stir-fry sauce (oyster sauce) and in crab sticks (קאני, סורימי), which are made of fish.
-- `added_sugar`: `possible` only in a sauce, dressing or glaze that is usually sweet, in an Asian stir-fry, in coleslaw, in sushi rice, and in iced coffee and shakes. Never mark bread, pickles, a marinade or a plain tomato sauce `possible` for sugar. Granola is sweetened: its `added_sugar` takes the granola's own role.
+- `added_sugar`: `possible` only in a sauce, dressing or glaze that is usually sweet, in a house dressing or house sauce that is not described (רוטב הבית), in an Asian stir-fry, in coleslaw, in sushi rice, and in iced coffee and shakes. Never mark bread, pickles, a marinade or a plain tomato sauce `possible` for sugar. Granola is sweetened: its `added_sugar` takes the granola's own role.
 - `gelatin`: `core` in jelly, marshmallow and gummy sweets. `possible` in panna cotta, mousse, bavarois and a cold or glazed cheesecake. A baked cheesecake has none. "Kosher" or "parve" does not tell you there is no gelatin.
-- `honey`: `possible` in baklava and in challah.
+- `honey`: `possible` in baklava, in challah, and in granola that names no honey.
 
 ## Evidence
 
@@ -135,7 +135,7 @@ These are the usual practices to record when the text says nothing else. A dish 
 - `low_lactose`: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyère, גבינה צהובה), or dairy the menu calls lactose-free (ללא לקטוז), and nothing heavier.
 - `other`: milk, cream, yogurt, labaneh, ice cream, fresh, soft or brined cheese (mozzarella, feta, cream cheese), a cheese that is not named, or anything else made of milk.
 
-When several kinds are in the dish, give the heaviest: `other`, then `low_lactose`, then `butter`, then `clarified`. For a `possible` dairy give the kind the usual practice means: `butter` for baklava, `other` for mashed potato.
+When several kinds are in the dish, give the heaviest: `other`, then `low_lactose`, then `butter`, then `clarified`. For a `possible` dairy give the kind the usual practice means: `butter` for baklava, malawach and pie dough, `other` for mashed potato and rogan josh.
 
 `sugar_kind` says which added sugar the `added_sugar` role is about:
 
@@ -157,8 +157,8 @@ How much protein one portion gives:
 How much carbohydrate stays in the dish after everything `removable` is taken away: the pita, the bun, the side, the croutons, the sauce on the side. It is a level, never a number:
 
 - `trace`: under about 10 grams. Meat, fish, eggs, cheese, vegetables that are not starchy, tahini, a coffee with milk.
-- `moderate`: one part of about 10 to 25 grams that cannot be removed: a breaded or floured coating; a body of legumes (hummus, falafel, lentil soup, a bean stew); root vegetables; a body of tomato sauce or cooked onion; fruit; a glass of milk; yogurt.
-- `high`: starch or sugar is the body of the dish (pasta, pizza, rice, noodles, potato, bread that is built in, pastry, a dessert, juice, a sweet drink, regular beer), or two or more moderate parts that cannot be removed (breaded and in a sweet sauce).
+- `moderate`: one part of about 10 to 25 grams that cannot be removed: a breaded or floured coating; one thin wrapper round a filling with no starch (Moroccan cigars, a crispy roll, rice paper); a body of legumes (hummus, falafel, lentil soup, a bean stew); root vegetables; a body of tomato sauce or cooked onion; fruit; a glass of milk; yogurt.
+- `high`: starch or sugar is the body of the dish (pasta, pizza, rice, noodles, potato, bread that is built in, dough as the body, a dessert, juice, a sweet drink, regular beer), a starch shell the diner bites through (potato, dough, bulgur), a filling of rice, bulgur or noodles, or two or more moderate parts that cannot be removed (breaded and in a sweet sauce).
 - `unknown`: the text does not say enough to tell.
 
 "Served with rice" does not make the load `high`: the rice is a side that can be left, and it is recorded by the carb fact `fixed_carb_side`.
@@ -169,7 +169,7 @@ These describe where the carbohydrates of a dish are. List every one that is tru
 
 - `keto_core`: the main body of the dish is low in carbohydrates: meat, fish, eggs, cheese, non-starchy vegetables.
 - `carb_body`: the main body of the dish is itself a carbohydrate food: pasta, pizza, rice, hummus, a pastry, a dessert. Never together with `keto_core`.
-- `coated`: the main part is breaded, battered or floured: schnitzel, tempura.
+- `coated`: the main part is breaded, battered, floured or rolled in one thin sheet: schnitzel, tempura, Moroccan cigars.
 - `sweet_or_starch_cooked_in`: sugar or starch is cooked into the dish and cannot be taken out: chicken in teriyaki, a stew thickened with flour.
 - `in_bread`: the dish is served inside or on bread: in a pita, a bun, a wrap, a sandwich, a taco.
 - `fixed_carb_side`: it comes with a carbohydrate side that is part of the plate: fries, rice, mashed potato.
@@ -194,7 +194,7 @@ Raise a flag when the diner should check something with the kitchen:
 
 - `check_binder`: ground meat or patties that may be bound with breadcrumbs or flour: meatballs, kebab.
 - `check_coating`: fried food that may or may not be coated in flour or batter: fried cauliflower.
-- `check_sugar_or_starch`: a sauce or cooked dish that may hold added sugar or starch: curry, matbucha, a stir-fry.
+- `check_sugar_or_starch`: a sauce or cooked dish that may hold added sugar or starch: curry, matbucha, a stir-fry, a house dressing that is not described.
 - `small_portion`: low in carbohydrates only because the portion is small.
 - `gray_keto`: no carbohydrates, but ingredients some people avoid: a diet soft drink with sweeteners.
 

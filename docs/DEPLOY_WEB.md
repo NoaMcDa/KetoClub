@@ -1,40 +1,52 @@
-# Deploy the web build to Cloudflare Pages (D60)
+# Deploy the web build to Firebase Hosting (D65)
 
-Written 2026-12-16. **Nothing has been deployed**: there is no Cloudflare
-account or Pages project yet. The owner chose Cloudflare Pages for the web
-build on 2026-12-16 (`architecture.md` D60): static files, free, with a
-`_headers` file for the security headers. The backend stays on Cloud Run
-(`docs/DEPLOY_CLOUD_RUN.md`); this page is the web build only.
+Rewritten 2026-12-23. **Nothing has been deployed**: the web app's Google
+project does not exist yet. The owner chose Google for the web build on
+2026-12-23 (`architecture.md` D65), in place of Cloudflare Pages (D60), on
+the condition that it is free. It is: the project has **no billing account**,
+so nothing in it can ever be charged. The backend stays on Cloud Run in its
+own project (`docs/DEPLOY_CLOUD_RUN.md`); this page is the web build only.
 
 What the repository holds for it:
 
 | File | What it does |
 |---|---|
-| `deploy/cloudflare-pages/build.sh` | Pages' build command. Installs the Flutter of `pubspec.yaml` when the build image has none, runs `flutter build web --release --csp --no-web-resources-cdn` with the `KETOCLUB_*` variables as `--dart-define`s, and writes `build/web/_headers` |
-| `deploy/cloudflare-pages/web_headers.py` | Writes `_headers`: the Content-Security-Policy for this build (#707) and the other security headers. Python 3 standard library only |
-| `deploy/cloudflare-pages/check.sh` | What CI runs on these (the `Cloud Run deploy scripts` job): shellcheck, the policy's unit tests, `build.sh` against a stand-in `flutter` |
+| `deploy/firebase-hosting/build.sh` | Runs `flutter build web --release --csp --no-web-resources-cdn` with the `KETOCLUB_*` variables as `--dart-define`s, and writes `build/firebase.json`. Uploads nothing |
+| `deploy/firebase-hosting/web_headers.py` | Writes `firebase.json`: the folder to upload, the rewrite, the Content-Security-Policy for this build (#707) and the other security headers. Python 3 standard library only |
+| `deploy/firebase-hosting/check.sh` | What CI runs on these (the `Cloud Run deploy scripts` job): shellcheck, the policy's unit tests, `build.sh` against a stand-in `flutter` |
+| `.github/workflows/deploy.yml` | The one way to deploy, by hand and with the owner's approval (`docs/DEPLOY_CLOUD_RUN.md` section 17). Its `web` job builds and uploads |
 | `web/splash.css`, `web/splash.js` | The splash's style and its removal, moved out of `index.html` so the page has no inline style or script and the policy can forbid both (#707) |
 
-## 1. Make the Pages project (once)
+## 1. Make the web app's project (once)
 
-In the Cloudflare dashboard: **Workers & Pages → Create → Pages → Connect
-to Git**, pick the GitHub repository, then:
+A Google project of its own, never linked to a billing account: Firebase
+calls this the Spark plan. The backend's project has a card on it, so the web
+app must not live there; the deploy refuses if the two names are the same.
 
-| Setting | Value |
-|---|---|
-| Project name | `ketoclub` (the site is then `ketoclub.pages.dev`; if Cloudflare gives another subdomain, set `PAGES_PROJECT` to it in `deploy/cloud-run/config.sh`) |
-| Production branch | `main` |
-| Framework preset | None |
-| Build command | `deploy/cloudflare-pages/build.sh` |
-| Build output directory | `build/web` |
-| Root directory | (empty: the repository root) |
+1. <https://console.firebase.google.com> → **Create a project**, name it
+   `ketoclub-web`, leave Analytics off. If Google adds digits to the id, use
+   the id it gave everywhere below.
+2. **Build → Hosting → Get started**, and click through. Do not upgrade the
+   plan when the console offers to.
+3. **Hosting → Release storage settings**: keep the last 10 releases. A
+   release is about 45 MB before compression.
+4. Let the approved deploy, and nothing else, upload to it. In Cloud Shell,
+   with the deploy account made in `docs/DEPLOY_CLOUD_RUN.md` section 17:
 
-**Variables** (Settings → Variables and Secrets), for **Production** and
-again for **Preview**. None is a secret (every value ends up in the page),
-but they stay out of git like the rest of the build's configuration:
+   ```bash
+   gcloud services enable firebasehosting.googleapis.com --project ketoclub-web
+   gcloud projects add-iam-policy-binding ketoclub-web \
+     --member serviceAccount:ketoclub-deployer@<server project>.iam.gserviceaccount.com \
+     --role roles/firebasehosting.admin
+   ```
+
+**Variables**, in GitHub: Settings → Secrets and variables → Actions →
+**Variables**. None is a secret (every value ends up in the page), but they
+stay out of git like the rest of the build's configuration:
 
 | Variable | Value |
 |---|---|
+| `WEB_PROJECT_ID` | **Required.** The project of step 1. The server's deploy reads it too, for its CORS |
 | `KETOCLUB_BACKEND_URL` | **Required.** The Cloud Run URL (`docs/DEPLOY_CLOUD_RUN.md` step 6), `https://…run.app`, or the backend's own domain. `build.sh` stops without it |
 | `KETOCLUB_MAP_TILE_URL`, `KETOCLUB_MAP_ATTRIBUTION` | Only to use another tile server than OpenStreetMap's. The policy names whatever this is |
 | `KETOCLUB_MAP_TILE_ALT_URLS` | Only before switching the map's tiles on the backend (`MAP_TILE_URL_TEMPLATE`, D63): the tile servers it may switch to, separated by spaces or commas. The policy names each one too, so a browser can fetch them; a server it does not name draws no tiles. Not passed to Flutter |
@@ -42,56 +54,49 @@ but they stay out of git like the rest of the build's configuration:
 | `KETOCLUB_FIREBASE_API_KEY`, `KETOCLUB_FIREBASE_APP_ID`, `KETOCLUB_FIREBASE_SENDER_ID`, `KETOCLUB_FIREBASE_PROJECT_ID`, `KETOCLUB_FIREBASE_AUTH_DOMAIN` | The web values of `docs/ACCOUNTS_SETUP.md` step 3. All four required ones set: the build offers sign-in, and the policy allows Firebase |
 | `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` | The reCAPTCHA v3 site key (`docs/ACCOUNTS_SETUP.md` section 7). Needed before the backend enforces App Check (`docs/DEPLOY_CLOUD_RUN.md` section 15) |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
+| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64) |
 
-Every push to `main` then builds and publishes production; every other
-branch and pull request gets a preview at
-`<hash>.ketoclub.pages.dev` and `<branch>.ketoclub.pages.dev`.
+**To deploy**: Actions → **Deploy** → Run workflow, on the branch to deploy,
+with "web app", then approve the run. The site is at
+`https://<WEB_PROJECT_ID>.web.app` and `https://<WEB_PROJECT_ID>.firebaseapp.com`.
+There are no automatic previews: nothing reaches the site without the owner.
 
-**Limits that apply** ([Pages limits](https://developers.cloudflare.com/pages/platform/limits/),
-read 2026-12-16): a build has 20 minutes, the Free plan 500 builds a month,
-a site 20,000 files and 25 MiB a file, `_headers` 100 rules and 2,000
-characters a line. This build is 63 files; the largest is `canvaskit.wasm`
-at 7.3 MB; `web_headers.py` stops the build if a header line passes 2,000
-characters. The build image (v3, Ubuntu 22.04) has Python 3 and no Flutter
-([build image](https://developers.cloudflare.com/pages/configuration/build-image/)),
-so the first step of every build clones Flutter: how long that takes on
-Cloudflare is unmeasured.
+**Limits that apply** ([quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing),
+read 2026-12-23): 10 GB stored and 10 GB sent out a month, 2 GB a file. A
+first visit downloads about 5 MB compressed (measured on a local build with
+gzip; what Google really sends is unmeasured), so 10 GB is roughly **2,000
+first visits a month**. A return visit asks only what changed. Past the
+limit the site stops until the next month; nobody is charged. A bigger
+audience is a decision for then: either a card on the project, or a host with
+no traffic limit such as Cloudflare Pages.
 
-The app uses path URLs (`/menu/...`), and the build has no `404.html`, so
-Pages answers an unknown path with `index.html` and the app routes it.
+The app uses path URLs (`/menu/...`): `firebase.json` answers a path that is
+no file with `index.html`, and the app routes it.
 
 ## 2. The backend admits the site
 
-The backend's CORS admits, by default, `https://ketoclub.pages.dev` and
-every preview of it (`CORS_ORIGIN_REGEX` in `deploy/cloud-run/config.sh`,
-`^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`). Nothing to do for those,
-beyond deploying the backend with this repository's scripts.
-
-Previews are public (anyone with the link) and use the same backend: they
-count against the same rate limits and the same budget. Preview builds of
-an unmerged branch can be switched off under Settings → Builds → Branch
-control, if that ever matters.
+The backend's CORS admits the site's two addresses (`CORS_ORIGIN_REGEX` in
+`deploy/cloud-run/config.sh`,
+`^https://ketoclub-web\.(web\.app|firebaseapp\.com)$`), from `WEB_PROJECT`,
+which the workflow sets from `WEB_PROJECT_ID`. Deploying the server by hand
+with another project id: `WEB_PROJECT=<id> deploy/cloud-run/deploy_service.sh`.
+A Hosting preview channel is not admitted.
 
 ## 3. A custom domain
 
 The domain is not chosen yet; `app.ketoclub.example` stands for it below.
 
-1. Pages project → **Custom domains → Set up a custom domain**, enter it.
-   If its DNS is on Cloudflare, the record is made for you; otherwise add
-   the `CNAME` to `ketoclub.pages.dev` the dashboard shows. An apex domain
-   (no `app.`) needs its DNS on Cloudflare.
+1. Firebase console → Hosting → **Add custom domain**, enter it, and add the
+   DNS records it shows at the domain's registrar. Free; the certificate too.
 2. The backend: set `WEB_DOMAIN="${WEB_DOMAIN:-app.ketoclub.example}"` in
-   `deploy/cloud-run/config.sh` in a reviewed commit, and run
-   `deploy/cloud-run/deploy_service.sh` (`docs/DEPLOY_CLOUD_RUN.md` step 6).
-   The browser origins are then the Pages site, its previews and the
-   domain.
-3. With sign-in: Firebase console → Authentication → Settings →
-   **Authorized domains**, add the domain (and `ketoclub.pages.dev`, if
-   sign-in should work there too). A preview's `<hash>.ketoclub.pages.dev`
-   is not covered: sign-in works on production only.
-4. With App Check: add the domain to the reCAPTCHA v3 key's domains at
-   <https://www.google.com/recaptcha/admin> (a domain there covers its
-   subdomains, so `ketoclub.pages.dev` covers the previews).
+   `deploy/cloud-run/config.sh` in a reviewed commit, and deploy the server.
+   The browser origins are then the two addresses and the domain.
+3. With sign-in: Firebase console, **the server's project** (it holds the
+   accounts, `docs/ACCOUNTS_SETUP.md`) → Authentication → Settings →
+   **Authorized domains**, add the domain (and `ketoclub-web.web.app`, if
+   sign-in should work there too).
+4. With App Check: add the same domains to the reCAPTCHA v3 key at
+   <https://www.google.com/recaptcha/admin>.
 
 ## 4. What the policy allows
 
@@ -144,14 +149,20 @@ build never uses, and nothing for a frame), and
 `Cross-Origin-Opener-Policy: same-origin-allow-popups` (the sign-in popup
 must still reach the page).
 
-**Trying a changed policy**: set `KETOCLUB_CSP_REPORT_ONLY=true` on a
-preview, open it, read the console's reports, then remove the variable.
+`Cache-Control: public, max-age=0, must-revalidate`: Flutter's files keep
+their names between builds, so the browser asks each time and is told when
+nothing changed. A longer life could mix two builds in one page.
+
+**Trying a changed policy**: build locally with
+`KETOCLUB_CSP_REPORT_ONLY=true` (section 5), open it and read the console's
+reports.
 
 ## 5. Checking a build locally
 
 ```bash
-KETOCLUB_BACKEND_URL=http://127.0.0.1:8000 deploy/cloudflare-pages/build.sh
-npx wrangler pages dev build/web     # serves it with its _headers
+KETOCLUB_BACKEND_URL=http://127.0.0.1:8000 deploy/firebase-hosting/build.sh
+npx firebase-tools@15.39.0 emulators:start --only hosting \
+  --config build/firebase.json --project demo-ketoclub   # no account needed
 ```
 
 (`http://` is accepted for `localhost` and `127.0.0.1` only; a real build
@@ -163,8 +174,8 @@ Explore, a menu, Scan and, with Firebase, Settings → Account. No
 ### Checked
 
 On 2026-12-16, on a Windows laptop, Flutter 3.50.3, Chrome through
-Playwright, the build served by a local server that applies `_headers`
-as Pages does, against a local backend:
+Playwright, the build served by a local server that applied the same
+headers (written for Cloudflare Pages then), against a local backend:
 
 - A build with no Firebase: start, Explore with the map's tiles,
   Scan (a picked photo sent to `/v1/scan`, a picked PDF, a pasted Hebrew
@@ -175,6 +186,9 @@ as Pages does, against a local backend:
   sign-in sheet opened `apis.google.com`, App Check started reCAPTCHA, and
   a shared menu reached `POST /v1/menus`. Only violation: the same one.
 
-Not checked: Cloudflare's own build (Flutter's install time, the image),
-Pages serving the headers, a real Firebase sign-in popup or reCAPTCHA
+On 2026-12-23, a build with the new `firebase.json` in Firebase's own
+Hosting emulator (`firebase-tools` 15.39.0): `/`, a menu's address and a
+script all answered with every header, and the menu's address with the app.
+
+Not checked: an upload to a real Firebase project, a real Firebase sign-in popup or reCAPTCHA
 token, Safari and Firefox.

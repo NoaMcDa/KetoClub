@@ -175,12 +175,12 @@ expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/k
 expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"
 expect "the app keeps its own map tiles by default (D63)" "^MAP_TILE_URL_TEMPLATE: ''$"
 expect "against this project's Firebase" "^FIREBASE_PROJECT_ID: 'test-project'$"
-has_line "the web build's Pages origins, https only" "CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$'"
+has_line "the web build's own origins, https only" "CORS_ORIGIN_REGEX: '^https://ketoclub-web\.(web\.app|firebaseapp\.com)$'"
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
   WEB_DOMAIN=app.keto-club.example APP_CHECK_MODE=enforce-writes FAKE_FIRESTORE=1 \
   "${scripts}/deploy_service.sh" >/dev/null
-has_line "the custom domain beside the Pages origins" "CORS_ORIGIN_REGEX: '^https://(([a-z0-9-]+\.)?ketoclub\.pages\.dev|app\.keto-club\.example)$'"
+has_line "the custom domain beside them" "CORS_ORIGIN_REGEX: '^https://(ketoclub-web\.(web\.app|firebaseapp\.com)|app\.keto-club\.example)$'"
 expect "App Check enforced when asked" "^APP_CHECK_MODE: 'enforce-writes'$"
 fresh
 refuses "an unknown App Check mode" env APP_CHECK_MODE=strict FAKE_FIRESTORE=1 \
@@ -213,11 +213,11 @@ image="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1"
 # Each model's key variable, and any its address is filled from, by the
 # price table: this one has both kinds.
 facts=(FACTS_ENGINE=model FACTS_MODEL=gemma-4-26b-cloudflare FAKE_FIRESTORE=1 IMAGE="${image}")
-env "${facts[@]}" FACTS_MONTHLY_BUDGET_USD=7.5 FAKE_SECRETS="ketoclub-cloudflare-" \
+env "${facts[@]}" FACTS_MONTHLY_BUDGET_USD=6.5 FAKE_SECRETS="ketoclub-cloudflare-" \
   "${scripts}/deploy_service.sh" >/dev/null
 expect "dish facts on when asked (#777)" "^FACTS_ENGINE: 'model'$"
 expect "with the model" "^FACTS_MODEL: 'gemma-4-26b-cloudflare'$"
-expect "and the month's cap" "^FACTS_MONTHLY_BUDGET_USD: '7.5'$"
+expect "and the month's cap" "^FACTS_MONTHLY_BUDGET_USD: '6.5'$"
 expect "the key and the account are secrets' references" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest,CLOUDFLARE_API_TOKEN=ketoclub-cloudflare-api-token:latest,CLOUDFLARE_ACCOUNT_ID=ketoclub-cloudflare-account-id:latest "
 expect "which the service may read" "secrets add-iam-policy-binding ketoclub-cloudflare-api-token .*--role roles/secretmanager.secretAccessor"
 absent "and are not in the settings file" "^CLOUDFLARE_"
@@ -228,9 +228,14 @@ refuses "dish facts with a model the price table lacks" env "${facts[@]}" FACTS_
   "${scripts}/deploy_service.sh"
 refuses "a cap that is not a number" env "${facts[@]}" FAKE_SECRETS="ketoclub-cloudflare-" \
   FACTS_MONTHLY_BUDGET_USD=USD10 "${scripts}/deploy_service.sh"
+refuses "a model budget over the owner's 7 dollars (D65)" env "${facts[@]}" \
+  FAKE_SECRETS="ketoclub-cloudflare-" FACTS_MONTHLY_BUDGET_USD=7.01 "${scripts}/deploy_service.sh"
 refuses "an unknown facts engine" env FACTS_ENGINE=on FAKE_FIRESTORE=1 IMAGE="${image}" \
   "${scripts}/deploy_service.sh"
 absent "none of them deployed" "run deploy"
+fresh
+env "${facts[@]}" FAKE_SECRETS="ketoclub-cloudflare-" "${scripts}/deploy_service.sh" >/dev/null
+expect "the model stops at 7 dollars by default" "^FACTS_MONTHLY_BUDGET_USD: '7'$"
 fresh
 # The cap's values are constants in config.sh: the environment cannot raise
 # them (#666).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The checks CI runs on this folder (#707, D60): shellcheck, the unit tests
+# The checks CI runs on this folder (#707, D65): shellcheck, the unit tests
 # of web_headers.py, and build.sh against a stand-in flutter. No Flutter,
-# no Cloudflare account, no network.
+# no Google account, no network.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,4 +23,4 @@ python3 -m unittest discover --start-directory . --top-level-directory .
 echo "== smoke test (stand-in flutter)"
 tests/smoke_test.sh
 
-echo "All Cloudflare Pages checks passed."
+echo "All Firebase Hosting checks passed."

@@ -63,9 +63,9 @@ cached before the change still opens while fresh or pinned.
 defaults are the owner's: a $10 budget whose switch shuts the service down,
 App Check in `monitor` and then `enforce-writes` about two weeks after
 launch (`docs/DEPLOY_CLOUD_RUN.md` §15, `docs/RELEASE.md`), and the web
-build on Cloudflare Pages (`docs/DEPLOY_WEB.md`). The web build's
+build on Firebase Hosting since D65 (`docs/DEPLOY_WEB.md`). The web build's
 Content-Security-Policy is written per build by
-`deploy/cloudflare-pages/web_headers.py`: anything new the web build
+`deploy/firebase-hosting/web_headers.py`: anything new the web build
 fetches, frames or loads must be allowed there, and `web/index.html` keeps
 no inline script or style. Checked in Chrome on a local build only;
 nothing is deployed.

@@ -18,7 +18,7 @@ the scripts' defaults: a budget of **$10 a month**, and a kill switch that
 **shuts the service down** when it is reached (reversible, billing stays
 linked; section 1); **App Check in `monitor`** at launch and
 `enforce-writes` about two weeks later (section 15); and the web build on
-**Cloudflare Pages**, whose origins the backend's CORS admits
+**Firebase Hosting** (D65), whose origins the backend's CORS admits
 (`docs/DEPLOY_WEB.md`). Each stays overridable from the environment.
 
 ## 1. How the cap works, in short
@@ -98,11 +98,11 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
 | `OCR_PAGE_TIMEOUT_SECONDS` | **60** (Cloud Run only; the code's default stays 30) | How long Tesseract may spend on one page; a page past it adds nothing to the scan. With `tessdata_best`, now the default reader (#571, #729), the slowest page measured took **19 s on a quiet desktop core**, and under load 7 of 232 page reads passed 30 s. A Cloud Run vCPU is likely slower than a desktop core (not measured), so 30 would drop dense pages here. The app waits 120 s for a whole scan, so a scan with several slow pages can still run out of the app's time first |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
-| `CORS_ORIGIN_REGEX` | `^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Cloudflare Pages (D60, `docs/DEPLOY_WEB.md`): its site, its previews and its custom domain. `PAGES_PROJECT` is the Pages project's subdomain (`ketoclub` unless Cloudflare gave another); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
+| `CORS_ORIGIN_REGEX` | `^https://ketoclub-web\.(web\.app|firebaseapp\.com)$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Firebase Hosting (D65, `docs/DEPLOY_WEB.md`): its two addresses and its custom domain. `WEB_PROJECT` is the web app's own Google project (`ketoclub-web` unless Google gave another id); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
-| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 10 (`config.sh`) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -382,13 +382,13 @@ idle starts an instance, so allow a minute. It stops with an error when
 that answer is a refusal, or says the bundle did not load (#776): the new
 revision is then serving, but not as it should.
 
-The web build's origins are admitted by default: the Cloudflare Pages site
-`ketoclub.pages.dev` and its previews (`docs/DEPLOY_WEB.md`). Once the web
+The web build's origins are admitted by default: `ketoclub-web.web.app` and
+`ketoclub-web.firebaseapp.com` (`docs/DEPLOY_WEB.md`). Once the web
 build has its own domain: `WEB_DOMAIN=app.ketoclub.example
 deploy/cloud-run/deploy_service.sh` (the domain is a placeholder until the
 owner picks one; set it in `config.sh` in a reviewed commit so every later
-deploy keeps it). If Cloudflare named the Pages project otherwise, set
-`PAGES_PROJECT` the same way. For the backend's own custom domain:
+deploy keeps it). If Google named the web app's project otherwise, set
+`WEB_PROJECT` the same way. For the backend's own custom domain:
 `EXTRA_ALLOWED_HOSTS=api.example.com`.
 
 App Check starts in `monitor` (D60): `/v1/health` answers as before, and
@@ -461,7 +461,7 @@ check the topic connection (step 7).
 
 Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
 (`docs/RUNNING.md`). Per-flavour URLs are #174. The web build is built and
-served by Cloudflare Pages with that URL as a variable: `docs/DEPLOY_WEB.md`.
+served by Firebase Hosting with that URL as a variable: `docs/DEPLOY_WEB.md`.
 
 ### Step 11. Measure Keton's first pass on Cloud Run (D59)
 
@@ -1091,11 +1091,20 @@ for a debugging hour: `gcloud logging sinks update _Default
 --remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
 back.
 
-## 17. Automatic deploys on every merge to main (D60)
+## 17. Deploys from GitHub, each one approved by the owner (D65)
 
-`.github/workflows/deploy-backend.yml` builds the image and runs
-`deploy_service.sh` after every green CI run on `main` (and by hand from
-the Actions tab). It signs in to Google **keyless**, with Workload Identity
+`.github/workflows/deploy.yml` deploys the server (it builds the image and
+runs `deploy_service.sh`), the web app (`docs/DEPLOY_WEB.md`) or both,
+**only when the owner starts it** (Actions → Deploy → Run workflow, on the
+branch to deploy, choosing what) **and then approves it**.
+No push or merge deploys anything. The run stops by itself when CI has not
+passed on that exact commit (a branch's merge commit has no run of its own:
+start the CI workflow on the branch first), or when the `production`
+environment has no required reviewer. GitHub shows the button only once the
+workflow file is on the default branch, `main`; until then a deploy is by
+hand from Cloud Shell (steps 1 to 7).
+
+It signs in to Google **keyless**, with Workload Identity
 Federation: GitHub's short-lived OIDC token is exchanged for one deploy
 service account's token. There is no JSON key and no secret in GitHub or
 the repository. **It does nothing until the four repository variables
@@ -1130,13 +1139,15 @@ gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
 gcloud secrets add-iam-policy-binding ketoclub-admin-token \
   --member "serviceAccount:$SA" --role roles/secretmanager.viewer
 
-# The pool and a provider that trusts only this repository's main branch.
+# The pool and a provider that trusts only this repository's `production`
+# environment: GitHub puts that name in the token after the owner approves
+# the run, so Google refuses a run she did not approve.
 gcloud iam workload-identity-pools create github --location global
 gcloud iam workload-identity-pools providers create-oidc ketoclub \
   --location global --workload-identity-pool github \
   --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
-  --attribute-condition "assertion.repository=='${REPO}' && assertion.ref=='refs/heads/main'"
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment' \
+  --attribute-condition "assertion.repository=='${REPO}' && assertion.environment=='production'"
 gcloud iam service-accounts add-iam-policy-binding "$SA" \
   --role roles/iam.workloadIdentityUser \
   --member "principalSet://iam.googleapis.com/projects/${NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
@@ -1152,10 +1163,13 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 | `GCP_WIF_PROVIDER` | the line the last command printed |
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
 | `MODEL_BUNDLE_URL` | as for step 4 |
+| `WEB_PROJECT_ID`, `KETOCLUB_*` | the web app's, `docs/DEPLOY_WEB.md` section 1 |
 
-and Settings → Environments → **production** (the job names it): limit it
-to the `main` branch, and add a required reviewer if every deploy should
-wait for a click. To stop automatic deploys, delete `GCP_WIF_PROVIDER`.
+and Settings → Environments → **production** (the job names it): add
+yourself under **Required reviewers**, leave "Prevent self-review" off (you
+both start and approve), and limit the deployment branches to the ones you
+deploy from. **Without the reviewer the workflow refuses to run.** To close
+this way of deploying altogether, delete `GCP_WIF_PROVIDER`.
 
 Not verified: no workflow run has reached Google (there is no project).
 The roles above are the least the scripts' calls appear to need, read from
@@ -1165,10 +1179,14 @@ the run's log.
 ## 18. Dish facts from a paid model (D64)
 
 `POST /v1/facts` is off until these steps. It sends restaurant dish text to
-the model's provider, and costs money **the provider bills**: the $10 budget
-and its kill switch (section 1) see Google's bill only. What bounds it is
-`FACTS_MONTHLY_BUDGET_USD`, kept in Firestore, and the limit to set in the
-provider's own console as well.
+the model's provider, and costs money. **The owner's limit is $10 a month for
+everything (D65)**: the model stops at `FACTS_MONTHLY_BUDGET_USD`, $7, kept
+in Firestore, and the deploy refuses a larger number. When it stops, the
+map, the saved menus and the keto check keep working. The $10 budget and its
+kill switch (section 1) see Google's bill only: a model Google bills in this
+project is inside it, and one another company bills is not, so for that one
+run `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh` and set a $7
+limit in the company's own console too.
 
 1. Choose the model with the bake-off (`docs/FACT_BAKEOFF.md`): a `name` in
    `backend/app/facts_model/prices.json`. Its `key_env` is the environment
@@ -1186,14 +1204,14 @@ provider's own console as well.
 3. Deploy with it on:
 
    ```bash
-   FACTS_ENGINE=model FACTS_MODEL=<name> FACTS_MONTHLY_BUDGET_USD=10 \
+   FACTS_ENGINE=model FACTS_MODEL=<name> \
      deploy/cloud-run/deploy_service.sh
    ```
 
    The script stops when the model is not in the price table or a secret
    does not exist. **Every deploy sets these again**, so to keep them on, set
    the three in `config.sh` in a reviewed commit, or as repository variables
-   of the same names for the automatic deploys (section 17). The deploy
+   of the same names for the deploys from GitHub (section 17). The deploy
    account must be able to see the secret, as it does the admin token.
 
 4. Build the app with the company that receives the dishes, the `company`

@@ -6725,8 +6725,8 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting. *(D60: App Check launches in `monitor` and is
-enforced about two weeks later; the web build is hosted on Cloudflare
-Pages with a CSP, #707.)*
+enforced about two weeks later; the web build is hosted on static
+hosting with a CSP, #707; Firebase Hosting since D65.)*
 
 ### D53 — KetoClub Premium: the groundwork, off until the owner turns it on
 
@@ -7341,7 +7341,8 @@ the rule; a bill she cannot pay stays the first threat (D52).
    thresholds (at least 50 writes, `missing` + `invalid` at most 2%) and
    the one-line switch. `docs/RELEASE.md` carries the dates.
    `backend/.env.example` keeps `off` for a local backend.
-3. **The web build is served by Cloudflare Pages.**
+3. *(Since D65: Firebase Hosting, and the files are in
+   `deploy/firebase-hosting/`.)* **The web build is served by Cloudflare Pages.**
    `deploy/cloudflare-pages/build.sh` is the build command (it installs
    the pinned Flutter when the build image has none, and builds with
    `--csp --no-web-resources-cdn`), and `web_headers.py` writes the
@@ -7371,7 +7372,8 @@ the rule; a bill she cannot pay stays the first threat (D52).
    `_Default` log sink for `run.googleapis.com/requests`; the backend's
    own lines (no IP) and every D52 alert keep working, the 429/5xx alerts
    reading the request-count metric (`docs/DEPLOY_CLOUD_RUN.md` §16).
-7. **The backend deploys itself after every green CI run on `main`**
+7. *(Reversed by D65: nothing deploys by itself.)* **The backend deploys
+   itself after every green CI run on `main`**
    (`.github/workflows/deploy-backend.yml`), keyless through Workload
    Identity Federation: no JSON key and no secret in GitHub or the
    repository; the Hugging Face token is read from Secret Manager. It does
@@ -7684,7 +7686,7 @@ are free only within their usage policy, needed an app update.
    repository variables of the same names), so switching is setting them
    and deploying the backend again. On the web the build's
    Content-Security-Policy must name the new host first
-   (`KETOCLUB_MAP_TILE_ALT_URLS`, `deploy/cloudflare-pages/web_headers.py`),
+   (`KETOCLUB_MAP_TILE_ALT_URLS`, `deploy/firebase-hosting/web_headers.py`),
    so a switch there is a headers redeploy, still no app update.
 
 **Cost.** Nothing a month: log-match policies reference no metric and
@@ -7855,7 +7857,7 @@ is its summary.
   of D32 and D34 are untouched here and still pass.
 - **#537** ("menu analysis must cost nothing"): reversed by the same
   plan, under a hard monthly cap of $10 to start (the owner's decision 4
-  of 2026-12-22). No cap is built here.
+  of 2026-12-22; since D65 $7, inside one $10 for everything). No cap is built here.
 - **D37** (the dietary toggles left Settings): profiles are their
   successor. The dormant `ClassificationOptions` and its three
   constraints are not reused.
@@ -7935,6 +7937,54 @@ rests on the owner's ruling with a note. No dietitian and no diner has
 read the definitions. Her answers and the points still open, each with the
 default the code follows until she answers, are `docs/DIET_PROFILES.md`
 section 16.
+
+### D65 — The owner's cloud answers: nothing deploys without her
+
+*(The owner's answers of 2026-12-23. Amends D60. Nothing is deployed.)*
+
+**Why.** Her rule for anything that costs money or goes to the cloud is that
+it happens only with her permission each time. D60's point 7 deployed the
+backend by itself after every green run on `main`.
+
+**What was decided.**
+
+1. **A deploy starts by hand and waits for her approval.**
+   `deploy.yml` has one trigger, `workflow_dispatch`; it runs for the
+   repository's owner only, refuses when CI has not passed on that exact
+   commit, and refuses when the `production` environment has no required
+   reviewer. Google enforces the same: the identity provider accepts only a
+   token that names that environment, which GitHub issues after the approval.
+   So a merge to `main` can never reach the cloud.
+
+2. **One limit of $10 a month, and the model stops at $7 of it.** D60's
+   budget and D64's model cap were $10 each, so a bad month could reach $20.
+   `FACTS_MONTHLY_BUDGET_USD` is 7 by default, and `deploy_service.sh`
+   refuses more. When the model stops, cached menus, the map and the keto
+   check go on; at $10 the kill switch closes the server. The sum holds by
+   itself only when Google bills the model in the same project; another
+   company's bill needs the Google budget lowered to $3
+   (`docs/DEPLOY_CLOUD_RUN.md` section 18). Google reports costs hours late,
+   so $10 can still be passed by a little.
+
+3. **The web app is on Google Firebase Hosting, not Cloudflare Pages**, in a
+   Google project of its own with **no billing account**. One company and one
+   sign-in to look after; and since the project has no card, no visit and no
+   attack can produce a bill: past 10 GB sent in a month (roughly 2,000 first
+   visits, an estimate from a local build) the site stops until the next
+   month. It is not in the server's project, which has a card: the kill
+   switch there does not cover hosting. `web_headers.py` now writes
+   `firebase.json`; the policy and the other headers are D60's, unchanged.
+   `deploy.yml` deploys the server, the web app or both, one approval each.
+   The cost of this choice: Cloudflare has no traffic limit, so a popular
+   web app would have to move back or take a card.
+
+**Rejected.** Keeping the automatic run behind the reviewer alone: every
+merge would then ask her for an approval, and one careless click is a deploy.
+
+**Not verified.** No run has reached GitHub's button (it appears once the
+file is on `main`) or Google. The web app's own project does not exist yet;
+how `firebase-tools` signs in with the workflow's keyless token, and whether
+`roles/firebasehosting.admin` is enough for it, are read from the documents.
 
 ---
 
@@ -8265,8 +8315,8 @@ default the implementation follows until answered.
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
    device engines. *(D60: when it is hosted, the backend runs on Cloud Run
-   under a $10 budget that shuts it down, and the web build on Cloudflare
-   Pages.)*
+   under a $10 budget that shuts it down, and the web build on Firebase
+   Hosting, D65.)*
 7. **Does the consent copy still describe where a position goes?** *(Answered
    by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
    and the terms page says so per build; Settings no longer carries a

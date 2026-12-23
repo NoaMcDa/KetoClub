@@ -338,7 +338,7 @@ class Settings(BaseSettings):
     # possible cost is held; when that does not fit, nothing is sent: 503
     # budgetSpent, except for a menu whose facts are cached. One warning log
     # line at 80%. 0 sends nothing. Set the provider's own limit as well.
-    FACTS_MONTHLY_BUDGET_USD: Annotated[float, Field(ge=0, allow_inf_nan=False)] = 10.0
+    FACTS_MONTHLY_BUDGET_USD: Annotated[float, Field(ge=0, allow_inf_nan=False)] = 7.0
     # Per-install-ID limits on menus read by the model; a cached menu spends
     # nothing. 30 a day: a diner opens a few menus, and the store keeps each.
     FACTS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 3

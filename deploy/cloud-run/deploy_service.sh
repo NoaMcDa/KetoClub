@@ -8,8 +8,8 @@
 #
 # Optional environment (defaults in config.sh):
 #   WEB_DOMAIN          the web build's custom domain; the browser origins
-#                       admitted are then the Cloudflare Pages site
-#                       (PAGES_PROJECT, its previews) and this domain (D60)
+#                       admitted are then the Firebase Hosting site
+#                       (WEB_PROJECT) and this domain (D65)
 #   CORS_ORIGIN_REGEX   replaces those origins whole
 #   APP_CHECK_MODE      monitor (the default at launch, D60), enforce-writes
 #                       or off
@@ -47,7 +47,10 @@ case "${FACTS_ENGINE}" in
 off) ;;
 model)
   [[ "${FACTS_MONTHLY_BUDGET_USD}" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
-    die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 10"
+    die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 7"
+  awk -v a="${FACTS_MONTHLY_BUDGET_USD}" -v b="${FACTS_BUDGET_CEILING_USD}" \
+    'BEGIN { exit !(a + 0 <= b + 0) }' ||
+    die "FACTS_MONTHLY_BUDGET_USD may be at most ${FACTS_BUDGET_CEILING_USD}: the owner's limit is 10 dollars a month for everything (D65)"
   variables="$(facts_model_variables "${FACTS_MODEL}")" ||
     die "FACTS_ENGINE=model needs FACTS_MODEL, a name in backend/app/facts_model/prices.json; '${FACTS_MODEL}' is not one"
   for variable in ${variables}; do
@@ -124,7 +127,7 @@ trap 'rm -f "${env_file}"' EXIT
   # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
   echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
-  # The web build on Cloudflare Pages and its custom domain (D60).
+  # The web build on Firebase Hosting and its custom domain (D65).
   echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
   # Sign-in and App Check tokens are checked against this project (D50,
   # D52); App Check counts at launch and refuses nothing (D60).

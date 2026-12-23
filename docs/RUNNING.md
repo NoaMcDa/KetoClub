@@ -277,7 +277,7 @@ pasted deep link is a 404.
 - `flutter run -d chrome` and `flutter drive` already do this.
 - A static server must be told: `npx serve -s build/web` (the `-s` flag),
   `python3 -m http.server` does **not** (it 404s on `/venue/...`), nginx wants
-  `try_files $uri /index.html;`, Firebase Hosting a `rewrites` entry to
+  `try_files $uri /index.html;`, Firebase Hosting (ours, `docs/DEPLOY_WEB.md`) a `rewrites` entry to
   `/index.html`, Netlify/Cloudflare Pages a `/* /index.html 200` rule. The
   `<base href>` must match the path the app is served from
   (`--base-href /sub/` for a sub-path). Hosting itself is issue #109.

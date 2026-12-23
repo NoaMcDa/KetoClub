@@ -66,8 +66,9 @@ cost hours late, so a month can end a little over the budget, about $12.50
 at worst (`docs/DEPLOY_CLOUD_RUN.md`). Billing stays linked; nothing is
 deleted.
 
-**The web app** is hosted on Cloudflare Pages, which serves static files at
-no cost (owner decision, 2026-12-16).
+**The web app** is hosted on Google Firebase Hosting, in a project with no
+billing account: it costs nothing and pauses at 10 GB sent in a month (owner
+decision, 2026-12-23).
 
 ## 4. What users pay
 
@@ -198,7 +199,7 @@ Answered on 2026-12-16 (`architecture.md` D60):
   billing never detached).
 - App Check starts in monitor mode and is enforced on writes about two weeks
   after launch.
-- The web app is hosted on Cloudflare Pages.
+- The web app is hosted on Firebase Hosting (2026-12-23).
 - Chain restaurants' published nutrition (#183) is dropped: the app does not
   plan a chain-menu feature.
 

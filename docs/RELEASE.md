@@ -87,20 +87,21 @@ adapter or mapper, and carry any change of shape into the invented fixtures.
 
 ### Release builds
 
-- [ ] Web: built and served by **Cloudflare Pages** (the owner's decision
-      of 2026-12-16, architecture.md D60), from the branch Pages watches,
-      with `deploy/cloudflare-pages/build.sh`; [`docs/DEPLOY_WEB.md`](DEPLOY_WEB.md)
+- [ ] Web: built and served by **Firebase Hosting** (architecture.md D65),
+      from Actions → Deploy → "web app", which runs
+      `deploy/firebase-hosting/build.sh`; [`docs/DEPLOY_WEB.md`](DEPLOY_WEB.md)
       has the project's settings and variables. To build the same thing
       locally:
       ```bash
-      KETOCLUB_BACKEND_URL=<host> deploy/cloudflare-pages/build.sh
+      KETOCLUB_BACKEND_URL=<host> deploy/firebase-hosting/build.sh
       ```
       It runs `flutter build web --release --csp --no-web-resources-cdn` and
-      writes `build/web/_headers`: the security headers and the
+      writes `build/firebase.json`: the security headers and the
       Content-Security-Policy, which name `<host>`'s origin (#707).
-- [ ] Web, the policy: open the Pages preview of the release commit in
-      Chrome with DevTools' console open, and walk Explore (the map's tiles
-      load), a menu, Scan (pick a photo, paste a menu) and, in a build with
+- [ ] Web, the policy: open a local build of the release commit
+      (`docs/DEPLOY_WEB.md` section 5) in Chrome with DevTools'
+      console open, and walk Explore (the map's tiles load), a menu, Scan
+      (pick a photo, paste a menu) and, in a build with
       Firebase, Settings → Account and a shared menu. The console shows no
       `Content-Security-Policy` violation but the one for
       `accounts.google.com/gsi/client`, which the policy blocks on purpose
@@ -267,7 +268,7 @@ web equivalent or behave differently there.
 ## 3. Rollback
 
 Nothing is deployed yet (#109): the backend is to run on Cloud Run
-(`docs/DEPLOY_CLOUD_RUN.md`) and the web build on Cloudflare Pages
+(`docs/DEPLOY_CLOUD_RUN.md`) and the web build on Firebase Hosting
 (`docs/DEPLOY_WEB.md`). "Rollback" means: do not publish a broken artifact,
 and undo what was published if one slipped through.
 
@@ -278,12 +279,11 @@ and undo what was published if one slipped through.
   Play Console "halt rollout" or "unpublish" action for that platform, and
   re-promote the previous accepted build. This repository does not
   automate either; both consoles are the source of truth for what is live.
-- **Web build already deployed**: in Cloudflare Pages, Deployments → the
-  last good production deployment → **Rollback to this deployment**. It
-  serves that build again, its `_headers` included, with no rebuild;
-  then revert the commit so the next push does not bring the bad one
-  back. Pages keeps every deployment, so no build output needs keeping
-  by hand.
+- **Web build already deployed**: Firebase console, the web app's project →
+  Hosting → Release history → the last good release → **Roll back**. It
+  serves that release again, its headers included, with no rebuild (the last
+  10 releases are kept, `docs/DEPLOY_WEB.md` section 1). Nothing deploys by
+  itself, so the bad one does not come back; revert the commit all the same.
 - **The version bump commit**: `git revert` it rather than editing
   `pubspec.yaml` back by hand, so the bump and its revert are both in the
   history.

@@ -21,7 +21,7 @@ Apple), and the app ids already in the repository: Android
    project id). Analytics is not needed; leave it off.
 2. **Build → Authentication → Get started.**
 3. **Settings → Authorized domains**: `localhost` is there already. Add
-   the web build's: `ketoclub.pages.dev` (Cloudflare Pages, D60) and its
+   the web build's: `ketoclub-web.web.app` (Firebase Hosting, D65) and its
    custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
 ## 2. Turn on the two providers
@@ -208,9 +208,9 @@ phone can still mint tokens.
   Apple DeviceCheck key). In Xcode, Runner → Signing & Capabilities →
   **+ App Attest**, environment `production` for a store build.
 - **Web**: **reCAPTCHA v3**. Create a v3 site key for the web build's
-  domains, `ketoclub.pages.dev`, the custom domain and `localhost`, at
+  domains, `ketoclub-web.web.app`, the custom domain and `localhost`, at
   <https://www.google.com/recaptcha/admin>, paste its secret into Firebase,
-  and keep the **site key** for the build (on Cloudflare Pages, the
+  and keep the **site key** for the build (the GitHub
   variable `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY`, `docs/DEPLOY_WEB.md`).
 - Leave **Enforcement** off for Authentication and Firestore in the
   console: the backend decides, below.

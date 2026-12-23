@@ -79,6 +79,24 @@ name something people are allergic or intolerant to; and crab sticks are
 
 ---
 
+## The owner's answers of 2026-12-23
+
+She read a second reading of 100 real dishes and answered five questions.
+The fact record and the code of the rules did not change: only what counts
+as a hidden ingredient, and how a sandwich and a wrapper are read.
+
+| Question | Her answer | What changed | Rows |
+|---|---|---|---|
+| Six hidden ingredients the lists did not hold | Add all six | `possible`: wheat in injera (4.2); butter in pie dough and in malawach, yogurt in rogan josh (4.1); egg in tempura (4.9); honey in granola (4.10). Each was checked against a source first. | 80, 81, 83 to 86 |
+| A house dressing the menu does not describe | Ask under keto, paleo and whole food too, not only under no added sugar | `added_sugar` is `possible`, and the flag `check_sugar_or_starch` is raised (4.11) | 82 |
+| Shakshuka under keto | It fits, without the bread | Nothing: the rules already say so | 10 |
+| A sandwich | "Think it through with the nutrition expert" | A sandwich is its filling on a plate, unless it was cooked in its bread or made ahead (section 5) | 76 |
+| A thin wrapper under low carb | "Check with the nutrition expert" | A thin wrapper is one moderate component. A starch body, or a starch in the filling, is `high` (3.2) | 77, 78, 79 |
+
+The last two are **inference**: the expert's reading, not a published rule.
+
+---
+
 ## What changed in version 2 and why
 
 This section is the record of version 2. Where the table above differs, the
@@ -270,8 +288,8 @@ sauce on the side. A level, never a number. The app shows no grams.
 | Level | Meaning | Examples |
 |---|---|---|
 | `trace` | Under about 10 g. | steak, fish, omelette, salad, cheese, tahini, a coffee with milk, dry wine |
-| `moderate` | One component of about 10 to 25 g that cannot be removed. | a breaded or floured coating; a body of legumes (hummus, falafel, lentil soup, a bean stew); root vegetables; a body of tomato sauce or cooked onion; fruit; a glass of milk; yogurt |
-| `high` | Starch or sugar is the body of the dish, or two or more moderate components that cannot be removed. | pasta, pizza, rice, noodles, potato, bread that is built in, pastry, dessert, juice, a sweet drink, regular beer; a breaded dish in a sweet sauce |
+| `moderate` | One component of about 10 to 25 g that cannot be removed. | a breaded or floured coating; one thin wrapper round a filling with no starch (a Moroccan cigar, a crispy roll, rice paper); a body of legumes (hummus, falafel, lentil soup, a bean stew); root vegetables; a body of tomato sauce or cooked onion; fruit; a glass of milk; yogurt |
+| `high` | Starch or sugar is the body of the dish, or two or more moderate components that cannot be removed. | pasta, pizza, rice, noodles, potato, bread that is built in, a dish whose body is dough, dessert, juice, a sweet drink, regular beer; a starch shell the diner bites through (potato, dough, bulgur); a filling of rice, bulgur or noodles; a breaded dish in a sweet sauce |
 | `unknown` | The text does not say enough. | soup of the day; a plant-based patty of unnamed contents |
 
 **Where the borders come from.**
@@ -299,6 +317,13 @@ sauce on the side. A level, never a number. The app shows no grams.
   by weight and falafel about 32% (Wikipedia, secondary figures), and no
   Israeli portion weight was found. Regular beer is `high` because every
   low-carb source read refuses it.
+
+**Wrapped and stuffed dishes** (**inference**, 2026-12-23). Two questions:
+is there starch in the filling, and is the wrapper something the diner bites
+through? A yes to either makes the load `high`. Estimates for a portion:
+four cigars or a crispy avocado roll 14 to 48 g, most of it a sweet topping
+that can be left off; mafrum 26 to 44 g, the closest call; cabbage stuffed
+with rice 39 to 76 g.
 
 "Served with rice" does not make the load `high`. The rice is a side: it is
 recorded by Keton's fact `fixed_carb_side`, and low carb answers
@@ -395,7 +420,7 @@ sugar, and lactose-free milk is still dairy (Monash University).
 | Does not count | eggs, mayonnaise, coconut milk or cream, soy, oat or almond "milk", cocoa butter, peanut butter, tahini |
 | Hebrew | חלב, שמנת, שמנת חמוצה, חמאה, גהי, יוגורט, לבנה, גבינה, פטה, מוצרלה, פרמזן, חלומי, קוטג', גלידה, רוטב רוזה, אלפרדו |
 | English | milk, cream, butter, ghee, yogurt, labneh, cheese, feta, mozzarella, parmesan, halloumi, ice cream, Alfredo |
-| Hidden, `possible` | Mashed potato (butter or milk). Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Plain "chocolate". |
+| Hidden, `possible` | Mashed potato (butter or milk). Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Malawach ("either butter, clarified butter, or margarine if pareve", https://en.wikipedia.org/wiki/Malawach): kind `butter`. The dough of a pie, a tart or a quiche ("lard, shortening, butter or traditional margarine", https://en.wikipedia.org/wiki/Shortcrust_pastry): kind `butter`. Rogan josh ("others add yoghurt", https://en.wikipedia.org/wiki/Rogan_josh): kind `other`. Plain "chocolate". |
 | Not in Israel | An Israeli schnitzel is fried in oil, shawarma comes with tahini, challah is parve: dairy is `none` (**sourced**, Wikipedia). |
 | Not flagged | Butter on a grilled steak that the menu does not write: FARE warns of it, and the owner decided to flag only written butter, because menus here usually write it (decision 19). Butter on fish, vegetables or rice, and milk in an omelette: **unknown**, no source was read, so `none`. |
 
@@ -414,7 +439,7 @@ Foundation.
 | Hebrew | לחם, פיתה, לאפה, לחמנייה, בגט, בייגל, פסטה, קוסקוס, פתיתים, בורגול, קמח, פירורי לחם, בצק, שניצל, רוטב סויה, טריאקי, סייטן, בירה, כוסמין |
 | English | bread, pita, bun, pasta, couscous, bulgur, flour, breadcrumbs, batter, dough, schnitzel, soy sauce, teriyaki, seitan, beer, spelt |
 | A Hebrew trap | כוסמין (spelt) is wheat. כוסמת (buckwheat) is not. |
-| Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. |
+| Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. Injera ("some restaurants may combine teff flour with a more economical flour such as barley or wheat", https://gluten.org/2021/09/29/embark-on-an-exploration-of-ethiopian-food/). |
 | Soy sauce | `possible` as a seasoning. `core` when the sauce is what the dish is: teriyaki, a soy glaze. The role is an **inference**, and the owner's decision 6. |
 | Oats | `possible`, not `none`. **Sourced**: sources disagree; ordinary oats are contaminated (Coeliac UK; Celiac Disease Foundation). |
 | Not flagged | Omelettes, cream soups, dressings and marinades are named as hidden sources by the Celiac Disease Foundation, and are not flagged here: it would mark most of a menu "ask". The owner's decision 20. Gluten in miso: **unknown**. |
@@ -517,7 +542,7 @@ never stronger.
 | Hebrew | ביצה, ביצת עין, ביצה קשה, חביתה, שקשוקה, מיונז, איולי, מרנג |
 | English | egg, fried egg, omelette, shakshuka, mayonnaise, aioli, hollandaise, meringue |
 | `core` by recipe | A schnitzel: "coated with beaten egg and breadcrumbs" (**sourced**, Wikipedia: Israeli schnitzel). Challah: eggs in the dough and an egg wash; a "water challah" has none (**sourced**, Wikipedia: Challah). |
-| Hidden, `possible` | Fresh pasta ("usually made with a mixture of eggs and ... flour", https://en.wikipedia.org/wiki/Pasta; dry pasta needs none). Caesar dressing ("eggs or egg yolks", https://en.wikipedia.org/wiki/Caesar_salad). Fried rice and noodle dishes that name no egg (**sourced**, VRG). Brioche and cakes. |
+| Hidden, `possible` | Fresh pasta ("usually made with a mixture of eggs and ... flour", https://en.wikipedia.org/wiki/Pasta; dry pasta needs none). Caesar dressing ("eggs or egg yolks", https://en.wikipedia.org/wiki/Caesar_salad). Fried rice and noodle dishes that name no egg (**sourced**, VRG). Tempura batter ("a low-gluten flour, egg, and water", https://sudachirecipes.com/authentic-tempura-batter/; some kitchens leave the egg out). Brioche and cakes. |
 
 ### 4.10 `honey`
 
@@ -529,7 +554,7 @@ never stronger.
 | Does not count | date syrup, which Hebrew also calls "date honey" (`added_sugar`); maple and agave (`added_sugar`); honeydew melon |
 | Hebrew | דבש, חרדל ודבש, זיגוג דבש. לא נחשב: סילאן, דבש תמרים, מלון דבש |
 | English | honey, honey mustard, honey glaze. Not counted: date syrup, maple, agave |
-| Hard cases | **Honey is recorded here and nowhere else.** It is never repeated as `added_sugar`. Baklava ("sweetened with either syrup or honey", https://en.wikipedia.org/wiki/Baklava) and challah are `possible`. |
+| Hard cases | **Honey is recorded here and nowhere else.** It is never repeated as `added_sugar`. Baklava ("sweetened with either syrup or honey", https://en.wikipedia.org/wiki/Baklava) and challah are `possible`. Granola that names no honey is `possible` too ("honey (or other sweeteners such as brown sugar)", https://en.wikipedia.org/wiki/Granola). |
 | Who avoids it | No added sugar, vegan (**owner's ruling** R4; **sourced**: FDA counts honey as added sugar, and The Vegan Society excludes it). Low carb refuses it cooked in. Paleo and whole food accept it; paleo adds a note. |
 
 ### 4.11 `added_sugar`
@@ -545,7 +570,7 @@ than honey.
 | English | sugar, syrup, date syrup, maple, caramel, jam, teriyaki, sweet chili, barbecue, sweet-and-sour, lemonade, cake, dessert |
 | The definition | **Sourced**: the FDA counts as added sugars the sugars added in processing, and also honey, syrups and concentrated fruit or vegetable juices; the sugars of milk, fruit and vegetables do not count (https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label). The EU allows "with no added sugars" only where no mono- or disaccharides were added "or any other food used for its sweetening properties" (https://www.legislation.gov.uk/eur/2006/1924/annex). So date syrup and date paste used to sweeten count. |
 | `core` by recipe | Teriyaki: soy sauce, mirin or sake, and sugar, brushed on while the food cooks (https://en.wikipedia.org/wiki/Teriyaki). Challah: sugar is a main ingredient (Wikipedia). |
-| Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. |
+| Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. A house dressing or a house sauce the menu does not describe (the owner's answer of 2026-12-23): raise `check_sugar_or_starch` with it, so keto asks too. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. |
 | Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
@@ -652,7 +677,8 @@ into a sausage. Always inside `meat`.
 | Pita around shawarma, falafel, schnitzel, sabich | `removable`: order the plate version | A container filled to order. The plate may be a separate, dearer item (**sourced**, one Wolt menu). |
 | Pita of arayes | `core` | The meat is grilled inside it (**sourced**). No plate version exists. |
 | A burger's bun | `removable` | **Sourced** (Diet Doctor; a "בצלחת" category on one Wolt menu). |
-| A toastie, burekas, a ready sandwich from a display case | the bread is `core` | Cooked together, or made ahead (**sourced** for ready items, Mashed). |
+| A sandwich filled when it is ordered (כריך, סנדוויץ', באגט) | the bread is `removable` | A container filled to order, like a pita: its filling on a plate (**inference**, 2026-12-23). |
+| A toastie, a panini, a melt, burekas, a ready or packed sandwich | the bread is `core` | Cooked together, or made ahead (**sourced** for ready items, Mashed). |
 | Sushi rice | `core` | The roll is built on it. Removable only if the menu offers a roll without rice. |
 | The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
 | Milk chocolate, plain "chocolate" | `added_sugar` core. `dairy`: core for milk chocolate, `possible` for plain "chocolate". | Dark chocolate may have no milk. |
@@ -1308,7 +1334,7 @@ its own.
 
 ## 14. The unit table
 
-Seventy-five **invented** dishes of the kind Israeli restaurants serve. None
+Eighty-six **invented** dishes of the kind Israeli restaurants serve. None
 comes from a real menu. Each has its full fact record, the expected verdict
 under every profile, and the expected notes.
 
@@ -1326,6 +1352,8 @@ How to read a verdict cell: the word is the verdict (`yes` is suitable,
 
 Every expected verdict and note was derived by hand from the rules before
 the code ran. The first run of version 3 agreed on all 75 rows.
+Rows 76 to 86 were added on 2026-12-23; the first run differed on one code
+and three notes, and in each the hand-written expectation was the mistake.
 
 The table covers every group in every role, every item type, every protein
 level, every carb load, every dairy kind, every sugar kind, every note
@@ -1428,6 +1456,17 @@ is the dish's `dairy_kind` or `sugar_kind`. "Load" is `carb_load`.
 | 73 | **סלט ירוק עם שרימפס**<br>*Green salad with shrimp*<br>חסה, מלפפון, אבוקדו, שרימפס צרובים | dish | `fish_seafood` removable (שרימפס); `shellfish` removable (שרימפס) | medium | trace | `keto_core` | none |
 | 74 | **חציל שרוף עם טחינה וסילאן**<br>*Charred aubergine with tahini and date syrup* | dish | `added_sugar` removable, kind syrup (סילאן) | low | trace | `keto_core`, `sweet_sauce_separable` | none |
 | 75 | **רול קאני**<br>*Crab-stick roll*<br>8 יחידות, אורז סושי, מלפפון, אצה | dish | `grains` core (אורז סושי); `refined_grain` core (אורז סושי); `fish_seafood` core (קאני); `shellfish` possible (קאני); `added_sugar` possible, kind other (אורז סושי) | medium | high | `carb_body` | none |
+| 76 | **כריך פסטרמה**<br>*Pastrami sandwich*<br>פסטרמה, חרדל, חסה ועגבנייה | dish | `gluten` removable (כריך); `grains` removable (כריך); `refined_grain` removable (כריך); `meat` core (פסטרמה); `processed_meat` core (פסטרמה) | high | trace | `keto_core`, `in_bread` | none |
+| 77 | **סיגרים מרוקאיים**<br>*Moroccan cigars*<br>בצק דק מטוגן במילוי בשר טחון, אבקת סוכר מעל | dish | `gluten` core (בצק דק); `grains` core (בצק דק); `refined_grain` core (בצק דק); `meat` core (בשר טחון); `added_sugar` removable, kind other (אבקת סוכר); `deep_fried` core (מטוגן) | medium | moderate | `keto_core`, `coated`, `carb_base_or_topping` | none |
+| 78 | **מפרום**<br>*Mafrum (stuffed potato)*<br>תפוחי אדמה ממולאים בבשר טחון ברוטב עגבניות | dish | `gluten` possible (בשר טחון); `grains` possible (בשר טחון); `refined_grain` possible (בשר טחון); `meat` core (בשר טחון) | medium | high | `carb_body` | `check_binder` |
+| 79 | **עלי כרוב ממולאים**<br>*Stuffed cabbage leaves*<br>במילוי אורז ובשר טחון | dish | `grains` core (אורז); `refined_grain` core (אורז); `meat` core (בשר טחון) | medium | high | `keto_core`, `sweet_or_starch_cooked_in` | none |
+| 80 | **מלאווח**<br>*Malawach*<br>מוגש עם ביצה קשה, רסק עגבניות וסחוג | dish | `dairy` possible, kind butter (מלאווח); `gluten` core (מלאווח); `grains` core (מלאווח); `refined_grain` core (מלאווח); `egg` removable (ביצה קשה) | low | high | `carb_body` | none |
+| 81 | **אינג'רה עם תבשילי ירקות**<br>*Injera with vegetable stews*<br>עדשים, תרד וגזר | dish | `gluten` possible (אינג'רה); `grains` core (אינג'רה); `legumes` core (עדשים) | medium | high | `carb_body` | none |
+| 82 | **סלט ירוק עם רוטב הבית**<br>*Green salad with the house dressing*<br>חסה, מלפפון ועגבניות שרי | dish | `added_sugar` possible, kind other (רוטב הבית) | low | trace | `keto_core` | `check_sugar_or_starch` |
+| 83 | **פטריות יער בטמפורה**<br>*Wild mushroom tempura* | dish | `gluten` core (טמפורה); `grains` core (טמפורה); `refined_grain` core (טמפורה); `egg` possible (טמפורה); `deep_fried` core (טמפורה) | low | moderate | `keto_core`, `coated` | none |
+| 84 | **רוגן ג'וש**<br>*Rogan josh*<br>נתחי טלה בתבשיל עגבניות ותבלינים | dish | `dairy` possible, kind other (רוגן ג'וש); `meat` core (טלה) | high | trace | `keto_core` | `check_sugar_or_starch` |
+| 85 | **פאי תפוחים**<br>*Apple pie* | dish | `dairy` possible, kind butter (פאי); `gluten` core (פאי); `grains` core (פאי); `refined_grain` core (פאי); `added_sugar` core, kind other (פאי תפוחים) | low | high | `carb_body` | none |
+| 86 | **פירות חתוכים עם גרנולה**<br>*Cut fruit with granola*<br>מלון, תפוח ותותים | dish | `gluten` possible (גרנולה); `grains` removable (גרנולה); `honey` possible (גרנולה); `added_sugar` removable, kind other (גרנולה) | low | moderate | `carb_body`, `carb_base_or_topping` | none |
 
 ### Table B: the expected verdict under every profile, restaurant mode
 
@@ -1508,6 +1547,17 @@ is the dish's `dairy_kind` or `sugar_kind`. "Load" is `carb_load`.
 | 73 | Green salad with shrimp | yes `G1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M1` | yes `S0` | change `M1` | change `M1` | yes `S0` | yes `S0` |
 | 74 | Charred aubergine with tahini and date syrup | change `Y3` | change `LM1` | change `M1` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M1` |
 | 75 | Crab-stick roll | no `R1` | no `LX1` | change `M2` | change `P2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | change `M2` | no `X1` | no `X1` | no `X1` |
+| 76 | Pastrami sandwich | change `Y2` | change `LM2` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | no `X1` |
+| 77 | Moroccan cigars | no `R2` | change `LM1` | change `M1` | change `P2` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 78 | Mafrum (stuffed potato) | no `R1` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | change `M2` |
+| 79 | Stuffed cabbage leaves | no `R3` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 80 | Malawach | no `R1` | no `LX1` | yes `S0` | no `P3` | change `M2` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` |
+| 81 | Injera with vegetable stews | no `R1` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
+| 82 | Green salad with the house dressing | change `Y6` | yes `LS0` | change `M2` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | change `M2` | change `M2` |
+| 83 | Wild mushroom tempura | no `R2` | yes `LS0` | yes `S0` | no `P3` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` |
+| 84 | Rogan josh | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | change `M2` | change `M2` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | yes `S0` |
+| 85 | Apple pie | no `R1` | no `LX1` | no `X1` | no `P3` | change `M2` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` |
+| 86 | Cut fruit with granola | no `R1` | change `LM1` | change `M1` | no `P3` | yes `S0` | yes `S0` | change `M2` | yes `S0` | yes `S0` | yes `S0` | change `M2` | change `M1` | change `M1` |
 
 ### Table C: what changes in delivery mode
 
@@ -1603,6 +1653,17 @@ Every row and profile not listed keeps its Table B verdict.
 | 74 | Charred aubergine with tahini and date syrup | low_carb | change `LM1` | no `LX3` |
 | 74 | Charred aubergine with tahini and date syrup | no_added_sugar | change `M1` | no `X2` |
 | 74 | Charred aubergine with tahini and date syrup | whole_food | change `M1` | no `X2` |
+| 76 | Pastrami sandwich | keto | change `Y2` | no `R7` |
+| 76 | Pastrami sandwich | low_carb | change `LM2` | no `LX3` |
+| 76 | Pastrami sandwich | gluten_free | change `M1` | no `X2` |
+| 76 | Pastrami sandwich | paleo | change `M1` | no `X2` |
+| 77 | Moroccan cigars | low_carb | change `LM1` | no `LX3` |
+| 77 | Moroccan cigars | no_added_sugar | change `M1` | no `X2` |
+| 80 | Malawach | vegan | change `M1` | no `X2` |
+| 86 | Cut fruit with granola | low_carb | change `LM1` | no `LX3` |
+| 86 | Cut fruit with granola | no_added_sugar | change `M1` | no `X2` |
+| 86 | Cut fruit with granola | paleo | change `M1` | no `X2` |
+| 86 | Cut fruit with granola | whole_food | change `M1` | no `X2` |
 
 ### Table D: the notes that go with a verdict
 
@@ -1624,6 +1685,10 @@ none. Every row and profile not listed has no note.
 | 62 | Sirloin steak | paleo | yes `S0` | `paleo_butter` |
 | 71 | Lentil soup | low_carb | yes `LS0` | `low_carb_legumes` |
 | 74 | Charred aubergine with tahini and date syrup | paleo | yes `S0` | `paleo_syrup` |
+| 76 | Pastrami sandwich | paleo | change `M1` | `paleo_processed_meat` |
+| 80 | Malawach | dairy_free | change `M2` | `dairy_cooking_fat` |
+| 85 | Apple pie | dairy_free | change `M2` | `dairy_cooking_fat` |
+| 86 | Cut fruit with granola | paleo | change `M1` | `paleo_honey` |
 
 ### Table E: why, for the boundary rows
 
@@ -1698,6 +1763,17 @@ none. Every row and profile not listed has no note.
 | 73 | Green salad with shrimp | Shrimp laid on a salad is a topping: removable. Pescatarian eats it; the separate no-shellfish preference leaves it off. |
 | 74 | Charred aubergine with tahini and date syrup | The owner's decision 21: paleo takes date syrup as it takes honey, with a note. It is still an added sugar for everyone else, and a drizzle is removable. |
 | 75 | Crab-stick roll | Crab sticks (kani, surimi) are made of white fish, and some brands add crab extract: shellfish is possible (inference). |
+| 76 | Pastrami sandwich | A sandwich filled when it is ordered is its filling on a plate: the bread is removable. A toastie (row 16) and a ready sandwich keep theirs. |
+| 77 | Moroccan cigars | One thin sheet round a meat filling is one moderate component, like a breaded coating: it suits low carb once the icing sugar is left off. |
+| 78 | Mafrum (stuffed potato) | The potato is the body the diner bites through, not a thin wrapper: the load is high. The closest call of the group. |
+| 79 | Stuffed cabbage leaves | The leaf holds almost no carbohydrate, and the rice inside it does: a starch in the filling makes the load high. |
+| 80 | Malawach | The dough is layered with butter, clarified butter or margarine, and the menu rarely says which: ask. |
+| 81 | Injera with vegetable stews | Teff has no gluten, and some restaurants mix it with wheat or barley flour: ask. |
+| 82 | Green salad with the house dressing | Nobody can tell what is in a house dressing, and many are sweet. Low carb does not ask: a spoon of sugar is few grams. |
+| 83 | Wild mushroom tempura | The classic batter is flour, egg and iced water, and some kitchens leave the egg out: ask. |
+| 84 | Rogan josh | Some versions are cooked with yogurt and some are not: ask. |
+| 85 | Apple pie | Pie dough is made with butter, margarine or another fat: ask. Butter has almost no lactose. |
+| 86 | Cut fruit with granola | Granola is sweetened with honey or another sweetener, so a vegan asks which. |
 
 <!-- unit-table:end -->
 
