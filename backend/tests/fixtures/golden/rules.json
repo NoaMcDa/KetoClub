@@ -1960,8 +1960,7 @@
       "match": {
         "baseLabel": null,
         "instructions": [
-          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg.",
-          "Replace French fries with a fresh green salad or a fried egg"
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
         ],
         "isNonKeto": false,
         "kind": "yellow"
@@ -4348,8 +4347,7 @@
       "match": {
         "baseLabel": null,
         "instructions": [
-          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg.",
-          "Replace French fries with a fresh green salad or a fried egg"
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
         ],
         "isNonKeto": false,
         "kind": "yellow"
@@ -9960,8 +9958,7 @@
       "match": {
         "baseLabel": null,
         "instructions": [
-          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
-          "אפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?"
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
         ],
         "isNonKeto": false,
         "kind": "yellow"
@@ -68320,6 +68317,171 @@
         "kind": "yellow"
       },
       "text": "רוטב חמוציות, חמוציות"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "burger, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "burgers, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "hamburger, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "cheeseburger, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "bun, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "buns, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "burger bun, fries"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לחמנייה, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לחמניה, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לחמניות, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לחמניית, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לחמנית, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "המבורגר, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "בורגר, צ'יפס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "צ'יזבורגר, צ'יפס"
     }
   ]
 }

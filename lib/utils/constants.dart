@@ -3524,6 +3524,22 @@ const Map<String, List<String>> triggerSuppresses = <String, List<String>>{
   'דבש תמרים': ['דבש'],
   // Issue #274: the sauce sentence already names the cranberries.
   'רוטב חמוציות': ['חמוציות'],
+  // Issue #806: the bun sentence already swaps the fries.
+  'burger': ['fries'],
+  'burgers': ['fries'],
+  'hamburger': ['fries'],
+  'cheeseburger': ['fries'],
+  'bun': ['fries'],
+  'buns': ['fries'],
+  'burger bun': ['fries'],
+  'לחמנייה': ["צ'יפס"],
+  'לחמניה': ["צ'יפס"],
+  'לחמניות': ["צ'יפס"],
+  'לחמניית': ["צ'יפס"],
+  'לחמנית': ["צ'יפס"],
+  'המבורגר': ["צ'יפס"],
+  'בורגר': ["צ'יפס"],
+  "צ'יזבורגר": ["צ'יפס"],
 };
 
 // ---------------------------------------------------------------------------

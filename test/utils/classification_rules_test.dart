@@ -873,6 +873,20 @@ void main() {
       expect(ClassificationRules.match('עוגת שמרים').isNonKeto, isTrue);
     });
 
+    test('a burger with fries asks to swap the fries once (#806)', () {
+      expect(
+        ClassificationRules.match('Burger with fries').instructions,
+        <String>[carbModifiersEn['burger']!],
+      );
+      expect(
+        ClassificationRules.match("המבורגר בלחמנייה עם צ'יפס").instructions,
+        <String>[carbModifiersHe['לחמנייה']!],
+      );
+      expect(ClassificationRules.match("סטייק עם צ'יפס").instructions, <String>[
+        carbModifiersHe["צ'יפס"]!,
+      ]);
+    });
+
     test('a Hebrew burger wrapped in lettuce or keto is not yellow '
         '(guarded)', () {
       // Act & Assert
