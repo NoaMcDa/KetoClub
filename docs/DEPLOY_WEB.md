@@ -23,22 +23,22 @@ A Google project of its own, never linked to a billing account: Firebase
 calls this the Spark plan. The backend's project has a card on it, so the web
 app must not live there; the deploy refuses if the two names are the same.
 
-1. <https://console.firebase.google.com> → **Create a project**, name it
-   `ketoclub-web`, leave Analytics off. If Google adds digits to the id, use
-   the id it gave everywhere below.
+`deploy/cloud_setup.sh` makes it, as its last step (`docs/DEPLOY_CLOUD_RUN.md`
+section 6, D71): the project, the hosting service in it, and the right of an
+approved deploy to upload to it (`roles/firebasehosting.admin`). It stops if
+the project has a billing account. Google's project names are unique in the
+world: if `ketoclub-web` is taken, give it another and use that one everywhere
+below.
+
+By hand, after it:
+
+1. <https://console.firebase.google.com> → **Create a project** → **Add
+   Firebase to Google Cloud project**, and choose the web app's project.
+   Leave Analytics off.
 2. **Build → Hosting → Get started**, and click through. Do not upgrade the
    plan when the console offers to.
 3. **Hosting → Release storage settings**: keep the last 10 releases. A
    release is about 45 MB before compression.
-4. Let the approved deploy, and nothing else, upload to it. In Cloud Shell,
-   with the deploy account made in `docs/DEPLOY_CLOUD_RUN.md` section 17:
-
-   ```bash
-   gcloud services enable firebasehosting.googleapis.com --project ketoclub-web
-   gcloud projects add-iam-policy-binding ketoclub-web \
-     --member serviceAccount:ketoclub-deployer@<server project>.iam.gserviceaccount.com \
-     --role roles/firebasehosting.admin
-   ```
 
 **Variables**, in GitHub: Settings → Secrets and variables → Actions →
 **Variables**. None is a secret (every value ends up in the page), but they

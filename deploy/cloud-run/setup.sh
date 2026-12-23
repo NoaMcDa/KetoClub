@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time project setup for the backend on Cloud Run (#666): the APIs, the
 # image repository with a cleanup policy, and the service's own identity.
-# Safe to run again. Run from Cloud Shell after choosing the project:
+# Safe to run again. deploy/cloud_setup.sh runs it, after the cost cap
+# (#834). Alone, from Cloud Shell after choosing the project:
 #
 #   gcloud config set project <PROJECT_ID>
 #   deploy/cloud-run/setup.sh
@@ -79,4 +80,4 @@ if [[ -n "${FIREBASE_PROJECT_ID// /}" ]]; then
     "${FIREBASE_PROJECT_ID}"
 fi
 
-say "done; next: deploy/cloud-run/firestore_setup.sh"
+say "the server's parts are ready"

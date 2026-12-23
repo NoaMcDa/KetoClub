@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Runs every deploy script against stand-ins for gcloud, curl and sleep
+# Runs every deploy script, cloud_setup.sh included, against stand-ins for gcloud, curl and sleep
 # (tests/fakes/) and checks the calls they make (#666). No Google account,
 # no network, nothing deployed: it catches a broken script and pins the
 # cap's settings, not Google's answers.
 set -euo pipefail
+# A script that asks when it should not reads an empty answer, not a wait.
+exec </dev/null
 here="$(cd "$(dirname "$0")" && pwd)"
 scripts="$(cd "${here}/.." && pwd)"
 work="$(mktemp -d)"
@@ -11,6 +13,13 @@ trap 'rm -rf "${work}"' EXIT
 export PATH="${here}/fakes:${PATH}"
 export FAKE_LOG="${work}/calls.log"
 failures=0
+# Nothing below may reach a real cloud tool: each one must be the stand-in.
+for tool in gcloud firebase curl docker sleep; do
+  [[ "$(command -v "${tool}")" == "${here}/fakes/${tool}" ]] || {
+    echo "the ${tool} on PATH is not the stand-in" >&2
+    exit 1
+  }
+done
 
 expect() {
   local what="$1" pattern="$2"
@@ -50,6 +59,34 @@ has_line() {
     failures=$((failures + 1))
   fi
 }
+# The first call matching each pattern comes after the one before it.
+in_order() {
+  local what="$1" last=0 line pattern
+  shift
+  for pattern in "$@"; do
+    line="$(grep -nE -m1 -- "${pattern}" "${FAKE_LOG}" | cut -d: -f1 || true)"
+    if [[ -z "${line}" ]] || ((line <= last)); then
+      echo "  FAILED: ${what} (${pattern} is missing or too early)"
+      failures=$((failures + 1))
+      return
+    fi
+    last="${line}"
+  done
+  echo "  ok: ${what}"
+}
+check() {
+  local what="$1"
+  shift
+  if "$@"; then
+    echo "  ok: ${what}"
+  else
+    echo "  FAILED: ${what}"
+    failures=$((failures + 1))
+  fi
+}
+# The names given, in cloud_setup.sh's last list of what is left by hand.
+last_list_says() { sed -n '/ONLY YOU/,$p' "${work}/out" | grep -qF -- "$1"; }
+nowhere() { ! grep -qF -- "$1" "${FAKE_LOG}" "${work}/out" "${work}/err"; }
 fresh() { : >"${FAKE_LOG}" && rm -f "${FAKE_LOG}.curl"; }
 
 echo "== setup.sh"
@@ -246,6 +283,18 @@ expect "the environment cannot raise the instance cap" "run deploy .*--cpu 1 --m
 
 echo "== install_cost_cap.sh"
 fresh
+"${scripts}/install_cost_cap.sh" >/dev/null
+in_order "the budget is there before the switch is built (#834)" \
+  "billing budgets create" "functions deploy ketoclub-cost-cap"
+expect "with a service, the switch may change only it" "run services add-iam-policy-binding ketoclub-backend .*--role roles/run.admin"
+absent "and has no role on the project" "iam roles create ketoclubServiceCloser"
+fresh
+FAKE_NO_SERVICE=1 "${scripts}/install_cost_cap.sh" >/dev/null
+expect "it installs before any service exists (#834)" "functions deploy ketoclub-cost-cap"
+expect "the switch may then close a service, and nothing more" "iam roles create ketoclubServiceCloser --project test-project .*--permissions run.services.get,run.services.getIamPolicy,run.services.setIamPolicy --format none"
+expect "it has that role before the service exists" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-cost-cap@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubServiceCloser "
+absent "nothing is asked of a service that is not there" "run services add-iam-policy-binding ketoclub-backend"
+fresh
 refuses "a currency sign in the amount" env BUDGET_AMOUNT=USD5 "${scripts}/install_cost_cap.sh"
 refuses "a USD budget on an account billed in shekels" env FAKE_CURRENCY=ILS \
   "${scripts}/install_cost_cap.sh"
@@ -354,6 +403,150 @@ expect "reopens the service after the test" "run services add-iam-policy-binding
 fresh
 refuses "a live disable-billing switch is not tested" \
   env FAKE_MODE=disable-billing "${scripts}/test_cost_cap.sh"
+
+echo "== cloud_setup.sh (#834)"
+entry="${scripts}/../cloud_setup.sh"
+export FAKE_STATE="${work}/state"
+hf_token="hf_setupTestTokenNotReal987654321"
+# What a person would type or export. No real name is here.
+who=(PROJECT_ID=test-server WEB_PROJECT=test-web GITHUB_REPO=example/app
+  ALERT_EMAIL="${address}" MODEL_BUNDLE_TOKEN="${hf_token}" FAKE_NO_SERVICE=1)
+answers() { for ((n = 0; n < $1; n++)); do echo yes; done; }
+# The first thing each of the seven steps makes, in the order they must run.
+firsts=(
+  "projects create test-server"
+  "billing budgets create"
+  "artifacts repositories create"
+  "firestore databases create"
+  "monitoring channels create"
+  "workload-identity-pools create github"
+  "projects create test-web"
+)
+# Every command that changes something at Google.
+changes="^gcloud .*(^| )(create|create-oidc|update|update-oidc|enable|link|deploy|undelete|delete|add-iam-policy-binding|add-invoker-policy-binding|set-cleanup-policies) "
+
+fresh
+: >"${FAKE_STATE}"
+answers 7 | env "${who[@]}" "${entry}" >"${work}/out" 2>"${work}/err" ||
+  check "it runs to the end" false
+in_order "one command runs every step in order" "${firsts[@]}"
+in_order "the limit and its switch come before anything billable" \
+  "billing projects link test-server --billing-account AAAAAA-BBBBBB-CCCCCC" \
+  "billing budgets create .*--budget-amount 10 " \
+  "functions deploy ketoclub-cost-cap .*KILL_SWITCH_MODE=close-service,KILL_SWITCH_DRY_RUN=false," \
+  "functions add-invoker-policy-binding" \
+  "artifacts repositories create" "firestore databases create" "secrets create"
+absent "it deploys no server and no web app" "gcloud run deploy|^firebase |^docker "
+condition="assertion.repository=='example/app' && assertion.environment=='production'"
+check "Google trusts this repository's approved deploys only" grep -qE -- \
+  "providers create-oidc ketoclub .*--issuer-uri https://token.actions.githubusercontent.com .*--attribute-condition ${condition}\$" "${FAKE_LOG}"
+expect "GitHub may act as the deploy account" "service-accounts add-iam-policy-binding ketoclub-deployer@test-server.iam.gserviceaccount.com .*--member principalSet://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/github/attribute.repository/example/app --role roles/iam.workloadIdentityUser"
+expect "which may upload the web app" "projects add-iam-policy-binding test-web --member serviceAccount:ketoclub-deployer@test-server.iam.gserviceaccount.com --role roles/firebasehosting.admin"
+expect "and read the model's download key" "secrets add-iam-policy-binding ketoclub-model-bundle-token .*--role roles/secretmanager.secretAccessor"
+absent "the web project is never linked to a card" "billing projects link test-web"
+check "the key is on no command line or screen" nowhere "${hf_token}"
+absent "nor is the address on a command line" "^gcloud .*${address}"
+check "each step says what it can cost" test "$(grep -c '^Can it cost money?' "${work}/out")" = 7
+for text in "Required reviewers" "only the last 10 uploads" "GCP_PROJECT_ID = test-server" "WEB_PROJECT_ID = test-web" \
+  "GCP_WIF_PROVIDER = projects/123456789/locations/global/workloadIdentityPools/github/providers/ketoclub" \
+  "GCP_DEPLOY_SA = ketoclub-deployer@test-server.iam.gserviceaccount.com"; do
+  check "the last list says: ${text}" last_list_says "${text}"
+done
+
+cp "${FAKE_STATE}" "${work}/state.full"
+fresh
+env "${who[@]}" "${entry}" </dev/null >"${work}/out" 2>&1
+absent "a second run changes nothing" "${changes}"
+check "and asks nothing" test "$(grep -c 'Already done' "${work}/out")" = 7
+fresh
+env "${who[@]}" BUDGET_AMOUNT=99 "${entry}" </dev/null >/dev/null 2>&1
+absent "nor does it touch a budget that is there" "${changes}"
+
+for ((yes = 0; yes < 7; yes++)); do
+  fresh
+  : >"${FAKE_STATE}"
+  code=0
+  { answers "${yes}"; echo no; } | env "${who[@]}" "${entry}" >"${work}/out" 2>&1 || code=$?
+  made=0
+  for ((n = 0; n < 7; n++)); do
+    if grep -qE -- "${firsts[n]}" "${FAKE_LOG}"; then made=$((made + 1)); fi
+  done
+  check "no at step $((yes + 1)): ${yes} step(s) made, then a clean stop" \
+    test "${code}:${made}:$(grep -c '^Stopped' "${work}/out")" = "0:${yes}:1"
+  if ((yes == 0)); then absent "no at the first step: nothing at all" "${changes}"; fi
+done
+fresh
+answers 1 | env "${who[@]}" "${entry}" >"${work}/out" 2>&1
+expect "after a no, the next run goes on" "projects create test-web"
+fresh
+: >"${FAKE_STATE}"
+printf 'y\n' | env "${who[@]}" "${entry}" >/dev/null 2>&1
+absent "only a whole yes is a yes" "${changes}"
+fresh
+env "${who[@]}" "${entry}" </dev/null >/dev/null 2>&1
+absent "no answer is a no" "${changes}"
+
+fresh
+refuses "a limit that is not there stops it before anything billable" bash -c \
+  'printf "yes\nyes\nyes\nyes\n" | env "$@"' _ "${who[@]}" FAKE_NO_FUNCTION=1 "${entry}"
+absent "so nothing billable was made" "artifacts repositories create|firestore databases create"
+fresh
+: >"${FAKE_STATE}"
+refuses "nor does it go on when the switch cannot hear the budget" bash -c \
+  'printf "yes\nyes\nyes\nyes\n" | env "$@"' _ "${who[@]}" FAKE_NO_PUBLISHER=1 "${entry}"
+absent "nothing billable again" "artifacts repositories create|firestore databases create"
+fresh
+: >"${FAKE_STATE}"
+refuses "a switch that only pretends is refused" env "${who[@]}" KILL_SWITCH_DRY_RUN=true "${entry}"
+absent "before anything" "${changes}"
+
+for billing in linked closed unreadable; do
+  fresh
+  : >"${FAKE_STATE}"
+  refuses "a new web project with a card stops it (${billing})" bash -c \
+    'printf "yes\nyes\nyes\nyes\nyes\nyes\nyes\n" | env "$@"' _ "${who[@]}" FAKE_WEB_BILLING="${billing}" "${entry}"
+  absent "and nothing is set up in it" "services enable --project test-web|binding test-web"
+done
+fresh
+: >"${FAKE_STATE}"
+refuses "a web project that already has a card stops it at the start" \
+  env "${who[@]}" FAKE_PROJECTS=test-web FAKE_WEB_BILLING=linked "${entry}"
+absent "before anything is made" "${changes}"
+fresh
+cp "${work}/state.full" "${FAKE_STATE}"
+refuses "a card added to the web project later stops the next run" \
+  env "${who[@]}" FAKE_WEB_BILLING=linked "${entry}"
+refuses "one project cannot be both" env "${who[@]}" WEB_PROJECT=test-server "${entry}"
+refuses "a repository name that is none" env "${who[@]}" GITHUB_REPO="a/b' || 'x'=='x" "${entry}"
+
+fresh
+answers 1 | env "${who[@]}" FAKE_CONDITION="assertion.repository=='example/app'" "${entry}" >/dev/null 2>&1
+check "a looser condition is put right" grep -qE -- \
+  "providers update-oidc ketoclub .*--attribute-condition ${condition}\$" "${FAKE_LOG}"
+
+fresh
+: >"${FAKE_STATE}"
+refuses "a step that breaks stops the script" bash -c \
+  'printf "yes\nyes\nyes\nyes\nyes\n" | env "$@"' _ "${who[@]}" FAKE_FAIL="firestore databases create" "${entry}"
+absent "later steps wait" "monitoring channels create"
+fresh
+answers 4 | env "${who[@]}" "${entry}" >/dev/null 2>&1
+in_order "the next run goes on from there" "${firsts[@]:3}"
+absent "and makes nothing twice" "projects create test-server|budgets create|repositories create"
+
+fresh
+: >"${FAKE_STATE}"
+printf '%s\n' test-server test-web example/app yes 37 yes yes yes "${address}" yes yes "${hf_token}" yes |
+  env -u PROJECT_ID -u WEB_PROJECT -u GITHUB_REPO -u ALERT_EMAIL -u MODEL_BUNDLE_TOKEN \
+    FAKE_NO_SERVICE=1 FAKE_CURRENCY=ILS "${entry}" >"${work}/out" 2>&1
+expect "everything can be typed; the limit is in the account's money" "budgets create .*--budget-amount 37 "
+expect "up to the last step" "projects add-iam-policy-binding test-web"
+fresh
+: >"${FAKE_STATE}"
+printf 'yes\nyes\nyes\nyes\nyes\nyes\n\nyes\n' | env "${who[@]}" MODEL_BUNDLE_TOKEN= "${entry}" >"${work}/out" 2>&1
+absent "the download key can wait" "secrets create"
+check "and is then in the last list" last_list_says "download key"
+unset FAKE_STATE
 
 if ((failures)); then
   echo "${failures} smoke check(s) failed"

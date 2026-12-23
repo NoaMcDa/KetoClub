@@ -2,8 +2,10 @@
 # Installs the cost cap (#666): a monthly budget on the project with email
 # alerts at 50%, 90% and 100%, its Pub/Sub topic, and the kill switch, a
 # Cloud Run function that acts when the month's cost reaches the budget.
-# Safe to run again: it updates what exists. Run from Cloud Shell after
-# deploy_service.sh.
+# Safe to run again: it updates what exists. It needs no deployed service,
+# so it comes before anything that can be billed (#834): cloud_setup.sh, the
+# one command for the whole setup, runs it right after linking the card.
+# Alone, from Cloud Shell:
 #
 #   deploy/cloud-run/install_cost_cap.sh                 # $10 a month (D60)
 #   BUDGET_AMOUNT=15 deploy/cloud-run/install_cost_cap.sh  # another amount
@@ -57,9 +59,18 @@ elif [[ "${currency}" != "${BUDGET_CURRENCY}" ]]; then
        the budget is ${BUDGET_AMOUNT} ${BUDGET_CURRENCY}: rerun with BUDGET_CURRENCY=${currency}
        and BUDGET_AMOUNT set to that amount in ${currency}"
 fi
-gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
-  --region "${REGION}" --format 'value(metadata.name)' >/dev/null 2>&1 ||
-  die "service ${SERVICE} not found in ${REGION}: run deploy_service.sh first"
+
+say "enabling the APIs the cap needs"
+gcloud services enable --project "${PROJECT_ID}" \
+  cloudbilling.googleapis.com \
+  billingbudgets.googleapis.com \
+  pubsub.googleapis.com \
+  iam.googleapis.com \
+  run.googleapis.com \
+  cloudfunctions.googleapis.com \
+  cloudbuild.googleapis.com \
+  artifactregistry.googleapis.com \
+  eventarc.googleapis.com
 
 say "budget topic ${BUDGET_TOPIC}"
 if gcloud pubsub topics describe "${BUDGET_TOPIC}" --project "${PROJECT_ID}" >/dev/null 2>&1; then
@@ -74,6 +85,39 @@ gcloud pubsub topics add-iam-policy-binding "${BUDGET_TOPIC}" --project "${PROJE
   --role roles/pubsub.publisher --format none ||
   warn "could not grant Cloud Billing publish access on the topic; connect the topic to the budget in the console (docs/DEPLOY_CLOUD_RUN.md, step 6)"
 
+# The budget first, then the switch: a build is the first thing here that
+# Google could ever charge for (#834).
+say "budget ${BUDGET_NAME}: ${BUDGET_AMOUNT} ${currency} a month"
+budget_flags=(
+  --billing-account "${account_id}"
+  --display-name "${BUDGET_NAME}"
+  --budget-amount "${BUDGET_AMOUNT}"
+  --filter-projects "projects/${PROJECT_ID}"
+  --credit-types-treatment include-all-credits
+  --notifications-rule-pubsub-topic "projects/${PROJECT_ID}/topics/${BUDGET_TOPIC}"
+  --billing-project "${PROJECT_ID}"
+)
+# The owner's email channel (alerts_setup.sh, D52), once it exists, so a
+# rerun of this script keeps her budget emails.
+channel="$(owner_alert_channel)"
+if [[ -n "${channel}" ]]; then
+  budget_flags+=(--notifications-rule-monitoring-notification-channels "${channel}")
+fi
+existing="$(cap_budget "${account_id}")"
+if [[ -n "${existing}" ]]; then
+  gcloud billing budgets update "${existing##*/}" "${budget_flags[@]}" \
+    --clear-threshold-rules \
+    --add-threshold-rule percent=0.50 \
+    --add-threshold-rule percent=0.90 \
+    --add-threshold-rule percent=1.00
+else
+  gcloud billing budgets create "${budget_flags[@]}" \
+    --calendar-period month \
+    --threshold-rule percent=0.50 \
+    --threshold-rule percent=0.90 \
+    --threshold-rule percent=1.00
+fi
+
 say "the kill switch's identities"
 ensure_service_account "${CAP_SA_NAME}" "Komeet cost cap (kill switch)"
 ensure_service_account "${BUILDER_SA_NAME}" "Komeet function builder"
@@ -82,12 +126,21 @@ ensure_service_account "${BUILDER_SA_NAME}" "Komeet function builder"
 for role in roles/logging.logWriter roles/artifactregistry.writer roles/storage.objectViewer; do
   grant_project_role "serviceAccount:${BUILDER_SA}" "${role}"
 done
-# close-service: change who may invoke this one service, nothing else in
-# the project. run.admin is the narrowest predefined role that can set a
-# service's IAM policy, granted on the service only.
-gcloud run services add-iam-policy-binding "${SERVICE}" --project "${PROJECT_ID}" \
-  --region "${REGION}" --member "serviceAccount:${CAP_SA}" \
-  --role roles/run.admin --format none
+# close-service: change who may invoke the service, nothing else. With the
+# service there, run.admin, the narrowest predefined role that can set a
+# service's IAM policy, on that service only. Before the first deploy there
+# is nothing to grant it on, so a custom role with only the three
+# permissions the switch uses, on the project: the switch then works from
+# the service's first minute (#834).
+if gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+  --region "${REGION}" --format 'value(metadata.name)' >/dev/null 2>&1; then
+  gcloud run services add-iam-policy-binding "${SERVICE}" --project "${PROJECT_ID}" \
+    --region "${REGION}" --member "serviceAccount:${CAP_SA}" \
+    --role roles/run.admin --format none
+else
+  closer_role="$(ensure_service_closer_role "${PROJECT_ID}")"
+  grant_project_role "serviceAccount:${CAP_SA}" "${closer_role}"
+fi
 if [[ "${KILL_SWITCH_MODE}" == "disable-billing" ]]; then
   # Unlinking billing needs Project Billing Manager and Project Browser on
   # the project (https://docs.cloud.google.com/billing/docs/how-to/modify-project);
@@ -118,39 +171,6 @@ gcloud functions add-invoker-policy-binding "${KILL_SWITCH_FUNCTION}" \
   --project "${PROJECT_ID}" --region "${FUNCTION_REGION}" \
   --member "serviceAccount:${CAP_SA}" --format none
 
-say "budget ${BUDGET_NAME}: ${BUDGET_AMOUNT} ${currency} a month"
-budget_flags=(
-  --billing-account "${account_id}"
-  --display-name "${BUDGET_NAME}"
-  --budget-amount "${BUDGET_AMOUNT}"
-  --filter-projects "projects/${PROJECT_ID}"
-  --credit-types-treatment include-all-credits
-  --notifications-rule-pubsub-topic "projects/${PROJECT_ID}/topics/${BUDGET_TOPIC}"
-  --billing-project "${PROJECT_ID}"
-)
-# The owner's email channel (alerts_setup.sh, D52), once it exists, so a
-# rerun of this script keeps her budget emails.
-channel="$(owner_alert_channel)"
-if [[ -n "${channel}" ]]; then
-  budget_flags+=(--notifications-rule-monitoring-notification-channels "${channel}")
-fi
-existing="$(gcloud billing budgets list --billing-account "${account_id}" \
-  --billing-project "${PROJECT_ID}" \
-  --filter "displayName=${BUDGET_NAME}" --format 'value(name)' | head -n 1)"
-if [[ -n "${existing}" ]]; then
-  gcloud billing budgets update "${existing##*/}" "${budget_flags[@]}" \
-    --clear-threshold-rules \
-    --add-threshold-rule percent=0.50 \
-    --add-threshold-rule percent=0.90 \
-    --add-threshold-rule percent=1.00
-else
-  gcloud billing budgets create "${budget_flags[@]}" \
-    --calendar-period month \
-    --threshold-rule percent=0.50 \
-    --threshold-rule percent=0.90 \
-    --threshold-rule percent=1.00
-fi
-
 say "installed"
 dry_note=""
 if [[ "${KILL_SWITCH_DRY_RUN}" == "true" ]]; then
@@ -167,6 +187,6 @@ alerts_setup.sh has made it. At 100% the kill switch runs
 ${action}${dry_note}.
 The first notification can take several hours to arrive; then:
   gcloud functions logs read ${KILL_SWITCH_FUNCTION} --region ${FUNCTION_REGION} --project ${PROJECT_ID}
-should show "under budget: ...". Test the switch now with
+should show "under budget: ...". Once the server is deployed, test the switch:
   deploy/cloud-run/test_cost_cap.sh
 EOF

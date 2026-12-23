@@ -51,11 +51,21 @@ grant_project_role() {
     --format none
 }
 
-# Makes the custom role that may delete a sign-in and nothing else, unless
-# the project named by $1 has it (#811), and prints its full name. A role
-# deleted in the last 7 days is brought back, since its id cannot be reused.
-ensure_account_deleter_role() {
-  local project="$1" id=ketoclubAccountDeleter deleted
+# True when $1 (a member) has $2 (a role) on the resource the rest names,
+# e.g. has_role "$member" "$role" projects get-iam-policy "$PROJECT_ID".
+has_role() {
+  local member="$1" role="$2"
+  shift 2
+  gcloud "$@" --flatten 'bindings[].members' \
+    --filter "bindings.role=\"${role}\" AND bindings.members=\"${member}\"" \
+    --format 'value(bindings.role)' 2>/dev/null | grep -q .
+}
+
+# Makes the custom role $2 titled $3 with the permissions $4 in the project
+# $1, unless it is there, and prints its full name. A role deleted in the
+# last 7 days is brought back, since its id cannot be reused.
+ensure_custom_role() {
+  local project="$1" id="$2" title="$3" permissions="$4" deleted
   if deleted="$(gcloud iam roles describe "${id}" --project "${project}" \
     --format 'value(deleted)' 2>/dev/null)"; then
     if [[ "${deleted}" == "True" ]]; then
@@ -63,10 +73,31 @@ ensure_account_deleter_role() {
     fi
   else
     gcloud iam roles create "${id}" --project "${project}" \
-      --title "Komeet account deletion" \
-      --permissions firebaseauth.users.delete --format none >&2 || return 1
+      --title "${title}" \
+      --permissions "${permissions}" --format none >&2 || return 1
   fi
   echo "projects/${project}/roles/${id}"
+}
+
+# The role that may delete a sign-in and nothing else (#811).
+ensure_account_deleter_role() {
+  ensure_custom_role "$1" ketoclubAccountDeleter "Komeet account deletion" \
+    firebaseauth.users.delete
+}
+
+# The role that may change who can call a Cloud Run service and nothing
+# else, for a kill switch installed before the service exists (#834).
+ensure_service_closer_role() {
+  ensure_custom_role "$1" ketoclubServiceCloser "Komeet service closing" \
+    run.services.get,run.services.getIamPolicy,run.services.setIamPolicy
+}
+
+# The cost cap's budget on the billing account $1 (an id), as
+# billingAccounts/<id>/budgets/<id>, or nothing when there is none.
+cap_budget() {
+  gcloud billing budgets list --billing-account "$1" \
+    --billing-project "${PROJECT_ID}" \
+    --filter "displayName=${BUDGET_NAME}" --format 'value(name)' | head -n 1
 }
 
 # True when the secret exists in Secret Manager.
