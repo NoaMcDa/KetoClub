@@ -2817,11 +2817,12 @@ earlier text: the file is the record of why.
 | D72 | [The map's restaurants ship in a file beside the web app](docs/decisions/D72.md) | In force |
 | D73 | [Only the server reads a restaurant's website](docs/decisions/D73.md) | In force |
 | D74 | [Five limits and at most 30 settings](docs/decisions/D74.md) | In force |
-| D75 | [A model asked through the server's own Google project, with no key](docs/decisions/D75.md) | In force; off by default |
+| D75 | [A model asked through the server's own Google project, with no key](docs/decisions/D75.md) | In force, extended by [D81](docs/decisions/D81.md); off by default |
 | D76 | [Premium cannot appear in a web build or a released build](docs/decisions/D76.md) | In force |
 | D77 | [One model request a dish, and a table in code for what a menu does not write](docs/decisions/D77.md) | In force, amended by D80; off by default with the facts engine |
 | D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80; off by default with the facts engine |
 | D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force; off by default with the facts engine |
+| D81 | [Claude Haiku through the server's own Google project](docs/decisions/D81.md) | In force; off by default, and no model is chosen |
 
 ---
 
