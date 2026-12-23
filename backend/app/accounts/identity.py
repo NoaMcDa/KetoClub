@@ -6,9 +6,11 @@ one: it imports firebase-admin and initialises its own named app on the
 first call, never at import or construction, so a server with no
 ``FIREBASE_PROJECT_ID`` never loads the SDK at all.
 
-Verifying a token needs only the project id: firebase-admin checks the
+Verifying a token uses only the project id: firebase-admin checks the
 signature against Google's public certificates (fetched and cached by the
-SDK), the audience, the issuer and the expiry. That local check cannot see
+SDK), the audience, the issuer and the expiry. The SDK still refuses to start
+without credentials of its own, so a server with none answers
+:class:`IdentityUnavailable`. That local check cannot see
 a session revoked since the token was minted (a password change, "sign
 out everywhere", an account disabled or deleted in the console), so a
 write and an account deletion also ask Firebase (``check_revoked``, D52):
@@ -86,6 +88,7 @@ class FirebaseIdentityProvider:
 
     def verify(self, id_token: str, *, check_revoked: bool = False) -> str:
         from firebase_admin import auth, exceptions
+        from google.auth.exceptions import GoogleAuthError
 
         app = self._firebase_app()
         try:
@@ -106,6 +109,13 @@ class FirebaseIdentityProvider:
         except exceptions.FirebaseError:
             # Only the revocation check calls the user API.
             logger.warning("account token check: the identity service refused")
+            raise IdentityUnavailable from None
+        except GoogleAuthError as error:
+            # The SDK asks for this server's own credentials before it looks
+            # at a token, even for the check that needs none of them.
+            logger.warning(
+                "account token check: no credentials type=%s", type(error).__name__
+            )
             raise IdentityUnavailable from None
         except Exception as error:  # noqa: BLE001 - e.g. no credentials
             if not check_revoked:
