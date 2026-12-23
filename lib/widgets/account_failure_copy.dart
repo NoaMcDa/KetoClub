@@ -2,18 +2,25 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/account.dart';
 
 /// The line a sign-in failure reads as (architecture.md D50): one string
-/// per [AuthFailureReason], none shared, in both languages.
-String authFailureCopy(AppLocalizations l10n, AuthFailureReason reason) =>
-    switch (reason) {
-      AuthFailureReason.cancelled => l10n.authFailureCancelled,
-      AuthFailureReason.network => l10n.authFailureNetwork,
-      AuthFailureReason.notConfigured => l10n.authFailureNotConfigured,
-      AuthFailureReason.rejected => l10n.authFailureRejected,
-      AuthFailureReason.unsupported => l10n.authFailureUnsupported,
-      AuthFailureReason.popupBlocked => l10n.authFailurePopupBlocked,
-      AuthFailureReason.signedOut => l10n.authFailureSignedOut,
-      AuthFailureReason.failed => l10n.authFailureFailed,
-    };
+/// per [AuthFailureReason], none shared, in both languages. A refused
+/// sign-in points to the other provider only with [severalProviders], when
+/// the build offers more than one (D70).
+String authFailureCopy(
+  AppLocalizations l10n,
+  AuthFailureReason reason, {
+  required bool severalProviders,
+}) => switch (reason) {
+  AuthFailureReason.cancelled => l10n.authFailureCancelled,
+  AuthFailureReason.network => l10n.authFailureNetwork,
+  AuthFailureReason.notConfigured => l10n.authFailureNotConfigured,
+  AuthFailureReason.rejected when severalProviders =>
+    l10n.authFailureRejectedOtherProvider,
+  AuthFailureReason.rejected => l10n.authFailureRejected,
+  AuthFailureReason.unsupported => l10n.authFailureUnsupported,
+  AuthFailureReason.popupBlocked => l10n.authFailurePopupBlocked,
+  AuthFailureReason.signedOut => l10n.authFailureSignedOut,
+  AuthFailureReason.failed => l10n.authFailureFailed,
+};
 
 /// The line an account request's failure reads as: one string per
 /// [AccountFailureReason], none shared, in both languages.

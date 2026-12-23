@@ -30,6 +30,11 @@ final AppLocalizations _en = AppLocalizationsEn();
 
 /// A sign-in that always succeeds as one user, with no window.
 final class _FlowAuth implements AuthService {
+  /// A sign-in offering what this build would, with Apple's behind its
+  /// build setting (D70).
+  new({this.appleSignIn = false});
+
+  final bool appleSignIn;
   AuthUser? current;
   final List<SignInProvider> signIns = <SignInProvider>[];
 
@@ -37,10 +42,11 @@ final class _FlowAuth implements AuthService {
   bool get isConfigured => true;
 
   @override
-  List<SignInProvider> get providers => const <SignInProvider>[
-    SignInProvider.google,
-    SignInProvider.apple,
-  ];
+  List<SignInProvider> get providers => providersFor(
+    runsInBrowser: true,
+    platform: TargetPlatform.iOS,
+    appleSignIn: appleSignIn,
+  );
 
   @override
   Future<AuthUser?> restore() async => current;
@@ -120,6 +126,19 @@ final class _FlowServer {
   );
 }
 
+/// The app with [auth] as its sign-in and [server] as its backend.
+FakeAppDependencies _fakesWith(_FlowAuth auth, _FlowServer server) =>
+    FakeAppDependencies()
+      ..backendConfigured = true
+      ..authService = auth
+      ..accountHints = _FlowHints()
+      ..accountClient = BackendAccountClient(
+        client: server.client,
+        baseUrl: Uri.parse('https://backend.flow.test'),
+        authService: auth,
+        installIdStore: FlowFakeInstallIdStore(),
+      );
+
 Future<void> _openSettingsAccount(WidgetTester tester) async {
   await tapAndSettle(tester, navDestination(_en.navSettings));
   await tester.ensureVisible(find.text(_en.accountSectionTitle));
@@ -143,16 +162,7 @@ void main() {
       // Setup
       final auth = _FlowAuth();
       final server = _FlowServer();
-      final fakes = FakeAppDependencies()
-        ..backendConfigured = true
-        ..authService = auth
-        ..accountHints = _FlowHints()
-        ..accountClient = BackendAccountClient(
-          client: server.client,
-          baseUrl: Uri.parse('https://backend.flow.test'),
-          authService: auth,
-          installIdStore: FlowFakeInstallIdStore(),
-        );
+      final fakes = _fakesWith(auth, server);
       await pumpApp(tester, fakes);
 
       // Signed out, nothing is asked of the server.
@@ -214,6 +224,60 @@ void main() {
         expect(request.url.path, '/v1/me');
         expect(request.headers['Authorization'], 'Bearer flow-token');
       }
+    });
+
+    testWidgets('the sheet offers one button, Google, and nothing names '
+        'Apple', (tester) async {
+      // Setup
+      final auth = _FlowAuth();
+      final fakes = _fakesWith(auth, _FlowServer());
+      await pumpApp(tester, fakes);
+
+      // Act: open the sheet from Settings.
+      await _openSettingsAccount(tester);
+      expect(find.text(_en.accountSignInRowSubtitle), findsOneWidget);
+      expect(find.textContaining('Apple'), findsNothing);
+      await tester.ensureVisible(find.byKey(accountSignInRowKey));
+      await tapAndSettle(tester, find.byKey(accountSignInRowKey));
+
+      // Assert: one way to sign in.
+      expect(find.byKey(signInGoogleKey), findsOneWidget);
+      expect(find.byKey(signInAppleKey), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SignInSheet),
+          matching: find.byType(FilledButton),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Apple'), findsNothing);
+
+      // Act: change your mind.
+      await tapAndSettle(tester, find.text(_en.accountNotNow));
+
+      // Assert
+      expect(find.byType(SignInSheet), findsNothing);
+      expect(auth.signIns, isEmpty);
+    });
+
+    testWidgets('with Apple sign-in turned on, Apple signs in too', (
+      tester,
+    ) async {
+      // Setup
+      final auth = _FlowAuth(appleSignIn: true);
+      final fakes = _fakesWith(auth, _FlowServer());
+      await pumpApp(tester, fakes);
+
+      // Act
+      await _openSettingsAccount(tester);
+      await tester.ensureVisible(find.byKey(accountSignInRowKey));
+      await tapAndSettle(tester, find.byKey(accountSignInRowKey));
+      expect(find.byKey(signInGoogleKey), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(signInAppleKey));
+
+      // Assert
+      expect(find.byType(SignInSheet), findsNothing);
+      expect(auth.signIns, [SignInProvider.apple]);
     });
 
     testWidgets('a build without sign-in says it is not available yet', (

@@ -4442,8 +4442,14 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInRowSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'With Google or Apple, to contribute to the map'**
+  /// **'With Google, to contribute to the map'**
   String get accountSignInRowSubtitle;
+
+  /// Shown only in a build that offers Apple sign-in too (architecture.md D70).
+  ///
+  /// In en, this message translates to:
+  /// **'With Google or Apple, to contribute to the map'**
+  String get accountSignInRowSubtitleWithApple;
 
   /// No description provided for @accountUnavailable.
   ///
@@ -4604,8 +4610,14 @@ abstract class AppLocalizations {
   /// No description provided for @authFailureRejected.
   ///
   /// In en, this message translates to:
-  /// **'The sign-in was refused. If you signed in before with the other provider, use that one.'**
+  /// **'The sign-in was refused. Try again with another account.'**
   String get authFailureRejected;
+
+  /// Shown only in a build that offers more than one way to sign in (architecture.md D70).
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was refused. If you signed in before with the other provider, use that one.'**
+  String get authFailureRejectedOtherProvider;
 
   /// No description provided for @authFailureUnsupported.
   ///

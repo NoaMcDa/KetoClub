@@ -27,9 +27,10 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 /// * **Google** signs in with the provider's own window: Firebase's popup
 ///   in a browser, `google_sign_in`'s native sheet on Android and iOS,
 ///   whose ID token becomes a Firebase credential.
-/// * **Apple** signs in with Firebase's popup in a browser and with
-///   `sign_in_with_apple`'s native sheet on iOS and macOS, sent with a
-///   hashed one-time nonce. No scope is asked for: no name, no email.
+/// * **Apple**, offered only with [appleSignIn] (D70), signs in with
+///   Firebase's popup in a browser and with `sign_in_with_apple`'s native
+///   sheet on iOS and macOS, sent with a hashed one-time nonce. No scope is
+///   asked for: no name, no email.
 /// * Nothing here reads a user's name, email or photo, and nothing logs a
 ///   token or a uid.
 final class FirebaseAuthService implements AuthService {
@@ -40,6 +41,7 @@ final class FirebaseAuthService implements AuthService {
     required this.config,
     required this.runsInBrowser,
     required this.platform,
+    this.appleSignIn = false,
   });
 
   /// The project to sign in to, or null when this build has none.
@@ -51,6 +53,9 @@ final class FirebaseAuthService implements AuthService {
   /// The platform the app runs on.
   final TargetPlatform platform;
 
+  /// Whether this build offers Apple beside Google (D70).
+  final bool appleSignIn;
+
   Future<fb.FirebaseAuth>? _auth;
   Future<void>? _google;
 
@@ -59,7 +64,11 @@ final class FirebaseAuthService implements AuthService {
 
   @override
   List<SignInProvider> get providers => isConfigured
-      ? providersFor(runsInBrowser: runsInBrowser, platform: platform)
+      ? providersFor(
+          runsInBrowser: runsInBrowser,
+          platform: platform,
+          appleSignIn: appleSignIn,
+        )
       : const <SignInProvider>[];
 
   /// Firebase Auth for [config], starting Firebase once.

@@ -435,6 +435,8 @@ const _boundaries = <_Boundary>[
   // The dietary preferences (D64): whether a build offers them is read in
   // the composition root only, and passed on as a dependency.
   _Boundary('KETOCLUB_DIET_PREFERENCES', {'di.dart'}),
+  // Apple sign-in, off by default (D70): read in the composition root only.
+  _Boundary('KETOCLUB_APPLE_SIGN_IN', {'di.dart'}),
   // The secure storage plugin held the user's Gemini key (D17); it went
   // with the key (D32), and nothing may bring it back unannounced.
   _Boundary('package:flutter_secure_storage/', <String>{}),
