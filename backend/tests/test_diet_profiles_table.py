@@ -1,6 +1,6 @@
 """The unit table of dish facts and diet profiles (D64; version 3).
 
-Seventy-five **invented** dishes of the kind Israeli restaurants serve, each
+Eighty-six **invented** dishes of the kind Israeli restaurants serve, each
 with its full fact record and the rule code every profile must give it, in
 restaurant mode and, where it differs, in delivery mode, and the notes that
 go with a verdict. No dish, price or wording here comes from a real menu.
@@ -1353,6 +1353,174 @@ TABLE: tuple[Row, ...] = (
         note=(
             "Crab sticks (kani, surimi) are made of white fish, and some "
             "brands add crab extract: shellfish is possible (inference)."
+        ),
+    ),
+    _row(
+        "כריך פסטרמה",
+        "Pastrami sandwich",
+        text="פסטרמה, חרדל, חסה ועגבנייה",
+        groups=_BREAD.format("כריך") + "; meat=core:פסטרמה; processed_meat=core:פסטרמה",
+        protein="high",
+        load="trace",
+        carb="keto_core in_bread",
+        expect="Y2 LM2 S0 P1 S0 S0 M1 X1 X1 S0 X1 M1 X1",
+        delivery="keto=R7 low_carb=LX3 gluten_free=X2 paleo=X2",
+        notes="paleo=paleo_processed_meat",
+        note=(
+            "A sandwich filled when it is ordered is its filling on a "
+            "plate: the bread is removable. A toastie (row 16) and a ready "
+            "sandwich keep theirs."
+        ),
+    ),
+    _row(
+        "סיגרים מרוקאיים",
+        "Moroccan cigars",
+        text="בצק דק מטוגן במילוי בשר טחון, אבקת סוכר מעל",
+        groups=_DOUGH.format("בצק דק")
+        + "; meat=core:בשר טחון; deep_fried=core:מטוגן"
+        + "; added_sugar=removable:אבקת סוכר",
+        protein="medium",
+        load="moderate",
+        carb="keto_core coated carb_base_or_topping",
+        expect="R2 LM1 M1 P2 S0 S0 X1 X1 X1 S0 X1 X1 X1",
+        delivery="low_carb=LX3 no_added_sugar=X2",
+        note=(
+            "One thin sheet round a meat filling is one moderate component, "
+            "like a breaded coating: it suits low carb once the icing sugar "
+            "is left off."
+        ),
+    ),
+    _row(
+        "מפרום",
+        "Mafrum (stuffed potato)",
+        text="תפוחי אדמה ממולאים בבשר טחון ברוטב עגבניות",
+        groups=_MAYBE_FLOUR.format("בשר טחון") + "; meat=core:בשר טחון",
+        protein="medium",
+        load="high",
+        carb="carb_body|check_binder",
+        expect="R1 LX1 S0 P2 S0 S0 M2 X1 X1 S0 X1 M2 M2",
+        note=(
+            "The potato is the body the diner bites through, not a thin "
+            "wrapper: the load is high. The closest call of the group."
+        ),
+    ),
+    _row(
+        "עלי כרוב ממולאים",
+        "Stuffed cabbage leaves",
+        text="במילוי אורז ובשר טחון",
+        groups="grains=core:אורז; refined_grain=core:אורז; meat=core:בשר טחון",
+        protein="medium",
+        load="high",
+        carb="keto_core sweet_or_starch_cooked_in",
+        expect="R3 LX1 S0 P2 S0 S0 S0 X1 X1 S0 X1 X1 X1",
+        note=(
+            "The leaf holds almost no carbohydrate, and the rice inside it "
+            "does: a starch in the filling makes the load high."
+        ),
+    ),
+    _row(
+        "מלאווח",
+        "Malawach",
+        text="מוגש עם ביצה קשה, רסק עגבניות וסחוג",
+        groups=_DOUGH.format("מלאווח")
+        + "; dairy=possible:מלאווח; egg=removable:ביצה קשה",
+        kind="butter",
+        protein="low",
+        load="high",
+        carb="carb_body",
+        expect="R1 LX1 S0 P3 M2 S0 X1 S0 S0 S0 M1 X1 X1",
+        delivery="vegan=X2",
+        notes="dairy_free=dairy_cooking_fat",
+        note=(
+            "The dough is layered with butter, clarified butter or "
+            "margarine, and the menu rarely says which: ask."
+        ),
+    ),
+    _row(
+        "אינג'רה עם תבשילי ירקות",
+        "Injera with vegetable stews",
+        text="עדשים, תרד וגזר",
+        groups="gluten=possible:אינג'רה; grains=core:אינג'רה; legumes=core:עדשים",
+        protein="medium",
+        load="high",
+        carb="carb_body",
+        expect="R1 LX1 S0 P2 S0 S0 M2 S0 S0 S0 S0 X1 S0",
+        note=(
+            "Teff has no gluten, and some restaurants mix it with wheat or "
+            "barley flour: ask."
+        ),
+    ),
+    _row(
+        "סלט ירוק עם רוטב הבית",
+        "Green salad with the house dressing",
+        text="חסה, מלפפון ועגבניות שרי",
+        groups="added_sugar=possible:רוטב הבית",
+        protein="low",
+        load="trace",
+        carb="keto_core|check_sugar_or_starch",
+        expect="Y6 LS0 M2 P3 S0 S0 S0 S0 S0 S0 S0 M2 M2",
+        note=(
+            "Nobody can tell what is in a house dressing, and many are "
+            "sweet. Low carb does not ask: a spoon of sugar is few grams."
+        ),
+    ),
+    _row(
+        "פטריות יער בטמפורה",
+        "Wild mushroom tempura",
+        groups=_DOUGH.format("טמפורה")
+        + "; egg=possible:טמפורה; deep_fried=core:טמפורה",
+        protein="low",
+        load="moderate",
+        carb="keto_core coated",
+        expect="R2 LS0 S0 P3 S0 S0 X1 S0 S0 S0 M2 X1 X1",
+        note=(
+            "The classic batter is flour, egg and iced water, and some "
+            "kitchens leave the egg out: ask."
+        ),
+    ),
+    _row(
+        "רוגן ג'וש",
+        "Rogan josh",
+        text="נתחי טלה בתבשיל עגבניות ותבלינים",
+        groups="dairy=possible:רוגן ג'וש; meat=core:טלה",
+        kind="other",
+        protein="high",
+        load="trace",
+        carb="keto_core|check_sugar_or_starch",
+        expect="Y6 LS0 S0 P1 M2 M2 S0 X1 X1 S0 X1 M2 S0",
+        note="Some versions are cooked with yogurt and some are not: ask.",
+    ),
+    _row(
+        "פאי תפוחים",
+        "Apple pie",
+        groups=_DOUGH.format("פאי")
+        + "; dairy=possible:פאי; added_sugar=core:פאי תפוחים",
+        kind="butter",
+        protein="low",
+        load="high",
+        carb="carb_body",
+        expect="R1 LX1 X1 P3 M2 S0 X1 S0 S0 S0 M2 X1 X1",
+        notes="dairy_free=dairy_cooking_fat",
+        note=(
+            "Pie dough is made with butter, margarine or another fat: ask. "
+            "Butter has almost no lactose."
+        ),
+    ),
+    _row(
+        "פירות חתוכים עם גרנולה",
+        "Cut fruit with granola",
+        text="מלון, תפוח ותותים",
+        groups="gluten=possible:גרנולה; grains=removable:גרנולה"
+        + "; honey=possible:גרנולה; added_sugar=removable:גרנולה",
+        protein="low",
+        load="moderate",
+        carb="carb_body carb_base_or_topping",
+        expect="R1 LM1 M1 P3 S0 S0 M2 S0 S0 S0 M2 M1 M1",
+        delivery="low_carb=LX3 no_added_sugar=X2 paleo=X2 whole_food=X2",
+        notes="paleo=paleo_honey",
+        note=(
+            "Granola is sweetened with honey or another sweetener, so a "
+            "vegan asks which."
         ),
     ),
 )

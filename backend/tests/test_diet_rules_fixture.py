@@ -18,7 +18,7 @@ What the file holds:
 * ``combinations``: the preferences chosen together that the rows answer;
 * ``tree``: Keton's tree and its consistency rules over **every**
   combination of the twelve facts;
-* ``dishes``: the seventy-five dishes of the unit table;
+* ``dishes``: the eighty-six dishes of the unit table;
 * ``edges`` and ``generated``: records at the edge of the validator, and
   seeded random ones, all valid;
 * ``invalid``: records the validator refuses, each with its reasons.
