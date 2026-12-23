@@ -53,7 +53,7 @@ from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
-from app.facts.record import validate
+from app.facts.repair import answer_errors
 from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.keto.language import menu_language, served_part
 from app.keto.models import Menu
@@ -306,7 +306,7 @@ async def _read_cache(context: FactsContext, key: str, dishes: Dishes) -> _Kept:
     if not isinstance(records, dict) or not isinstance(given_up, list):
         return _Kept({})
     asked = {dish_id for dish_id, _ in dishes}
-    valid = {i: r for i, r in records.items() if i in asked and not validate(r)}
+    valid = {i: r for i, r in records.items() if i in asked and not answer_errors(r)}
     until = payload.get("until")
     if not valid and not (isinstance(until, int | float) and now.timestamp() < until):
         return _Kept({})
