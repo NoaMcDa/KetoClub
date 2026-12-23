@@ -47,7 +47,7 @@ def _seven() -> Menu:
     """Seven dishes: three under the cap, four past it (one a napkin, which
     Keton calls not a dish)."""
     return _menu_of(
-        "wolt",
+        "website",
         [
             ("Mains", [("d1", "Steak"), ("d2", "Pasta"), ("d3", "Fish")]),
             (
@@ -106,7 +106,7 @@ def test_an_answer_past_the_cap_carries_its_tail(db: Engine) -> None:
 
 
 def test_a_menu_at_the_cap_has_no_tail(db: Engine) -> None:
-    menu = _menu_of("wolt", [("Mains", [("d1", "Steak"), ("d2", "Fish")])])
+    menu = _menu_of("website", [("Mains", [("d1", "Steak"), ("d2", "Fish")])])
 
     result = _classified(menu, _context(db, keton=FakeRuntime(), settings=_capped()))
 
@@ -309,19 +309,6 @@ def test_the_next_open_is_complete_at_once(db: Engine) -> None:
     assert again.tail is None
     assert _keton_ids(again.analysis) == _keton_ids(finished)
     assert len(runtime.calls) == calls
-
-
-def test_a_background_classification_judges_every_dish_itself(db: Engine) -> None:
-    runtime = FakeRuntime()
-    context = dataclasses.replace(
-        _context(db, keton=runtime, settings=_capped()), install_id=None
-    )
-
-    result = _classified(_seven(), context)
-
-    assert result.tail is None
-    assert _keton_ids(result.analysis) == ["d1", "d2", "d3", "d4", "d6", "d7"]
-    assert [len(call) for call in runtime.calls] == [3, 3, 1]
 
 
 def test_a_bundle_changed_since_judges_nothing(db: Engine) -> None:

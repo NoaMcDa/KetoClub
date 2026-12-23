@@ -37,12 +37,9 @@ backend. **D35 shrinks a PDF menu over the upload limit on the device and
 sends it** (#506): a pure-Dart rewrite that keeps what the reader reads, so
 a PDF is never refused for its size; the limits are set for hosting (6 pages
 of 3 MiB, under Cloud Run's 32 MiB) and a 413 is its own `tooLarge` reason.
-**D36 decides** a better photo reader, Surya reading in the background after
-Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
-guard, readability gate, positional structurer, job queue and the app's polling
-are built and joined into one pipeline, switched off by default
-(`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
-dietary toggles from Settings.** **D39 has the backend fetch nothing from
+**D36 chose** a second photo reader, Surya, that was built and never switched
+on; **D68 deletes it**, and Tesseract reads the photographs. **D37 removes the
+net-carb limit and the dietary toggles from Settings.** **D39 has the backend fetch nothing from
 Wolt or 10bis, removes the quick score and shows no platform photograph**
 (`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
 10bis itself, the web build cannot read them at all. **D61 has the phone do
@@ -158,7 +155,7 @@ stores nothing about any individual user — see §11.
                                │ consumer-api.wolt.com*    www.10bis.co.il        │
                                │ tgp-api.tabit.cloud       ontopo.com             │
                                │ {KETOCLUB_BACKEND_URL}/v1/venue-menus, /classify │
-                               │   /scan, /text-menu, /website-menu, /venues/…,   │
+                               │   /scan, /website-menu, /venues/…,               │
                                │   /proxy/wolt/…, /menus (D11/D24/D25; no /chat,  │
                                │   no Google host, D32)                          │
                                └─────────────────────────────────────────────────┘
@@ -175,7 +172,7 @@ backend cannot classify is answered by `HeuristicMenuClassifier`.)*
 **Keton runs on the backend only (D31).** The diagram is the device, and the
 device does not change: it has no model of its own, and since D32 its only
 engine is `HeuristicMenuClassifier`, behind the router as drawn. Behind
-`/v1/classify`, `/v1/venue-menus`, `/v1/text-menu` and `/v1/website-menu`, a
+`/v1/classify` and `/v1/website-menu`, a
 server with `CLASSIFIER_ENGINE=keton` and a loaded bundle runs Keton, an
 encoder exported to ONNX (fp32) and run on the server's CPU by ONNX Runtime
 (`backend/app/model/`), in place of the Gemini call. Its result reaches the
@@ -485,10 +482,6 @@ ketoclub/
 │   │   │   ├── stored_menu_adapter.dart  # StoredMenuAdapter, one per store source: a map restaurant's
 │   │   │   │                             # menu (`place/<id>`) read again from the store through
 │   │   │   │                             # RestaurantMapService.read; registered first (#736, #738)
-│   │   │   ├── wolt/
-│   │   │   │   └── wolt_menu_mapper.dart # pure: Wolt JSON → Menu (fixture-tested, no I/O); kept for the
-│   │   │   │                             # golden corpus and Keton's tooling (wolt_adapter.dart deleted, D61)
-│   │   │   ├── tenbis/                   # TenBisMenuMapper only, kept the same way (#126, #127; TenBisAdapter deleted, D61)
 │   │   │   ├── website/                  # D19 (#181): WebsiteMenuAdapter; pure locator, JSON-LD mapper,
 │   │   │   │                             # HTML reader, robots.txt; direct and backend fetchers
 │   │   │   ├── tabit/                    # not built; a future phase
@@ -574,7 +567,7 @@ ketoclub/
 ├── docs/KETON_0_5_1.md                   # the serving bundle: gate, drinks, weaknesses, latency (#538, D43)
 ├── docs/KETON_ON_PHONE.md                # the int8 desktop simulation of a phone (#508)
 ├── docs/OCR_RESEARCH.md                  # the free Hebrew readers measured (#505, D33)
-├── docs/OCR_PHOTO_BAKEOFF.md             # the photo reader bake-off and its recommendation (#572, D36)
+├── docs/OCR_PHOTO_BAKEOFF.md             # history: the photo reader bake-off (#572, D36; D68)
 ├── ml/                                   # D31: untracked except README.md, requirements.txt and the code under
 │   │                                     # ml/tags/ that .gitignore re-includes one file at a time (#513)
 │   └── tags/                             # training (train_tags.py), the two decision trees (derive.py), the soft
@@ -592,8 +585,8 @@ ketoclub/
     │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
     │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
-    │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, text_menu,
-    │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32);
+    │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, scan,
+    │   │                                 # website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32; text_menu: D69);
     │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539);
     │   │                                 # D47: map_tiles (GET /v1/map/tiles/{cell}, /v1/map/clusters/{cell4})
     │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
@@ -601,9 +594,8 @@ ketoclub/
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (one document per analysis in the store, #535, D47), tile_cache
     │   │                                 # (the map's cells in memory, ETags, D47), metrics (in-memory counters, #539),
-    │   │                                 # scan_improve (the background job queue, #567), surya_improver
-    │   │                                 # (the improver and its background Keton path, #561),
-    │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
+    │   │                                 # scan_improve (the second pass's job queue, D38), background_tail
+    │   │                                 # (its Keton run from a worker thread),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
     │   ├── store/                        # D47: the store interface (base: protocols and the pure pin, cluster
     │   │                                 # and restaurant-id shapes; geohash), sql (today's tables behind it),
@@ -612,27 +604,25 @@ ketoclub/
     │   │                                 # only google.cloud.firestore importer, lazy), factory (STORE_BACKEND)
     │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
     │   │                                 # test_model_purity.py); may import keto/. dish_input (+ its JSON Schema,
-    │   │                                 # #544), sources/ (wolt, tenbis, text, website converters; #516,
-    │   │                                 # #545–#547), dish_text (#521), runtime + runtime_state (ONNX, the
+    │   │                                 # #544), sources/ (text, website converters; #546, #547;
+    │   │                                 # the platforms' went, D69), dish_text (#521), runtime + runtime_state (ONNX, the
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
     │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
-    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
-    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
-    │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader,
+    │   │                                 # readable (a photo too small or with no writing, #565)
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
     │   │                                 # a byte copy of the golden), normaliser, rules, heuristic, prompt, parser,
     │   │                                 # text_menu, dish_kind, score, fingerprint, models; imports no web/HTTP/DB code
-    │   ├── platforms/                    # D25: Wolt menu, 10bis menu and Wolt venue mappers (ports of the Dart mappers)
     │   └── website/                      # D25: the website locator, JSON-LD and HTML reader (port of services/menu/website/)
     ├── tests/                            # respx-mocked; no test reaches the network
     │   ├── keton_bundle.py               # D31: a stand-in bundle of a few kilobytes; no real bundle in tests
-    │   ├── fixtures/golden/              # the 14 golden JSON documents the Python port replays (D25)
+    │   ├── fixtures/golden/              # the 10 golden JSON documents the Python port replays (D25)
     │   └── fixtures/model/               # D31: dish-input cases, dish-text rows from training code, decision rows
     ├── tools/                            # person-run (vision_smoke, #88, was deleted by D32); D31: model_eval (#533),
     │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
-    │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
+    │                                     # keto_choice_measure (#525),
     │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
     │                                     # D33: ocr_read, ocr_eval (#505); fetch_tessdata (#571)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
@@ -761,7 +751,8 @@ option text, only within the dish's own name and description, and an option
 entirely rather than read as an ingredient the dish arrives with. §6.2 has the
 exact rule order the heuristic engine runs.
 
-*(Phase 1)* Two normalisation rules the Wolt payload forced, both in
+*(Phase 1; history: D69 deleted the Wolt and 10bis mappers this part describes.)*
+Two normalisation rules the Wolt payload forced, both in
 `wolt_menu_mapper.dart`: an `item_id` a category lists but `items[]` does not
 contain is **skipped**, not an error; and a dish id appearing in two categories is
 **deduplicated, first category winning**, because Wolt does list one item twice and
@@ -819,13 +810,12 @@ source does not know. There is one validator, `validate` in
 rule, never the dish text. `keton_dish_input.schema.json` beside it is
 generated from the model; the Python validator is the authority. Each source
 converts its `Menu` with one converter under `backend/app/model/sources/`,
-registered in `CONVERTERS` by source name: `wolt` (#516, the only source that
-fills `required` and `paid`), `tenbis` (#545, both always null), `scan`
+registered in `CONVERTERS` by source name: `scan`
 (pasted text, #546: no options, and a dish above the first heading gets the
 caller's placeholder category) and `website` (#547: no options; a linked PDF
 stays on the vision path). A dish that does not validate is never sent to
 Keton: it takes the rule engine's verdict inside the Keton analysis. A source
-with no converter (`tabit`, `ontopo`) is answered by the rule engine. The
+with no converter (`wolt` and `tenbis` since D69, `tabit`, `ontopo`) is answered by the rule engine. The
 device never builds this shape.
 
 `MenuRepository` owns the adapter registry, resolves a pasted URL to a `VenueRef`,
@@ -1925,7 +1915,6 @@ fields and are not modelled until then.
 | ~~**KetoClub backend — chat**~~ | ~~`POST {KETOCLUB_BACKEND_URL}/v1/chat`~~ | — | Phase 3 (D12); **removed by D32** | Forwarded one completion per menu to Google Gemini. The route no longer exists and nothing under `lib/` names it |
 | **KetoClub backend — venue menus** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venue-menus/{wolt\|tenbis}/{id}?classify=true&netCarbLimitGrams=N&constraints=…` | `X-KetoClub-Install-Id` (analysis bucket); no `Authorization` | D25 (#333, #327) | The platform's menu mapped to a `Menu` and, with `classify`, its `MenuAnalysed`: `{menu, analysis \| null, fromCache, fetchedAt}`. Reads the menu proxy's own cache. 404 `notFound`, 502 `platformChanged`/`offline`, 504 `timeout`. Upserts `stored_menus`. With Keton on (D31) the analysis is Keton's, or the rules when Keton could not answer (see the classify row) |
 | **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | as above | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). With `CLASSIFIER_ENGINE=off`, a Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429. With `keton` (D31), the answer is Keton's (`{kind: model}`) or a 200 with rules stamped `notConfigured` (no bundle, or the source not in `KETON_SOURCES`) or `badResponse` (no valid dish, or inference or validation failed); an empty Keton bucket is 429 here and the rules stamped `rateLimited` on the routes that also fetch a menu. Gemini is never called with Keton on. Never writes `stored_menus`. *D32: no value calls Gemini; `off` answers the rule engine stamped `notConfigured`, and an empty Keton bucket is a 200 with the rules stamped `rateLimited` here and on `/v1/text-menu`* |
-| **KetoClub backend — text menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/text-menu` `{text, options}` | as above | D25 (#333) | A pasted menu read by the ported `TextMenuSource` and analysed: `{menu, analysis}`, ref `scan/<fingerprint>`. 422 `noDishesFound`. With Keton on, analysed as in the classify row, under the source `scan`. The shipped client still pastes on the device; this route has no caller in `lib/` |
 | **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
@@ -2784,7 +2773,7 @@ earlier text: the file is the record of why.
 | D33 | [Scans are read with no tokens: a PDF's text layer, else Tesseract](docs/decisions/D33.md) | Partly replaced by [D35](docs/decisions/D35.md), [D36](docs/decisions/D36.md) |
 | D34 | [Nothing left for a language model](docs/decisions/D34.md) | Partly replaced by [D64](docs/decisions/D64.md) |
 | D35 | [A PDF menu over the upload limit is shrunk on the device and sent](docs/decisions/D35.md) | In force |
-| D36 | [Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)](docs/decisions/D36.md) | In force (Surya stays off) |
+| D36 | [Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)](docs/decisions/D36.md) | Replaced by [D68](docs/decisions/D68.md); Tesseract's `tessdata_best` models stay |
 | D37 | [The net-carb limit and the dietary toggles leave Settings](docs/decisions/D37.md) | In force |
 | D38 | [Keton judges a long menu's remaining dishes in a background second pass](docs/decisions/D38.md) | In force |
 | D39 | [The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown](docs/decisions/D39.md) | In force |
@@ -2816,7 +2805,10 @@ earlier text: the file is the record of why.
 | D65 | [The owner's cloud answers: nothing deploys without her](docs/decisions/D65.md) | In force |
 | D66 | [The app is called Komeet](docs/decisions/D66.md) | In force |
 | D67 | [Browser Back and Forward](docs/decisions/D67.md) | In force |
+| D68 | [The second photo reader is deleted](docs/decisions/D68.md) | In force |
+| D69 | [The Wolt and 10bis readers' leftovers and `/v1/text-menu` are deleted](docs/decisions/D69.md) | In force |
 | D70 | [The app launches with Google sign-in only](docs/decisions/D70.md) | In force |
+| D71 | [One command sets up the cloud, and the spending limit comes first](docs/decisions/D71.md) | In force |
 
 ---
 
@@ -2870,10 +2862,10 @@ This section lists what each part of the system must be tested for.
   `apiKeyMissing` / `apiKeyRejected` → rules with reason; no case returns a
   bare failure except `noDishesFound` and, for a menu in a language no
   engine answers yet, `unsupportedLanguage` (D40).
-- **The golden parity corpus (D25):** `tool/golden` builds 12 JSON documents by
+- **The golden parity corpus (D25):** `tool/golden` builds 10 JSON documents by
   running the real Dart code (vocabulary, normaliser, fingerprint, rules,
-  heuristic, text menu, website locator, the platform mappers, Wolt venues,
-  dish kind, score; the prompt and parser documents went with D34, and the
+  heuristic, text menu, website locator,
+  dish kind, score, menu language; the prompt and parser documents went with D34, and the
   corpus gained scanned menus and hand-built Keton analyses in their place); `test/golden/golden_drift_test.dart` fails when the
   committed copies in `backend/tests/fixtures/golden/` differ from a fresh
   export, and `flutter test --dart-define=UPDATE_GOLDEN=true test/golden`
@@ -2892,7 +2884,7 @@ This section lists what each part of the system must be tested for.
   `MenuController` for the skipped upload. The Python routes are respx-mocked
   tests (`test_classify_route.py`, `test_venue_menus_route.py`,
   `test_scan_route.py`, `test_website_menu_route.py`, `test_venues_route.py`,
-  `test_text_menu_route.py`, `test_analysis_cache.py`).
+  `test_analysis_cache.py`).
 - **Contract tests:** every `MenuClassifier` and every `PlatformMenuAdapter`
   implementation runs the same shared contract suite (never throws, returns a sealed
   result, honours the interface's documented invariants). See §18.1 (Liskov).
@@ -3230,7 +3222,8 @@ are fixed:
 
 - A platform adapter does HTTP and nothing else; its mapper turns JSON into `Menu`
   and does no I/O. A change to Wolt's URL touches `wolt_adapter.dart`; a change to
-  Wolt's JSON touches `wolt_menu_mapper.dart`.
+  Wolt's JSON touches `wolt_menu_mapper.dart`. *(An example from history: D61
+  and D69 deleted both.)*
 - `MenuResponseParser` validates; `MenuAnalysisPrompt` builds text;
   `LlmMenuClassifier` sequences the two through the client. None of them knows the
   key, the URL, or a widget. *(All three deleted, D32 and D34; the rule holds for

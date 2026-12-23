@@ -1,89 +1,21 @@
 # Fixtures
 
-## Wolt
+## Menus (`menus/*.json`)
 
-### `wolt_inventa_menu.json` — invented, in the real shape
+Two **invented** menus as plain `Menu` JSON, the form a phone's cache and the
+backend hold. No restaurant is meant.
 
-An **invented** menu in the shape of Wolt's consumer-assortment reply (`GET consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/{slug}/assortment`). No venue called Inventa is meant: every category name (bar the generic headings the dish-kind vocabulary reads, such as `רטבים`, `בירות`, `שתייה`, `לקוחות יקרים`), dish name, description, option name and value, price, id, checksum, blurhash and image URL (all under `example.invalid`) was made up on 2026-12-08. The keys, nesting, types, counts and joins are those of a real reply recorded for #168: 12 categories, 56 items, 48 option groups, 0 variant groups, every `subcategories` list empty, no top-level `currency`. Its `_fixture_note` says it is invented.
+- `inventa_with_options.json`: 12 categories, 56 dishes and their option groups,
+  with `required` and `paid`. Hebrew text with direction marks and emoji. Its
+  source is `wolt`.
+- `inventa_hebrew_sections.json`: 19 Hebrew categories, 38 dishes. Its source is
+  `tenbis`.
 
-It replaced the real recording `wolt_hamosad_menu.json` on the owner's decision of 2026-12-08: this repository is public, and it holds no menu recorded from a real platform. The recording is still in git history; removing it from there would need a force-push the owner has not approved. The invented menu keeps what the tests rely on: Hebrew text with direction marks (`U+202B`) and emoji, burgers, combos with a mandatory side and drink, sides, wings, sauces, beers (with `alcohol_permille` and an age restriction), soft drinks, a `"price": 0` notice line under a notice heading, items with an empty `images` list, two `option_id`s with no matching group, and item-level option names that differ from their group's. The rule engine's verdicts on it are a similar mix to the recording's (28 modifiable, 16 non-keto, 12 order-as-is on the defaults).
-
-It is **the** fixture `WoltMenuMapper` is tested against (`wolt_menu_mapper_test.dart`), the one `wolt_fixture_shape_test.dart` checks field by field, a decode + map row in `test/tool/perf_menu_test.dart`, and the `wolt_inventa` case of the golden corpus. Its `_fixture_note` first key doubles as the mapper's unknown-top-level-key test.
-
-Why this endpoint: the previously-shipped `/v4/venues/slug/{slug}/menu/data` endpoint answers `HTTP 200` with a zero-byte body for every anonymous caller (measured on 2026-09-25, with and without the full web-client header set). The synthetic `/v4`-shaped `wolt_vitrina_lilinblum_menu.json` that used to stand in here was removed with the port.
-
-What this payload does **not** exercise, so `wolt_menu_mapper_test.dart` builds small synthetic, assortment-shaped maps inline for it rather than keeping a second fixture: a dish id listed under two categories, an `item_id` absent from `items[]`, a null or absent `description`, a populated `subcategories` list, a non-null `disabled_info`, a top-level `currency`, and malformed images.
-
-`wolt_fixture_shape_test.dart` also pins this file's counts (12/56/48, no top-level `currency`, every listed `item_id` present), so an edit that quietly loses half the menu fails loudly until those numbers are updated on purpose.
-
-### `wolt_malformed_menu.json` — synthetic
-
-A plausible 2xx body of the wrong shape (an error envelope with none of `categories`/`items`), used to exercise the `platformChanged` path in `wolt_menu_mapper_test.dart`. It says so in its own `_fixture_note`.
-
-### Checking the live shape
-
-```bash
-tool/record_wolt_fixture.sh <venue-slug>
-```
-
-From any machine that can reach `consumer-api.wolt.com` (this repository's sandbox and CI cannot — the egress proxy 403s the CONNECT). It sends the web-client header set the app's Wolt adapter sent until D61 removed it (the app no longer reads Wolt; `WoltMenuMapper` still reads this shape for the golden corpus), fails loudly on a non-200, an **empty body** (the symptom that retired `/v4`) or a non-JSON body, redacts any field whose key looks like a token/secret/session/credential and any string value shaped like a bearer token or JWT, writes `test/fixtures/wolt_{slug}_menu.json` pretty-printed with a `_fixture_note` object (venue, UTC time, endpoint, headers, redactions), and runs `wolt_fixture_shape_test.dart` against it.
-
-**Never commit the recording.** It is a real venue's menu: use it to see whether Wolt's shape moved, carry any change of shape into `wolt_inventa_menu.json` with invented text, and delete it.
-
-## Wolt discovery (deleted, D61)
-
-`wolt_pages_restaurants.json` and `wolt_pages_search.json`, the two
-synthetic discovery replies `WoltVenueMapper` was tested against (#38,
-#549), were deleted with the Wolt venue search in `architecture.md` D61
-(2026-12-16): no platform lists Wolt's venues any more, so there is
-nothing to re-record. They remain in git history.
-
-## 10bis
-
-`tenbis_inventa_menu.json` is an **invented** menu in the shape of 10bis's
-`GET https://www.10bis.co.il/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={id}&deliveryMethod=delivery`
-reply, the endpoint 10bis's own web app reads (#468, closing #44). The older
-`api/v1.0/Restaurants/{id}/Menu` answers 404 for every id. No restaurant
-900001 is meant: every category, dish, description, choice, sub, price, id
-and image URL (under `example.invalid`) was made up on 2026-12-08. The
-envelope (`Errors`, `Success`, `Data.resId`, `Data.categoriesList`, a zeroed
-`ShoppingCartGuid`), keys, nesting, types and counts are those of a real
-reply trimmed to two dishes per category: 19 categories, 38 dishes, 66
-choices, 295 subs, Hebrew text with trailing spaces in headings, dishes with
-an empty `dishImageUrl` (10), an empty `dishDescription` (21) or no choices
-(21), and sweet, bread, pasta, pizza, salad, soup,
-drink, wine and coffee lines. Its `_fixture_note` key (the Wolt fixtures'
-convention) says it is invented. The shape test
-(`tenbis_fixture_shape_test.dart`) covers every `tenbis_*_menu.json` but the
-malformed one automatically.
-
-It replaced the real recording `tenbis_19156_menu.json` on the owner's
-decision of 2026-12-08, as the Wolt menu was replaced; the recording is
-still in git history.
-
-The variations this menu does not show (a string `dishId`, a
-decimal `dishPrice`, a duplicated dish id, a category without a numeric
-`categoryID`, 10bis's two "no such restaurant" answers) are inline
-payloads in `tenbis_menu_mapper_test.dart` and the golden corpus
-(`tool/golden/golden_corpus.dart`, `tenBisSyntheticPayloads`). The two
-not-found shapes were observed live: `Success: false` with an
-`InvalidParameters` error for a non-numeric id, and
-`Data.categoriesList: null` for an id no restaurant has, both with a 200.
-
-`tenbis_malformed_menu.json` is **synthetic**: a plausible 2xx body of the
-wrong shape (no `Success`, no `Data`), for the `platformChanged` path.
-
-To check the live shape, from any machine that can reach `www.10bis.co.il`,
-record a reply **outside the repository** and never commit it:
-
-```bash
-curl -sS -A 'Mozilla/5.0' -H 'Accept: application/json'   'https://www.10bis.co.il/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={id}&deliveryMethod=delivery'   -o /tmp/tenbis_menu.json
-```
-
-The backend has no 10bis route to record through any more
-(`architecture.md` D39). Carry any
-change of shape into `tenbis_inventa_menu.json` with invented text, then
-regenerate the goldens (D25).
+They are what the Wolt and 10bis mappers made of the invented platform replies
+that stood here before `architecture.md` D69 deleted those mappers. The golden
+corpus runs the rule engine, the fingerprint, the dish kinds, the score and the
+language over them (`wolt_inventa`, `tenbis_inventa`), exactly as before. They
+also stand for a menu that a phone cached before D61 and can still open.
 
 ## Restaurant websites (`website/*.html`)
 

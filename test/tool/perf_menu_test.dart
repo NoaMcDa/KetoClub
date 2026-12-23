@@ -25,29 +25,20 @@ import '../fakes/fake_clock.dart';
 String _fixture(String fileName) =>
     File('test/fixtures/$fileName').readAsStringSync();
 
-/// The two well-formed platform fixtures, as the harness takes them.
+/// The two checked-in menus, as the harness takes them.
 List<perf.PerfFixture> _fixtures() => <perf.PerfFixture>[
-  perf.PerfFixture(
-    name: 'wolt_inventa_menu.json',
-    format: perf.PerfPayloadFormat.wolt,
-    json: _fixture('wolt_inventa_menu.json'),
-  ),
-  perf.PerfFixture(
-    name: 'tenbis_inventa_menu.json',
-    format: perf.PerfPayloadFormat.tenbis,
-    json: _fixture('tenbis_inventa_menu.json'),
-  ),
+  for (final name in <String>[
+    'inventa_with_options.json',
+    'inventa_hebrew_sections.json',
+  ])
+    perf.PerfFixture(name: name, json: _fixture('menus/$name')),
 ];
 
 void main() {
-  group('perf_menu synthetic payloads', () {
-    test('syntheticWoltPayload maps to the default 60 dishes through '
-        'WoltMenuMapper', () {
+  group('perf_menu synthetic menu', () {
+    test('syntheticMenuJson decodes to the default 60 dishes', () {
       // Act
-      final menu = perf.decodeAndMap(
-        jsonEncode(perf.syntheticWoltPayload()),
-        perf.PerfPayloadFormat.wolt,
-      );
+      final menu = perf.decodeMenu(jsonEncode(perf.syntheticMenuJson()));
 
       // Assert
       expect(perf.defaultDishCount, 60);
@@ -58,42 +49,20 @@ void main() {
       );
     });
 
-    test('syntheticTenBisPayload maps to the default 60 dishes through '
-        'TenBisMenuMapper', () {
+    test('a smaller dishCount is honoured', () {
       // Act
-      final menu = perf.decodeAndMap(
-        jsonEncode(perf.syntheticTenBisPayload()),
-        perf.PerfPayloadFormat.tenbis,
+      final menu = perf.decodeMenu(
+        jsonEncode(perf.syntheticMenuJson(dishCount: 4)),
       );
 
       // Assert
-      expect(menu.allDishes, hasLength(60));
-      expect(menu.categories.first.id, 'cat_0');
-    });
-
-    test('a smaller dishCount is honoured by both payloads', () {
-      // Act
-      final wolt = perf.decodeAndMap(
-        jsonEncode(perf.syntheticWoltPayload(dishCount: 4)),
-        perf.PerfPayloadFormat.wolt,
-      );
-      final tenbis = perf.decodeAndMap(
-        jsonEncode(perf.syntheticTenBisPayload(dishCount: 4)),
-        perf.PerfPayloadFormat.tenbis,
-      );
-
-      // Assert
-      expect(wolt.allDishes, hasLength(4));
-      expect(tenbis.allDishes, hasLength(4));
+      expect(menu.allDishes, hasLength(4));
     });
 
     test('the synthetic menu gives the rules engine all three verdicts, so '
         'the harness times real vocabulary work', () async {
       // Arrange
-      final menu = perf.decodeAndMap(
-        jsonEncode(perf.syntheticWoltPayload()),
-        perf.PerfPayloadFormat.wolt,
-      );
+      final menu = perf.decodeMenu(jsonEncode(perf.syntheticMenuJson()));
       final classifier = HeuristicMenuClassifier(
         clock: FakeClock(DateTime.utc(2026)),
       );
@@ -111,25 +80,11 @@ void main() {
     });
   });
 
-  group('perf_menu decodeAndMap', () {
-    test('throws StateError when the mapper rejects the payload, rather '
-        'than timing a failure path', () {
+  group('perf_menu decodeMenu', () {
+    test('throws StateError when the payload is not a menu', () {
       // Act & Assert
-      expect(
-        () => perf.decodeAndMap(
-          _fixture('wolt_malformed_menu.json'),
-          perf.PerfPayloadFormat.wolt,
-        ),
-        throwsStateError,
-      );
-    });
-
-    test('throws StateError when the payload is not a JSON object', () {
-      // Act & Assert
-      expect(
-        () => perf.decodeAndMap('[]', perf.PerfPayloadFormat.tenbis),
-        throwsStateError,
-      );
+      expect(() => perf.decodeMenu('[]'), throwsStateError);
+      expect(() => perf.decodeMenu('{}'), throwsStateError);
     });
   });
 
@@ -145,10 +100,9 @@ void main() {
 
       // Assert
       expect(results.map((r) => r.label), [
-        'decode + map (Wolt, synthetic)',
-        'decode + map (10bis, synthetic)',
-        'decode + map (wolt_inventa_menu.json)',
-        'decode + map (tenbis_inventa_menu.json)',
+        'decode (synthetic)',
+        'decode (inventa_with_options.json)',
+        'decode (inventa_hebrew_sections.json)',
         'fingerprint',
         'rules engine',
       ]);
@@ -238,7 +192,7 @@ void main() {
 
       // Assert
       final output = printed.join('\n');
-      expect(output, contains('decode + map (Wolt, synthetic)'));
+      expect(output, contains('decode (synthetic)'));
       expect(output, contains('rules engine'));
       expect(output, contains('perf_menu: '));
     });

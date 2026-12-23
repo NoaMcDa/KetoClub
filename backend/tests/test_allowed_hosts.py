@@ -80,9 +80,7 @@ def test_any_other_host_is_refused(client: TestClient, host: str) -> None:
     assert response.json() == _REFUSED
 
 
-@pytest.mark.parametrize(
-    "path", ["/v1/classify", "/v1/text-menu", "/v1/scan", "/v1/website-menu"]
-)
+@pytest.mark.parametrize("path", ["/v1/classify", "/v1/scan", "/v1/website-menu"])
 def test_a_rebinding_page_cannot_spend_the_servers_analysis(path: str) -> None:
     with respx.mock(assert_all_called=False) as router:
         anywhere = router.route().mock(return_value=httpx.Response(500))

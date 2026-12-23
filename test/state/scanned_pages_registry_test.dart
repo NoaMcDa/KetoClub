@@ -79,35 +79,6 @@ void main() {
       expect(registry.tooSmallPages(_ref('a')), isEmpty);
     });
 
-    test("a better reading drops the first reading's too-small and unread "
-        'pages, under either reference (#565, #568)', () {
-      // Arrange
-      final registry = ScannedPagesRegistry()
-        ..put(
-          _ref('a'),
-          _scan(1),
-          tooSmallPages: const <int>[1],
-          unreadPages: const <int>[2],
-        )
-        ..put(_ref('c'), _scan(3), tooSmallPages: const <int>[1])
-        // Act: the better reading has another reference.
-        ..move(_ref('a'), _ref('b'));
-
-      // Assert: the pages moved; the notices did not.
-      expect(registry.get(_ref('b')), _scan(1));
-      for (final ref in [_ref('a'), _ref('b')]) {
-        expect(registry.tooSmallPages(ref), isEmpty);
-        expect(registry.unreadPages(ref), isEmpty);
-      }
-
-      // Act: a better reading with the same reference.
-      registry.move(_ref('c'), _ref('c'));
-
-      // Assert
-      expect(registry.get(_ref('c')), _scan(3));
-      expect(registry.tooSmallPages(_ref('c')), isEmpty);
-    });
-
     test('keeps the unread pages with the scan, and forgets them with it '
         '(#565)', () {
       // Arrange
@@ -179,49 +150,6 @@ void main() {
       // Assert
       expect(registry.improvementFor(_ref('a')), isNull);
       expect(registry.improvementFor(_ref('b')), job('j2'));
-    });
-
-    test('move carries the pages to the new reference', () {
-      // Arrange
-      final registry = ScannedPagesRegistry()
-        ..put(_ref('a'), _scan(1))
-        ..putImprovement(_ref('a'), job('j1'));
-
-      expect(registry.get(_ref('b')), isNull);
-      // Act
-      registry.move(_ref('a'), _ref('b'));
-
-      // Assert
-      expect(registry.get(_ref('a')), isNull);
-      expect(registry.get(_ref('b')), _scan(1));
-      expect(registry.improvementFor(_ref('a')), isNull);
-    });
-
-    test('move to the same reference keeps the pages', () {
-      // Arrange
-      final registry = ScannedPagesRegistry()
-        ..put(_ref('a'), _scan(1))
-        ..putImprovement(_ref('a'), job('j1'));
-
-      expect(registry.get(_ref('b')), isNull);
-      // Act
-      registry.move(_ref('a'), _ref('a'));
-
-      // Assert
-      expect(registry.get(_ref('a')), _scan(1));
-      expect(registry.improvementFor(_ref('a')), isNull);
-    });
-
-    test('move with no pages kept puts none', () {
-      // Arrange
-      final registry = ScannedPagesRegistry();
-
-      expect(registry.get(_ref('b')), isNull);
-      // Act
-      registry.move(_ref('a'), _ref('b'));
-
-      // Assert
-      expect(registry.get(_ref('b')), isNull);
     });
 
     test('a pending improvement is equal by value', () {

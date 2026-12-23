@@ -14,6 +14,11 @@ for arg in "$@"; do
     } >>"${FAKE_LOG}"
   fi
 done
+# cloud_setup.sh's runs remember what they made in $FAKE_STATE.
+if [[ -n "${FAKE_STATE:-}" ]]; then
+  # shellcheck source=../gcloud_state.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/../gcloud_state.sh"
+fi
 service_json='{"metadata":{"annotations":{"run.googleapis.com/urls":"[\"https://ketoclub-backend-123456789.me-west1.run.app\",\"https://ketoclub-backend-xyz-zf.a.run.app\"]"}},"status":{"url":"https://ketoclub-backend-123456789.me-west1.run.app"}}'
 case "$*" in
 "config get-value project"*) echo "test-project" ;;
@@ -22,6 +27,7 @@ case "$*" in
 "billing projects describe"*) echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC" ;;
 "billing accounts describe"*) echo "${FAKE_CURRENCY-USD}" ;;
 "billing budgets list"*) echo "${FAKE_BUDGET:-}" ;;
+"run services describe"*) [[ -z "${FAKE_NO_SERVICE:-}" ]] || exit 1 ;;&
 "run services describe"*"--format json"*)
   [[ -n "${FAKE_DEPLOYED:-}" ]] || exit 1
   echo "${service_json}"

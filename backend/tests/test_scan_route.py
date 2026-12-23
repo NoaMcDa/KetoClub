@@ -221,7 +221,7 @@ def test_a_pdf_is_classified_by_keton_and_cached(
 def test_with_scan_unlisted_a_scan_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
         _use_reader(test_client, None)
         response = _post_pdf(test_client)
 
@@ -626,14 +626,6 @@ def test_a_tesseract_cmd_that_runs_is_used() -> None:
     assert Path(tesseract.command).samefile(sys.executable)
     assert tesseract.tessdata_dir == "models"
     assert tesseract.timeout_seconds == 12
-
-
-def test_the_word_fix_is_off_unless_scan_word_fix_is_set() -> None:
-    off: Any = create_app(settings=settings())
-    on: Any = create_app(settings=settings(SCAN_WORD_FIX=True))
-
-    assert off.state.page_reader.word_fix is False
-    assert on.state.page_reader.word_fix is True
 
 
 # --- the request ------------------------------------------------------------

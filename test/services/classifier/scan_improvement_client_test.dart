@@ -192,14 +192,7 @@ void main() {
       }).check(_jobId);
 
       // Assert
-      expect(
-        status,
-        const ScanImprovementPending(
-          running: false,
-          pagesDone: 0,
-          pagesTotal: 3,
-        ),
-      );
+      expect(status, const ScanImprovementPending(running: false));
     });
 
     test('running reads as pending with its page counts', () async {
@@ -211,14 +204,7 @@ void main() {
       }).check(_jobId);
 
       // Assert
-      expect(
-        status,
-        const ScanImprovementPending(
-          running: true,
-          pagesDone: 1,
-          pagesTotal: 3,
-        ),
-      );
+      expect(status, const ScanImprovementPending(running: true));
     });
 
     test('running with no page counts reads them as zero', () async {
@@ -227,14 +213,7 @@ void main() {
           .check(_jobId);
 
       // Assert
-      expect(
-        status,
-        const ScanImprovementPending(
-          running: true,
-          pagesDone: 0,
-          pagesTotal: 0,
-        ),
-      );
+      expect(status, const ScanImprovementPending(running: true));
     });
 
     test('done with keptFirst is the first reading kept', () async {
@@ -466,20 +445,12 @@ void main() {
 
   group('ScanImprovementStatus values', () {
     test('equal by value and named in toString', () {
-      const pending = ScanImprovementPending(
-        running: true,
-        pagesDone: 1,
-        pagesTotal: 2,
-      );
+      const pending = ScanImprovementPending(running: true);
       final menu = _menu();
       final analysis = _analysisOf(menu);
       final statuses = <ScanImprovementStatus>[
         pending,
-        const ScanImprovementPending(
-          running: false,
-          pagesDone: 0,
-          pagesTotal: 2,
-        ),
+        const ScanImprovementPending(running: false),
         ScanImprovementImproved(menu: menu, analysis: analysis),
         const ScanImprovementKeptFirst(),
         const ScanImprovementJobFailed(),
@@ -496,11 +467,7 @@ void main() {
       }
       expect(
         pending.hashCode,
-        const ScanImprovementPending(
-          running: true,
-          pagesDone: 1,
-          pagesTotal: 2,
-        ).hashCode,
+        const ScanImprovementPending(running: true).hashCode,
       );
       expect(pending.toString(), contains('running'));
       expect(

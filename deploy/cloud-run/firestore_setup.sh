@@ -2,7 +2,8 @@
 # The backend's Firestore (D47): the database, its security rules, its
 # index exemptions and its TTL policies, and the service's right to use it;
 # its delete protection and weekly backup (D52).
-# Safe to run again. Run from Cloud Shell after setup.sh:
+# Safe to run again. deploy/cloud_setup.sh runs it (#834). Alone, from
+# Cloud Shell after setup.sh:
 #
 #   deploy/cloud-run/firestore_setup.sh
 #
@@ -149,4 +150,4 @@ while read -r group field ttl body; do
 done <"${work}/fields"
 echo "requested; Firestore applies them in the background (minutes)"
 
-say "done; next: deploy/cloud-run/build_image.sh"
+say "the database is ready"

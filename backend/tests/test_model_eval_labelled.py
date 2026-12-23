@@ -17,7 +17,7 @@ from app.model.decision import LABELS, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
 from app.model.runtime import KetonRuntime, load_bundle
-from app.model.sources import wolt
+from app.model.sources import website
 from tests.keton_bundle import build_bundle
 from tools.model_eval_labelled import (
     Answer,
@@ -122,7 +122,7 @@ def test_read_pairs() -> None:
 
 
 def test_read_menus_reads_each_stem_once(tmp_path: Path) -> None:
-    menu = _menu("wolt", ("Mains", [_dish("1", "Steak")]))
+    menu = _menu("scan", ("Mains", [_dish("1", "Steak")]))
     (tmp_path / "a.json").write_text(json.dumps(to_json(menu)), encoding="utf-8")
     assert read_menus(tmp_path, ["a", "a"]) == {"a": menu}
 
@@ -132,7 +132,7 @@ def test_read_menus_reads_each_stem_once(tmp_path: Path) -> None:
 
 def test_first_dishes_keeps_the_first_of_a_repeated_id() -> None:
     first, again = _dish("1", "Steak"), _dish("1", "Steak again")
-    menu = _menu("wolt", ("A", [first]), ("B", [again, _dish("2", "Soup")]))
+    menu = _menu("scan", ("A", [first]), ("B", [again, _dish("2", "Soup")]))
     assert first_dishes(menu) == {"1": first, "2": menu.categories[1].dishes[1]}
 
 
@@ -156,7 +156,7 @@ def runtime(tmp_path_factory: pytest.TempPathFactory) -> KetonRuntime:
 
 def test_keton_answers_runs_the_served_path(runtime: KetonRuntime) -> None:
     menu = _menu(
-        "wolt",
+        "scan",
         (
             "Mains",
             [
@@ -182,7 +182,7 @@ def test_keton_answers_runs_the_served_path(runtime: KetonRuntime) -> None:
     assert list(answers) == ["2", "1"]
     # Each answer is the composer's verdict on the runtime's decision for
     # the converted text, as the server serves it (one batch, in order).
-    inputs = dict(wolt.dish_inputs(menu))
+    inputs = dict(website.dish_inputs(menu))
     texts = []
     for dish_id in answers:
         dish_input = inputs[dish_id]
@@ -278,11 +278,11 @@ def test_pair_changes_counts_each_kind_of_change() -> None:
 
 def test_sections_are_all_then_sources_then_groups() -> None:
     labels = [Label("a/1", G, "food"), Label("b/1", R, None), Label("a/2", Y, "drink")]
-    source_of = {"a/1": "wolt", "a/2": "wolt", "b/1": "website"}
+    source_of = {"a/1": "scan", "a/2": "scan", "b/1": "website"}
     assert sections(labels, source_of) == [
         ("all", [0, 1, 2]),
+        ("source scan", [0, 2]),
         ("source website", [1]),
-        ("source wolt", [0, 2]),
         ("group drink", [2]),
         ("group food", [0]),
     ]
@@ -299,10 +299,10 @@ def run_files(tmp_path: Path) -> dict[str, Path]:
     menus = tmp_path / "menus"
     menus.mkdir()
     en = _menu(
-        "wolt",
+        "scan",
         ("Mains", [_dish("1", "Steak"), _dish("2", "Pasta"), _dish("3", "Fish soup")]),
     )
-    he = _menu("wolt", ("עיקריות", [_dish("1", "סטייק"), _dish("2", "פסטה")]))
+    he = _menu("scan", ("עיקריות", [_dish("1", "סטייק"), _dish("2", "פסטה")]))
     site = _menu("website", ("Drinks", [_dish("p1", "Cola")]))
     # A source with no Keton converter: the rule engine answers it.
     pos = _menu("tabit", ("Mains", [_dish("1", "Steak")]))
@@ -375,7 +375,7 @@ def test_main_scores_both_engines_and_the_pairs(run_files: dict[str, Path]) -> N
         "all",
         "source tabit",
         "source website",
-        "source wolt",
+        "source scan",
         "group drink",
         "group food",
     ):
@@ -398,7 +398,7 @@ def test_main_scores_both_engines_and_the_pairs(run_files: dict[str, Path]) -> N
     assert rows["wolt.v.en/1"]["keton_decision"]["rule_code"]
     assert rows["pos/1"]["keton_decision"] is None
     assert rows["pos/1"]["keton"] == rows["pos/1"]["rules"]
-    assert result["counts"] == {"wolt": 5, "website": 1, "tabit": 1}
+    assert result["counts"] == {"scan": 5, "website": 1, "tabit": 1}
 
 
 def test_main_runs_without_pairs_or_json(run_files: dict[str, Path]) -> None:

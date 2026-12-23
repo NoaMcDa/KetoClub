@@ -214,7 +214,6 @@ void main() {
       expect(find.text(_ketonReason), findsOneWidget);
       expect(find.text(_en.menuImprovingCount(1)), findsOneWidget);
       expect(_tiles(tester), (0, 1, 0));
-      expect(find.text(_en.scanImprovingLine), findsNothing);
       expect(find.text(_en.menuImprovedNotice), findsNothing);
       expect(
         find.descendant(

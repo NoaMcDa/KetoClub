@@ -21,7 +21,7 @@ no model but the local bundle. ``check.sh`` never runs it;
     # at 512 against 1024 on the gold dishes (files from ml/, not in git).
     uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \\
         --data ../ml/tags/train_data.jsonl \\
-        --approved ../ml/tags/APPROVED_170.json --menus ../ml/newdata/menus
+        --approved ../ml/tags/APPROVED_170.json
     # The event loop: GET /v1/health while a 150-dish menu is classified
     # through a backend this starts on 127.0.0.1.
     uv run python tools/model_bench.py health --bundle bundle/keton-0.4
@@ -40,16 +40,17 @@ no model but the local bundle. ``check.sh`` never runs it;
     uv run python tools/model_bench.py first-pass --url https://<service> \\
         --dishes 100 110 --repeats 5
 
-**The menus.** :func:`generate_menu` builds a Hebrew Wolt ``Menu`` in code
+**The menus.** :func:`generate_menu` builds a Hebrew ``Menu`` in code
 from a fixed list of generic food words, so no training text is in it.
 Its *shape* follows the real Wolt menus Keton was trained on: the number of
 words in a category, a name and a description, the option groups per dish,
 the values per group and the words per value and label are drawn from the
 quantiles in :data:`SHAPE`, measured on 48,954 dishes of 728 Wolt menus
-(numbers only). The dishes reach Keton the way a served menu does: the Wolt
-converter (#516) and ``dish_text`` (#521). The same seed gives the same
-menu. The third menu is the committed ``test/fixtures/wolt_inventa_menu.json``
-(56 dishes) through ``map_wolt_menu``.
+(numbers only). The dishes reach Keton the way a served menu does: the website
+converter (#547) and ``dish_text`` (#521), so no option group carries a mandatory or
+paid mark (before D69 the Wolt converter wrote them). The same seed gives the same
+menu. The third menu is the committed
+``test/fixtures/menus/inventa_with_options.json`` (56 dishes).
 
 **What a run times** is Keton's whole CPU path for a menu, as
 ``app.services.keton_classify`` runs it: convert, write the texts,
@@ -96,8 +97,7 @@ from app.model.decision import Decision, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
 from app.model.runtime import KetonRuntime
-from app.model.sources import wolt
-from app.platforms.wolt_menu import map_wolt_menu
+from app.model.sources import website
 
 # --- the menus ----------------------------------------------------------------
 
@@ -119,7 +119,7 @@ SHAPE: Final[Mapping[str, tuple[float, ...]]] = {
 }  # fmt: skip
 """Per dish part, its value at each of :data:`PERCENTILES`, measured on the
 48,954 dishes (78,607 option groups, 438,585 values) of the 728 Wolt menus
-of ``ml/newdata/menus`` through ``map_wolt_menu`` and the Wolt converter."""
+of ``ml/newdata/menus``, before D69 removed the Wolt mapper."""
 
 REQUIRED_SHARE: Final = 0.44
 """Option groups the diner must choose from: 34,603 of 78,607."""
@@ -199,7 +199,7 @@ def _dish(rng: random.Random, number: int) -> Dish:
 
 
 def generate_menu(dishes: int, seed: int) -> Menu:
-    """A Hebrew Wolt menu of exactly ``dishes`` dishes, in categories of 4
+    """A Hebrew menu of exactly ``dishes`` dishes, in categories of 4
     to 16, shaped by :data:`SHAPE`. The same ``(dishes, seed)`` gives the
     same menu."""
     if dishes < 1:
@@ -219,7 +219,7 @@ def generate_menu(dishes: int, seed: int) -> Menu:
         )
         made += size
     return Menu(
-        venue_ref=VenueRef(source="wolt", platform_id=f"bench-{dishes}-{seed}"),
+        venue_ref=VenueRef(source="website", platform_id=f"bench-{dishes}-{seed}"),
         currency="ILS",
         fetched_at="2026-12-02T00:00:00.000",
         categories=categories,
@@ -227,22 +227,15 @@ def generate_menu(dishes: int, seed: int) -> Menu:
 
 
 def fixture_menu(path: Path) -> Menu:
-    """The committed Wolt fixture at ``path`` through ``map_wolt_menu``."""
-    menu = map_wolt_menu(
-        json.loads(path.read_text(encoding="utf-8")),
-        ref=VenueRef(source="wolt", platform_id="bench-fixture"),
-        fetched_at="2026-12-02T00:00:00.000",
-    )
-    if menu is None:
-        raise ValueError(f"{path} is not a Wolt menu the mapper reads")
-    return menu
+    """The committed menu at ``path``: plain ``Menu`` JSON."""
+    return Menu.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def dish_inputs(menu: Menu) -> list[KetonDishInput]:
-    """Every dish of ``menu`` as a Keton dish input, through the Wolt
+    """Every dish of ``menu`` as a Keton dish input, through the website
     converter; :class:`ValueError` when one does not validate."""
     out: list[KetonDishInput] = []
-    for dish_id, dish_input in wolt.dish_inputs(menu):
+    for dish_id, dish_input in website.dish_inputs(menu):
         if not isinstance(dish_input, KetonDishInput):
             raise ValueError(f"dish {dish_id} did not validate: {dish_input}")
         out.append(dish_input)
@@ -309,7 +302,7 @@ def classify_menu(runtime: KetonRuntime, menu: Menu) -> MenuAnalysed:
     convert, write the texts, infer, decide and compose. A dish whose input
     does not validate is left undecided, as the server leaves it to the
     rule engine."""
-    inputs = [d for _, d in wolt.dish_inputs(menu)]
+    inputs = [d for _, d in website.dish_inputs(menu)]
     valid = [i for i, d in enumerate(inputs) if isinstance(d, KetonDishInput)]
     texts = [dish_text(inputs[i]) for i in valid]  # type: ignore[arg-type]
     decisions: list[Decision | None] = [None] * len(inputs)
@@ -358,8 +351,8 @@ def token_counts(bundle: Path, texts: Sequence[str]) -> list[int]:
 
 
 def bench_menus(fixture: Path, extra: Sequence[Path] = ()) -> dict[str, Menu]:
-    """The three menus every configuration times, by label, then each raw
-    Wolt menu of ``extra`` labelled ``real<i>_<dishes>`` (never its name:
+    """The three menus every configuration times, by label, then each
+    ``Menu`` JSON of ``extra`` labelled ``real<i>_<dishes>`` (never its name:
     a private menu's slug stays out of the output)."""
     menus = {
         "gen60": generate_menu(60, seed=532),
@@ -449,7 +442,11 @@ def memory_now() -> dict[str, int]:
 # --- the commands ---------------------------------------------------------------
 
 _DEFAULT_FIXTURE: Final = (
-    Path(__file__).resolve().parents[2] / "test" / "fixtures" / "wolt_inventa_menu.json"
+    Path(__file__).resolve().parents[2]
+    / "test"
+    / "fixtures"
+    / "menus"
+    / "inventa_with_options.json"
 )
 
 
@@ -617,26 +614,6 @@ def gold(a: argparse.Namespace, out: TextIO) -> int:
             f"{percentile(counts, 50):.0f} p90 {percentile(counts, 90):.0f} "
             f"max {max(counts)}"
         )
-    if a.menus is not None:
-        texts: list[str] = []
-        for path in sorted(a.menus.glob("*.json")):
-            real = map_wolt_menu(
-                json.loads(path.read_text(encoding="utf-8")),
-                ref=VenueRef(source="wolt", platform_id="bench-real"),
-                fetched_at="2026-12-02T00:00:00.000",
-            )
-            if real is not None:
-                texts += [
-                    dish_text(d)
-                    for _, d in wolt.dish_inputs(real)
-                    if isinstance(d, KetonDishInput)
-                ]
-        counts = token_counts(a.bundle, texts)
-        say(
-            f"real menus: {len(counts)} dishes, over 512: "
-            f"{sum(c > 512 for c in counts)}, over 1024: "
-            f"{sum(c > 1024 for c in counts)}"
-        )
     if a.data is None or a.approved is None:
         return 0
     approved = json.loads(a.approved.read_text(encoding="utf-8"))
@@ -678,14 +655,14 @@ def _free_port() -> int:
 
 def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]:
     """The environment a bench backend starts with: this process's, then
-    Keton on for Wolt with the bundle at ``bundle``, no prediction log, a
+    Keton on for websites with the bundle at ``bundle``, no prediction log, a
     database of its own at ``database`` and buckets no bench run empties;
     ``settings`` (setting name to value) last."""
     return {
         **os.environ,
         "MODEL_BUNDLE_PATH": str(bundle.resolve()),
         "CLASSIFIER_ENGINE": "keton",
-        "KETON_SOURCES": "wolt",
+        "KETON_SOURCES": "website",
         "PREDICTION_LOG_ENABLED": "false",
         "DATABASE_URL": f"sqlite:///{database}",
         "KETON_RATE_LIMIT_PER_MINUTE": "1000",
@@ -1144,30 +1121,18 @@ def hebrew_dish_pool(
 ) -> list[tuple[str, Dish]]:
     """Every committed Hebrew dish, with its category's name, once each.
 
-    From the Wolt and 10bis fixtures (``wolt_inventa_menu.json`` through
-    ``map_wolt_menu``, ``tenbis_inventa_menu.json`` through
-    ``map_tenbis_menu``) and the menus of the :data:`POOL_GOLDENS` cases,
+    From the two menus of ``test/fixtures/menus`` and the menus of the
+    :data:`POOL_GOLDENS` cases,
     in that order: a dish whose name has a Hebrew letter, the first of
     each (name, description, options) kept, then shuffled with
     :data:`POOL_SEED`, so a menu of any size mixes the fixtures' long
     dishes (many option groups) with the goldens' short ones. Dish text a
     real menu would carry, unlike :func:`generate_menu`'s word lists, and
     all of it already in git."""
-    from app.platforms.tenbis_menu import map_tenbis_menu
-
-    menus: list[Menu] = []
-    for name, mapper in (
-        ("wolt_inventa_menu.json", map_wolt_menu),
-        ("tenbis_inventa_menu.json", map_tenbis_menu),
-    ):
-        mapped = mapper(
-            json.loads((fixtures / name).read_text(encoding="utf-8")),
-            ref=VenueRef(source="wolt", platform_id="bench-pool"),
-            fetched_at="2026-12-16T00:00:00.000",
-        )
-        if mapped is None:
-            raise ValueError(f"{name} is not a menu its mapper reads")
-        menus.append(mapped)
+    menus = [
+        fixture_menu(fixtures / name)
+        for name in ("inventa_with_options.json", "inventa_hebrew_sections.json")
+    ]
     for name in POOL_GOLDENS:
         document = json.loads((golden / name).read_text(encoding="utf-8"))
         cases = document if isinstance(document, list) else []
@@ -1193,7 +1158,7 @@ def hebrew_dish_pool(
 
 
 def pool_menu(pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int) -> Menu:
-    """A Wolt menu of exactly ``dishes`` dishes from ``pool``, in pool order
+    """A menu of exactly ``dishes`` dishes from ``pool``, in pool order
     (from the start again past its end), each in its own category's name.
 
     ``repeat`` is written into every dish id only: the classifier never
@@ -1215,7 +1180,7 @@ def pool_menu(pool: Sequence[tuple[str, Dish]], dishes: int, repeat: int) -> Men
                 MenuCategory(id=f"c{len(categories)}", name=name, dishes=[copy])
             )
     return Menu(
-        venue_ref=VenueRef(source="wolt", platform_id=f"bench-pool-{dishes}"),
+        venue_ref=VenueRef(source="website", platform_id=f"bench-pool-{dishes}"),
         currency="ILS",
         fetched_at="2026-12-16T00:00:00.000",
         categories=categories,
@@ -1449,7 +1414,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
             type=Path,
             action="append",
             default=[],
-            help="a raw Wolt menu to time too (repeatable; named by index)",
+            help="a Menu JSON file to time too (repeatable; named by index)",
         )
 
     m = sub.add_parser("measure", help="one configuration, as JSON")
@@ -1489,7 +1454,6 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     common(g)
     g.add_argument("--data", type=Path, help="train_data.jsonl")
     g.add_argument("--approved", type=Path, help="APPROVED_170.json")
-    g.add_argument("--menus", type=Path, help="raw Wolt menus, <slug>.json")
 
     h = sub.add_parser("health", help="GET /v1/health during a classify")
     common(h)

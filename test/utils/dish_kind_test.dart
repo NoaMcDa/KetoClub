@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 
 Dish _dish(String name, {double price = 40}) => Dish(
@@ -18,8 +16,8 @@ Dish _dish(String name, {double price = 40}) => Dish(
 
 void main() {
   group('categoryKindOf', () {
-    test('reads the headings of a Wolt-shaped menu', () {
-      // Arrange: the headings of wolt_inventa_menu.json.
+    test('reads the headings of a delivery menu', () {
+      // Arrange: the headings of menus/inventa_with_options.json.
       final expected = <String, DishKind>{
         '\u202Bלקוחות יקרים': DishKind.notice,
         'ספיישל הבית 🌟': DishKind.food,
@@ -312,16 +310,11 @@ void main() {
   });
 
   group('dishKindsOf', () {
-    test('kinds every dish of the Wolt fixture by its heading', () {
+    test('kinds every dish of the fixture menu by its heading', () {
       // Arrange
-      final json = jsonDecode(
-        File('test/fixtures/wolt_inventa_menu.json').readAsStringSync(),
-      ) as Map<String, Object?>;
-      final menu = (WoltMenuMapper.toMenu(
-        json,
-        ref: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
-        fetchedAt: DateTime.utc(2026),
-      ) as MenuFetched).menu;
+      final json = File('test/fixtures/menus/inventa_with_options.json')
+          .readAsStringSync();
+      final menu = Menu.tryFrom(jsonDecode(json) as Map<String, Object?>)!;
 
       // Act
       final kinds = dishKindsOf(menu);

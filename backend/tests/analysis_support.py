@@ -47,7 +47,7 @@ def steak_and_salad_menu() -> dict[str, Any]:
         "currency": "ILS",
         "fetchedAt": "2026-01-01T00:00:00.000Z",
         "venueName": None,
-        "venueRef": {"platformId": "steak-and-salad", "source": "wolt"},
+        "venueRef": {"platformId": "steak-and-salad", "source": "website"},
     }
 
 

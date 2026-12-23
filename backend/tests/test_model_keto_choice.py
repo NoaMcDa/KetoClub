@@ -1,13 +1,11 @@
 """Name the keto option of a mandatory choice (#525): :mod:`app.model.keto_choice`."""
 
-import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from app.keto.dart_text import utf16_len
-from app.keto.models import Dish, DishOption, Menu, VenueRef
+from app.keto.models import Dish, DishOption, Menu
 from app.keto.vocabulary import vocabulary
 from app.model import decision, templates
 from app.model.compose import compose_dish
@@ -19,22 +17,19 @@ from app.model.keto_choice import (
     KetoChoice,
     keto_choice,
 )
-from app.platforms.wolt_menu import map_wolt_menu
 
-_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "wolt_menu.json"
+_MENU = (
+    Path(__file__).resolve().parents[2]
+    / "test"
+    / "fixtures"
+    / "menus"
+    / "inventa_with_options.json"
+)
 _MAX = vocabulary().caps.max_modification_length
 
 
 def _inventa() -> Menu:
-    entries: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
-    (entry,) = [e for e in entries if e.get("name") == "wolt_inventa_menu.json"]
-    menu = map_wolt_menu(
-        entry["raw"],
-        ref=VenueRef.model_validate(entry["ref"]),
-        fetched_at=entry["fetchedAt"],
-    )
-    assert menu is not None
-    return menu
+    return Menu.model_validate_json(_MENU.read_text(encoding="utf-8"))
 
 
 def _en(text: str) -> str:

@@ -1,8 +1,7 @@
 """Pasted text to Keton dish inputs (#546).
 
-A pasted menu is a ``Menu`` built by ``TextMenuSource.parse`` on the device
-(then sent to ``POST /v1/classify``) or by ``app.keto.text_menu.parse`` on the
-server (``POST /v1/text-menu``). Its source name is ``scan`` (D18, D23).
+A pasted menu is a ``Menu`` built by ``TextMenuSource.parse`` on the device,
+then sent to ``POST /v1/classify``. Its source name is ``scan`` (D18, D23).
 
 What pasted text cannot give is sent as it is, never guessed:
 

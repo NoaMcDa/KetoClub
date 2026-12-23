@@ -520,8 +520,8 @@ final class ScanController extends ChangeNotifier {
   /// read the pages; the pages are kept, so calling this again is Retry.
   /// Also null when there are no pages or an analysis is already running.
   ///
-  /// When the server is making a better reading of the pages (issue
-  /// #568), the job is put in the pages registry beside them, stamped with
+  /// When the server is judging the dishes past its limit in a second pass
+  /// (D38), the job is put in the pages registry beside them, stamped with
   /// the time [_clock] reports, for the menu screen to follow.
   Future<VenueRef?> analysePages() async {
     if (!canAnalysePages) return null;
@@ -574,16 +574,12 @@ final class ScanController extends ChangeNotifier {
             tooSmallPages: tooSmallPages,
             unreadPages: unreadPages,
           );
-          // The server is making a better reading of the same pages (issue
-          // #568): the menu screen follows it while the menu is open.
+          // The server is judging the dishes past its limit (D38): the menu
+          // screen follows it while the menu is open.
           if (improvement != null) {
             _pagesRegistry?.putImprovement(
               ref,
-              PendingImprovement(
-                id: improvement.id,
-                since: _clock.now(),
-                kind: improvement.kind,
-              ),
+              PendingImprovement(id: improvement.id, since: _clock.now()),
             );
           }
         case ScannedMenuFailed(

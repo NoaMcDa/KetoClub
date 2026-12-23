@@ -15,7 +15,6 @@ import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
-import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
@@ -37,11 +36,8 @@ import '../fakes/fake_visit_history_store.dart';
 final AppLocalizations _en = AppLocalizationsEn();
 final AppLocalizations _he = AppLocalizationsHe();
 
-/// The first reading's reference.
+/// The open menu's reference.
 const VenueRef _first = VenueRef(source: MenuSource.scan, platformId: 'aa11');
-
-/// The better reading's reference.
-const VenueRef _better = VenueRef(source: MenuSource.scan, platformId: 'bb22');
 
 final DateTime _readAt = DateTime.utc(2026, 12, 7, 12);
 
@@ -85,7 +81,6 @@ MenuAnalysed _green(Menu menu) => MenuAnalysed(
 );
 
 final Menu _firstMenu = _scan(_first, <String>['Stek grild']);
-final Menu _betterMenu = _scan(_better, <String>['Grilled steak', 'Eggs']);
 
 /// A client answering from [script] in turn, the last answer repeating.
 final class _ScriptedClient implements ScanImprovementClient {
@@ -101,11 +96,7 @@ final class _ScriptedClient implements ScanImprovementClient {
   }
 }
 
-const ScanImprovementStatus _running = ScanImprovementPending(
-  running: true,
-  pagesDone: 0,
-  pagesTotal: 1,
-);
+const ScanImprovementStatus _running = ScanImprovementPending(running: true);
 
 /// Everything the screen is pumped over.
 final class _Rig {
@@ -202,7 +193,7 @@ Finder _inCard(String name) =>
     find.descendant(of: find.byType(DishCard), matching: find.text(name));
 
 void main() {
-  group('MenuScreen while a better reading is made (issue #568)', () {
+  group('MenuScreen and the line of a followed job (D38)', () {
     testWidgets('no job: no line, nothing asked, as before', (tester) async {
       // Arrange
       final rig = _Rig(<ScanImprovementStatus>[_running], withJob: false);
@@ -214,71 +205,8 @@ void main() {
 
       // Assert
       expect(_inCard('Stek grild'), findsOneWidget);
-      expect(_line(_en.scanImprovingLine), findsNothing);
+      expect(_line(_en.menuImprovingLine), findsNothing);
       expect(rig.client.asked, 0);
-    });
-
-    testWidgets('the first reading shows at once, under one quiet line, and '
-        'is replaced when the better one is done', (tester) async {
-      // Arrange
-      final rig = _Rig(<ScanImprovementStatus>[
-        _running,
-        ScanImprovementImproved(
-          menu: _betterMenu,
-          analysis: _green(_betterMenu),
-        ),
-      ]);
-      final semantics = tester.ensureSemantics();
-
-      // Act
-      await rig.pump(tester);
-
-      // Assert: the first dishes and the line, read as one status.
-      expect(_inCard('Stek grild'), findsOneWidget);
-      expect(_line(_en.scanImprovingLine), findsOneWidget);
-      expect(find.text(_en.loadingTalkCarbs), findsNothing);
-      expect(find.bySemanticsLabel(_en.scanImprovingLine), findsOneWidget);
-      expect(find.text(_en.scanImprovedNotice), findsNothing);
-
-      // Act: one check still running, then the better reading.
-      await tester.pump(const Duration(seconds: 20));
-      await tester.pump();
-      expect(_line(_en.scanImprovingLine), findsOneWidget);
-      await tester.pump(const Duration(seconds: 20));
-      await tester.pump();
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(rig.client.asked, 2);
-      expect(find.text('Stek grild'), findsNothing);
-      expect(find.text('Grilled steak'), findsOneWidget);
-      expect(find.text('Eggs'), findsOneWidget);
-      expect(_line(_en.scanImprovingLine), findsNothing);
-      // Said where the line was (#578), not as a notice of its own.
-      expect(_line(_en.scanImprovedNotice), findsOneWidget);
-      expect(find.byType(AppNotice), findsNothing);
-      expect((await rig.history.entries()).single.ref, _better);
-      semantics.dispose();
-    });
-
-    testWidgets('the first reading kept: the line goes, nothing else', (
-      tester,
-    ) async {
-      // Arrange
-      final rig = _Rig(<ScanImprovementStatus>[
-        const ScanImprovementKeptFirst(),
-      ]);
-
-      // Act
-      await rig.pump(tester);
-      expect(_line(_en.scanImprovingLine), findsOneWidget);
-      await tester.pump(const Duration(seconds: 20));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(_line(_en.scanImprovingLine), findsNothing);
-      expect(_inCard('Stek grild'), findsOneWidget);
-      expect(find.text(_en.scanImprovedNotice), findsNothing);
     });
 
     testWidgets('reduced motion: the line shows and holds still', (
@@ -293,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(_line(_en.scanImprovingLine), findsOneWidget);
+      expect(_line(_en.menuImprovingLine), findsOneWidget);
       // Closing the screen leaves no timer behind.
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 1));
@@ -308,7 +236,7 @@ void main() {
       await rig.pump(tester, locale: const Locale('he'));
 
       // Assert
-      expect(_line(_he.scanImprovingLine), findsOneWidget);
+      expect(_line(_he.menuImprovingLine), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

@@ -225,11 +225,8 @@ const _boundaries = <_Boundary>[
   // zero-byte body (#22, #168); nothing under lib/ may name its path.
   _Boundary('menu/data', <String>{}),
   _Boundary('/v1/pages/', <String>{}),
-  // The 10bis payload's endpoint, named only where the kept mapper says
-  // what shape it reads (D61).
-  _Boundary('NextApi/GetRestaurantMenu', {
-    'services/menu/tenbis/tenbis_menu_mapper.dart',
-  }),
+  // 10bis's menu endpoint: nothing reads it (D61, D69).
+  _Boundary('NextApi/GetRestaurantMenu', <String>{}),
   _Boundary('www.10bis.co.il', {
     // The "open on 10bis" link (issue #53) is a literal 10bis URL, not a
     // fetch endpoint, but it names the same host.

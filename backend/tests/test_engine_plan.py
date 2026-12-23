@@ -40,8 +40,8 @@ def _settings(**overrides: object) -> Settings:
 def test_the_plan_for_every_combination(
     engine: str, listed: bool, bundle_loaded: bool, plan: EnginePlan
 ) -> None:
-    settings = _settings(CLASSIFIER_ENGINE=engine, KETON_SOURCES="wolt")
-    source = "wolt" if listed else "tenbis"
+    settings = _settings(CLASSIFIER_ENGINE=engine, KETON_SOURCES="website")
+    source = "website" if listed else "scan"
 
     assert (
         engine_plan(settings, source, language="he", bundle_loaded=bundle_loaded)
@@ -56,11 +56,13 @@ def test_an_empty_list_sends_every_source_to_the_rules(source: str) -> None:
     assert engine_plan(settings, source, language="he", bundle_loaded=True) == "rules"
 
 
-def test_a_listed_source_other_than_wolt_reaches_keton() -> None:
-    settings = _settings(CLASSIFIER_ENGINE="keton", KETON_SOURCES="tenbis")
+def test_a_listed_source_reaches_keton() -> None:
+    settings = _settings(CLASSIFIER_ENGINE="keton", KETON_SOURCES="scan")
 
-    assert engine_plan(settings, "tenbis", language="he", bundle_loaded=True) == "keton"
-    assert engine_plan(settings, "wolt", language="he", bundle_loaded=True) == "rules"
+    assert engine_plan(settings, "scan", language="he", bundle_loaded=True) == "keton"
+    assert (
+        engine_plan(settings, "website", language="he", bundle_loaded=True) == "rules"
+    )
 
 
 # --- the menu's language (D40) ---------------------------------------------
@@ -103,16 +105,16 @@ def test_only_english_and_other_languages_are_unserved_today() -> None:
 
 def test_the_default_is_every_source_with_a_converter() -> None:
     # The owner's decision on #504 (2026-12-03): Keton answers everything
-    # for now. tabit and ontopo have no converter
+    # for now. The platforms have no converter
     # (``app.model.sources.CONVERTERS``, pinned in test_classify_keton).
     settings = _settings()
 
-    assert settings.KETON_SOURCES == "wolt,tenbis,scan,website"
-    assert settings.keton_sources == frozenset({"wolt", "tenbis", "scan", "website"})
+    assert settings.KETON_SOURCES == "scan,website"
+    assert settings.keton_sources == frozenset({"scan", "website"})
     keton = _settings(CLASSIFIER_ENGINE="keton")
-    for source in ("wolt", "tenbis", "scan", "website"):
+    for source in ("scan", "website"):
         assert engine_plan(keton, source, language="he", bundle_loaded=True) == "keton"
-    for source in ("tabit", "ontopo"):
+    for source in ("wolt", "tenbis", "tabit", "ontopo"):
         assert engine_plan(keton, source, language="he", bundle_loaded=True) == "rules"
 
 

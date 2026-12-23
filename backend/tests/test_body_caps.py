@@ -16,7 +16,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.schemas import MAX_TEXT_MENU_CHARS
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"Content-Type": "application/json", "X-KetoClub-Install-Id": _INSTALL_ID}
@@ -24,12 +23,6 @@ _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 
 # Each capped route, a valid body for it, and the cap that applies.
 _ROUTES = [
-    pytest.param(
-        "/v1/text-menu",
-        {"text": "Steak 52", "options": _OPTIONS},
-        "TEXT_MENU_MAX_BODY_BYTES",
-        id="text-menu",
-    ),
     pytest.param(
         "/v1/places/search",
         {"query": "Herzl", "language": "he"},
@@ -123,7 +116,6 @@ def test_an_extra_field_on_places_search_is_422(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        ("/v1/text-menu", {"options": _OPTIONS}),
         ("/v1/places/search", {"query": "x"}),
         ("/v1/website/fetch", {}),
         ("/v1/website-menu", {"url": "https://cafe.example/"}),
@@ -135,16 +127,6 @@ def test_an_invalid_body_under_the_cap_is_still_422(
     response = client.post(path, content=json.dumps(body), headers=_HEADERS)
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"][0] == "body"
-
-
-def test_the_longest_escaped_text_menu_fits_under_its_cap(
-    settings: Settings,
-) -> None:
-    """The text-menu cap admits the longest text the schema allows, even with
-    every character JSON-escaped as a surrogate pair (12 bytes)."""
-    text = "\U0001f969" * MAX_TEXT_MENU_CHARS
-    raw = json.dumps({"text": text, "options": _OPTIONS}, ensure_ascii=True)
-    assert len(raw.encode()) <= settings.TEXT_MENU_MAX_BODY_BYTES
 
 
 def test_the_longest_escaped_url_fits_under_the_query_cap(

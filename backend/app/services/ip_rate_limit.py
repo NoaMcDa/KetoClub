@@ -11,7 +11,7 @@ every user:
   map's tiles and clusters, a restaurant or a stored menu, a scan's
   status, the health check (:data:`ROUTE_BUCKETS`);
 - **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120 by default): everything
-  else, which is an analysis, a scan, a website read, a text menu, a
+  else, which is an analysis, a scan, a website read, a
   street search, an area's list of restaurants (it reads the store many
   times), a write or one of the operator's ``/v1/admin`` routes,
   and any request no route answers.
@@ -67,13 +67,12 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/docs"): "light",
     ("GET", "/docs/oauth2-redirect"): "light",
     ("GET", "/redoc"): "light",
-    # Heavy: analysis, scans, website reading, text menus, the street
+    # Heavy: analysis, scans, website reading, the street
     # search (each one a request to Photon) and every write,
     # IP_RATE_LIMIT_PER_MINUTE (120).
     ("POST", "/v1/classify"): "heavy",
     # A menu's dish facts (D64): a paid model may read them.
     ("POST", "/v1/facts"): "heavy",
-    ("POST", "/v1/text-menu"): "heavy",
     ("POST", "/v1/scan"): "heavy",
     ("POST", "/v1/website/fetch"): "heavy",
     ("POST", "/v1/website-menu"): "heavy",

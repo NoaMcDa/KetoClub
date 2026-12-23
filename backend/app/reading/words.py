@@ -32,7 +32,7 @@ class Word:
     photograph's slant); two words on different lines are never one
     segment. ``confidence`` is how sure an OCR reader was of the word
     (Tesseract's 0-100), ``None`` for a text layer's word or a word the
-    structurer rebuilt; only the readability gate reads it
+    structurer rebuilt; only the readability check reads it
     (:mod:`app.reading.readable`, #565).
     """
 

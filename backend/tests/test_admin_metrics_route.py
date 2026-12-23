@@ -49,7 +49,7 @@ def upstream() -> Iterator[respx.MockRouter]:
         yield router
 
 
-def _menu(source: str = "wolt", *, venue: str = "venue-secret-42") -> dict[str, Any]:
+def _menu(source: str = "website", *, venue: str = "venue-secret-42") -> dict[str, Any]:
     return {
         "venueRef": {"source": source, "platformId": venue},
         "currency": "ILS",
@@ -158,9 +158,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "rules_reasons",
         "keton",
         "prediction_log",
-        "scan_improvements",
         "menu_improvements",
-        "photo_reader",
         "app_check",
         "menu_store",
         "facts",
@@ -199,8 +197,8 @@ def test_a_keton_answer_and_a_cache_hit_are_counted(upstream: respx.MockRouter) 
     assert second.headers["X-KetoClub-Cache"] == "hit"
     assert not google.called
     m = body["metrics"]
-    assert m["menus"]["keton"]["wolt"] == 1
-    assert m["menus"]["cache_hit"]["wolt"] == 1
+    assert m["menus"]["keton"]["website"] == 1
+    assert m["menus"]["cache_hit"]["website"] == 1
     assert sum(sum(row.values()) for row in m["menus"].values()) == 2
     # Two dishes per answer: Steak (modifiable), Pasta (nonKeto).
     assert m["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 2, "nonKeto": 2}
@@ -213,9 +211,9 @@ def test_a_keton_answer_and_a_cache_hit_are_counted(upstream: respx.MockRouter) 
 
 def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None:
     upstream.route(host="generativelanguage.googleapis.com").respond(500)
-    with client(_keton_app(KETON_SOURCES="wolt")) as test_client:
+    with client(_keton_app(KETON_SOURCES="website")) as test_client:
         _fake_keton(test_client, FakeRuntime())
-        _classify(test_client, _menu("tenbis"))  # source_not_listed
+        _classify(test_client, _menu("scan"))  # source_not_listed
         test_client.app.state.keton = NO_BUNDLE  # type: ignore[attr-defined]
         _classify(test_client, _menu())  # no_bundle
         _fake_keton(test_client, FakeRuntime(error=RuntimeError("ort fell over")))
@@ -228,8 +226,8 @@ def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None
         "inference_error": 1,
     }
     m = body["metrics"]
-    assert m["menus"]["rules"]["tenbis"] == 1
-    assert m["menus"]["rules"]["wolt"] == 2
+    assert m["menus"]["rules"]["scan"] == 1
+    assert m["menus"]["rules"]["website"] == 2
     assert m["rules_reasons"]["notConfigured"] == 2
     assert m["rules_reasons"]["badResponse"] == 1
     assert sum(m["dishes"]["rules"].values()) == 6
@@ -308,8 +306,8 @@ def test_with_keton_off_a_menu_is_counted_as_a_rules_answer(
         "reason": "notConfigured",
     }
     m = body["metrics"]
-    assert m["menus"]["rules"]["wolt"] == 1
-    assert m["menus"]["keton"]["wolt"] == 0
+    assert m["menus"]["rules"]["website"] == 1
+    assert m["menus"]["keton"]["website"] == 0
     assert sum(m["dishes"]["rules"].values()) == 2
     assert m["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}
     assert m["rules_reasons"]["notConfigured"] == 1
@@ -328,7 +326,7 @@ def test_the_prediction_log_block_counts_its_writes(
     google = upstream.route(host=GOOGLE_HOST).respond(500)
     app_settings = _keton_app(
         PREDICTION_LOG_ENABLED=True,
-        KETON_SOURCES="wolt,scan",
+        KETON_SOURCES="website,scan",
         PREDICTION_LOG_SKIP_SOURCES="scan",
     )
     # Other dishes: the cache key names the dishes, not the source.

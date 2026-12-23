@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A stand-in firebase for smoke_test.sh: logs each call to $FAKE_LOG. No
+# script calls it, and a test checks that.
+set -euo pipefail
+echo "firebase $*" >>"${FAKE_LOG}"

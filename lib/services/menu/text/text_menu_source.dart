@@ -375,8 +375,8 @@ abstract final class TextMenuSource {
   static const String _uncategorisedId = pastedCategoryId;
 
   /// The currency of a pasted menu: it carries none, and Komeet only
-  /// serves Israel, as `WoltMenuMapper` also assumes. No price is ever
-  /// shown for a scan, so this is only ever stored.
+  /// serves Israel. No price is ever shown for a scan, so this is only
+  /// ever stored.
   static const String _currency = 'ILS';
 
   /// The fewest priced lines that make a paste "priced", so that its

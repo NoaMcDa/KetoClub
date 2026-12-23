@@ -119,7 +119,7 @@ in train for both. Also confirm the card's `training.data_sha256` is the
 sha256 of that same file.
 
 **How the numbers are produced.** `backend/tools/model_eval.py` (#533)
-runs the served path (Wolt raw file, dish input, `dish_text`, the ONNX
+runs the served path (the row's text, the ONNX
 runtime, `decide`, `compose_menu`) over the test split and over the 130
 gold dishes, compares it with the saved PyTorch outputs and the reference
 rule, and scores the served rule with 95% Wilson intervals. The commands,
@@ -132,7 +132,7 @@ serving bundle's numbers are the ones recorded at its own release.
 
 | # | Check | Pass when | Serving bundle | Candidate | Pass / fail |
 |---|---|---|---|---|---|
-| 1 | Parity (#515) | The card's `parity.batch_1.passed`, `parity.batch_8.passed` and `parity.tokenizer.passed` are all `true` (the export writes no card otherwise), and `model_eval.py` prints `PASS` on test and on gold: served text equal to the training text, no argmax change, served verdicts equal to the reference | | | |
+| 1 | Parity (#515) | The card's `parity.batch_1.passed`, `parity.batch_8.passed` and `parity.tokenizer.passed` are all `true` (the export writes no card otherwise), and `model_eval.py` prints `PASS` on test and on gold: no argmax change, served verdicts equal to the reference | | | |
 | 2 | Gold, exact counts: correct | The candidate's correct count out of 130 (`served_rule.accuracy.hits`, split gold) is not lower than the serving bundle's | | / 130 | |
 | 3 | Gold, exact counts: red called green | `served_rule.red_called_green` on gold is 0 | | | |
 | 4 | Test, intervals: green precision | The candidate's 95% Wilson interval of `served_rule.green_precision` overlaps the serving bundle's or lies above it | | | |
@@ -251,7 +251,7 @@ upload commands are in that section; they are not repeated here.
    | `MODEL_BUNDLE_TOKEN` | a read token for the repository (fetch tool only; a secret, never in git) |
    | `MODEL_BUNDLE_PATH` | the local folder the bundle goes in, e.g. `bundle/keton-<version>` |
    | `CLASSIFIER_ENGINE` | `keton` |
-   | `KETON_SOURCES` | the sources Keton answers (default `wolt,tenbis,scan,website`, every source with a converter, #504) |
+   | `KETON_SOURCES` | the sources Keton answers (default `scan,website`, every source with a converter, #504) |
 
    One folder per version (`bundle/keton-0.4`, `bundle/keton-0.5.1`, ...)
    keeps the previous bundle on disk, so a rollback needs no download.

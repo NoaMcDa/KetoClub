@@ -30,14 +30,6 @@ coroutine at a time, so an increment and a snapshot never interleave and no
 lock is needed. Nothing here awaits, blocks or does I/O, and every method
 is a few dictionary updates, so counting cannot slow a request down.
 
-**The photo reader's counters** (#561) are the exception to "every method
-runs on the loop": Surya reads in worker threads, so its pages, requests,
-loop-guard lines and gate skips are counted by the reader's own
-thread-safe ``app.reading.surya.SuryaCounters``. :meth:`Metrics.attach_photo_reader`
-hands this object that counter's ``snapshot``, and :meth:`Metrics.snapshot`
-copies it under ``photo_reader``; with no Surya reader the block is all
-zeros (:func:`photo_reader_zero`), so the key set is the same either way.
-
 **Lifetime.** The counters live in process memory and start from zero at
 every restart (one process, one worker, like ``RateLimiter``; #109). The
 snapshot carries :attr:`Metrics.started_at` so an operator reads the numbers
@@ -59,7 +51,6 @@ Imports no web, HTTP or database code.
 """
 
 import math
-from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any, Final, Literal, get_args
 
@@ -148,37 +139,24 @@ PREDICTION_LOG_OUTCOMES: Final[tuple[PredictionLogOutcome, ...]] = get_args(
 """Every :data:`PredictionLogOutcome`."""
 
 ImprovementOutcome = Literal["queued", "queue_full", "finished", "failed", "kept_first"]
-"""What became of a scan offered a background improvement (#567):
+"""What became of a second pass over a menu's dishes past
+``KETON_MAX_DISHES`` (D38, ``menu_improvements``):
 
 * ``queued``: a job was queued and its id answered.
-* ``queue_full``: ``SCAN_IMPROVE_MAX_QUEUE`` jobs were already waiting, so
-  the scan answered with no improvement.
-* ``finished``: a job ended ``done`` (whichever reading it kept).
-* ``failed``: a job ended ``failed`` (the reader raised or ran past
-  ``SCAN_IMPROVE_JOB_TIMEOUT_SECONDS``).
-* ``kept_first``: a finished job kept the first reading (counted in
-  ``finished`` too).
-
-A menu job (D38, ``menu_improvements``) is counted under the same names;
-its ``kept_first`` is a job that ended without judging the rest (Keton was
-gone, or the answer it was given no longer fit the menu).
+* ``queue_full``: ``KETON_TAIL_MAX_QUEUE`` jobs were already waiting, so the
+  answer carried no ticket.
+* ``finished``: a job ended ``done``.
+* ``failed``: a job ended ``failed`` (Keton raised or ran past
+  ``KETON_TAIL_JOB_TIMEOUT_SECONDS``).
+* ``kept_first``: a finished job ended without judging the rest (Keton was
+  gone, or the answer it was given no longer fit the menu); counted in
+  ``finished`` too.
 """
 
 IMPROVEMENT_OUTCOMES: Final[tuple[ImprovementOutcome, ...]] = get_args(
     ImprovementOutcome
 )
 """Every :data:`ImprovementOutcome`."""
-
-PAGE_SECONDS_BUCKETS: Final[tuple[float, ...]] = (10.0, 30.0, 60.0, 120.0, 300.0, 600.0)
-"""The upper edges, in seconds, of the improvement's seconds-per-page
-histogram (#567): Surya took 9 s a page on a GPU and 200 to 490 s on 8 CPU
-cores (#561). Read like :data:`LATENCY_BUCKETS`."""
-
-_PAGE_BUCKET_NAMES: Final[tuple[str, ...]] = (
-    *(f"{edge:g}" for edge in PAGE_SECONDS_BUCKETS),
-    "+Inf",
-)
-
 
 AppCheckStatus = Literal["valid", "invalid", "missing", "unavailable"]
 """``app.services.app_check.AppCheckStatus``, repeated here so this module
@@ -237,26 +215,6 @@ FACTS_REQUEST_OUTCOMES: Final[tuple[FactsRequestOutcome, ...]] = get_args(
 """Every :data:`FactsRequestOutcome`."""
 
 
-PHOTO_READER_OUTCOMES: Final = ("surya", "truncated", "tesseract", "unread")
-"""How a page the photo reader read was read (``app.reading.surya.Outcome``;
-a test pins the two equal): by Surya, by Surya cut off at the token limit,
-by Tesseract in Surya's place, or not at all."""
-
-
-def photo_reader_zero() -> dict[str, Any]:
-    """The ``photo_reader`` block when no page was read: the shape of
-    ``SuryaCounters.snapshot()`` (a test pins the two equal), all zeros."""
-    return {
-        "pages": dict.fromkeys(PHOTO_READER_OUTCOMES, 0),
-        "requests": 0,
-        "retries": 0,
-        "loop_guard_lines_removed": 0,
-        "loop_guard_lines_shortened": 0,
-        "skipped_too_small": 0,
-        "skipped_no_text": 0,
-    }
-
-
 class Metrics:
     """Integer counters with fixed labels, and an inference-time histogram.
 
@@ -293,16 +251,9 @@ class Metrics:
         self._log_batches: dict[str, int] = dict.fromkeys(PREDICTION_LOG_OUTCOMES, 0)
         self._log_records = 0
         self._log_last_written_at: datetime | None = None
-        # Scan improvement jobs (#567).
-        self._improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
         # Menu jobs: a Keton answer's dishes past KETON_MAX_DISHES, judged
         # in the background (KETON_BACKGROUND_TAIL).
         self._menu_improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
-        self._page_buckets = dict.fromkeys(_PAGE_BUCKET_NAMES, 0)
-        self._page_count = 0
-        self._page_sum = 0.0
-        # The photo reader's own thread-safe counters (#561), when one is.
-        self._photo_reader: Callable[[], Mapping[str, Any]] | None = None
         # App Check on the writes (D52): one count per checked write.
         self._app_check: dict[str, int] = dict.fromkeys(APP_CHECK_STATUSES, 0)
         # The server-wide cap on menu-store writes (D56).
@@ -315,11 +266,6 @@ class Metrics:
         self._facts_requests: dict[str, int] = dict.fromkeys(FACTS_REQUEST_OUTCOMES, 0)
         self._facts_dishes = {"read": 0, "unread": 0}
         self._facts_near_cap = 0
-
-    def attach_photo_reader(self, snapshot: Callable[[], Mapping[str, Any]]) -> None:
-        """Report the photo reader's counters (``SuryaCounters.snapshot``)
-        under ``photo_reader`` (#561)."""
-        self._photo_reader = snapshot
 
     def count_menu(self, answer: str, source: str) -> None:
         """One menu answered by ``answer`` for a menu from ``source``."""
@@ -435,26 +381,11 @@ class Metrics:
         """The month's spend reached 80% of its cap (D64)."""
         self._facts_near_cap += 1
 
-    def count_improvement(self, outcome: str, *, kind: str = "scan") -> None:
-        """One scan improvement ended as ``outcome`` (#567); with ``kind``
-        ``menu``, one menu job judging a Keton answer's dishes past
-        ``KETON_MAX_DISHES``, counted under ``menu_improvements``."""
-        family = self._menu_improvements if kind == "menu" else self._improvements
-        if outcome in family:
-            family[outcome] += 1
-
-    def observe_improved_page(self, seconds: float) -> None:
-        """One page an improvement job read, in ``seconds`` (#567)."""
-        if not math.isfinite(seconds) or seconds < 0:
-            return
-        for name, edge in zip(_PAGE_BUCKET_NAMES, PAGE_SECONDS_BUCKETS, strict=False):
-            if seconds <= edge:
-                self._page_buckets[name] += 1
-                break
-        else:
-            self._page_buckets["+Inf"] += 1
-        self._page_count += 1
-        self._page_sum += seconds
+    def count_improvement(self, outcome: str) -> None:
+        """One second pass over a menu's dishes past ``KETON_MAX_DISHES``
+        ended as ``outcome`` (D38)."""
+        if outcome in self._menu_improvements:
+            self._menu_improvements[outcome] += 1
 
     def snapshot(self) -> dict[str, Any]:
         """Every counter as a plain, JSON-ready dict of fresh copies.
@@ -474,14 +405,7 @@ class Metrics:
                                 "failed_batches",
                                 "skipped_source_batches",
                                 "last_written_at"},
-             "scan_improvements": {outcome: n,
-                                   "page_seconds": {"buckets": {edge: n},
-                                                    "count", "sum"}},
              "menu_improvements": {outcome: n},
-             "photo_reader": {"pages": {outcome: n}, "requests", "retries",
-                              "loop_guard_lines_removed",
-                              "loop_guard_lines_shortened",
-                              "skipped_too_small", "skipped_no_text"},
              "app_check": {status: n},
              "menu_store": {"near_cap": {window: n}, "refused": {window: n}},
              "facts": {"answers": {answer: n}, "refusals": {reason: n},
@@ -492,15 +416,6 @@ class Metrics:
         write.
         """
         last = self._log_last_written_at
-        reader = self._photo_reader
-        photo_reader = (
-            photo_reader_zero()
-            if reader is None
-            else {
-                key: dict(value) if isinstance(value, Mapping) else value
-                for key, value in reader().items()
-            }
-        )
         return {
             "started_at": self.started_at.isoformat(),
             "menus": {a: dict(row) for a, row in self._menus.items()},
@@ -522,16 +437,7 @@ class Metrics:
                 **{f"{o}_batches": n for o, n in self._log_batches.items()},
                 "last_written_at": None if last is None else last.isoformat(),
             },
-            "scan_improvements": {
-                **self._improvements,
-                "page_seconds": {
-                    "buckets": dict(self._page_buckets),
-                    "count": self._page_count,
-                    "sum": self._page_sum,
-                },
-            },
             "menu_improvements": dict(self._menu_improvements),
-            "photo_reader": photo_reader,
             "app_check": dict(self._app_check),
             "menu_store": {event: dict(row) for event, row in self._store_cap.items()},
             "facts": {

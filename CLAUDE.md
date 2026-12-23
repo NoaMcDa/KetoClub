@@ -32,9 +32,8 @@ says Komeet, in Latin letters in Hebrew too.
 - **The map** of restaurants is the first tab. A menu joins it when a signed-in
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
-  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), Premium
-  (`KETOCLUB_PREMIUM`) and Surya, a second photo reader
-  (`SCAN_PHOTO_READER`).
+  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server) and Premium
+  (`KETOCLUB_PREMIUM`).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it
   before you report that something works.
 
@@ -92,7 +91,7 @@ says Komeet, in Latin letters in Hebrew too.
   and a Firestore version and one shared test suite (D47).
 - The menu rules exist twice, in Dart and in Python, and **Dart is the source
   of truth**. After a change to the keto vocabulary, the text normaliser, the
-  rules, the menu mappers or the website reader, run the golden steps below. For
+  rules, the pasted-text reader or the website reader, run the golden steps below. For
   the diet rules (D64) Python is the source of truth.
 - `MenuAnalysed.currentSchemaVersion` and the server's `ANALYSIS_SCHEMA_VERSION`
   are the same number. A new field on `Menu` or `Dish` never needs a new

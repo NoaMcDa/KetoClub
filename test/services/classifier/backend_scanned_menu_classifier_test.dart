@@ -814,7 +814,11 @@ void main() {
       // Act
       final result = await _classify(
         _answering(
-          bodyWith(<String, Object?>{'id': 'job-1', 'state': 'queued'}),
+          bodyWith(<String, Object?>{
+            'id': 'job-1',
+            'state': 'queued',
+            'kind': 'dishes',
+          }),
           200,
         ),
       );
@@ -830,8 +834,10 @@ void main() {
       for (final bad in <Object>[
         'job-1',
         <String, Object?>{'state': 'queued'},
-        <String, Object?>{'id': '  '},
-        <String, Object?>{'id': 7},
+        <String, Object?>{'id': '  ', 'kind': 'dishes'},
+        <String, Object?>{'id': 7, 'kind': 'dishes'},
+        <String, Object?>{'id': 'job-1', 'state': 'queued'},
+        <String, Object?>{'id': 'job-1', 'kind': 'something new'},
       ]) {
         // Act
         final result = await _classify(_answering(bodyWith(bad), 200));
@@ -842,47 +848,20 @@ void main() {
       }
     });
 
-    test('a ticket is equal by id and kind and named in toString', () {
+    test('a ticket is equal by id and named in toString', () {
       const ticket = ScanImprovementTicket(id: 'job-1');
       expect(ticket, const ScanImprovementTicket(id: 'job-1'));
       expect(
         ticket.hashCode,
         const ScanImprovementTicket(id: 'job-1').hashCode,
       );
-      expect(ticket.kind, ImprovementKind.pages);
-      expect(
-        ticket,
-        isNot(
-          const ScanImprovementTicket(
-            id: 'job-1',
-            kind: ImprovementKind.dishes,
-          ),
-        ),
-      );
-      expect(ticket.toString(), 'ScanImprovementTicket(job-1, pages)');
+      expect(ticket, isNot(const ScanImprovementTicket(id: 'job-2')));
+      expect(ticket.toString(), 'ScanImprovementTicket(job-1)');
       final menu = _menuOf(1);
       final analysis = _analysisOf(menu);
       expect(
         ScannedMenuRead(menu: menu, analysis: analysis, improvement: ticket),
         isNot(ScannedMenuRead(menu: menu, analysis: analysis)),
-      );
-    });
-
-    test('a ticket of kind dishes is read as one (D38)', () {
-      expect(
-        ScanImprovementTicket.tryFrom(<String, Object?>{
-          'id': 'job-2',
-          'state': 'queued',
-          'kind': 'dishes',
-        }),
-        const ScanImprovementTicket(id: 'job-2', kind: ImprovementKind.dishes),
-      );
-      expect(
-        ScanImprovementTicket.tryFrom(<String, Object?>{
-          'id': 'job-3',
-          'kind': 'something new',
-        })?.kind,
-        ImprovementKind.pages,
       );
     });
   });

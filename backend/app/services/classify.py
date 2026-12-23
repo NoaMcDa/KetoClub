@@ -1,8 +1,7 @@
 """Server-side menu classification for the D25 routes (#333, #527, #557).
 
 :func:`classify` is the one path every D25 route that analyses a text menu
-takes — ``POST /v1/classify``,
-``POST /v1/text-menu`` and ``POST /v1/website-menu``. Nothing here makes a
+takes: ``POST /v1/classify`` and ``POST /v1/website-menu``. Nothing here makes a
 network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
 
 * ``keton``: the analysis cache, Keton, then the rule engine, in
@@ -106,12 +105,9 @@ class ClassifyContext:
     """Everything :func:`classify` reads from the app, bundled once per
     request. ``install_id`` keys ``keton_limiter`` and nothing else.
 
-    ``install_id`` ``None`` is a background classification (a scan read
-    again, #561, :meth:`background`): no request is waiting on it and no
-    install asked for it, so it spends no bucket, and it takes a Keton slot
-    only when one is free and no request is waiting for one
-    (``app.services.keton_classify``), so it never delays a live request
-    by more than the one inference it may already be running."""
+    ``install_id`` ``None`` is the second pass over a long menu's dishes
+    (D38, :meth:`background`): no request is waiting on it and no install
+    asked for it, so it spends no bucket."""
 
     settings: Settings
     analysis_cache: AnalysisCacheRepository
@@ -143,7 +139,7 @@ class ClassifyContext:
 
     @classmethod
     def background(cls, state: Any) -> "ClassifyContext":
-        """The context for a background classification (#561): the app's
+        """The context for the second pass (D38): the app's
         ``state`` (``app.state``) with no install id. Built on the event
         loop, after the lifespan has opened the store and made Keton's
         slots."""
@@ -439,8 +435,8 @@ async def rules_answer(
     parts in worker threads (#761), each dish exactly as in one pass, since
     a dish's verdict depends on its own text and its heading alone.
 
-    Raises :class:`RulesRateLimited`; a background classification (no
-    install id) spends no bucket.
+    Raises :class:`RulesRateLimited`; a context with no install
+    id spends no bucket.
     """
     limiter, install_id = context.rules_limiter, context.install_id
     if limiter is not None and install_id is not None and not limiter.allow(install_id):

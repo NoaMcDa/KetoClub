@@ -290,9 +290,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
         venueName: menu.venueName,
       ),
       analysis: reusable ? analysis : null,
-      dishesJob: reusable && ticket?.kind == ImprovementKind.dishes
-          ? ticket?.id
-          : null,
+      dishesJob: reusable ? ticket?.id : null,
     );
   }
 

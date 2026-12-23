@@ -300,9 +300,8 @@ final class MenuCategory {
 @immutable
 final class Menu {
   /// Creates a menu for [venueRef], fetched at [fetchedAt]. [venueName]
-  /// is optional: not every platform payload names the venue it belongs
-  /// to (see `WoltMenuMapper`), and a menu with no name is still a valid
-  /// menu.
+  /// is optional: a pasted or scanned menu does not name its venue, and a
+  /// menu with no name is still a valid menu.
   const new({
     required this.venueRef,
     required this.currency,

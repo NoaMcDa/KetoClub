@@ -76,8 +76,8 @@ answers a menu. Do not add a second.
 
 ## The Python copy of the Dart rules
 
-`app/keto`, `app/platforms` and `app/website` are ports, proven equal to the Dart
-code by the 12 golden documents in `tests/fixtures/golden/` (D25). Change the Dart
+`app/keto` and `app/website` are ports, proven equal to the Dart
+code by the 10 golden documents in `tests/fixtures/golden/` (D25). Change the Dart
 code first, then run the golden steps in `/CLAUDE.md`. `app/keto` imports no web,
 HTTP or database code.
 

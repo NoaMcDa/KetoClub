@@ -1,21 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 
-/// A better answer the server is making for an open menu: a better reading
-/// of a scan (issue #568), or Keton's verdicts for the dishes past its
-/// per-request limit (architecture.md D38). The job [id] it named, what it
-/// makes better ([kind]), and when the app heard of it, [since], from which
-/// the menu screen counts its longest wait.
+/// The second pass the server is running for a menu: Keton's verdicts for
+/// the dishes past its per-request limit (architecture.md D38). The job
+/// [id] it named, and when the app heard of it, [since], from which the
+/// menu screen counts its longest wait.
 @immutable
 final class PendingImprovement {
   /// Creates a pending improvement of job [id], heard of at [since].
-  const new({
-    required this.id,
-    required this.since,
-    this.kind = ImprovementKind.pages,
-  });
+  const new({required this.id, required this.since});
 
   /// The server's opaque name for the job.
   final String id;
@@ -23,18 +17,12 @@ final class PendingImprovement {
   /// When the answer named the job.
   final DateTime since;
 
-  /// What the job makes better.
-  final ImprovementKind kind;
-
   @override
   bool operator ==(Object other) =>
-      other is PendingImprovement &&
-      other.id == id &&
-      other.since == since &&
-      other.kind == kind;
+      other is PendingImprovement && other.id == id && other.since == since;
 
   @override
-  int get hashCode => Object.hash(id, since, kind);
+  int get hashCode => Object.hash(id, since);
 
   @override
   String toString() => 'PendingImprovement($id)';
@@ -59,13 +47,11 @@ final class PendingImprovement {
 /// (issue #82); the menu screen reads it. Not a `ChangeNotifier`: the
 /// pages are put before the menu screen that reads them is pushed.
 ///
-/// It also keeps, beside the pages, the better reading the server is
-/// making of a scan ([putImprovement], issue #568), so the menu screen can
-/// follow it while the menu is open. That too is memory only: after a
-/// restart the first reading simply stays. The same map holds the job
-/// judging the dishes past the server's limit for any menu, scanned or
-/// not (D38), keyed by the menu's reference, so reopening the menu in the
-/// same session follows it again.
+/// It also keeps the job judging the dishes past the server's limit for any
+/// menu, scanned or not ([putImprovement], D38), keyed by the menu's
+/// reference, so the menu screen can follow it, and follow it again when the
+/// menu is reopened in the same session. That too is memory only: after a
+/// restart the first verdicts simply stay.
 final class ScannedPagesRegistry {
   /// Creates an empty registry holding at most [capacity] scans.
   new({this.capacity = defaultCapacity})
@@ -135,8 +121,8 @@ final class ScannedPagesRegistry {
     _unread.remove(ref);
   }
 
-  /// Keeps [improvement] as the better reading the server is making of
-  /// [ref]'s scan, replacing any kept for [ref] and evicting the oldest
+  /// Keeps [improvement] as the second pass the server is running for
+  /// [ref]'s menu, replacing any kept for [ref] and evicting the oldest
   /// when this one would exceed [capacity].
   void putImprovement(VenueRef ref, PendingImprovement improvement) {
     _improvements
@@ -147,28 +133,12 @@ final class ScannedPagesRegistry {
     }
   }
 
-  /// The better reading being made of [ref]'s scan, or null when none is
+  /// The second pass being run for [ref]'s menu, or null when none is
   /// being followed.
   PendingImprovement? improvementFor(VenueRef ref) => _improvements[ref];
 
-  /// Stops following the better reading of [ref]'s scan, if any.
+  /// Stops following the second pass of [ref]'s menu, if any.
   void removeImprovement(VenueRef ref) {
     _improvements.remove(ref);
-  }
-
-  /// Moves the pages kept for [from] to [to] (issue #568): the better
-  /// reading of a scan has other dishes, so another reference, but it was
-  /// read from the same pages. Forgets any improvement kept for [from]. A
-  /// no-op for the pages when none are kept for [from]. The pages the
-  /// first reading found too small or could not read (issue #565) are
-  /// dropped, under either reference: the better reading is a new reading,
-  /// and they described the first one.
-  void move(VenueRef from, VenueRef to) {
-    _improvements.remove(from);
-    _tooSmall.remove(from);
-    _unread.remove(from);
-    if (from == to) return;
-    final scan = _scans.remove(from);
-    if (scan != null) put(to, scan);
   }
 }
