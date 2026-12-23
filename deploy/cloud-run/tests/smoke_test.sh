@@ -175,12 +175,12 @@ expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/k
 expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"
 expect "the app keeps its own map tiles by default (D63)" "^MAP_TILE_URL_TEMPLATE: ''$"
 expect "against this project's Firebase" "^FIREBASE_PROJECT_ID: 'test-project'$"
-has_line "the web build's Pages origins, https only" "CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$'"
+has_line "the web build's own origins, https only" "CORS_ORIGIN_REGEX: '^https://ketoclub-web\.(web\.app|firebaseapp\.com)$'"
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
   WEB_DOMAIN=app.keto-club.example APP_CHECK_MODE=enforce-writes FAKE_FIRESTORE=1 \
   "${scripts}/deploy_service.sh" >/dev/null
-has_line "the custom domain beside the Pages origins" "CORS_ORIGIN_REGEX: '^https://(([a-z0-9-]+\.)?ketoclub\.pages\.dev|app\.keto-club\.example)$'"
+has_line "the custom domain beside them" "CORS_ORIGIN_REGEX: '^https://(ketoclub-web\.(web\.app|firebaseapp\.com)|app\.keto-club\.example)$'"
 expect "App Check enforced when asked" "^APP_CHECK_MODE: 'enforce-writes'$"
 fresh
 refuses "an unknown App Check mode" env APP_CHECK_MODE=strict FAKE_FIRESTORE=1 \

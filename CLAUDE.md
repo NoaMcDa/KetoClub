@@ -271,14 +271,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > shuts the Cloud Run service down (reversible, billing never detached;
 > `deploy/cloud-run/install_cost_cap.sh`), App Check in `monitor` at launch
 > and `enforce-writes` about two weeks later (`docs/DEPLOY_CLOUD_RUN.md`
-> §15), and the web build on Cloudflare Pages
-> (`deploy/cloudflare-pages/build.sh`, `docs/DEPLOY_WEB.md`) with a
-> Content-Security-Policy written per build into `_headers` by
+> §15), and the web build on static hosting,
+> Firebase Hosting since D65 (`deploy/firebase-hosting/build.sh`, `docs/DEPLOY_WEB.md`) with a
+> Content-Security-Policy written per build into `build/firebase.json` by
 > `web_headers.py` (#707). **`web/index.html` takes no inline script or
 > style** (the splash lives in `web/splash.css` and `web/splash.js`;
 > `test/web_shell_test.dart` pins it). A new origin the web build talks to
 > must be added to `web_headers.py`, or the browser blocks it. **Since D65
-> nothing deploys by itself:** the owner starts `deploy-backend.yml` by hand
+> nothing deploys by itself:** the owner starts `deploy.yml` by hand
 > and approves each run. Chain
 > nutrition (#183) is dropped. Nothing is deployed.
 >

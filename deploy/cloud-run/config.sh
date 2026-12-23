@@ -133,16 +133,17 @@ FACTS_MODEL="${FACTS_MODEL:-}"
 readonly FACTS_BUDGET_CEILING_USD=7
 FACTS_MONTHLY_BUDGET_USD="${FACTS_MONTHLY_BUDGET_USD:-${FACTS_BUDGET_CEILING_USD}}"
 
-# --- The web build's origins (Cloudflare Pages, D60) --------------------------------
+# --- The web build's origins (Firebase Hosting, D65) ---------------------------
 # The browser origins the backend answers (its CORS_ORIGIN_REGEX). The web
-# build is served by Cloudflare Pages from https://<PAGES_PROJECT>.pages.dev,
-# and each preview from https://<hash or branch>.<PAGES_PROJECT>.pages.dev.
-# If Cloudflare gave the project another subdomain (the name was taken), set
-# PAGES_PROJECT to the subdomain the dashboard shows.
-PAGES_PROJECT="${PAGES_PROJECT:-ketoclub}"
+# build is on Firebase Hosting in a Google project of its own with no billing
+# account, so it can never be charged for: past 10 GB in a month the site
+# pauses. That project's id is the site's name, and the site answers at
+# https://<WEB_PROJECT>.web.app and https://<WEB_PROJECT>.firebaseapp.com.
+# Project ids are unique over all of Google: set this to the one Google gave.
+WEB_PROJECT="${WEB_PROJECT:-ketoclub-web}"
 # The web build's custom domain, e.g. app.ketoclub.example: a placeholder
 # until the owner has one (docs/DEPLOY_WEB.md, "A custom domain"). Empty:
-# the pages.dev origins only.
+# the two addresses above only.
 WEB_DOMAIN="${WEB_DOMAIN:-}"
 
 # --- The cap (constants; #666) ------------------------------------------------
@@ -215,9 +216,9 @@ IMAGE_REPO="${REGISTRY_HOST}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}"
 RUNTIME_SA="${RUNTIME_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 CAP_SA="${CAP_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 BUILDER_SA="${BUILDER_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
-# The backend's CORS_ORIGIN_REGEX: the Pages site, its previews and the
-# custom domain, https only. An exported CORS_ORIGIN_REGEX replaces it whole.
-web_origins="([a-z0-9-]+\\.)?${PAGES_PROJECT//./\\.}\\.pages\\.dev"
+# The backend's CORS_ORIGIN_REGEX: the web build's two addresses and
+# the custom domain, https only. An exported CORS_ORIGIN_REGEX replaces it whole.
+web_origins="${WEB_PROJECT}\\.(web\\.app|firebaseapp\\.com)"
 if [[ -n "${WEB_DOMAIN}" ]]; then
   web_origins="(${web_origins}|${WEB_DOMAIN//./\\.})"
 fi
@@ -243,5 +244,5 @@ export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   BUDGET_AMOUNT BUDGET_CURRENCY FIREBASE_PROJECT_ID APP_CHECK_MODE \
   MAP_TILE_URL_TEMPLATE MAP_TILE_ATTRIBUTION \
   FACTS_ENGINE FACTS_MODEL FACTS_MONTHLY_BUDGET_USD \
-  PAGES_PROJECT WEB_DOMAIN CORS_ORIGIN_REGEX \
+  WEB_PROJECT WEB_DOMAIN CORS_ORIGIN_REGEX \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR

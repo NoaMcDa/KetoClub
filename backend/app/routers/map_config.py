@@ -21,7 +21,7 @@ and costs nothing to make, so the route is in the light per-address bucket
 An ``Authorization`` header is refused, as on every public route.
 
 On the web build the Content-Security-Policy must also allow a new tile
-host (``KETOCLUB_MAP_TILE_ALT_URLS``, ``deploy/cloudflare-pages``), so a
+host (``KETOCLUB_MAP_TILE_ALT_URLS``, ``deploy/firebase-hosting``), so a
 switch there needs the web build's headers redeployed first.
 """
 

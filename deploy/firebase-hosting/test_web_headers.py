@@ -1,13 +1,12 @@
-"""Tests for web_headers.py (#707, architecture.md D60). Standard library
+"""Tests for web_headers.py (#707, architecture.md D65). Standard library
 only; run by check.sh:
 
-    python3 -m unittest discover -s deploy/cloudflare-pages
+    python3 -m unittest discover -s deploy/firebase-hosting
 """
 
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -206,12 +205,11 @@ class PolicyTest(unittest.TestCase):
 
 class HeadersFileTest(unittest.TestCase):
     def test_one_rule_for_every_path(self) -> None:
-        text = wh.headers_file(BASE, [])
-        lines = [line for line in text.splitlines() if not line.startswith("#")]
-        self.assertEqual(lines[0], "/*")
-        names = [line.split(":", 1)[0].strip() for line in lines[1:]]
+        hosting = json.loads(wh.config_file(BASE, []))["hosting"]
+        [rule] = hosting["headers"]
+        self.assertEqual(rule["source"], "**")
         self.assertEqual(
-            names,
+            [header["key"] for header in rule["headers"]],
             [
                 "Content-Security-Policy",
                 "Strict-Transport-Security",
@@ -220,28 +218,37 @@ class HeadersFileTest(unittest.TestCase):
                 "Referrer-Policy",
                 "Permissions-Policy",
                 "Cross-Origin-Opener-Policy",
+                "Cache-Control",
             ],
         )
-        for line in lines[1:]:
-            self.assertTrue(line.startswith("  "), line)
-            self.assertLessEqual(len(line), 2000)
+
+    def test_an_unknown_path_is_the_apps_own(self) -> None:
+        # The app uses path URLs (/menu/...).
+        hosting = json.loads(wh.config_file(BASE, []))["hosting"]
+        self.assertEqual(hosting["public"], "web")
+        self.assertEqual(
+            hosting["rewrites"], [{"source": "**", "destination": "/index.html"}]
+        )
+
+    def test_no_file_outlives_its_build(self) -> None:
+        self.assertIn("must-revalidate", wh.headers(BASE, [])["Cache-Control"])
 
     def test_the_page_may_still_ask_for_a_position(self) -> None:
         # The map's "my location" runs in the browser too.
-        text = wh.headers_file(BASE, [])
-        self.assertIn("geolocation=(self)", text)
-        self.assertIn("camera=()", text)
+        value = wh.headers(BASE, [])["Permissions-Policy"]
+        self.assertIn("geolocation=(self)", value)
+        self.assertIn("camera=()", value)
 
     def test_referrer_kept_for_the_tile_server(self) -> None:
-        self.assertIn(
-            "Referrer-Policy: strict-origin-when-cross-origin",
-            wh.headers_file(BASE, []),
+        self.assertEqual(
+            wh.headers(BASE, [])["Referrer-Policy"],
+            "strict-origin-when-cross-origin",
         )
 
     def test_report_only_when_asked(self) -> None:
-        text = wh.headers_file({**BASE, "KETOCLUB_CSP_REPORT_ONLY": "true"}, [])
-        self.assertIn("  Content-Security-Policy-Report-Only: ", text)
-        self.assertNotIn("  Content-Security-Policy: ", text)
+        sent = wh.headers({**BASE, "KETOCLUB_CSP_REPORT_ONLY": "true"}, [])
+        self.assertIn("Content-Security-Policy-Report-Only", sent)
+        self.assertNotIn("Content-Security-Policy", sent)
 
 
 class FlutterFireHashesTest(unittest.TestCase):
@@ -295,14 +302,13 @@ class MainTest(unittest.TestCase):
         from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "_headers"
+            out = Path(tmp) / "firebase.json"
             with mock.patch.dict(os.environ, BASE, clear=True):
                 self.assertEqual(wh.main(["--out", str(out)]), 0)
             text = out.read_bytes()
             self.assertNotIn(b"\r\n", text)
-            self.assertTrue(
-                re.search(rb"^  Content-Security-Policy: ", text, re.MULTILINE)
-            )
+            self.assertIn(b'"Content-Security-Policy"', text)
+            self.assertIn("hosting", json.loads(text))
             with mock.patch.dict(os.environ, {}, clear=True):
                 self.assertEqual(wh.main(["--out", str(out)]), 1)
 
