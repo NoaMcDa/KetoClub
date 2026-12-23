@@ -1,4 +1,4 @@
-"""A model's reply as one answer per dish, with nothing dropped or mended.
+"""A model's reply as one answer per dish, with no value guessed.
 
 Every dish a request sent ends in exactly one state:
 
@@ -11,10 +11,14 @@ Every dish a request sent ends in exactly one state:
   JSON at all, or never came.
 
 Nothing is repaired: a wrong value is not coerced, a missing key is not
-filled in. One leniency is counted instead of hidden: a reply that wraps
-its JSON in a Markdown code fence is read from inside the fence, and the
-request is marked ``fenced`` so the report can say how often a model failed
-to answer bare JSON.
+filled in. Two leniencies change only where something is written:
+
+* A reply that wraps its JSON in a Markdown code fence is read from inside
+  the fence, and the request is marked ``fenced`` so the report can say how
+  often a model failed to answer bare JSON.
+* A carb fact or flag written beside its list as ``"name": true`` is put in
+  the list, and one written as ``false`` is left out, which is what both
+  say (see ``_filed``).
 """
 
 import json
@@ -87,6 +91,26 @@ def _load(text: str) -> tuple[object, bool, bool]:
     return None, False, False
 
 
+def _filed(facts: Any, schema: Schema) -> Any:
+    """``facts`` with each carb fact and flag inside the list it belongs to.
+
+    A model sometimes writes ``"keto_option_exists": true`` as a key of its
+    own. The words are the schema's and the meaning is plain, so the dish is
+    not thrown away for it. Any other unknown key still breaks the schema.
+    """
+    if not isinstance(facts, dict):
+        return facts
+    filed = dict(facts)
+    for name in ("carb_facts", "carb_flags"):
+        if not isinstance(filed.get(name), list):
+            continue
+        for word in schema["properties"][name]["items"]["enum"]:
+            if word in filed and isinstance(filed[word], bool):
+                if filed.pop(word) and word not in filed[name]:
+                    filed[name] = [*filed[name], word]
+    return filed
+
+
 def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply:
     """The answers ``text`` gives for the dishes ``ids``. Never raises."""
     nothing = {dish_id: MISSING for dish_id in ids}
@@ -103,7 +127,7 @@ def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply
     for entry in entries:
         dish_id = entry.get("id") if isinstance(entry, dict) else None
         if isinstance(dish_id, str) and dish_id in nothing:
-            seen.setdefault(dish_id, []).append(entry.get("facts"))
+            seen.setdefault(dish_id, []).append(_filed(entry.get("facts"), schema))
         else:
             unexpected += 1
     answers = dict(nothing)
