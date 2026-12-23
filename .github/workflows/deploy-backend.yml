@@ -1,5 +1,11 @@
-# Deploys the backend to Cloud Run after every green CI run on main (the
-# owner's decision of 2026-12-16, architecture.md D60).
+# Deploys the backend to Cloud Run, only when the owner starts it by hand and
+# approves it (her decision of 2026-12-23, architecture.md D65: nothing goes
+# to the cloud without her permission). No push and no merge starts it.
+#
+# Start: Actions → Deploy backend → Run workflow, on the branch to deploy.
+# GitHub shows the button only once this file is on the default branch. The
+# run stops unless CI passed on that commit and the "production" environment
+# asks for a reviewer, and then waits for that approval.
 #
 # Keyless: GitHub's OIDC token is exchanged through Workload Identity
 # Federation for a short-lived token of one deploy service account. No JSON
@@ -9,7 +15,7 @@
 #
 # It does nothing until these repository variables are set (Settings →
 # Secrets and variables → Actions → Variables; docs/DEPLOY_CLOUD_RUN.md,
-# "Automatic deploys"):
+# "Deploys from GitHub"):
 #   GCP_PROJECT_ID     the Cloud Run project
 #   GCP_WIF_PROVIDER   projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
 #   GCP_DEPLOY_SA      the deploy service account's email
@@ -17,10 +23,6 @@
 name: Deploy backend
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,14 +34,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to Cloud Run
+  check:
+    name: May this be deployed?
+    # The repository's owner only, whoever else may write to it.
     if: >-
       vars.GCP_PROJECT_ID != '' && vars.GCP_WIF_PROVIDER != '' &&
-      vars.GCP_DEPLOY_SA != '' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'))
+      vars.GCP_DEPLOY_SA != '' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Stop unless a person must approve every deploy
+        run: |
+          rules="$(gh api "repos/${REPO}/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')" || rules=0
+          if [[ "${rules:-0}" == 0 ]]; then
+            echo "::error::the production environment has no required reviewer; add one first (docs/DEPLOY_CLOUD_RUN.md, section 17)"
+            exit 1
+          fi
+      - name: Stop unless CI passed on this commit
+        run: |
+          passed="$(gh api "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${SHA}&status=success" \
+            --jq .total_count)"
+          if [[ "${passed}" == 0 ]]; then
+            echo "::error::CI has not passed on ${SHA}; run the CI workflow on this branch first"
+            exit 1
+          fi
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: check
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -56,9 +85,6 @@ jobs:
       FACTS_MONTHLY_BUDGET_USD: ${{ vars.FACTS_MONTHLY_BUDGET_USD }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # The commit CI passed, not whatever main is by now.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
@@ -67,7 +93,7 @@ jobs:
       - name: Stop if the kill switch has closed the service
         # deploy_service.sh makes the service public again, which would undo
         # the budget's shut-down (D60). A closed service is reopened by hand
-        # (docs/DEPLOY_CLOUD_RUN.md section 7), never by a merge.
+        # (docs/DEPLOY_CLOUD_RUN.md section 7), never by a deploy.
         run: |
           if gcloud run services describe ketoclub-backend --region me-west1 \
             --project "${PROJECT_ID}" --format 'value(metadata.name)' >/dev/null 2>&1 &&
