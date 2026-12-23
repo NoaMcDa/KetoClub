@@ -101,7 +101,8 @@ answer about a sandwich.
 | The dish | Keto, low carb, gluten free, paleo | Whole food |
 |---|---|---|
 | A sandwich, a baguette, a filled bagel, a hot dog in a bun | Does not fit: the bread is the dish | Does not fit, unless the menu says the bread is whole |
-| A filled tortilla, wrap, burrito, laffa roll or injera roll | The same | The same |
+| A filled tortilla, wrap, burrito or laffa roll | The same | The same |
+| An injera roll | The same, but gluten free asks: teff has no gluten, and some mix it with wheat | The same |
 | A taco | The same. A corn taco is judged for gluten by its own flour | The same |
 | A burger in a bun | With a change: without the bun | With a change |
 | Shawarma, falafel, sabich, schnitzel, kebab or skewers in a pita or laffa | Ask: "Do you have this on a plate?" When the menu offers a plate: with a change | The same |
@@ -128,6 +129,15 @@ of the rule leave open is **inference**:
 | Arayes, a quesadilla, a toastie | Cooked with the bread, so the bread is the dish. As before. |
 | A burger that names no bun | Its flour is asked about. |
 | A bread for a name, and no filling written | The bread is refused, and every other preference asks. |
+
+**Four more answers, at 23:37 the same evening** (issue #872).
+
+| Question | Her answer | Where |
+|---|---|---|
+| A cake whose flour the menu does not write | It has flour: gluten free is refused. A cheesecake, a soufflé, a cake of nuts and a keto cake are asked about | Sections 4.2 and 5 |
+| The gluten of an injera roll | Ask. Its bread is still the dish for keto, low carb, paleo and whole food | Section 5 |
+| The question lines of a menu that makes no changes, the English on bread, and the safety text of every mix | Approved as they stand | Sections 12 and 13 |
+| "Vegan" on the menu, beside a cheese that it names | The menu's word still wins, as before | Section 5 |
 
 Later the same day she answered the eleven questions that were open (issue
 #843, decision D78). Section 16.1 lists her answers. Six changed a rule: what
@@ -530,7 +540,8 @@ Foundation.
 | Hebrew | לחם, פיתה, לאפה, לחמנייה, בגט, בייגל, פסטה, קוסקוס, פתיתים, בורגול, קמח, פירורי לחם, בצק, שניצל, רוטב סויה, טריאקי, סייטן, בירה, כוסמין |
 | English | bread, pita, bun, pasta, couscous, bulgur, flour, breadcrumbs, batter, dough, schnitzel, soy sauce, teriyaki, seitan, beer, spelt |
 | A Hebrew trap | כוסמין (spelt) is wheat. כוסמת (buckwheat) is not. |
-| Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. Injera ("some restaurants may combine teff flour with a more economical flour such as barley or wheat", https://gluten.org/2021/09/29/embark-on-an-exploration-of-ethiopian-food/). |
+| Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. Injera ("some restaurants may combine teff flour with a more economical flour such as barley or wheat", https://gluten.org/2021/09/29/embark-on-an-exploration-of-ethiopian-food/). A cheesecake, a soufflé, a fondant, a cake of nuts (https://en.wikipedia.org/wiki/Cheesecake). |
+| Cakes | `core`, also when no flour is written: a cake, tart, pie, cookie, brownie, éclair or another sweet of batter or pastry (https://en.wikipedia.org/wiki/Cake, https://en.wikipedia.org/wiki/Tart). **Owner's decision** (2026-12-23). The exceptions are in section 5. |
 | Soy sauce | `possible` as a seasoning. `core` when the sauce is what the dish is: teriyaki, a soy glaze. The role is an **inference**, and the owner's decision 6. |
 | Oats | `possible`, not `none`. **Sourced**: sources disagree; ordinary oats are contaminated (Coeliac UK; Celiac Disease Foundation). |
 | Not flagged | Omelettes, cream soups, dressings and marinades are named as hidden sources by the Celiac Disease Foundation, and are not flagged here: it would mark most of a menu "ask". The owner's decision 20. Gluten in miso: **unknown**. |
@@ -755,7 +766,10 @@ into a sausage. Always inside `meat`.
 | Crab sticks | `fish_seafood`; `shellfish` is `possible` | Made of fish; some hold crab extract (**inference**). |
 | Fish sauce, oyster sauce, dashi | `fish_seafood` | It is fish. `possible` where the dish type usually has it (4.7). |
 | A dressing with fish sauce, poured on | `removable`. `core` in a salad pounded or mixed with it by kind (papaya salad). | Question 3's exception: a whole dressing can be left off. |
-| The flour of a cake, a tart or a cheesecake, not written | `gluten` is `possible`. `core` when the menu's words show it: dough, a biscuit base, a sponge. | Some are made with almonds, and some have no base (**inference**, 2026-12-23). |
+| The flour of a cake, tart, pie, cookie, brownie, éclair or another sweet of batter or pastry, not written | `gluten`, `grains` and `refined_grain` are `core` | **Owner's decision** (2026-12-23): it is made of wheat flour (https://en.wikipedia.org/wiki/Cake, https://en.wikipedia.org/wiki/Tart). A pecan pie has a crust of flour too. With whole wheat or spelt flour, `refined_grain` is `possible`. |
+| The flour of a cheesecake, soufflé, fondant, fudge, mousse cake, ice cream or cold cake; of a cake of nuts or coconut, or a tart with such a base; of a cake sold as keto | `possible`. `core` when the menu's words show it: dough, a biscuit base, a sponge. | **Owner's decision** (2026-12-23). Some have no base, and some are made of ground nuts (https://en.wikipedia.org/wiki/Cheesecake). A flour that is named and is not of wheat, such as rice flour, is asked about too (**inference**). |
+| A cake that the menu calls flourless or gluten-free; shepherd's pie, cottage pie, rice cakes, a potato cake | no flour is added | The menu's word, or no batter at all. "Can be made gluten-free" is an offer: ask. Fish, crab and meat cakes are read as patties: ask about the binder. |
+| A cake beside another dish, or only in the heading | nothing | "Coffee and cake" says nothing of the coffee. |
 | A usual food nobody wrote: the cheese of a lasagne, the cream of a lemon filling | `possible`, never `core` | `core` is for a food the text names, or that a list of section 4 calls `core`. |
 | Gelatin | its own group | Section 4.14. |
 | Fining in wine, bone-char sugar | not tracked | Invisible in menu text. PETA: "We discourage vegans from grilling waiters at restaurants about micro-ingredients". |
@@ -773,10 +787,11 @@ into a sausage. Always inside `meat`.
 | Pita of arayes | `core` | The meat is grilled inside it (**sourced**). No plate version exists. |
 | A burger's bun | `removable` | **Sourced** (Diet Doctor; a "בצלחת" category on one Wolt menu). |
 | A sandwich, a baguette, a filled bagel, a hot dog in a bun, a wrap, a burrito, a taco, a filled laffa roll or injera roll | the bread is `core` | **Owner's decision** (D80): the bread is the dish. It replaces "its filling on a plate". |
+| The gluten of an injera roll | `possible`. `core` when the text names wheat, barley, rye or spelt. | **Owner's decision** (2026-12-23). `grains` and `refined_grain` stay `core`. |
 | A dish laid on bread | `removable`. `core` when the name is bruschetta, toast, crostini or an open sandwich. | **Owner's decision** (D80). |
 | A toastie, a panini, a melt, a quesadilla, burekas, a ready or packed sandwich | the bread is `core` | Cooked together, or made ahead (**sourced** for ready items, Mashed). |
 | Sushi rice | `core` | The roll is built on it. Removable only if the menu offers a roll without rice. |
-| The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. One exception (2026-12-23): a dish marked vegan that itself names honey or fish sauce is asked about it. "Without honey" is not that. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
+| The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. One exception (2026-12-23): a dish marked vegan that itself names honey or fish sauce is asked about it. "Without honey" is not that. "Vegan" also wins over a cheese that is named beside it: the owner kept this on 2026-12-23. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
 | Milk chocolate, plain "chocolate" | `added_sugar` core. `dairy`: core for milk chocolate, `possible` for plain "chocolate". | Dark chocolate may have no milk. |
 | A choice of milk in a coffee | every milk's group is `removable` with an option | Each is one option of a mandatory choice. Oat milk brings `gluten` and `grains`. |
 
@@ -1397,17 +1412,17 @@ suitable", and the app suggests another dish (**owner's ruling** R1).
 | `swap_side` | low carb, `fixed_carb_side` or `carb_choice` | Swap the side for a salad or vegetables, or have half of it | להחליף את התוספת בסלט או בירקות, או לקבל חצי ממנה |
 | `without_topping` | low carb, `carb_base_or_topping` | Without the starchy part, such as mash, rice or croutons | בלי הפחמימה שבמנה, כמו פירה, אורז או קרוטונים |
 
-**The hint on a refused bread** (D80, the owner's words; the English is its
-twin). It is shown on the dish, and it is not said to a waiter: "The bread is
-part of the dish. Look for a similar salad or plate on the menu.", "הלחם הוא
-חלק מהמנה. אפשר לחפש בתפריט סלט או צלחת דומים." It is shown when the bread
-alone refuses the dish for every chosen preference that refuses it, because a
-salad with the same bacon would not help a vegetarian. Keto chosen alone shows
-Keton's own analysis, and no hint.
+**The hint on a refused bread** (D80, the owner's words; she approved the
+English on 2026-12-23, issue #872). It is shown on the dish, and it is not said
+to a waiter: "The bread is part of the dish. Look for a similar salad or plate
+on the menu.", "הלחם הוא חלק מהמנה. אפשר לחפש בתפריט סלט או צלחת דומים." It is
+shown when the bread alone refuses the dish for every chosen preference that
+refuses it, because a salad with the same bacon would not help a vegetarian.
+Keto chosen alone shows Keton's own analysis, and no hint.
 
 **On a menu that makes no changes** (section 11) each change is a question.
-**Draft, not approved** (`dietMayBeWithoutEn` and the lines after it in
-`constants.dart`).
+**Approved by the owner on 2026-12-23** (issue #872; `dietMayBeWithoutEn` and
+the lines after it in `constants.dart`).
 
 | Instead of | English | Hebrew |
 |---|---|---|
@@ -1496,7 +1511,7 @@ differences:
 
 A choice that mixes one of these with gluten-free or dairy-free is put
 together from the same parts, and says "הם" as the first approved text does.
-She has not been shown those mixes word for word.
+She approved every mix on 2026-12-23 (issue #872).
 
 In the code these four profiles are `NOT_MEDICAL_PROFILES`
 (`backend/app/facts/names.py`), so a screen can find them without a list of
@@ -2087,8 +2102,7 @@ this document, under "The owner's answers of 2026-12-23". Decision D80.
 
 ### 16.2 Still open
 
-Nothing about the rules is open. The question lines of section 12 for a menu
-that makes no changes are drafts until she approves them.
+Nothing about the rules is open.
 
 ---
 
