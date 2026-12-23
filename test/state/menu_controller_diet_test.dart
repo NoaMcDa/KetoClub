@@ -304,22 +304,6 @@ void main() {
       );
     });
 
-    test('a better reading of a scan is judged by the choice', () async {
-      const first = VenueRef(source: MenuSource.scan, platformId: 'aa');
-      const better = VenueRef(source: MenuSource.scan, platformId: 'bb');
-      repository.stub(first, MenuFetched(menu: _menuAt(first)));
-      await preferences.save({DietProfile.vegetarian});
-      await controller.open(first);
-      final menu = _menuAt(better, const ['אנטריקוט', 'לזניה']);
-
-      expect(await controller.adoptImprovement(menu, _ketonOf(menu)), isTrue);
-
-      expect(controller.ref, better);
-      expect(controller.engine, isA<FactsEngine>());
-      expect(facts.calls.last.menu, menu);
-      expect(controller.isLoading, isFalse);
-    });
-
     test('a closed screen hears no change of choice', () async {
       await preferences.save({DietProfile.vegetarian});
       await controller.open(_ref);

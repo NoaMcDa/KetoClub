@@ -270,54 +270,67 @@ switch shuts the service down; both are the scripts' defaults. If the
 billing account bills in another currency than US dollars, have the amount
 in that currency ready (step 7).
 
-### Step 1. A project with billing
-
-In the console: create a project (for example `ketoclub-prod`), and link a
-billing account (Billing → Link a billing account). A billing account is
-required even for the free tier, and signing up asks for a card
-([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
-Or in Cloud Shell:
-
-```bash
-gcloud projects create ketoclub-prod --name "Komeet"
-gcloud billing accounts list                      # note the ACCOUNT_ID
-gcloud billing projects link ketoclub-prod --billing-account ACCOUNT_ID
-gcloud config set project ketoclub-prod
-```
-
-You need Owner on the project and Billing Account Administrator (or Costs
-Manager) on the billing account; the person who created both has them.
-
-### Step 2. The code
+### The one command (D71)
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git
-cd Komeet
-git checkout claude/keton-epic   # until it is merged into main
+cd KetoClub
+deploy/cloud_setup.sh
 ```
 
-(If the repository is private, `git clone` asks for a GitHub user name and a
-personal access token as the password.)
+It asks for the names it needs and then does the whole setup, one step at a
+time. Before each step it says what it makes and whether that can ever cost
+money, and waits for a typed **yes**; any other answer stops it there. It
+uploads nothing. Run it again at any time: a finished step is only looked at.
 
-### Step 3. One-time setup
+| Step | What it makes | Script | Below |
+|---|---|---|---|
+| 1 | The server's project, linked to the card | | step 1 |
+| 2 | **The spending limit and the off switch** | `install_cost_cap.sh` | step 7 |
+| 3 | The image repository, the server's identity | `setup.sh` | step 3 |
+| 4 | The database | `firestore_setup.sh` | step 3b |
+| 5 | The emails | `alerts_setup.sh` | step 7b |
+| 6 | The link between GitHub and Google | | section 17 |
+| 7 | The web app's own project, with no card | | `docs/DEPLOY_WEB.md` |
 
-```bash
-deploy/cloud-run/setup.sh
-```
+It makes nothing after step 2 unless the limit is complete: the budget
+exists, it may tell the switch, and the switch is running for real. It stops
+if the web app's project has a billing account. It ends with a numbered list
+of what only a person can do.
 
-Enables the APIs, creates the image repository in me-west1 with a cleanup
+**By hand, only these:** a billing account with your card (step 1), the
+operator's password (step 5), the numbered list the script prints
+(section 17 and `docs/DEPLOY_WEB.md` section 1), then the first upload with
+the Deploy button (section 17). After it, run the script once more for the
+daily reminder, and do steps 8 to 12. Steps 4 and 6 are the upload by hand,
+for when GitHub cannot do it.
+
+### Step 1. A billing account
+
+Google asks for a card even for the free tier
+([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+Only you can add it: <https://console.cloud.google.com/billing>. The script
+makes the project and links it. You need Owner on the project and Billing
+Account Administrator (or Costs Manager) on the billing account; the person
+who created both has them.
+
+### Step 2. The code
+
+The clone above. If the repository is private, `git clone` asks for a GitHub
+user name and a personal access token as the password. To set up from a
+branch that is not merged: `git checkout <branch>` before the script.
+
+### Step 3. The server's own parts (the script's step 3)
+
+`setup.sh` enables the APIs, creates the image repository in me-west1 with a cleanup
 policy (keep the two newest images), and the service's own identity, which
 may look up a signed-in user in the Firebase project
 (`roles/firebaseauth.viewer`) and delete one (`ketoclubAccountDeleter`, a
 custom role the script makes, #811). Safe to run again.
 
-### Step 3b. Firestore
+### Step 3b. Firestore (the script's step 4)
 
-```bash
-deploy/cloud-run/firestore_setup.sh
-```
-
-Enables Firestore and its security-rules API, creates the database in
+`firestore_setup.sh` enables Firestore and its security-rules API, creates the database in
 me-west1 (native mode) unless it exists, gives the service's identity
 `roles/datastore.user`, uploads and releases `deploy/cloud-run/firestore.rules`
 (every client refused) and applies `deploy/cloud-run/firestore.indexes.json`:
@@ -395,20 +408,22 @@ App Check starts in `monitor` (D60): `/v1/health` answers as before, and
 `GET /v1/admin/metrics` counts each write's token under `app_check`
 (section 15).
 
-### Step 7. Install the cap
+### Step 7. The cap (the script's step 2)
 
-```bash
-deploy/cloud-run/install_cost_cap.sh
-```
+`install_cost_cap.sh` runs right after the card is linked, before anything
+Google can charge for and before any server exists (D71). The budget is made
+first, then the switch.
 
 The budget is **$10 a month** (`BUDGET_AMOUNT=10`, `BUDGET_CURRENCY=USD` in
 `config.sh`, the owner's choice of 2026-12-16). A budget is kept in its
-billing account's currency, and the script stops if the account bills in
-another one: then give the amount in that currency, for example
-`BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 deploy/cloud-run/install_cost_cap.sh`
+billing account's currency: when the account bills in another one,
+`cloud_setup.sh` asks for the amount in it. To change the limit later, for
+example `BUDGET_CURRENCY=ILS BUDGET_AMOUNT=37 deploy/cloud-run/install_cost_cap.sh`
 (37 is an example; convert at the day's rate). This creates
-the topic, the kill switch with its own identity (allowed to change this one
-service's access and nothing else), and the budget: this project only,
+the topic, the kill switch with its own identity (installed before the first
+deploy, it has a custom role, `ketoclubServiceCloser`, that may change who can
+call the project's Cloud Run services and nothing else; installed after, it
+has `roles/run.admin` on the one service), and the budget: this project only,
 monthly, counted after credits (the free tier and promotions included, so it
 tracks what would be paid), alerts at 50%, 90% and 100%. The emails go to
 the billing account's administrators and users
@@ -419,18 +434,20 @@ the topic: Billing → Budgets & alerts → `ketoclub-monthly-cap` → Manage
 notifications → "Connect a Pub/Sub topic to this budget" →
 `ketoclub-budget`, then save.
 
-### Step 7b. Email alerts
+### Step 7b. Email alerts (the script's step 5)
+
+The script asks for the address and never writes it to git. To see an email
+arrive, after the first deploy:
 
 ```bash
-ALERT_TEST=yes deploy/cloud-run/alerts_setup.sh '<the owner's email address>'
+ALERT_TEST=yes deploy/cloud-run/alerts_setup.sh '<your email address>'
 ```
 
-The address is typed here (or exported as `ALERT_EMAIL`) and never written
-to git. This creates one email notification channel and five alerting
+This creates one email notification channel and five alerting
 policies, adds the channel to the budget, so the 50%, 90% and 100%
 emails reach that address too, and makes the review queue's daily reminder
-job in Cloud Scheduler (D63; it needs the service from step 6, so run the
-script again if it warns that none is deployed). `ALERT_TEST=yes` writes one made-up
+job in Cloud Scheduler (D63; it needs the deployed service, so run
+`cloud_setup.sh` again after the first deploy). `ALERT_TEST=yes` writes one made-up
 admin-block line to the service's log: an email titled "ketoclub admin
 blocked" should arrive within minutes. Section 12 explains each alert.
 Safe to run again.
@@ -643,8 +660,21 @@ Docker); this machine still has none:
   build with neither; and `deploy_service.sh` keeps one instance, none when
   idle and 1 vCPU / 2 GiB even when the environment says otherwise.
 
+Added 2026-12-23 (D71, #834):
+
+- `smoke_test.sh` runs `deploy/cloud_setup.sh` against a `gcloud` that
+  remembers what was made: the order, the limit before anything billable, a
+  web project with a card refused, the provider's condition, "no" at each of
+  the seven questions, a step that breaks and is taken up again, and a second
+  run that changes nothing.
+
 Not verified, and not to be reported as done:
 
+- **`cloud_setup.sh` has never met Google.** In particular unproven: the
+  custom role being enough for the switch to close a service; the switch's
+  first build right after the APIs are enabled (a new project may need a few
+  minutes, then run the script again); the answers the "already done" checks
+  read; and an alert policy accepted before the first deploy.
 - **The real bundle has never been built into the image**, so the image's
   real size, its cold start and Keton's speed inside it are unmeasured; the
   size in `backend/README.md` is the image without a bundle plus the
@@ -1111,56 +1141,35 @@ the repository. **It does nothing until the four repository variables
 below are set**, and it **refuses to deploy while the kill switch has the
 service closed**, since a deploy would make it public again (section 7).
 
-Once, from Cloud Shell, after steps 1 to 7 (replace `OWNER/REPO` with the
-GitHub repository, e.g. `NoaMcDa/KetoClub`):
+Google's side is step 6 of `deploy/cloud_setup.sh` (section 6): the deploy
+account `ketoclub-deployer` with its roles, the bundle's read token in Secret
+Manager, and the identity pool `github` with the provider `ketoclub`, whose
+condition is
+
+```
+assertion.repository=='<owner>/<repository>' && assertion.environment=='production'
+```
+
+GitHub puts the environment's name in the token only after the owner approves
+the run, so Google refuses a run she did not approve. A test pins the
+condition, and a second run of the script puts back one that was changed. If
+you make the operator's password (step 5) or the facts key (section 18)
+later: for the first, run the script again; for the second, deploy once by
+hand with it, then
 
 ```bash
-PROJECT_ID=$(gcloud config get-value project)
-NUMBER=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')
-REPO=OWNER/REPO
-SA=ketoclub-deployer@${PROJECT_ID}.iam.gserviceaccount.com
-
-gcloud iam service-accounts create ketoclub-deployer --display-name "GitHub deploys"
-for role in roles/run.admin roles/artifactregistry.writer roles/logging.configWriter \
-  roles/datastore.viewer roles/browser; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$SA" --role "$role"
-done
-# Deploy as the backend's own identity, and read the bundle token.
-gcloud iam service-accounts add-iam-policy-binding \
-  "ketoclub-backend@${PROJECT_ID}.iam.gserviceaccount.com" \
-  --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
-read -r -s -p "Hugging Face read token: " v; printf %s "$v" | \
-  gcloud secrets create ketoclub-model-bundle-token --data-file=-; unset v
-gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
-  --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
-# Read-only: your own deploy by hand already let the backend read the
-# token, and a GitHub deploy only checks that. Do the same for the facts key
-# once it exists (section 18), after deploying by hand once with it.
-gcloud secrets add-iam-policy-binding ketoclub-admin-token \
-  --member "serviceAccount:$SA" --role roles/secretmanager.viewer
-
-# The pool and a provider that trusts only this repository's `production`
-# environment: GitHub puts that name in the token after the owner approves
-# the run, so Google refuses a run she did not approve.
-gcloud iam workload-identity-pools create github --location global
-gcloud iam workload-identity-pools providers create-oidc ketoclub \
-  --location global --workload-identity-pool github \
-  --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment' \
-  --attribute-condition "assertion.repository=='${REPO}' && assertion.environment=='production'"
-gcloud iam service-accounts add-iam-policy-binding "$SA" \
-  --role roles/iam.workloadIdentityUser \
-  --member "principalSet://iam.googleapis.com/projects/${NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
-echo "GCP_WIF_PROVIDER=projects/${NUMBER}/locations/global/workloadIdentityPools/github/providers/ketoclub"
+gcloud secrets add-iam-policy-binding <the key's secret> \
+  --member "serviceAccount:ketoclub-deployer@<project>.iam.gserviceaccount.com" \
+  --role roles/secretmanager.viewer
 ```
 
 Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
-(not secrets: none of these is secret):
+(not secrets: none of these is secret; the script prints the values):
 
 | Variable | Value |
 |---|---|
 | `GCP_PROJECT_ID` | the project id |
-| `GCP_WIF_PROVIDER` | the line the last command printed |
+| `GCP_WIF_PROVIDER` | the script prints it at the end |
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
 | `MODEL_BUNDLE_URL` | as for step 4 |
 | `WEB_PROJECT_ID`, `KETOCLUB_*` | the web app's, `docs/DEPLOY_WEB.md` section 1 |

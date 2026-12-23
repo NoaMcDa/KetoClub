@@ -2809,6 +2809,7 @@ earlier text: the file is the record of why.
 | D68 | [The second photo reader is deleted](docs/decisions/D68.md) | In force |
 | D69 | [The Wolt and 10bis readers' leftovers and `/v1/text-menu` are deleted](docs/decisions/D69.md) | In force |
 | D70 | [The app launches with Google sign-in only](docs/decisions/D70.md) | In force |
+| D71 | [One command sets up the cloud, and the spending limit comes first](docs/decisions/D71.md) | In force |
 | D72 | [The map's restaurants ship in a file beside the web app](docs/decisions/D72.md) | In force |
 
 ---
