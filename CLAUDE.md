@@ -32,9 +32,8 @@ says Komeet, in Latin letters in Hebrew too.
 - **The map** of restaurants is the first tab. A menu joins it when a signed-in
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
-  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), Premium
-  (`KETOCLUB_PREMIUM`) and Surya, a second photo reader
-  (`SCAN_PHOTO_READER`).
+  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server) and Premium
+  (`KETOCLUB_PREMIUM`).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it
   before you report that something works.
 

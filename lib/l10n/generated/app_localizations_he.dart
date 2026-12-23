@@ -1753,12 +1753,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedMenuRetakeAction => 'צילום מחדש';
 
   @override
-  String get scanImprovingLine => 'Komeet קורא שוב את התמונות, בעיון רב יותר…';
-
-  @override
-  String get scanImprovedNotice => 'Komeet קרא שוב את התמונות ועדכן את התפריט.';
-
-  @override
   String get menuImprovingLine => 'Komeet עדיין בודק את שאר המנות…';
 
   @override

@@ -812,7 +812,7 @@ AppDependencies buildDependencies() {
     // (issue #651, the D28 rule); Photon straight from the device, on every
     // platform. The constructor sends nothing.
     restaurantSearchService: PhotonRestaurantSearchService(client: client),
-    // Follows a scan's better reading on the server (issue #568); the
+    // Follows the second pass over a long menu's dishes (D38); the
     // constructor reads no install id and sends nothing.
     scanImprovementClient: backendBase == null
         ? const NoScanImprovementClient()

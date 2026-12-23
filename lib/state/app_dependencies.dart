@@ -90,7 +90,7 @@ class AppDependencies {
   ///
   /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
   /// sends nothing; `di.dart` passes the backend's when a backend URL is
-  /// set (issue #568).
+  /// set (D38).
   ///
   /// [myPlaces] defaults to [NoMyPlacesStore], which keeps nothing and
   /// does no I/O; `di.dart` passes the Hive-backed one (issue #655).
@@ -291,8 +291,8 @@ class AppDependencies {
   /// straight from the device. Null offers no step.
   final RestaurantSearchService? restaurantSearchService;
 
-  /// Asks Komeet's backend how the better reading of a scan is going
-  /// (issue #568), for the menu screen while a scanned menu is open.
+  /// Asks Komeet's backend how the second pass over a long menu's dishes
+  /// is going (D38), for the menu screen while that menu is open.
   final ScanImprovementClient scanImprovementClient;
 
   /// The restaurants the person liked, the dishes that worked or did not

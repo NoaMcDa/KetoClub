@@ -2627,18 +2627,6 @@ abstract class AppLocalizations {
   /// **'Take again'**
   String get scannedMenuRetakeAction;
 
-  /// No description provided for @scanImprovingLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Komeet is reading your photos again, more closely…'**
-  String get scanImprovingLine;
-
-  /// No description provided for @scanImprovedNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Komeet read your photos again and updated the menu.'**
-  String get scanImprovedNotice;
-
   /// No description provided for @menuImprovingLine.
   ///
   /// In en, this message translates to:

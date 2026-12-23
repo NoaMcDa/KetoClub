@@ -1,4 +1,5 @@
-"""Tests for the readability gate (#565, ``app.reading.readable``).
+"""Tests for how well a photographed page could be read (#565,
+``app.reading.readable``).
 
 Every page here is synthetic word boxes: no photograph, no Tesseract. The
 thresholds were chosen on real pages (see the module's docstring); these
@@ -14,7 +15,6 @@ from app.reading.readable import (
     MIN_SURE_WORDS,
     SMALL_PAGE_SIDE,
     Readability,
-    is_readable,
     page_readability,
     readability,
     small_and_blank,
@@ -146,20 +146,18 @@ def test_a_text_layer_page_is_always_readable() -> None:
     page = PageWords(1, 595, 842, (), styled=True)
 
     assert page_readability(page) is Readability.READABLE
-    assert is_readable(page)
 
 
-def test_is_readable_goes_by_the_page_and_its_scale() -> None:
+def test_page_readability_goes_by_the_page_and_its_scale() -> None:
     small = PageWords(
         2, 759, 1350, tuple(_words(9, height=27, confidence=30)), False, 3.0
     )
     big = PageWords(1, 2400, 3200, tuple(_words(200, height=30, confidence=90)), False)
     blank = PageWords(3, 2400, 3200, (), False)
 
-    assert not is_readable(small)
-    assert is_readable(big)
+    assert page_readability(small) is Readability.TOO_SMALL
+    assert page_readability(big) is Readability.READABLE
     assert page_readability(blank) is Readability.NO_TEXT
-    assert not is_readable(blank)
 
 
 def test_too_small_pages_names_each_scan_page_once_in_order() -> None:

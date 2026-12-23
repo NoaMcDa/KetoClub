@@ -620,8 +620,8 @@ Route<void>? generateRoute(
               dependencies.settingsStore,
             ),
           ),
-          // Follows a scan's better reading while this menu is open (issue
-          // #568); disposed with the route, so no timer outlives it.
+          // Follows the second pass over this menu's dishes while it is open
+          // (D38); disposed with the route, so no timer outlives it.
           ChangeNotifierProvider<ScanImprovementWatcher>(
             create: (context) => ScanImprovementWatcher(
               client: dependencies.scanImprovementClient,

@@ -1360,120 +1360,30 @@ final class MenuController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The venue the open menu belongs to: the one last passed to [open],
-  /// or the improved scan's once [adoptImprovement] has replaced it; null
-  /// before [open].
+  /// The venue the open menu belongs to: the one last passed to [open];
+  /// null before [open].
   VenueRef? get ref => _ref;
 
-  /// Puts a background job's better answer in place (issue #568, D36, D38):
-  /// [menu] and its [analysis], which arrived after the first answer was
-  /// already on screen.
+  /// Puts the second pass's verdicts in place (D38): [menu] and its
+  /// [analysis], which arrived after the first answer was already on screen.
   ///
-  /// **The same menu (D38).** When [menu] is the open menu's own reference
-  /// (the job judged the dishes past the server's limit), only [analysis]
-  /// is taken, and only when every verdict in it names a dish of the menu
-  /// on screen: it is saved beside that menu, the visit's counts are
-  /// recorded again, and it is shown. The menu itself is not replaced.
+  /// [menu] must be the open menu's own reference (the job judged the dishes
+  /// past the server's limit). Only [analysis] is taken, and only when every
+  /// verdict in it names a dish of the menu on screen: it is saved beside
+  /// that menu, the visit's counts are recorded again, and it is shown. The
+  /// menu itself is not replaced.
   ///
-  /// **A scan's better reading (issue #568).** Otherwise both must be
-  /// scans: the open one, and [menu], the server's better reading of the
-  /// same pages.
-  ///
-  /// The better reading has other dishes, so another reference (a scan is
-  /// addressed by its content fingerprint, D23). It takes the first
-  /// reading's place everywhere, so the Recent tab lists the scan once:
-  /// the menu and its analysis are stored under the new reference, the
-  /// visit history records it under the name and city the first one had
-  /// (the user's own, when they renamed it), and only then are the first
-  /// reading's cache and history entries removed. The last venue moves
-  /// with it when it was this scan. Nothing is uploaded: the server
-  /// already holds what it read.
-  ///
-  /// Then [menu] and [analysis] are shown in place of the first reading,
-  /// with the same filter, and listeners are told once. Any load still in
-  /// flight is superseded. Returns whether the menu was replaced: false
-  /// when nothing is open, when [menu] is another menu and the two are not
-  /// both scans, or when [analysis] names a dish the open menu does not
-  /// have. Never throws.
+  /// Returns whether the verdicts were taken: false when nothing is open,
+  /// when [menu] is another menu, or when [analysis] names a dish the open
+  /// menu does not have. Never throws.
   Future<bool> adoptImprovement(Menu menu, MenuAnalysed analysis) async {
-    final oldRef = _ref;
+    final openRef = _ref;
     final current = _menu;
-    final newRef = menu.venueRef;
-    if (oldRef == null || current == null) return false;
+    if (openRef == null || current == null) return false;
     // No verdicts for a menu in a language no engine answers yet (D40).
     if (unservedLanguageFailure(menu) != null) return false;
-    if (newRef == oldRef) {
-      return await _adoptVerdicts(oldRef, current, analysis);
-    }
-    if (oldRef.source != MenuSource.scan || newRef.source != MenuSource.scan) {
-      return false;
-    }
-    final generation = ++_generation;
-    final previous = await _history.read(oldRef);
-    final name = _historyName ?? previous?.name ?? menu.venueName;
-    final city = _historyCity ?? previous?.city;
-    await _repository.store(menu);
-    await _repository.saveAnalysis(newRef, analysis);
-    final counts = VerdictCounts.of(menu, analysis);
-    await _history.recordVisit(
-      newRef,
-      name: name,
-      city: city,
-      dishCount: listedDishCount(menu),
-      score: counts.score,
-      greenCount: counts.green,
-      yellowCount: counts.yellow,
-      redCount: counts.red,
-    );
-    // The restaurant the user picked goes with the menu (issue #651).
-    final place = _place ?? previous?.place;
-    if (place != null) {
-      await _history.setPlace(
-        newRef,
-        place,
-        shared: _place != null ? _placeShared : previous?.placeShared ?? false,
-      );
-      // Naming a place renames the visit; the name it had stays.
-      await _history.rename(newRef, name: name, city: city);
-    }
-    if (newRef != oldRef) {
-      // Written before the first reading is forgotten, so an interruption
-      // leaves the scan listed twice rather than not at all.
-      await _history.remove(oldRef);
-      await _repository.remove(oldRef);
-    }
-    await _settings.update(
-      (latest) => latest.lastVenue == oldRef
-          ? latest.copyWith(lastVenue: newRef)
-          : latest,
-    );
-    final notes = await _notes.readAll(newRef);
-    // Disposed, or a later load started meanwhile: the stores already hold
-    // the better reading, and the screen is no longer this one's to change.
-    if (!_isCurrent(generation)) return false;
-    _ref = newRef;
-    _openRef = newRef;
-    _menu = menu;
-    _menuFacts = null;
-    _analysis = analysis;
-    _isFromCache = false;
-    _staleReason = null;
-    _historyName = name;
-    _historyCity = city;
-    _dishNotes = notes;
-    _pageFilter = null;
-    if (judgedByPreferences) {
-      // The analysis that came is keto's; it is kept for keto, and the
-      // better reading's dishes are judged by the choice (D64).
-      final options = _optionsFrom(await _settings.read());
-      if (!_isCurrent(generation)) return false;
-      await _judge(newRef, menu, options);
-      if (!_isCurrent(generation)) return false;
-    }
-    // This replacement superseded whatever was loading; it ends the phase.
-    _phase = LoadPhase.idle;
-    notifyListeners();
-    return true;
+    if (menu.venueRef != openRef) return false;
+    return await _adoptVerdicts(openRef, current, analysis);
   }
 
   /// [adoptImprovement] for the open menu itself (D38): [judged] shown

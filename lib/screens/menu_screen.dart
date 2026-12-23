@@ -339,7 +339,7 @@ class _MenuScreenState extends State<MenuScreen> {
   void _syncSecondPass() {
     final watcher = _secondPassWatcher;
     _secondPassController?.followSecondPass(
-      following: watcher != null && watcher.improving && watcher.judgesDishes,
+      following: watcher != null && watcher.improving,
     );
   }
 
@@ -378,9 +378,8 @@ class _MenuScreenState extends State<MenuScreen> {
       }
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
-          // Once the first answer is on screen, follow the better one the
-          // server may be making: a scan's pages read again (issue #568),
-          // or the dishes past its limit judged (D38).
+          // Once the first answer is on screen, follow the job judging the
+          // dishes past the server's limit, if any (D38).
           final ref = controller.ref;
           if (!mounted || watcher == null) return;
           if (ref == null || controller.menu == null) return;
@@ -1379,20 +1378,16 @@ class _MenuScreenState extends State<MenuScreen> {
   ScanOrigin _origin(MenuController controller) =>
       openMenuOrigin(controller, widget.ref, pagesHeld: _scannedPages != null);
 
-  /// The reference this scan's notices are kept under: the controller's,
-  /// which a better reading changes (issue #568), else the route's.
-  VenueRef get _scanRef => context.read<MenuController>().ref ?? widget.ref;
-
   /// The pages of this scan the server found too small to read well
   /// (issue #565), while its pages are still in memory; empty otherwise.
   List<int> get _tooSmallPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.tooSmallPages(_scanRef) ?? const <int>[]
+      ? widget.scannedPages?.tooSmallPages(widget.ref) ?? const <int>[]
       : const <int>[];
 
   /// The pages of this scan nothing was read from (issue #565), while its
   /// pages are still in memory; empty otherwise.
   List<int> get _unreadPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.unreadPages(_scanRef) ?? const <int>[]
+      ? widget.scannedPages?.unreadPages(widget.ref) ?? const <int>[]
       : const <int>[];
 
   /// [pages] as one localised list of numbers ("2, 3").
@@ -1427,12 +1422,8 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
-  // The controller's reference, not the route's: a scan's better reading
-  // has a reference of its own, and its pages move with it (issue #568).
   ScannedMenu? get _scannedPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.get(
-          context.read<MenuController>().ref ?? widget.ref,
-        )
+      ? widget.scannedPages?.get(widget.ref)
       : null;
 
   /// The venue name and keto score (issue #29's header row,
@@ -1893,16 +1884,15 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The line above the dishes while the server makes a better answer
-  /// (issue #568, D38), and what it says once that is over (#578), or
+  /// The line above the dishes while the server judges the ones past its
+  /// limit (D38), and what it says once that is over (#578), or
   /// null when there is nothing to say.
   ///
   /// One quiet strip, no kitchen talk, while the job is followed. When the
-  /// better answer is in place, the same strip says so; when a job judging
-  /// the dishes past the server's limit ends without one, it says those
-  /// keep the rules' verdicts. It keeps room for whichever text is the
-  /// tallest, so the dishes under it never move when it changes. A better
-  /// scan reading that did not come leaves no line, as before.
+  /// verdicts are in place, the same strip says so; when the job ends
+  /// without them, it says those dishes keep the rules' verdicts. It keeps
+  /// room for whichever text is the tallest, so the dishes under it never
+  /// move when it changes.
   ///
   /// While the dishes past the limit are judged, it says how many food
   /// dishes are still being checked and so not in the tiles or the score
@@ -1914,24 +1904,21 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     if (watcher == null) return null;
-    final dishes = watcher.judgesDishes;
     // Those are keto's verdicts, and none of them is on screen (D64).
-    if (dishes && controller.judgedByPreferences) return null;
+    if (controller.judgedByPreferences) return null;
     final checking = controller.stillCheckingCount;
-    final waiting = !dishes
-        ? l10n.scanImprovingLine
-        : checking > 0
+    final waiting = checking > 0
         ? l10n.menuImprovingCount(checking)
         : l10n.menuImprovingLine;
-    final done = dishes ? l10n.menuImprovedNotice : l10n.scanImprovedNotice;
-    final stopped = dishes ? l10n.menuImproveStoppedNotice : null;
+    final done = l10n.menuImprovedNotice;
+    final stopped = l10n.menuImproveStoppedNotice;
     final String status;
     final IconData? icon;
     if (watcher.improving) {
       (status, icon) = (waiting, null);
     } else if (watcher.improved) {
       (status, icon) = (done, Icons.check_circle_outline);
-    } else if (watcher.stopped && stopped != null) {
+    } else if (watcher.stopped) {
       (status, icon) = (stopped, Icons.info_outline);
     } else {
       return null;
@@ -1945,14 +1932,12 @@ class _MenuScreenState extends State<MenuScreen> {
         reserve: <String>[
           waiting,
           done,
-          ?stopped,
+          stopped,
           // The count goes when the verdicts arrive: room for it is kept
           // whatever it reads, so nothing under the line moves (#605).
-          if (dishes) ...[
-            l10n.menuImprovingLine,
-            l10n.menuImprovingCount(1),
-            l10n.menuImprovingCount(controller.totalDishCount),
-          ],
+          l10n.menuImprovingLine,
+          l10n.menuImprovingCount(1),
+          l10n.menuImprovingCount(controller.totalDishCount),
         ],
       ),
     );
@@ -1988,7 +1973,7 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
-    // That a better answer replaced the first one (issue #568, D38) is
+    // That the second pass's verdicts are in place (D38) is
     // said where the line that waited for it was: _improvementLine (#578).
     final analysis = controller.analysis;
     if (analysis is MenuAnalysisFailed) {

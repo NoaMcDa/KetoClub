@@ -678,8 +678,6 @@
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuRetakeAction": "צילום מחדש",
-  "scanImprovingLine": "Komeet קורא שוב את התמונות, בעיון רב יותר…",
-  "scanImprovedNotice": "Komeet קרא שוב את התמונות ועדכן את התפריט.",
   "menuImprovingLine": "Komeet עדיין בודק את שאר המנות…",
   "menuImprovingCount": "{count, plural, one{Komeet עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…} two{Komeet עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…} other{Komeet עדיין בודק {count} מנות, ולכן הן עוד לא נספרות במונים ובציון…}}",
   "@menuImprovingCount": {

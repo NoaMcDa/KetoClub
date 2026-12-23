@@ -1,5 +1,7 @@
 # Surya's licence: the real terms (#563)
 
+> **History.** The code of this reader is deleted (D68). The last commit that has it is `fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4`.
+
 **For the owner, in three lines:**
 
 1. **The cap on Surya 2.5's weights is $5M, not $2M.** They are free to use

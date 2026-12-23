@@ -20,5 +20,5 @@ into a menu, which is judged like pasted text.
   `ml/eval_505/`, which are never committed, and report every page. Tuning for one
   page has broken others before.
 - The log carries counts only, never a word of a menu. A test checks it.
-- The files about Surya are a second reader that stays off (D36).
-  `tools/ocr_eval.py` measures it, and `docs/SURYA_LICENCE.md` has its licence.
+- `readable.py` says which photos were too small or hold no writing, so the app can
+  ask for them again (#565). There is no second photo reader (D68).

@@ -64,9 +64,9 @@ import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal
 
 from fastapi import Request
 
@@ -98,21 +98,15 @@ logger = logging.getLogger("ketoclub.scan")
 @dataclass(frozen=True, slots=True)
 class Scanned:
     """The menu read from the pages, its analysis, where the analysis came
-    from (the route's ``X-KetoClub-Cache``), and the scan pages (1-based)
-    Tesseract read words from: the pages a background job may read again
-    (#567), each with the readability gate's answer (#565), worked out once
-    from this reading's words so the job never reads a page twice to know
-    whether Surya may have it. ``tail`` is the classification's second pass,
-    when it left dishes past ``KETON_MAX_DISHES`` to the rule engine
-    (D38)."""
+    from (the route's ``X-KetoClub-Cache``), and the scan pages (1-based) to
+    take again. ``tail`` is the classification's second pass, when it left
+    dishes past ``KETON_MAX_DISHES`` to the rule engine (D38)."""
 
     menu: Menu
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
     too_small_pages: tuple[int, ...] = ()
     unread_pages: tuple[int, ...] = ()
-    ocr_pages: frozenset[int] = frozenset()
-    readability: dict[int, Readability] = field(default_factory=dict)
     tail: "KetonTail | None" = None
 
 
@@ -280,7 +274,7 @@ async def _read_menu(
     explain: bool,
 ) -> tuple[Menu, Reading]:
     """:func:`read_menu`, and the :class:`Reading` the menu was made from
-    (the pages Tesseract read, #567; their readability, #565). With
+    (how well each page could be read, #565). With
     ``explain``, a reading with no dish raises :func:`no_dish_error`'s
     answer rather than a bare ``noDishesFound``."""
     if not pages:
@@ -372,41 +366,20 @@ def no_dish_error(reading: Reading, count: int) -> BackendError:
     return BackendError(422, "noDishesFound")
 
 
-class PageContent(Protocol):
-    """One page of a scan, as far as the improver's job reads it."""
-
-    def content(self) -> bytes:
-        """The page's bytes."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class PageBytes:
-    """A page decoded: what a scan holds while it waits and is read, not the
-    request's body nor its base64 (#769)."""
-
-    data: bytes
-
-    def content(self) -> bytes:
-        """The page's bytes."""
-        return self.data
-
-
 async def scan(
-    pages: Sequence[PageContent],
+    pages: Sequence[bytes],
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
     scan_reader: ScanReader,
     *,
     now: datetime | None = None,
 ) -> Scanned:
-    """``pages`` read (:func:`read_menu`) and classified under ``options``
-    (see the module docstring). The caller bounds the pages
+    """``pages`` (their decoded bytes, not the request's base64, #769)
+    read (:func:`read_menu`) and classified under ``options`` (see the
+    module docstring). The caller bounds the pages
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
-    menu, reading = await _read_menu(
-        [page.content() for page in pages], scan_reader, now=moment, explain=True
-    )
+    menu, reading = await _read_menu(pages, scan_reader, now=moment, explain=True)
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
@@ -415,31 +388,10 @@ async def scan(
         menu=menu,
         analysis=result.analysis,
         cache=result.cache,
-        ocr_pages=frozenset(page.page for page in reading.pages if not page.styled),
-        readability=ocr_readability(reading.pages),
         too_small_pages=small,
         unread_pages=unread,
         tail=result.tail,
     )
-
-
-def ocr_readability(read: Sequence[PageWords]) -> dict[int, Readability]:
-    """The readability gate's answer (#565) for each scan page Tesseract
-    read: ``readable`` only when every page read under that number is (a
-    scanned PDF gives several); else ``too_small`` when one of them is,
-    else ``no_text``. A page read from a text layer is not listed."""
-    answers: dict[int, list[Readability]] = {}
-    for page in read:
-        if not page.styled:
-            answers.setdefault(page.page, []).append(page_readability(page))
-    return {
-        number: Readability.READABLE
-        if all(answer is Readability.READABLE for answer in found)
-        else Readability.TOO_SMALL
-        if Readability.TOO_SMALL in found
-        else Readability.NO_TEXT
-        for number, found in answers.items()
-    }
 
 
 def page_marks(

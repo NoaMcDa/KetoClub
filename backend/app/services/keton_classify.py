@@ -25,8 +25,6 @@ The steps, in order:
    A hit spends no bucket and runs no inference.
 3. **Keton's bucket** (``ClassifyContext.keton_limiter``). Empty: the rule
    engine stamped ``rateLimited``, on every route (#557).
-   A background classification (``install_id`` ``None``: a scan read
-   again, #561) spends no bucket.
 4. **Convert and validate** every dish (#544). A menu the converter does not
    answer dish for dish, or one in which no dish of the first
    ``KETON_MAX_DISHES`` validates, is the rule engine stamped
@@ -39,9 +37,7 @@ The steps, in order:
    only until ``KETON_DEADLINE_SECONDS`` after this call began (#552); then
    it is the rule engine stamped ``timeout``. A free slot is taken whatever
    the time, and a running inference is never interrupted. Any error in
-   the inference is the rule engine stamped ``badResponse``. A background
-   classification has no deadline and never queues: it takes a slot only
-   when one is free and no request waits (:func:`slot_when_idle`, #561).
+   the inference is the rule engine stamped ``badResponse``.
 6. **Compose** (#524). A dish whose input did not validate, or that came
    after the first ``KETON_MAX_DISHES``, takes the rule engine's verdict
    (``classify_heuristic`` run once over the menu), in menu order; the
@@ -79,9 +75,7 @@ The steps, in order:
     :func:`finish_tail`, which judges exactly those dishes with Keton,
     ``KETON_MAX_DISHES`` at a time, each batch taking a slot only when one is
     idle (:func:`slot_when_idle`), and writes the whole analysis to the
-    cache under the same key. A background classification (no install id)
-    has no one waiting on it, so it runs :func:`finish_tail` itself before
-    it returns and never hands a tail on.
+    cache under the same key.
 
 The request's options are recorded on the analysis (so the client's options
 check keeps working) but change no Keton verdict: the dietary toggles and the
@@ -257,15 +251,9 @@ async def classify_with_keton(
             # A row a live answer wrote may still hold dishes past the cap
             # in the rule engine's hands (its second pass not done): D38.
             tail = await _tail_of_hit(menu, served, converter, key, runtime, context)
-            if tail is not None and context.install_id is None:
-                finished = await finish_tail(tail, context, now=now)
-                if finished is not None:
-                    return Classified(analysis=finished, cache="miss")
-                tail = None
             return Classified(analysis=served, cache="hit", tail=tail)
 
     install_id = context.install_id
-    # A background classification (no install id, #561) spends no bucket.
     if install_id is not None and not context.keton_limiter.allow(install_id):
         metrics.count_keton_fallback("rate_limited")
         return await rules_answer(menu, options, "rateLimited", context, now=now)
@@ -289,10 +277,7 @@ async def classify_with_keton(
         return await rules_answer(menu, options, "badResponse", context, now=now)
 
     texts = [dish_text(dish_input) for _, dish_input in valid]
-    if install_id is None:
-        # In the background (#561): after every live request, however long.
-        await slot_when_idle(context.keton_slots)
-    elif not await _slot_by(context.keton_slots, deadline):
+    if not await _slot_by(context.keton_slots, deadline):
         # No slot in time (#552): the rule engine answers now, inside the
         # app's own wait, rather than an answer nobody is waiting for.
         metrics.count_keton_fallback("queue_timeout")
@@ -369,12 +354,6 @@ async def classify_with_keton(
         return Classified(analysis=analysis, cache="miss")
     # The dishes past the cap, for the second pass (D38).
     tail = _tail_of(menu, analysis, inputs, key, runtime.version, max_dishes)
-    if tail is not None and install_id is None:
-        # In the background already: judge them now, nobody is waiting.
-        finished = await finish_tail(tail, context, now=now)
-        return Classified(
-            analysis=analysis if finished is None else finished, cache="miss"
-        )
     return Classified(analysis=analysis, cache="miss", tail=tail)
 
 
@@ -712,14 +691,14 @@ async def _slot_by(slots: asyncio.Semaphore, deadline: float) -> bool:
 
 
 IDLE_POLL_SECONDS = 0.05
-"""How often a background classification looks for an idle Keton slot."""
+"""How often the second pass looks for an idle Keton slot."""
 
 
 async def slot_when_idle(
     slots: asyncio.Semaphore, poll_seconds: float = IDLE_POLL_SECONDS
 ) -> None:
-    """Take one of ``slots`` for a background classification (#561), only
-    at a moment when one is free and no live request is waiting for one.
+    """Take one of ``slots`` for the second pass (D38), only at a moment
+    when one is free and no live request is waiting for one.
 
     It never joins the semaphore's queue, so a live request that comes
     while it waits is always served first; holding at most one slot for

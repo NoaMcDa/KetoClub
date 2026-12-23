@@ -1,5 +1,7 @@
 # Free OCR for photographed and PDF menus, Hebrew first (#505)
 
+> **Note.** Surya's code and the word fixer measured here are deleted (D68). The last commit that has them is `fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4`. Tesseract is what the server reads with.
+
 Measured on 2026-12-02 and 2026-12-03 on one Windows 11 desktop (Intel Core
 i7-10700, 8 cores, 64 GB, NVIDIA RTX 2080 SUPER 8 GB). Every engine ran on
 this machine. No page, image or dish left it. Nothing went to Gemini or any

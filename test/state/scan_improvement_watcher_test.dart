@@ -8,7 +8,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
-import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -16,18 +15,18 @@ import 'package:ketoclub/state/scanned_pages_registry.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_settings_store.dart';
 
-/// The first reading's reference.
+/// The followed menu's reference.
 const VenueRef _first = VenueRef(source: MenuSource.scan, platformId: 'aa11');
 
-/// The better reading's reference.
-const VenueRef _better = VenueRef(source: MenuSource.scan, platformId: 'bb22');
+/// Another menu's reference, with no job.
+const VenueRef _other = VenueRef(source: MenuSource.scan, platformId: 'bb22');
 
 /// When the scan was answered, and the clock's start.
 final DateTime _answeredAt = DateTime.utc(2026, 12, 7, 12);
 
-/// The better reading's menu.
-final Menu _betterMenu = Menu(
-  venueRef: _better,
+/// The menu, as the job answers it.
+final Menu _judgedMenu = Menu(
+  venueRef: _first,
   currency: 'ILS',
   fetchedAt: _answeredAt,
   categories: const <MenuCategory>[
@@ -47,8 +46,8 @@ final Menu _betterMenu = Menu(
   ],
 );
 
-/// The better reading's analysis.
-final MenuAnalysed _betterAnalysis = MenuAnalysed(
+/// Its verdicts.
+final MenuAnalysed _judgedAnalysis = MenuAnalysed(
   dishes: const <AnalysedDish>[
     AnalysedDish(
       dishId: 's1',
@@ -89,11 +88,7 @@ final class _ScriptedClient implements ScanImprovementClient {
   }
 }
 
-const ScanImprovementStatus _queued = ScanImprovementPending(
-  running: false,
-  pagesDone: 0,
-  pagesTotal: 1,
-);
+const ScanImprovementStatus _queued = ScanImprovementPending(running: false);
 
 /// Everything one test needs.
 final class _Rig {
@@ -148,7 +143,7 @@ void main() {
       expect(scanImprovementLongestWait, const Duration(minutes: 30));
     });
 
-    test('no improvement for the scan: never asks, no line', () {
+    test('no job for the menu: never asks, no line', () {
       fakeAsync((async) {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued]);
@@ -157,7 +152,7 @@ void main() {
         expect(rig.client.asked, isEmpty);
         // Act
         rig
-          ..watch(async, ref: _better)
+          ..watch(async, ref: _other)
           ..pass(async, const Duration(minutes: 5));
 
         // Assert
@@ -190,11 +185,7 @@ void main() {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[
           _queued,
-          const ScanImprovementPending(
-            running: true,
-            pagesDone: 0,
-            pagesTotal: 1,
-          ),
+          const ScanImprovementPending(running: true),
         ]);
 
         // Nothing is asked before the menu is followed.
@@ -215,12 +206,12 @@ void main() {
       });
     });
 
-    test('a better reading is handed over once, with its pages moved', () {
+    test('the judged menu is handed over once; the scan pages stay put', () {
       fakeAsync((async) {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[
           _queued,
-          ScanImprovementImproved(menu: _betterMenu, analysis: _betterAnalysis),
+          ScanImprovementImproved(menu: _judgedMenu, analysis: _judgedAnalysis),
         ]);
         var notified = 0;
         rig.watcher.addListener(() => notified++);
@@ -232,23 +223,22 @@ void main() {
 
         // Assert
         expect(rig.client.asked, hasLength(2));
-        expect(rig.handed, <Menu>[_betterMenu]);
+        expect(rig.handed, <Menu>[_judgedMenu]);
         expect(rig.watcher.improving, isFalse);
         expect(rig.watcher.improved, isTrue);
         expect(rig.watcher.stopped, isFalse);
-        expect(rig.registry.get(_better), _pages);
-        expect(rig.registry.get(_first), isNull);
+        expect(rig.registry.get(_first), _pages);
         expect(rig.registry.improvementFor(_first), isNull);
         expect(async.pendingTimers, isEmpty);
         expect(notified, greaterThan(0));
       });
     });
 
-    test('a better reading that replaced nothing says nothing', () {
+    test('verdicts that replaced nothing say nothing', () {
       fakeAsync((async) {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[
-          ScanImprovementImproved(menu: _betterMenu, analysis: _betterAnalysis),
+          ScanImprovementImproved(menu: _judgedMenu, analysis: _judgedAnalysis),
         ])..replaces = false;
 
         // Nothing is asked before the menu is followed.
@@ -268,7 +258,7 @@ void main() {
     });
 
     for (final (name, end) in <(String, ScanImprovementStatus)>[
-      ('the first reading kept', const ScanImprovementKeptFirst()),
+      ('the first verdicts kept', const ScanImprovementKeptFirst()),
       ('a failed job', const ScanImprovementJobFailed()),
       ('an unknown job (404)', const ScanImprovementUnknown()),
       (
@@ -339,7 +329,7 @@ void main() {
       });
     }
 
-    test('stops after the longest wait, counted from the scan', () {
+    test('stops after the longest wait, counted from the answer', () {
       fakeAsync((async) {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued]);
@@ -432,7 +422,7 @@ void main() {
         // Act
         watcher.dispose();
         gate.complete(
-          ScanImprovementImproved(menu: _betterMenu, analysis: _betterAnalysis),
+          ScanImprovementImproved(menu: _judgedMenu, analysis: _judgedAnalysis),
         );
         async.flushMicrotasks();
 
@@ -500,14 +490,8 @@ void main() {
     });
   });
 
-  group('ScanImprovementWatcher and the second pass (D38)', () {
+  group('ScanImprovementWatcher and the job an open names (D38)', () {
     const wolt = VenueRef(source: MenuSource.wolt, platformId: 'long-menu');
-    final judged = Menu(
-      venueRef: wolt,
-      currency: 'ILS',
-      fetchedAt: _answeredAt,
-      categories: _betterMenu.categories,
-    );
 
     /// Follows the dishes job 'job-9' of the wolt menu.
     void watchDishes(_Rig rig, FakeAsync async) {
@@ -517,7 +501,7 @@ void main() {
       async.flushMicrotasks();
     }
 
-    test('follows the job the open named, and says it judges dishes', () {
+    test('follows the job the open named, and keeps it in the registry', () {
       fakeAsync((async) {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued]);
@@ -528,31 +512,9 @@ void main() {
 
         // Assert
         expect(rig.watcher.improving, isTrue);
-        expect(rig.watcher.judgesDishes, isTrue);
         expect(rig.client.asked, <String>['job-9']);
-        expect(rig.registry.improvementFor(wolt)?.kind, ImprovementKind.dishes);
+        expect(rig.registry.improvementFor(wolt)?.id, 'job-9');
         rig.watcher.dispose();
-      });
-    });
-
-    test('the judged menu is handed over; the scan pages stay put', () {
-      fakeAsync((async) {
-        // Arrange
-        final rig = _Rig(<ScanImprovementStatus>[
-          ScanImprovementImproved(menu: judged, analysis: _betterAnalysis),
-        ]);
-
-        // Act
-        watchDishes(rig, async);
-        rig.pass(async, const Duration(seconds: 20));
-
-        // Assert
-        expect(rig.handed, <Menu>[judged]);
-        expect(rig.watcher.improved, isTrue);
-        expect(rig.watcher.improving, isFalse);
-        expect(rig.registry.improvementFor(wolt), isNull);
-        // Another scan's pages were never touched.
-        expect(rig.registry.get(_first), isNotNull);
       });
     });
 
@@ -572,7 +534,6 @@ void main() {
         expect(rig.watcher.improving, isFalse);
         expect(rig.watcher.improved, isFalse);
         expect(rig.watcher.stopped, isTrue);
-        expect(rig.watcher.judgesDishes, isTrue);
         expect(async.pendingTimers, isEmpty);
       });
     });
@@ -586,8 +547,6 @@ void main() {
         rig.pass(async, const Duration(minutes: 1));
 
         expect(rig.client.asked, isEmpty);
-        expect(rig.watcher.kind, isNull);
-        expect(rig.watcher.judgesDishes, isFalse);
       });
     });
   });

@@ -1742,14 +1742,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedMenuRetakeAction => 'Take again';
 
   @override
-  String get scanImprovingLine =>
-      'Komeet is reading your photos again, more closely…';
-
-  @override
-  String get scanImprovedNotice =>
-      'Komeet read your photos again and updated the menu.';
-
-  @override
   String get menuImprovingLine =>
       'Komeet is still checking the rest of the dishes…';
 

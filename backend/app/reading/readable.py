@@ -1,9 +1,8 @@
 """Whether a photographed page was big enough to read (#565).
 
-A model reader (Surya, #564) does not fail on a photo it cannot read: it
-writes believable dishes that were never there. Tesseract writes gibberish
-on the same photo, and its words say how sure it was. So before a page
-goes to a slower model reader, the fast reading decides:
+Tesseract writes gibberish on a photo it cannot read, and its words say how
+sure it was. So the answer to a scan can say which pages to photograph again
+(:func:`too_small_pages`, #588) and which hold no writing:
 
 * ``readable``: enough words Tesseract was sure of, at a letter height a
   reader can work with.
@@ -79,7 +78,7 @@ failed shrunk copies went down to 3.3."""
 
 
 class Readability(StrEnum):
-    """What the readability gate says of one page."""
+    """How well one page could be read."""
 
     READABLE = "readable"
     TOO_SMALL = "too_small"
@@ -92,7 +91,7 @@ _LETTER: Final = re.compile("[A-Za-zא-ת]")
 def readability(
     width: float, height: float, words: Sequence[Word], *, scale: float = 1.0
 ) -> Readability:
-    """The gate's answer for a picture of ``width`` x ``height`` (in the
+    """The answer for a picture of ``width`` x ``height`` (in the
     words' units) that Tesseract read as ``words``; ``scale`` is how many
     of those units make one pixel of the photograph (see the module
     docstring)."""
@@ -118,12 +117,6 @@ def page_readability(page: PageWords) -> Readability:
     if page.styled:
         return Readability.READABLE
     return readability(page.width, page.height, page.words, scale=page.scale)
-
-
-def is_readable(page: PageWords) -> bool:
-    """Whether ``page`` may go to a model reader: only a ``readable`` page
-    does (#565)."""
-    return page_readability(page) is Readability.READABLE
 
 
 def small_and_blank(page: PageWords) -> bool:

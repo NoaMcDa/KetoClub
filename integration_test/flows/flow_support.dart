@@ -1086,28 +1086,11 @@ final class FlowScanServer {
   /// as the answer to the next request: the menu [scannedRead] builds,
   /// with its dishes on [pages] as far as the request has pages, and
   /// Keton's verdicts stamped with the request's options.
-  ///
-  /// With [improvementId], the answer also names a better reading being
-  /// made of the pages (issue #568), whose status
-  /// `GET /v1/scan/improvements/{id}` answers from
-  /// [enqueueImprovementStatus].
-  void enqueueRead(int n, {List<int?>? pages, String? improvementId}) =>
-      _queue.add((request) {
-        final read = scannedRead(
-          n,
-          pages: pages,
-          pageCount: request.pages.length,
-        );
-        final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
-        return _json(200, <String, Object?>{
-          if (improvementId != null)
-            'improvement': <String, Object?>{
-              'id': improvementId,
-              'state': 'queued',
-            },
-          ..._readBody(read, options),
-        });
-      });
+  void enqueueRead(int n, {List<int?>? pages}) => _queue.add((request) {
+    final read = scannedRead(n, pages: pages, pageCount: request.pages.length);
+    final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
+    return _json(200, _readBody(read, options));
+  });
 
   /// The `{menu, analysis}` body of [read], stamped with [options].
   static Map<String, Object?> _readBody(
@@ -1124,31 +1107,6 @@ final class FlowScanServer {
       schemaVersion: MenuAnalysed.currentSchemaVersion,
     ).toJson(),
   };
-
-  /// The status answers queued for the better reading's route.
-  final List<Map<String, Object?>> _statuses = <Map<String, Object?>>[];
-
-  /// Every job id `GET /v1/scan/improvements/{id}` was asked about.
-  final List<String> improvementChecks = <String>[];
-
-  /// Queues [body] as the next status answer for a better reading (issue
-  /// #568). With the queue empty the route answers 404, a job it does not
-  /// know.
-  void enqueueImprovementStatus(Map<String, Object?> body) =>
-      _statuses.add(body);
-
-  /// Queues a finished better reading: the first [n] of
-  /// [scannedReplyDishNames], in the shape `POST /v1/scan` answers with.
-  void enqueueImprovedRead(int n) {
-    final read = scannedRead(n);
-    _statuses.add(<String, Object?>{
-      'state': 'done',
-      'pagesDone': 1,
-      'pagesTotal': 1,
-      'keptFirst': false,
-      'result': _readBody(read, null),
-    });
-  }
 
   /// Queues [menu] — read from the pages the way the server's reader
   /// addresses one (D33): `scan/<fingerprint hex>`, each dish with its
@@ -1198,14 +1156,6 @@ final class FlowScanServer {
   );
 
   Future<http.Response> _answer(http.Request request) async {
-    const statusRoute = '/v1/scan/improvements/';
-    if (request.method == 'GET' && request.url.path.startsWith(statusRoute)) {
-      improvementChecks.add(request.url.pathSegments.last);
-      if (_statuses.isEmpty) {
-        return _json(404, <String, Object?>{'detail': 'Not Found'});
-      }
-      return _json(200, _statuses.removeAt(0));
-    }
     if (request.method != 'POST' || request.url.path != '/v1/scan') {
       return _json(404, <String, Object?>{
         'reason': 'notFound',

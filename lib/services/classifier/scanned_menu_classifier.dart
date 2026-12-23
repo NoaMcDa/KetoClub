@@ -24,9 +24,8 @@ sealed class ScannedMenuResult {
 final class ScannedMenuRead extends ScannedMenuResult {
   /// Creates a successful read of [menu], classified as [analysis], with
   /// [tooSmallPages] the pages that were too small to read well, the
-  /// pages nothing was read from ([unreadPages]), and the better reading
-  /// the server is making of the same pages, if any ([improvement], issue
-  /// #568).
+  /// pages nothing was read from ([unreadPages]), and the second pass over
+  /// a long menu's dishes, if any ([improvement], D38).
   const new({
     required this.menu,
     required this.analysis,
@@ -54,9 +53,8 @@ final class ScannedMenuRead extends ScannedMenuResult {
   /// scans.
   final List<int> unreadPages;
 
-  /// The server's slower, better reading of the same pages, queued when
-  /// it answered (issue #568), or null when none is being made. [menu] is
-  /// the first reading either way, shown at once.
+  /// The job judging the dishes past the server's limit, queued when it
+  /// answered (D38), or null when there is none.
   final ScanImprovementTicket? improvement;
 
   @override
@@ -81,61 +79,42 @@ final class ScannedMenuRead extends ScannedMenuResult {
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';
 }
 
-/// What a background job of Komeet's server is making better (issue
-/// #568, architecture.md D36, D38), so the menu screen can say it plainly.
-enum ImprovementKind {
-  /// A slower, better reading of a scan's photographs (issue #568).
-  pages,
-
-  /// The dishes past the server's per-request limit, judged by Keton
-  /// after the answer went out (D38): their first verdicts are the rule
-  /// engine's.
-  dishes,
-}
-
-/// A background job Komeet's server is running for the menu it answered
-/// (issue #568, D36, D38): the `improvement` field of an answer,
-/// `{"id": …, "state": "queued"}`, with `"kind": "dishes"` when the job
-/// judges the dishes past the per-request limit rather than reading a
-/// scan's pages again.
+/// The second pass Komeet's server is running for the menu it answered
+/// (architecture.md D38): the `improvement` field of an answer,
+/// `{"id": …, "state": "queued", "kind": "dishes"}`. It judges the dishes
+/// past the server's per-request limit, whose first verdicts are the rule
+/// engine's.
 ///
 /// [id] is opaque: it is only ever sent back to the server to ask how the
 /// job is going. It names no dish and no page.
 @immutable
 final class ScanImprovementTicket {
-  /// Creates a ticket for the job [id], of [kind].
-  const new({required this.id, this.kind = ImprovementKind.pages});
+  /// Creates a ticket for the job [id].
+  const new({required this.id});
 
   /// The ticket [raw] holds, or null when it holds none this app can
-  /// follow: not an object, or no non-empty string `id`. A `kind` other
-  /// than `dishes`, or none, is [ImprovementKind.pages]. Never throws.
+  /// follow: not an object, no non-empty string `id`, or a `kind` other
+  /// than `dishes`. Never throws.
   static ScanImprovementTicket? tryFrom(Object? raw) {
     if (raw is! Map<String, Object?>) return null;
     final id = raw['id'];
     if (id is! String || id.trim().isEmpty) return null;
-    return ScanImprovementTicket(
-      id: id,
-      kind: raw['kind'] == 'dishes'
-          ? ImprovementKind.dishes
-          : ImprovementKind.pages,
-    );
+    if (raw['kind'] != 'dishes') return null;
+    return ScanImprovementTicket(id: id);
   }
 
   /// The server's opaque name for the job.
   final String id;
 
-  /// What the job makes better.
-  final ImprovementKind kind;
-
   @override
   bool operator ==(Object other) =>
-      other is ScanImprovementTicket && other.id == id && other.kind == kind;
+      other is ScanImprovementTicket && other.id == id;
 
   @override
-  int get hashCode => Object.hash(id, kind);
+  int get hashCode => id.hashCode;
 
   @override
-  String toString() => 'ScanImprovementTicket($id, ${kind.name})';
+  String toString() => 'ScanImprovementTicket($id)';
 }
 
 /// Why the pages of a scan gave no dish, when Komeet's server could tell

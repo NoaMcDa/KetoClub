@@ -37,12 +37,6 @@ class HealthResponse(BaseModel):
     model_version: str | None
     """The loaded Keton bundle's card version when ``model_configured``,
     else ``None``. Never a path."""
-    photo_reader: Literal["tesseract", "surya"] = "tesseract"
-    """``SCAN_PHOTO_READER`` (#564). Sent only when it is ``surya``: a body
-    without it means Tesseract, as every body before #564 did."""
-    surya_server_answers: bool | None = None
-    """Whether the Surya server answered its health check just now; sent
-    only with ``photo_reader: "surya"``. Never its URL."""
 
 
 class ErrorResponse(BaseModel):
@@ -414,24 +408,22 @@ def _is_none(value: object) -> bool:
 
 
 class ScanImprovementTicket(WireModel):
-    """``improvement`` on an answer (#567, D36, D38): the id of a background job
-    to poll at ``GET /v1/scan/improvements/{id}``.
+    """``improvement`` on an answer (D38): the id of a background job to poll
+    at ``GET /v1/scan/improvements/{id}``.
 
-    On ``POST /v1/scan`` it may be a job reading the same pages again
-    (#567), with no ``kind``. On any route that answers a Keton analysis
-    whose dishes past ``KETON_MAX_DISHES`` took the rule engine's verdict,
-    it is the second pass judging them (D38), with ``kind`` ``"dishes"``:
-    the app then says it is checking the rest of the dishes, not reading
-    photos again."""
+    Any route that answers a Keton analysis whose dishes past
+    ``KETON_MAX_DISHES`` took the rule engine's verdict carries it: the
+    second pass judging them. ``kind`` is always ``"dishes"``; the app
+    follows no other kind."""
 
     id: str
     state: Literal["queued"] = "queued"
-    kind: Literal["dishes"] | None = Field(default=None, exclude_if=_is_none)
+    kind: Literal["dishes"] = "dishes"
 
     @classmethod
     def for_dishes(cls, job_id: str | None) -> "ScanImprovementTicket | None":
         """The ticket of a second-pass job ``job_id``, or ``None``."""
-        return None if job_id is None else cls(id=job_id, kind="dishes")
+        return None if job_id is None else cls(id=job_id)
 
 
 class ClassifyRequest(WireModel):
@@ -555,25 +547,26 @@ class ScannedMenuResponse(WireModel):
 class ScanResponse(ScannedMenuResponse):
     """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``:
     :class:`ScannedMenuResponse`, and ``improvement`` when a background job
-    was queued (#567, D36, D38). The key is left out, not null, when there is
+    was queued (D38). The key is left out, not null, when there is
     none, so an older app sees the answer it always did."""
 
     improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
 ImprovementState = Literal["queued", "running", "done", "failed"]
-"""Where a scan improvement job is (#567)."""
+"""Where a second-pass job is (D38)."""
 
 
 class ScanImprovementStatus(WireModel):
-    """``GET /v1/scan/improvements/{id}`` (#567): ``{state, pagesDone,
-    pagesTotal}``; when ``state`` is ``done`` also ``keptFirst``, and when
+    """``GET /v1/scan/improvements/{id}`` (D38): ``{state, pagesDone,
+    pagesTotal}``, both counts always 0 (left from D36's photo reader);
+    when ``state`` is ``done`` also ``keptFirst``, and when
     that is false ``result``, the menu and analysis in ``POST /v1/scan``'s
     shape. A key that does not apply is left out, not null."""
 
     state: ImprovementState
-    pages_done: int
-    pages_total: int
+    pages_done: int = 0
+    pages_total: int = 0
     kept_first: bool | None = Field(default=None, exclude_if=_is_none)
     result: ScannedMenuResponse | None = Field(default=None, exclude_if=_is_none)
 

@@ -30,21 +30,17 @@ reading shows why (#588), 422 ``tooSmall`` (a photo too small to read; the
 body adds ``tooSmallPages`` and, when any, ``unreadPages``) or 422
 ``noText`` (no writing on any page). Pages whose menu is in a language no
 engine answers yet (D40, English) are 422 ``unsupportedLanguage``
-(``otherLanguage`` in neither Hebrew nor English, #632), with no
-improvement job queued. A reader with no room or no time is 503 ``busy`` or
-504 ``timeout`` (#764, ``app.services.scan``). Nothing is sent
+(``otherLanguage`` in neither Hebrew nor English, #632). A reader with no
+room or no time is 503 ``busy`` or 504 ``timeout`` (#764,
+``app.services.scan``). Nothing is sent
 anywhere (Keton spends this install's Keton bucket, as for a paste), and
 the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
 
-With ``SCAN_PHOTO_READER=surya`` and an improver configured, an answer whose
-pages Tesseract read also carries ``improvement: {id, state: "queued"}``:
-the same pages queued to be read again in the background (#567,
-``app.services.scan_improve``), polled at ``GET /v1/scan/improvements/{id}``
-(``app.routers.scan_improvements``). Without one, an analysis that left
-dishes past ``KETON_MAX_DISHES`` to the rule engine carries the second pass
-judging them, ``improvement: {id, state: "queued", kind: "dishes"}`` (D38).
-The key is absent otherwise.
+An analysis that left dishes past ``KETON_MAX_DISHES`` to the rule engine
+carries the second pass judging them, ``improvement: {id, state: "queued",
+kind: "dishes"}`` (D38), polled at ``GET /v1/scan/improvements/{id}``
+(``app.routers.scan_improvements``). The key is absent otherwise.
 """
 
 from typing import Annotated, Any, Final
@@ -65,7 +61,7 @@ from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
 from app.services.install_id import require_install_id
 from app.services.request_body import parse_body, read_capped_body
-from app.services.scan import PageBytes, ScanReader, scan
+from app.services.scan import ScanReader, scan
 
 router = APIRouter()
 
@@ -108,8 +104,8 @@ async def scan_menu(
     response: Response,
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> ScanResponse:
-    """The menu the body's pages show, its analysis, and the improvement
-    job reading them again when one was queued (#567)."""
+    """The menu the body's pages show, its analysis, and the job judging
+    its dishes past ``KETON_MAX_DISHES`` when one was queued (D38)."""
     settings: Settings = request.app.state.settings
     # The body, then its base64, are let go as soon as they are read: a scan
     # that waits for its turn holds its decoded pages alone (#769).
@@ -136,28 +132,19 @@ async def scan_menu(
             ]
         )
 
+    pages = [page.content() for page in body.pages]
     options = body.options.snapshot()
-    pages = [PageBytes(page.content()) for page in body.pages]
     del body
     result = await scan(
         pages, options, ClassifyContext.of(request, install_id), ScanReader.of(request)
     )
     response.headers["X-KetoClub-Cache"] = result.cache
-    job_id = request.app.state.scan_improvements.offer(pages, result, options)
-    # One ticket per answer: a better reading of the pages is classified in
-    # the background and so judges every dish itself; without one, the
-    # second pass over dishes past KETON_MAX_DISHES (D38).
-    improvement = (
-        ScanImprovementTicket(id=job_id)
-        if job_id is not None
-        else ScanImprovementTicket.for_dishes(
-            request.app.state.menu_improvements.offer(result.tail)
-        )
-    )
     return ScanResponse(
         menu=result.menu,
         analysis=result.analysis,
         too_small_pages=list(result.too_small_pages) or None,
         unread_pages=list(result.unread_pages) or None,
-        improvement=improvement,
+        improvement=ScanImprovementTicket.for_dishes(
+            request.app.state.menu_improvements.offer(result.tail)
+        ),
     )

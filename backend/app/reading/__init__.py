@@ -21,9 +21,8 @@ A page becomes positioned words, and positioned words become dishes:
   with by default (#571), pinned by sha256, and the folder they live in.
 * :mod:`app.reading.reader`: the pages of one request, each read the
   cheapest way that works.
-* :mod:`app.reading.lexicon_fix`: a misread Hebrew word replaced by the food
-  word it most likely was (``SCAN_WORD_FIX``, #570). Pure but for reading
-  its lexicon file once.
+* :mod:`app.reading.readable`: whether a photograph was big enough to read,
+  from the words Tesseract gave (#565). Pure.
 
 Nothing here makes a network request, and no page is written to disk.
 """

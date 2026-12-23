@@ -1,5 +1,7 @@
 # Free readers on the owner's menu photos: the bake-off and the choice (#572)
 
+> **History.** The code of this reader is deleted (D68). The last commit that has it is `fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4`.
+
 A bake-off of every free reader that could be run on this project's machine,
 on 23 of the owner's menu photographs (nearly all Hebrew), run on 2026-12-03
 and 2026-12-04. It continues `docs/OCR_RESEARCH.md` (#505), which measured the
