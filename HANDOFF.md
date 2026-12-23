@@ -1,5 +1,15 @@
 # KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39), no consent banner (D42), Keton 0.5.1 serving (D43) and the phone reading Wolt and 10bis no more (D61)
 
+> **This page is history.** Its last full update was on 2026-12-16, and it uses
+> the app's old name. For what is true today, read:
+>
+> - `CLAUDE.md`: what the app is, the rules and the commands. Each area has a
+>   `CLAUDE.md` of its own with its traps (`lib/`, `test/`, `integration_test/`,
+>   `backend/`).
+> - `docs/STATUS.md`: what is not built and what nobody has verified.
+> - `docs/decisions/`: every decision, indexed in `architecture.md` section 14.
+> - `docs/SECURITY.md` and `docs/DEPLOY_CLOUD_RUN.md`: security and hosting.
+
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
 updated again at the close of issue #97 after the Phase 3 backend foundations

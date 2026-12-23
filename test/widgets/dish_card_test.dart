@@ -348,7 +348,7 @@ void main() {
       await tester.tap(find.text('Ask your waiter'));
       await tester.pump();
 
-      // Assert: constraint 7 (CLAUDE.md) — a modifiable dish always
+      // Assert: constraint 7 (architecture.md) — a modifiable dish always
       // carries script text, and it is now on screen.
       expect(find.byType(WaiterScriptWidget), findsOneWidget);
       expect(find.text(script), findsOneWidget);

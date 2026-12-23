@@ -93,7 +93,7 @@ the user's own phone makes for the user, is the one question worth a
 lawyer's hour.
 
 KetoClub has not been released: no phone has run it and the backend runs
-only on `localhost` (`CLAUDE.md`, "What is NOT built yet"). That is the
+only on `localhost` (`docs/STATUS.md`, "Not built yet"). That is the
 moment at which this is cheapest to change.
 
 ## 1. What the terms say
@@ -763,7 +763,8 @@ account and a token on Foursquare's portal
 44% of Overture's Israeli eating places list a website (some will be social
 pages) and 12.4% of OpenStreetMap's restaurants. How many Israeli restaurant
 sites carry a menu the reader can find was never measured: "Website menus
-(#181, D19) have never read a real restaurant site" (`CLAUDE.md`).
+(#181, D19) have never read a real restaurant site" (`CLAUDE.md`, when this was
+written; `docs/STATUS.md` has the one real run since, 49 menus on 53 sites).
 
 **Licence.** None is granted; each site has its own terms. The footing is
 different in kind from Wolt's: the restaurant published its menu to be read,
