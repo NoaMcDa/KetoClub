@@ -31,7 +31,7 @@ from typing import Final
 
 from app.facts.names import Group
 
-LOGIC_VERSION: Final = 1
+LOGIC_VERSION: Final = 2
 """Raise it when the code here reads the same words in another way
 (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -132,8 +132,10 @@ _WORD: Final = re.compile(r"[^\W\d_]+(?:['’׳\"״][^\W\d_]+)*")
 
 
 def _spelled(words: str) -> str:
-    """A row's words, with a hyphen for a space and any or no geresh."""
-    return words.replace("'", "['’׳]?").replace(" ", r"[\s\-־]+")
+    """A row's words, with a hyphen for a space and any or no geresh. A space
+    that may be left out ("milk ?shake") stays one that may."""
+    words = words.replace("'", "['’׳]?").replace(" ?", r"[\s\-־]*")
+    return words.replace(" ", r"[\s\-־]+")
 
 
 @cache

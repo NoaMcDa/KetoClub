@@ -58,7 +58,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 3
+LOGIC_VERSION: Final = 4
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -486,17 +486,27 @@ def _what_is_left(draft: _Draft) -> None:
 
 
 _WHEAT_NAMED: Final[Words] = (
-    "חיטה|קמח לבן|שעורה|כוסמין|שיפון",
-    r"wheat(?![\s\-]*free)|white flour|barley|spelt|rye",
+    "חיטה|קמח לבן|שעורה|כוסמין|שיפון|בורגול|קוסקוס|פתיתים|פריקה|פריקי|סולת|פסטה"
+    "|סייטן|שניצל|שניצלים|שניצלונים|פנקו|טמפורה|פירורי לחם|פירורים",
+    r"wheat(?![\s\-]*free)|white flour|barley|spelt|rye|bulgh?ur|couscous|ptitim"
+    "|freekeh|farro|semolina|pasta|seitan|schnitzels?|panko|tempura|bread ?crumbs"
+    "|breaded|battered",
+)
+"""Wheat or its kin, and the foods that are made of it."""
+_NO_WHEAT: Final = re.compile(
+    r"(?<![א-ת])(?:לא|אין|אינו|אינה|ללא|בלי) (?:מכילה? )?(?:כל )?חיטה(?![א-ת])"
+    r"|\b(?:no|without|(?:does not|doesn['’]t) contain)(?: any)? wheat\b",
+    re.IGNORECASE,
 )
 
 
 def _of_injera(line: MenuLine) -> bool:
-    """Whether the bread is an injera, and no word says that it has wheat."""
+    """Whether the bread is an injera, and no word names wheat, in it or in
+    what fills it."""
     return (
         find(*_INJERA).search(line.name) is not None
         or _used(line.description, _INJERA, Use.IN)
-    ) and find(*_WHEAT_NAMED).search(re.sub(r"(?i)\bno wheat\b", "", line.text)) is None
+    ) and find(*_WHEAT_NAMED).search(_NO_WHEAT.sub("", line.text)) is None
 
 
 def _ask_about_the_injera(draft: _Draft) -> None:

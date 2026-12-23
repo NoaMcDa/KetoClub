@@ -111,7 +111,7 @@ class Row:
     heading, when the row does not hold (:func:`app.facts.menu_words.called`)."""
     beside_too: bool = True
     """Whether the name's words count when they are not the dish but something
-    beside it: "קפה ועוגה" (coffee and cake)."""
+    beside it: "קפה ועוגה" (coffee and cake). A row that only asks reads them."""
     items: frozenset[str] = frozenset({"dish", "deal", "dip"})
     """The item types the row is about."""
     apart: frozenset[Group] = frozenset()
@@ -336,10 +336,9 @@ ROWS: Final[tuple[Row, ...]] = (
         hebrew=f"{_BAKED_SWEETS[0]}|{_LITTLE_FLOUR[0]}",
         english=f"{_BAKED_SWEETS[1]}|{_LITTLE_FLOUR[1]}",
         raises=_maybe(*_WHEAT),
-        unless=_NOT_A_CAKE_TEXT,
-        unless_named=_NOT_A_CAKE,
+        where="text",
+        unless=f"{_NOT_A_CAKE_TEXT}|{_NOT_A_CAKE}",
         unless_called=f"{_NO_GLUTEN}|{_NO_FLOUR_AT_ALL}",
-        beside_too=False,
         reason="A cheesecake may have no base, and some cakes are of ground nuts.",
         source=_WIKI + "Cheesecake",
     ),

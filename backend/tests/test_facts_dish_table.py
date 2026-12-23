@@ -321,14 +321,9 @@ def test_a_sweet_that_may_have_no_flour_is_asked_about(dish: tuple[str, ...]) ->
         ("Crispy rice cakes",),
         ("עוגת תפוחי אדמה",),
         ("Potato cakes",),
-        # The cake is beside the dish, in its description or in the heading.
-        ("קפה ועוגה",),
-        ("גלידה עם עוגיות",),
-        ("Coffee and cake",),
-        ("Coffee & apple pie",),
-        ("Ice cream with a brownie",),
+        # The cake is only in the heading, or is no cake of flour.
         ("סלט פירות", "", "עוגות"),
-        ("קינוח היום", "עוגת שוקולד"),
+        ("סלט אצות", "עם עוגת אורז"),
         # Words that only look like one.
         ("Tart cherry salad",),
         ("Waffle fries",),
@@ -341,7 +336,36 @@ def test_what_is_no_cake_of_flour_is_left_alone(dish: tuple[str, ...]) -> None:
 
 
 @pytest.mark.parametrize(
-    "dish", [("עוגת גזר מקמח מלא",), ("Carrot cake", "whole wheat"), ("עוגת כוסמין",)]
+    "dish",
+    [
+        ("קפה ועוגה",),
+        ("גלידה עם עוגיות",),
+        ("גלידה עם פונדנט",),
+        ("קינוח היום", "עוגת שוקולד"),
+        ("סורבה מנגו", "על שברי בראוני"),
+        ("Coffee and cake",),
+        ("Coffee & apple pie",),
+        ("Ice cream with a brownie",),
+        ("Ice cream and cheesecake",),
+        ("Mango sorbet", "cookie crumble"),
+    ],
+)
+def test_a_cake_beside_another_dish_is_asked_about(dish: tuple[str, ...]) -> None:
+    assert _flour(*dish) == {"possible"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Cookie milk shake", "Cookie milkshake", "Cookie milk-shake", "מילקשייק עוגיות"],
+)
+def test_a_cake_that_flavours_a_shake_is_asked_about(name: str) -> None:
+    assert _flour(name) == {"possible"}
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [("עוגת גזר מקמח מלא",), ("Carrot cake", "whole wheat"), ("עוגת כוסמין",)]
+    + [("Wholegrain carrot cake",), ("Whole-meal muffin",), ("Whole grain pie",)],
 )
 def test_flour_that_is_not_white_is_still_gluten(dish: tuple[str, ...]) -> None:
     given = _baked(**dict.fromkeys(WHEAT, "none"))

@@ -6,7 +6,15 @@ wrong "fits". Where a line is not clear, nothing is read and the app asks.
 
 import pytest
 
-from app.facts.menu_words import MARKS, MenuLine, heard, ruled_out, sold_as_keto
+from app.facts.menu_words import (
+    MARKS,
+    MenuLine,
+    anywhere,
+    find,
+    heard,
+    ruled_out,
+    sold_as_keto,
+)
 
 VEGAN, VEGETARIAN, NO_GLUTEN, NO_DAIRY, NO_SUGAR = (mark.rules_out for mark in MARKS)
 
@@ -172,3 +180,19 @@ def test_a_heading_shared_with_another_kind_is_not_sold_as_keto(
     line: MenuLine, keto: bool
 ) -> None:
     assert sold_as_keto(line) is keto
+
+
+@pytest.mark.parametrize(
+    "text", ["milkshake", "milk shake", "milk-shake", "Milkshakes"]
+)
+def test_a_space_that_may_be_left_out_may_be(text: str) -> None:
+    assert find("הוט ?דוג", "milk ?shakes?").search(text)
+    assert anywhere("milk ?shakes?").search(text)
+
+
+def test_a_plain_space_must_be_there() -> None:
+    assert find("הוט ?דוג", "x").search("הוטדוג")
+    assert find("הוט ?דוג", "x").search("הוט דוג")
+    assert find("מרק בצל", "onion soup").search("onion-soup")
+    assert find("מרק בצל", "onion soup").search("onionsoup") is None
+    assert find("מרק בצל", "onion soup").search("מרקבצל") is None

@@ -120,6 +120,8 @@ def test_the_bread_is_the_dish(name: str, description: str, category: str) -> No
         ("Injera roll with chicken", ""),
         ("Injera roll", "chicken, wheat-free"),
         ("Injera roll", "chicken, no wheat"),
+        ("Injera roll", "chicken, does not contain wheat"),
+        ("רול אינג'ירה", "עוף, לא מכיל חיטה"),
     ],
 )
 @pytest.mark.parametrize("wrote", ["none", "possible", "removable", "core"])
@@ -147,19 +149,32 @@ def test_an_injera_roll_is_its_bread_and_its_gluten_is_a_question(
         ("רול אינג'ירה", "אינג'ירה משעורה, עוף"),
         ("Injera roll", "teff and wheat, chicken"),
         ("Laffa roll", "chicken, injera on the side"),
+        # What fills it is of wheat.
+        ("רול אינג'ירה", "עוף ובורגול"),
+        ("רול אינג'ירה", "עוף וקוסקוס"),
+        ("רול אינג'ירה עם שניצל", ""),
+        ("רול אינג'ירה", "סייטן"),
+        ("Injera roll", "chicken, bulgur"),
+        ("Injera wrap with schnitzel", ""),
+        ("Injera roll", "breaded chicken"),
     ],
 )
 def test_an_injera_roll_that_names_wheat_is_refused(
     name: str, description: str
 ) -> None:
-    assert _letters(_read(MenuLine(name, description), _filled())) == "NNNNN"
+    line = MenuLine(name, description)
+    assert _letters(_read(line, _filled())) == "NNNNN"
+    # Also when the model shows the flour by the bread.
+    shown = dict.fromkeys(WHEAT, "injera" if name.isascii() else "אינג'ירה")
+    given = _filled(**dict.fromkeys(WHEAT, "core"), evidence=shown)
+    assert _letters(_read(line, given)) == "NNNNN"
 
 
 def test_what_else_has_flour_in_an_injera_roll_keeps_its_role() -> None:
-    line = MenuLine("אינג'ירה רול שניצל", "קרוטונים")
+    line = MenuLine("אינג'ירה רול עוף", "קריספי, קרוטונים")
     coated = _filled(
         gluten="core",
-        evidence={"gluten": "שניצל"},
+        evidence={"gluten": "קריספי"},
         carb_facts=["coated", "in_bread"],
         carb_load="moderate",
     )
