@@ -71,6 +71,7 @@ void main() {
       'carb_load': [for (final v in CarbLoad.values) v.wire],
       'dairy_kind': [for (final v in DairyKind.values) v.wire],
       'sugar_kind': [for (final v in SugarKind.values) v.wire],
+      'bread': [for (final v in DishBread.values) v.wire],
       'carb_facts': [for (final v in CarbFact.values) v.wire],
       'carb_flags': [for (final v in CarbFlag.values) v.wire],
       'profile': [for (final v in DietProfile.values) v.wire],
@@ -142,6 +143,16 @@ void main() {
         expect(
           DishFacts.tryFrom(jsonDecode(jsonEncode(facts.toJson())) as _Json),
           facts,
+          reason: reason,
+        );
+
+        expect(
+          [
+            for (final profile in DietProfile.values)
+              if (onlyTheBread(facts, dietVerdict(facts, profile)))
+                profile.wire,
+          ],
+          row['onlyBread'] ?? isEmpty,
           reason: reason,
         );
 

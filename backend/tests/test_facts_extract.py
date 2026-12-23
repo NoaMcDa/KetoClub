@@ -236,7 +236,7 @@ async def test_a_record_gets_what_such_a_dish_usually_hides(
 ) -> None:
     model = FakeModel()
     upstream.post(URL).mock(side_effect=model)
-    found, _ = await _extract([_input("סטייק"), _input("מוסקה")], model)
+    found, _ = await _extract([_input("סלט ירוק"), _input("מוסקה")], model)
     assert found.records["id-0"] == facts()
     assert found.records["id-1"]["groups"]["dairy"] == "possible"
     assert found.records["id-1"]["dairy_kind"] == "other"

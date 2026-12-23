@@ -44,7 +44,7 @@ void main() {
     });
 
     test('is none when it is of another version or does not read', () {
-      Object? tally({Object? v = 2, Object? dishes = const {'8191': 2}}) =>
+      Object? tally({Object? v = 3, Object? dishes = const {'8191': 2}}) =>
           <String, Object?>{'v': v, 'dishes': dishes};
 
       expect(MenuFit.tryFrom(tally()), isNotNull);
@@ -52,7 +52,7 @@ void main() {
         null,
         'fit',
         tally(v: 1),
-        tally(v: 3),
+        tally(v: 2),
         tally(v: null),
         tally(dishes: null),
         tally(dishes: <String, Object?>{}),
@@ -80,7 +80,7 @@ void main() {
 
     test('equal tallies and counts are equal', () {
       MenuFit read(Map<String, Object?> dishes) =>
-          MenuFit.tryFrom(<String, Object?>{'v': 2, 'dishes': dishes})!;
+          MenuFit.tryFrom(<String, Object?>{'v': 3, 'dishes': dishes})!;
       final one = read(<String, Object?>{'1': 2, '3': 4});
       final same = read(<String, Object?>{'3': 4, '1': 2});
 
@@ -100,7 +100,7 @@ void main() {
 
   group('A restaurant carries its tally', () {
     const fit = <String, Object?>{
-      'v': 2,
+      'v': 3,
       'dishes': <String, Object?>{'16': 3},
     };
 

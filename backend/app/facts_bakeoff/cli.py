@@ -124,7 +124,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-dish-table",
         action="store_true",
-        help="score without the table of what dishes usually hide (D77)",
+        help="score without the table of what dishes usually hide (D77) and the "
+        "bread rule and corrections of D80",
     )
     p.add_argument("--dry-run", action="store_true", help="send nothing; estimate")
     p.add_argument(

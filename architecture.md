@@ -2819,8 +2819,9 @@ earlier text: the file is the record of why.
 | D74 | [Five limits and at most 30 settings](docs/decisions/D74.md) | In force |
 | D75 | [A model asked through the server's own Google project, with no key](docs/decisions/D75.md) | In force; off by default |
 | D76 | [Premium cannot appear in a web build or a released build](docs/decisions/D76.md) | In force |
-| D77 | [One model request a dish, and a table in code for what a menu does not write](docs/decisions/D77.md) | In force; off by default with the facts engine |
-| D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force; off by default with the facts engine |
+| D77 | [One model request a dish, and a table in code for what a menu does not write](docs/decisions/D77.md) | In force, amended by D80; off by default with the facts engine |
+| D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80; off by default with the facts engine |
+| D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force; off by default with the facts engine |
 
 ---
 

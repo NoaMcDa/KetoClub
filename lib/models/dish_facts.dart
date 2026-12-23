@@ -4,9 +4,9 @@
 /// The record is `backend/app/facts/dish_facts.schema.json`, and
 /// [DishFacts.tryFrom] keeps every rule of `backend/app/facts/record.py`,
 /// which is the source of truth: a record the server would refuse reads as
-/// null here, never as a verdict. Three keys are the server's own and not in
-/// the schema (D78): they may be missing, and what this build does not know
-/// in them is skipped.
+/// null here, never as a verdict. Five keys are the server's own and not in
+/// the schema (D78, D80): they may be missing, and what this build does not
+/// know in them is skipped.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -179,6 +179,24 @@ enum SugarKind {
   final String wire;
 }
 
+/// What the bread around a dish is to it (D80). The server says it.
+enum DishBread {
+  /// No bread, or bread that is simply left off.
+  none('none'),
+
+  /// A sandwich, a wrap, a taco: without its bread there is no dish.
+  isTheDish('is_the_dish'),
+
+  /// A filling sold in a pita or a laffa: ask for it on a plate.
+  askForPlate('ask_for_plate');
+
+  /// Creates a value sent as [wire].
+  new(this.wire);
+
+  /// The name on the wire.
+  final String wire;
+}
+
 /// The most characters one group's evidence may hold.
 const int maxEvidenceLength = 60;
 
@@ -208,6 +226,8 @@ const _keys = <String>{
   'also_possible',
   'also_dairy_kind',
   'potato',
+  'bread',
+  'ruled_out',
 };
 
 /// Text the backend calls blank: Python's `str.strip` leaves nothing of it.
@@ -286,6 +306,33 @@ Set<FactGroup> _alsoPossible(Object? raw, Map<FactGroup, FactRole> groups) =>
             group,
     });
 
+/// The groups in [raw] that the dish has none of, by [groups]: the menu's
+/// mark is about those alone. Anything else is skipped.
+Set<FactGroup> _ruledOut(Object? raw, Map<FactGroup, FactRole> groups) =>
+    Set<FactGroup>.unmodifiable(<FactGroup>{
+      if (raw is List<Object?>)
+        for (final group in FactGroup.values)
+          if (raw.contains(group.wire) && groups[group] == FactRole.none) group,
+    });
+
+/// What [raw] says of the bread, or none where the rest of the record says
+/// otherwise: the hint and the question must never contradict the verdict.
+DishBread _bread(
+  Object? raw,
+  Map<FactGroup, FactRole> groups,
+  Set<CarbFact> carbFacts,
+) {
+  final bread = _named(DishBread.values, (bread) => bread.wire, raw);
+  final builtIn =
+      groups[FactGroup.grains] == FactRole.core &&
+      !carbFacts.contains(CarbFact.ketoCore);
+  return switch (bread) {
+    _ when !carbFacts.contains(CarbFact.inBread) => DishBread.none,
+    DishBread.isTheDish when !builtIn => DishBread.none,
+    _ => bread ?? DishBread.none,
+  };
+}
+
 /// The diet-neutral facts of one menu dish.
 ///
 /// Immutable value type; round-trips through [toJson]/[tryFrom]. Only
@@ -309,6 +356,8 @@ final class DishFacts {
     this.alsoPossible = const <FactGroup>{},
     this.alsoDairyKind = DairyKind.none,
     this.potato = false,
+    this.bread = DishBread.none,
+    this.ruledOut = const <FactGroup>{},
   });
 
   /// Reads one record of `dish_facts.schema.json`.
@@ -318,7 +367,7 @@ final class DishFacts {
   /// facts that contradict each other. A refused dish is shown as unread,
   /// which is better than a wrong verdict. `evidence`, `option_exists`,
   /// `dairy_kind` and `sugar_kind` may be left out, but not null. The
-  /// server's own three keys never refuse a record.
+  /// server's own five keys never refuse a record.
   static DishFacts? tryFrom(Map<String, Object?> json) {
     if (!json.keys.every(_keys.contains)) return null;
     final itemType = _named(
@@ -400,6 +449,10 @@ final class DishFacts {
           ? DairyKind.other
           : alsoDairy,
       potato: json['potato'] == true,
+      bread: _bread(json['bread'], groups, carbFacts),
+      ruledOut: itemType == DishItemType.notADish
+          ? const <FactGroup>{}
+          : _ruledOut(json['ruled_out'], groups),
     );
     return facts._agrees ? facts : null;
   }
@@ -446,6 +499,13 @@ final class DishFacts {
 
   /// Whether the dish's words name a potato, which is in no group.
   final bool potato;
+
+  /// What the bread around the dish is to it.
+  final DishBread bread;
+
+  /// The groups that the menu's own mark says are not in a dish it says
+  /// little else about: a vegan soup of the day.
+  final Set<FactGroup> ruledOut;
 
   /// The role [group] plays in the dish.
   FactRole roleOf(FactGroup group) => groups[group] ?? FactRole.none;
@@ -538,6 +598,12 @@ final class DishFacts {
       ],
     if (alsoDairyKind != DairyKind.none) 'also_dairy_kind': alsoDairyKind.wire,
     if (potato) 'potato': true,
+    if (bread != DishBread.none) 'bread': bread.wire,
+    if (ruledOut.isNotEmpty)
+      'ruled_out': <String>[
+        for (final group in FactGroup.values)
+          if (ruledOut.contains(group)) group.wire,
+      ],
   };
 
   @override
@@ -555,7 +621,9 @@ final class DishFacts {
       other.sugarKind == sugarKind &&
       setEquals(other.alsoPossible, alsoPossible) &&
       other.alsoDairyKind == alsoDairyKind &&
-      other.potato == potato;
+      other.potato == potato &&
+      other.bread == bread &&
+      setEquals(other.ruledOut, ruledOut);
 
   @override
   int get hashCode => Object.hash(
@@ -572,6 +640,8 @@ final class DishFacts {
     Object.hashAllUnordered(alsoPossible),
     alsoDairyKind,
     potato,
+    bread,
+    Object.hashAllUnordered(ruledOut),
   );
 
   @override

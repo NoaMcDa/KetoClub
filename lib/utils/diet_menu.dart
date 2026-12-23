@@ -128,6 +128,7 @@ final class DietDishReport {
     this.askFirst = false,
     this.highProtein = false,
     this.dairyWords = '',
+    this.breadIsTheDish = false,
   });
 
   /// Why the dish is not simply suitable, the first preference's reasons
@@ -149,6 +150,10 @@ final class DietDishReport {
   /// The menu's own words for the dish's dairy, which
   /// [DietNote.lowLactose] names; empty when it gave none.
   final String dairyWords;
+
+  /// Whether the dish is refused for its bread alone, as a sandwich is: the
+  /// card then says to look for a similar salad or plate (D80).
+  final bool breadIsTheDish;
 }
 
 /// A menu's verdicts under one choice of preferences.
@@ -234,6 +239,9 @@ DietMenuReport judgeByPreferences(
           answer.goals.length < answer.byProfile.length &&
           answer.goals.any((goal) => goal.rule == 'P1'),
       dairyWords: record.evidence[FactGroup.dairy] ?? '',
+      breadIsTheDish:
+          verdict == DishVerdict.nonKeto &&
+          deciding.every((one) => onlyTheBread(record, one)),
     );
   }
   return DietMenuReport(
@@ -330,6 +338,7 @@ List<DietReason> _reasonsOf(DishFacts facts, DietAnswer answer) {
 }
 
 const Set<DietActionKind> _starchKinds = <DietActionKind>{
+  DietActionKind.askForPlate,
   DietActionKind.withoutBread,
   DietActionKind.swapSide,
   DietActionKind.withoutTopping,
@@ -346,6 +355,12 @@ class _WaiterLine {
   /// Whether it asks about the dish instead of changing it.
   final bool isQuestion;
 }
+
+const _WaiterLine _askForPlate = _WaiterLine(
+  en: dietAskForPlateEn,
+  he: dietAskForPlateHe,
+  isQuestion: true,
+);
 
 const _WaiterLine _askContents = _WaiterLine(
   en: dietAskContentsEn,
@@ -378,6 +393,9 @@ List<_WaiterLine> _ketoLines(DishFacts facts) {
       // Said as the preferences beside keto say it, so it is said once.
       if (key == CarbFact.missingInfo.wire && carbFacts.contains(key))
         _askContents
+      else if (key == CarbFact.inBread.wire &&
+          facts.bread == DishBread.askForPlate)
+        _askForPlate
       else if (carbFacts.contains(key))
         _WaiterLine(en: en, he: ketonWaiterLinesHe[key]!),
     for (final MapEntry(:key, value: en) in ketonHiddenCarbQuestionsEn.entries)
@@ -398,12 +416,14 @@ List<_WaiterLine> _ketoLines(DishFacts facts) {
   ];
 }
 
-/// The groups the bread around a filling belongs to.
-const Set<FactGroup> _breadGroups = <FactGroup>{
-  FactGroup.gluten,
-  FactGroup.grains,
-  FactGroup.refinedGrain,
-};
+/// Whether the menu's offer for [group] is the dish without its bread, and
+/// not another bread: a gluten-free bun is still a grain.
+bool _offersPlate(DishFacts facts, FactGroup? group) =>
+    breadGroups.contains(group) &&
+    facts.carbFacts.contains(CarbFact.inBread) &&
+    facts.bread != DishBread.isTheDish &&
+    (facts.roleOf(FactGroup.grains) == FactRole.none ||
+        facts.optionExists.contains(FactGroup.grains));
 
 /// [template] with the dish's own words for what [action] is about, which
 /// are in the menu's language already, or else the group's name.
@@ -425,9 +445,7 @@ _WaiterLine _actionLine(DishFacts facts, DietWaiterAction action) {
       en: fill(dietWithoutEn, dietGroupNamesEn),
       he: fill(dietWithoutHe, dietGroupNamesHe),
     ),
-    DietActionKind.choose
-        when _breadGroups.contains(action.group) &&
-            facts.carbFacts.contains(CarbFact.inBread) =>
+    DietActionKind.choose when _offersPlate(facts, action.group) =>
       const _WaiterLine(en: dietChoosePlateEn, he: dietChoosePlateHe),
     DietActionKind.choose => _WaiterLine(
       en: fill(dietChooseEn, dietGroupNamesEn),
@@ -439,6 +457,7 @@ _WaiterLine _actionLine(DishFacts facts, DietWaiterAction action) {
       isQuestion: true,
     ),
     DietActionKind.askContents => _askContents,
+    DietActionKind.askForPlate => _askForPlate,
     DietActionKind.withoutBread => _WaiterLine(
       en: ketonWaiterLinesEn[CarbFact.inBread.wire]!,
       he: ketonWaiterLinesHe[CarbFact.inBread.wire]!,
@@ -499,7 +518,9 @@ List<_WaiterLine> _questionLines(DishFacts facts, DietAnswer answer) {
   return switch (answer.profile) {
     DietProfile.keto => [
       for (final MapEntry(key: fact, value: line) in _ketoQuestions.entries)
-        if (facts.carbFacts.contains(fact)) line,
+        if (facts.carbFacts.contains(fact))
+          if (fact != CarbFact.inBread || facts.bread != DishBread.askForPlate)
+            line,
       ..._ketoLines(facts).where((line) => line.isQuestion),
     ],
     // High protein's one line is a question already.
@@ -513,9 +534,7 @@ List<_WaiterLine> _questionLines(DishFacts facts, DietAnswer answer) {
 
 _WaiterLine _actionQuestion(DishFacts facts, DietWaiterAction action) {
   return switch (action.kind) {
-    DietActionKind.choose
-        when _breadGroups.contains(action.group) &&
-            facts.carbFacts.contains(CarbFact.inBread) =>
+    DietActionKind.choose when _offersPlate(facts, action.group) =>
       _mayBeOnPlate,
     DietActionKind.without || DietActionKind.choose => _WaiterLine(
       en: _filled(dietMayBeWithoutEn, action, dietGroupNamesEn),
@@ -526,6 +545,7 @@ _WaiterLine _actionQuestion(DishFacts facts, DietWaiterAction action) {
     DietActionKind.swapSide => _maySwapSide,
     DietActionKind.withoutTopping => _mayBeWithoutTopping,
     DietActionKind.ask ||
+    DietActionKind.askForPlate ||
     DietActionKind.askContents => _actionLine(facts, action),
   };
 }

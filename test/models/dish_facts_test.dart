@@ -102,6 +102,64 @@ void main() {
       expect(unknown?.alsoDairyKind, DairyKind.other);
     });
 
+    test('reads and writes what the server says of the bread and of the '
+        "menu's mark (D80)", () {
+      final salad = _salad();
+      final record = {
+        ...salad,
+        'groups': {
+          ...salad['groups']! as Map<String, Object?>,
+          'gluten': 'core',
+          'grains': 'core',
+        },
+        'carb_load': 'high',
+        'carb_facts': ['in_bread'],
+        'carb_flags': <String>[],
+        'bread': 'is_the_dish',
+        'ruled_out': ['meat', 'egg'],
+      };
+      final facts = DishFacts.tryFrom(record)!;
+
+      expect(facts.bread, DishBread.isTheDish);
+      expect(facts.ruledOut, {FactGroup.meat, FactGroup.egg});
+      expect(facts.toJson(), record);
+      expect(DishFacts.tryFrom(record).hashCode, facts.hashCode);
+      expect(facts, isNot(DishFacts.tryFrom({...record, 'bread': 'none'})));
+      expect(
+        facts,
+        isNot(DishFacts.tryFrom({...record, 'ruled_out': <String>[]})),
+      );
+      // A mark is about what is not in the dish.
+      expect(
+        DishFacts.tryFrom({
+          ...record,
+          'ruled_out': ['dairy', 'egg', 'alcohol'],
+        })?.ruledOut,
+        {FactGroup.egg},
+      );
+    });
+
+    test('bread that the rest of the record denies reads as none', () {
+      final plain = DishFacts.tryFrom(_salad())!;
+      for (final odd in ['is_the_dish', 'ask_for_plate', 'crust', 7, null]) {
+        // The salad is not in bread.
+        expect(DishFacts.tryFrom({..._salad(), 'bread': odd}), plain);
+      }
+      final filled = {
+        ..._salad(),
+        'carb_facts': ['keto_core', 'in_bread'],
+      };
+      // Its bread comes off, so it is not the dish.
+      expect(
+        DishFacts.tryFrom({...filled, 'bread': 'is_the_dish'})?.bread,
+        DishBread.none,
+      );
+      expect(
+        DishFacts.tryFrom({...filled, 'bread': 'ask_for_plate'})?.bread,
+        DishBread.askForPlate,
+      );
+    });
+
     test('a group the constructor is not given is none', () {
       const facts = DishFacts(
         itemType: DishItemType.dish,

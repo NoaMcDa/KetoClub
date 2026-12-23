@@ -300,6 +300,20 @@ _Copy _said(DishFacts facts, Set<DietProfile> profiles) {
 }
 
 void main() {
+  test("the owner's words on bread (D80)", () {
+    expect(dietAskForPlateHe, 'יש את זה בצלחת?');
+    expect(dietAskForPlateEn, 'Do you have this on a plate?');
+    expect(
+      _he.dietBreadIsTheDish,
+      'הלחם הוא חלק מהמנה. אפשר לחפש בתפריט סלט או צלחת דומים.',
+    );
+    expect(
+      _en.dietBreadIsTheDish,
+      'The bread is part of the dish. Look for a similar salad or plate on '
+      'the menu.',
+    );
+  });
+
   group('the wording the owner approved on 2026-12-23 (issue #841)', () {
     for (final group in FactGroup.values) {
       test('for ${group.wire}: leaving it out, asking, and the reason', () {

@@ -257,6 +257,13 @@ class DietReasons extends StatelessWidget {
             ],
           ),
         ],
+        if (report.breadIsTheDish) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.dietBreadIsTheDish,
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+          ),
+        ],
         for (final note in report.notes) ...[
           const SizedBox(height: 6),
           Text(

@@ -47,6 +47,8 @@ DishFacts dishFacts({
   Set<FactGroup> alsoPossible = const <FactGroup>{},
   DairyKind alsoDairyKind = DairyKind.none,
   bool potato = false,
+  DishBread bread = DishBread.none,
+  Set<FactGroup> ruledOut = const <FactGroup>{},
 }) => DishFacts(
   itemType: itemType,
   groups: <FactGroup, FactRole>{
@@ -68,6 +70,8 @@ DishFacts dishFacts({
   carbFlags: carbFlags,
   alsoPossible: alsoPossible,
   alsoDairyKind: alsoDairyKind,
+  bread: bread,
+  ruledOut: ruledOut,
   potato: potato,
 );
 

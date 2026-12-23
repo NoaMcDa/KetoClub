@@ -26,7 +26,11 @@ the launch is GitHub epic #851.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
 - The questions to the waiter on a menu that makes no changes are drafts, and so is
-  the word "Cheese" in the lactose note when the menu names no cheese (D78).
+  the word "Cheese" in the lactose note when the menu names no cheese (D78). So is
+  the English of the bread line and of the bread hint; the Hebrew is the owner's
+  (D80).
+- With keto chosen alone, the app shows Keton's own analysis, which does not follow
+  the bread rule (D80).
 
 **Keton**
 

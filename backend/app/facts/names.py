@@ -82,6 +82,18 @@ class SugarKind(StrEnum):
     OTHER = "other"
 
 
+class Bread(StrEnum):
+    """What the bread around a dish is to it (the owner's rule of
+    2026-12-23, D80). The server says it in code; no model is asked."""
+
+    NONE = "none"
+    """Nothing to say: no bread, or bread that is simply left off."""
+    IS_THE_DISH = "is_the_dish"
+    """A sandwich, a wrap, a taco: without its bread there is no dish."""
+    ASK_FOR_PLATE = "ask_for_plate"
+    """A filling sold in a pita or a laffa: ask for it on a plate."""
+
+
 class Profile(StrEnum):
     """The diet profiles of version 1 of the app."""
 

@@ -1851,6 +1851,10 @@
   "@dietGroupGelatin": {
     "description": "An ingredient a dietary preference avoids, as a dish card names it."
   },
+  "dietBreadIsTheDish": "The bread is part of the dish. Look for a similar salad or plate on the menu.",
+  "@dietBreadIsTheDish": {
+    "description": "On the card of a dish that does not fit because its bread is the dish (a sandwich, a wrap, a taco), and for no other reason. The owner's words of 2026-12-23 (D80)."
+  },
   "dietNoteLowCarbLegumes": "Legumes: on low carb, some people eat them and some avoid them.",
   "@dietNoteLowCarbLegumes": {
     "description": "A remark on a dish that does not change its verdict."

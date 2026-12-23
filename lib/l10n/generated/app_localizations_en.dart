@@ -3757,6 +3757,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietGroupGelatin => 'Gelatin';
 
   @override
+  String get dietBreadIsTheDish =>
+      'The bread is part of the dish. Look for a similar salad or plate on the menu.';
+
+  @override
   String get dietNoteLowCarbLegumes =>
       'Legumes: on low carb, some people eat them and some avoid them.';
 

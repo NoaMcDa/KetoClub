@@ -517,7 +517,7 @@ async def test_in_area_lists_a_place_once_by_the_menu_shown(store: Store) -> Non
 
 # --- which preferences a menu's dishes suit (D64) --------------------------------
 
-FIT: dict[str, Any] = {"v": 2, "dishes": {"67100672": 2, "8191": 1}}
+FIT: dict[str, Any] = {"v": 3, "dishes": {"67100672": 2, "8191": 1}}
 
 
 async def test_a_menus_fit_is_on_its_record_and_its_pin(store: Store) -> None:

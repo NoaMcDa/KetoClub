@@ -435,6 +435,14 @@ const String dietChoosePlateEn = 'The plate version, please';
 /// offers it, Hebrew.
 const String dietChoosePlateHe = 'את המנה בצלחת, בבקשה';
 
+/// Asks whether a filling that is sold in a pita comes on a plate too, in the
+/// owner's words (D80), English.
+const String dietAskForPlateEn = 'Do you have this on a plate?';
+
+/// Asks whether a filling that is sold in a pita comes on a plate too, in the
+/// owner's words (D80), Hebrew.
+const String dietAskForPlateHe = 'יש את זה בצלחת?';
+
 /// Drops, swaps or halves the starch beside a dish (low carb), English.
 const String dietSwapSideEn =
     'Swap the side for a salad or vegetables, or have half of it';
