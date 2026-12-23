@@ -1,13 +1,17 @@
-"""The D25 analysis cache: one complete LLM analysis per menu (#333).
+"""The D25 analysis cache: one complete analysis per menu (#333).
 
-A menu's dish text, under one model, one parser schema version and one set
-of options, is classified once and the result serves every caller who asks
-again, on any platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an
-analysis the language model made is ever written; a rules fallback never is,
-so a Gemini outage cannot pin the rules' verdicts for a week. Scans (images)
-never come here.
+A menu's dish text, under one model and one analysis schema version (and
+one set of options, for a key that holds them; Keton's holds none, #552), is
+classified once and the result serves every caller who asks again, on any
+platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an analysis that
+counts (``counts_as_analysis``: Keton's, under its own
+``keton-<version>+<copy fingerprint>`` key, D31, #551) is ever written; a
+rules fallback never is, so
+an outage cannot pin the rules' verdicts for a week. A row that no longer
+validates as a ``MenuAnalysed`` (one an engine this server no longer has
+wrote, say) is read as a miss and ages out. Scans (images) never come here.
 
-The read/write shape is ``app.services.chat_cache``'s: sync functions over a
+The read/write shape: sync functions over a
 session obtained from ``app.db.get_session``, called from the async service
 through ``run_in_threadpool``. ``now`` is always passed in so tests move time
 without sleeping, and timestamps are stored naive UTC.
@@ -31,11 +35,10 @@ def menu_digest(menu: Menu) -> str:
     """The sha256 hex digest of everything the classifier reads in ``menu``.
 
     Each category's name, and each dish's id, name, description and option
-    groups, in menu order, as compact JSON: exactly what
-    ``prompt.user_prompt`` sends, in a form no field's own punctuation can
-    make two menus read alike. Prices, images and the venue are not read by
-    the classifier and are left out, so the same dishes on two platforms
-    still share an analysis.
+    groups, in menu order, as compact JSON, in a form no field's own
+    punctuation can make two menus read alike. Prices, images and the venue
+    are not read by the classifier and are left out, so the same dishes on
+    two platforms still share an analysis.
 
     Not the menu's 32-bit ``fingerprint`` (#464): FNV-1a can be run
     backwards, so a crafted menu with another venue's dish ids and names
@@ -63,37 +66,40 @@ def menu_digest(menu: Menu) -> str:
 
 
 def cache_key(
-    menu: Menu, *, model: str, schema_version: int, options: AnalysisOptionsSnapshot
+    menu: Menu,
+    *,
+    model: str,
+    schema_version: int,
+    options: AnalysisOptionsSnapshot | None,
 ) -> str:
     """The sha256 hex digest of ``menuDigest|model|schemaVersion|
-    netCarbLimitGrams|constraints``.
+    netCarbLimitGrams|constraints``, or of ``menuDigest|model|schemaVersion``
+    when ``options`` is ``None``.
 
     ``menuDigest`` is :func:`menu_digest`, so the same dishes are one key
     whichever platform or venue they came from, and different dish text is
     a different key. ``constraints`` is the list as compact JSON, in the
     order given, so no fragment's own punctuation can make two lists read
-    alike.
+    alike. ``None`` is Keton's key (#552): the options change no Keton
+    verdict (#526), so one row serves every set of them.
     """
-    constraints = json.dumps(
-        list(options.dietary_constraints), ensure_ascii=False, separators=(",", ":")
-    )
-    material = "|".join(
-        [
-            menu_digest(menu),
-            model,
-            str(schema_version),
-            str(options.net_carb_limit_grams),
-            constraints,
-        ]
-    )
+    parts = [menu_digest(menu), model, str(schema_version)]
+    if options is not None:
+        constraints = json.dumps(
+            list(options.dietary_constraints),
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        parts += [str(options.net_carb_limit_grams), constraints]
+    material = "|".join(parts)
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
     """Run ``fn`` over one session obtained from ``get_session``.
 
-    Duplicated from ``app.services.chat_cache`` rather than shared, for the
-    reason given there: the services stay independent of one another.
+    Kept here rather than shared, so the services stay independent of one
+    another.
     """
     generator = get_session(engine)
     session = next(generator)
@@ -151,7 +157,7 @@ def write_cached(
 ) -> None:
     """Insert or replace the cached analysis for ``key``.
 
-    Only ever called with an analysis the language model made (an ``llm``
+    Only ever called with an analysis that counts (Keton's ``model``
     engine): the caller never passes a rules fallback. ``session.merge``
     upserts, so an expired row is simply replaced.
     """

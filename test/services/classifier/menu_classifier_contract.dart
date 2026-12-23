@@ -5,7 +5,7 @@
 // These assertions encode architecture.md's constraints 6, 7 and 8 — the
 // rules that keep a wrong green rare — as executable claims. The suite is
 // deliberately silent on which verdict a given dish gets: a rules engine
-// and an LLM engine may legitimately disagree, so only shape and
+// and Keton may legitimately disagree, so only shape and
 // provenance are asserted.
 
 import 'package:flutter_test/flutter_test.dart';

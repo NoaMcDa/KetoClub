@@ -1,9 +1,11 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
-import 'package:ketoclub/widgets/focus_ring.dart';
 
 import '../fakes/focus_ring_probe.dart';
 
@@ -12,6 +14,7 @@ import '../fakes/focus_ring_probe.dart';
 Future<void> _pump(WidgetTester tester, Widget child) {
   return tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: child),
@@ -87,9 +90,9 @@ void main() {
       await tester.pump();
 
       // Assert: the second chip is focused and ringed, the first is not.
-      final rings = find.byType(FocusRing);
-      expect(focusRingShown(tester, rings.at(0)), isFalse);
-      expect(focusRingShown(tester, rings.at(1)), isTrue);
+      final chips = find.byType(ActionChip);
+      expect(chipRingShown(tester, chips.at(0)), isFalse);
+      expect(chipRingShown(tester, chips.at(1)), isTrue);
 
       // Act
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);

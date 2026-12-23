@@ -23,9 +23,9 @@ inferred from them and from the rest of the directory, not aspirational.
    to assert on is appended to a `final List<...>` field, in call order, named
    for what it holds — `loadCalls`, `fetchCalls`, `canHandleCalls`, `requests`,
    `calls`. A call whose arguments matter is recorded as a record type
-   (`({VenueRef ref, bool forceRefresh})` in `FakeMenuRepository.loadCalls`) or
-   a small named class (`RecordedChatRequest` in `fake_llm_chat_client.dart`)
-   rather than as loose positional fields, so a test can destructure it.
+   (`({VenueRef ref, bool forceRefresh})` in `FakeMenuRepository.loadCalls`)
+   or a small named class rather than as loose positional fields, so a test
+   can destructure it.
    A call that carries no useful argument, or whose count alone matters, is
    instead recorded as an `int ...CallCount` field (`writeCallCount`,
    `clearCacheCallCount`). Not every method needs a counter or a list — a pure
@@ -38,7 +38,7 @@ inferred from them and from the rest of the directory, not aspirational.
    parameter per scenario. The common shapes are:
    - a **queue**, drained in order and then sticking on its last entry or a
      `fallback` (`FakePlatformMenuAdapter.queueResult`/`queueFetched`/
-     `queueFailed`, `FakeLlmChatClient.enqueue`), or one queue per method
+     `queueFailed`), or one queue per method
      falling back to the interface's own "nothing" answer
      (`FakePagePicker.queueTakePhoto`/`queuePickImages`/`queuePickPdf`,
      each answering an empty list — a cancelled picker — once drained);
@@ -59,9 +59,8 @@ inferred from them and from the rest of the directory, not aspirational.
 4. **Naming.** The file is `test/fakes/fake_<thing>.dart`; the class is
    `Fake<Thing>`, matching the interface it implements
    (`fake_settings_store.dart` → `FakeSettingsStore implements SettingsStore`). A small
-   value type built only to hold one fake's recorded call
-   (`RecordedChatRequest`) lives in the same file as the fake that produces
-   it, not in its own file.
+   value type built only to hold one fake's recorded call lives in the same
+   file as the fake that produces it, not in its own file.
 
 5. **A composite fake wires the smaller fakes together and exposes every
    one of them.** `FakeAppDependencies` builds one instance of each service

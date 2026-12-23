@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# The web build for Firebase Hosting (#707, architecture.md D65). Builds the
+# release web app into build/web and writes build/firebase.json beside it
+# (web_headers.py): the page's Content-Security-Policy, the security headers
+# and the rewrite path URLs need. It uploads nothing. docs/DEPLOY_WEB.md is
+# the setup.
+#
+#   deploy/firebase-hosting/build.sh
+#
+# The build's settings come from the environment (in GitHub, repository
+# variables of the same names), each passed to Flutter as a --dart-define
+# and read by web_headers.py for the policy:
+#   KETOCLUB_BACKEND_URL     required: the backend's https URL
+#   KETOCLUB_MAP_TILE_URL, KETOCLUB_MAP_ATTRIBUTION, KETOCLUB_TIP_URL
+#   KETOCLUB_FIREBASE_API_KEY, _APP_ID, _SENDER_ID, _PROJECT_ID,
+#   _AUTH_DOMAIN, KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY
+#   KETOCLUB_DIET_PREFERENCES, KETOCLUB_FACTS_PROVIDER (D64, #812)
+#                            sign-in and App Check (docs/ACCOUNTS_SETUP.md)
+#   KETOCLUB_CSP_REPORT_ONLY=true  report, do not block (web_headers.py)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+die() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+[[ -n "${KETOCLUB_BACKEND_URL:-}" ]] ||
+  die "set KETOCLUB_BACKEND_URL to the backend's https URL (docs/DEPLOY_WEB.md)"
+
+command -v flutter >/dev/null || die "flutter is not on the PATH"
+flutter --version
+flutter config --no-analytics >/dev/null
+
+defines=()
+for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION \
+  KETOCLUB_TIP_URL KETOCLUB_FIREBASE_API_KEY KETOCLUB_FIREBASE_APP_ID \
+  KETOCLUB_FIREBASE_SENDER_ID KETOCLUB_FIREBASE_PROJECT_ID \
+  KETOCLUB_FIREBASE_AUTH_DOMAIN KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY \
+  KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER; do
+  if [[ -n "${!name:-}" ]]; then
+    defines+=("--dart-define=${name}=${!name}")
+  fi
+done
+
+echo "== flutter build web"
+# --csp: no code generated at run time (no eval). --no-web-resources-cdn:
+# CanvasKit is served from the page's own origin, not www.gstatic.com, so
+# the policy names one origin fewer for scripts.
+flutter build web --release --csp --no-web-resources-cdn "${defines[@]}"
+
+echo "== firebase.json"
+python3 deploy/firebase-hosting/web_headers.py --out build/firebase.json

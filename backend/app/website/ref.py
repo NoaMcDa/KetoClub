@@ -12,17 +12,24 @@ host has no inner dot or is not public by name (``*.local``,
 ``*.localhost``, a private IPv4 literal), or whose port is not 80 or 443
 (#283), has no ref. The route still checks
 every address the host resolves to before it fetches anything.
+
+A host with letters outside ASCII (``קפה.co.il``), which ``DartUri``
+percent-encodes, is stored in its ASCII form (``xn--8db5ai.co.il``): the
+twin of ``asciiHost`` in ``lib/utils/idna_host.dart`` (R5 T8).
 """
 
 import ipaddress
 import re
 from typing import Final
+from urllib.parse import unquote
 
+from app.keto.dart_text import dart_lower
 from app.keto.models import VenueRef
 from app.website.html import DartUri, UriFormatError
 
 _NUMERIC_LABEL: Final = re.compile(r"(?:[0-9]+|0x[0-9a-f]*)")
 _OCTET: Final = re.compile(r"0|[1-9][0-9]{0,2}")
+_ASCII_HOST_CHAR: Final = re.compile(r"[a-z0-9._-]")
 
 
 def normalise_website_url(raw: str) -> str | None:
@@ -35,7 +42,9 @@ def normalise_website_url(raw: str) -> str | None:
     scheme = uri.scheme.lower()
     if scheme not in ("http", "https") or uri.user_info:
         return None
-    host = (uri.host or "").lower()
+    host = _ascii_host((uri.host or "").lower())
+    if host is None:
+        return None
     if "." not in host or host.startswith(".") or host.endswith("."):
         return None
     if not _is_public_name(host):
@@ -55,6 +64,32 @@ def website_ref(raw: str) -> VenueRef | None:
     if normalised is None:
         return None
     return VenueRef(source="website", platform_id=normalised)
+
+
+def _ascii_host(host: str) -> str | None:
+    """Dart ``asciiHost``: ``host`` with each label holding a non-ASCII
+    letter as ``xn--`` and its Punycode (RFC 3492), lower-cased first.
+
+    A host with no ``%`` is returned as it is; ``None`` when its escapes are
+    not UTF-8 or decode to an ASCII character a host cannot hold.
+    """
+    if "%" not in host:
+        return host
+    try:
+        decoded = dart_lower(unquote(host, errors="strict"))
+    except UnicodeDecodeError:
+        return None
+    labels: list[str] = []
+    for label in decoded.split("."):
+        if any(
+            ord(char) < 0x80 and not _ASCII_HOST_CHAR.fullmatch(char) for char in label
+        ):
+            return None
+        if label.isascii():
+            labels.append(label)
+        else:
+            labels.append("xn--" + label.encode("punycode").decode("ascii"))
+    return ".".join(labels)
 
 
 def _is_public_name(host: str) -> bool:

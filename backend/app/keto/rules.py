@@ -280,7 +280,15 @@ def _window_contains_any_phrase(
     return any(f" {_normalised_phrase(phrase)} " in window_text for phrase in phrases)
 
 
-def _is_guarded(haystack: str, start: int, end: int, guard: GuardWords | None) -> bool:
+def is_guarded(haystack: str, start: int, end: int, guard: GuardWords | None) -> bool:
+    """Whether ``guard`` cancels the match ``haystack[start:end]`` (D-V1).
+
+    ``haystack`` is normalised text. A ``before`` phrase is looked for in the
+    up-to-two words left of the match and an ``after`` phrase in the
+    up-to-two words right of it, each a whole-word, space-padded test.
+    ``None`` guards nothing. Public since #548, where Keton's word bank
+    reads it; the rule engine's behaviour is unchanged.
+    """
     if guard is None:
         return False
     if guard.before:
@@ -321,7 +329,7 @@ def _is_cancelled(
 ) -> bool:
     """The two-word-window guard (D-V1), or a keto substitute anywhere in
     the dish name (issue #273)."""
-    return _is_guarded(haystack, start, end, guards.get(key)) or _is_name_guarded(
+    return is_guarded(haystack, start, end, guards.get(key)) or _is_name_guarded(
         name, key
     )
 
@@ -361,7 +369,7 @@ def _unguarded_dough_label(haystack: str) -> str | None:
     ):
         for entry in table:
             for found in entry.pattern.finditer(haystack):
-                if not _is_guarded(
+                if not is_guarded(
                     haystack, found.start(), found.end(), guards.get(entry.key)
                 ):
                     return labels.get(entry.key, entry.key)
@@ -390,7 +398,7 @@ def _unguarded_choice_base_label(name: str) -> str | None:
     ):
         for entry in table:
             for found in entry.pattern.finditer(name):
-                if not _is_guarded(
+                if not is_guarded(
                     name, found.start(), found.end(), guards.get(entry.key)
                 ):
                     return labels.get(entry.key, entry.key)
@@ -410,7 +418,7 @@ def _names_rescued_dough(haystack: str) -> bool:
     ):
         for entry in table:
             for found in entry.pattern.finditer(haystack):
-                if _is_guarded(
+                if is_guarded(
                     haystack, found.start(), found.end(), guards.get(entry.key)
                 ):
                     return True
@@ -424,7 +432,7 @@ def _any_unguarded_match(
     for table, guards in tables:
         for entry in table:
             for found in entry.pattern.finditer(haystack):
-                if not _is_guarded(
+                if not is_guarded(
                     haystack, found.start(), found.end(), guards.get(entry.key)
                 ):
                     return True

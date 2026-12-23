@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -318,90 +319,45 @@ void main() {
       expect(result.languageTag, equals('he'));
     });
 
-    test(
-      'an install that persisted settings before issue #57 added '
-      'netCarbLimitGrams reads a 6 g limit and keeps every other field',
-      () async {
-        // Arrange: the JSON shape written before the limit existed.
-        SharedPreferences.setMockInitialValues(<String, Object>{
-          'flutter.ketoclub_settings':
-              '{"languageTag":"he","filter":"greenOnly",'
-              '"estimationConsentGiven":true,"lastVenue":null,'
-              '"themeMode":"dark"}',
-        });
-        final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
-
-        // Act
-        final result = await store.read();
-
-        // Assert
-        expect(result.netCarbLimitGrams, equals(6));
-        expect(result.themeMode, equals(AppThemeMode.dark));
-        expect(result.languageTag, equals('he'));
-        expect(result.estimationConsentGiven, isTrue);
-      },
-    );
-
-    test('read clamps a stored limit outside 2..25 g', () async {
-      // Arrange
+    test('a record an older build saved with the removed net-carb limit and '
+        'dietary toggles reads without error, keeps every other field, and '
+        'loses those keys on the next write', () async {
+      // Arrange: the JSON shape written while the settings existed,
+      // including values no longer readable as anything at all.
       SharedPreferences.setMockInitialValues(<String, Object>{
         'flutter.ketoclub_settings':
-            '{"languageTag":null,"filter":"all",'
-            '"estimationConsentGiven":false,"lastVenue":null,'
-            '"netCarbLimitGrams":40}',
+            '{"languageTag":"he","filter":"greenOnly",'
+            '"estimationConsentGiven":true,"lastVenue":null,'
+            '"themeMode":"dark","netCarbLimitGrams":40,'
+            '"seedOilFree":true,"dairyFree":"yes","carnivoreOnly":1}',
       });
       final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
 
       // Act
       final result = await store.read();
+      await store.write(result);
 
       // Assert
-      expect(result.netCarbLimitGrams, equals(25));
-    });
-
-    test(
-      'an install that persisted settings before issue #56 added the '
-      'dietary toggles reads all three as off and keeps every other field',
-      () async {
-        // Arrange: the JSON shape written before the toggles existed.
-        SharedPreferences.setMockInitialValues(<String, Object>{
-          'flutter.ketoclub_settings':
-              '{"languageTag":"he","filter":"greenOnly",'
-              '"estimationConsentGiven":true,"lastVenue":null,'
-              '"themeMode":"dark","netCarbLimitGrams":9}',
-        });
-        final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
-
-        // Act
-        final result = await store.read();
-
-        // Assert
-        expect(result.seedOilFree, isFalse);
-        expect(result.dairyFree, isFalse);
-        expect(result.carnivoreOnly, isFalse);
-        expect(result.netCarbLimitGrams, equals(9));
-        expect(result.languageTag, equals('he'));
-        expect(result.estimationConsentGiven, isTrue);
-      },
-    );
-
-    test('read treats a non-boolean toggle value as off', () async {
-      // Arrange
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        'flutter.ketoclub_settings':
-            '{"languageTag":null,"filter":"all",'
-            '"estimationConsentGiven":false,"lastVenue":null,'
-            '"seedOilFree":"yes","dairyFree":1,"carnivoreOnly":true}',
-      });
-      final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
-
-      // Act
-      final result = await store.read();
-
-      // Assert
-      expect(result.seedOilFree, isFalse);
-      expect(result.dairyFree, isFalse);
-      expect(result.carnivoreOnly, isTrue);
+      expect(
+        result,
+        equals(
+          const AppSettings(
+            languageTag: 'he',
+            filter: MenuFilter.greenOnly,
+            themeMode: AppThemeMode.dark,
+          ),
+        ),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString('ketoclub_settings')!;
+      for (final key in <String>[
+        'netCarbLimitGrams',
+        'seedOilFree',
+        'dairyFree',
+        'carnivoreOnly',
+      ]) {
+        expect(stored, isNot(contains(key)));
+      }
     });
 
     test('AppSettings.tryFrom decodes a stored consent value of false as '
@@ -436,34 +392,20 @@ void main() {
       expect(decoded!.estimationConsentGiven, isTrue);
     });
 
-    test('AppSettings.tryFrom round-trips disclosureSeen through toJson '
-        'and back (issue #167)', () {
-      // Arrange
-      const settings = AppSettings(disclosureSeen: true);
-
-      // Act
-      final json = settings.toJson();
-      final decoded = AppSettings.tryFrom(json);
-
-      // Assert
-      expect(json['disclosureSeen'], isTrue);
-      expect(decoded, equals(settings));
-    });
-
-    test('AppSettings.tryFrom reads a missing disclosureSeen key as false '
-        "(issue #167), so an install that predates D16 keeps 'not seen "
-        "yet' and sees the banner once", () {
+    test('AppSettings.tryFrom ignores the disclosureSeen key an older '
+        'build wrote, and toJson no longer writes it (D42, issue #604)', () {
       // Act
       final decoded = AppSettings.tryFrom(<String, Object?>{
         'languageTag': null,
         'filter': 'all',
-        'estimationConsentGiven': true,
+        'estimationConsentGiven': false,
         'lastVenue': null,
+        'disclosureSeen': true,
       });
 
-      // Assert
-      expect(decoded, isNotNull);
-      expect(decoded!.disclosureSeen, isFalse);
+      // Assert: the refusal stays; the banner's key is gone.
+      expect(decoded, equals(const AppSettings(estimationConsentGiven: false)));
+      expect(decoded!.toJson().containsKey('disclosureSeen'), isFalse);
     });
 
     test('AppSettings.tryFrom round-trips discoveryPlaceId through toJson '
@@ -631,7 +573,6 @@ void main() {
         // Assert
         expect(result.lastFilter, isNull);
         expect(result.themeMode, equals(AppThemeMode.dark));
-        expect(result.netCarbLimitGrams, equals(9));
         expect(result.languageTag, equals('he'));
         expect(result.filter, equals(MenuFilter.greenOnly));
       },
@@ -654,6 +595,138 @@ void main() {
       // Assert
       expect(result.lastFilter, isNull);
       expect(result.languageTag, equals('he'));
+    });
+
+    test('shareConfirmations reads as true when missing or unreadable, and '
+        'round-trips false (D54)', () {
+      // Act
+      final missing = AppSettings.tryFrom(<String, Object?>{});
+      final junk = AppSettings.tryFrom(<String, Object?>{
+        'shareConfirmations': 'no',
+      });
+      final off = AppSettings.tryFrom(
+        const AppSettings(shareConfirmations: false).toJson(),
+      );
+
+      // Assert
+      expect(missing!.shareConfirmations, isTrue);
+      expect(junk!.shareConfirmations, isTrue);
+      expect(off!.shareConfirmations, isFalse);
+      expect(off, isNot(const AppSettings()));
+    });
+
+    test('dietProfiles reads as keto alone when missing, empty or '
+        'unreadable, and drops only the names it does not know (D64)', () {
+      // Act
+      Set<DietProfile> read(Object? raw) =>
+          AppSettings.tryFrom(<String, Object?>{'dietProfiles': raw})!
+              .dietProfiles;
+
+      // Assert
+      for (final raw in <Object?>[
+        null,
+        'vegan',
+        3,
+        const <String, Object?>{'vegan': true},
+        const <Object?>[],
+        const <Object?>[1, null, 'carnivore'],
+      ]) {
+        expect(read(raw), const {DietProfile.keto}, reason: '$raw');
+      }
+      expect(AppSettings.tryFrom(<String, Object?>{})!.dietProfiles, const {
+        DietProfile.keto,
+      });
+      expect(read(const <Object?>['vegan', 'carnivore', 7, 'low_carb']), const {
+        DietProfile.lowCarb,
+        DietProfile.vegan,
+      });
+    });
+
+    test('dietProfiles is stored as wire names in enum order, never empty '
+        '(D64)', () {
+      // Arrange
+      const chosen = AppSettings(
+        dietProfiles: {
+          DietProfile.wholeFood,
+          DietProfile.dairyFree,
+          DietProfile.keto,
+        },
+      );
+
+      // Assert
+      expect(chosen.toJson()['dietProfiles'], const [
+        'keto',
+        'dairy_free',
+        'whole_food',
+      ]);
+      expect(
+        const AppSettings(dietProfiles: {}).toJson()['dietProfiles'],
+        const ['keto'],
+      );
+    });
+
+    test('a record saved before the dietary preferences keeps every other '
+        'field (D64)', () async {
+      // Arrange
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.ketoclub_settings':
+            '{"languageTag":"he","filter":"redOnly",'
+            '"estimationConsentGiven":false,"lastVenue":null,'
+            '"themeMode":"dark","discoveryPlaceId":"haifa",'
+            '"shareConfirmations":false}',
+      });
+      final store = PrefsSettingsStore(load: SharedPreferences.getInstance);
+
+      // Act
+      final saved = await store.update(
+        (latest) => latest.copyWith(dietProfiles: const {DietProfile.vegan}),
+      );
+
+      // Assert
+      expect(
+        saved,
+        const AppSettings(
+          languageTag: 'he',
+          filter: MenuFilter.redOnly,
+          estimationConsentGiven: false,
+          themeMode: AppThemeMode.dark,
+          discoveryPlaceId: 'haifa',
+          shareConfirmations: false,
+          dietProfiles: {DietProfile.vegan},
+        ),
+      );
+      expect(await store.read(), saved);
+    });
+
+    test('equality and hashCode read dietProfiles whatever its order', () {
+      // Arrange
+      const one = AppSettings(
+        dietProfiles: {DietProfile.keto, DietProfile.vegan},
+      );
+      const other = AppSettings(
+        dietProfiles: {DietProfile.vegan, DietProfile.keto},
+      );
+
+      // Assert
+      expect(one, other);
+      expect(one.hashCode, other.hashCode);
+      expect(one, isNot(const AppSettings()));
+    });
+
+    test('hasSaved counts a record it cannot read, and storage it cannot '
+        'open, as saved, so no one is taken for new (D64)', () async {
+      // Arrange
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'flutter.ketoclub_settings': 'not valid json{',
+      });
+      final corrupt = PrefsSettingsStore(load: SharedPreferences.getInstance);
+      final broken = PrefsSettingsStore(
+        load: () async => throw PlatformException(code: 'boom'),
+      );
+
+      // Assert
+      expect(await corrupt.hasSaved(), isTrue);
+      expect(await broken.hasSaved(), isTrue);
     });
   });
 }

@@ -1,0 +1,338 @@
+"""The diet profiles: a fact record to a verdict (D64; version 3).
+
+:func:`verdict` answers one profile and :func:`combined_verdict` several
+chosen together. Each answer carries the verdict, the rule code that decided
+it, the ingredient groups responsible and the notes that go with it.
+``delivery=True`` is Keton's delivery mode (its ``v3`` labels): the diner
+cannot talk to a waiter, so a change the menu itself does not offer makes
+the dish not suitable.
+
+The rule codes, each defined in ``docs/DIET_PROFILES.md``:
+
+* ``N1``: not a dish, under every profile.
+* keto: Keton's own codes (``G1`` to ``R7``), from
+  :func:`app.model.decision.derive`, which this module calls and never
+  copies.
+* low carb, a carbohydrate budget about three to four times keto's:
+  ``LX1`` the carbohydrate that stays is high, ``LX2`` sugar or honey is
+  cooked in, ``LM3`` nothing is known, ``LM1`` a sweet sauce can be left
+  off, ``LM2`` a starch can be dropped, swapped or halved, ``LX3``
+  (delivery only) such a change is needed and the menu offers none, ``LS0``
+  suitable.
+* an avoidance profile: ``X1`` a core group, ``X2`` (delivery only) a
+  removable group the menu offers no way round, ``M1`` a removable group,
+  ``M2`` a possible group, ``M3`` nothing known about the dish, ``S0``
+  suitable.
+* high protein: ``P1`` high, ``P2`` medium, ``P3`` low, ``P4`` unknown, and
+  ``P0`` for a drink or a dip, which is not judged.
+
+A note (:class:`app.facts.names.Note`) never changes a verdict. It says
+that the published versions of a diet disagree about something in the dish,
+or adds a soft caution, and it is given only with a dish the profile does
+not refuse.
+
+Pure: no I/O, no clock, no network.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Final
+
+from app.facts.names import (
+    AVOID_SETS,
+    DAIRY_KINDS_AVOIDED,
+    GOAL_PROFILES,
+    SEPARABLE_STARCH,
+    SEVERITY,
+    SUGAR_KINDS_AVOIDED,
+    SWEETENERS,
+    CarbLoad,
+    DairyKind,
+    Group,
+    Note,
+    Profile,
+    ProteinLevel,
+    Role,
+    SugarKind,
+    Verdict,
+)
+from app.facts.record import DishFacts
+from app.model.decision import derive
+
+_KETON_VERDICT: Final = {
+    "orderAsIs": Verdict.SUITABLE,
+    "modifiable": Verdict.MODIFIABLE,
+    "nonKeto": Verdict.NOT_SUITABLE,
+    "notADish": Verdict.NOT_A_DISH,
+}
+
+NOT_JUDGED_FOR_PROTEIN: Final = frozenset({"drink", "dip"})
+"""The item types high protein does not judge unless their level is high."""
+
+STARCH_ACTIONS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
+    ("without_bread", frozenset({"in_bread"})),
+    ("swap_side", frozenset({"fixed_carb_side", "carb_choice"})),
+    ("without_topping", frozenset({"carb_base_or_topping"})),
+)
+"""Low carb's waiter action for each of Keton's separable-starch facts, in
+the order Keton's tree reads them."""
+
+_REFUSED: Final = frozenset({Verdict.NOT_SUITABLE, Verdict.NOT_A_DISH})
+_SOFT_ROLES: Final = frozenset({Role.POSSIBLE, Role.REMOVABLE})
+_EVERY_DAIRY: Final = frozenset(DairyKind)
+_EVERY_SUGAR: Final = frozenset(SugarKind)
+_COOKING_FATS: Final = frozenset({DairyKind.CLARIFIED, DairyKind.BUTTER})
+
+Answer = tuple[Verdict, str, tuple[Group, ...]]
+
+
+@dataclass(frozen=True)
+class ProfileVerdict:
+    """What one profile says of one dish."""
+
+    profile: Profile
+    """The profile that was asked."""
+    verdict: Verdict
+    """Its verdict."""
+    rule: str
+    """The rule code that decided it."""
+    groups: tuple[Group, ...] = ()
+    """The ingredient groups responsible, in :class:`Group`'s order. Empty
+    for a suitable dish and for the rules the groups do not decide."""
+    notes: tuple[Note, ...] = ()
+    """What goes with the verdict without changing it, in :class:`Note`'s
+    order. Empty for a dish the profile refuses."""
+
+
+@dataclass(frozen=True)
+class CombinedVerdict:
+    """What several profiles chosen together say of one dish."""
+
+    verdict: Verdict
+    """The worst verdict among the profiles that count."""
+    rule: str
+    """The rule code of :attr:`profile`."""
+    profile: Profile
+    """The first profile, in :class:`Profile`'s order, with that verdict."""
+    groups: tuple[Group, ...]
+    """The groups responsible in every counting profile with that verdict."""
+    by_profile: tuple[ProfileVerdict, ...]
+    """Every chosen profile's own answer, in :class:`Profile`'s order."""
+    goals: tuple[ProfileVerdict, ...]
+    """The chosen goal profiles' answers: shown beside the verdict."""
+    notes: tuple[Note, ...] = ()
+    """The notes of every chosen profile, when the dish is not refused."""
+
+
+@dataclass(frozen=True)
+class WaiterAction:
+    """One thing to say to the waiter, before any wording is chosen."""
+
+    kind: str
+    """``without`` (leave it out), ``choose`` (pick the menu's own option
+    without it, such as the plate version), ``ask`` (does the dish contain
+    it), ``ask_contents`` (ask what the dish contains), or one of low
+    carb's three: ``without_bread``, ``swap_side``, ``without_topping``."""
+    group: Group | None
+    """The group it is about; none for an action that names no group."""
+    evidence: str
+    """The dish's own words for the group, or empty when none were given."""
+
+
+def _having(
+    facts: DishFacts, groups: frozenset[Group], *roles: Role
+) -> tuple[Group, ...]:
+    """The members of ``groups`` whose role is one of ``roles``."""
+    return tuple(g for g in Group if g in groups and facts.groups[g] in roles)
+
+
+def _keto(facts: DishFacts, delivery: bool) -> Answer:
+    label, rule = derive(facts.item_type, facts.carb_facts, facts.carb_flags, delivery)
+    return _KETON_VERDICT[label], rule, ()
+
+
+def _low_carb(facts: DishFacts, delivery: bool) -> Answer:
+    """Low carb: what stays in the dish, sugar first, then what can go."""
+    if facts.carb_load is CarbLoad.HIGH:
+        return Verdict.NOT_SUITABLE, "LX1", ()
+    cooked_in = _having(facts, SWEETENERS, Role.CORE)
+    if cooked_in:
+        return Verdict.NOT_SUITABLE, "LX2", cooked_in
+    if "missing_info" in facts.carb_facts:
+        return Verdict.MODIFIABLE, "LM3", ()
+    sweet = _having(facts, SWEETENERS, Role.REMOVABLE)
+    starch = bool(facts.carb_facts & SEPARABLE_STARCH)
+    if sweet or starch:
+        offered = "keto_option_exists" in facts.carb_facts
+        stuck = tuple(g for g in sweet if g not in facts.option_exists)
+        if delivery and not offered and (stuck or starch):
+            return Verdict.NOT_SUITABLE, "LX3", stuck
+        return Verdict.MODIFIABLE, ("LM1" if sweet else "LM2"), sweet
+    if facts.carb_load is CarbLoad.UNKNOWN:
+        return Verdict.MODIFIABLE, "LM3", ()
+    return Verdict.SUITABLE, "LS0", ()
+
+
+def _high_protein(facts: DishFacts) -> Answer:
+    level = facts.protein_level
+    if level is ProteinLevel.HIGH:
+        return Verdict.SUITABLE, "P1", ()
+    if facts.item_type in NOT_JUDGED_FOR_PROTEIN:
+        return Verdict.SUITABLE, "P0", ()
+    if level is ProteinLevel.MEDIUM:
+        return Verdict.MODIFIABLE, "P2", ()
+    if level is ProteinLevel.LOW:
+        return Verdict.NOT_SUITABLE, "P3", ()
+    return Verdict.MODIFIABLE, "P4", ()
+
+
+def avoid_set(facts: DishFacts, profile: Profile) -> frozenset[Group]:
+    """The groups ``profile`` avoids in this dish.
+
+    It is the profile's avoid-set, less ``dairy`` or ``added_sugar`` when the
+    profile accepts the kind this dish has
+    (:data:`app.facts.names.DAIRY_KINDS_AVOIDED`,
+    :data:`app.facts.names.SUGAR_KINDS_AVOIDED`).
+    """
+    avoided = AVOID_SETS[profile]
+    if facts.dairy_kind not in DAIRY_KINDS_AVOIDED.get(profile, _EVERY_DAIRY):
+        avoided -= {Group.DAIRY}
+    if facts.sugar_kind not in SUGAR_KINDS_AVOIDED.get(profile, _EVERY_SUGAR):
+        avoided -= {Group.ADDED_SUGAR}
+    return avoided
+
+
+def _avoidance(facts: DishFacts, avoid: frozenset[Group], delivery: bool) -> Answer:
+    core = _having(facts, avoid, Role.CORE)
+    if core:
+        return Verdict.NOT_SUITABLE, "X1", core
+    removable = _having(facts, avoid, Role.REMOVABLE)
+    stuck = tuple(g for g in removable if g not in facts.option_exists)
+    if delivery and stuck:
+        return Verdict.NOT_SUITABLE, "X2", stuck
+    if removable:
+        soft = _having(facts, avoid, Role.REMOVABLE, Role.POSSIBLE)
+        return Verdict.MODIFIABLE, "M1", soft
+    possible = _having(facts, avoid, Role.POSSIBLE)
+    if possible:
+        return Verdict.MODIFIABLE, "M2", possible
+    if "missing_info" in facts.carb_facts:
+        return Verdict.MODIFIABLE, "M3", ()
+    return Verdict.SUITABLE, "S0", ()
+
+
+def _notes(facts: DishFacts, profile: Profile) -> tuple[Note, ...]:
+    """The notes ``profile`` adds to a dish it does not refuse."""
+
+    def has(group: Group) -> bool:
+        return facts.groups[group] is not Role.NONE
+
+    dairy = facts.groups[Group.DAIRY]
+    found = {
+        Note.LOW_CARB_LEGUMES: profile is Profile.LOW_CARB
+        and facts.groups[Group.LEGUMES] is Role.CORE
+        and facts.carb_load is CarbLoad.MODERATE,
+        Note.DAIRY_COOKING_FAT: profile is Profile.DAIRY_FREE
+        and dairy in _SOFT_ROLES
+        and facts.dairy_kind in _COOKING_FATS,
+        Note.PALEO_BUTTER: profile is Profile.PALEO
+        and has(Group.DAIRY)
+        and facts.dairy_kind is DairyKind.BUTTER,
+        Note.PALEO_HONEY: profile is Profile.PALEO and has(Group.HONEY),
+        Note.PALEO_SYRUP: profile is Profile.PALEO
+        and facts.sugar_kind is SugarKind.SYRUP,
+        Note.PALEO_PROCESSED_MEAT: profile is Profile.PALEO
+        and has(Group.PROCESSED_MEAT),
+    }
+    return tuple(note for note in Note if found[note])
+
+
+def verdict(
+    facts: DishFacts, profile: Profile | str, delivery: bool = False
+) -> ProfileVerdict:
+    """What ``profile`` says of the dish with these facts.
+
+    ``delivery`` is Keton's delivery mode. Raises :class:`ValueError` for a
+    name that is not a :class:`Profile`.
+    """
+    chosen = Profile(profile)
+    if facts.item_type == "not_a_dish":
+        return ProfileVerdict(chosen, Verdict.NOT_A_DISH, "N1")
+    if chosen is Profile.KETO:
+        answer = _keto(facts, delivery)
+    elif chosen is Profile.LOW_CARB:
+        answer = _low_carb(facts, delivery)
+    elif chosen is Profile.HIGH_PROTEIN:
+        answer = _high_protein(facts)
+    else:
+        answer = _avoidance(facts, avoid_set(facts, chosen), delivery)
+    notes = () if answer[0] in _REFUSED else _notes(facts, chosen)
+    return ProfileVerdict(chosen, *answer, notes)
+
+
+def combined_verdict(
+    facts: DishFacts, profiles: Iterable[Profile | str], delivery: bool = False
+) -> CombinedVerdict:
+    """What the chosen profiles say of the dish together: the worst verdict.
+
+    A goal profile (:data:`app.facts.names.GOAL_PROFILES`) is answered in
+    :attr:`CombinedVerdict.goals` and counts toward the verdict only when no
+    other kind of profile is chosen. Raises :class:`ValueError` for an
+    unknown name and when no profile is chosen.
+    """
+    wanted = {Profile(name) for name in profiles}
+    if not wanted:
+        raise ValueError("no profile chosen")
+    answers = tuple(verdict(facts, p, delivery) for p in Profile if p in wanted)
+    goals = tuple(a for a in answers if a.profile in GOAL_PROFILES)
+    counting = tuple(a for a in answers if a.profile not in GOAL_PROFILES) or goals
+    worst = max(counting, key=lambda a: SEVERITY[a.verdict])
+    responsible = {
+        group for a in counting if a.verdict is worst.verdict for group in a.groups
+    }
+    noted = {note for a in answers for note in a.notes}
+    return CombinedVerdict(
+        verdict=worst.verdict,
+        rule=worst.rule,
+        profile=worst.profile,
+        groups=tuple(g for g in Group if g in responsible),
+        by_profile=answers,
+        goals=goals,
+        notes=() if worst.verdict in _REFUSED else tuple(n for n in Note if n in noted),
+    )
+
+
+def _group_action(facts: DishFacts, group: Group) -> WaiterAction:
+    if facts.groups[group] is Role.POSSIBLE:
+        kind = "ask"
+    else:
+        kind = "choose" if group in facts.option_exists else "without"
+    return WaiterAction(kind, group, facts.evidence.get(group, ""))
+
+
+def waiter_actions(
+    facts: DishFacts, answer: ProfileVerdict
+) -> tuple[WaiterAction, ...]:
+    """What to say to the waiter for a ``modifiable`` answer of an avoidance
+    profile or of low carb, in the order the waiter should hear it.
+
+    An avoidance profile gives one action per responsible group, in
+    :class:`Group`'s order. Low carb gives the sweet sauce first, then one
+    action per separable starch (:data:`STARCH_ACTIONS`). Empty for any
+    other answer: keto's lines are Keton's own (:mod:`app.model.templates`)
+    and high protein's one line is fixed.
+    """
+    if answer.verdict is not Verdict.MODIFIABLE:
+        return ()
+    if answer.rule in {"M3", "LM3"}:
+        return (WaiterAction("ask_contents", None, ""),)
+    if answer.profile is not Profile.LOW_CARB and answer.profile not in AVOID_SETS:
+        return ()
+    actions = [_group_action(facts, group) for group in answer.groups]
+    if answer.profile is Profile.LOW_CARB:
+        actions += [
+            WaiterAction(kind, None, "")
+            for kind, named in STARCH_ACTIONS
+            if facts.carb_facts & named
+        ]
+    return tuple(actions)

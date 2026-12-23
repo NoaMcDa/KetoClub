@@ -1,16 +1,23 @@
 // Tests for the offline bilingual drinks guide screen (issue #216, Part B).
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/drinks_guide_data.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
+import 'package:provider/provider.dart';
+
+import '../fakes/chosen_preferences.dart';
 
 /// English strings for the tests.
 final AppLocalizations _en = AppLocalizationsEn();
@@ -19,15 +26,26 @@ final AppLocalizations _en = AppLocalizationsEn();
 final AppLocalizations _he = AppLocalizationsHe();
 
 /// Pumps [DrinksGuideScreen] inside a localised [MaterialApp] under
-/// [locale].  The screen has no controller dependency, so no fakes needed.
-Future<void> _pump(WidgetTester tester, {Locale locale = const Locale('en')}) {
-  return tester.pumpWidget(
-    MaterialApp(
-      locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const DrinksGuideScreen(),
-    ),
+/// [locale], for a person who chose [profiles] in a build that offers the
+/// choice; with none, in one that does not.
+Future<void> _pump(
+  WidgetTester tester, {
+  Locale locale = const Locale('en'),
+  Set<DietProfile>? profiles,
+}) async {
+  final app = MaterialApp(
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const DrinksGuideScreen(),
+  );
+  await tester.pumpWidget(
+    profiles == null
+        ? app
+        : ChangeNotifierProvider<DietPreferencesController?>.value(
+            value: await chosenPreferences(profiles),
+            child: app,
+          ),
   );
 }
 
@@ -162,6 +180,40 @@ void main() {
       expect(find.byType(NetCarbsChip), findsWidgets);
     });
 
+    for (final (locale, l10n, swaps) in [
+      (const Locale('en'), _en, drinkGuideAskForSwapEn),
+      (const Locale('he'), _he, drinkGuideAskForSwapHe),
+    ]) {
+      testWidgets('each Copy button names its drink '
+          '(${locale.languageCode}, issue #642)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        await _pump(tester, locale: locale);
+        await tester.pumpAndSettle();
+        final withScript = swaps.where((d) => d.swapScript != null).toList();
+        expect(withScript.length, greaterThan(1));
+
+        // Assert: one button per drink, each with its own name, and none
+        // left as the bare "Copy text".
+        for (final drink in withScript) {
+          await tester.scrollUntilVisible(
+            find.text(drink.name),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(
+            find.semantics.byLabel(
+              l10n.drinksGuideCopySemanticLabel(drink.name),
+            ),
+            findsOne,
+            reason: drink.name,
+          );
+        }
+        expect(find.semantics.byLabel(l10n.waiterCardCopyButton), findsNothing);
+        handle.dispose();
+      });
+    }
+
     testWidgets('the chip is announced as an estimate in English', (
       tester,
     ) async {
@@ -246,5 +298,48 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    // -------------------------------------------------------------------------
+    // Preferences (#791)
+    // -------------------------------------------------------------------------
+
+    for (final l10n in [_en, _he]) {
+      testWidgets('to someone who eats by more than carbs it says it is '
+          'about carbs only, in ${l10n.localeName}', (tester) async {
+        for (final (profiles, only) in <(Set<DietProfile>, bool)>[
+          ({DietProfile.keto}, false),
+          ({DietProfile.lowCarb}, false),
+          ({DietProfile.keto, DietProfile.lowCarb}, false),
+          ({DietProfile.keto, DietProfile.vegan}, true),
+          ({DietProfile.vegan}, true),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            locale: Locale(l10n.localeName),
+            profiles: profiles,
+          );
+          await tester.pumpAndSettle();
+
+          // Assert
+          final reason = '$profiles';
+          expect(
+            find.text(l10n.drinksGuideTitleCarbs),
+            only ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+          expect(
+            find.text(l10n.drinksGuideCarbsOnly),
+            only ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+          expect(
+            find.text(l10n.drinksGuideTitle),
+            only ? findsNothing : findsOneWidget,
+            reason: reason,
+          );
+        }
+      });
+    }
   });
 }

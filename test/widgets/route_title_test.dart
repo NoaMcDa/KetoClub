@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +32,7 @@ void main() {
 
   group('documentTitle', () {
     test('puts the page before the app name', () {
-      expect(documentTitle('Hamosad'), 'Hamosad · $appName');
+      expect(documentTitle('Inventa'), 'Inventa · $appName');
     });
 
     test('is the bare app name without a page', () {
@@ -76,7 +78,7 @@ void main() {
       navigator.currentState!.push(
         MaterialPageRoute<void>(
           builder: (_) =>
-              const RouteTitle(page: 'Hamosad', child: Text('venue')),
+              const RouteTitle(page: 'Inventa', child: Text('venue')),
         ),
       );
       await tester.pumpAndSettle();
@@ -85,7 +87,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(whilePushed, 'Hamosad · $appName');
+      expect(whilePushed, 'Inventa · $appName');
       expect(_labels.last, 'Explore · $appName');
     });
   });

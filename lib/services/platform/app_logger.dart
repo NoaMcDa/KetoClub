@@ -27,8 +27,8 @@ final RegExp _bearerTokenPattern = RegExp(
 /// Pure, and the one function either [AppLogger] implementation in this
 /// file may route caller-supplied text through before it reaches a real
 /// sink. This is the backstop for architecture.md §11 and §18.3's rule
-/// that a credential must never reach a log: the app itself holds none
-/// (the model key lives on KetoClub's server), but a future caller
+/// that a credential must never reach a log: the app itself holds none,
+/// but a future caller
 /// logging a raw upstream error message (which can echo a request's own
 /// headers back) must not leak one either.
 String redactSecrets(String text) =>

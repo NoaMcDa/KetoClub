@@ -1,0 +1,224 @@
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; D64): a menu
+// judged by a person's own preferences. Someone who chose dairy-free opens a
+// restaurant's website menu: the server is asked once for what each dish
+// holds, and the cards say what suits, what to change and what to ask. They
+// tap Edit, choose gluten-free instead, and the same menu is judged again
+// with no second request. A server that has no facts to give shows the
+// dishes with no verdict and says why, never keto's.
+
+import 'dart:convert';
+
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/diet_preferences_screen.dart';
+import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
+import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/status_badge.dart';
+
+import 'flow_support.dart';
+
+/// The restaurant website the user pastes.
+const String _siteUrl = 'https://inventa.example';
+
+/// The [VenueRef] [_siteUrl] resolves to.
+const VenueRef _ref = VenueRef(
+  source: MenuSource.website,
+  platformId: _siteUrl,
+);
+
+/// The English strings this test reads expected copy from.
+final AppLocalizations _en = AppLocalizationsEn();
+
+/// Two invented dishes: a salad with a cheese to leave out, and a pasta.
+final Menu _menu = Menu(
+  venueRef: _ref,
+  venueName: 'Inventa',
+  currency: 'ILS',
+  fetchedAt: DateTime.utc(2026, 12, 22),
+  categories: const <MenuCategory>[
+    MenuCategory(
+      id: 'c1',
+      name: 'עיקריות',
+      dishes: <Dish>[
+        Dish(
+          id: 'salad',
+          name: 'סלט עוף',
+          description: 'חסה, עוף ופרמזן',
+          price: 0,
+          options: <DishOption>[],
+        ),
+        Dish(
+          id: 'pasta',
+          name: 'פסטה עגבניות',
+          description: 'עגבניות ובזיליקום',
+          price: 0,
+          options: <DishOption>[],
+        ),
+      ],
+    ),
+  ],
+);
+
+DishFacts _holding(
+  Map<FactGroup, FactRole> groups, {
+  Map<FactGroup, String> evidence = const <FactGroup, String>{},
+}) => DishFacts(
+  itemType: DishItemType.dish,
+  groups: <FactGroup, FactRole>{
+    for (final group in FactGroup.values) group: groups[group] ?? FactRole.none,
+  },
+  evidence: evidence,
+  dairyKind: groups.containsKey(FactGroup.dairy)
+      ? DairyKind.other
+      : DairyKind.none,
+  proteinLevel: ProteinLevel.high,
+  carbLoad: CarbLoad.trace,
+  carbFacts: const <CarbFact>{},
+  carbFlags: const <CarbFlag>{},
+);
+
+/// What the server reads in [_menu].
+final MenuFacts _facts = MenuFacts(
+  model: 'flow-reader',
+  dishes: <String, DishFacts>{
+    'salad': _holding(
+      {FactGroup.meat: FactRole.core, FactGroup.dairy: FactRole.removable},
+      evidence: {FactGroup.dairy: 'פרמזן'},
+    ),
+    'pasta': _holding({
+      FactGroup.gluten: FactRole.core,
+      FactGroup.grains: FactRole.core,
+    }),
+  },
+);
+
+/// An app whose person chose dairy-free, over a server answering every
+/// facts request with [answer].
+({FakeAppDependencies fakes, List<http.Request> requests}) _rig(
+  http.Response Function() answer,
+) {
+  final requests = <http.Request>[];
+  final fakes = FakeAppDependencies()
+    ..dietPreferencesEnabled = true
+    ..menuFacts = BackendMenuFactsService(
+      client: MockClient((request) async {
+        requests.add(request);
+        return answer();
+      }),
+      baseUrl: Uri.parse(flowBackendUrl),
+      installIdStore: FlowFakeInstallIdStore(),
+      provider: 'Example AI',
+    )
+    ..repository.stub(_ref, MenuFetched(menu: _menu));
+  return (fakes: fakes, requests: requests);
+}
+
+http.Response _json(Object? body, int status) => http.Response.bytes(
+  utf8.encode(jsonEncode(body)),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+Future<void> _reachAndTap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tapAndSettle(tester, finder);
+}
+
+/// Answers the first question with dairy-free, then opens [_siteUrl].
+Future<void> _openDairyFree(
+  WidgetTester tester,
+  FakeAppDependencies fakes,
+) async {
+  // Tall enough to hold both cards: the menu's list is built lazily.
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await pumpApp(tester, fakes);
+  await _reachAndTap(
+    tester,
+    find.byKey(dietProfileRowKey(DietProfile.dairyFree)),
+  );
+  await _reachAndTap(tester, find.byKey(dietPreferencesDoneKey));
+  await openExplore(tester);
+  await openLinkOnExplore(tester, _siteUrl);
+}
+
+Finder _badge(String label) => find.descendant(
+  of: find.byType(StatusBadge),
+  matching: find.text(label.toUpperCase()),
+);
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Menu judged by preferences flow (D64)', () {
+    testWidgets('A dairy-free person sees what to change, and another choice '
+        'judges the same menu with no second request', (tester) async {
+      // Setup
+      final rig = _rig(() => _json({'facts': _facts.toJson()}, 200));
+
+      // Step 1: The menu opens judged: the salad without its cheese, the
+      // pasta as it is.
+      await _openDairyFree(tester, rig.fakes);
+      expect(find.byType(DietFitBadge), findsOneWidget);
+      expect(find.byType(KetoScoreBadge), findsNothing);
+      expect(_badge(_en.dietVerdictWithChange), findsOneWidget);
+      expect(_badge(_en.dietVerdictSuitable), findsOneWidget);
+      expect(
+        find.text(_en.dietReasonEvidence(_en.dietGroupDairy, 'פרמזן')),
+        findsOneWidget,
+      );
+      expect(rig.requests.single.url.path, '/v1/facts');
+
+      // Step 2: Edit, and gluten-free in place of dairy-free.
+      await _reachAndTap(tester, find.text(_en.dietEditAction));
+      for (final profile in [DietProfile.dairyFree, DietProfile.glutenFree]) {
+        await _reachAndTap(tester, find.byKey(dietProfileRowKey(profile)));
+      }
+      await _reachAndTap(tester, find.byKey(dietPreferencesDoneKey));
+
+      // Step 3: Back on the menu, judged again from what is known.
+      expect(find.text(_en.dietProfileGlutenFree), findsOneWidget);
+      expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
+      expect(_badge(_en.dietVerdictSuitable), findsOneWidget);
+      expect(rig.requests, hasLength(1));
+    });
+
+    testWidgets('A server with no facts shows the dishes and why, and no '
+        'keto verdict', (tester) async {
+      // Setup
+      final rig = _rig(() => _json({'reason': 'notConfigured'}, 503));
+
+      // Act
+      await _openDairyFree(tester, rig.fakes);
+
+      // Assert
+      expect(find.text('סלט עוף'), findsOneWidget);
+      expect(find.text(_en.dietFactsNotConfigured), findsOneWidget);
+      expect(_badge(_en.dietVerdictSuitable), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StatusBadge && widget.verdict == DishVerdict.orderAsIs,
+        ),
+        findsNothing,
+      );
+      expect(find.byType(KetoScoreBadge), findsNothing);
+    });
+  });
+}

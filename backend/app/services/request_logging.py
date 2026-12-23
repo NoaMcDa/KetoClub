@@ -2,52 +2,112 @@
 
 Emits exactly one log line per request: request id, route, method, status
 code and latency. Never a key, an ``Authorization`` header, an upstream body
-or prompt text (backend_plan.md §3.5) — the middleware never reads headers or
+or menu text (backend_plan.md §3.5) — the middleware never reads headers or
 bodies at all, only the request's method and path and the response's status.
+
+A path that carries a secret is logged with the secret replaced
+(:func:`redacted_path`): a scan improvement's job id (#561) is the only key
+to its result for ``SCAN_IMPROVE_RESULT_TTL_SECONDS``, so
+``/v1/scan/improvements/<id>`` is logged as ``/v1/scan/improvements/{id}``,
+here and in uvicorn's own access log (:class:`_AccessLogRedactor`), which
+also drops the client's address (D52).
 """
 
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from typing import Final
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # Printed through the ``ketoclub`` parent's handler (``app.logs``, #467); the
 # fields are in the message as well as on the record, since that handler's
 # format has no per-field placeholders.
 logger = logging.getLogger("ketoclub.request")
 
+SECRET_PATH_PREFIXES: Final = ("/v1/scan/improvements/",)
+"""Paths whose last part is a secret: a scan improvement's job id (#561)."""
 
-class RequestLoggingMiddleware(BaseHTTPMiddleware):
-    """Logs one structured line per request and stamps ``X-Request-Id``."""
+REDACTED: Final = "{id}"
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
+
+def redacted_path(path: str) -> str:
+    """``path`` with the secret after any of :data:`SECRET_PATH_PREFIXES`
+    replaced by ``{id}`` (a query string with it), else ``path``."""
+    for prefix in SECRET_PATH_PREFIXES:
+        if path.startswith(prefix) and len(path) > len(prefix):
+            return prefix + REDACTED
+    return path
+
+
+CLIENT_REDACTED: Final = "-"
+"""What uvicorn's access line shows in place of the client's address."""
+
+
+class _AccessLogRedactor(logging.Filter):
+    """Redacts uvicorn's access log line, whose arguments are ``(client,
+    method, path, http version, status)``: the path, and the client's
+    ``address:port`` (D52: no address in any log line)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            args = [
+                redacted_path(arg) if isinstance(arg, str) else arg
+                for arg in record.args
+            ]
+            if args:
+                args[0] = CLIENT_REDACTED
+            record.args = tuple(args)
+        return True
+
+
+_ACCESS_REDACTOR: Final = _AccessLogRedactor()
+logging.getLogger("uvicorn.access").addFilter(_ACCESS_REDACTOR)
+
+
+class RequestLoggingMiddleware:
+    """Logs one structured line per request, when its response starts, and
+    stamps ``X-Request-Id``.
+
+    A plain ASGI middleware, not Starlette's ``BaseHTTPMiddleware``: behind
+    that one a route's ``request.is_disconnected()`` is never true, so a
+    scan would be read to its end for a client long gone (#764)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
         request_id = uuid.uuid4().hex
         started_at = time.perf_counter()
-        response = await call_next(request)
-        latency_ms = round((time.perf_counter() - started_at) * 1000, 2)
 
-        response.headers["X-Request-Id"] = request_id
-        logger.info(
-            "request request_id=%s method=%s route=%s status=%s latency_ms=%s",
-            request_id,
-            request.method,
-            request.url.path,
-            response.status_code,
-            latency_ms,
-            extra={
-                "request_id": request_id,
-                "route": request.url.path,
-                "method": request.method,
-                "status": response.status_code,
-                "latency_ms": latency_ms,
-            },
-        )
-        return response
+        async def logged_send(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                latency_ms = round((time.perf_counter() - started_at) * 1000, 2)
+                MutableHeaders(scope=message)["X-Request-Id"] = request_id
+                _log(request_id, scope, message["status"], latency_ms)
+            await send(message)
+
+        await self.app(scope, receive, logged_send)
+
+
+def _log(request_id: str, scope: Scope, status: int, latency_ms: float) -> None:
+    route = redacted_path(scope["path"])
+    logger.info(
+        "request request_id=%s method=%s route=%s status=%s latency_ms=%s",
+        request_id,
+        scope["method"],
+        route,
+        status,
+        latency_ms,
+        extra={
+            "request_id": request_id,
+            "route": route,
+            "method": scope["method"],
+            "status": status,
+            "latency_ms": latency_ms,
+        },
+    )

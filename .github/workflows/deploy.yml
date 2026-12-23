@@ -1,0 +1,175 @@
+# Deploys the web app (Firebase Hosting) and the backend (Cloud Run), only when
+# the owner starts it by hand and approves it (her decision of 2026-12-23, architecture.md D65: nothing goes
+# to the cloud without her permission). No push and no merge starts it.
+#
+# Start: Actions → Deploy → Run workflow, on the branch to deploy, choosing what.
+# GitHub shows the button only once this file is on the default branch. The
+# run stops unless CI passed on that commit and the "production" environment
+# asks for a reviewer, and then waits for that approval.
+#
+# Keyless: GitHub's OIDC token is exchanged through Workload Identity
+# Federation for a short-lived token of one deploy service account. No JSON
+# key and no secret lives in GitHub or in the repository. The Hugging Face
+# token the image build needs is read from Secret Manager with that
+# identity.
+#
+# It does nothing until these repository variables are set (Settings →
+# Secrets and variables → Actions → Variables; docs/DEPLOY_CLOUD_RUN.md,
+# "Deploys from GitHub"):
+#   GCP_PROJECT_ID     the Cloud Run project
+#   GCP_WIF_PROVIDER   projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+#   GCP_DEPLOY_SA      the deploy service account's email
+#   MODEL_BUNDLE_URL   where the Keton bundle is fetched from (not a secret)
+#   WEB_PROJECT_ID     the web app's own project, which has no billing account
+#   KETOCLUB_*         the web build's settings (docs/DEPLOY_WEB.md)
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to deploy
+        type: choice
+        options: [web app, server, web app and server]
+        default: web app
+
+permissions:
+  contents: read
+  id-token: write # the OIDC token Workload Identity Federation exchanges
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: May this be deployed?
+    # The repository's owner only, whoever else may write to it.
+    if: >-
+      vars.GCP_PROJECT_ID != '' && vars.GCP_WIF_PROVIDER != '' &&
+      vars.GCP_DEPLOY_SA != '' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Stop unless a person must approve every deploy
+        run: |
+          rules="$(gh api "repos/${REPO}/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')" || rules=0
+          if [[ "${rules:-0}" == 0 ]]; then
+            echo "::error::the production environment has no required reviewer; add one first (docs/DEPLOY_CLOUD_RUN.md, section 17)"
+            exit 1
+          fi
+      - name: Stop unless CI passed on this commit
+        run: |
+          passed="$(gh api "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${SHA}&status=success" \
+            --jq .total_count)"
+          if [[ "${passed}" == 0 ]]; then
+            echo "::error::CI has not passed on ${SHA}; run the CI workflow on this branch first"
+            exit 1
+          fi
+
+  web:
+    name: Web app to Firebase Hosting
+    needs: check
+    if: inputs.what != 'server'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      WEB_PROJECT_ID: ${{ vars.WEB_PROJECT_ID }}
+      KETOCLUB_BACKEND_URL: ${{ vars.KETOCLUB_BACKEND_URL }}
+      KETOCLUB_MAP_TILE_URL: ${{ vars.KETOCLUB_MAP_TILE_URL }}
+      KETOCLUB_MAP_TILE_ALT_URLS: ${{ vars.KETOCLUB_MAP_TILE_ALT_URLS }}
+      KETOCLUB_MAP_ATTRIBUTION: ${{ vars.KETOCLUB_MAP_ATTRIBUTION }}
+      KETOCLUB_TIP_URL: ${{ vars.KETOCLUB_TIP_URL }}
+      KETOCLUB_FIREBASE_API_KEY: ${{ vars.KETOCLUB_FIREBASE_API_KEY }}
+      KETOCLUB_FIREBASE_APP_ID: ${{ vars.KETOCLUB_FIREBASE_APP_ID }}
+      KETOCLUB_FIREBASE_SENDER_ID: ${{ vars.KETOCLUB_FIREBASE_SENDER_ID }}
+      KETOCLUB_FIREBASE_PROJECT_ID: ${{ vars.KETOCLUB_FIREBASE_PROJECT_ID }}
+      KETOCLUB_FIREBASE_AUTH_DOMAIN: ${{ vars.KETOCLUB_FIREBASE_AUTH_DOMAIN }}
+      KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY: ${{ vars.KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY }}
+      KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
+      KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
+      KETOCLUB_CSP_REPORT_ONLY: ${{ vars.KETOCLUB_CSP_REPORT_ONLY }}
+    steps:
+      - name: Stop without the web app's own project
+        run: |
+          if [[ -z "${WEB_PROJECT_ID}" || "${WEB_PROJECT_ID}" == "${{ vars.GCP_PROJECT_ID }}" ]]; then
+            echo "::error::WEB_PROJECT_ID must name a project of its own, with no billing account (docs/DEPLOY_WEB.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3 # keep equal to environment.flutter in pubspec.yaml
+          cache: true
+      - name: Build
+        run: deploy/firebase-hosting/build.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - name: Upload
+        # The version CI's emulator job pins.
+        run: >-
+          npx --yes firebase-tools@15.39.0 deploy --only hosting
+          --config build/firebase.json --project "${WEB_PROJECT_ID}"
+          --non-interactive --message "${GITHUB_SHA}"
+
+  server:
+    name: Server to Cloud Run
+    needs: check
+    if: inputs.what != 'web app'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      MODEL_BUNDLE_URL: ${{ vars.MODEL_BUNDLE_URL }}
+      # The web app's address, which the backend answers (D65).
+      WEB_PROJECT: ${{ vars.WEB_PROJECT_ID }}
+      # The map's tile source the app is told (D63); empty keeps the app's
+      # own. Set both repository variables and run this workflow to switch.
+      MAP_TILE_URL_TEMPLATE: ${{ vars.MAP_TILE_URL_TEMPLATE }}
+      MAP_TILE_ATTRIBUTION: ${{ vars.MAP_TILE_ATTRIBUTION }}
+      # Dish facts from a paid model (D64); empty is off. The model's key is
+      # in Secret Manager, never here (docs/DEPLOY_CLOUD_RUN.md, section 18).
+      FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
+      FACTS_MODEL: ${{ vars.FACTS_MODEL }}
+      FACTS_MONTHLY_BUDGET_USD: ${{ vars.FACTS_MONTHLY_BUDGET_USD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Stop if the kill switch has closed the service
+        # deploy_service.sh makes the service public again, which would undo
+        # the budget's shut-down (D60). A closed service is reopened by hand
+        # (docs/DEPLOY_CLOUD_RUN.md section 7), never by a deploy.
+        run: |
+          if gcloud run services describe ketoclub-backend --region me-west1 \
+            --project "${PROJECT_ID}" --format 'value(metadata.name)' >/dev/null 2>&1 &&
+            ! gcloud run services get-iam-policy ketoclub-backend --region me-west1 \
+              --project "${PROJECT_ID}" --format json | grep -q '"allUsers"'; then
+            echo "::error::the service is closed (kill switch); reopen it by hand first"
+            exit 1
+          fi
+      - name: Build and push the image
+        run: |
+          MODEL_BUNDLE_TOKEN="$(gcloud secrets versions access latest \
+            --secret ketoclub-model-bundle-token --project "${PROJECT_ID}")"
+          echo "::add-mask::${MODEL_BUNDLE_TOKEN}"
+          export MODEL_BUNDLE_TOKEN
+          deploy/cloud-run/build_image.sh
+      - name: Deploy
+        run: deploy/cloud-run/deploy_service.sh

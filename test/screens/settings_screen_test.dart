@@ -1,24 +1,37 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/locale_controller.dart';
+import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
+import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/premium_prompts.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
-import '../fakes/fake_api_key_store.dart';
 import '../fakes/fake_app_info.dart';
 import '../fakes/fake_clock.dart';
+import '../fakes/fake_entitlement.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_settings_store.dart';
@@ -58,6 +71,9 @@ final class _GatedSettingsStore implements SettingsStore {
   Future<AppSettings> read() async => const AppSettings();
 
   @override
+  Future<bool> hasSaved() async => true;
+
+  @override
   Future<void> write(AppSettings settings) => release.future;
 
   @override
@@ -71,19 +87,13 @@ final class _GatedSettingsStore implements SettingsStore {
 
 /// Builds the [SettingsController] the widget under test is pumped over,
 /// from fresh fakes unless the caller seeds one.
-///
-/// [apiKeyStore] stands in for a phone build (architecture.md D17): with
-/// one the screen shows the Gemini key section; without one — the web
-/// build, and every other test here — it does not.
 SettingsController _controllerFor({
   FakeSettingsStore? settingsStore,
   FakeMenuRepository? repository,
-  FakeApiKeyStore? apiKeyStore,
   FakeVisitHistoryStore? history,
 }) => SettingsController(
   settingsStore ?? FakeSettingsStore(),
   repository ?? FakeMenuRepository(),
-  apiKeyStore,
   history ?? FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 11, 12))),
 );
 
@@ -95,7 +105,9 @@ SettingsController _controllerFor({
 /// `KetoClubApp` provides one above its `Navigator` in the real app. Does
 /// not itself wait for [SettingsController.load] to settle; callers that
 /// need loaded state call `tester.pumpAndSettle()` afterwards, exactly as
-/// the app's own post-frame load is expected to resolve.
+/// the app's own post-frame load is expected to resolve. A named route the
+/// screen pushes (the terms page, issue #604) is added to [pushedRoutes]
+/// and shown as a page holding its name.
 Future<void> _pump(
   WidgetTester tester,
   SettingsController controller, {
@@ -105,12 +117,24 @@ Future<void> _pump(
   FakeAppInfo? appInfo,
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
+  String? factsProvider,
+  List<String>? pushedRoutes,
+  ThemeData? theme,
+  PremiumController? premium,
 }) {
   return tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
+      onGenerateRoute: (settings) {
+        pushedRoutes?.add(settings.name ?? '');
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => Scaffold(body: Text('route ${settings.name}')),
+        );
+      },
       home: MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsController>.value(value: controller),
@@ -121,11 +145,14 @@ Future<void> _pump(
             value:
                 themeModeController ?? ThemeModeController(FakeSettingsStore()),
           ),
+          if (premium != null)
+            ChangeNotifierProvider<PremiumController>.value(value: premium),
         ],
         child: SettingsScreen(
           appInfo: appInfo ?? FakeAppInfo(),
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
+          factsProvider: factsProvider,
         ),
       ),
     ),
@@ -160,7 +187,7 @@ void main() {
       // Assert
       expect(find.text(_en.settingsAiPrivacy), findsOneWidget);
       expect(find.text(_en.settingsConsentTitle), findsOneWidget);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
       expect(find.text(_en.settingsConsentAccept), findsOneWidget);
       expect(find.byType(CheckboxListTile), findsOneWidget);
     });
@@ -175,14 +202,14 @@ void main() {
       // Act
       await _expandConsentDisclosure(tester);
 
-      // Assert
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
+      // Assert: no backend in this build, so the on-device text (D32).
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
       expect(find.text(_en.settingsConsentAccept), findsOneWidget);
     });
 
     testWidgets(
-      'sections run Language, Appearance, keto rules, net carb limit, '
-      'default filter, AI & privacy, Recent menus '
+      'sections run Language, Appearance, default filter, AI & privacy, '
+      'Recent menus '
       '(issue #255)',
       (tester) async {
         // Arrange
@@ -196,8 +223,6 @@ void main() {
         final tops = [
           _en.settingsLanguage,
           _en.settingsAppearance,
-          _en.settingsKetoRules,
-          _en.settingsNetCarbLimit,
           _en.settingsFilter,
           _en.settingsAiPrivacy,
           _en.settingsCacheSection,
@@ -207,6 +232,31 @@ void main() {
         }
       },
     );
+
+    testWidgets('each group label is a heading of its own, one level under '
+        "the screen's title, for a screen reader (issue #619)", (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final controller = _controllerFor();
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the label alone, so the web build draws it as an h3.
+      for (final label in [
+        _en.settingsLanguage,
+        _en.settingsAppearance,
+        _en.settingsFilter,
+        _en.settingsCacheSection,
+      ]) {
+        final node = tester.getSemantics(find.text(label));
+        expect(node, isSemantics(label: label, isHeader: true), reason: label);
+        expect(node.getSemanticsData().headingLevel, 3, reason: label);
+        expect(node.childrenCount, 0, reason: label);
+      }
+      handle.dispose();
+    });
 
     testWidgets('the drinks guide moved to Explore: Settings has no drinks '
         'row (issue #257)', (tester) async {
@@ -263,6 +313,59 @@ void main() {
         expect(stored.estimationConsentGiven, isFalse);
       },
     );
+
+    for (final backend in [true, false]) {
+      testWidgets('turning analysis off says what it did, '
+          '${backend ? 'with' : 'without'} a backend (issue #604)', (
+        tester,
+      ) async {
+        // Arrange
+        final controller = _controllerFor();
+        await _pump(tester, controller, backendConfigured: backend);
+        await tester.pumpAndSettle();
+        final accept = find.text(_en.settingsConsentAccept);
+        await tester.ensureVisible(accept);
+
+        // Act
+        await tester.tap(accept);
+        await tester.pump();
+        await tester.pump();
+
+        // Assert: the confirmation for this build, and only that one.
+        expect(
+          find.text(_en.consentTurnedOff),
+          backend ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(_en.consentTurnedOffOnDevice),
+          backend ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('turning analysis back on shows no confirmation', (
+      tester,
+    ) async {
+      // Arrange
+      final controller = _controllerFor(
+        settingsStore: FakeSettingsStore(
+          initial: const AppSettings(estimationConsentGiven: false),
+        ),
+      );
+      await _pump(tester, controller, backendConfigured: true);
+      await tester.pumpAndSettle();
+      final accept = find.text(_en.settingsConsentAccept);
+      await tester.ensureVisible(accept);
+
+      // Act
+      await tester.tap(accept);
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(controller.consentGiven, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+    });
 
     testWidgets(
       'an install that persisted a refusal keeps its refusal, and the '
@@ -525,7 +628,7 @@ void main() {
     });
 
     testWidgets(
-      'in Hebrew at 390px no label wraps or breaks mid-word (issue #256)',
+      'in Hebrew at 390px no label is scaled down (issues #256, #583)',
       (tester) async {
         // Arrange: a phone-sized, Hebrew screen, the longest labels.
         tester.view.physicalSize = const Size(390, 844);
@@ -538,10 +641,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert: the test font (Ahem) is far wider than a real one, so the
-        // fit itself is not assertable here; what is, is that the control
-        // never squeezes a label (no wrap, no mid-word break), because it
-        // sizes to its content and falls back to a sideways scroll.
-        // A single-line label is one line tall; a wrapped one is taller.
+        // fit itself is asserted with the bundled fonts in
+        // phone_width_layout_test.dart. What holds here is that a long
+        // label wraps rather than shrinking: nothing scales it down.
         for (final label in [
           _he.settingsLanguageSystem,
           _he.settingsLanguageEnglish,
@@ -549,8 +651,17 @@ void main() {
           _he.settingsAppearanceSystem,
           _he.settingsAppearanceLight,
           _he.settingsAppearanceDark,
+          _he.tileGreenLabel,
         ]) {
-          expect(tester.getSize(find.text(label)).height, lessThan(24));
+          final text = find.text(hyphensJoined(label)).first;
+          expect(
+            find.ancestor(of: text, matching: find.byType(FittedBox)),
+            findsNothing,
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(text).text.style!.fontSize,
+            greaterThanOrEqualTo(segmentLabelFontSize),
+          );
         }
       },
     );
@@ -573,7 +684,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Act
-        final segment = find.text(testCase.label);
+        final segment = find.text(hyphensJoined(testCase.label));
         await tester.ensureVisible(segment);
         await tester.tap(segment);
         await tester.pumpAndSettle();
@@ -707,263 +818,168 @@ void main() {
         expect(find.text(_en.settingsCacheCleared), findsOneWidget);
         expect(find.text(_en.settingsCacheSummary(0)), findsOneWidget);
       });
-    });
 
-    group('net carb limit stepper (issue #57)', () {
-      /// The enabled state of the stepper button keyed [key].
-      bool enabled(WidgetTester tester, Key key) =>
-          tester.widget<IconButton>(find.byKey(key)).onPressed != null;
+      for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+        testWidgets('the dialog names pasted and scanned menus and its '
+            'confirm is drawn in the error colour, in $locale (issue #596)', (
+          tester,
+        ) async {
+          // Arrange
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+          await _pump(tester, controller, locale: Locale(locale));
+          await tester.pumpAndSettle();
 
-      /// Taps the stepper button keyed [key] after scrolling it into view.
-      Future<void> tapStepper(WidgetTester tester, Key key) async {
-        await tester.ensureVisible(find.byKey(key));
-        await tester.tap(find.byKey(key));
-        await tester.pumpAndSettle();
+          // Act
+          final clearCache = find.text(strings.settingsClearCache);
+          await tester.ensureVisible(clearCache);
+          await tester.tap(clearCache);
+          await tester.pumpAndSettle();
+
+          // Assert: copy that covers pastes and scans, not "open a venue".
+          final body = strings.settingsClearCacheConfirmBody;
+          expect(find.text(body), findsOneWidget);
+          expect(
+            body,
+            locale == 'en' ? contains('pasted or scanned') : contains('סרקתם'),
+          );
+          final confirm = tester.widget<FilledButton>(
+            find.byKey(clearCacheConfirmKey),
+          );
+          final scheme = Theme.of(
+            tester.element(find.byKey(clearCacheConfirmKey)),
+          ).colorScheme;
+          expect(
+            confirm.style!.backgroundColor!.resolve(<WidgetState>{}),
+            scheme.error,
+          );
+          expect(
+            confirm.style!.foregroundColor!.resolve(<WidgetState>{}),
+            scheme.onError,
+          );
+        });
       }
 
-      testWidgets('build shows the section, its explanation and "6 g" by '
-          'default', (tester) async {
-        // Act
-        await _pump(tester, _controllerFor());
-        await tester.pumpAndSettle();
+      for (final dark in [false, true]) {
+        testWidgets('on a desktop the dialog is capped like the sheets and '
+            'edged apart from the page, ${dark ? 'dark' : 'light'} '
+            '(issue #611)', (tester) async {
+          // Arrange
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1440, 900);
+          addTearDown(tester.view.reset);
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+          await _pump(
+            tester,
+            controller,
+            locale: const Locale('he'),
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+          );
+          await tester.pumpAndSettle();
 
-        // Assert
-        expect(find.text(_en.settingsNetCarbLimit), findsOneWidget);
-        expect(find.text(_en.settingsNetCarbLimitBody), findsOneWidget);
-        expect(find.text('6 g'), findsOneWidget);
-        expect(
-          tester.widget<Text>(find.byKey(netCarbLimitValueKey)).data,
-          equals(_en.settingsNetCarbLimitValue(6)),
-        );
-      });
+          // Act
+          final clearCache = find.text(_he.settingsClearCache);
+          await tester.ensureVisible(clearCache);
+          await tester.tap(clearCache);
+          await tester.pumpAndSettle();
 
-      testWidgets('plus and minus step the limit by one gram and persist '
-          'it', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-
-        // Assert
-        expect(find.text('8 g'), findsOneWidget);
-        expect((await store.read()).netCarbLimitGrams, equals(8));
-
-        // Act
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-
-        // Assert
-        expect(find.text('7 g'), findsOneWidget);
-        expect((await store.read()).netCarbLimitGrams, equals(7));
-      });
-
-      testWidgets('minus is disabled at 2 g, so the limit stays at 2 g', (
-        tester,
-      ) async {
-        // Arrange: one gram above the floor.
-        final store = FakeSettingsStore(
-          initial: const AppSettings(netCarbLimitGrams: 3),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-        expect(enabled(tester, netCarbLimitDecreaseKey), isTrue);
-
-        // Act: step down to the floor, then try once more.
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-
-        // Assert
-        expect(find.text('2 g'), findsOneWidget);
-        expect(enabled(tester, netCarbLimitDecreaseKey), isFalse);
-        expect(enabled(tester, netCarbLimitIncreaseKey), isTrue);
-        expect((await store.read()).netCarbLimitGrams, equals(2));
-      });
-
-      testWidgets('plus is disabled at 25 g, so the limit stays at 25 g', (
-        tester,
-      ) async {
-        // Arrange: one gram below the ceiling.
-        final store = FakeSettingsStore(
-          initial: const AppSettings(netCarbLimitGrams: 24),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-        expect(enabled(tester, netCarbLimitIncreaseKey), isTrue);
-
-        // Act: step up to the ceiling, then try once more.
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-
-        // Assert
-        expect(find.text('25 g'), findsOneWidget);
-        expect(enabled(tester, netCarbLimitIncreaseKey), isFalse);
-        expect(enabled(tester, netCarbLimitDecreaseKey), isTrue);
-        expect((await store.read()).netCarbLimitGrams, equals(25));
-      });
-
-      testWidgets('under Locale(he) the value reads in Hebrew', (tester) async {
-        // Act
-        await _pump(tester, _controllerFor(), locale: const Locale('he'));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_he.settingsNetCarbLimit), findsOneWidget);
-        expect(find.text(_he.settingsNetCarbLimitValue(6)), findsOneWidget);
-      });
-    });
-
-    group('Your keto rules toggles (issue #56)', () {
-      /// The [SwitchListTile] keyed [key].
-      SwitchListTile tile(WidgetTester tester, Key key) =>
-          tester.widget<SwitchListTile>(find.byKey(key));
-
-      /// Taps the switch keyed [key] after scrolling it into view.
-      Future<void> tapSwitch(WidgetTester tester, Key key) async {
-        await tester.ensureVisible(find.byKey(key));
-        await tester.tap(find.byKey(key));
-        await tester.pumpAndSettle();
+          // Assert: the surface is no wider than a sheet (it was about
+          // 1100 px), and drawn with an edge against the scrim.
+          final dialog = find.byType(AlertDialog);
+          expect(dialog, findsOneWidget);
+          final surfaceFinder = find
+              .descendant(of: dialog, matching: find.byType(Material))
+              .first;
+          expect(
+            tester.getSize(surfaceFinder).width,
+            lessThanOrEqualTo(kSheetMaxWidth),
+          );
+          final surface = tester.widget<Material>(surfaceFinder);
+          final shape = surface.shape! as RoundedRectangleBorder;
+          expect(shape.side.style, BorderStyle.solid);
+          expect(
+            shape.side.color,
+            Theme.of(tester.element(dialog)).dividerColor,
+          );
+        });
       }
 
-      testWidgets('build shows the section, its three rules and their '
-          'hints, every switch off by default', (tester) async {
+      testWidgets('Clear is disabled while the Recent list is empty '
+          '(issue #596)', (tester) async {
+        // Arrange
+        final repository = FakeMenuRepository();
+        await _pump(tester, _controllerFor(repository: repository));
+        await tester.pumpAndSettle();
+
         // Act
-        await _pump(tester, _controllerFor());
+        final clearCache = find.text(_en.settingsClearCache);
+        await tester.ensureVisible(clearCache);
+        await tester.tap(clearCache, warnIfMissed: false);
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.settingsKetoRules), findsOneWidget);
-        expect(find.text(_en.settingsKetoRulesBody), findsOneWidget);
-        expect(find.text(_en.settingsSeedOilFree), findsOneWidget);
-        expect(find.text(_en.settingsSeedOilFreeHint), findsOneWidget);
-        expect(find.text(_en.settingsDairyFree), findsOneWidget);
-        expect(find.text(_en.settingsDairyFreeHint), findsOneWidget);
-        expect(find.text(_en.settingsCarnivoreOnly), findsOneWidget);
-        expect(find.text(_en.settingsCarnivoreOnlyHint), findsOneWidget);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isFalse);
-        expect(tile(tester, dairyFreeSwitchKey).value, isFalse);
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
-      });
-
-      testWidgets('load shows a stored toggle as on', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore(
-          initial: const AppSettings(dairyFree: true),
+        final button = tester.widget<TextButton>(
+          find.ancestor(of: clearCache, matching: find.byType(TextButton)),
         );
-
-        // Act
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(tile(tester, dairyFreeSwitchKey).value, isTrue);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isFalse);
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
+        expect(button.onPressed, isNull);
+        expect(find.text(_en.settingsClearCacheConfirmTitle), findsNothing);
       });
 
-      testWidgets('tapping seed-oil free calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
+      for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+        testWidgets('on a desktop Clear sits at the end of its row, not '
+            'mid-card, in $locale (issue #628)', (tester) async {
+          // Arrange
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1440, 900);
+          addTearDown(tester.view.reset);
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
 
-        // Act
-        await tapSwitch(tester, seedOilFreeSwitchKey);
+          // Act
+          await _pump(tester, controller, locale: Locale(locale));
+          await tester.pumpAndSettle();
 
-        // Assert
-        expect(controller.seedOilFree, isTrue);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isTrue);
-        final stored = await store.read();
-        expect(stored.seedOilFree, isTrue);
-        expect(stored.dairyFree, isFalse);
-        expect(stored.carnivoreOnly, isFalse);
-      });
-
-      testWidgets('tapping dairy-free calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, dairyFreeSwitchKey);
-
-        // Assert
-        expect(controller.dairyFree, isTrue);
-        final stored = await store.read();
-        expect(stored.dairyFree, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.carnivoreOnly, isFalse);
-      });
-
-      testWidgets('tapping carnivore only calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, carnivoreOnlySwitchKey);
-
-        // Assert
-        expect(controller.carnivoreOnly, isTrue);
-        final stored = await store.read();
-        expect(stored.carnivoreOnly, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.dairyFree, isFalse);
-      });
-
-      testWidgets('tapping a switch that is on turns it off again', (
-        tester,
-      ) async {
-        // Arrange
-        final store = FakeSettingsStore(
-          initial: const AppSettings(carnivoreOnly: true),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, carnivoreOnlySwitchKey);
-
-        // Assert
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
-        expect((await store.read()).carnivoreOnly, isFalse);
-      });
-
-      testWidgets('under Locale(he) the section renders in Hebrew', (
-        tester,
-      ) async {
-        // Act
-        await _pump(tester, _controllerFor(), locale: const Locale('he'));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_he.settingsKetoRules), findsOneWidget);
-        expect(find.text(_he.settingsKetoRulesBody), findsOneWidget);
-        expect(find.text(_he.settingsSeedOilFree), findsOneWidget);
-        expect(find.text(_he.settingsSeedOilFreeHint), findsOneWidget);
-        expect(find.text(_he.settingsDairyFree), findsOneWidget);
-        expect(find.text(_he.settingsDairyFreeHint), findsOneWidget);
-        expect(find.text(_he.settingsCarnivoreOnly), findsOneWidget);
-        expect(find.text(_he.settingsCarnivoreOnlyHint), findsOneWidget);
-        expect(find.text(_en.settingsKetoRules), findsNothing);
-      });
+          // Assert: the button ends where the card's content does, a few
+          // pixels inside the card's end edge, on the end side for the
+          // direction.
+          final label = find.text(strings.settingsClearCache);
+          final button = tester.getRect(
+            find.ancestor(of: label, matching: find.byType(TextButton)),
+          );
+          final card = tester.getRect(
+            find.ancestor(of: label, matching: find.byType(Card)),
+          );
+          final summary = tester.getRect(
+            find.text(strings.settingsCacheSummary(1)),
+          );
+          if (locale == 'en') {
+            expect(card.right - button.right, inInclusiveRange(0, 12));
+            expect(button.left, greaterThan(summary.right));
+          } else {
+            expect(button.left - card.left, inInclusiveRange(0, 12));
+            expect(button.right, lessThan(summary.left));
+          }
+        });
+      }
     });
 
     group('right-to-left (architecture.md §8.3)', () {
       testWidgets(
         'under Locale(he) the screen renders under RTL directionality and '
-        'mirrors the net-carb stepper: minus sits right of plus',
+        'mirrors the appearance control: "light" sits left of "system"',
         (tester) async {
           // Act
           await _pump(tester, _controllerFor(), locale: const Locale('he'));
@@ -972,235 +988,152 @@ void main() {
           // Assert: real layout mirroring, not only Hebrew strings under
           // an LTR frame — the same claim `waiter_card_sheet_test.dart`
           // and `venue_card_test.dart` already pin for their own screens.
-          // Under LTR the stepper reads minus, value, plus, left to
-          // right; under RTL `Row` reverses that order, so the minus
-          // button (first in source order) ends up to the right of plus
-          // (last in source order) rather than to its left.
+          // Under LTR the segments read system, light, dark, left to
+          // right; under RTL the row reverses that order, so "system"
+          // (first in source order) ends up to the right of "light".
           final context = tester.element(find.byType(SettingsScreen));
           expect(Directionality.of(context), TextDirection.rtl);
-          final decrease = tester.getCenter(
-            find.byKey(netCarbLimitDecreaseKey),
+          Finder segment(String label) => find.descendant(
+            of: find.byKey(appearanceRadioGroupKey),
+            matching: find.text(label),
           );
-          final increase = tester.getCenter(
-            find.byKey(netCarbLimitIncreaseKey),
+          final system = tester.getCenter(
+            segment(_he.settingsAppearanceSystem),
           );
-          expect(decrease.dx, greaterThan(increase.dx));
+          final light = tester.getCenter(segment(_he.settingsAppearanceLight));
+          expect(system.dx, greaterThan(light.dx));
           expect(tester.takeException(), isNull);
         },
       );
     });
   });
 
-  group('SettingsScreen Gemini API key (architecture.md D17)', () {
-    testWidgets('web: no key section, and the via-server disclosure', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor();
+  group('SettingsScreen without a model key (D32)', () {
+    for (final backend in [false, true]) {
+      testWidgets('a build ${backend ? 'with' : 'with no'} backend has no '
+          'key section and names no model provider', (tester) async {
+        // Act
+        await _pump(tester, _controllerFor(), backendConfigured: backend);
+        await tester.pumpAndSettle();
+        await _expandConsentDisclosure(tester);
 
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
+        // Assert
+        for (final needle in ['API key', 'Gemini', 'Google']) {
+          expect(
+            find.textContaining(needle, findRichText: true),
+            findsNothing,
+            reason: needle,
+          );
+        }
+      });
+    }
+  });
+
+  group('Consent copy per build (issue #530, D32)', () {
+    // Each build, in each language, shows its one consent body and not the
+    // other.
+    for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
+      final l10n = locale.languageCode == 'he' ? _he : _en;
+      final bodies = <String, String>{
+        'a build with a backend': l10n.settingsConsentBody,
+        'a build with no backend': l10n.settingsConsentBodyOnDevice,
+      };
+      for (final variant in bodies.keys) {
+        testWidgets('$variant shows its own consent body in '
+            '${locale.languageCode}', (tester) async {
+          // Act
+          await _pump(
+            tester,
+            _controllerFor(),
+            locale: locale,
+            backendConfigured: variant == 'a build with a backend',
+          );
+          await tester.pumpAndSettle();
+          await _expandConsentDisclosure(tester);
+
+          // Assert
+          for (final MapEntry(:key, :value) in bodies.entries) {
+            expect(
+              find.text(value),
+              key == variant ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+      }
+    }
+
+    test("the backend strings say KetoClub's server analyses dish text "
+        'itself, name no model provider, and say nothing stored identifies '
+        'the user', () {
+      // Arrange: Settings' consent text, in both languages.
+      final en = <String>[_en.settingsConsentBody];
+      final he = <String>[_he.settingsConsentBody];
 
       // Assert
-      expect(find.text(_en.settingsKeySection), findsNothing);
-      expect(find.byKey(apiKeyFieldKey), findsNothing);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirect), findsNothing);
+      for (final body in en) {
+        expect(body, contains("sent to KetoClub's server"));
+        expect(body, contains('which analyses them itself.'));
+        expect(body, isNot(contains('Google')));
+        expect(body, contains('The server may also keep dish text'));
+        expect(body, contains('with nothing that identifies you'));
+        // Understandable without knowing the classifier's name.
+        expect(body, isNot(contains('Keton')));
+      }
+      for (final body in he) {
+        expect(body, contains('נשלחים לשרת של קטוקלאב'));
+        expect(body, contains('שמנתח אותם בעצמו.'));
+        expect(body, isNot(contains('Google')));
+        expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
+        expect(body, contains('בלי שום פרט שמזהה אתכם'));
+      }
     });
 
-    testWidgets('phone: the key section and the direct-to-Google '
-        'disclosure', (tester) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.settingsKeySection), findsOneWidget);
-      expect(find.text(_en.settingsKeyBody), findsOneWidget);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-      expect(find.byKey(apiKeySaveKey), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsNothing);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
-    });
-
-    testWidgets('phone with a backend: the disclosure says the server comes '
-        'first and the own key is only the fallback (issue #330)', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller, backendConfigured: true);
-      await tester.pumpAndSettle();
-
-      // Assert
-      await _expandConsentDisclosure(tester);
+    test('Settings, Scan and the terms say the same of a shared menu: only '
+        'when its restaurant is named and sharing is left on (#787)', () {
+      for (final body in [
+        _en.settingsConsentBody,
+        _en.scanScreenDisclosure,
+        _en.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('shared with others only'));
+        expect(body, contains('leave sharing on'));
+        // What they said before: every pasted or scanned menu was stored.
+        expect(body, isNot(contains('stored on')));
+      }
+      for (final body in [
+        _he.settingsConsentBody,
+        _he.scanScreenDisclosure,
+        _he.scanPasteDisclosure,
+      ]) {
+        expect(body, contains('משותף עם אחרים רק אם'));
+        expect(body, isNot(contains('נשמרים')));
+      }
+      expect(_en.termsMenusKept, contains('choose to share it'));
+      // The install id, and no claim that nothing is collected while the
+      // server may keep dish text.
       expect(
-        find.text(_en.settingsConsentBodyDirectViaBackend),
-        findsOneWidget,
-      );
-      expect(find.text(_en.settingsConsentBodyDirect), findsNothing);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
-      // The key section's note says the same (issue #331).
-      expect(find.text(_en.settingsKeyBodyViaBackend), findsOneWidget);
-      expect(find.text(_en.settingsKeyBody), findsNothing);
-      expect(
-        _en.settingsConsentBodyDirectViaBackend,
-        contains("KetoClub's server"),
+        _en.settingsConsentBody,
+        contains('used only to limit how often one device can ask'),
       );
       expect(
-        _en.settingsConsentBodyDirectViaBackend,
-        contains('only if the server cannot be reached'),
+        _he.settingsConsentBody,
+        contains('רק להגבלת מספר הבקשות ממכשיר אחד'),
       );
+      expect(_he.settingsConsentBody, isNot(contains('אין איסוף נתונים')));
     });
 
-    testWidgets('phone without a backend keeps the direct copy, and web '
-        'keeps the server copy even when a backend is configured', (
-      tester,
-    ) async {
-      // Act: a phone, no backend.
-      await _pump(tester, _controllerFor(apiKeyStore: FakeApiKeyStore()));
-      await tester.pumpAndSettle();
-      await _expandConsentDisclosure(tester);
-
-      // Assert
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirectViaBackend), findsNothing);
-
-      // Act: web (no key store) with the backend configured.
-      await _pump(tester, _controllerFor(), backendConfigured: true);
-      await tester.pumpAndSettle();
-      await _expandConsentDisclosure(tester);
-
-      // Assert
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirectViaBackend), findsNothing);
-    });
-
-    testWidgets('phone: the key section sits in AI & privacy, after the '
-        'consent checkbox and before Recent menus (issue #255)', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      final consent = _top(tester, find.text(_en.settingsConsentAccept));
-      final key = _top(tester, find.text(_en.settingsKeySection));
-      final cache = _top(tester, find.text(_en.settingsCacheSection));
-      expect(_top(tester, find.text(_en.settingsAiPrivacy)), lessThan(consent));
-      expect(key, greaterThan(consent));
-      expect(key, lessThan(cache));
-    });
-
-    testWidgets('the key field is obscured and never prefilled', (
-      tester,
-    ) async {
-      // Arrange
-      const secret = 'AIza-already-saved';
-      final controller = _controllerFor(
-        apiKeyStore: FakeApiKeyStore(seed: secret),
+    test('the no-backend strings say no dish text leaves the device', () {
+      expect(
+        _en.settingsConsentBodyOnDevice,
+        contains('no dish text leaves it'),
       );
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      final field = tester.widget<TextField>(find.byKey(apiKeyFieldKey));
-      expect(field.obscureText, isTrue);
-      expect(field.controller!.text, isEmpty);
-      expect(find.text(secret), findsNothing);
-      expect(find.text(_en.settingsKeyPresent), findsOneWidget);
-    });
-
-    testWidgets('saving stores the trimmed key, clears the field and '
-        'offers Remove', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore();
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyFieldKey));
-      await tester.enterText(find.byKey(apiKeyFieldKey), '  AIza-typed  ');
-      // Below the fold on the default 800×600 surface once the content
-      // column is capped (issue #221).
-      await tester.ensureVisible(find.byKey(apiKeySaveKey));
-      await tester.tap(find.byKey(apiKeySaveKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(await keys.read(), 'AIza-typed');
-      final field = tester.widget<TextField>(find.byKey(apiKeyFieldKey));
-      expect(field.controller!.text, isEmpty);
-      expect(find.text(_en.settingsKeyPresent), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsOneWidget);
-    });
-
-    testWidgets('saving a blank field stores nothing', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore();
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyFieldKey));
-      await tester.enterText(find.byKey(apiKeyFieldKey), '   ');
-      await tester.ensureVisible(find.byKey(apiKeySaveKey));
-      await tester.tap(find.byKey(apiKeySaveKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(keys.writeCallCount, 0);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-    });
-
-    testWidgets('Remove deletes the saved key', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore(seed: 'AIza-saved');
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyDeleteKey));
-      await tester.tap(find.byKey(apiKeyDeleteKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(await keys.read(), isNull);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsNothing);
-    });
-
-    testWidgets('renders the key section in Hebrew', (tester) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller, locale: const Locale('he'));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_he.settingsAiPrivacy), findsOneWidget);
-      expect(find.text(_he.settingsKeySection), findsOneWidget);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_he.settingsConsentBodyDirect), findsOneWidget);
+      expect(
+        _he.settingsConsentBodyOnDevice,
+        contains('ושום טקסט של מנה לא יוצא ממנו'),
+      );
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        expect(l10n.settingsConsentBodyOnDevice, isNot(contains('Google')));
+      }
     });
   });
 
@@ -1253,10 +1186,13 @@ void main() {
       expect(find.textContaining('build'), findsNothing);
     });
 
-    testWidgets('licences row opens the licence page', (tester) async {
+    testWidgets('licences row opens the KetoClub licences page, not '
+        'the stock Flutter one (issue #611)', (tester) async {
       // Arrange
-      await _pump(tester, _controllerFor());
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
       await tester.pumpAndSettle();
+      pushed.clear();
 
       // Act
       await tester.ensureVisible(find.byKey(aboutLicencesKey));
@@ -1264,15 +1200,110 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(LicensePage), findsOneWidget);
+      expect(pushed, [licencesRoutePath]);
+      expect(find.byType(LicensePage), findsNothing);
     });
 
-    testWidgets('privacy row reveals the web consent text', (tester) async {
+    testWidgets('privacy row opens the on-device consent text with no '
+        'backend, shown once and in view (issue #592)', (tester) async {
       // Arrange
       await _pump(tester, _controllerFor());
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(aboutPrivacyKey));
-      expect(find.text(_en.settingsConsentBody), findsNothing);
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
+
+      // Act
+      await tester.tap(find.byKey(aboutPrivacyKey));
+      await tester.pumpAndSettle();
+
+      // Assert: the consent section's own text, not a second copy.
+      final body = find.text(_en.settingsConsentBodyOnDevice);
+      expect(body, findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(consentDisclosureKey), matching: body),
+        findsOneWidget,
+      );
+      expect(tester.getRect(body).top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(body).top, lessThan(600));
+    });
+
+    testWidgets('only the rows that open a page have a chevron: the privacy '
+        "row's arrow points up the page, where its text opens (issue #628)", (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, _controllerFor());
+      await tester.pumpAndSettle();
+
+      /// The icons of the About row keyed [key].
+      Finder icon(Key key, IconData data) =>
+          find.descendant(of: find.byKey(key), matching: find.byIcon(data));
+
+      // Assert
+      expect(icon(aboutLicencesKey, Icons.chevron_right), findsOneWidget);
+      expect(icon(aboutTermsKey, Icons.chevron_right), findsOneWidget);
+      expect(icon(aboutPrivacyKey, Icons.chevron_right), findsNothing);
+      expect(icon(aboutPrivacyKey, Icons.arrow_upward), findsOneWidget);
+      // The consent text it opens is above the row.
+      expect(
+        tester.getTopLeft(find.byKey(consentDisclosureKey)).dy,
+        lessThan(tester.getTopLeft(find.byKey(aboutPrivacyKey)).dy),
+      );
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
+      testWidgets('the consent disclosure is announced as a button that says '
+          'whether it is open, without the checkbox (issue #802), '
+          '${platform.name}', (tester) async {
+        // Arrange
+        debugDefaultTargetPlatformOverride = platform;
+        final handle = tester.ensureSemantics();
+        await _pump(tester, _controllerFor(), backendConfigured: true);
+        await tester.pumpAndSettle();
+        final title = find.text(_en.settingsConsentTitle);
+
+        /// Whether the header's node is exactly the header, [open] or not.
+        void expectHeader({required bool open}) {
+          final node = tester.getSemantics(title);
+          expect(node.label, _en.settingsConsentTitle);
+          expect(
+            node,
+            isSemantics(
+              isButton: true,
+              isFocusable: true,
+              hasTapAction: true,
+              hasExpandedState: true,
+              isExpanded: open,
+            ),
+          );
+          expect(node.childrenCount, 0);
+        }
+
+        // Assert: closed.
+        expectHeader(open: false);
+
+        // Act: a screen reader's own tap.
+        tester.semantics.tap(find.semantics.byLabel(_en.settingsConsentTitle));
+        await tester.pumpAndSettle();
+
+        // Assert: open, with the text beside it as a node of its own.
+        expectHeader(open: true);
+        expect(
+          tester.getSemantics(find.text(_en.settingsConsentBody)).label,
+          _en.settingsConsentBody,
+        );
+        handle.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    testWidgets('privacy row opens the server text with a backend', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, _controllerFor(), backendConfigured: true);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
 
       // Act
       await tester.tap(find.byKey(aboutPrivacyKey));
@@ -1282,21 +1313,135 @@ void main() {
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
     });
 
-    testWidgets('privacy row reveals the direct text on a phone', (
+    for (final provider in [null, 'Example AI']) {
+      testWidgets('the consent text names who else reads the dishes: '
+          '$provider (issue #812)', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          _controllerFor(),
+          backendConfigured: true,
+          factsProvider: provider,
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        await _expandConsentDisclosure(tester);
+
+        // Assert
+        expect(find.text(_en.settingsConsentBody), findsOneWidget);
+        expect(
+          find.text(_en.factsProviderNote('Example AI')),
+          provider == null ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    for (final backend in [false, true]) {
+      testWidgets('the expanded consent text holds no position sentence, '
+          '${backend ? 'with' : 'without'} a backend: where a position goes '
+          'is on the terms page (issue #604)', (tester) async {
+        // Arrange
+        await _pump(tester, _controllerFor(), backendConfigured: backend);
+        await tester.pumpAndSettle();
+
+        // Act
+        await _expandConsentDisclosure(tester);
+
+        // Assert: the title and the body alone.
+        final texts = tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byKey(consentDisclosureKey),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((text) => text.data)
+            .toList();
+        expect(texts, [
+          _en.settingsConsentTitle,
+          if (backend)
+            _en.settingsConsentBody
+          else
+            _en.settingsConsentBodyOnDevice,
+        ]);
+        expect(find.text(_en.termsLocationMap), findsNothing);
+      });
+    }
+
+    test('no consent body names the position (issue #604)', () {
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        for (final body in <String>[
+          l10n.settingsConsentBody,
+          l10n.settingsConsentBodyOnDevice,
+        ]) {
+          expect(body, isNot(contains('Wolt')));
+        }
+      }
+    });
+
+    testWidgets('the terms row opens the terms page (issue #604)', (
       tester,
     ) async {
       // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-      await _pump(tester, controller);
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
+      final row = find.byKey(aboutTermsKey);
+      await tester.ensureVisible(row);
+      expect(
+        find.descendant(of: row, matching: find.text(_en.termsTitle)),
+        findsOneWidget,
+      );
 
       // Act
-      await tester.tap(find.byKey(aboutPrivacyKey));
+      await tester.tap(row);
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
+      expect(pushed, [termsRoutePath]);
+    });
+
+    testWidgets('the terms row is reached with Tab and opened with Enter '
+        '(issue #604)', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
+      await tester.pumpAndSettle();
+      final rowFocus = Focus.of(
+        tester.element(
+          find.descendant(
+            of: find.byKey(aboutTermsKey),
+            matching: find.text(_en.termsTitle),
+          ),
+        ),
+      );
+
+      // Act: Tab through the screen until the row has the focus.
+      for (var i = 0; i < 40 && !rowFocus.hasPrimaryFocus; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(rowFocus.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [termsRoutePath]);
+    });
+
+    testWidgets('the terms row sits between the licences and the privacy '
+        'rows (issue #604)', (tester) async {
+      // Arrange / Act
+      await _pump(tester, _controllerFor());
+      await tester.pumpAndSettle();
+
+      // Assert
+      final licences = _top(tester, find.byKey(aboutLicencesKey));
+      final terms = _top(tester, find.byKey(aboutTermsKey));
+      final privacy = _top(tester, find.byKey(aboutPrivacyKey));
+      expect(terms, greaterThan(licences));
+      expect(privacy, greaterThan(terms));
     });
 
     testWidgets('report row opens the issue tracker', (tester) async {
@@ -1345,6 +1490,136 @@ void main() {
         find.text(_he.settingsAboutVersionValue('1.2.3', '45')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Premium group (issue #664)', () {
+    /// A controller over [entitlement], disposed when the test ends.
+    PremiumController premiumOver(FakeEntitlement entitlement) {
+      final premium = PremiumController(entitlement);
+      addTearDown(premium.dispose);
+      return premium;
+    }
+
+    testWidgets('a build that sells nothing shows no Premium row', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(FakeEntitlement(sellsPremium: false)),
+      );
+
+      // Act
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byKey(settingsPremiumKey), findsNothing);
+      expect(find.text(_en.premiumTitle), findsNothing);
+    });
+
+    testWidgets('a build that sells it has one row, in its own group, that '
+        'opens the paywall', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(FakeEntitlement()),
+        pushedRoutes: pushed,
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.premiumSectionTitle), findsOneWidget);
+      expect(find.text(_en.premiumSettingsHint), findsOneWidget);
+
+      // Act
+      await tester.tap(find.byKey(settingsPremiumKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, <String>['/premium']);
+    });
+
+    testWidgets('says when Premium is on', (tester) async {
+      // Arrange
+      final entitlement = FakeEntitlement()..isPremium = true;
+      await _pump(tester, _controllerFor(), premium: premiumOver(entitlement));
+
+      // Act
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+
+      // Assert
+      expect(find.text(_en.premiumSettingsActive), findsOneWidget);
+      expect(find.text(_en.premiumSettingsHint), findsNothing);
+    });
+
+    testWidgets('with Premium on, says when the trial ends and opens the '
+        "store's page to manage or cancel it (D53)", (tester) async {
+      // Arrange
+      final ends = DateTime(2027, 4, 2, 10);
+      final entitlement = FakeEntitlement()
+        ..isPremium = true
+        ..subscription = PremiumSubscription(
+          plan: PremiumPlan.yearly,
+          renewsAt: ends,
+          inTrial: true,
+        );
+      final opener = FakeExternalLinkOpener();
+      await _pump(
+        tester,
+        _controllerFor(),
+        premium: premiumOver(entitlement),
+        externalLinkOpener: opener,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsManageSubscriptionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.text(_en.premiumSettingsTrialEnds(premiumDate(_en, ends))),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.tap(find.byKey(settingsManageSubscriptionKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(opener.openCalls.single.host, 'play.google.com');
+    });
+
+    testWidgets('a renewing subscription says when it renews; the free plan '
+        'has no manage row', (tester) async {
+      final renews = DateTime(2027, 9, 1, 10);
+      final entitlement = FakeEntitlement()
+        ..isPremium = true
+        ..subscription = PremiumSubscription(
+          plan: PremiumPlan.yearly,
+          renewsAt: renews,
+          inTrial: false,
+        );
+      await _pump(tester, _controllerFor(), premium: premiumOver(entitlement));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(settingsPremiumKey));
+
+      expect(
+        find.text(_en.premiumSettingsRenews(premiumDate(_en, renews))),
+        findsOneWidget,
+      );
+
+      entitlement.isPremium = false;
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(settingsManageSubscriptionKey), findsNothing);
     });
   });
 }

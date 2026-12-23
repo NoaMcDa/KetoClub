@@ -32,9 +32,19 @@ import 'package:ketoclub/utils/constants.dart';
 /// [MenuAnalysisFailureReason.timeout]; an error response is mapped
 /// exactly as `BackendMenuClassifier` maps one
 /// ([backendFailureReasonFrom]), so a backend without `/v1/scan` (404),
-/// or one refusing the request (400, 413), lets the device read the
-/// pages instead (issue #471). There is no rules fallback on the server
-/// or here (D15): the rule engine needs text a photograph does not have.
+/// or one refusing the request (400), lets the device read the pages
+/// instead (issue #471) — today nothing on the device does (D32) — and a
+/// scan too large for the server (413) is
+/// [MenuAnalysisFailureReason.tooLarge], which the Scan tab names as such
+/// (D35). The Scan tab keeps every page under `maxScanPageBytes`, so a 413
+/// means the app and the server disagree about the limit.
+/// The server reads the pages with no tokens (D33, #506): a PDF's text
+/// layer, else Tesseract, and classifies the read menu as it classifies a
+/// pasted one (Keton, else its rule engine stamped with the reason), so a
+/// 200 may carry either engine. A server with no Tesseract answers a scan
+/// of photographs 503 `notConfigured`, which the Scan tab shows as "not
+/// available yet". There is no rules fallback here: the device has no
+/// reader.
 ///
 /// **Pages leave the device only here.** Each page is sent as
 /// `{mimeType, data}` with `data` the page's bytes in base64; nothing of
@@ -44,14 +54,22 @@ import 'package:ketoclub/utils/constants.dart';
 /// this class must sit behind a router that asks for consent first, as
 /// `RoutingScannedMenuClassifier` does.
 ///
+/// A 200 may also name, in `tooSmallPages`, the pages whose photograph
+/// was too small to read well (issue #565); they become
+/// [ScannedMenuRead.tooSmallPages]; and in `unreadPages`, the pages
+/// nothing was read from, which become [ScannedMenuRead.unreadPages].
+/// Older servers send neither field. A scan with no dish may say why
+/// (issue #588): 422 `tooSmall` or `noText` become
+/// [MenuAnalysisFailureReason.noDishesFound] with a [ScanReadProblem].
+///
 /// A read is checked before it is returned: its menu must be addressed
 /// to [MenuSource.scan] and every verdict must name a dish of that menu,
 /// the two promises [ScannedMenuRead] makes; a reply that breaks either is
 /// [MenuAnalysisFailureReason.badResponse].
 ///
-/// Announces [ClassifyingEngine.llm] through
-/// [ClassificationOptions.onEngineStarted] as it starts a request — not
-/// for an empty scan or when there is no backend. Never throws.
+/// Announces no engine through [ClassificationOptions.onEngineStarted]:
+/// the server's reader and Keton answer together, and the progress line
+/// keeps its neutral wording while they work. Never throws.
 @immutable
 final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/scan` through
@@ -65,7 +83,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     required this._client,
     required this.baseUrl,
     required this._installIdStore,
-    this.timeout = llmRequestTimeout,
+    this.timeout = analysisRequestTimeout,
   });
 
   /// The route this classifier posts to.
@@ -97,9 +115,6 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.noDishesFound,
       );
     }
-    // Announced before any await, as the vision engine does (#65).
-    options.onEngineStarted?.call(ClassifyingEngine.llm);
-
     final http.Response response;
     try {
       final installId = await _installIdStore.id();
@@ -132,25 +147,55 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.backendUnreachable,
       );
     }
-    return _read(response);
+    return _read(response, pageCount: scan.pages.length);
   }
 
-  /// The read [response] carries, or the failure it names.
-  static ScannedMenuResult _read(http.Response response) {
+  /// The read [response] carries, or the failure it names. [pageCount]
+  /// bounds the page numbers `tooSmallPages` may name.
+  static ScannedMenuResult _read(
+    http.Response response, {
+    required int pageCount,
+  }) {
     final statusCode = response.statusCode;
     final decoded = decodeBackendBody(response);
     if (statusCode < 200 || statusCode >= 300) {
-      return ScannedMenuFailed(
-        reason: backendFailureReasonFrom(decoded, statusCode: statusCode),
-      );
+      return _noDishBecause(decoded, statusCode, pageCount) ??
+          ScannedMenuFailed(
+            reason: backendFailureReasonFrom(decoded, statusCode: statusCode),
+          );
     }
-    return _readFrom(decoded) ??
+    return _readFrom(decoded, pageCount: pageCount) ??
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.badResponse);
+  }
+
+  /// The scan's own 422s (issue #588): `tooSmall`, naming the pages in
+  /// `tooSmallPages` and `unreadPages`, and `noText`. Each is
+  /// [MenuAnalysisFailureReason.noDishesFound] with its [ScanReadProblem],
+  /// so everything that reads only the reason reads it as before. Null for
+  /// any other answer, which [backendFailureReasonFrom] maps.
+  static ScannedMenuFailed? _noDishBecause(
+    Object? decoded,
+    int statusCode,
+    int pageCount,
+  ) {
+    if (statusCode != 422 || decoded is! Map<String, Object?>) return null;
+    final problem = switch (decoded['reason']) {
+      'tooSmall' => ScanReadProblem.tooSmall,
+      'noText' => ScanReadProblem.noText,
+      _ => null,
+    };
+    if (problem == null) return null;
+    return ScannedMenuFailed(
+      reason: MenuAnalysisFailureReason.noDishesFound,
+      problem: problem,
+      tooSmallPages: scanPagesFrom(decoded['tooSmallPages'], pageCount),
+      unreadPages: scanPagesFrom(decoded['unreadPages'], pageCount),
+    );
   }
 
   /// The [ScannedMenuRead] a success body holds, or null when it holds no
   /// menu and analysis this client can read and trust.
-  static ScannedMenuRead? _readFrom(Object? decoded) {
+  static ScannedMenuRead? _readFrom(Object? decoded, {required int pageCount}) {
     if (decoded is! Map<String, Object?>) return null;
     final rawMenu = decoded['menu'];
     final rawAnalysis = decoded['analysis'];
@@ -164,6 +209,27 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
       return null;
     }
-    return ScannedMenuRead(menu: menu, analysis: analysis);
+    return ScannedMenuRead(
+      menu: menu,
+      analysis: analysis,
+      tooSmallPages: scanPagesFrom(decoded['tooSmallPages'], pageCount),
+      unreadPages: scanPagesFrom(decoded['unreadPages'], pageCount),
+      improvement: ScanImprovementTicket.tryFrom(decoded['improvement']),
+    );
+  }
+
+  /// The pages a success body's optional `tooSmallPages` or `unreadPages`
+  /// names (issue #565): the integers from 1 to [pageCount] in [raw],
+  /// ascending and each once. The fields only advise, so an absent or
+  /// malformed one, or an entry naming no page of this scan, is ignored
+  /// rather than failing a read whose menu and analysis are sound.
+  @visibleForTesting
+  static List<int> scanPagesFrom(Object? raw, int pageCount) {
+    if (raw is! List<Object?>) return const <int>[];
+    final pages = <int>{
+      for (final page in raw)
+        if (page is int && page >= 1 && page <= pageCount) page,
+    };
+    return List<int>.unmodifiable(pages.toList()..sort());
   }
 }

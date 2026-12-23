@@ -9,12 +9,17 @@ Uses a SQLAlchemy 2 sync engine with:
 
 Postgres is an env-var swap later (set DATABASE_URL to a postgres:// URL and
 remove the SQLite-specific connect_args).  Alembic arrives alongside it.
+
+Until then ``add_missing_columns`` is the whole migration story:
+``create_all`` creates a missing table but never alters an existing one, so
+a nullable column a model gains later (#652) is added to an older database
+at startup, with its indexes.
 """
 
 from collections.abc import Generator
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, MetaData, create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.pool import StaticPool
 
@@ -43,7 +48,7 @@ def build_engine(settings: Settings) -> Engine:
 
     # Enable WAL journal mode for SQLite.  WAL lets reads proceed while a
     # write is in progress, which matters even with a single worker because the
-    # proxy and community routes may overlap.
+    # cache and menu-store routes may overlap.
     if settings.DATABASE_URL.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")
@@ -79,3 +84,46 @@ def get_session(engine: Engine) -> Generator[Session, None, None]:
 
 class Base(DeclarativeBase):
     """Shared declarative base for all ORM models."""
+
+
+def add_missing_columns(engine: Engine, metadata: MetaData) -> list[str]:
+    """Add every column ``metadata`` declares that an existing table lacks.
+
+    Runs at startup, after ``create_all``. A table ``create_all`` just made
+    has every column already, so this touches only tables an older server
+    created. Each missing column is added with ``ALTER TABLE ... ADD
+    COLUMN``, which both SQLite and Postgres accept for a nullable column
+    with no default; then every index the table declares is created if it
+    does not exist. Returns the added columns as ``"table.column"``.
+
+    A missing column that is not nullable, or carries a server default, is
+    a ``ValueError``: no older row could hold a value for it, so it needs a
+    real migration, not this.
+    """
+    existing_tables = set(inspect(engine).get_table_names())
+    added: list[str] = []
+    with engine.begin() as connection:
+        for table in metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            present = {
+                column["name"] for column in inspect(connection).get_columns(table.name)
+            }
+            for column in table.columns:
+                if column.name in present:
+                    continue
+                if not column.nullable or column.server_default is not None:
+                    raise ValueError(
+                        f"{table.name}.{column.name} needs a migration:"
+                        " only a nullable column with no default is added"
+                    )
+                preparer = engine.dialect.identifier_preparer
+                column_type = column.type.compile(dialect=engine.dialect)
+                connection.exec_driver_sql(
+                    f"ALTER TABLE {preparer.quote(table.name)}"
+                    f" ADD COLUMN {preparer.quote(column.name)} {column_type}"
+                )
+                added.append(f"{table.name}.{column.name}")
+            for index in table.indexes:
+                index.create(connection, checkfirst=True)
+    return added

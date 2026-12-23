@@ -7,7 +7,9 @@ import 'package:http/testing.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 
+import '../../../fakes/fake_connectivity.dart';
 import '../../../fakes/fake_install_id_store.dart';
 import '../../../fakes/fake_transport_exceptions.dart';
 
@@ -22,10 +24,12 @@ http.Response _json(Object body, int status) => http.Response.bytes(
 Future<WebsiteFetchResult> _fetch(
   http.Client client, {
   String base = 'http://localhost:8000/',
+  Connectivity? connectivity,
 }) => BackendWebsiteFetcher(
   client: client,
   proxyBase: Uri.parse(base),
   installIdStore: FakeInstallIdStore(installId: 'a' * 32),
+  connectivity: connectivity,
 ).fetch(_page);
 
 void main() {
@@ -80,10 +84,11 @@ void main() {
         'jsOnlyPage': MenuFetchFailureReason.jsOnlyPage,
         'tooLarge': MenuFetchFailureReason.websiteTooLarge,
         'unsupportedContent': MenuFetchFailureReason.menuNotFound,
-        'notFound': MenuFetchFailureReason.notFound,
+        'notFound': MenuFetchFailureReason.websitePageNotFound,
         'offline': MenuFetchFailureReason.websiteUnreachable,
         'timeout': MenuFetchFailureReason.websiteUnreachable,
         'upstreamStatus': MenuFetchFailureReason.websiteUnreachable,
+        'siteRefused': MenuFetchFailureReason.websiteRefused,
         'siteRateLimited': MenuFetchFailureReason.websiteRateLimited,
         'rateLimited': MenuFetchFailureReason.backendRateLimited,
         'somethingNew': MenuFetchFailureReason.platformChanged,
@@ -114,6 +119,31 @@ void main() {
         MenuFetchFailureReason.backendUnreachable,
       );
     });
+
+    test(
+      'no answer on a device that looks offline is offline (#637)',
+      () async {
+        // Act
+        final offline = await _fetch(
+          MockClient((_) async => throw http.ClientException('refused')),
+          connectivity: FakeConnectivity(online: false),
+        );
+        final online = await _fetch(
+          MockClient((_) async => throw http.ClientException('refused')),
+          connectivity: FakeConnectivity(),
+        );
+
+        // Assert
+        expect(
+          (offline as WebsiteFetchFailed).reason,
+          MenuFetchFailureReason.offline,
+        );
+        expect(
+          (online as WebsiteFetchFailed).reason,
+          MenuFetchFailureReason.backendUnreachable,
+        );
+      },
+    );
 
     test('a TLS handshake failure is backendUnreachable (#278)', () async {
       final result = await _fetch(
@@ -152,12 +182,16 @@ void main() {
       }
     });
 
-    test('a non-JSON error page from a proxy in front of the backend is '
-        'backendUnreachable, not platformChanged (#284)', () async {
+    test('a server error naming no reason of ours, from the backend or a '
+        'proxy in front of it, is backendUnavailable, not platformChanged '
+        '(#284, #608)', () async {
       for (final response in [
         http.Response('<html>502 Bad Gateway</html>', 502),
         http.Response('upstream connect error', 503),
         _json(<Object?>['x'], 504),
+        _json(<String, Object?>{}, 503),
+        _json(<String, Object?>{'detail': 'Internal Server Error'}, 500),
+        _json(<String, Object?>{'reason': 'somethingNew'}, 503),
       ]) {
         final result = await _fetch(MockClient((_) async => response));
         expect(
@@ -166,7 +200,7 @@ void main() {
               .having(
                 (failed) => failed.reason,
                 'reason',
-                MenuFetchFailureReason.backendUnreachable,
+                MenuFetchFailureReason.backendUnavailable,
               )
               .having(
                 (failed) => failed.statusCode,
@@ -176,6 +210,30 @@ void main() {
           reason: response.body,
         );
       }
+    });
+
+    test('a non-JSON page on any other error status is backendUnreachable '
+        '(#284)', () async {
+      final result = await _fetch(
+        MockClient((_) async => http.Response('Not Found', 404)),
+      );
+      expect(
+        (result as WebsiteFetchFailed).reason,
+        MenuFetchFailureReason.backendUnreachable,
+      );
+      expect(result.statusCode, 404);
+    });
+
+    test("a server error naming one of the route's reasons keeps it", () async {
+      final result = await _fetch(
+        MockClient(
+          (_) async => _json(<String, Object?>{'reason': 'offline'}, 502),
+        ),
+      );
+      expect(
+        (result as WebsiteFetchFailed).reason,
+        MenuFetchFailureReason.websiteUnreachable,
+      );
     });
   });
 }

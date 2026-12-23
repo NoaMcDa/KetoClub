@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NoaMcDa/KetoClub/backend/app/facts/dish_facts.schema.json",
+  "title": "DishFacts",
+  "description": "Diet-neutral facts about one menu dish (D64; the owner's decisions of 2026-12-22). A fact extractor answers this once per dish; every dietary preference is a rule over it. Version 3: it adds the shellfish group, sugar_kind and the low_lactose dairy kind, and drops ingredient_flags. The definitions and the rules a schema cannot say are in docs/DIET_PROFILES.md; app/facts/record.py checks both.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_type",
+    "groups",
+    "protein_level",
+    "carb_load",
+    "carb_facts",
+    "carb_flags"
+  ],
+  "properties": {
+    "item_type": {
+      "description": "Keton's item types, unchanged (ml/tags/derive.py).",
+      "enum": [
+        "dish",
+        "dip",
+        "drink",
+        "deal",
+        "not_a_dish"
+      ]
+    },
+    "groups": {
+      "description": "For each of the fourteen ingredient groups, the role it plays in the dish.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dairy",
+        "gluten",
+        "grains",
+        "refined_grain",
+        "legumes",
+        "meat",
+        "fish_seafood",
+        "shellfish",
+        "egg",
+        "honey",
+        "added_sugar",
+        "deep_fried",
+        "processed_meat",
+        "gelatin"
+      ],
+      "properties": {
+        "dairy": {
+          "$ref": "#/$defs/role"
+        },
+        "gluten": {
+          "$ref": "#/$defs/role"
+        },
+        "grains": {
+          "$ref": "#/$defs/role"
+        },
+        "refined_grain": {
+          "$ref": "#/$defs/role"
+        },
+        "legumes": {
+          "$ref": "#/$defs/role"
+        },
+        "meat": {
+          "$ref": "#/$defs/role"
+        },
+        "fish_seafood": {
+          "$ref": "#/$defs/role"
+        },
+        "shellfish": {
+          "$ref": "#/$defs/role"
+        },
+        "egg": {
+          "$ref": "#/$defs/role"
+        },
+        "honey": {
+          "$ref": "#/$defs/role"
+        },
+        "added_sugar": {
+          "$ref": "#/$defs/role"
+        },
+        "deep_fried": {
+          "$ref": "#/$defs/role"
+        },
+        "processed_meat": {
+          "$ref": "#/$defs/role"
+        },
+        "gelatin": {
+          "$ref": "#/$defs/role"
+        }
+      }
+    },
+    "evidence": {
+      "description": "Optional: for a group that is not 'none', the words of the dish that show it, copied from the dish text (at most 60 characters). Never invented.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 60
+      }
+    },
+    "option_exists": {
+      "description": "Optional: the 'removable' groups the menu itself lets the diner avoid, with no waiter: a mandatory choice with an option that has none of the group, or a listed 'without' option. Keton's keto_option_exists, per group. Missing means none. Read in delivery mode only.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "dairy",
+          "gluten",
+          "grains",
+          "refined_grain",
+          "legumes",
+          "meat",
+          "fish_seafood",
+          "shellfish",
+          "egg",
+          "honey",
+          "added_sugar",
+          "deep_fried",
+          "processed_meat",
+          "gelatin"
+        ]
+      }
+    },
+    "dairy_kind": {
+      "description": "Which dairy is in the dish. Required whenever the dairy role is not 'none', and 'none' (or left out) when it is. clarified: ghee, samneh or clarified butter only. butter: butter (and maybe ghee), nothing heavier. low_lactose: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyere, Israeli yellow cheese) or dairy the menu calls lactose-free, and nothing heavier. other: milk, cream, yogurt, labaneh, fresh, soft or brined cheese (mozzarella, feta, cream cheese), an unnamed cheese, whey or anything else made of milk. When several are present the heaviest wins: other, then low_lactose, then butter, then clarified.",
+      "enum": [
+        "none",
+        "clarified",
+        "butter",
+        "low_lactose",
+        "other"
+      ]
+    },
+    "sugar_kind": {
+      "description": "Which added sugar is in the dish. Required whenever the added_sugar role is not 'none', and 'none' (or left out) when it is. syrup: date syrup (silan) or maple syrup, and no other added sugar. other: sugar, any other syrup, a sweet sauce, jam, a dessert, a sweetened drink, or a sugar that is only usual and not written. When several are present, other wins.",
+      "enum": [
+        "none",
+        "syrup",
+        "other"
+      ]
+    },
+    "protein_level": {
+      "description": "How much protein one portion gives, as a level and never a number.",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "unknown"
+      ]
+    },
+    "carb_load": {
+      "description": "How much carbohydrate stays in the dish after everything removable or swappable (bread around or beside it, a side, a sauce on the side) is taken away, as a level and never a number. trace: under about 10 g. moderate: one component of about 10 to 25 g that cannot be removed (a breaded or floured coating, a legume body, root vegetables, fruit, a glass of milk, yogurt). high: starch or sugar is the body, or two or more moderate components that cannot be removed. unknown: the text does not say enough, or it is not food.",
+      "enum": [
+        "trace",
+        "moderate",
+        "high",
+        "unknown"
+      ]
+    },
+    "carb_facts": {
+      "description": "Keton's twelve carbohydrate facts that are true (ml/tags/derive.py FACTS).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "keto_core",
+          "carb_body",
+          "coated",
+          "sweet_or_starch_cooked_in",
+          "in_bread",
+          "fixed_carb_side",
+          "carb_choice",
+          "carb_base_or_topping",
+          "sweet_sauce_separable",
+          "adjustable_drink",
+          "keto_option_exists",
+          "missing_info"
+        ]
+      }
+    },
+    "carb_flags": {
+      "description": "Keton's five flags that are raised (ml/tags/derive.py FLAGS).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "check_binder",
+          "check_coating",
+          "check_sugar_or_starch",
+          "small_portion",
+          "gray_keto"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "role": {
+      "description": "none: not in the dish. core: built in, the kitchen cannot leave it out; suggest another dish. removable: a discrete part the kitchen can leave off or swap, or one the menu itself offers a way round (then it is also in option_exists). possible: not written, but usual in this kind of dish, so the diner should ask.",
+      "enum": [
+        "none",
+        "core",
+        "removable",
+        "possible"
+      ]
+    }
+  }
+}

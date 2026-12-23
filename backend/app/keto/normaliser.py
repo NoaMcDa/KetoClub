@@ -20,15 +20,13 @@ same order, with the Dart quirks the golden corpus pins
 6. Collapse every run of characters that is neither ``\\p{L}`` nor
    ``\\p{N}`` to one space (so ``_`` is a separator), then trim.
 7. Fold Hebrew final letters to their medial forms.
-
-Lengths are UTF-16 code units throughout (:func:`words`' ``min_length``).
 """
 
 from typing import Final
 
 import regex
 
-from app.keto.dart_text import dart_lower, utf16_len
+from app.keto.dart_text import dart_lower
 from app.keto.models import Dish
 from app.keto.vocabulary import vocabulary
 
@@ -177,15 +175,6 @@ def contains_hebrew(raw: str) -> bool:
     """``TextNormaliser.containsHebrew``: whether ``raw`` (untouched) holds a
     character in U+0590–U+05FF."""
     return any("֐" <= char <= "׿" for char in raw)
-
-
-def words(raw: str, min_length: int = 1) -> list[str]:
-    """``TextNormaliser.words``: the normalised words of ``raw`` at least
-    ``min_length`` UTF-16 code units long, in order."""
-    normalised = normalise(raw)
-    if not normalised:
-        return []
-    return [word for word in normalised.split(" ") if utf16_len(word) >= min_length]
 
 
 def _join(parts: list[str]) -> str:

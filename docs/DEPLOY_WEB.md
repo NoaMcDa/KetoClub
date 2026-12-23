@@ -1,0 +1,194 @@
+# Deploy the web build to Firebase Hosting (D65)
+
+Rewritten 2026-12-23. **Nothing has been deployed**: the web app's Google
+project does not exist yet. The owner chose Google for the web build on
+2026-12-23 (`architecture.md` D65), in place of Cloudflare Pages (D60), on
+the condition that it is free. It is: the project has **no billing account**,
+so nothing in it can ever be charged. The backend stays on Cloud Run in its
+own project (`docs/DEPLOY_CLOUD_RUN.md`); this page is the web build only.
+
+What the repository holds for it:
+
+| File | What it does |
+|---|---|
+| `deploy/firebase-hosting/build.sh` | Runs `flutter build web --release --csp --no-web-resources-cdn` with the `KETOCLUB_*` variables as `--dart-define`s, and writes `build/firebase.json`. Uploads nothing |
+| `deploy/firebase-hosting/web_headers.py` | Writes `firebase.json`: the folder to upload, the rewrite, the Content-Security-Policy for this build (#707) and the other security headers. Python 3 standard library only |
+| `deploy/firebase-hosting/check.sh` | What CI runs on these (the `Cloud Run deploy scripts` job): shellcheck, the policy's unit tests, `build.sh` against a stand-in `flutter` |
+| `.github/workflows/deploy.yml` | The one way to deploy, by hand and with the owner's approval (`docs/DEPLOY_CLOUD_RUN.md` section 17). Its `web` job builds and uploads |
+| `web/splash.css`, `web/splash.js` | The splash's style and its removal, moved out of `index.html` so the page has no inline style or script and the policy can forbid both (#707) |
+
+## 1. Make the web app's project (once)
+
+A Google project of its own, never linked to a billing account: Firebase
+calls this the Spark plan. The backend's project has a card on it, so the web
+app must not live there; the deploy refuses if the two names are the same.
+
+1. <https://console.firebase.google.com> → **Create a project**, name it
+   `ketoclub-web`, leave Analytics off. If Google adds digits to the id, use
+   the id it gave everywhere below.
+2. **Build → Hosting → Get started**, and click through. Do not upgrade the
+   plan when the console offers to.
+3. **Hosting → Release storage settings**: keep the last 10 releases. A
+   release is about 45 MB before compression.
+4. Let the approved deploy, and nothing else, upload to it. In Cloud Shell,
+   with the deploy account made in `docs/DEPLOY_CLOUD_RUN.md` section 17:
+
+   ```bash
+   gcloud services enable firebasehosting.googleapis.com --project ketoclub-web
+   gcloud projects add-iam-policy-binding ketoclub-web \
+     --member serviceAccount:ketoclub-deployer@<server project>.iam.gserviceaccount.com \
+     --role roles/firebasehosting.admin
+   ```
+
+**Variables**, in GitHub: Settings → Secrets and variables → Actions →
+**Variables**. None is a secret (every value ends up in the page), but they
+stay out of git like the rest of the build's configuration:
+
+| Variable | Value |
+|---|---|
+| `WEB_PROJECT_ID` | **Required.** The project of step 1. The server's deploy reads it too, for its CORS |
+| `KETOCLUB_BACKEND_URL` | **Required.** The Cloud Run URL (`docs/DEPLOY_CLOUD_RUN.md` step 6), `https://…run.app`, or the backend's own domain. `build.sh` stops without it |
+| `KETOCLUB_MAP_TILE_URL`, `KETOCLUB_MAP_ATTRIBUTION` | Only to use another tile server than OpenStreetMap's. The policy names whatever this is |
+| `KETOCLUB_MAP_TILE_ALT_URLS` | Only before switching the map's tiles on the backend (`MAP_TILE_URL_TEMPLATE`, D63): the tile servers it may switch to, separated by spaces or commas. The policy names each one too, so a browser can fetch them; a server it does not name draws no tiles. Not passed to Flutter |
+| `KETOCLUB_TIP_URL` | As for the phones (`docs/TIPS_SETUP.md`) |
+| `KETOCLUB_FIREBASE_API_KEY`, `KETOCLUB_FIREBASE_APP_ID`, `KETOCLUB_FIREBASE_SENDER_ID`, `KETOCLUB_FIREBASE_PROJECT_ID`, `KETOCLUB_FIREBASE_AUTH_DOMAIN` | The web values of `docs/ACCOUNTS_SETUP.md` step 3. All four required ones set: the build offers sign-in, and the policy allows Firebase |
+| `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` | The reCAPTCHA v3 site key (`docs/ACCOUNTS_SETUP.md` section 7). Needed before the backend enforces App Check (`docs/DEPLOY_CLOUD_RUN.md` section 15) |
+| `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
+| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64) |
+
+**To deploy**: Actions → **Deploy** → Run workflow, on the branch to deploy,
+with "web app", then approve the run. The site is at
+`https://<WEB_PROJECT_ID>.web.app` and `https://<WEB_PROJECT_ID>.firebaseapp.com`.
+There are no automatic previews: nothing reaches the site without the owner.
+
+**Limits that apply** ([quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing),
+read 2026-12-23): 10 GB stored and 10 GB sent out a month, 2 GB a file. A
+first visit downloads about 5 MB compressed (measured on a local build with
+gzip; what Google really sends is unmeasured), so 10 GB is roughly **2,000
+first visits a month**. A return visit asks only what changed. Past the
+limit the site stops until the next month; nobody is charged. A bigger
+audience is a decision for then: either a card on the project, or a host with
+no traffic limit such as Cloudflare Pages.
+
+The app uses path URLs (`/menu/...`): `firebase.json` answers a path that is
+no file with `index.html`, and the app routes it.
+
+## 2. The backend admits the site
+
+The backend's CORS admits the site's two addresses (`CORS_ORIGIN_REGEX` in
+`deploy/cloud-run/config.sh`,
+`^https://ketoclub-web\.(web\.app|firebaseapp\.com)$`), from `WEB_PROJECT`,
+which the workflow sets from `WEB_PROJECT_ID`. Deploying the server by hand
+with another project id: `WEB_PROJECT=<id> deploy/cloud-run/deploy_service.sh`.
+A Hosting preview channel is not admitted.
+
+## 3. A custom domain
+
+The domain is not chosen yet; `app.ketoclub.example` stands for it below.
+
+1. Firebase console → Hosting → **Add custom domain**, enter it, and add the
+   DNS records it shows at the domain's registrar. Free; the certificate too.
+2. The backend: set `WEB_DOMAIN="${WEB_DOMAIN:-app.ketoclub.example}"` in
+   `deploy/cloud-run/config.sh` in a reviewed commit, and deploy the server.
+   The browser origins are then the two addresses and the domain.
+3. With sign-in: Firebase console, **the server's project** (it holds the
+   accounts, `docs/ACCOUNTS_SETUP.md`) → Authentication → Settings →
+   **Authorized domains**, add the domain (and `ketoclub-web.web.app`, if
+   sign-in should work there too).
+4. With App Check: add the same domains to the reCAPTCHA v3 key at
+   <https://www.google.com/recaptcha/admin>.
+
+## 4. What the policy allows
+
+`web_headers.py` writes the policy for the build's own settings; its
+docstring is the reference. In short, for a build with no Firebase:
+
+```
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval';
+style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+font-src 'self'; connect-src 'self' <backend> https://tile.openstreetmap.org
+https://photon.komoot.io https://fonts.gstatic.com blob:; worker-src 'self';
+manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self';
+form-action 'none'; frame-ancestors 'none'
+```
+
+Why each exception is there:
+
+- `'wasm-unsafe-eval'`: CanvasKit is WebAssembly. It is served from the
+  site itself (`--no-web-resources-cdn`), not from `www.gstatic.com`. No
+  `'unsafe-eval'`: `--csp` builds the app without generated code.
+- `style-src 'unsafe-inline'`: Flutter's engine writes `<style>` elements
+  at start whose text differs between browsers, so no hash can name them.
+  Inline style cannot run code; inline **script** stays forbidden.
+- `connect-src`: the backend; OpenStreetMap's tiles (the map fetches them,
+  so `connect-src`, not `img-src`; OpenStreetMap's tile policy asks for a
+  `Referer`, so `Referrer-Policy` is `strict-origin-when-cross-origin`);
+  Photon, the street and place search (D28); `fonts.gstatic.com`, where
+  Flutter fetches fallback fonts (emoji, and any script the bundled fonts
+  lack); `blob:`, how a picked photo's bytes are read.
+- With Firebase: the Firebase JS SDK (`www.gstatic.com/firebasejs/`),
+  `apis.google.com` for the sign-in popup, Firebase Auth's endpoints and
+  its frame on the auth domain, and FlutterFire's own inline loader
+  scripts, allowed by their SHA-256 hashes, which `web_headers.py`
+  computes from the locked `firebase_core_web` at build time (it stops the
+  build if their shape changes). With App Check: reCAPTCHA's scripts,
+  frames and calls, and App Check's token exchange.
+
+**Blocked on purpose: `https://accounts.google.com/gsi/client`.** The
+`google_sign_in` plugin's web part loads Google Identity Services at every
+start, though the web build signs in with Firebase's popup and never uses
+it. Allowing it would let Google see every page load for nothing, so the
+browser reports one blocked script per load; nothing in the app depends
+on it.
+
+The other headers: `Strict-Transport-Security` (one year),
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Permissions-Policy` (location for the page itself, which the map's "my
+location" asks for; no camera, microphone, payment or USB, which the web
+build never uses, and nothing for a frame), and
+`Cross-Origin-Opener-Policy: same-origin-allow-popups` (the sign-in popup
+must still reach the page).
+
+`Cache-Control: public, max-age=0, must-revalidate`: Flutter's files keep
+their names between builds, so the browser asks each time and is told when
+nothing changed. A longer life could mix two builds in one page.
+
+**Trying a changed policy**: build locally with
+`KETOCLUB_CSP_REPORT_ONLY=true` (section 5), open it and read the console's
+reports.
+
+## 5. Checking a build locally
+
+```bash
+KETOCLUB_BACKEND_URL=http://127.0.0.1:8000 deploy/firebase-hosting/build.sh
+npx firebase-tools@15.39.0 emulators:start --only hosting \
+  --config build/firebase.json --project demo-ketoclub   # no account needed
+```
+
+(`http://` is accepted for `localhost` and `127.0.0.1` only; a real build
+needs `https://`.) Open it in Chrome with DevTools' console open and walk
+Explore, a menu, Scan and, with Firebase, Settings → Account. No
+`Content-Security-Policy` line should appear but the one for
+`accounts.google.com/gsi/client`.
+
+### Checked
+
+On 2026-12-16, on a Windows laptop, Flutter 3.50.3, Chrome through
+Playwright, the build served by a local server that applied the same
+headers (written for Cloudflare Pages then), against a local backend:
+
+- A build with no Firebase: start, Explore with the map's tiles,
+  Scan (a picked photo sent to `/v1/scan`, a picked PDF, a pasted Hebrew
+  menu shown with its verdicts and emoji), naming the restaurant with a
+  Photon search. Only violation: the Identity Services script, as above.
+- A build with stand-in Firebase and App Check values (no real project):
+  the Firebase SDK loaded through FlutterFire's hashed loaders, the
+  sign-in sheet opened `apis.google.com`, App Check started reCAPTCHA, and
+  a shared menu reached `POST /v1/menus`. Only violation: the same one.
+
+On 2026-12-23, a build with the new `firebase.json` in Firebase's own
+Hosting emulator (`firebase-tools` 15.39.0): `/`, a menu's address and a
+script all answered with every header, and the menu's address with the app.
+
+Not checked: an upload to a real Firebase project, a real Firebase sign-in popup or reCAPTCHA
+token, Safari and Firefox.

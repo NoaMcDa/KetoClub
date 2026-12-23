@@ -20,8 +20,8 @@ void main() {
       _venue(MenuSource.wolt, 'vitrina-lilinblum'),
     ),
     'a Wolt venue page with no scheme': (
-      'wolt.com/he/isr/tel-aviv/restaurant/hamosad-food?ref=qr',
-      _venue(MenuSource.wolt, 'hamosad-food'),
+      'wolt.com/he/isr/tel-aviv/restaurant/inventa-food?ref=qr',
+      _venue(MenuSource.wolt, 'inventa-food'),
     ),
     'a 10bis venue page': (
       'https://www.10bis.co.il/next/restaurants/menu/delivery/123456/cafe',
@@ -64,8 +64,8 @@ void main() {
       _venue(MenuSource.website, 'https://qrmenu.co.il/abc123'),
     ),
     'a page with surrounding whitespace': (
-      '  https://wolt.com/en/isr/tel-aviv/restaurant/hamosad-food\n',
-      _venue(MenuSource.wolt, 'hamosad-food'),
+      '  https://wolt.com/en/isr/tel-aviv/restaurant/inventa-food\n',
+      _venue(MenuSource.wolt, 'inventa-food'),
     ),
     'a lookalike of a Tabit host, which is just a website': (
       'https://tabit.cloud.example.com/menu',

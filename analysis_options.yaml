@@ -40,3 +40,15 @@ linter:
     # Trailing commas are already enforced by `dart format` on recent SDKs;
     # keeping the lint on double-reports the same diff.
     require_trailing_commas: false
+    # Flutter 3.50 deprecates package:flutter/material.dart in favour of the
+    # standalone material_ui package, and this lint flags every import of
+    # it. The app stays on the SDK's own Material library until moving to
+    # material_ui is decided: that package is a separate copy with its own
+    # releases and visible differences (a lighter modal scrim, among
+    # others). Until then each Material import, and the two deprecated
+    # localization delegates in app.dart, carry a documented
+    # `// ignore: deprecated_member_use`, so every other deprecation still
+    # fails the build. To migrate: drop this line, run
+    # `dart fix --apply --code=migrate_design_widgets`, then remove the
+    # ignores (unnecessary_ignore lists any left behind).
+    migrate_design_widgets: false

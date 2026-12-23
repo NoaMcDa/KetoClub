@@ -1,14 +1,14 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §10, §18.4;
 // issue #102): "KetoClub's server is down → rules with the reason". With a
-// backend configured and consent given, the LLM engine's request to
-// KetoClub's server fails before any HTTP status arrives
-// (`BackendChatClient` maps that `ClientException` to `backendUnreachable`).
+// backend configured and consent given, the request to KetoClub's server
+// fails before any HTTP status arrives (`BackendMenuClassifier` maps that
+// `ClientException` to `backendUnreachable`).
 // The real `RoutingMenuClassifier` must fall back to the real heuristic and
 // carry that reason through, so the user is told the server — not their own
 // connection — is the problem.
 //
 // Like `offline_analysis_flow_test.dart`, this wires the real router over a
-// real `HeuristicMenuClassifier`, a faked LLM-shaped `MenuClassifier`, and a
+// real `HeuristicMenuClassifier`, a faked server `MenuClassifier`, and a
 // faked `Connectivity`, through `FakeAppDependencies.classifierOverride`.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,17 +35,15 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The Wolt venue page the user pastes, in the documented
-/// `wolt.com/{lang}/{country}/{city}/restaurant/{slug}` form
-/// (architecture.md §6.5 Tier A).
-const String _woltUrl =
-    'https://wolt.com/en/isr/tel-aviv/restaurant/server-down-venue';
+/// The restaurant website the user pastes (D19). Until D61 it was a
+/// Wolt link, which no device reads any more.
+const String _siteUrl = 'https://server-down-venue.example';
 
-/// The [VenueRef] [_woltUrl] resolves to, and the key the fake repository
-/// is stubbed under.
+/// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below
+/// are stubbed under.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'server-down-venue',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// A plain grilled protein — confirmed elsewhere
@@ -67,7 +65,8 @@ Menu _menu() => Menu(
         Dish(
           id: 'd1',
           name: _dishName,
-          description: '',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'סלמון על הגריל',
           price: 44,
           options: <DishOption>[],
         ),
@@ -76,11 +75,11 @@ Menu _menu() => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for the LLM engine behind a backend that
-/// cannot be reached: every call records the menu and fails with
+/// A [MenuClassifier] standing in for KetoClub's server when it cannot be
+/// reached: every call records the menu and fails with
 /// [MenuAnalysisFailureReason.backendUnreachable], exactly as
-/// `LlmMenuClassifier` reports `BackendChatClient`'s `ClientException`.
-final class _UnreachableBackendLlmClassifier implements MenuClassifier {
+/// `BackendMenuClassifier` reports a `ClientException`.
+final class _UnreachableBackendClassifier implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.
   final List<Menu> calls = <Menu>[];
 
@@ -108,29 +107,29 @@ void main() {
 
   group('Backend-unreachable analysis flow', () {
     testWidgets(
-      'with consent given and the server unreachable, pasting a Wolt link '
+      'with consent given and the server unreachable, pasting a website link '
       'shows a rules result stamped backendUnreachable, never offline',
       (tester) async {
         // Setup: consent given, device online, server unreachable.
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menu()));
         await fakes.settingsStore.write(const AppSettings());
-        final llm = _UnreachableBackendLlmClassifier();
+        final server = _UnreachableBackendClassifier();
         fakes.classifierOverride = RoutingMenuClassifier(
-          llm,
+          server,
           HeuristicMenuClassifier(clock: fakes.clock),
           _OnlineConnectivity(),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
-        // Act: paste the Wolt link and open it.
-        await enterText(tester, _woltUrl);
+        // Act: paste the website link and open it.
+        await enterText(tester, _siteUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
-        // Assert: the LLM engine was tried once, and its failure was
+        // Assert: the server was tried once, and its failure was
         // re-stamped onto the real heuristic's result under the
         // server-unreachable reason — never the device-offline one.
-        expect(llm.calls, hasLength(1));
+        expect(server.calls, hasLength(1));
         expect(find.byType(EngineChip), findsNothing);
         expect(find.text(_en.engineChipRules), findsNothing);
         expect(find.text(_dishName), findsOneWidget);

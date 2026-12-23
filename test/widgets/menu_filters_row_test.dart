@@ -1,3 +1,5 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,6 +180,9 @@ void main() {
           hasExpandedState: true,
           isExpanded: true,
           hasTapAction: true,
+          // The node takes the keyboard focus too (issue #642).
+          isFocusable: true,
+          hasFocusAction: true,
         ),
       );
       handle.dispose();

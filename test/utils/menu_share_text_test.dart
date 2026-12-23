@@ -3,6 +3,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 
 /// The venue every test builds its menu against.
@@ -128,6 +129,40 @@ void main() {
       // Assert
       expect(text, contains('- Grilled Steak'));
       expect(text, isNot(contains('Allergen information')));
+    });
+
+    test('leaves out the lines about the whole menu a paste ends with, '
+        'under a drinks heading (issue #613)', () {
+      // Arrange: a paste whose last section is drinks, closed by two
+      // notice lines; the classifier judged them as it judged the dishes.
+      final menu = TextMenuSource.parse(
+        'עיקריות:\nסטייק אנטריקוט\nשתייה:\nמים מוגזים\n\n'
+        'כל המנות מוגשות עם סלט טרי ופיתה\nמחירים כוללים מע"מ',
+        now: DateTime.utc(2026, 12, 8),
+      )!;
+      final dishes = menu.allDishes.toList();
+      final verdicts = [
+        for (final dish in dishes)
+          if (dish.name.startsWith('כל'))
+            _verdictFor(dish, DishVerdict.modifiable, modification: 'בלי פיתה')
+          else
+            _verdictFor(dish, DishVerdict.orderAsIs),
+      ];
+
+      // Act
+      final text = MenuShareText.build(
+        venueName: 'מסעדה',
+        menu: menu,
+        analysis: _analysisOf(verdicts),
+      );
+
+      // Assert: both lines were read, and neither is shared.
+      expect(dishes, hasLength(4));
+      expect(text, contains('סטייק אנטריקוט'));
+      expect(text, contains('מים מוגזים'));
+      expect(text, isNot(contains('כל המנות')));
+      expect(text, isNot(contains('מחירים')));
+      expect(text, isNot(contains('בלי פיתה')));
     });
 
     test('lists green dishes under an English heading for an English menu', () {

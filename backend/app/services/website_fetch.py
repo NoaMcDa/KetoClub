@@ -10,6 +10,9 @@ stays in ``app.services.website``.
 
 - **The install's budget** (``website_install_limiter``), once per call, so
   the route is no open proxy: a link hop is a second call and a second spend.
+  It is spent only once the pasted URL has passed the checks below (its
+  form, and its host resolving to public addresses only), so a URL refused
+  before any fetch costs nothing (#690).
 - **One deadline** (``WEBSITE_FETCH_DEADLINE_SECONDS``) for the whole call:
   every hop, its ``robots.txt`` and every body read (#269). The 15 s read
   timeout bounds one read only, so a server dripping a byte at a time could
@@ -24,7 +27,14 @@ stays in ``app.services.website``.
   ``WEBSITE_ROBOTS_TTL_SECONDS`` and read streamed, at most
   ``WEBSITE_MAX_ROBOTS_BYTES`` of it (#269). A 4xx robots.txt means no rules;
   a 5xx or an unreachable one means the site is not fetched (RFC 9309
-  §2.3.1.4).
+  §2.3.1.4), and a bot protection's challenge in its place is the site
+  turning the reader away (``siteRefused``, #617).
+- **Two kinds of failed answer** (#617): a site that could not be reached
+  (no such host, a refused or broken connection: ``offline``; no answer in
+  time: ``timeout``; a 5xx or a redirect loop: ``upstreamStatus``), which
+  may pass, and a site that answered and turned the reader away (401,
+  403, 429 or 451, or a bot protection's challenge: ``siteRefused``),
+  which asking again does not change.
 - **The site's budget** (``website_host_limiter``), per hop, across installs.
 - **Logged out, named.** Nothing of the inbound request is forwarded; every
   fetch sends ``WEBSITE_USER_AGENT``.
@@ -83,6 +93,23 @@ _ACCEPT_ENCODING: Final = "gzip, deflate"
 
 HostResolver = Callable[[str], Awaitable[list[str]]]
 
+REFUSING_STATUSES: Final = frozenset({401, 403, 429, 451})
+"""Final statuses by which a site answered and turned the reader away
+(#617): it wants a login (401), forbids it (403, the usual answer of a
+firewall or bot protection to a named crawler), says it asked too often
+(429: one request from KetoClub is a reader it does not want, not a burst
+to wait out) or will not serve it (451). 502 ``siteRefused``: asking again
+gets the same answer, so the app offers no Try again. Any other non-2xx is
+``upstreamStatus``, a site that is failing, which may pass."""
+
+
+def is_bot_wall(response: httpx.Response) -> bool:
+    """Whether ``response`` is a bot protection's challenge rather than the
+    site's own answer, whatever its status (#617): Cloudflare marks one with
+    ``cf-mitigated: challenge``, on a 403 or a 503."""
+    mitigated: str = response.headers.get("cf-mitigated", "")
+    return mitigated.strip().lower() == "challenge"
+
 
 @dataclass(frozen=True, slots=True)
 class WebsiteDocument:
@@ -112,14 +139,21 @@ async def fetch_document(
     ``timeout``.
     """
     install_limiter: RateLimiter = request.app.state.website_install_limiter
-    if not install_limiter.allow(install_id):
-        raise BackendError(429, "rateLimited")
+
+    def spend_install_budget() -> None:
+        if not install_limiter.allow(install_id):
+            raise BackendError(429, "rateLimited")
 
     deadline: float = request.app.state.settings.WEBSITE_FETCH_DEADLINE_SECONDS
     host = checked_host(url)
     try:
         with anyio.fail_after(deadline):
-            return await _follow(request, url, judge_page=judge_page)
+            return await _follow(
+                request,
+                url,
+                judge_page=judge_page,
+                before_first_fetch=spend_install_budget,
+            )
     except TimeoutError:
         # The host of the hop that ran out of time is not tracked; the
         # pasted one names the fetch well enough for the log.
@@ -127,11 +161,23 @@ async def fetch_document(
         raise BackendError(504, "timeout") from None
 
 
-async def _follow(request: Request, url: str, *, judge_page: bool) -> WebsiteDocument:
-    for _ in range(MAX_REDIRECTS + 1):
+async def _follow(
+    request: Request,
+    url: str,
+    *,
+    judge_page: bool,
+    before_first_fetch: Callable[[], None],
+) -> WebsiteDocument:
+    """``url``'s document, following redirects. ``before_first_fetch`` runs
+    once, after the pasted URL's own checks and before anything is fetched
+    (robots.txt included), so a URL refused by those checks spends no
+    budget (#690)."""
+    for hop in range(MAX_REDIRECTS + 1):
         host = checked_host(url)
         try:
             await _require_public(request, host)
+            if hop == 0:
+                before_first_fetch()
             await _require_robots_allow(request, url, host)
             _require_host_budget(request, host)
             response = await _fetch(request, url)
@@ -243,6 +289,8 @@ async def _robots_for(request: Request, scheme: str, host: str) -> RobotsRules:
     if response is None:
         raise BackendError(504, "timeout")
     try:
+        if is_bot_wall(response):
+            raise BackendError(502, "siteRefused")
         if response.status_code >= 500:
             raise BackendError(502, "offline")
         if 200 <= response.status_code < 300:
@@ -336,6 +384,8 @@ async def _read_document(
     status = response.status_code
     if status in (404, 410):
         raise BackendError(404, "notFound")
+    if status in REFUSING_STATUSES or is_bot_wall(response):
+        raise BackendError(502, "siteRefused")
     if not 200 <= status < 300:
         raise BackendError(502, "upstreamStatus")
     headers = {key.lower(): value for key, value in response.headers.items()}
@@ -347,7 +397,16 @@ async def _read_document(
     declared = headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
         raise BackendError(413, "tooLarge")
-    content = await _read_body(response, limit, truncate=False)
+
+    pdf_cap: int = settings.WEBSITE_MAX_PDF_BYTES
+    page_cap: int = settings.WEBSITE_MAX_HTML_BYTES
+
+    def cap_for(head: bytes) -> int:
+        # Only a PDF may be as large as a PDF's cap (D35): a page, or
+        # anything else, is inflated no further than a page's.
+        return pdf_cap if document_kind(content_type, head) == "pdf" else page_cap
+
+    content = await _read_body(response, limit, truncate=False, cap_for_head=cap_for)
 
     kind = document_kind(content_type, content[:5])
     if kind is None:
@@ -440,16 +499,26 @@ class _BodyDecoder:
             )
             self._raw_deflate_fallback = not gzip
         self._started = False
+        self._tail = b""
+        self._full = False
+
+    @property
+    def has_more(self) -> bool:
+        """Whether the last call stopped at its ``room`` with input or
+        output still held, so a call with no new input inflates more."""
+        return bool(self._tail) or self._full
 
     def decode(self, data: bytes, room: int) -> bytes:
-        """Up to ``room + 1`` bytes of what ``data`` inflates to; more than
-        ``room`` means the body is over its cap and the rest was not
-        inflated."""
+        """Up to ``room + 1`` bytes of what ``data`` inflates to, after
+        anything an earlier call left over (``has_more``); what this call
+        does not inflate is kept for the next. More than ``room`` bytes
+        means the body is over its cap."""
         if self._inflater is None:
             return data
+        data, self._tail = self._tail + data, b""
         first, self._started = not self._started, True
         try:
-            return self._inflater.decompress(data, room + 1)
+            return self._inflate(data, room)
         except zlib.error:
             if not (first and self._raw_deflate_fallback):
                 raise BackendError(502, "offline") from None
@@ -457,32 +526,62 @@ class _BodyDecoder:
         # httpx also accepts.
         self._inflater = zlib.decompressobj(-zlib.MAX_WBITS)
         try:
-            return self._inflater.decompress(data, room + 1)
+            return self._inflate(data, room)
         except zlib.error:
             raise BackendError(502, "offline") from None
 
+    def _inflate(self, data: bytes, room: int) -> bytes:
+        assert self._inflater is not None
+        chunk = self._inflater.decompress(data, room + 1)
+        self._tail = self._inflater.unconsumed_tail
+        self._full = len(chunk) > room and not self._inflater.eof
+        return chunk
 
-async def _read_body(response: httpx.Response, limit: int, *, truncate: bool) -> bytes:
+
+_HEAD_BYTES: Final = 5
+"""How much of a body is inflated before ``cap_for_head`` chooses its cap:
+enough for the ``%PDF-`` signature."""
+
+
+async def _read_body(
+    response: httpx.Response,
+    limit: int,
+    *,
+    truncate: bool,
+    cap_for_head: Callable[[bytes], int] | None = None,
+) -> bytes:
     """The body inflated, read until it ends or passes ``limit`` bytes.
 
-    Past the limit: the first ``limit`` bytes when ``truncate`` (robots.txt),
-    else 413 ``tooLarge``. The raw stream is read, never httpx's decoded
-    one, so the cap applies as bytes are inflated. A read timeout is 504
-    ``timeout`` and any other transport failure 502 ``offline``.
+    With ``cap_for_head``, the cap is what it answers for the body's first
+    ``_HEAD_BYTES`` bytes, and only those are inflated before it is asked
+    (D35: a page is never inflated to a PDF's cap). Past the cap: the
+    first ``limit`` bytes when ``truncate`` (robots.txt), else 413
+    ``tooLarge``. The raw stream is read, never httpx's decoded one, so the
+    cap applies as bytes are inflated. A read timeout is 504 ``timeout``
+    and any other transport failure 502 ``offline``.
     """
     decoder = _BodyDecoder(response.headers.get("content-encoding", ""))
     chunks: list[bytes] = []
     size = 0
+    choose = cap_for_head
     try:
         async for raw in response.aiter_raw():
-            chunk = decoder.decode(raw, limit - size)
-            size += len(chunk)
-            if size > limit:
-                if not truncate:
-                    raise BackendError(413, "tooLarge")
-                chunks.append(chunk[: len(chunk) - (size - limit)])
-                break
-            chunks.append(chunk)
+            data = raw
+            while True:
+                room = _HEAD_BYTES - 1 - size if choose else limit - size
+                chunk = decoder.decode(data, room)
+                data = b""
+                size += len(chunk)
+                chunks.append(chunk)
+                if choose and size >= _HEAD_BYTES:
+                    limit = choose(b"".join(chunks)[:_HEAD_BYTES])
+                    choose = None
+                if not choose and size > limit:
+                    if not truncate:
+                        raise BackendError(413, "tooLarge")
+                    return b"".join(chunks)[:limit]
+                if not decoder.has_more:
+                    break
     except httpx.TimeoutException:
         raise BackendError(504, "timeout") from None
     except httpx.HTTPError:

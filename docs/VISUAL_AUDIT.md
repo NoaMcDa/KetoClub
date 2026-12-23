@@ -13,6 +13,12 @@ set.
 
 ## 1. How the screens were rendered
 
+> **Since architecture.md D39 this recipe no longer reaches Discovery's
+> cards or a Wolt menu.** The backend fetches nothing from Wolt or 10bis,
+> `tool/visual_audit/stub_upstream.py` was removed with those routes, and
+> the web build shows its browser notice in place of the list. The record
+> below is kept as it was taken.
+
 Wolt, 10bis and the model provider are all unreachable from the machine
 this ran on, so every upstream was replaced by the repository's own
 fixtures. Nothing in `lib/` or `backend/` knows it is being fed a stub.
@@ -27,7 +33,7 @@ headless Chromium ──▶ build/web (static, :8080) ──▶ backend (:8000) 
 
 1. **The stub upstream** — `tool/visual_audit/stub_upstream.py` serves the
    fixtures at the paths `backend/app/services/wolt.py` and `tenbis.py`
-   call: the recorded Wolt menu fixture for `hamosad` (the
+   call: the invented Wolt menu fixture for `inventa` (the
    consumer-assortment path, issue #168), a menu mirroring
    `.design/Main.dc.html`'s dishes for any other slug, the two discovery
    fixtures at `/v1/pages/restaurants` and `/v1/pages/search`, the 10bis
@@ -38,9 +44,9 @@ headless Chromium ──▶ build/web (static, :8080) ──▶ backend (:8000) 
    ```
 
 2. **The backend**, unchanged, with its upstream hosts pointed at the stub
-   and **no model key** in its environment, so `/v1/health` reports
-   `"llm_configured": false` and every menu is classified by the on-device
-   rules — a real product state, labelled "rules" in the UI. The default
+   and **no model key** in its environment, so `/v1/health` reported
+   `"llm_configured": false` (a field removed by D34) and every menu is
+   classified by the on-device rules — a real product state, labelled "rules" in the UI. The default
    `CORS_ORIGIN_REGEX` already admits any `localhost` port.
 
    ```bash

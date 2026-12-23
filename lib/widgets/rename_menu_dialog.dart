@@ -1,10 +1,21 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 
 /// What the user typed into the rename dialog (issue #315): the raw text of
 /// both fields, untrimmed. Empty text means "no name" or "no city"; the
 /// receiver trims and maps it to null.
 typedef MenuRename = ({String name, String city});
+
+/// The longest name the rename dialog accepts, in characters (issue #698):
+/// a venue name, not a paragraph. Longer text cannot be typed or pasted,
+/// and a counter shows how much is left.
+const int menuRenameNameMaxLength = 60;
+
+/// The longest city the rename dialog accepts, in characters (issue #698).
+const int menuRenameCityMaxLength = 40;
 
 /// Opens the dialog that names a scanned menu (issue #315) and completes
 /// with what the user saved, or null when they cancelled or dismissed it.
@@ -19,12 +30,15 @@ Future<MenuRename?> showRenameMenuDialog(
   required String? initialCity,
 }) => showDialog<MenuRename>(
   context: context,
+  traversalEdgeBehavior: kModalTraversalEdgeBehavior,
   builder: (context) =>
       RenameMenuDialog(initialName: initialName, initialCity: initialCity),
 );
 
 /// An [AlertDialog] with a name field and a city field for a scanned menu
-/// (issue #315), a Cancel button and a Save button.
+/// (issue #315), a Cancel button and a Save button. Each field is capped,
+/// with a counter: [menuRenameNameMaxLength] and [menuRenameCityMaxLength]
+/// (issue #698).
 ///
 /// Save pops the dialog with a [MenuRename]; Cancel pops with null.
 class RenameMenuDialog extends StatefulWidget {
@@ -79,7 +93,10 @@ class _RenameMenuDialogState extends State<RenameMenuDialog> {
               autofocus: true,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: l10n.menuRenameHint),
+              maxLength: menuRenameNameMaxLength,
+              // A label, not a hint: a hint vanishes once the user types, and
+              // with it what the field is for (issue #590).
+              decoration: InputDecoration(labelText: l10n.menuRenameHint),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -87,7 +104,8 @@ class _RenameMenuDialogState extends State<RenameMenuDialog> {
               controller: _city,
               textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: l10n.menuRenameCityHint),
+              maxLength: menuRenameCityMaxLength,
+              decoration: InputDecoration(labelText: l10n.menuRenameCityHint),
               onSubmitted: (_) => _save(),
             ),
           ],

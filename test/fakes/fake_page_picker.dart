@@ -40,9 +40,12 @@ final class FakePagePicker implements PagePicker {
   void queueTakePhoto(List<ScannedPage> pages) =>
       _photos.add(PagesPicked(List<ScannedPage>.unmodifiable(pages)));
 
-  /// Queues [pages] as the answer to the next unanswered [pickImages].
-  void queuePickImages(List<ScannedPage> pages) =>
-      _images.add(PagesPicked(List<ScannedPage>.unmodifiable(pages)));
+  /// Queues [pages] as the answer to the next unanswered [pickImages], with
+  /// [skipped] files left out as not photos (issue #588).
+  void queuePickImages(List<ScannedPage> pages, {int skipped = 0}) =>
+      _images.add(
+        PagesPicked(List<ScannedPage>.unmodifiable(pages), skipped: skipped),
+      );
 
   /// Queues [pages] as the answer to the next unanswered [pickPdf].
   void queuePickPdf(List<ScannedPage> pages) =>

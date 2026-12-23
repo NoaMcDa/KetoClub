@@ -7,7 +7,7 @@ socket, read the clock or touch the database; the routes and services under
 (``tests/test_keto_models.py``) scans every module here for those imports.
 
 ``app.keto.models`` holds the wire models: pydantic mirrors of the Dart
-``Menu``, ``MenuAnalysed`` and ``Venue`` families whose ``to_json`` output is
+``Menu`` and ``MenuAnalysed`` families whose ``to_json`` output is
 byte-identical to the Dart ``toJson`` (key order, null fields and all), so a
 result the backend builds reads back through the client's ``tryFrom`` exactly
 as one the client built itself. The Dart code stays the source of truth; the

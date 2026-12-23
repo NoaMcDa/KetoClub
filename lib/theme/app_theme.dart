@@ -1,8 +1,11 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/app_sheet.dart' show kSheetMaxWidth;
 
 /// Builds the app's light and dark [ThemeData] from [AppTokens]
 /// (architecture.md §6.6). The only place either theme is assembled;
@@ -127,6 +130,13 @@ abstract final class AppTheme {
     // with `--accent-ink` text once selected — no check mark.
     bool selected(Set<WidgetState> states) =>
         states.contains(WidgetState.selected);
+    // A keyboard user's focus, drawn as a 2px ring once a key has been
+    // pressed, like `FocusRing`'s: Material's own cue is a faint grey fill,
+    // easy to lose (issues #594, #790). A tap never leaves a ring behind.
+    bool keyboardFocused(Set<WidgetState> states) =>
+        states.contains(WidgetState.focused) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final focusSide = BorderSide(color: accent, width: 2);
     const chipLabel = TextStyle(
       fontFamily: AppTypography.uiFamily,
       fontFamilyFallback: AppTypography.uiFallback,
@@ -202,6 +212,22 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(size: 22, color: accent),
         unselectedIconTheme: IconThemeData(size: 22, color: ink3),
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateBorderSide.resolveWith(
+            (states) => keyboardFocused(states) ? focusSide : null,
+          ),
+        ),
+      ),
+      // The ring round the whole control; `FocusedSegmentLabel` marks the
+      // segment inside it.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateBorderSide.resolveWith(
+            (states) => keyboardFocused(states) ? focusSide : null,
+          ),
+        ),
+      ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
         showCheckmark: false,
@@ -210,9 +236,19 @@ abstract final class AppTheme {
         color: WidgetStateProperty.resolveWith(
           (states) => selected(states) ? accent : cardColor,
         ),
+        // A selected chip is `--accent` already, so its ring is
+        // `--accent-ink`, just inside the fill: it reads on any map tile.
         side: WidgetStateBorderSide.resolveWith(
-          (states) =>
-              BorderSide(color: selected(states) ? accent : dividerColor),
+          (states) => switch ((keyboardFocused(states), selected(states))) {
+            (true, true) => BorderSide(
+              color: accentInk,
+              width: 2,
+              strokeAlign: -3,
+            ),
+            (true, false) => focusSide,
+            (false, true) => BorderSide(color: accent),
+            (false, false) => BorderSide(color: dividerColor),
+          },
         ),
         // A plain style whose *colour* is state-dependent: a chip resolves
         // only `labelStyle.color` per state, so a WidgetStateTextStyle
@@ -252,6 +288,20 @@ abstract final class AppTheme {
         backgroundColor: scaffoldBackground,
         modalBackgroundColor: scaffoldBackground,
         surfaceTintColor: Colors.transparent,
+      ),
+      // Every dialog is capped like the sheets (issue #611): on a desktop
+      // a dialog with one long line of text grew to the window's width.
+      // The hairline edge keeps it apart from the dimmed page behind it,
+      // whose colour the dark dialog is close to.
+      dialogTheme: DialogThemeData(
+        constraints: const BoxConstraints(
+          minWidth: 280,
+          maxWidth: kSheetMaxWidth,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: dividerColor),
+        ),
       ),
       dividerTheme: DividerThemeData(color: dividerColor),
       extensions: [

@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "KetonOptionGroup": {
+      "additionalProperties": false,
+      "description": "One option group of a dish.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Required"
+        },
+        "values": {
+          "items": {
+            "$ref": "#/$defs/KetonOptionValue"
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "required",
+        "values"
+      ],
+      "title": "KetonOptionGroup",
+      "type": "object"
+    },
+    "KetonOptionValue": {
+      "additionalProperties": false,
+      "description": "One value of an option group: its name and whether it costs money.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "paid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Paid"
+        }
+      },
+      "required": [
+        "name",
+        "paid"
+      ],
+      "title": "KetonOptionValue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One dish as Keton reads it: the four fields training saw.",
+  "properties": {
+    "category": {
+      "pattern": "\\S",
+      "title": "Category",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "name": {
+      "pattern": "\\S",
+      "title": "Name",
+      "type": "string"
+    },
+    "options": {
+      "items": {
+        "$ref": "#/$defs/KetonOptionGroup"
+      },
+      "title": "Options",
+      "type": "array"
+    }
+  },
+  "required": [
+    "category",
+    "name",
+    "description",
+    "options"
+  ],
+  "title": "KetonDishInput",
+  "type": "object"
+}

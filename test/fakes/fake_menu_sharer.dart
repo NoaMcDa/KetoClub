@@ -7,12 +7,12 @@ final class FakeMenuSharer implements MenuSharer {
   final List<({String text, String? subject})> shareCalls =
       <({String text, String? subject})>[];
 
-  /// What [shareText] answers. Defaults to `true`, matching a completed
-  /// share.
-  bool answer = true;
+  /// What [shareText] answers. Defaults to [ShareOutcome.shared], matching
+  /// a completed share.
+  ShareOutcome answer = ShareOutcome.shared;
 
   @override
-  Future<bool> shareText(String text, {String? subject}) async {
+  Future<ShareOutcome> shareText(String text, {String? subject}) async {
     shareCalls.add((text: text, subject: subject));
     return answer;
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 
@@ -16,6 +17,16 @@ void main() {
     score: 7.5,
     greenCount: 4,
     yellowCount: 6,
+    redCount: 10,
+    place: const RestaurantPlace(
+      id: 'osm:node/42',
+      name: 'Vitrina',
+      address: 'Herzl 10, Tel Aviv',
+      city: 'Tel Aviv',
+      latitude: 32.0625,
+      longitude: 34.7698,
+    ),
+    placeShared: true,
   );
 
   VisitEntry bare() => VisitEntry(
@@ -48,6 +59,28 @@ void main() {
     test('toJson leaves a null field out', () {
       expect(bare().toJson().keys, isNot(contains('name')));
       expect(bare().toJson().keys, isNot(contains('score')));
+    });
+
+    test('toJson leaves out an unshared, missing place (issue #651)', () {
+      expect(bare().toJson().keys, isNot(contains('place')));
+      expect(bare().toJson().keys, isNot(contains('placeShared')));
+    });
+
+    test('tryFrom drops a place that does not read, keeping the entry, and '
+        'never reads a share without a place (issue #651)', () {
+      // Act
+      final broken = VisitEntry.tryFrom(
+        json({
+          'place': {'id': 'osm:node/1'},
+          'placeShared': true,
+        }),
+      );
+      final notAMap = VisitEntry.tryFrom(json({'place': 'Vitrina'}));
+
+      // Assert
+      expect(broken, bare());
+      expect(broken!.placeShared, isFalse);
+      expect(notAMap, bare());
     });
 
     test('tryFrom ignores an unknown field', () {

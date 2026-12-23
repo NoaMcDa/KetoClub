@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -25,6 +26,31 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
       expect(result, isA<AppSettings>());
     });
 
+    test('hasSaved is false on a virgin store, even once read, and true '
+        'after a write or an update (D64)', () async {
+      final written = build();
+      final updated = build();
+
+      await written.read();
+      expect(await written.hasSaved(), isFalse);
+      expect(await updated.hasSaved(), isFalse);
+
+      await written.write(const AppSettings());
+      await updated.update((latest) => latest);
+      expect(await written.hasSaved(), isTrue);
+      expect(await updated.hasSaved(), isTrue);
+    });
+
+    test('write then read round-trips the dietary preferences (D64)', () async {
+      final store = build();
+      const chosen = {DietProfile.vegan, DietProfile.lowCarb};
+
+      expect((await store.read()).dietProfiles, {DietProfile.keto});
+      await store.write(const AppSettings(dietProfiles: chosen));
+
+      expect((await store.read()).dietProfiles, chosen);
+    });
+
     test('write then read round-trips the written settings', () async {
       final store = build();
       const settings = AppSettings(
@@ -33,11 +59,7 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
         estimationConsentGiven: false,
         lastVenue: VenueRef(source: MenuSource.wolt, platformId: 'v1'),
         themeMode: AppThemeMode.dark,
-        netCarbLimitGrams: 14,
-        seedOilFree: true,
-        dairyFree: true,
         lastFilter: MenuFilter.yellowOnly,
-        disclosureSeen: true,
         discoveryPlaceId: 'haifa',
       );
 
@@ -79,27 +101,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
       expect(replaced.discoveryStreet, isNull);
     });
 
-    test('write then read round-trips every combination of the dietary '
-        'toggles (issue #56)', () async {
-      final store = build();
-
-      for (final seedOil in <bool>[false, true]) {
-        for (final dairy in <bool>[false, true]) {
-          for (final carnivore in <bool>[false, true]) {
-            final settings = AppSettings(
-              seedOilFree: seedOil,
-              dairyFree: dairy,
-              carnivoreOnly: carnivore,
-            );
-
-            await store.write(settings);
-
-            expect(await store.read(), equals(settings));
-          }
-        }
-      }
-    });
-
     test(
       'write then read round-trips every MenuFilter as lastFilter',
       () async {
@@ -120,16 +121,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
       await store.write(const AppSettings());
 
       expect((await store.read()).lastFilter, isNull);
-    });
-
-    test('write then read round-trips the net-carb limit bounds', () async {
-      final store = build();
-
-      for (final grams in <int>[2, 6, 25]) {
-        await store.write(AppSettings(netCarbLimitGrams: grams));
-
-        expect((await store.read()).netCarbLimitGrams, equals(grams));
-      }
     });
 
     test('write then read round-trips every AppThemeMode value', () async {
@@ -180,13 +171,13 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
 
       // Act: the snapshot's holder changes only its own field.
       final saved = await store.update(
-        (latest) => latest.copyWith(disclosureSeen: true),
+        (latest) => latest.copyWith(themeMode: AppThemeMode.dark),
       );
 
       // Assert: the withdrawal survives, and update answers what it saved.
       final result = await store.read();
       expect(result.estimationConsentGiven, isFalse);
-      expect(result.disclosureSeen, isTrue);
+      expect(result.themeMode, AppThemeMode.dark);
       expect(saved, equals(result));
     });
 

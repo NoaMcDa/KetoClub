@@ -14,11 +14,12 @@ int _contentHashOf(Uint8List bytes) {
 }
 
 /// One photographed or picked page of a menu, held in memory only
-/// (architecture.md D15; issues #82, #89).
+/// (architecture.md D15, D33; issues #82, #89).
 ///
 /// Deliberately has no `toJson`: a page must never enter the Hive cache,
 /// a log or the settings store. It lives from the moment the user picks
-/// it until the one vision request that reads it, and on the Scan screen
+/// it until the one request to KetoClub's server that reads it, and on the
+/// Scan screen
 /// as a thumbnail. [toString] names the type and size only, never the
 /// bytes.
 @immutable
@@ -77,8 +78,9 @@ final class ScannedPage {
   String toString() => 'ScannedPage($mimeType, ${bytes.length} bytes)';
 }
 
-/// The pages of one scanned menu, in reading order, sent to the vision
-/// classifier in a single request (architecture.md D6, D15; issue #89).
+/// The pages of one scanned menu, in reading order, sent to KetoClub's
+/// server's page reader in a single request (architecture.md D6, D33;
+/// issue #89).
 ///
 /// Holds at most `maxScanPages` pages of at most `maxScanPageBytes` each
 /// by the Scan controller's own enforcement (issue #82); this type does

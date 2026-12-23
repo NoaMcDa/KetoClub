@@ -3,12 +3,13 @@
 A route or service raises ``BackendError(status_code, reason)``; the handler
 ``create_app`` registers turns it into a ``JSONResponse`` with an
 ``ErrorResponse`` body, exactly ``{"reason": ..., "status_code": ...}``: the
-shape the Dart client parses. ``HTTPException`` is not used for these because
-its body is ``{"detail": ...}``.
+shape the Dart client parses. The one addition is a scan's ``tooSmall`` 422,
+which also names its pages (#588). ``HTTPException`` is not used for these
+because its body is ``{"detail": ...}``.
 
 A request that fails validation keeps FastAPI's ``{"detail": [...]}`` 422, but
 ``handle_validation_error`` drops each entry's ``input`` (the submitted value,
-which for ``/v1/chat`` can be a page's base64), ``ctx`` and ``url``.
+which for ``/v1/scan`` can be a page's base64), ``ctx`` and ``url``.
 
 Anything else a route raises is caught by ``UnhandledErrorMiddleware`` (#270)
 and answered as ``500 {"reason":"internalError"}``, inside CORS, so a
@@ -16,6 +17,7 @@ browser sees the status instead of a CORS failure.
 """
 
 import logging
+from collections.abc import Sequence
 from typing import Any, Final
 
 from fastapi.exceptions import RequestValidationError
@@ -32,12 +34,26 @@ logger = logging.getLogger("ketoclub.errors")
 
 
 class BackendError(Exception):
-    """An error response this backend originates, as ``{reason, status_code}``."""
+    """An error response this backend originates, as ``{reason, status_code}``.
 
-    def __init__(self, status_code: int, reason: str) -> None:
+    ``too_small_pages`` and ``unread_pages`` name scan pages (from 1) for a
+    scan that gave no dish (#588); empty, as for every other error, they
+    are left out of the body.
+    """
+
+    def __init__(
+        self,
+        status_code: int,
+        reason: str,
+        *,
+        too_small_pages: Sequence[int] = (),
+        unread_pages: Sequence[int] = (),
+    ) -> None:
         super().__init__(f"{status_code} {reason}")
         self.status_code = status_code
         self.reason = reason
+        self.too_small_pages = tuple(too_small_pages)
+        self.unread_pages = tuple(unread_pages)
 
 
 async def handle_backend_error(_request: Request, exc: Exception) -> JSONResponse:
@@ -48,8 +64,16 @@ async def handle_backend_error(_request: Request, exc: Exception) -> JSONRespons
     """
     if not isinstance(exc, BackendError):  # pragma: no cover - registration
         raise exc
-    body = ErrorResponse(reason=exc.reason, status_code=exc.status_code)
-    return JSONResponse(status_code=exc.status_code, content=body.model_dump())
+    body = ErrorResponse(
+        reason=exc.reason,
+        status_code=exc.status_code,
+        too_small_pages=list(exc.too_small_pages) or None,
+        unread_pages=list(exc.unread_pages) or None,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=body.model_dump(by_alias=True, exclude_none=True),
+    )
 
 
 async def handle_validation_error(_request: Request, exc: Exception) -> JSONResponse:
@@ -108,5 +132,8 @@ class UnhandledErrorMiddleware:
                 raise
             logger.error("unhandled error type=%s", type(error).__name__)
             body = ErrorResponse(reason="internalError", status_code=500)
-            response = JSONResponse(status_code=500, content=body.model_dump())
+            response = JSONResponse(
+                status_code=500,
+                content=body.model_dump(by_alias=True, exclude_none=True),
+            )
             await response(scope, receive, send)

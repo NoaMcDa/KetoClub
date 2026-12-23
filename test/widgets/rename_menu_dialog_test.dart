@@ -1,22 +1,35 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/widgets/rename_menu_dialog.dart';
 
 /// The English strings a test can read expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
 
+/// The Hebrew strings, for the labels in the other language (issue #590).
+final AppLocalizations _he = AppLocalizationsHe();
+
 /// What the last [showRenameMenuDialog] completed with, and whether it has.
 MenuRename? _result;
 bool _completed = false;
 
-/// Pumps a button that opens the dialog seeded with [name] and [city].
-Future<void> _pump(WidgetTester tester, {String? name, String? city}) {
+/// Pumps a button that opens the dialog seeded with [name] and [city], in
+/// [locale].
+Future<void> _pump(
+  WidgetTester tester, {
+  String? name,
+  String? city,
+  Locale locale = const Locale('en'),
+}) {
   _result = null;
   _completed = false;
   return tester.pumpWidget(
     MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
@@ -48,6 +61,41 @@ String _text(WidgetTester tester, String key) =>
 
 void main() {
   group('RenameMenuDialog', () {
+    testWidgets('caps the name at 60 and the city at 40 characters, with a '
+        'counter (issue #698)', (tester) async {
+      // Arrange
+      await _pump(tester);
+      await _open(tester);
+
+      // Act: far longer text than either field takes.
+      await tester.enterText(
+        find.byKey(const ValueKey('menuRenameName')),
+        'n' * 200,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('menuRenameCity')),
+        'c' * 120,
+      );
+      await tester.pump();
+
+      // Assert: each field kept only what it takes, and says so.
+      expect(menuRenameNameMaxLength, 60);
+      expect(menuRenameCityMaxLength, 40);
+      expect(_text(tester, 'menuRenameName'), 'n' * menuRenameNameMaxLength);
+      expect(_text(tester, 'menuRenameCity'), 'c' * menuRenameCityMaxLength);
+      expect(find.text('60/60'), findsOneWidget);
+      expect(find.text('40/40'), findsOneWidget);
+
+      // Act: save.
+      await tester.tap(find.byKey(const ValueKey('menuRenameSave')));
+      await tester.pumpAndSettle();
+
+      // Assert: what is saved is the capped text.
+      expect(_completed, isTrue);
+      expect(_result?.name.length, menuRenameNameMaxLength);
+      expect(_result?.city.length, menuRenameCityMaxLength);
+    });
+
     testWidgets('shows the title, both hints and the seeded values', (
       tester,
     ) async {
@@ -120,6 +168,39 @@ void main() {
       expect(_completed, isTrue);
       expect(_result, isNull);
     });
+
+    for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+      testWidgets('both fields keep their label once typed in, in $locale '
+          '(issue #590)', (tester) async {
+        // Arrange
+        await _pump(tester, locale: Locale(locale));
+        await _open(tester);
+
+        // Act
+        await tester.enterText(
+          find.byKey(const ValueKey('menuRenameName')),
+          'Café Noam',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('menuRenameCity')),
+          'Haifa',
+        );
+        await tester.pumpAndSettle();
+
+        // Assert: a label, not a hint, so it is still on screen.
+        for (final (key, label) in [
+          ('menuRenameName', strings.menuRenameHint),
+          ('menuRenameCity', strings.menuRenameCityHint),
+        ]) {
+          final decoration = tester
+              .widget<TextField>(find.byKey(ValueKey(key)))
+              .decoration!;
+          expect(decoration.labelText, label);
+          expect(decoration.hintText, isNull);
+          expect(find.text(label), findsOneWidget);
+        }
+      });
+    }
 
     testWidgets('the save button is a FilledButton', (tester) async {
       // Arrange

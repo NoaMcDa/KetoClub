@@ -5,49 +5,73 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.13.2
+  sdk: ^3.14.0
   # Must match `flutter-version` in .github/workflows/ci.yml (architecture.md §18.5).
-  flutter: ">=3.47.4"
+  flutter: ">=3.50.3"
 
 dependencies:
+  # zlib for the scan path's PDF shrinker (services/platform/pdf/, D35):
+  # inflating a PDF's streams and deflating the rewrite. Already in the
+  # build through `image`; MIT. Only services/platform/pdf/pdf_file.dart
+  # imports it.
+  archive: ^4.6.0
   # Reachability hint consulted by the classifier router before it spends an
   # LLM request (architecture.md §8, D10). A hint, never a verdict: a request
   # that fails anyway still maps to `offline`.
   connectivity_plus: ^7.3.1
   crypto: ^3.0.3
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   # The Scan tab's "Choose a PDF" (architecture.md D15, issue #82). Only
   # services/platform/device_page_picker.dart imports it.
-  file_picker: ^13.1.0
+  file_picker: ^13.4.1
+  # Accounts for contributors (architecture.md D50): Firebase sign-in, with
+  # Google's and Apple's native sheets on phones. Only
+  # services/account/firebase_auth_service.dart imports these four, and
+  # nothing starts Firebase before the first sign-in tap. firebase_app_check
+  # (D52) is the fifth, in the same file, started only when a write is
+  # about to be sent.
+  firebase_app_check: ^0.5.2
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # The user's own Gemini API key on iOS and Android (architecture.md D17):
-  # the Keychain on iOS, Keystore-backed storage on Android. Never used on
-  # web, which reaches Gemini through KetoClub's backend instead (D12).
-  flutter_secure_storage: ^11.1.1
+  # The restaurant map, the app's first tab (issue #653). BSD-3; only
+  # widgets/restaurant_map_view.dart imports it. Tiles come from
+  # KETOCLUB_MAP_TILE_URL, OpenStreetMap's by default (utils/map_tiles.dart).
+  flutter_map: ^8.4.0
   # usePathUrlStrategy() for clean web deep links (issue #226); main.dart
   # only, and only on web.
   flutter_web_plugins:
     sdk: flutter
   geolocator: ^14.0.0
+  # See firebase_auth above (D50).
+  google_sign_in: ^7.2.0
   # Menu and analysis cache (architecture.md §6.4). Pure Dart; only di.dart
   # touches hive_flutter, so the cache is testable without a binding.
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   http: ^1.1.0
   # Pure-Dart image decode and re-encode for the Scan tab's downscaler
-  # (services/platform/image_downscaler.dart): a picked photograph larger
-  # than Gemini's practical inline cap is shrunk here before it reaches the
-  # classifier. Only image_downscaler.dart imports it.
-  image: ^4.5.4
+  # (services/platform/image_downscaler.dart): a picked photograph is
+  # shrunk to about 300 KB, and the pictures of a PDF over the scan upload
+  # limit are re-encoded smaller (D35). Only image_downscaler.dart imports
+  # it.
+  image: ^4.13.1
   # The Scan tab's camera and photo library (issue #82); the plugin's own
   # downsize is kept as a first pass, with image_downscaler.dart as a
-  # second pass whose target is Gemini's practical cap. Only
-  # device_page_picker.dart imports it.
+  # second pass. Only device_page_picker.dart imports it.
   image_picker: ^1.2.3
+  # Support KetoClub's tips on iOS and Android (issue #676, D51): three
+  # consumable products. BSD-3; only
+  # services/support/store_tip_store.dart imports it.
+  in_app_purchase: ^3.3.2
   intl: ^0.20.3
+  # LatLng and LatLngBounds, the coordinate types flutter_map takes
+  # (issue #653). Apache-2.0; only widgets/restaurant_map_view.dart imports
+  # it.
+  latlong2: ^0.10.1
   # The Scan tab's "Scan QR code" (issue #182): the camera view that reads a
   # table's QR code. Only widgets/mobile_qr_scanner.dart imports it.
   mobile_scanner: ^7.4.2
@@ -57,12 +81,14 @@ dependencies:
   provider: ^6.0.0
   # Raises screen brightness while the Waiter Card is open so a waiter can read
   # it across a table; restored on close, and a no-op on web.
-  screen_brightness: ^2.1.11
+  screen_brightness: ^2.1.12
   # Shares the classified menu's text summary through the platform's own
   # share sheet (issue #54).
   share_plus: ^13.3.0
   # Non-secret settings: filters, language, consent, last venue.
   shared_preferences: ^2.5.5
+  # See firebase_auth above (D50): Sign in with Apple on iOS and macOS.
+  sign_in_with_apple: ^8.2.0
   # Opens the venue on its source platform.
   url_launcher: ^6.3.2
 
@@ -84,7 +110,7 @@ dev_dependencies:
   # (architecture.md §18.4).
   mockito: ^5.8.1
   # Lint set used by analysis_options.yaml (architecture.md §18.3).
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 flutter:
   # Required by `flutter gen-l10n` (architecture.md §12); the generated output

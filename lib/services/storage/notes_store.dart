@@ -19,8 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// "Waitstaff happily substituted cauliflower" — never a claim about
 /// keto-safety and never part of a verdict. **Notes never leave the
 /// device.** They are read only by `MenuController` and rendered only by
-/// `DishCard` and the note editor sheet: no note ever reaches
-/// `MenuAnalysisPrompt`, a chat request, the menu cache, or a log. That is
+/// `DishCard` and the note editor sheet: no note ever reaches a request
+/// to KetoClub's server, the menu cache, or a log. That is
 /// the point of D8's "nothing about the user is stored" — this is
 /// something the user chose to write about a dish, kept entirely local,
 /// and this interface is the one seam through which it is read or

@@ -1,7 +1,9 @@
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/constants.dart';
-import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 
 /// The row of chips that filters a scanned menu by page: "All pages", one
 /// "Page n" chip per page and, when some dishes could not be placed, a
@@ -45,21 +47,16 @@ class ScannedPageChips extends StatelessWidget {
   Widget build(BuildContext context) {
     if (pageCount < 2 && !hasUnknown) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    Widget chip(String label, int? value) => Semantics(
-      button: true,
+    Widget chip(String label, int? value) => ControlSemantics(
       selected: selected == value,
       label: l10n.scannedPageChipSemanticLabel(label),
       // The chip's own tap is excluded with its children, so the node
       // carries it (issue #285).
       onTap: () => onSelected(value),
-      excludeSemantics: true,
-      child: FocusRing(
-        borderRadius: BorderRadius.circular(8),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: selected == value,
-          onSelected: (_) => onSelected(value),
-        ),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected == value,
+        onSelected: (_) => onSelected(value),
       ),
     );
     final chips = [

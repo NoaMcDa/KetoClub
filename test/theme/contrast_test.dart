@@ -6,10 +6,15 @@
 
 import 'dart:math' as math;
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
+import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 
 /// WCAG AA's minimum contrast ratio for normal-weight/small text — the
@@ -123,6 +128,40 @@ List<_Pair> _carbChipPairs(VerdictColors colors, Color surface) => [
   _Pair('red carb chip ink/tint', colors.red.ink, colors.red.tint),
 ];
 
+/// The menu header's "60% FIT YOU" badge in each of its bands (#778).
+List<_Pair> _fitBadgePairs(VerdictColors colors) => [
+  for (final (band, percent) in [
+    ('high', 100),
+    ('middle', dietFitAmberFloor),
+    ('low', 0),
+  ])
+    _Pair(
+      'fit badge $band band',
+      dietFitBadgeColors(percent, colors).foreground,
+      dietFitBadgeColors(percent, colors).background,
+    ),
+];
+
+/// A segmented control's words, chosen and not (#789): what
+/// `SegmentedButton` draws from the scheme.
+List<_Pair> _segmentPairs(ColorScheme scheme) => [
+  _Pair(
+    'chosen segment',
+    scheme.onSecondaryContainer,
+    scheme.secondaryContainer,
+  ),
+  _Pair('other segment', scheme.onSurface, scheme.surface),
+];
+
+/// The keyboard focus rings against the fill each one is drawn on, and the
+/// plain chip's against the page round it (#790). WCAG 1.4.11 asks 3:1 of
+/// them; the text bar the rest of this file holds is the stricter one.
+List<_Pair> _focusRingPairs(ColorScheme scheme, Color background) => [
+  _Pair('ring on a chip or segment', scheme.primary, scheme.surface),
+  _Pair('ring on the page', scheme.primary, background),
+  _Pair('ring in a chosen chip', scheme.onPrimary, scheme.primary),
+];
+
 void main() {
   group('relative luminance and contrast ratio (self-test)', () {
     test('identical colours have a ratio of 1.0', () {
@@ -154,6 +193,9 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.lightSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.lightSurface),
+      ..._segmentPairs(AppTheme.light().colorScheme),
+      ..._focusRingPairs(AppTheme.light().colorScheme, background),
+      ..._fitBadgePairs(colors),
     ]);
 
     test('ink1, ink2 and ink3 all clear AA on the background', () {
@@ -192,6 +234,9 @@ void main() {
       ..._removeIconPairs(colors, AppTokens.darkSurface),
       ..._warningNoticePairs(colors),
       ..._carbChipPairs(colors, AppTokens.darkSurface),
+      ..._segmentPairs(AppTheme.dark().colorScheme),
+      ..._focusRingPairs(AppTheme.dark().colorScheme, background),
+      ..._fitBadgePairs(colors),
     ]);
 
     test('ink1, ink2 and ink3 all clear AA on the background', () {
@@ -210,6 +255,19 @@ void main() {
     test('ink3 on the background was 4.02:1, now 5.08:1 (issue #64)', () {
       final ratio = _contrastRatio(AppTokens.darkInk3, background);
       expect(ratio, closeTo(5.08, 0.05));
+    });
+
+    // QA round 2 (#619) thought the dark "Skip" pill looked faint by eye.
+    // Its 10px capitals are small text, so 4.5:1 is the bar; measured in
+    // a release web build's screenshot, it draws exactly these two tokens
+    // (#FF968A on #461D1A).
+    test('the Skip pill, red ink on its pill, measures 6.88:1 (issue '
+        '#619)', () {
+      expect(colors.red.pill, AppTokens.darkRedTint);
+      expect(colors.red.ink, AppTokens.darkRedInk);
+      final ratio = _contrastRatio(colors.red.ink, colors.red.pill);
+      expect(ratio, closeTo(6.88, 0.05));
+      expect(ratio, greaterThanOrEqualTo(_aaMinimum));
     });
   });
 }

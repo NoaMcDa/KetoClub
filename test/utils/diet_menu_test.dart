@@ -1,0 +1,389 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_fit.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
+import 'package:ketoclub/utils/diet_rules.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
+
+import '../fakes/fake_menu_facts_service.dart';
+
+/// A menu of one category holding a dish for each of [names], by id.
+Menu _menu(Map<String, String> names, {String category = 'עיקריות'}) => Menu(
+  venueRef: const VenueRef(source: MenuSource.scan, platformId: 'x'),
+  currency: 'ILS',
+  fetchedAt: DateTime.utc(2026, 12, 22),
+  categories: <MenuCategory>[
+    MenuCategory(
+      id: 'c',
+      name: category,
+      dishes: <Dish>[
+        for (final MapEntry(key: id, value: name) in names.entries)
+          Dish(
+            id: id,
+            name: name,
+            description: '',
+            price: 0,
+            options: const <DishOption>[],
+          ),
+      ],
+    ),
+  ],
+);
+
+/// The verdict and report of one Hebrew dish holding [facts].
+({AnalysedDish? dish, DietDishReport? report}) _judge(
+  DishFacts facts,
+  Set<DietProfile> profiles, {
+  String name = 'סלט עוף',
+}) {
+  final report = judgeByPreferences(
+    _menu({'d': name}),
+    menuFacts({'d': facts}),
+    profiles,
+  );
+  return (dish: report.analysis.dishes.firstOrNull, report: report.byDish['d']);
+}
+
+void main() {
+  group('needsDishFacts', () {
+    test('is false for keto alone and true for any other choice', () {
+      expect(needsDishFacts({DietProfile.keto}), isFalse);
+      expect(needsDishFacts({DietProfile.vegan}), isTrue);
+      expect(needsDishFacts({DietProfile.keto, DietProfile.vegan}), isTrue);
+    });
+  });
+
+  group('judgeByPreferences', () {
+    test('a dish with nothing against the choice is suitable, with no '
+        'reason and nothing for the waiter', () {
+      final (:dish, :report) = _judge(dishFacts(), {DietProfile.dairyFree});
+
+      expect(dish?.verdict, DishVerdict.orderAsIs);
+      expect(dish?.modification, isNull);
+      expect(report?.reasons, isEmpty);
+      expect(report?.askFirst, isFalse);
+    });
+
+    test('what can be left out is named in the words of the menu, in its '
+        'language', () {
+      final facts = dishFacts(
+        groups: {FactGroup.dairy: FactRole.removable},
+        evidence: {FactGroup.dairy: 'פרמזן'},
+      );
+
+      final (:dish, :report) = _judge(facts, {DietProfile.dairyFree});
+
+      expect(dish?.verdict, DishVerdict.modifiable);
+      expect(dish?.modification, 'בלי פרמזן');
+      expect(report?.reasons, [
+        const IngredientReason(FactGroup.dairy, evidence: 'פרמזן'),
+      ]);
+      expect(report?.askFirst, isFalse);
+
+      final english = _judge(
+        dishFacts(groups: {FactGroup.dairy: FactRole.removable}),
+        {DietProfile.dairyFree},
+        name: 'Chicken salad',
+      );
+      expect(english.dish?.modification, 'Without dairy');
+    });
+
+    test('a hidden ingredient is a question first', () {
+      final (:dish, :report) = _judge(
+        dishFacts(groups: {FactGroup.gluten: FactRole.possible}),
+        {DietProfile.glutenFree},
+      );
+
+      expect(dish?.verdict, DishVerdict.modifiable);
+      expect(dish?.modification, dietGroupQuestionsHe['gluten']);
+      expect(report?.askFirst, isTrue);
+      expect(report?.reasons, [
+        const IngredientReason(FactGroup.gluten, possible: true),
+      ]);
+    });
+
+    test('a change beside a question is not "ask first"', () {
+      final (dish: _, :report) = _judge(
+        dishFacts(
+          groups: {
+            FactGroup.gluten: FactRole.possible,
+            FactGroup.dairy: FactRole.removable,
+          },
+        ),
+        {DietProfile.glutenFree, DietProfile.dairyFree},
+      );
+
+      expect(report?.askFirst, isFalse);
+    });
+
+    test('an ingredient the dish is made of refuses it, with the reason and '
+        'no line for the waiter', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          groups: {
+            FactGroup.dairy: FactRole.core,
+            FactGroup.gluten: FactRole.possible,
+          },
+          evidence: {FactGroup.dairy: 'רוטב שמנת'},
+        ),
+        {DietProfile.glutenFree, DietProfile.dairyFree},
+      );
+
+      expect(dish?.verdict, DishVerdict.nonKeto);
+      expect(dish?.modification, isNull);
+      // Only the preference that refused it speaks.
+      expect(report?.reasons, [
+        const IngredientReason(FactGroup.dairy, evidence: 'רוטב שמנת'),
+      ]);
+    });
+
+    test('bread the menu offers without is ordered on a plate', () {
+      final facts = dishFacts(
+        groups: {FactGroup.gluten: FactRole.removable},
+        optionExists: {FactGroup.gluten},
+        carbFacts: {CarbFact.ketoCore, CarbFact.inBread},
+        carbLoad: CarbLoad.moderate,
+      );
+
+      expect(
+        _judge(facts, {DietProfile.glutenFree}).dish?.modification,
+        dietChoosePlateHe,
+      );
+      // Any other option of the menu is chosen by name.
+      expect(
+        _judge(
+          dishFacts(
+            groups: {FactGroup.dairy: FactRole.removable},
+            optionExists: {FactGroup.dairy},
+          ),
+          {DietProfile.dairyFree},
+        ).dish?.modification,
+        'לבחור בתפריט את האפשרות בלי מוצרי חלב',
+      );
+    });
+
+    test('low carb gives its own lines and says the reason is carbs', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          carbFacts: {
+            CarbFact.ketoCore,
+            CarbFact.inBread,
+            CarbFact.fixedCarbSide,
+            CarbFact.carbBaseOrTopping,
+          },
+          carbLoad: CarbLoad.moderate,
+        ),
+        {DietProfile.lowCarb},
+      );
+
+      expect(dish?.modification?.split('\n'), [
+        ketonWaiterLinesHe['in_bread'],
+        dietSwapSideHe,
+        dietWithoutToppingHe,
+      ]);
+      expect(report?.reasons.single, isA<CarbsReason>());
+    });
+
+    test('sugar cooked in is the reason for low carb, not starch', () {
+      final (:dish, :report) = _judge(
+        dishFacts(groups: {FactGroup.addedSugar: FactRole.core}),
+        {DietProfile.lowCarb},
+      );
+
+      expect(dish?.verdict, DishVerdict.nonKeto);
+      expect(report?.reasons, [const IngredientReason(FactGroup.addedSugar)]);
+    });
+
+    test('keto among others speaks with the lines and the reasons of '
+        'Keton', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          carbFacts: {CarbFact.ketoCore, CarbFact.fixedCarbSide},
+          carbFlags: {CarbFlag.checkBinder},
+          carbLoad: CarbLoad.moderate,
+        ),
+        {DietProfile.keto, DietProfile.dairyFree},
+      );
+
+      expect(dish?.modification?.split('\n'), [
+        ketonWaiterLinesHe['fixed_carb_side'],
+        ketonHiddenCarbQuestionsHe['check_binder'],
+      ]);
+      expect(report?.reasons, [const KetoReason('Y1')]);
+      expect(ketonWhyEn, contains('Y1'));
+    });
+
+    test('a line two preferences share is said once', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          carbFacts: {CarbFact.ketoCore, CarbFact.inBread},
+          carbLoad: CarbLoad.moderate,
+        ),
+        {DietProfile.keto, DietProfile.lowCarb},
+      );
+
+      expect(dish?.modification, ketonWaiterLinesHe['in_bread']);
+      expect(report?.reasons, hasLength(2));
+    });
+
+    test('high protein alone is a verdict; among others it is a badge', () {
+      final medium = dishFacts(proteinLevel: ProteinLevel.medium);
+
+      final alone = _judge(medium, {DietProfile.highProtein});
+      expect(alone.dish?.verdict, DishVerdict.modifiable);
+      expect(alone.dish?.modification, dietMoreProteinHe);
+      expect(alone.report?.reasons, [const ProteinReason(ProteinLevel.medium)]);
+      expect(alone.report?.highProtein, isFalse);
+
+      const both = {DietProfile.highProtein, DietProfile.vegan};
+      final beside = _judge(medium, both);
+      expect(beside.dish?.verdict, DishVerdict.orderAsIs);
+      expect(beside.report?.highProtein, isFalse);
+      expect(_judge(dishFacts(), both).report?.highProtein, isTrue);
+
+      final unknown = _judge(dishFacts(proteinLevel: ProteinLevel.unknown), {
+        DietProfile.highProtein,
+      });
+      expect(unknown.dish?.modification, ketonWaiterLinesHe['missing_info']);
+      expect(unknown.report?.askFirst, isTrue);
+    });
+
+    test('a remark goes with the verdict', () {
+      final (dish: _, :report) = _judge(
+        dishFacts(groups: {FactGroup.honey: FactRole.core}),
+        {DietProfile.paleo},
+      );
+
+      expect(report?.notes, [DietNote.paleoHoney]);
+    });
+
+    test('a dish that was not read, or is not a dish, has no verdict', () {
+      final menu = _menu({
+        'read': 'סטייק',
+        'unread': 'קינוח',
+        'not': 'המבורגר',
+        'line': 'הודעה',
+      });
+      final notADish = dishFacts(itemType: DishItemType.notADish);
+
+      final report = judgeByPreferences(
+        menu,
+        menuFacts(
+          {'read': dishFacts(), 'not': notADish, 'line': notADish},
+          unread: ['unread'],
+        ),
+        {DietProfile.vegetarian},
+      );
+
+      expect(report.analysis.dishes.map((dish) => dish.dishId), ['read']);
+      // A line that does not read as food is left out, as Keton leaves it.
+      expect(report.analysis.unclassified, ['קינוח', 'המבורגר']);
+      expect(report.byDish.keys, ['read']);
+    });
+
+    test('the verdicts are stamped as never to be kept', () {
+      final report = judgeByPreferences(
+        _menu({'d': 'סטייק'}),
+        menuFacts({'d': dishFacts()}),
+        {DietProfile.vegan},
+      );
+
+      const engine = FactsEngine(model: 'test-reader');
+      expect(report.analysis.engine, engine);
+      expect(engine.countsAsAnalysis, isFalse);
+      expect(MenuAnalysed.tryFrom(report.analysis.toJson()), isNull);
+    });
+
+    test('every dish that needs a change has a line for the waiter, for '
+        'every preference', () {
+      for (final profile in DietProfile.values) {
+        for (final fact in <CarbFact?>[null, ...CarbFact.values]) {
+          for (final role in FactRole.values) {
+            for (final load in CarbLoad.values) {
+              final facts = dishFacts(
+                groups: {for (final group in FactGroup.values) group: role},
+                carbFacts: {?fact},
+                carbLoad: load,
+                proteinLevel: ProteinLevel.medium,
+              );
+              final dish = _judge(facts, {profile}).dish;
+              expect(
+                dish?.modification?.isNotEmpty ?? false,
+                dish?.verdict == DishVerdict.modifiable,
+                reason: '$profile $fact $role $load',
+              );
+            }
+          }
+        }
+      }
+    });
+  });
+
+  group('menuFitOf (issue #779)', () {
+    /// Dishes that suit, need a change, are refused, and are left out.
+    final facts = <String, DishFacts>{
+      'plain': dishFacts(),
+      'cheese': dishFacts(groups: {FactGroup.dairy: FactRole.removable}),
+      'pasta': dishFacts(
+        groups: {FactGroup.gluten: FactRole.core, FactGroup.dairy: .possible},
+        carbLoad: CarbLoad.high,
+        carbFacts: {CarbFact.carbBody},
+        proteinLevel: ProteinLevel.low,
+      ),
+      'steak': dishFacts(groups: {FactGroup.meat: FactRole.core}),
+      'ad': dishFacts(itemType: DishItemType.notADish),
+    };
+    final menu = _menu({for (final id in facts.keys) id: 'מנה $id'});
+
+    test('counts what the menu screen counts, for every choice', () {
+      final fit = menuFitOf(menu, menuFacts(facts))!;
+
+      for (final one in DietProfile.values) {
+        for (final other in DietProfile.values) {
+          final profiles = {one, other};
+          final counts = VerdictCounts.of(
+            menu,
+            judgeByPreferences(menu, menuFacts(facts), profiles).analysis,
+          );
+          expect(
+            fit.countsFor(profiles),
+            FitCounts(
+              suitable: counts.green,
+              withChange: counts.yellow,
+              notSuitable: counts.red,
+            ),
+            reason: '$profiles',
+          );
+        }
+      }
+      expect(fit.countsFor({DietProfile.vegan}).total, 4);
+    });
+
+    test('is none with no food dish read', () {
+      expect(menuFitOf(menu, menuFacts({})), isNull);
+      expect(
+        menuFitOf(
+          _menu({'cola': 'קולה'}, category: 'שתייה קלה'),
+          menuFacts({'cola': dishFacts()}),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group("the waiter's copy", () {
+    test('has a name and a question for every ingredient group, in both '
+        'languages', () {
+      final groups = [for (final group in FactGroup.values) group.wire];
+      expect(dietGroupNamesEn.keys, groups);
+      expect(dietGroupNamesHe.keys, groups);
+      expect(dietGroupQuestionsEn.keys, groups);
+      expect(dietGroupQuestionsHe.keys, groups);
+    });
+  });
+}

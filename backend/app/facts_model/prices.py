@@ -1,0 +1,243 @@
+"""The price table: every model that can be asked for facts, and its price.
+
+``prices.json`` beside this file is the only place a price, a model id, a
+base URL or the name of a key's environment variable is written. The owner
+edits it; nothing else holds one. Each entry is dated and names
+the page its price was read on.
+
+An entry never holds a key. ``key_env`` names the environment variable the
+key is read from when a request is sent (:mod:`app.facts_model.providers`).
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final, Literal, cast, get_args
+
+PRICES_PATH: Final = Path(__file__).with_name("prices.json")
+"""The committed price table."""
+
+Provider = Literal["gemini", "anthropic", "openai"]
+"""The three kinds of API: Google's, Anthropic's Messages API, and any
+endpoint that speaks OpenAI's chat-completions shape."""
+
+JsonMode = Literal["schema", "object", "none"]
+"""How a model is held to JSON: the provider's schema-constrained output, a
+JSON-object mode with no schema, or the prompt alone."""
+
+_PROVIDERS: Final = get_args(Provider)
+_JSON_MODES: Final = get_args(JsonMode)
+_TOKENS_PARAMS: Final = ("max_completion_tokens", "max_tokens")
+_SYSTEM_ROLES: Final = ("system", "developer")
+
+
+class PriceTableError(ValueError):
+    """The price table cannot be used; the message names the entry and the
+    key, never a secret (the table holds none)."""
+
+
+@dataclass(frozen=True)
+class ModelEntry:
+    """One model of the price table."""
+
+    name: str
+    """The handle ``--models`` takes; unique in the table."""
+
+    label: str
+    """The name the report shows."""
+
+    company: str
+    """Who receives the text sent, as the app's privacy text names them
+    (#812): not always the maker of the model."""
+
+    provider: Provider
+    """Which kind of API serves it."""
+
+    model: str
+    """The model id sent to the API."""
+
+    id_unverified: bool
+    """Whether ``model`` could not be confirmed on the provider's own pages."""
+
+    base_url: str
+    """The API's base URL; ``{NAME}`` is filled from the environment variable
+    ``NAME`` when a request is sent (an account id in the path)."""
+
+    key_env: str | None
+    """The environment variable holding the key; ``None`` for an endpoint
+    that needs none (a local server)."""
+
+    input_usd_per_mtok: float
+    """US dollars per 1,000,000 input tokens."""
+
+    output_usd_per_mtok: float
+    """US dollars per 1,000,000 output tokens, thinking included."""
+
+    batch_input_usd_per_mtok: float | None
+    """The batch price of input, when the provider lists one."""
+
+    batch_output_usd_per_mtok: float | None
+    """The batch price of output, when the provider lists one."""
+
+    json_mode: JsonMode
+    """How the model is held to JSON."""
+
+    effort: str | None
+    """The thinking or reasoning level sent by default: the lowest the
+    provider documents. ``None`` sends nothing."""
+
+    effort_values: tuple[str, ...]
+    """The levels the provider documents; empty when it documents none."""
+
+    max_tokens_param: str
+    """The request key that caps output on an OpenAI-shaped endpoint."""
+
+    system_role: str
+    """The role of the instructions on an OpenAI-shaped endpoint."""
+
+    note: str
+    """What the owner should know before choosing it."""
+
+    price_source: str
+    """The page the price was read on."""
+
+    id_source: str
+    """The page the model id was read on."""
+
+    date_read: str
+    """When both were read, ``YYYY-MM-DD``."""
+
+
+def _text(raw: dict[str, Any], key: str, name: str) -> str:
+    value = raw.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise PriceTableError(f"{name}: '{key}' must be a non-empty string")
+    return value
+
+
+def _price(raw: dict[str, Any], key: str, name: str) -> float:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, int | float) or value < 0:
+        raise PriceTableError(f"{name}: '{key}' must be a number, 0 or more")
+    return float(value)
+
+
+def _optional_price(raw: dict[str, Any], key: str, name: str) -> float | None:
+    return None if raw.get(key) is None else _price(raw, key, name)
+
+
+def _choice(
+    raw: dict[str, Any], key: str, name: str, allowed: tuple[str, ...], default: str
+) -> str:
+    value = raw.get(key, default)
+    if value not in allowed:
+        raise PriceTableError(f"{name}: '{key}' must be one of {', '.join(allowed)}")
+    return cast(str, value)
+
+
+def _entry(raw: object, position: int) -> ModelEntry:
+    if not isinstance(raw, dict):
+        raise PriceTableError(f"models[{position}]: must be an object")
+    name = _text(raw, "name", f"models[{position}]")
+    provider = _choice(raw, "provider", name, _PROVIDERS, "")
+    values = raw.get("effort_values", [])
+    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+        raise PriceTableError(f"{name}: 'effort_values' must be a list of strings")
+    effort = raw.get("effort")
+    if effort is not None and not isinstance(effort, str):
+        raise PriceTableError(f"{name}: 'effort' must be a string or null")
+    if effort is not None and values and effort not in values:
+        raise PriceTableError(f"{name}: 'effort' is not one of its 'effort_values'")
+    key_env = raw.get("key_env")
+    if key_env is not None and (not isinstance(key_env, str) or not key_env):
+        raise PriceTableError(f"{name}: 'key_env' must be a name or null")
+    batch_in = _optional_price(raw, "batch_input_usd_per_mtok", name)
+    batch_out = _optional_price(raw, "batch_output_usd_per_mtok", name)
+    if (batch_in is None) != (batch_out is None):
+        raise PriceTableError(f"{name}: give both batch prices or neither")
+    return ModelEntry(
+        name=name,
+        label=_text(raw, "label", name),
+        company=_text(raw, "company", name),
+        provider=cast(Provider, provider),
+        model=_text(raw, "model", name),
+        id_unverified=raw.get("id_unverified") is True,
+        base_url=_text(raw, "base_url", name),
+        key_env=key_env,
+        input_usd_per_mtok=_price(raw, "input_usd_per_mtok", name),
+        output_usd_per_mtok=_price(raw, "output_usd_per_mtok", name),
+        batch_input_usd_per_mtok=batch_in,
+        batch_output_usd_per_mtok=batch_out,
+        json_mode=cast(
+            JsonMode, _choice(raw, "json_mode", name, _JSON_MODES, "schema")
+        ),
+        effort=effort,
+        effort_values=tuple(values),
+        max_tokens_param=_choice(
+            raw, "max_tokens_param", name, _TOKENS_PARAMS, "max_completion_tokens"
+        ),
+        system_role=_choice(raw, "system_role", name, _SYSTEM_ROLES, "system"),
+        note=str(raw.get("note", "")),
+        price_source=_text(raw, "price_source", name),
+        id_source=_text(raw, "id_source", name),
+        date_read=_text(raw, "date_read", name),
+    )
+
+
+def load_prices(path: Path = PRICES_PATH) -> dict[str, ModelEntry]:
+    """The table at ``path`` as entries by name, in the file's order.
+
+    Raises :class:`PriceTableError` when the file is missing, is not JSON,
+    or an entry breaks a rule.
+    """
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise PriceTableError(f"cannot read the price table: {path}") from error
+    except ValueError as error:
+        raise PriceTableError(f"the price table is not JSON: {path}") from error
+    models = raw.get("models") if isinstance(raw, dict) else None
+    if not isinstance(models, list) or not models:
+        raise PriceTableError("the price table needs a non-empty 'models' list")
+    entries: dict[str, ModelEntry] = {}
+    for position, item in enumerate(models):
+        entry = _entry(item, position)
+        if entry.name in entries:
+            raise PriceTableError(f"{entry.name}: the name is in the table twice")
+        entries[entry.name] = entry
+    return entries
+
+
+def pick(table: dict[str, ModelEntry], names: list[str]) -> list[ModelEntry]:
+    """The entries ``names`` asks for, in that order, each once.
+
+    Raises :class:`PriceTableError` naming the first one the table lacks.
+    """
+    picked: list[ModelEntry] = []
+    for name in names:
+        if name not in table:
+            known = ", ".join(table)
+            raise PriceTableError(f"unknown model '{name}'; the table has: {known}")
+        if table[name] not in picked:
+            picked.append(table[name])
+    return picked
+
+
+def effort_for(entry: ModelEntry, override: str | None) -> str | None:
+    """The level to send to ``entry``: ``override`` when given, else the
+    table's default.
+
+    Raises :class:`PriceTableError` when the model documents levels and
+    ``override`` is not one, or documents no control at all.
+    """
+    if override is None:
+        return entry.effort
+    if not entry.effort_values:
+        raise PriceTableError(
+            f"{entry.name}: the table lists no effort level for it "
+            "('effort_values'), so --effort cannot set one"
+        )
+    if override not in entry.effort_values:
+        allowed = ", ".join(entry.effort_values)
+        raise PriceTableError(f"{entry.name}: effort must be one of {allowed}")
+    return override

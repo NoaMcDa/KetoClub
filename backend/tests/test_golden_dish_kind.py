@@ -44,7 +44,6 @@ def _construct_menu(raw: dict[str, Any]) -> Menu:
                         description=dish["description"],
                         price=float(dish["price"]),
                         options=[DishOption.model_validate(o) for o in dish["options"]],
-                        image_url=dish["imageUrl"],
                         page=dish["page"],
                     )
                     for dish in category["dishes"]
