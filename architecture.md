@@ -7885,6 +7885,13 @@ With no facts a menu shows its dishes, no verdicts and the reason, never
 keto's verdicts under another preference's name. `FACTS_ENGINE` is `off`
 by default, so no server answers facts yet.
 
+**Who reads the dishes is named before they are sent (#812, 2026-12-23).**
+A build names the company in `KETOCLUB_FACTS_PROVIDER`; the consent text and
+the terms say it, and each `POST /v1/facts` carries it as `provider`. The
+server compares it with the `company` of `FACTS_MODEL` in the price table
+and answers 503 `notConfigured`, sending nothing, when it is another or
+none. A build with no name asks nothing.
+
 **The map counts by the preferences from a tally on each pin.** When the
 server reads a stored menu's facts, or stores a menu whose facts it holds,
 it writes `fit` beside the menu (`app/facts/fit.py`,

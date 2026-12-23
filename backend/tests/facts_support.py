@@ -21,6 +21,9 @@ from tests.fact_bakeoff_support import (
 MODEL = "claude-haiku-5-5"
 """The price-table entry most of these tests configure; any would do."""
 
+PROVIDER = "Anthropic"
+"""The company that serves :data:`MODEL`, which a request must name (#812)."""
+
 KEY = ENV["ANTHROPIC_API_KEY"]
 URL = ANTHROPIC_URL
 

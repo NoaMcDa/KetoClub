@@ -65,11 +65,17 @@ ensure_service_account "${RUNTIME_SA_NAME}" "KetoClub backend (Cloud Run)"
 if [[ -n "${FIREBASE_PROJECT_ID// /}" ]]; then
   # Every contribution asks Firebase whether the sign-in was revoked (D52),
   # which is a read of one user: without this role each of them is refused
-  # with 503 identityUnavailable (#762). Read only: deleting an account needs
-  # one more permission (docs/ACCOUNTS_SETUP.md, section 5).
+  # with 503 identityUnavailable (#762). Read only.
   say "the service may look up a signed-in user (roles/firebaseauth.viewer)"
   gcloud services enable --project "${FIREBASE_PROJECT_ID}" identitytoolkit.googleapis.com
   grant_project_role "serviceAccount:${RUNTIME_SA}" roles/firebaseauth.viewer \
+    "${FIREBASE_PROJECT_ID}"
+  # Deleting an account (DELETE /v1/me) removes its sign-in, which the viewer
+  # role may not; Apple requires it to work. One permission, in a role of its
+  # own, instead of roles/firebaseauth.admin (#811).
+  say "the service may delete a sign-in when its owner asks (ketoclubAccountDeleter)"
+  deleter_role="$(ensure_account_deleter_role "${FIREBASE_PROJECT_ID}")"
+  grant_project_role "serviceAccount:${RUNTIME_SA}" "${deleter_role}" \
     "${FIREBASE_PROJECT_ID}"
 fi
 

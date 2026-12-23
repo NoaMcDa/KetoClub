@@ -74,6 +74,44 @@ void main() {
       }
     }
 
+    testWidgets('names who reads the dishes for the preferences, right after '
+        'what is sent (issue #812)', (tester) async {
+      // Act
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('en'),
+          home: TermsScreen(
+            backendConfigured: true,
+            factsProvider: 'Example AI',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      final texts = _texts(tester);
+      expect(
+        texts[texts.indexOf(_en.termsMenusServer) + 1],
+        _en.factsProviderNote('Example AI'),
+      );
+    });
+
+    test('no company is named where nothing is sent to one (issue #812)', () {
+      expect(
+        termsMenuParagraphs(
+          _en,
+          backendConfigured: false,
+          factsProvider: 'Example AI',
+        ),
+        [_en.termsMenusOnDevice],
+      );
+      for (final l10n in [_en, _he]) {
+        expect(l10n.factsProviderNote('Example AI'), contains('Example AI'));
+      }
+    });
+
     test('a build with a backend says what is sent, what is kept, the '
         'install id and how to turn analysis off', () {
       expect(termsMenuParagraphs(_en, backendConfigured: true), [

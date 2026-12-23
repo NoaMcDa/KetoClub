@@ -100,6 +100,7 @@ def _table(tmp_path: Path, **changes: Any) -> Path:
     model: dict[str, Any] = {
         "name": "m",
         "label": "M",
+        "company": "Example AI",
         "provider": "openai",
         "model": "m-1",
         "base_url": "http://localhost:11434/v1",

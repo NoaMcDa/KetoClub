@@ -117,6 +117,7 @@ Future<void> _pump(
   FakeAppInfo? appInfo,
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
+  String? factsProvider,
   List<String>? pushedRoutes,
   ThemeData? theme,
   PremiumController? premium,
@@ -151,6 +152,7 @@ Future<void> _pump(
           appInfo: appInfo ?? FakeAppInfo(),
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
+          factsProvider: factsProvider,
         ),
       ),
     ),
@@ -1310,6 +1312,30 @@ void main() {
       // Assert
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
     });
+
+    for (final provider in [null, 'Example AI']) {
+      testWidgets('the consent text names who else reads the dishes: '
+          '$provider (issue #812)', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          _controllerFor(),
+          backendConfigured: true,
+          factsProvider: provider,
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        await _expandConsentDisclosure(tester);
+
+        // Assert
+        expect(find.text(_en.settingsConsentBody), findsOneWidget);
+        expect(
+          find.text(_en.factsProviderNote('Example AI')),
+          provider == null ? findsNothing : findsOneWidget,
+        );
+      });
+    }
 
     for (final backend in [false, true]) {
       testWidgets('the expanded consent text holds no position sentence, '

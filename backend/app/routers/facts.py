@@ -15,6 +15,9 @@ and their order are ``app.services.facts``'s. Failures:
 
 * 503 ``notConfigured``: the engine is off (answered before the body is
   read), or the server has no key and the menu is not cached.
+* 503 ``notConfigured`` too when the body's ``provider`` is not the company
+  that would receive the dishes: the app that asks has not told its user
+  who that is (#812). Nothing is sent, and no cached answer given.
 * 503 ``budgetSpent``: the month's money is used up.
 * 429 ``rateLimited``: the install's ``FACTS_RATE_LIMIT_*`` bucket is empty.
 * 502 ``badResponse``: the model answered nothing usable.
@@ -24,10 +27,12 @@ and their order are ``app.services.facts``'s. Failures:
   ``POST /v1/classify``.
 """
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.errors import BackendError
 from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.schemas import ErrorResponse, FactsRequest, FactsResponse, MenuFactsBody
 from app.services.auth import reject_authorization
@@ -35,6 +40,8 @@ from app.services.diet_fit import keep_fit
 from app.services.facts import FactsContext, read_facts
 from app.services.install_id import require_install_id
 from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+
+logger = logging.getLogger("ketoclub.facts")
 
 router = APIRouter()
 
@@ -59,7 +66,12 @@ async def menu_facts(
     raw = await read_capped_body(
         request, request.app.state.settings.CLASSIFY_MAX_BODY_BYTES
     )
-    menu = parse_body(FactsRequest, raw).menu
+    body = parse_body(FactsRequest, raw)
+    if (body.provider or "").casefold() != context.extractor.company.casefold():
+        context.metrics.count_facts_refusal("notConfigured")
+        logger.warning("facts refused: the app does not name the model's company")
+        raise BackendError(503, "notConfigured")
+    menu = body.menu
     result = await read_facts(menu, context)
     # The map's pin of this very menu, if it has one (D64).
     await keep_fit(request, menu, result.dishes)

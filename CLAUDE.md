@@ -338,7 +338,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > or score: ask `needsDishFacts` or `watchDietPreferences`. The map counts
 > from a tally on each pin (`fit`, `FIT_VERSION`): the order of
 > `DietProfile` and `Profile` is wire format, so append only and bump the
-> version on both sides. Rules: `docs/DIET_PROFILES.md`; contracts:
+> version on both sides. **No dish goes to a model the app has not named**
+> (#812): the build's `KETOCLUB_FACTS_PROVIDER` is in the privacy text and
+> in each request, and the server refuses any company but `FACTS_MODEL`'s.
+> Rules: `docs/DIET_PROFILES.md`; contracts:
 > `docs/DIET_APP_PLAN.md`. No model is chosen, no real menu has been read,
 > and the app's name is undecided.
 >

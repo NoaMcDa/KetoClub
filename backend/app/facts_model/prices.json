@@ -1,11 +1,12 @@
 {
   "currency": "USD",
   "researched": "2026-12-22",
-  "note": "The bake-off's price table (D64, proposed). Prices are USD per 1,000,000 tokens, read on each provider's own page on the date given; the tool reads every price from this file and nowhere else. Edit a price here when a provider changes it, and change date_read with it. 'effort' is the thinking or reasoning level the tool sends by default: the lowest one the provider documents for that model (null: the provider documents no control, so nothing is sent). 'json_mode' is 'schema' (the provider's schema-constrained output), 'object' (a JSON-object mode with no schema) or 'none' (the prompt alone asks for JSON).",
+  "note": "The bake-off's price table (D64, proposed). Prices are USD per 1,000,000 tokens, read on each provider's own page on the date given; the tool reads every price from this file and nowhere else. Edit a price here when a provider changes it, and change date_read with it. 'company' is who receives the dish text: the app's privacy text must name it (#812). 'effort' is the thinking or reasoning level the tool sends by default: the lowest one the provider documents for that model (null: the provider documents no control, so nothing is sent). 'json_mode' is 'schema' (the provider's schema-constrained output), 'object' (a JSON-object mode with no schema) or 'none' (the prompt alone asks for JSON).",
   "models": [
     {
       "name": "claude-haiku-5-5",
       "label": "Claude Haiku 5.5",
+      "company": "Anthropic",
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "id_unverified": false,
@@ -26,6 +27,7 @@
     {
       "name": "gpt-6-luna",
       "label": "GPT-6 Luna",
+      "company": "OpenAI",
       "provider": "openai",
       "model": "gpt-6-luna",
       "id_unverified": false,
@@ -48,6 +50,7 @@
     {
       "name": "gemini-3.1-flash-lite",
       "label": "Gemini 3.1 Flash-Lite",
+      "company": "Google",
       "provider": "gemini",
       "model": "gemini-3.1-flash-lite",
       "id_unverified": false,
@@ -68,6 +71,7 @@
     {
       "name": "gemini-3.5-flash-lite",
       "label": "Gemini 3.5 Flash-Lite",
+      "company": "Google",
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite",
       "id_unverified": false,
@@ -88,6 +92,7 @@
     {
       "name": "gemma-4-26b-cloudflare",
       "label": "Gemma 4 26B A4B on Cloudflare Workers AI",
+      "company": "Cloudflare",
       "provider": "openai",
       "model": "@cf/google/gemma-4-26b-a4b-it",
       "id_unverified": false,
@@ -106,6 +111,7 @@
     {
       "name": "gemini-helium",
       "label": "Gemini Helium (quality ceiling only)",
+      "company": "Google",
       "provider": "gemini",
       "model": "gemini-helium",
       "id_unverified": false,
@@ -126,6 +132,7 @@
     {
       "name": "deepseek-flash",
       "label": "DeepSeek flash (optional; data stored in China)",
+      "company": "DeepSeek",
       "provider": "openai",
       "model": "deepseek-flash",
       "id_unverified": false,

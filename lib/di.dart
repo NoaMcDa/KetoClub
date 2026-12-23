@@ -295,6 +295,27 @@ const bool kDietPreferencesEnabled = bool.fromEnvironment(
   'KETOCLUB_DIET_PREFERENCES',
 );
 
+/// The company whose model reads the dishes for the preferences (D64,
+/// issue #812), as the privacy text names it:
+/// `--dart-define=KETOCLUB_FACTS_PROVIDER=…`, the `company` of the server's
+/// model in its price table. Empty, the default, means no dish is read by
+/// anyone else, and nothing asks.
+const String _configuredFactsProvider = String.fromEnvironment(
+  'KETOCLUB_FACTS_PROVIDER',
+);
+
+/// The company the privacy text names (issue #812): [configured], trimmed,
+/// in a build that offers preferences and has a backend; null in any other,
+/// where no dish is sent to be read.
+String? factsProviderFor({
+  required bool enabled,
+  required Uri? backendBase,
+  required String configured,
+}) {
+  final company = configured.trim();
+  return enabled && backendBase != null && company.isNotEmpty ? company : null;
+}
+
 /// The Premium entitlement for [configured] (issue #664, D53).
 ///
 /// `preview` gives [PreviewEntitlement]: the gates and the paywall show as
@@ -422,10 +443,13 @@ MenuClassifier menuClassifierFor({
 
 /// Reads what each dish of a menu holds (D64), or [NoMenuFactsService]
 /// where the build offers no preferences or has no [backendBase]: the
-/// device has no reader of its own. Constructing it performs no I/O.
+/// device has no reader of its own. With no [provider] to name to the user
+/// only what the device already keeps is answered, and nothing is sent
+/// (issue #812). Constructing it performs no I/O.
 MenuFactsService menuFactsFor({
   required bool enabled,
   required Uri? backendBase,
+  required String? provider,
   required http.Client client,
   required InstallIdStore installIdStore,
   required Connectivity connectivity,
@@ -433,11 +457,14 @@ MenuFactsService menuFactsFor({
 }) => !enabled || backendBase == null
     ? const NoMenuFactsService()
     : KeptMenuFactsService(
-        BackendMenuFactsService(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-        ),
+        provider == null
+            ? const NoMenuFactsService()
+            : BackendMenuFactsService(
+                client: client,
+                baseUrl: backendBase,
+                installIdStore: installIdStore,
+                provider: provider,
+              ),
         HiveMenuFactsCache(
           openBox: () async {
             await Hive.initFlutter();
@@ -591,6 +618,11 @@ AppDependencies buildDependencies() {
   // this build has none, which makes every selector below answer the
   // graph the app had before D25.
   final backendBase = backendBaseUrl(_configuredBackendUrl);
+  final factsProvider = factsProviderFor(
+    enabled: kDietPreferencesEnabled,
+    backendBase: backendBase,
+    configured: _configuredFactsProvider,
+  );
   // The contributor sign-in (D50): nothing starts until a sign-in tap.
   final firebaseConfig = FirebaseConfig.tryFrom(_firebaseDefines);
   final authService = authServiceFor(
@@ -914,9 +946,11 @@ AppDependencies buildDependencies() {
     // What each dish holds, for the preferences other than keto (D64):
     // kept on the device, then the backend, with consent. The box is
     // opened on first use; the constructors send and read nothing.
+    factsProvider: factsProvider,
     menuFacts: menuFactsFor(
       enabled: kDietPreferencesEnabled,
       backendBase: backendBase,
+      provider: factsProvider,
       client: client,
       installIdStore: installIdStore,
       connectivity: connectivity,

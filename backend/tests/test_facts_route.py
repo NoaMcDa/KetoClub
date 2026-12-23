@@ -18,7 +18,7 @@ from sqlalchemy import text
 
 from app.config import Settings
 from app.facts.record import validate
-from app.facts_model.prices import PriceTableError
+from app.facts_model.prices import PriceTableError, load_prices
 from app.main import create_app
 from tests.analysis_support import HEADERS, INSTALL_ID, client, database_text
 from tests.fact_bakeoff_support import (
@@ -30,6 +30,7 @@ from tests.fact_bakeoff_support import (
 from tests.facts_support import (
     KEY,
     MODEL,
+    PROVIDER,
     URL,
     FakeModel,
     asked,
@@ -57,11 +58,14 @@ def upstream() -> Iterator[respx.MockRouter]:
 
 
 def post(
-    test_client: TestClient, body: dict[str, Any], install_id: str = INSTALL_ID
+    test_client: TestClient,
+    body: dict[str, Any],
+    install_id: str = INSTALL_ID,
+    provider: str | None = PROVIDER,
 ) -> httpx.Response:
     return test_client.post(
         "/v1/facts",
-        json={"menu": body},
+        json={"menu": body, "provider": provider},
         headers={**HEADERS, "X-KetoClub-Install-Id": install_id},
     )
 
@@ -121,7 +125,11 @@ def test_the_price_table_chooses_the_model(
     )
 
     with client(facts_settings(FACTS_MODEL=model)) as test_client:
-        response = post(test_client, menu(dish("a", "סטייק")))
+        response = post(
+            test_client,
+            menu(dish("a", "סטייק")),
+            provider=load_prices()[model].company,
+        )
 
     assert route.call_count == 1
     assert response.json()["facts"]["model"] == model
@@ -284,6 +292,25 @@ def test_off_is_not_configured_and_sends_nothing(
         assert spend(test_client) == (0, 0, 0)
 
     assert not route.called
+
+
+@pytest.mark.parametrize("provider", [None, "", "Google"])
+def test_a_provider_the_app_does_not_name_is_sent_nothing(
+    upstream: respx.MockRouter, provider: str | None
+) -> None:
+    """#812: the diner was not told who would read the dishes. Not even what
+    another app's diner paid for is answered."""
+    route = upstream.post(URL).mock(side_effect=FakeModel())
+    with client(facts_settings()) as test_client:
+        refused = post(test_client, numbered_menu(2), provider=provider)
+        assert_error(refused, 503, "notConfigured")
+        assert not route.called
+        assert spend(test_client) == (0, 0, 0)
+
+        named = post(test_client, numbered_menu(2), provider=PROVIDER.lower())
+        assert named.status_code == 200
+        again = post(test_client, numbered_menu(2), provider=provider)
+        assert_error(again, 503, "notConfigured")
 
 
 @pytest.mark.parametrize("value", [None, "", "  "])
@@ -625,7 +652,10 @@ def test_requests_at_once_cannot_pass_the_cap(
                 asyncio.create_task(
                     caller.post(
                         "/v1/facts",
-                        json={"menu": menu(dish("a", f"סטייק {n}"))},
+                        json={
+                            "menu": menu(dish("a", f"סטייק {n}")),
+                            "provider": PROVIDER,
+                        },
                         headers=HEADERS,
                     )
                 )
@@ -799,7 +829,9 @@ def test_a_menu_asked_for_twice_at_once_is_paid_for_once(
             return await asyncio.gather(
                 *(
                     caller.post(
-                        "/v1/facts", json={"menu": numbered_menu(2)}, headers=HEADERS
+                        "/v1/facts",
+                        json={"menu": numbered_menu(2), "provider": PROVIDER},
+                        headers=HEADERS,
                     )
                     for _ in range(4)
                 )
@@ -880,7 +912,9 @@ def test_no_key_id_or_dish_word_is_logged_kept_or_answered(
         caplog.at_level(logging.DEBUG),
         client(facts_settings(FACTS_MODEL=model_name)) as test_client,
     ):
-        response = post(test_client, numbered_menu(1))
+        response = post(
+            test_client, numbered_menu(1), provider=load_prices()[model_name].company
+        )
         kept = database_text(test_client.app.state.engine)  # type: ignore[attr-defined]
 
     assert route.called

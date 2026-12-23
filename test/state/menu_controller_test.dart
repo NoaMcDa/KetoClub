@@ -3494,6 +3494,61 @@ void main() {
         expect(notified, greaterThan(0));
       });
 
+      test('a menu the store took is kept under the place too, as opening it '
+          'from its pin would keep it (issue #810)', () async {
+        // Arrange
+        final controller = await openStorable();
+        const onMap = VenueRef(
+          source: MenuSource.website,
+          platformId: 'place/osm:node/42',
+        );
+
+        // Act
+        await controller.namePlace(_place, share: true);
+
+        // Assert
+        final kept = (await repository.cached(onMap))!;
+        expect(kept.menu.categories, controller.menu!.categories);
+        expect(kept.menu.venueName, _place.name);
+        expect(repository.restoreCalls.single.pinned, isFalse);
+        // The menu that is open is still its own.
+        expect(controller.menu!.venueRef, _storableRef);
+      });
+
+      test('a menu that is not on the map is not kept under the place: '
+          'private, waiting for review or refused (issue #810)', () async {
+        // Arrange
+        final controller = await openStorable();
+
+        // Act
+        await controller.namePlace(_place, share: false);
+        for (final answer in const <MenuStoreResult>[
+          MenuQueuedForReview(),
+          MenuStoreFailed(reason: MenuStoreFailureReason.timeout),
+        ]) {
+          store.respondWith(answer);
+          await controller.namePlace(_place, share: true);
+        }
+
+        // Assert
+        expect(repository.restoreCalls, isEmpty);
+      });
+
+      test('a menu already kept offline under the place stays kept', () async {
+        // Arrange
+        final controller = await openStorable();
+        await controller.namePlace(_place, share: true);
+        await repository.pin(
+          repository.restoreCalls.single.entry.menu.venueRef,
+        );
+
+        // Act
+        await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(repository.restoreCalls.last.pinned, isTrue);
+      });
+
       test('says when the store already had a menu of the place', () async {
         // Arrange
         final controller = await openStorable();

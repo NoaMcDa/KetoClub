@@ -33,6 +33,7 @@ case "$*" in
 "secrets describe ketoclub-admin-token"*) ;;
 "secrets describe ${FAKE_SECRETS:-ketoclub-none}"*) ;;
 "secrets describe"* | "iam service-accounts describe"* | "artifacts repositories describe"* | "pubsub topics describe"*) exit 1 ;;
+"iam roles describe"*) [[ -n "${FAKE_ROLE:-}" ]] && echo "${FAKE_ROLE}" || exit 1 ;;
 "functions describe"*) echo "KILL_SWITCH_DRY_RUN=${FAKE_DRY_RUN:-false};KILL_SWITCH_MODE=${FAKE_MODE:-close-service};TARGET_PROJECT=test-project" ;;
 "firestore backups schedules list"*) echo "${FAKE_SCHEDULE:-}" ;;
 "beta --help"*) [[ -z "${FAKE_NO_BETA:-}" ]] || exit 1 ;;

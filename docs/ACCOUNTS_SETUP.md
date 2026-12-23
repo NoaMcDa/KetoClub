@@ -151,10 +151,10 @@ commit of their own once the project exists:
   set up before 2026-12-22. Locally, `gcloud auth application-default
   login`. Without it every contribution answers `503 identityUnavailable`.
 - **Deleting an account** also deletes the Firebase Auth user, which the
-  viewer role does **not** allow. Do this before anyone can sign in: the app
-  offers the deletion, and Apple requires it to work. It is a step of its
-  own because it is the one right to remove people. The narrowest grant is
-  a role with that one permission:
+  viewer role does **not** allow; Apple requires it to work. `setup.sh`
+  makes a role with that one permission, `ketoclubAccountDeleter`, and
+  gives it to the service's identity (#811). Run it again before anyone can
+  sign in if the project was set up before 2026-12-23. By hand it is:
 
   ```bash
   gcloud iam roles create ketoclubAccountDeleter --project <project-id> \

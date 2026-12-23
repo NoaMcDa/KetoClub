@@ -10,6 +10,7 @@ import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_facts_failure.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/account_client.dart';
@@ -870,6 +871,7 @@ void main() {
     test('facts are read only with the preferences on and a backend', () {
       MenuFactsService wire({required bool enabled, Uri? backendBase}) =>
           menuFactsFor(
+            provider: 'Example AI',
             enabled: enabled,
             backendBase: backendBase,
             client: _UnreachableNetwork().client,
@@ -888,6 +890,72 @@ void main() {
         wire(enabled: true, backendBase: backend),
         isA<KeptMenuFactsService>(),
       );
+    });
+
+    test('the privacy text names a company only where dishes go to it '
+        '(issue #812)', () {
+      final backend = Uri.parse('https://api.ketoclub.test');
+      String? named(
+        String configured, {
+        bool enabled = true,
+        Uri? backendBase,
+      }) => factsProviderFor(
+        enabled: enabled,
+        backendBase: backendBase,
+        configured: configured,
+      );
+
+      expect(named(' Example AI ', backendBase: backend), 'Example AI');
+      expect(named('  ', backendBase: backend), isNull);
+      expect(named('Example AI'), isNull);
+      expect(named('Example AI', enabled: false, backendBase: backend), isNull);
+      expect(buildDependencies().factsProvider, isNull);
+    });
+
+    test('with no company to name, no dish is sent to be read', () async {
+      // Arrange
+      final network = _UnreachableNetwork();
+      final service = menuFactsFor(
+        enabled: true,
+        backendBase: Uri.parse('https://api.ketoclub.test'),
+        provider: null,
+        client: network.client,
+        installIdStore: FakeInstallIdStore(),
+        connectivity: FakeConnectivity(),
+        clock: FakeClock(DateTime.utc(2026, 12, 23)),
+      );
+
+      // Act
+      final result = await service.factsOf(
+        Menu(
+          venueRef: const VenueRef(source: MenuSource.scan, platformId: 'x'),
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026, 12, 23),
+          categories: const <MenuCategory>[
+            MenuCategory(
+              id: 'c',
+              name: 'עיקריות',
+              dishes: <Dish>[
+                Dish(
+                  id: 'd',
+                  name: 'סטייק',
+                  description: '',
+                  price: 0,
+                  options: <DishOption>[],
+                ),
+              ],
+            ),
+          ],
+        ),
+        consentGiven: true,
+      );
+
+      // Assert
+      expect(
+        result,
+        const MenuFactsFailed(MenuFactsFailureReason.notConfigured),
+      );
+      expect(network.requests, isEmpty);
     });
   });
 }
