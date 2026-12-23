@@ -5,7 +5,8 @@ phone at a backend for analysis. `docs/RUNNING.md` covers everything that is the
 on every platform (the backend itself, the test gate, the recordings).
 
 **Nobody has run this app on a real iPhone yet** (`docs/STATUS.md`,
-"Not verified"). CI only proves `flutter build ios --release --no-codesign`
+"Not verified"). The "iOS build" workflow, started by hand, only proves that
+`flutter build ios --release --no-codesign`
 compiles. The first device run is the one that finds what a simulator cannot:
 the location permission prompt, the Waiter Card's screen-brightness raise, the
 share sheet, and opening a Wolt link in the Wolt app.
@@ -107,7 +108,7 @@ engine answers on the device.
 ## 4. Builds
 
 ```bash
-flutter build ios --release --no-codesign   # what CI runs; proves it compiles
+flutter build ios --release --no-codesign   # what the "iOS build" workflow runs; proves it compiles
 flutter build ipa                            # signed archive for TestFlight; needs a paid account
 ```
 

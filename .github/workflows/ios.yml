@@ -1,0 +1,30 @@
+# Proves that the app still compiles for iOS. Started by hand, before a store
+# release (docs/RELEASE.md, section 2).
+#
+# It left ci.yml on 2026-12-24 (the owner's decision): GitHub's macOS machines
+# often kept it waiting for hours, and the web is released first. In a workflow
+# of its own it can hold up neither a merge nor a deploy, which asks that ci.yml
+# passed on its commit (deploy.yml).
+#
+# Start: Actions → iOS build → Run workflow.
+name: iOS build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Build iOS (no codesign)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign

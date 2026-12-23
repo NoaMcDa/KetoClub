@@ -2674,13 +2674,16 @@ protection: nothing merges red, and nothing merges without a review.
 | `integration-shard` (×4) | headless Chrome + chromedriver · `tool/flow_shard.sh <n> 4` writes one entry importing a quarter of `integration_test/flows/*_flow_test.dart` · one `flutter drive` of that entry | the real build on a real browser, one compile per machine (#453) |
 | `integration` | waits for the four shards; green only if all four are | one stable check name for the shards |
 | `build` | `flutter build web --release` · `flutter build apk --debug` · `flutter build apk --release` (R8 shrinking, debug-signed) | the app still compiles for the shipping targets |
-| `ios` | `flutter build ios --no-codesign` on macOS, on every pull request and push | catches iOS-only breakage before it merges |
 | `security` | gitleaks over every commit of every branch · `uv export` then pip-audit over `backend/uv.lock` · osv-scanner over `pubspec.lock`; each tool pinned, binaries sha256-checked | a leaked secret or a known-vulnerable dependency fails the build (D52; allow lists with reasons in `.gitleaks.toml`, the job, `osv-scanner.toml`) |
+
+The iOS build is a workflow of its own, `ios.yml`, started by hand before a store
+release. GitHub's macOS machines often kept it waiting for hours, and the web is
+released first (the owner, 2026-12-24).
 
 Conventions:
 
 - The Flutter version is pinned in two places that must agree: `flutter-version`
-  in the workflow and `environment: flutter:` in `pubspec.yaml` (3.50.3 today).
+  in the workflows and `environment: flutter:` in `pubspec.yaml` (3.50.3 today).
   Bump both in one commit.
 - `tool/check.sh` runs `quality` and `test` locally with the same commands; run it
   before pushing. It is the pre-commit hook for anyone who wants one

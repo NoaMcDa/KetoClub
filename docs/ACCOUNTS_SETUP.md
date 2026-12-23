@@ -27,6 +27,13 @@ account (about $99 a year); skip those steps until the iOS app.
    the web build's: `ketoclub-web.web.app` (Firebase Hosting, D65) and its
    custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
+**Never turn on the Gemini API (Generative Language API) in this project.**
+Every page of the web app carries this project's Firebase key, and a key that
+may reach that API lets a stranger spend your money
+([Firebase's warning](https://firebase.google.com/docs/projects/api-keys)). In
+Google Cloud → APIs & Services → Credentials, open "Browser key (auto created
+by Firebase)" and see that "API restrictions" is on and does not list it.
+
 ## 2. Turn on Google sign-in
 
 **Google.** Authentication → Sign-in method → Google → Enable, pick the
