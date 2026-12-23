@@ -339,6 +339,7 @@ def test_cost_is_tokens_times_the_price_per_million() -> None:
     ("name", "per_menu", "batch_per_menu"),
     [
         ("claude-haiku-5-5", 0.0038, 0.0019),
+        ("claude-haiku-5-5-cloud", 0.0038, 0.0019),
         ("gpt-6-luna", 0.0038, 0.0019),
         ("gemini-3.1-flash-lite", 0.011, 0.0055),
         ("gemini-3.5-flash-lite", 0.0174, 0.0087),
@@ -357,6 +358,14 @@ def test_the_seeded_prices_give_the_researched_cost_of_the_owners_menu(
     assert batch_usd(model, 8_000, 6_000) == (
         None if batch_per_menu is None else pytest.approx(batch_per_menu)
     )
+
+
+@pytest.mark.parametrize("name", ["claude-haiku-5-5", "claude-haiku-5-5-cloud"])
+def test_a_long_prompt_costs_haiku_more_for_the_whole_request(name: str) -> None:
+    model = entry(name)
+
+    assert request_usd(model, 99_999, 1_000) == pytest.approx(0.0104999)
+    assert request_usd(model, 100_000, 1_000) == pytest.approx(0.0525)
 
 
 def test_the_token_guess_is_one_per_three_bytes_rounded_up() -> None:

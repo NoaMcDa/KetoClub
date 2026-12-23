@@ -5,184 +5,20 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
-import 'package:ketoclub/theme/loader_colors.dart';
-import 'package:ketoclub/widgets/keto_foods.dart';
-
-/// How long the foods take to go once round the orbit (the loading-states
-/// design canvas's motion spec, issue #450).
-const Duration ketoOrbitPeriod = Duration(milliseconds: 3600);
+import 'package:ketoclub/widgets/comet_landing.dart';
 
 /// How long each line of kitchen talk stays before the next one (#451).
 const Duration kitchenTalkPeriod = Duration(milliseconds: 2400);
 
-/// Whether the platform asks for reduced motion
-/// ([MediaQueryData.disableAnimations]): the loaders then hold still.
-bool loaderMotionReduced(BuildContext context) =>
-    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-/// The orbit (issues #450, #451): a steak, a fried egg and a lettuce leaf
-/// going round a dashed ring, upright all the way, each with a small bob of
-/// its own.
-///
-/// [size] is the side of the square it fills. From 30px up it draws the
-/// three foods; below that, three dots in the foods' colours, which is
-/// all that reads at that size.
-///
-/// With reduced motion ([loaderMotionReduced]) it holds still, the foods
-/// at twelve, four and eight o'clock, and schedules no frames. Decorative:
-/// the widget that shows it names the wait for a screen reader.
-class KetoOrbit extends StatefulWidget {
-  /// An orbit [size] logical pixels square.
-  const new({this.size = 112, super.key});
-
-  /// The side of the square the orbit fills.
-  final double size;
-
-  @override
-  State<KetoOrbit> createState() => _KetoOrbitState();
-}
-
-class _KetoOrbitState extends State<KetoOrbit>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _turn = AnimationController(
-    vsync: this,
-    duration: ketoOrbitPeriod,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (loaderMotionReduced(context)) {
-      _turn
-        ..stop()
-        ..value = 0;
-    } else if (!_turn.isAnimating) {
-      _turn.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _turn.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = widget.size;
-    final colors = LoaderColors.of(context);
-    final dots = size < 30;
-    final food = dots ? size * 0.36 : size * 0.25;
-    final radius = dots ? (size - food) / 2 : size * 0.34;
-    // No bob under reduced motion: the foods sit exactly on the ring.
-    final bobHeight = dots || loaderMotionReduced(context)
-        ? 0.0
-        : math.max(1, size / 56);
-    const foods = KetoFood.values;
-    final dotColors = [colors.meat, colors.yolk, colors.leaf];
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: size,
-        child: AnimatedBuilder(
-          animation: _turn,
-          builder: (context, _) {
-            final turn = _turn.value * 2 * math.pi;
-            return Stack(
-              children: [
-                if (!dots)
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _DashedRingPainter(
-                        color: colors.ring,
-                        radius: radius,
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < foods.length; i++)
-                  _placed(
-                    angle: -math.pi / 2 + turn + i * 2 * math.pi / 3,
-                    bob: -bobHeight * math.sin(3 * turn + i * 2 * math.pi / 3),
-                    radius: radius,
-                    size: size,
-                    food: food,
-                    child: dots
-                        ? DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: dotColors[i],
-                              shape: BoxShape.circle,
-                            ),
-                          )
-                        : KetoFoodIcon(foods[i], size: food),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  /// [child], [food] square, centred on the ring at [angle] and lifted by
-  /// [bob].
-  Widget _placed({
-    required double angle,
-    required double bob,
-    required double radius,
-    required double size,
-    required double food,
-    required Widget child,
-  }) {
-    final centre = size / 2;
-    return Positioned(
-      left: centre + radius * math.cos(angle) - food / 2,
-      top: centre + radius * math.sin(angle) - food / 2 + bob,
-      width: food,
-      height: food,
-      child: child,
-    );
-  }
-}
-
-/// The dashed ring the foods circle, [radius] from the centre.
-class _DashedRingPainter extends CustomPainter {
-  const new({required this.color, required this.radius});
-
-  final Color color;
-
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final rect = Rect.fromCircle(
-      center: size.center(Offset.zero),
-      radius: radius,
-    );
-    // About a 4px dash and a 4px gap, whatever the ring's size.
-    final dashes = math.max(8, (2 * math.pi * radius / 8).round());
-    final step = 2 * math.pi / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(rect, i * step, step / 2, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRingPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
-}
-
 /// A wait that sits beside content, as one row on a card (#451): a small
-/// orbit, the [status] in bold and, when [talk] is on, a line of
+/// [CometLanding], the [status] in bold and, when [talk] is on, a line of
 /// [KitchenTalk] under it. The menu's fetch and its analysis use it.
 ///
 /// A screen reader hears [status] once, as a live region, and nothing
-/// else: the orbit and the kitchen talk are decoration.
+/// else: the landing and the kitchen talk are decoration.
 ///
 /// A strip that stays where it is once the wait is over (issue #578) is
-/// given an [icon], drawn in place of the orbit, and says how the wait
+/// given an [icon], drawn in place of the landing, and says how the wait
 /// ended. [reserve] lists the other texts it may say, before or after: its
 /// status keeps room for the tallest of them, so changing from one to
 /// another never changes the strip's height, and nothing under it moves.
@@ -202,16 +38,16 @@ class KetoLoaderStrip extends StatelessWidget {
   /// Whether a line of kitchen talk runs under [status].
   final bool talk;
 
-  /// Null while waiting: the orbit goes round. Otherwise the wait is over,
-  /// and this icon stands still where the orbit was.
+  /// Null while waiting: the comet keeps landing. Otherwise the wait is over,
+  /// and this icon stands still where the comet was.
   final IconData? icon;
 
   /// The other texts this strip may show as its [status] (issue #578); the
   /// status keeps room for the tallest of them at the strip's width.
   final List<String> reserve;
 
-  /// The side of the strip's orbit.
-  static const double orbitSize = 44;
+  /// The side of the strip's landing.
+  static const double landingSize = 44;
 
   @override
   Widget build(BuildContext context) {
@@ -233,10 +69,10 @@ class KetoLoaderStrip extends StatelessWidget {
             child: Row(
               children: [
                 if (icon == null)
-                  const KetoOrbit(size: orbitSize)
+                  const CometLanding(size: landingSize)
                 else
                   SizedBox.square(
-                    dimension: orbitSize,
+                    dimension: landingSize,
                     child: Icon(
                       icon,
                       size: 28,

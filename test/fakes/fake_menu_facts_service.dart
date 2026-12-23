@@ -8,8 +8,12 @@ import 'package:ketoclub/services/facts/menu_facts_service.dart';
 /// A [MenuFactsService] that answers [result] and records what it was
 /// asked.
 class FakeMenuFactsService implements MenuFactsService {
-  /// Creates a service that answers [result].
+  /// Creates a service that answers [result], for any choice but keto alone.
   new([this.result = const MenuFactsFailed(MenuFactsFailureReason.offline)]);
+
+  /// Set to answer keto alone too (D82).
+  @override
+  bool answersKeto = false;
 
   /// The next answers.
   MenuFactsResult result;

@@ -7,15 +7,15 @@ import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
 
 void main() {
-  group('LoaderColors (issues #450, #451)', () {
+  group('LoaderColors (issues #846, #869)', () {
     test('the light theme registers the light loader colours', () {
       // Act
       final colors = AppTheme.light().extension<LoaderColors>();
 
       // Assert
       expect(colors, const LoaderColors.light());
-      expect(colors!.meat, AppTokens.lightMeat);
-      expect(colors.leaf, AppTokens.lightLeaf);
+      expect(colors!.comet, AppTokens.lightComet);
+      expect(colors.glow, AppTokens.lightCometGlow);
     });
 
     test('the dark theme registers the dark loader colours', () {
@@ -24,20 +24,19 @@ void main() {
 
       // Assert
       expect(colors, const LoaderColors.dark());
-      expect(colors!.meat, AppTokens.darkMeat);
-      expect(colors.yolk, AppTokens.darkYolk);
+      expect(colors!.comet, AppTokens.darkComet);
+      expect(colors.glow, AppTokens.darkCometGlow);
     });
 
-    test('light and dark differ in every food colour', () {
+    test('light and dark differ in every colour', () {
       // Arrange
       const light = LoaderColors.light();
       const dark = LoaderColors.dark();
 
       // Assert
-      expect(light.meat, isNot(dark.meat));
-      expect(light.eggWhite, isNot(dark.eggWhite));
-      expect(light.yolk, isNot(dark.yolk));
-      expect(light.leaf, isNot(dark.leaf));
+      expect(light.comet, isNot(dark.comet));
+      expect(light.glow, isNot(dark.glow));
+      expect(light.plate, isNot(dark.plate));
       expect(light.sweep, isNot(dark.sweep));
       expect(light, isNot(dark));
       expect(light.hashCode, isNot(dark.hashCode));
@@ -46,14 +45,14 @@ void main() {
     test('copyWith replaces only the given fields', () {
       // Act
       final copy = const LoaderColors.light().copyWith(
-        meat: AppTokens.darkMeat,
-        ring: AppTokens.darkRing,
+        comet: AppTokens.darkComet,
+        plate: AppTokens.darkPlate,
       );
 
       // Assert
-      expect(copy.meat, AppTokens.darkMeat);
-      expect(copy.ring, AppTokens.darkRing);
-      expect(copy.leaf, AppTokens.lightLeaf);
+      expect(copy.comet, AppTokens.darkComet);
+      expect(copy.plate, AppTokens.darkPlate);
+      expect(copy.glow, AppTokens.lightCometGlow);
       expect(copy.sweep, AppTokens.lightSweep);
     });
 

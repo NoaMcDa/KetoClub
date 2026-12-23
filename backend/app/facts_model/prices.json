@@ -1,7 +1,7 @@
 {
   "currency": "USD",
   "researched": "2026-12-22",
-  "note": "The bake-off's price table (D64, proposed). Prices are USD per 1,000,000 tokens, read on each provider's own page on the date given; the tool reads every price from this file and nowhere else. Edit a price here when a provider changes it, and change date_read with it. 'company' is who receives the dish text: the app's privacy text must name it (#812). 'effort' is the thinking or reasoning level the tool sends by default: the lowest one the provider documents for that model (null: the provider documents no control, so nothing is sent). 'json_mode' is 'schema' (the provider's schema-constrained output), 'object' (a JSON-object mode with no schema) or 'none' (the prompt alone asks for JSON).",
+  "note": "The bake-off's price table (D64, proposed). Prices are USD per 1,000,000 tokens, read on each provider's own page on the date given; the tool reads every price from this file and nowhere else. Edit a price here when a provider changes it, and change date_read with it. 'long_prompt_tokens' and the two 'long_' prices are for a provider that charges more, for the whole request, from that prompt length on. 'company' is who receives the dish text: the app's privacy text must name it (#812). 'effort' is the thinking or reasoning level the tool sends by default: the lowest one the provider documents for that model (null: the provider documents no control, so nothing is sent). 'json_mode' is 'schema' (the provider's schema-constrained output), 'object' (a JSON-object mode with no schema) or 'none' (the prompt alone asks for JSON).",
   "models": [
     {
       "name": "claude-haiku-5-5",
@@ -14,6 +14,9 @@
       "key_env": "ANTHROPIC_API_KEY",
       "input_usd_per_mtok": 0.10,
       "output_usd_per_mtok": 0.50,
+      "long_prompt_tokens": 100000,
+      "long_input_usd_per_mtok": 0.50,
+      "long_output_usd_per_mtok": 2.50,
       "batch_input_usd_per_mtok": 0.05,
       "batch_output_usd_per_mtok": 0.25,
       "json_mode": "schema",
@@ -189,6 +192,30 @@
       "note": "No key: asked with the server's own identity, from Google Cloud only, and billed in the server's project (D75). The price is the global endpoint's; a regional one costs 10% more. Thinking tokens are billed as output.",
       "price_source": "https://cloud.google.com/vertex-ai/generative-ai/pricing",
       "id_source": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite",
+      "date_read": "2026-12-23"
+    },
+    {
+      "name": "claude-haiku-5-5-cloud",
+      "label": "Claude Haiku 5.5 (this server's Google Cloud project)",
+      "company": "Anthropic",
+      "provider": "google-cloud-anthropic",
+      "model": "claude-haiku-5-5",
+      "id_unverified": false,
+      "base_url": "https://aiplatform.googleapis.com",
+      "key_env": null,
+      "input_usd_per_mtok": 0.10,
+      "output_usd_per_mtok": 0.50,
+      "long_prompt_tokens": 100000,
+      "long_input_usd_per_mtok": 0.50,
+      "long_output_usd_per_mtok": 2.50,
+      "batch_input_usd_per_mtok": 0.05,
+      "batch_output_usd_per_mtok": 0.25,
+      "json_mode": "schema",
+      "effort": "low",
+      "effort_values": ["low", "medium", "high", "xhigh", "max"],
+      "note": "No key: asked with the server's own identity, from Google Cloud only, and billed by Google in the server's project (D81). The model must be enabled there once, by hand, in Model Garden. The price is the global endpoint's; a multi-region one costs 10% more. Thinking is on by default and is billed as output. Google's $300 trial credit does not pay for it. If an organization policy refuses structured outputs, 'json_mode' can be 'none'.",
+      "price_source": "https://cloud.google.com/model-garden/partner-models/pricing",
+      "id_source": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/haiku-5-5",
       "date_read": "2026-12-23"
     }
   ]

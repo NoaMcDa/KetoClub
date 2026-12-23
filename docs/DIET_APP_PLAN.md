@@ -11,9 +11,10 @@ facts do not depend on who is asking. The phone turns facts plus the
 person's chosen preferences into the three verdicts the menu screen already
 shows. Changing a preference sends nothing and costs nothing.
 
-- **Only keto chosen (the default):** nothing changes. Keton or the rule
-  engine answers through `POST /v1/classify`, as today. No facts are asked
-  for.
+- **Only keto chosen (the default):** Keton or the rule engine answers
+  through `POST /v1/classify`, as today, and no facts are asked for. A build
+  that names who reads the dishes (`KETOCLUB_FACTS_PROVIDER`) asks for the
+  facts first, and uses the former only when there are none (D82).
 - **Any other preference chosen:** the app asks `POST /v1/facts` for the
   menu's facts (once; they are cached with the menu), and computes the
   verdicts on the phone, keto included when it is one of several.

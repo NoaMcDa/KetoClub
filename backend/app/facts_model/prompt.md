@@ -89,7 +89,7 @@ Write `core` only for a food the text names, or one that this page calls `core`.
 | sour cream spooned on a soup / cream cooked into it | `removable` / `core` |
 | fish sauce in a dressing poured on a salad / in a salad pounded or mixed with it by kind (papaya salad) | `removable` / `core` |
 
-Only the bread of a sandwich is built in. Judge what is in it by the same six lines: the cheese in a sandwich is still `removable`. A corn tortilla is `grains` and not `gluten`.
+Only the bread of a sandwich is built in. Judge what is in it by the same six lines: the cheese in a sandwich is still `removable`. A corn tortilla is `grains` and not `gluten`. The `gluten` of an injera roll is `possible`: teff has none, but it is often mixed with wheat.
 
 ### Choices
 
@@ -145,7 +145,8 @@ Find every row that fits the dish and give ALL the groups in it. They are `possi
 | imitation crab (surimi) | `fish_seafood` is `core`, `shellfish` |
 | falafel, kebab, meatballs, patties, sausage, a minced-meat stuffing | flour |
 | fries; fried food whose coating is not named | flour |
-| cake, tart or cheesecake whose flour is not written (`core` when dough, a biscuit base or a sponge is written) | flour |
+| cake, tart, pie, cookie, brownie, éclair | flour is `core`, even when it is not written |
+| cheesecake, soufflé, fondant or fudge whose flour is not written; a cake or tart whose base or flour is of nuts, or that is called flourless or keto | flour (`core` when dough, a biscuit base or a sponge is written) |
 | breaded cutlet (schnitzel) | flour and `egg` are `core`; in a plant-based one `egg` is `possible` |
 | filling fried in a thin sheet of dough | flour is `core`, unless the sheet is rice paper |
 | tempura batter; fresh pasta | `egg` |

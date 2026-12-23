@@ -59,6 +59,12 @@ void main() {
     service = KeptMenuFactsService(source, cache, connectivity);
   });
 
+  test('answers keto exactly when its source does (D82)', () {
+    expect(service.answersKeto, isFalse);
+    source.answersKeto = true;
+    expect(service.answersKeto, isTrue);
+  });
+
   tearDown(() async {
     await Hive.close();
     await folder.delete(recursive: true);

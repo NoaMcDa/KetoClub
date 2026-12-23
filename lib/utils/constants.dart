@@ -409,7 +409,8 @@ const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder'
 //
 // **Approved by the owner on 2026-12-23 (issue #841): change only with
 // the owner.** `test/widgets/diet_approved_copy_test.dart` pins every line,
-// down to the drafts of D78 below.
+// down to the questions of D78 below, which she approved the same evening
+// (issue #872).
 
 /// The place of the dish's own words in [dietWithoutEn].
 const String dietEvidencePlaceholder = '{evidence}';
@@ -552,8 +553,8 @@ const Map<String, String> dietGroupQuestionsHe = <String, String>{
 
 // --- Asking for a change on a menu that says it makes none (D78). ----------
 //
-// **Draft: every line of this block is the owner's to approve.** Each says
-// as a question what the app otherwise says as a change.
+// **Approved by the owner on 2026-12-23 (issue #872): change only with the
+// owner.** Each says as a question what the app otherwise says as a change.
 
 /// [dietWithoutEn] as a question.
 const String dietMayBeWithoutEn =

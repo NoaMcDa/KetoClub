@@ -48,8 +48,8 @@ Phase N: [Feature Group Name]
 **Success Criteria:**
 - ✅ Fetch and classify menus from Wolt. **Not** 10bis — no 10bis adapter exists;
   a pasted 10bis link is recognised but fails with `unsupportedSource`
-  (`architecture.md` §16 step 6, now tracked as its own `Phase 2: 10bis
-  Integration` milestone rather than a Phase 1 one)
+  (its own milestone, `Phase 2: 10bis Integration`). Both readers were removed
+  later (D39, D61)
 - ✅ Classify dishes 🟢/🟡/🔴 with an LLM primary engine and a rule-engine
   fallback, table-driven-tested against README's examples plus Hebrew equivalents
 - ✅ Generate waiter scripts for modifiable (🟡) dishes, in the menu's language
@@ -66,18 +66,15 @@ run — see `docs/STATUS.md` and `HANDOFF.md`.
 
 **Milestones (as created on GitHub):**
 1. `Phase 2: Geolocation & Venue Search` — device location + venue discovery.
-   Blocked on discovery: no Wolt venue-search endpoint is known
-   (`architecture.md` §17 open question 2)
-2. `Phase 2: 10bis Integration` — the 10bis adapter. Blocked on a live capture:
-   `dishOptionsList`'s shape, a stable category id, and a real restaurant id/URL
-   are all unverified (`HANDOFF.md`)
+   Built, then replaced by the restaurant map (D44, D61)
+2. `Phase 2: 10bis Integration` — the 10bis adapter. Built, then removed
+   (D39, D61)
 3. `Phase 2: Menu Display & Navigation` — improved UI, search filtering, bookmarks
 4. `Phase 2: Settings & Preferences` — user settings, dietary rule customization
 5. `Phase 2: Polish & Performance` — responsive design, loading states, error handling
 
 **Success Criteria:**
-- Users can search nearby restaurants by location
-- 10bis menus fetch and classify the same way Wolt's do
+- Users can find restaurants near them: now on the map (D44)
 - App displays filtered results (Green/Yellow/Red)
 - Works offline for cached menus
 - <3s load time on 4G network
@@ -105,39 +102,50 @@ for the backend's design and its own issue range (#94–#109).
 4. `Phase 3: User Ratings & Reviews` — post-visit feedback mechanism
 5. `Phase 3: Venue Submission` — crowdsourced venue directory
 6. `Phase 3: Verified Badges` — keto-friendly venue verification
+7. `Phase 3: Verified End to End` — the local backend proven with real menus and a
+   real phone. Every issue is closed; what is still unverified is in
+   `docs/STATUS.md`
+8. `Phase 3: Fine-Tuned Classifier` — Keton, the trained dish classifier (D31)
+9. `Phase 3: Restaurant Map & Community` (milestone 26) — the map as the first
+   page, accounts for contributors, naming a restaurant, tips, ratings, Premium and
+   filling the map. Epic #648. The map, sharing, reports and suggestions are built;
+   the milestone holds what is left
 
 **Success Criteria:**
 - ✅ Web build fetches live menus through the local backend proxy when
   configured (not "without a local proxy" — a local proxy is exactly how this
   shipped; see `architecture.md` §13)
 - ✅ Classification works with no key entered anywhere, hosted by the backend
-- Users can rate venues after dining — not built (milestone 3–6 territory)
+- Users can rate venues after dining — not built (#661)
 - Community ratings influence venue ranking — not built
 - Verified keto-friendly badges visible to users — not built
-- Support for user submissions of new venues — not built
+- ✅ Users can put a restaurant's menu on the map, or suggest a restaurant (D46, D58)
 
 ### Phase 4: Menu Scanning
 
 **Goal**: Let a user get the same color-coded breakdown for a menu no delivery
 platform serves: text they paste, photographs of a physical menu, or a PDF.
-**Status**: core built and merged; see `architecture.md` §16's Phase 4 steps.
+**Status**: core built and merged; see D15, D18, D19 and D33 in
+`docs/decisions/`.
 
-**Milestone (as created on GitHub):**
-1. `Phase 4: Menu Scanning` — the only Phase 4 milestone. It absorbed the
-   separate "Vision Classifier" milestone an earlier draft listed, because the
+**Milestones (as created on GitHub):**
+1. `Phase 4: Dietary Customization` — the dietary preferences other than keto
+   (D64): the model check, the instructions and switching them on
+2. `Phase 4: Menu Scanning` — reading pasted, photographed and PDF menus. It
+   absorbed the closed milestone `Phase 4: Vision Classifier`, because the
    vision engine is the scan path itself and not a second engine behind
-   `MenuClassifier` (`architecture.md` D15 — Gemini reads the pages, so there is
-   no on-device OCR and the old "OCR Menu Scanning" milestone name no longer
-   describes anything). Shipped: paste-a-menu (#83, D18), image parts on the chat
+   `MenuClassifier` (`architecture.md` D15 — Gemini read the pages then, and the
+   server reads them since D33, so there is no on-device OCR and the old "OCR Menu
+   Scanning" milestone name no longer describes anything). Shipped: paste-a-menu (#83, D18), image parts on the chat
    clients (#170), `VisionMenuClassifier` behind a sibling `ScannedMenuClassifier`
    (#89), the Scan tab's photo, image and PDF pickers (#82), the scan flow tests
-   (#84) and website menus (#181, D19). Open: #88 (a person-run Gemini vision
-   smoke test) and #182 (QR codes).
+   (#84) and website menus (#181, D19). QR codes (#182) are built too.
 
 Dietary customisation (carnivore, dairy-free, seed-oil-free toggles; Tier C in
-`feature_prioratization`) is **shipped** and lives under
-`Phase 2: Settings & Preferences` (#56, #143); there is no Phase 4 milestone for
-it, and a pesco-keto mode was never built.
+`feature_prioratization`) first shipped under
+`Phase 2: Settings & Preferences` (#56, #143) and was removed later (D37). Dietary
+preferences came back in another form (D64), off by default, under
+`Phase 4: Dietary Customization`.
 
 **There is no Phase 4 "Meal Logging" milestone.** `architecture.md` D8 rules meal
 logging and macro tracking out of scope for KetoClub entirely — that design in
@@ -145,15 +153,12 @@ logging and macro tracking out of scope for KetoClub entirely — that design in
 
 **Success Criteria:**
 - ✅ A pasted menu is classified like a fetched one
-- ✅ Photographed or PDF pages are read and classified by a vision model in one
-  request, with a way to check the transcription against the pages ("View
-  pages") — no on-device OCR, so the old "95%+ of readable text" criterion is
-  gone; its replacement is a transcription check on real menus, which is #88
-- ✅ Users can switch between dietary rulesets (shipped under Phase 2)
-- ⏳ A real Gemini request carrying images has been observed working (#88); flow
-  tests cover each scan path (#84)
-- ✅ Menus from a restaurant's own website (#181, D19); a QR code — not built
-  (#182)
+- ✅ Photographed or PDF pages are read on the server (D33) and classified, with a
+  way to check the transcription against the pages ("View pages")
+- ✅ Flow tests cover each scan path (#84)
+- ✅ Menus from a restaurant's own website (#181, D19), and a QR code that leads to
+  it (#182)
+- ⏳ Users can choose dietary preferences other than keto: built, off (D64)
 
 ### Phases 5–7
 
@@ -168,8 +173,7 @@ the web build read as a designed desktop app on a computer, and polish every
 screen's hierarchy, copy and visual consistency. **Status**: built on the
 `phase-8` branch and open as PR #266 to `main`; every remark was one issue
 (#221–#264, label `Phase 8`), one feature branch and one merge, in eight
-waves with the full gate green after each (architecture.md D20, §16 steps
-18–25).
+waves with the full gate green after each (D20).
 
 **Milestone (as created on GitHub):**
 1. `Phase 8: UI Polish & Desktop Web` — the only Phase 8 milestone. Two

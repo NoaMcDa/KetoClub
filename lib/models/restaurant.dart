@@ -248,7 +248,8 @@ final class Restaurant {
 
   /// How its dishes suit each dietary preference (D64), or null when the
   /// server has not read their facts. The map shows it in place of
-  /// [score] when the person chose anything but keto alone.
+  /// [score] when the person chose anything but keto alone, and counts
+  /// [score] from it where facts answer keto too (D82).
   final MenuFit? fit;
 
   /// The food dishes to order as they are, from [counts] or, for a map
@@ -257,21 +258,28 @@ final class Restaurant {
   int get greenCount => counts?.green ?? pinGreenCount ?? 0;
 
   /// This restaurant with [fit] in place of its own.
-  Restaurant withFit(MenuFit? fit) => Restaurant(
-    ref: ref,
-    name: name,
-    city: city,
-    address: address,
-    placeId: placeId,
-    latitude: latitude,
-    longitude: longitude,
-    score: score,
-    counts: counts,
-    pinGreenCount: pinGreenCount,
-    dishCount: dishCount,
-    lastSeenAt: lastSeenAt,
-    fit: fit,
-  );
+  Restaurant withFit(MenuFit? fit) => _copy(fit, score, counts);
+
+  /// This restaurant with [score] and [counts] in place of its own.
+  Restaurant withScore(double score, RestaurantCounts counts) =>
+      _copy(fit, score, counts);
+
+  Restaurant _copy(MenuFit? fit, double? score, RestaurantCounts? counts) =>
+      Restaurant(
+        ref: ref,
+        name: name,
+        city: city,
+        address: address,
+        placeId: placeId,
+        latitude: latitude,
+        longitude: longitude,
+        score: score,
+        counts: counts,
+        pinGreenCount: pinGreenCount,
+        dishCount: dishCount,
+        lastSeenAt: lastSeenAt,
+        fit: fit,
+      );
 
   @override
   bool operator ==(Object other) =>

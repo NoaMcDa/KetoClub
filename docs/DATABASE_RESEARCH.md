@@ -1,5 +1,9 @@
 # A database for accounts and community content (#657)
 
+> **Overtaken.** This research recommends Neon. The owner chose **Firestore** on
+> 2026-12-13 ([D47](decisions/D47.md)), and Firestore will be the only database
+> ([D84](decisions/D84.md)). The findings below are kept as they were written.
+
 Desk research of 2026-12-12. Nothing was signed up for, deployed or run on any
 service. Dates in the tables are the dates of the page copies the reading tool
 served (most are 2026-12-11); where a page is older, the row says so.

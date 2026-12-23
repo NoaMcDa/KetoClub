@@ -1,5 +1,8 @@
 # M15 OpenRouter Models — Issue #411 & #414
 
+> **History, from another app.** Komeet does not use OpenRouter
+> ([D12](docs/decisions/D12.md), [D32](docs/decisions/D32.md)).
+
 ## Summary
 
 M15 shipped with three free-tier OpenRouter model IDs that had all retired upstream within weeks. A user with a valid API key reported the estimation feature returning "אין חיבור אינטרנט" (no internet). The root cause was not the retired models alone — it was **timeout coupling in the error path**. The replacement model was chosen for JSON quality and existed, but it took 32 seconds to answer, exceeding the 30-second timeout and mapping to the identical offline error message. The fix pinned `nex-agi/nex-n2.5-pro:free` (8–12 s response time) and verified latency against the real system prompt, not a smoke test. The timeout was later increased to 2 minutes to accommodate slower models and network conditions.
