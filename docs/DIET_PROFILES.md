@@ -1822,6 +1822,6 @@ combined_verdict(facts, ["keto", "dairy_free", "high_protein"])
 |---|---|
 | No model has produced a version 3 record. | Every record in the tests was written by hand. |
 | The bake-off validates a model's answer with the schema only. | The rules of 3.5 are applied by `record.validate`, which the bake-off does not call. A model can return a record the schema accepts and those rules refuse. |
-| The bake-off's scorer does not score `carb_load`, `dairy_kind` or `sugar_kind`. | It scores the fourteen roles, the protein level, the item type, and Keton's carb facts and flags. |
+| The bake-off's scorer scores every fact. | The fourteen roles, the protein level, the carb load, the kinds of dairy and sugar, the item type, and Keton's carb facts and flags with the keto verdict they give. |
 | The bake-off's cost estimate was not run again. | The version 2 prompt is about twice as long. `docs/FACT_BAKEOFF.md`, section 7, adds the measured growth to the version 1 dry run: about $0.39 to $0.81 for one pass of all seven models over 200 dishes. |
 | No screen, no Dart, no stored facts. | As in version 1. |
