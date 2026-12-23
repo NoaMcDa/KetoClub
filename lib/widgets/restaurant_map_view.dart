@@ -356,6 +356,9 @@ class _Attribution extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
           text,
+          // The credit is in Latin letters: right to left, its leading ©
+          // moved to the end.
+          textDirection: TextDirection.ltr,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurface,
           ),
