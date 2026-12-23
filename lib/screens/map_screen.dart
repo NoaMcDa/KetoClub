@@ -489,6 +489,9 @@ class _MapScreenState extends State<MapScreen> {
                     controller.setQuery('');
                   },
                 ),
+          // The theme's fill is square without a border, and covered the
+          // rounded surface this field sits on.
+          filled: false,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,

@@ -385,15 +385,19 @@ class _CountTiles extends StatelessWidget {
   final List<(int, String, VerdictTone)> tiles;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final (index, (count, label, tone)) in tiles.indexed) ...[
-        if (index > 0) const SizedBox(width: 8),
-        Expanded(
-          child: _CountTile(count: count, label: label, tone: tone),
-        ),
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      // One height, also when one label takes two lines.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, (count, label, tone)) in tiles.indexed) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _CountTile(count: count, label: label, tone: tone),
+          ),
+        ],
       ],
-    ],
+    ),
   );
 }
 

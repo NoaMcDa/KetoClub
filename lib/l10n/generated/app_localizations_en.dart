@@ -1501,7 +1501,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPasteIntro =>
-      'Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.';
+      'Paste a menu from anywhere, one dish per line. KetoClub reads the dishes and checks each one.';
 
   @override
   String get scanPasteLabel => 'Menu text';

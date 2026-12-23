@@ -591,11 +591,11 @@
   },
 
   "scanTitle": "סריקת תפריט",
-  "scanPasteIntro": "הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא אותו בדיוק כמו תפריט משלוחים.",
+  "scanPasteIntro": "הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא את המנות ובודק כל אחת.",
   "scanPasteLabel": "טקסט התפריט",
   "scanPasteHint": "סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה",
   "scanPasteDisclosure": "כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.",
-  "scanAnalyse": "נתחו",
+  "scanAnalyse": "ניתוח התפריט",
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
   "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
   "scanPasteOpenSite": "פתחו את התפריט מהאתר",
@@ -759,7 +759,7 @@
   "@scanScreenPageTooLarge": {
     "placeholders": { "mb": { "type": "int" } }
   },
-  "scanScreenAnalysePages": "נתחו את העמודים",
+  "scanScreenAnalysePages": "ניתוח העמודים",
   "scanScreenSettingsLink": "הגדרות",
   "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.",
   "scanScreenFailureTimeout": "השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.",

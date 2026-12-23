@@ -2258,7 +2258,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanPasteIntro.
   ///
   /// In en, this message translates to:
-  /// **'Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.'**
+  /// **'Paste a menu from anywhere, one dish per line. KetoClub reads the dishes and checks each one.'**
   String get scanPasteIntro;
 
   /// No description provided for @scanPasteLabel.

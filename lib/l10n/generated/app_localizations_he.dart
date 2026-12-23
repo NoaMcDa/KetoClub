@@ -1511,7 +1511,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanPasteIntro =>
-      'הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא אותו בדיוק כמו תפריט משלוחים.';
+      'הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא את המנות ובודק כל אחת.';
 
   @override
   String get scanPasteLabel => 'טקסט התפריט';
@@ -1525,7 +1525,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.';
 
   @override
-  String get scanAnalyse => 'נתחו';
+  String get scanAnalyse => 'ניתוח התפריט';
 
   @override
   String get scanEmptyPaste =>
@@ -1924,7 +1924,7 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String get scanScreenAnalysePages => 'נתחו את העמודים';
+  String get scanScreenAnalysePages => 'ניתוח העמודים';
 
   @override
   String get scanScreenSettingsLink => 'הגדרות';

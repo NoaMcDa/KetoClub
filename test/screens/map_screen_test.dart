@@ -406,6 +406,15 @@ void main() {
       expect(find.byType(MapPin), findsNWidgets(3));
     });
 
+    testWidgets('the search field keeps its rounded surface', (tester) async {
+      // Act
+      await _pump(tester);
+
+      // Assert: the theme's fill is square, and drew over the corners.
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration!.filled, isFalse);
+    });
+
     testWidgets('the search narrows the pins by name', (tester) async {
       // Arrange
       await _pump(tester);
