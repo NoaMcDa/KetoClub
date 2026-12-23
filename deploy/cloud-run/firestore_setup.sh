@@ -29,7 +29,7 @@ if gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1; then
   echo "database exists"
 else
-  gcloud firestore databases create --project "${PROJECT_ID}" \
+  with_retries gcloud firestore databases create --project "${PROJECT_ID}" \
     --database "${FIRESTORE_DATABASE}" \
     --location "${FIRESTORE_LOCATION}" \
     --type firestore-native \
@@ -53,7 +53,7 @@ if [[ -n "${schedule}" ]]; then
     --database "${FIRESTORE_DATABASE}" --backup-schedule "${schedule##*/}" \
     --retention "${FIRESTORE_BACKUP_RETENTION}"
 else
-  gcloud firestore backups schedules create --project "${PROJECT_ID}" \
+  with_retries gcloud firestore backups schedules create --project "${PROJECT_ID}" \
     --database "${FIRESTORE_DATABASE}" \
     --recurrence weekly --day-of-week "${FIRESTORE_BACKUP_DAY}" \
     --retention "${FIRESTORE_BACKUP_RETENTION}"
@@ -77,7 +77,7 @@ import json, sys
 source = open(sys.argv[1], encoding="utf-8").read()
 print(json.dumps({"source": {"files": [{"name": "firestore.rules", "content": source}]}}))
 ' "${DEPLOY_DIR}/firestore.rules" >"${work}/ruleset.json"
-curl --silent --show-error --fail --header @"${work}/headers" \
+with_retries curl --silent --show-error --fail --header @"${work}/headers" \
   --data @"${work}/ruleset.json" \
   "${rules_api}/projects/${PROJECT_ID}/rulesets" >"${work}/ruleset.out"
 ruleset="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])' \
@@ -133,17 +133,17 @@ for number, field in enumerate(spec["fieldOverrides"]):
 admin_api="https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${FIRESTORE_DATABASE}"
 while read -r group field ttl body; do
   if [[ "${body}" == "-" ]]; then
-    gcloud firestore indexes fields update "${field}" --project "${PROJECT_ID}" \
+    with_retries gcloud firestore indexes fields update "${field}" --project "${PROJECT_ID}" \
       --database "${FIRESTORE_DATABASE}" --collection-group "${group}" \
       --disable-indexes --async --quiet
   else
-    curl --silent --show-error --fail --request PATCH --header @"${work}/headers" \
+    with_retries curl --silent --show-error --fail --request PATCH --header @"${work}/headers" \
       --data @"${body}" \
       "${admin_api}/collectionGroups/${group}/fields/${field}?updateMask=indexConfig" \
       >/dev/null
   fi
   if [[ "${ttl}" == "ttl" ]]; then
-    gcloud firestore fields ttls update "${field}" --project "${PROJECT_ID}" \
+    with_retries gcloud firestore fields ttls update "${field}" --project "${PROJECT_ID}" \
       --database "${FIRESTORE_DATABASE}" --collection-group "${group}" \
       --enable-ttl --async --quiet
   fi

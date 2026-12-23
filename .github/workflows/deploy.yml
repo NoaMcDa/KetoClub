@@ -173,9 +173,12 @@ jobs:
         # deploy_service.sh makes the service public again, which would undo
         # the budget's shut-down (D60). A closed service is reopened by hand
         # (docs/DEPLOY_CLOUD_RUN.md section 7), never by a deploy.
+        # One that never started was never open, so it is not "closed": the
+        # next deploy may try again.
         run: |
-          if gcloud run services describe ketoclub-backend --region me-west1 \
-            --project "${PROJECT_ID}" --format 'value(metadata.name)' >/dev/null 2>&1 &&
+          started="$(gcloud run services describe ketoclub-backend --region me-west1 \
+            --project "${PROJECT_ID}" --format 'value(status.latestReadyRevisionName)' 2>/dev/null)" || started=""
+          if [[ -n "${started}" ]] &&
             ! gcloud run services get-iam-policy ketoclub-backend --region me-west1 \
               --project "${PROJECT_ID}" --format json | grep -q '"allUsers"'; then
             echo "::error::the service is closed (kill switch); reopen it by hand first"

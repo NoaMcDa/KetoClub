@@ -3,6 +3,12 @@
 # answers the few reads the scripts make. Never reaches Google.
 set -euo pipefail
 echo "gcloud $*" >>"${FAKE_LOG}"
+# The real one may stop to ask something in the middle of a script, so the
+# scripts must tell it not to (lib.sh) before they ask it for anything.
+if [[ ! "$*" =~ ^(config|auth)\  && "${CLOUDSDK_CORE_DISABLE_PROMPTS:-}" != 1 ]]; then
+  echo "the stand-in: gcloud could stop to ask a question here" >&2
+  exit 1
+fi
 # A file named on the command line (an environment file, a policy, a
 # channel) is copied into the log, so the smoke test can read what it says.
 for arg in "$@"; do
@@ -26,7 +32,9 @@ case "$*" in
 "projects describe"*) echo "123456789" ;;
 "billing projects describe"*) echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC" ;;
 "billing accounts describe"*) echo "${FAKE_CURRENCY-USD}" ;;
-"billing budgets list"*) echo "${FAKE_BUDGET:-}" ;;
+"billing budgets list"*)
+  [[ -z "${FAKE_BUDGET:-}" ]] || printf '%s\tprojects/%s\n' "${FAKE_BUDGET}" "${FAKE_BUDGET_PROJECT:-123456789}"
+  ;;
 "run services describe"*) [[ -z "${FAKE_NO_SERVICE:-}" ]] || exit 1 ;;&
 "run services describe"*"--format json"*)
   [[ -n "${FAKE_DEPLOYED:-}" ]] || exit 1
@@ -46,5 +54,7 @@ case "$*" in
 "beta monitoring channels list"*) echo "${FAKE_CHANNEL:-}" ;;
 "beta monitoring channels create"*) echo "projects/test-project/notificationChannels/c-new" ;;
 "monitoring policies list"*) echo "${FAKE_POLICY:-}" ;;
+"monitoring policies create"*too-many*) [[ -z "${FAKE_NO_COUNT:-}" ]] || exit 1 ;;
+"projects list"*) printf '%s\n' "${FAKE_OTHER_PROJECT:-}" ;;
 "scheduler jobs describe"*) [[ -n "${FAKE_REMINDER_JOB:-}" ]] || exit 1 ;;
 esac

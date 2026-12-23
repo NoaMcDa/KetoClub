@@ -58,13 +58,28 @@ guarantee that you won't spend more than your budget"
 ([disable billing](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications));
 "it may take several hours before you receive the first ... notification"
 ([programmatic notifications](https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications)).
+Google says costs are typically there "within a day, but can sometimes take
+more than 24 hours" ([cost history](https://docs.cloud.google.com/billing/docs/how-to/view-history)).
 Layer 1 is what keeps the overshoot small: while the notification is late,
 the service can spend at most about $0.10 an hour of compute, so a delay of
-a full day is about $2.50 past the budget (**estimate**). Set the budget
-below what you can afford by at least that: at $10, a month's worst case is
+a full day is about $2.50 past the budget (**estimate**): a bad month is
 about **$12.50**.
 
-**During Google's Free Trial nothing is charged at all.** A new account gets
+**A real attack can pass that.** One instance limits the computing, not the
+data sent out ($0.15 per GiB) nor the Firestore reads ($0.03 per 100,000).
+Two **estimates** for one day before Google notices:
+
+- One address at its limit, 600 stored menus of 40 KB a minute: about 32 GiB,
+  about **$5 a day**.
+- Many addresses together, 200 such answers a second (a guess at what one
+  processor can send, not measured): about 640 GiB, about **$100 a day**.
+
+What makes it smaller, at no cost: stay in the Free Trial for its 90 days
+(below), read the 50% and 90% emails the same day, and if something looks
+wrong close the server by hand at once (section 7).
+
+**During Google's Free Trial nothing is charged at all**, so do not press
+"Activate" or "Upgrade" before you must. A new account gets
 90 days and $300 of credit; it is not billed during the trial, and if it is
 not upgraded "Resources are stopped" when the credit or the 90 days run out
 ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
@@ -86,7 +101,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | CPU, memory | **1 vCPU, 2 GiB** | Keton peaks at about 1.1 GiB resident and 1.8 GiB committed (`docs/KETON_HOSTING_FIT.md`, #532); more than 1 GiB needs at least 1 vCPU |
 | Concurrency | **8** requests per instance | Keton runs one menu at a time anyway (`MODEL_MAX_CONCURRENT_INFERENCES=1`) and queues the rest in the process until `KETON_DEADLINE_SECONDS` (45 s); the light routes run beside it. 8 also bounds the request bodies in memory (8 scans of 24 MiB = 192 MiB) |
 | Request timeout | **300 s** (Cloud Run's default) | Above the app's 120 s (`analysisRequestTimeout`), after which the app answers on the device |
-| Startup CPU boost | **On** | A faster cold start. Google describes it as extra CPU while the instance starts and for 10 seconds after; the bundle loads after the start (D88) |
+| Startup CPU boost | **On** | A faster cold start: extra CPU while the instance starts and for 10 seconds after. The bundle loads after the start (D88). It is not free: that time is billed as 2 vCPU ([CPU](https://docs.cloud.google.com/run/docs/configuring/cpu)), at the usual price. 50 starts a day of 15 s add about 37,500 vCPU-seconds a month, inside the free 180,000 |
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
@@ -188,8 +203,8 @@ One instance busy every second of the month, at 1 vCPU and 2 GiB:
 | **Compute, worst case** | **$69.95** | **$72.45** |
 
 `docs/BUSINESS_PLAN.md` (on another branch) says "about $70"; that holds.
-**Not bounded by the instance cap:** outbound data (each request's answer),
-image storage over 0.5 GB (about $0.01 a month for one image with the
+**Not bounded by the instance cap:** outbound data (each request's answer;
+section 1 says how much an attack could cost), image storage over 0.5 GB (about $0.01 a month for one image with the
 bundle, **estimate**), and the kill switch's own few invocations a day
 (inside the free tier). A flood of requests that each fetch a large answer
 could add data charges the single instance does not limit; the budget and
@@ -308,6 +323,23 @@ operator's password (step 5), the numbered list the script prints
 the Deploy button (section 17). After it, run the script once more for the
 daily reminder, and do steps 8 to 12. Steps 4 and 6 are the upload by hand,
 for when GitHub cannot do it.
+
+**If the window closes or a step fails**, nothing is lost. Cloud Shell closes
+after 40 minutes with no typing
+([limits](https://docs.cloud.google.com/shell/docs/limitations)). Open it
+again and type these two lines, with the same names as before:
+
+```bash
+cd ~/KetoClub && git pull
+deploy/cloud_setup.sh
+```
+
+**Before any other command on this page**, in every new window, tell Google
+which project you mean. Without it a command can land in another project:
+
+```bash
+gcloud config set project <the server's project>
+```
 
 ### Step 1. A billing account
 
@@ -433,6 +465,18 @@ tracks what would be paid), alerts at 50%, 90% and 100%. The emails go to
 the billing account's administrators and users
 ([budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)).
 
+**The switch runs in europe-west1**, not beside the server. A new project can
+be refused builds in most regions ("due to quota restrictions, cannot run
+builds in this region"); Google's support lists the ones that stay open, and
+europe-west1 is the nearest of them
+([thread](https://community.apigee.com/gc/Developer-Tools/Google-Cloud-Build-throwing-quota-error/m-p/699912)).
+It only sends a request to Google, so the distance does not matter
+(`FUNCTION_REGION` in `config.sh`).
+
+**One limit, one project.** If a budget of this name already watches another
+project of the same billing account, the script stops and names it. It neither
+moves the limit away from a server that needs it nor adds a second $10.
+
 If the script warns that it could not grant Cloud Billing publish access on
 the topic: Billing → Budgets & alerts → `ketoclub-monthly-cap` → Manage
 notifications → "Connect a Pub/Sub topic to this budget" →
@@ -471,7 +515,7 @@ from roles/run.invoker)`.
 ### Step 9. A few hours later
 
 ```bash
-gcloud functions logs read ketoclub-cost-cap --region me-west1
+gcloud functions logs read ketoclub-cost-cap --region europe-west1
 ```
 
 should show a real notification: `under budget: 0.00 of 10.00 ...`. That
@@ -544,7 +588,15 @@ deadline.
 Write the launch date in the operations log of your choice, and the date 14
 days later beside it. On that date, section 15.
 
-## 7. Reopening after the switch fired
+## 7. Closing by hand, and reopening after the switch fired
+
+**To close the server yourself, at once** (every request is then refused, and
+Google does not bill a request it refuses this way):
+
+```bash
+gcloud run services remove-iam-policy-binding ketoclub-backend --region me-west1 \
+  --member allUsers --role roles/run.invoker
+```
 
 The budget counts the whole month, so the next notification closes the
 service again while this month's cost is over the budget. Either raise the
@@ -673,6 +725,23 @@ Added 2026-12-23 (D71, #834):
   the seven questions, a step that breaks and is taken up again, and a second
   run that changes nothing.
 
+Added 2026-12-23, each step read against Google's, Firebase's and GitHub's
+own pages, and the scripts corrected where they differed. Still a reading, not
+a run:
+
+- Changed: the switch's region, a pause and another try where a new project is
+  slow, no questions of `gcloud`'s own in the middle, the other project's
+  limit left alone, the upload tool's roles and APIs, a narrower rule for
+  GitHub, count alerts that may wait for the server.
+- Confirmed: me-west1 has Cloud Run at Tier 1 prices, Firestore and Artifact
+  Registry's flat price; a Pub/Sub trigger's identity needs
+  `roles/run.invoker` only
+  ([roles](https://docs.cloud.google.com/eventarc/standard/docs/functions/roles-permissions));
+  the builder's three roles
+  ([build account](https://docs.cloud.google.com/functions/docs/securing/build-custom-sa));
+  changing who may call a service needs `run.services.setIamPolicy`
+  ([public access](https://docs.cloud.google.com/run/docs/authenticating/public)).
+
 Not verified, and not to be reported as done:
 
 - **`cloud_setup.sh` has never met Google.** In particular unproven: the
@@ -701,8 +770,7 @@ Not verified, and not to be reported as done:
   deploy. In particular unproven: the budget's Pub/Sub delivery and the
   publisher grant to `billing-budget-alert@system.gserviceaccount.com`; the
   function's build with its own build identity; the Eventarc trigger with
-  the switch's identity; Cloud Run functions in me-west1 (set
-  `FUNCTION_REGION=europe-west1` if it is refused there); `--max` beside
+  the switch's identity; `--max` beside
   `--max-instances`.
 - **Keton's speed and memory on a Cloud Run vCPU, and the cold start**, are
   unmeasured; the cost table rests on #532's desktop doubled, and so does
@@ -731,12 +799,21 @@ Not verified, and not to be reported as done:
    photographs with it, D33). Still open: the image's size budget
    (`backend/README.md`, "Size budget").
 6. **Concurrency 8**: a guess from body sizes, not a measurement.
+7. **Google's own spend cap, as a second lock.** Since 2026-10-30 Google can
+   pause Cloud Run by itself when a budget is reached
+   ([spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)).
+   No price is named for it. It would work beside the kill switch, even if the
+   switch broke. It has limits: one project and one service, so not Firestore;
+   it is not instant either; and it counts the price **before** the free tier,
+   about $5 of it, so at $10 it would pause at about $5 of real money. By
+   hand: Billing → Budgets & alerts → Create → **Spend cap enforcement**, the
+   server's project, the service Cloud Run.
 
 ## 11. Removing everything
 
 ```bash
 gcloud billing budgets list --billing-account ACCOUNT_ID     # then: budgets delete <id>
-gcloud functions delete ketoclub-cost-cap --region me-west1
+gcloud functions delete ketoclub-cost-cap --region europe-west1
 gcloud run services delete ketoclub-backend --region me-west1
 gcloud pubsub topics delete ketoclub-budget
 gcloud artifacts repositories delete ketoclub --location me-west1
@@ -1155,10 +1232,13 @@ condition is
 
 ```
 assertion.repository=='<owner>/<repository>' && assertion.environment=='production'
+  && assertion.event_name=='workflow_dispatch'
+  && assertion.workflow_ref.startsWith('<owner>/<repository>/.github/workflows/deploy.yml@')
 ```
 
 GitHub puts the environment's name in the token only after the owner approves
-the run, so Google refuses a run she did not approve. A test pins the
+the run, so Google refuses a run she did not approve. The last two lines
+refuse any other workflow, and any run a push or a pull request starts. A test pins the
 condition, and a second run of the script puts back one that was changed. If
 you make the operator's password (step 5) or the facts key (section 18)
 later: for the first, run the script again; for the second, deploy once by
@@ -1184,7 +1264,10 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 and Settings → Environments → **production** (the job names it): add
 yourself under **Required reviewers**, leave "Prevent self-review" off (you
 both start and approve), and limit the deployment branches to the ones you
-deploy from. **Without the reviewer the workflow refuses to run.** To close
+deploy from. **Without the reviewer the workflow refuses to run.** On a free GitHub plan
+only a public repository can have a reviewer
+([environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)):
+if the repository ever becomes private, delete `GCP_WIF_PROVIDER` first. To close
 this way of deploying altogether, delete `GCP_WIF_PROVIDER`.
 
 Not verified: no workflow run has reached Google (there is no project).

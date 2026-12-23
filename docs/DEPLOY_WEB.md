@@ -25,7 +25,14 @@ app must not live there; the deploy refuses if the two names are the same.
 
 `deploy/cloud_setup.sh` makes it, as its last step (`docs/DEPLOY_CLOUD_RUN.md`
 section 6, D71): the project, the hosting service in it, and the right of an
-approved deploy to upload to it (`roles/firebasehosting.admin`). It stops if
+approved deploy to upload to it (`roles/firebasehosting.admin`, and
+`roles/serviceusage.apiKeysViewer`, which
+[Firebase asks for](https://firebase.google.com/docs/projects/iam/roles-predefined-product)
+from its command line tool, and `roles/serviceusage.serviceUsageConsumer`). It
+also turns on the Firebase and Hosting APIs in the **server's** project: the
+deploy account lives there, and Google checks a request in
+[its account's project](https://docs.cloud.google.com/docs/quotas/quota-project).
+Both are free. It stops if
 the project has a billing account. Google's project names are unique in the
 world: if `ketoclub-web` is taken, give it another and use that one everywhere
 below.
