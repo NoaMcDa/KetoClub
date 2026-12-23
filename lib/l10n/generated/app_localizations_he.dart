@@ -3578,14 +3578,27 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dietPreferencesSkip => 'לדלג בינתיים';
 
   @override
-  String dietSafetyNotice(String names, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
+  String dietSafetyNotice(
+    String names,
+    int count,
+    String pronoun,
+    String lactose,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(pronoun, {
+      'feminine': 'הן',
+      'other': 'הם',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'הם כאן העדפות',
+      other: '$_temp0 כאן העדפות',
       one: 'היא כאן העדפה',
     );
-    return 'האפליקציה קוראת תפריטים, לא מטבחים. $names $_temp0. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.';
+    String _temp2 = intl.Intl.selectLogic(lactose, {
+      'yes': 'אי-סבילות ללקטוז, ',
+      'other': '',
+    });
+    return 'האפליקציה קוראת תפריטים, לא מטבחים. $names $_temp1. אין להסתמך על האפליקציה במקרה של $_temp2צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.';
   }
 
   @override
@@ -3595,10 +3608,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dietSafetyNameDairyFree => 'ללא חלב';
 
   @override
-  String get dietSafetyNameLactoseFree => 'ללא לקטוז';
+  String get dietSafetyNameLactoseFree => '״ללא לקטוז״';
 
   @override
-  String get dietSafetyNameNoShellfish => 'בלי פירות ים';
+  String get dietSafetyNameNoShellfish => '״בלי פירות ים״';
 
   @override
   String dietSafetyNamesNext(String names, String next) {
@@ -3689,7 +3702,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dietReasonProteinLow => 'מעט חלבון';
 
   @override
-  String get dietReasonProteinMedium => 'קצת חלבון';
+  String get dietReasonProteinMedium => 'יש חלבון, אבל לא הרבה';
 
   @override
   String get dietReasonUnknown => 'אין מספיק פרטים בתפריט';
@@ -3738,11 +3751,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dietNoteLowCarbLegumes =>
-      'קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן.';
+      'קטניות: בתזונה דלת פחמימות יש מי שאוכלים אותן ויש מי שנמנעים.';
 
   @override
   String get dietNoteDairyCookingFat =>
-      'מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום.';
+      'מעט חמאה או גהי, שהם מוצרי חלב. כדאי לשאול אם אפשר להכין בשמן.';
 
   @override
   String get dietNotePaleoButter => 'חמאה: תלוי בגרסת הפליאו שלך.';
@@ -3756,6 +3769,17 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get dietNotePaleoProcessedMeat =>
       'נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String get dietNotePaleoPotato => 'תפוח אדמה: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String dietNoteLowLactose(String food) {
+    return '$food: מעט לקטוז';
+  }
+
+  @override
+  String get dietNoteLowLactoseCheese => 'גבינה';
 
   @override
   String get dietFactsNotConfigured =>

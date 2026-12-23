@@ -260,7 +260,7 @@ class DietReasons extends StatelessWidget {
         for (final note in report.notes) ...[
           const SizedBox(height: 6),
           Text(
-            dietNoteText(l10n, note),
+            dietNoteText(l10n, note, dairy: report.dairyWords),
             style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
           ),
         ],

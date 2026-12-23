@@ -53,7 +53,7 @@ final class FitCounts {
 final class MenuFit {
   const new _(this._dishes);
 
-  /// Reads `{"v": 1, "dishes": {"<answers>": count}}`, or null when it is
+  /// Reads `{"v": 2, "dishes": {"<answers>": count}}`, or null when it is
   /// of another [version] or anything in it does not read: a wrong number
   /// on a pin is worse than none. Never throws.
   static MenuFit? tryFrom(Object? json) {
@@ -93,7 +93,7 @@ final class MenuFit {
 
   /// The rules and the order of [DietProfile] this build reads a tally by:
   /// `FIT_VERSION` in `backend/app/facts/fit.py`. Change both together.
-  static const int version = 1;
+  static const int version = 2;
 
   static final RegExp _digits = RegExp(r'^[0-9]+$');
 

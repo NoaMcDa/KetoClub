@@ -51,14 +51,24 @@ String dietReasonText(AppLocalizations l10n, DietReason reason) =>
       ProteinReason() => l10n.dietReasonProteinMedium,
     };
 
-/// The sentence [note] adds to a dish.
-String dietNoteText(AppLocalizations l10n, DietNote note) => switch (note) {
+/// The sentence [note] adds to a dish, whose dairy the menu calls [dairy].
+String dietNoteText(
+  AppLocalizations l10n,
+  DietNote note, {
+  String dairy = '',
+}) => switch (note) {
   DietNote.lowCarbLegumes => l10n.dietNoteLowCarbLegumes,
   DietNote.dairyCookingFat => l10n.dietNoteDairyCookingFat,
   DietNote.paleoButter => l10n.dietNotePaleoButter,
   DietNote.paleoHoney => l10n.dietNotePaleoHoney,
   DietNote.paleoSyrup => l10n.dietNotePaleoSyrup,
   DietNote.paleoProcessedMeat => l10n.dietNotePaleoProcessedMeat,
+  DietNote.paleoPotato => l10n.dietNotePaleoPotato,
+  DietNote.lowLactose => l10n.dietNoteLowLactose(
+    dairy.isEmpty
+        ? l10n.dietNoteLowLactoseCheese
+        : dairy[0].toUpperCase() + dairy.substring(1),
+  ),
 };
 
 /// Why a menu has no verdicts under the chosen preferences, one sentence

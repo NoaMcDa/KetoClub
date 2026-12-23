@@ -9,7 +9,7 @@ combination is one number. Bit ``i`` is set when the ``i``-th
 **as it is**; bit ``13 + i`` when that profile refuses it; neither, when it
 suits with a change or a question::
 
-    {"v": 1, "dishes": {"8191": 4, "139276": 2}}
+    {"v": 2, "dishes": {"8191": 4, "139276": 2}}
 
 Several chosen profiles together answer the worst of those that count
 (:func:`app.facts.profiles.combined_verdict`), so from the tally the phone
@@ -27,7 +27,7 @@ from app.facts.names import Profile, Verdict
 from app.facts.profiles import verdict
 from app.facts.record import DishFacts
 
-FIT_VERSION: Final = 1
+FIT_VERSION: Final = 2
 """The rules and the profile order a tally was made with. The phone ignores
 a tally of a version it does not know. Bump it, here and in
 ``lib/models/menu_fit.dart``, whenever a verdict or the order of

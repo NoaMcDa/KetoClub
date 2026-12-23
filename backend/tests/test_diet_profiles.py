@@ -14,6 +14,7 @@ waiter actions.
 import ast
 import itertools
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,7 @@ from app.facts.profiles import (
     verdict,
     waiter_actions,
 )
-from app.facts.record import DishFacts, FactsError, parse, validate
+from app.facts.record import SERVER_KEYS, DishFacts, FactsError, parse, validate
 from app.model import decision
 from tests.test_diet_profiles_table import TABLE, verdict_of
 
@@ -187,6 +188,10 @@ def test_the_required_and_optional_keys_are_the_schemas() -> None:
     assert list(record.REQUIRED_KEYS) == _SCHEMA["required"]
     assert {*record.REQUIRED_KEYS, *record.OPTIONAL_KEYS} == set(_SCHEMA["properties"])
     assert _SCHEMA["additionalProperties"] is False
+    # The server's own keys are not asked of the model, so it may not write one.
+    assert not set(SERVER_KEYS) & set(_SCHEMA["properties"])
+    # No model is asked for what the server adds, and none may write it.
+    assert set(record.SERVER_KEYS).isdisjoint(_SCHEMA["properties"])
     evidence = _SCHEMA["properties"]["evidence"]["additionalProperties"]
     assert evidence["maxLength"] == names.MAX_EVIDENCE_LENGTH
 
@@ -957,21 +962,31 @@ def test_paleo_refuses_only_dairy_that_is_not_butter_or_ghee(
 
 
 @pytest.mark.parametrize(
-    ("role", "kind", "code"),
+    ("role", "kind", "code", "notes"),
     [
-        ("core", "other", "X1"),
-        ("removable", "other", "M1"),
-        ("possible", "other", "M2"),
-        ("core", "low_lactose", "S0"),
-        ("core", "butter", "S0"),
-        ("core", "clarified", "S0"),
+        ("core", "other", "X1", []),
+        ("removable", "other", "M1", []),
+        ("possible", "other", "M2", []),
+        ("core", "low_lactose", "S0", ["low_lactose"]),
+        ("removable", "low_lactose", "S0", ["low_lactose"]),
+        ("possible", "low_lactose", "S0", []),
+        ("core", "butter", "S0", []),
+        ("core", "clarified", "S0", []),
     ],
 )
 def test_lactose_free_refuses_only_dairy_that_holds_lactose(
-    role: str, kind: str, code: str
+    role: str, kind: str, code: str, notes: list[str]
 ) -> None:
     answer = verdict(_facts(dairy=role, kind=kind), "lactose_free")
-    assert (answer.rule, answer.verdict, answer.notes) == (code, verdict_of(code), ())
+    assert (answer.rule, answer.verdict) == (code, verdict_of(code))
+    assert list(answer.notes) == notes
+
+
+@pytest.mark.parametrize("words", ["חלב ללא לקטוז", "Lactose-free milk"])
+def test_dairy_the_menu_calls_lactose_free_needs_no_note(words: str) -> None:
+    facts = _facts(dairy="core", kind="low_lactose", evidence={"dairy": words})
+    answer = verdict(facts, "lactose_free")
+    assert (answer.rule, answer.notes) == ("S0", ())
 
 
 def test_lactose_free_is_never_stricter_than_dairy_free() -> None:
@@ -1024,7 +1039,22 @@ def test_the_notes_in_their_order() -> None:
         "paleo_honey",
         "paleo_syrup",
         "paleo_processed_meat",
+        "paleo_potato",
+        "low_lactose",
     ]
+
+
+def test_only_paleo_speaks_of_a_potato_and_it_changes_no_verdict() -> None:
+    record = _record(gluten="possible")
+    plain, potato = parse(record), parse({**record, "potato": True})
+    for profile in Profile:
+        with_note = verdict(potato, profile)
+        assert replace(with_note, notes=()) == replace(
+            verdict(plain, profile), notes=()
+        )
+        assert ("paleo_potato" in with_note.notes) is (profile is Profile.PALEO)
+    refused = parse({**_record(grains="core"), "potato": True})
+    assert verdict(refused, "paleo").notes == ()
 
 
 @pytest.mark.parametrize(
@@ -1344,6 +1374,98 @@ def test_missing_info_asks_what_the_dish_contains() -> None:
     assert waiter_actions(facts, verdict(facts, "paleo")) == (
         WaiterAction("ask_contents", None, ""),
     )
+
+
+def _kinds(facts: DishFacts, profile: str) -> list[str]:
+    return [a.kind for a in waiter_actions(facts, verdict(facts, profile))]
+
+
+def test_what_a_vague_dish_does_state_is_said_before_the_question() -> None:
+    chips = _facts(carb="missing_info fixed_carb_side", load="unknown")
+    assert _answer(chips, "low_carb") == ("modifiable", "LM3", ())
+    assert _answer(chips, "low_carb", delivery=True) == ("modifiable", "LM3", ())
+    assert _kinds(chips, "low_carb") == ["swap_side", "ask_contents"]
+
+    sauce = _facts(
+        carb="missing_info sweet_sauce_separable",
+        added_sugar="removable",
+        dairy="removable",
+    )
+    assert _answer(sauce, "low_carb") == ("modifiable", "LM3", ("added_sugar",))
+    assert _kinds(sauce, "low_carb") == ["without", "ask_contents"]
+    assert _answer(sauce, "dairy_free") == ("modifiable", "M1", ("dairy",))
+    assert _kinds(sauce, "dairy_free") == ["without", "ask_contents"]
+
+    maybe = _facts(carb="missing_info", meat="possible")
+    assert _kinds(maybe, "vegan") == ["ask", "ask_contents"]
+
+
+# --- A group that is written and may also hide elsewhere (D78) -------------
+
+
+def test_a_pita_can_go_and_the_flour_in_the_mix_is_asked_about() -> None:
+    pita = _record(evidence={"gluten": "פיתה"}, gluten="removable", grains="removable")
+    facts = parse({**pita, "also_possible": ["gluten"]})
+    assert _answer(facts, "gluten_free") == ("modifiable", "M1", ("gluten",))
+    assert waiter_actions(facts, verdict(facts, "gluten_free")) == (
+        WaiterAction("without", Group.GLUTEN, "פיתה"),
+        WaiterAction("ask", Group.GLUTEN, ""),
+    )
+    assert _answer(facts, "gluten_free", delivery=True)[1] == "X2"
+    assert _kinds(facts, "paleo") == ["without"]
+
+
+def test_a_kind_a_profile_accepts_does_not_hide_the_one_it_avoids() -> None:
+    # Mozzarella on a lasagne, and milk in its white sauce.
+    lasagne = parse(
+        {
+            **_record(dairy="core", kind="low_lactose", evidence={"dairy": "מוצרלה"}),
+            "also_possible": ["dairy"],
+            "also_dairy_kind": "other",
+        }
+    )
+    assert _answer(lasagne, "lactose_free") == ("modifiable", "M2", ("dairy",))
+    assert waiter_actions(lasagne, verdict(lasagne, "lactose_free")) == (
+        WaiterAction("ask", Group.DAIRY, ""),
+    )
+    assert _answer(lasagne, "dairy_free")[1] == "X1"
+
+
+def test_a_hidden_kind_a_profile_accepts_is_not_asked_about() -> None:
+    record = {
+        **_record(dairy="removable", kind="other"),
+        "also_possible": ["dairy"],
+        "also_dairy_kind": "butter",
+    }
+    facts = parse(record)
+    assert _kinds(facts, "lactose_free") == ["without"]
+    assert _kinds(facts, "dairy_free") == ["without", "ask"]
+
+
+def test_a_hidden_dairy_of_no_named_kind_is_the_heaviest() -> None:
+    record = {**_record(dairy="core", kind="butter"), "also_possible": ["dairy"]}
+    assert parse(record).also_dairy_kind == "other"
+    assert _answer(parse(record), "lactose_free")[1] == "M2"
+
+
+@pytest.mark.parametrize(
+    ("extra", "error"),
+    [
+        ({"also_possible": "gluten"}, "also_possible: not a list"),
+        ({"also_possible": ["beef"]}, "also_possible: unknown name 'beef'"),
+        (
+            {"also_possible": ["egg"]},
+            "also_possible.egg: the group is not written in the dish",
+        ),
+        (
+            {"also_dairy_kind": "other"},
+            "also_dairy_kind: given exactly when dairy may also hide",
+        ),
+        ({"potato": "yes"}, "potato: not true or false"),
+    ],
+)
+def test_what_the_server_adds_is_checked_too(extra: dict[str, Any], error: str) -> None:
+    assert validate({**_record(dairy="removable"), **extra}) == [error]
 
 
 def test_low_carb_names_the_sugar_and_then_each_starch() -> None:
