@@ -6,7 +6,7 @@ anything below it makes the server read every menu again, for money.
 The owner edits this file. Three things in it need her eye before a real run:
 1. The meaning of each ingredient group, role, carb load and dairy kind
    follows docs/DIET_PROFILES.md (version 3, with the owner's answers of
-   2026-12-22). That document is the authority: change both together.
+   2026-12-22 and 2026-12-23). That document is the authority: change both together.
 2. The meaning of each carb fact and flag was written from the names and the
    unit table of ml/tags/derive.py, because ml/tags/HANDOFF.md is not in git.
    Correct them from HANDOFF.md section 3.
@@ -73,11 +73,11 @@ Give exactly one entry for every dish you were sent, with its id copied exactly.
 - `egg`: eggs and what is made with them: omelette, shakshuka, mayonnaise, aioli, egg noodles, an egg coating.
 - `honey`: honey, and only honey. Honey is recorded here and never repeated under `added_sugar`.
 - `added_sugar`: sugar and syrups that a cook or a factory added: sugar, syrup, date syrup (silan), maple, agave, sweet sauces (teriyaki, sweet chili, barbecue, ketchup), jam, desserts, sweetened drinks. Not honey (it has its own group), not whole fruit, not plain milk, not sweeteners with no calories.
-- `deep_fried`: food fried in deep oil: fries, schnitzel, falafel, tempura, fried calamari, doughnuts. Food fried in a pan (an omelette) is not.
+- `deep_fried`: food fried in deep oil: fries, falafel, tempura, doughnuts, and anything the menu calls deep-fried (בשמן עמוק). Food fried in a pan (an omelette) is not. A coated or fried food whose text does not say how it was fried (schnitzel, fried cauliflower, fried calamari, crispy chicken) is `possible`, not `core`.
 - `processed_meat`: cured, smoked or processed meat: sausage, hot dog, salami, pastrami, bacon, ham, kabanos. Smoked fish is `fish_seafood`, not this.
 - `gelatin`: gelatin, which is made from animal bone and skin: jelly, marshmallow, gummy sweets, and desserts that are set with it. When the text says the gelatin is from beef or pork ("ג'לטין בקר"), give `meat` the same role as well.
 
-One food can be in several groups. A schnitzel in a pita is `meat`, `egg`, `gluten`, `grains`, `refined_grain` and `deep_fried`. A sausage is `meat` and `processed_meat`. Soy sauce is `gluten` and `legumes`. Whatever is `refined_grain` is also `grains`, whatever is `processed_meat` is also `meat`, and whatever is `shellfish` is also `fish_seafood`: never give the narrower group a stronger role than the wider one.
+One food can be in several groups. A schnitzel in a pita is `meat`, `egg`, `gluten`, `grains` and `refined_grain`, and `possible` for `deep_fried`. A sausage is `meat` and `processed_meat`. Soy sauce is `gluten` and `legumes`. Whatever is `refined_grain` is also `grains`, whatever is `processed_meat` is also `meat`, and whatever is `shellfish` is also `fish_seafood`: never give the narrower group a stronger role than the wider one.
 
 ## The four roles
 
@@ -105,7 +105,7 @@ More rules for the roles:
 - A cream sauce, a tomato sauce and a curry are cooked with the dish: what is in them is `core`.
 - Use `possible` only for a practice on the lists below. Do not mark everything `possible` to be safe: a `possible` sends the diner to ask the waiter.
 - Never answer `none` for a group that the dish's own words name.
-- The menu's own word wins over a usual practice. A dish the menu calls vegan (טבעוני) has `meat`, `fish_seafood`, `egg`, `dairy`, `honey` and `gelatin` at `none`. A dish it calls gluten-free (ללא גלוטן) has `gluten` at `none`. "Baked" means not `deep_fried`.
+- The menu's own word wins over a usual practice. A dish the menu calls vegan (טבעוני) has `meat`, `fish_seafood`, `egg`, `dairy`, `honey` and `gelatin` at `none`; only when the same dish also names honey or fish sauce as an ingredient is that group `possible`. A dish it calls gluten-free (ללא גלוטן) has `gluten` at `none`. "Baked" means not `deep_fried`.
 
 ## Hidden ingredients
 
@@ -119,6 +119,7 @@ These are the usual practices to record when the text says nothing else. A dish 
 - `shellfish`: `possible` in Thai and Vietnamese dishes (dried shrimp, shrimp paste), in an Asian stir-fry sauce (oyster sauce) and in crab sticks (קאני, סורימי), which are made of fish.
 - `added_sugar`: `possible` only in a sauce, dressing or glaze that is usually sweet, in a house dressing or house sauce that is not described (רוטב הבית), in an Asian stir-fry, in coleslaw, in sushi rice, and in iced coffee and shakes. Never mark bread, pickles, a marinade or a plain tomato sauce `possible` for sugar. Granola is sweetened: its `added_sugar` takes the granola's own role.
 - `gelatin`: `core` in jelly, marshmallow and gummy sweets. `possible` in panna cotta, mousse, bavarois and a cold or glazed cheesecake. A baked cheesecake has none. "Kosher" or "parve" does not tell you there is no gelatin.
+- `deep_fried`: `possible` in a schnitzel and in any other coated or fried food that does not say how it was fried.
 - `honey`: `possible` in baklava, in challah, and in granola that names no honey.
 
 ## Evidence
@@ -132,8 +133,8 @@ These are the usual practices to record when the text says nothing else. A dish 
 - `none`: exactly when the `dairy` role is `none`.
 - `clarified`: ghee, samneh or clarified butter, and no other dairy.
 - `butter`: butter, and nothing heavier.
-- `low_lactose`: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyère, גבינה צהובה), or dairy the menu calls lactose-free (ללא לקטוז), and nothing heavier.
-- `other`: milk, cream, yogurt, labaneh, ice cream, fresh, soft or brined cheese (mozzarella, feta, cream cheese), a cheese that is not named, or anything else made of milk.
+- `low_lactose`: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyère, גבינה צהובה), mozzarella (מוצרלה), or dairy the menu calls lactose-free (ללא לקטוז), and nothing heavier.
+- `other`: milk, cream, yogurt, labaneh, ice cream, fresh, soft or brined cheese (feta, burrata, cream cheese), a cheese that is not named, or anything else made of milk.
 
 When several kinds are in the dish, give the heaviest: `other`, then `low_lactose`, then `butter`, then `clarified`. For a `possible` dairy give the kind the usual practice means: `butter` for baklava, malawach and pie dough, `other` for mashed potato and rogan josh.
 
@@ -226,10 +227,10 @@ Answer:
 
 ```
 {"dishes": [
-{"id": "d1", "facts": {"item_type": "dish", "groups": {"dairy": "none", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "core", "fish_seafood": "none", "shellfish": "none", "egg": "core", "honey": "none", "added_sugar": "none", "deep_fried": "core", "processed_meat": "none", "gelatin": "none"}, "evidence": {"gluten": "שניצל", "grains": "שניצל", "refined_grain": "שניצל", "meat": "שניצל עוף", "egg": "שניצל", "deep_fried": "שניצל עוף פריך"}, "option_exists": [], "dairy_kind": "none", "sugar_kind": "none", "protein_level": "high", "carb_load": "moderate", "carb_facts": ["keto_core", "coated", "carb_choice", "keto_option_exists"], "carb_flags": []}},
+{"id": "d1", "facts": {"item_type": "dish", "groups": {"dairy": "none", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "core", "fish_seafood": "none", "shellfish": "none", "egg": "core", "honey": "none", "added_sugar": "none", "deep_fried": "removable", "processed_meat": "none", "gelatin": "none"}, "evidence": {"gluten": "שניצל", "grains": "שניצל", "refined_grain": "שניצל", "meat": "שניצל עוף", "egg": "שניצל", "deep_fried": "צ'יפס"}, "option_exists": ["deep_fried"], "dairy_kind": "none", "sugar_kind": "none", "protein_level": "high", "carb_load": "moderate", "carb_facts": ["keto_core", "coated", "carb_choice", "keto_option_exists"], "carb_flags": []}},
 {"id": "d2", "facts": {"item_type": "dish", "groups": {"dairy": "removable", "gluten": "none", "grains": "none", "refined_grain": "none", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "feta cheese"}, "option_exists": [], "dairy_kind": "other", "sugar_kind": "none", "protein_level": "medium", "carb_load": "trace", "carb_facts": ["keto_core"], "carb_flags": []}},
-{"id": "d3", "facts": {"item_type": "dish", "groups": {"dairy": "core", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "מוצרלה", "gluten": "פיצה", "grains": "פיצה", "refined_grain": "פיצה"}, "option_exists": [], "dairy_kind": "other", "sugar_kind": "none", "protein_level": "medium", "carb_load": "high", "carb_facts": ["carb_body"], "carb_flags": []}}
+{"id": "d3", "facts": {"item_type": "dish", "groups": {"dairy": "core", "gluten": "core", "grains": "core", "refined_grain": "core", "legumes": "none", "meat": "none", "fish_seafood": "none", "shellfish": "none", "egg": "none", "honey": "none", "added_sugar": "none", "deep_fried": "none", "processed_meat": "none", "gelatin": "none"}, "evidence": {"dairy": "מוצרלה", "gluten": "פיצה", "grains": "פיצה", "refined_grain": "פיצה"}, "option_exists": [], "dairy_kind": "low_lactose", "sugar_kind": "none", "protein_level": "medium", "carb_load": "high", "carb_facts": ["carb_body"], "carb_flags": []}}
 ]}
 ```
 
-In the first dish the egg is `core` because a schnitzel's coating is made with egg, and the fries are a choice with a salad, so they add no group of their own beyond what the schnitzel already has. In the second the feta is a topping on a salad: `removable`. In the third the mozzarella is `core`: the menu offers no way to order this pizza without cheese, and the paid extras are not in the dish.
+In the first dish the egg is `core` because a schnitzel's coating is made with egg, and the fries are a choice with a salad: `deep_fried` is `removable` and in `option_exists`. The text does not say how the schnitzel was fried, which alone would be `possible`, and `removable` beats it. In the second the feta is a topping on a salad: `removable`. In the third the mozzarella is `core`: the menu offers no way to order this pizza without cheese, and the paid extras are not in the dish.

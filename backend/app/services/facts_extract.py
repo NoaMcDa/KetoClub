@@ -14,7 +14,8 @@ no dish id, install id, venue name, address or place is ever in a request.
 
 **Every record is checked.** An answer counts only for an id the batch asked
 about, exactly once. :func:`app.facts.repair.repair` mends what has one
-careful reading, and the record counts only when
+careful reading, :func:`app.facts.dish_table.with_usual` adds what such a dish
+usually hides (D77), and the record counts only when
 :func:`app.facts.repair.answer_errors` then finds nothing wrong with it.
 Dishes with no such answer are asked for once more, in one retry batch; a
 dish that fails there too is given up on.
@@ -44,6 +45,7 @@ from typing import Any, Final, Literal, Protocol
 import httpx
 
 from app.config import Settings
+from app.facts.dish_table import TABLE_FINGERPRINT, with_usual
 from app.facts.repair import answer_errors, repair
 from app.facts_model.cost import ceiling_usd, request_usd
 from app.facts_model.parse import parse_reply
@@ -231,11 +233,12 @@ class ModelExtractor:
 
     @property
     def fingerprint(self) -> str:
-        """The sha256 of a request with no dishes in it. The output cap is
+        """The sha256 of a request with no dishes in it and of the table
+        that is applied to its answers (D77). The output cap is
         left out: it decides whether an answer fits, not what it says."""
         body = self._body("", max_output=0)
         text = json.dumps(body, ensure_ascii=False, sort_keys=True)
-        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+        return hashlib.sha256((text + TABLE_FINGERPRINT).encode("utf-8")).hexdigest()
 
     @property
     def ready(self) -> bool:
@@ -337,7 +340,7 @@ class ModelExtractor:
                 again=kind in ("busy", "failed"),
                 wait=retry_delay(1, outcome.retry_after) if kind == "busy" else 0.0,
             )
-        return self._read(outcome.reply.text, local)
+        return self._read(outcome.reply.text, local, dict(numbered))
 
     def _bill(self, outcome: Outcome) -> float:
         reply = outcome.reply
@@ -345,18 +348,39 @@ class ModelExtractor:
             return 0.0
         return request_usd(self._entry, reply.input_tokens, reply.output_tokens)
 
-    def _read(self, text: str | None, local: Mapping[str, str]) -> _Asked:
+    def _read(
+        self,
+        text: str | None,
+        local: Mapping[str, str],
+        dishes: Mapping[str, KetonDishInput],
+    ) -> _Asked:
         """The reply's records, each valid or refused."""
         asked = _Asked(failure="badResponse")
         for short, answer in parse_reply(
             text, list(local), self._schema
         ).answers.items():
-            record = repair(tidied(answer.facts)) if answer.status == "ok" else None
+            record = (
+                served(answer.facts, dishes[short]) if answer.status == "ok" else None
+            )
             if record is None or answer_errors(record):
                 asked.refused.append(local[short])
             else:
                 asked.records[local[short]] = record
         return asked
+
+
+def served(
+    facts: FactsRecord, dish: KetonDishInput, *, dish_table: bool = True
+) -> FactsRecord:
+    """A model's record of ``dish`` as the server would keep it: tidied,
+    mended and, unless ``dish_table`` is off (only the bake-off turns it
+    off), with what such a dish usually hides."""
+    record = repair(tidied(facts))
+    if not dish_table:
+        return record
+    return with_usual(
+        record, name=dish.name, description=dish.description, category=dish.category
+    )
 
 
 def tidied(facts: FactsRecord) -> FactsRecord:

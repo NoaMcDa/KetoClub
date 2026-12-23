@@ -91,22 +91,24 @@ void main() {
     test('names only the chosen ones of the four', () {
       expect(
         dietSafetyText(_en, {DietProfile.noShellfish, DietProfile.vegan}),
-        contains('kitchens. No shellfish here is a preference. Do'),
+        contains('kitchens. “No shellfish” here is a preference. Do'),
       );
       expect(
         dietSafetyText(_he, {DietProfile.lactoseFree}),
-        contains('מטבחים. ללא לקטוז היא כאן העדפה. אין'),
+        contains('מטבחים. ״ללא לקטוז״ היא כאן העדפה. אין'),
       );
       expect(
         dietSafetyText(_en, dietSafetyProfiles.toSet()),
         contains(
-          'Gluten-free, dairy-free, lactose-free and no shellfish here are '
+          'Gluten-free, dairy-free, lactose-free and “no shellfish” here are '
           'preferences.',
         ),
       );
       expect(
         dietSafetyText(_he, dietSafetyProfiles.toSet()),
-        contains('ללא גלוטן, ללא חלב, ללא לקטוז ובלי פירות ים הם כאן העדפות.'),
+        contains(
+          'ללא גלוטן, ללא חלב, ״ללא לקטוז״ ו״בלי פירות ים״ הם כאן העדפות.',
+        ),
       );
     });
 

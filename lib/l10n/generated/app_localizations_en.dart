@@ -3589,14 +3589,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietPreferencesSkip => 'Skip for now';
 
   @override
-  String dietSafetyNotice(String names, int count) {
+  String dietSafetyNotice(
+    String names,
+    int count,
+    String pronoun,
+    String lactose,
+  ) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: 'are preferences',
       one: 'is a preference',
     );
-    return 'This app reads menus, not kitchens. $names here $_temp0. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.';
+    String _temp1 = intl.Intl.selectLogic(lactose, {
+      'yes': 'a lactose intolerance, ',
+      'other': '',
+    });
+    return 'This app reads menus, not kitchens. $names here $_temp0. Do not rely on this app if you have ${_temp1}coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.';
   }
 
   @override
@@ -3609,7 +3618,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietSafetyNameLactoseFree => 'lactose-free';
 
   @override
-  String get dietSafetyNameNoShellfish => 'no shellfish';
+  String get dietSafetyNameNoShellfish => '“no shellfish”';
 
   @override
   String dietSafetyNamesNext(String names, String next) {
@@ -3700,7 +3709,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietReasonProteinLow => 'Little protein';
 
   @override
-  String get dietReasonProteinMedium => 'Some protein';
+  String get dietReasonProteinMedium => 'Some protein, but not a lot';
 
   @override
   String get dietReasonUnknown => 'The menu says too little';
@@ -3749,11 +3758,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dietNoteLowCarbLegumes =>
-      'Legumes: some low-carb plans include them and some avoid them.';
+      'Legumes: on low carb, some people eat them and some avoid them.';
 
   @override
   String get dietNoteDairyCookingFat =>
-      'A little dairy (butter or ghee). It can usually be cooked in oil instead.';
+      'A little butter or ghee, which is dairy. Worth asking if it can be made with oil.';
 
   @override
   String get dietNotePaleoButter =>
@@ -3770,6 +3779,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dietNotePaleoProcessedMeat =>
       'Sausage or cured meat: it depends on your version of paleo.';
+
+  @override
+  String get dietNotePaleoPotato =>
+      'Potato: it depends on your version of paleo.';
+
+  @override
+  String dietNoteLowLactose(String food) {
+    return '$food: a little lactose';
+  }
+
+  @override
+  String get dietNoteLowLactoseCheese => 'Cheese';
 
   @override
   String get dietFactsNotConfigured =>

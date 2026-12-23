@@ -201,6 +201,30 @@ def test_a_run_with_truth_writes_predictions_and_a_scored_costed_report(
     assert rows[0]["facts"] == TRUTH["m1-a"]
 
 
+def test_the_answers_are_scored_with_the_dish_table_unless_told_not_to(
+    tmp_path: Path,
+) -> None:
+    truth = facts(dairy="possible", dairy_kind="other")
+    files = {
+        "dishes": write_jsonl(
+            tmp_path / "dishes.jsonl", [dish_row("a", "m", "Moussaka")]
+        ),
+        "truth": write_jsonl(tmp_path / "t.jsonl", [{"id": "a", "facts": truth}]),
+        "out": tmp_path / "bakeoff_work",
+    }
+    args = ["--truth", str(files["truth"]), "--models", "claude-haiku-5-5"]
+    for extra, exact in ([], 1), (["--no-dish-table"], 0):
+        with respx.mock() as router:
+            router.post(ANTHROPIC_URL).mock(side_effect=answering(anthropic_reply))
+            assert run([*args, *extra], files)[0] == 0
+        report = json.loads((files["out"] / "report.json").read_text(encoding="utf-8"))
+        assert report["dish_table"] is not bool(extra)
+        assert report["models"][0]["scores"]["groups"]["dairy"]["exact"] == exact
+        # The predictions keep what the model wrote.
+        lines = files["out"] / "predictions_claude-haiku-5-5.jsonl"
+        assert json.loads(lines.read_text(encoding="utf-8"))["facts"] == facts()
+
+
 def test_the_report_reads_as_tables_and_names_the_dangerous_error(
     files: dict[str, Path],
 ) -> None:

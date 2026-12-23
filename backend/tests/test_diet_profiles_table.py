@@ -1,6 +1,6 @@
 """The unit table of dish facts and diet profiles (D64; version 3).
 
-Eighty-six **invented** dishes of the kind Israeli restaurants serve, each
+Ninety-one **invented** dishes of the kind Israeli restaurants serve, each
 with its full fact record and the rule code every profile must give it, in
 restaurant mode and, where it differs, in delivery mode, and the notes that
 go with a verdict. No dish, price or wording here comes from a real menu.
@@ -15,7 +15,8 @@ copy::
 The expected codes and notes were written by hand from the specification,
 not copied from the code's output: a difference between the two is a
 finding. Version 2 re-derived every row after the research of
-``docs/DIET_RESEARCH.md``; version 3 follows the owner's answers.
+``docs/DIET_RESEARCH.md``; version 3 follows the owner's answers, those of
+2026-12-23 (D78) included.
 """
 
 from dataclasses import dataclass
@@ -82,11 +83,23 @@ class Row:
     """The expected rule code per profile where delivery mode differs."""
     notes: dict[str, list[str]]
     """The expected notes per profile, in restaurant mode, where any."""
+    also: list[str]
+    """The written groups that may also hide in another part (the server's)."""
+    also_kind: str
+    """The kind of dairy that may hide there; ``none`` when none does."""
+    potato: bool
+    """Whether the dish names a potato (the server's)."""
     note: str
     """Why a boundary case is decided the way it is; may be empty."""
 
     def record(self) -> dict[str, Any]:
-        """The dish's fact record, as the JSON the schema describes."""
+        """The dish's fact record: the JSON the schema describes, and the
+        keys the server adds to it where they say something."""
+        added = {
+            "also_possible": list(self.also),
+            "also_dairy_kind": self.also_kind,
+            "potato": self.potato,
+        }
         return {
             "item_type": self.item_type,
             "groups": {g.value: self.groups.get(g, "none") for g in Group},
@@ -98,6 +111,7 @@ class Row:
             "carb_load": self.load,
             "carb_facts": list(self.carb_facts),
             "carb_flags": list(self.carb_flags),
+            **{k: v for k, v in added.items() if v and v != "none"},
         }
 
     def expected(self, profile: Profile, delivery: bool) -> str:
@@ -122,6 +136,9 @@ def _row(
     sugar: str = "other",
     delivery: str = "",
     notes: str = "",
+    also: str = "",
+    also_kind: str = "none",
+    potato: bool = False,
     note: str = "",
 ) -> Row:
     """A :class:`Row` from the compact notation the table is written in.
@@ -133,7 +150,8 @@ def _row(
     Keton's facts, then ``|``, then its flags; ``load`` is the carb load.
     ``expect`` is thirteen codes in :class:`Profile`'s order; ``delivery`` is
     ``profile=code`` items for the profiles whose code differs in delivery
-    mode; ``notes`` is ``profile=note,note`` items.
+    mode; ``notes`` is ``profile=note,note`` items; ``also`` is the groups that
+    may hide in a second part.
     """
     roles: dict[str, str] = {}
     evidence: dict[str, str] = {}
@@ -170,6 +188,9 @@ def _row(
             profile: listed.split(",")
             for profile, listed in (item.split("=") for item in notes.split())
         },
+        also=also.split(),
+        also_kind=also_kind,
+        potato=potato,
         note=note,
     )
 
@@ -199,15 +220,18 @@ TABLE: tuple[Row, ...] = (
         "שניצל עוף עם צ'יפס",
         "Chicken schnitzel with fries",
         groups=_DOUGH.format("שניצל")
-        + "; meat=core:עוף; egg=core:שניצל; deep_fried=core:שניצל",
+        + "; meat=core:עוף; egg=core:שניצל; deep_fried=removable:צ'יפס",
         protein="high",
         load="moderate",
         carb="keto_core coated fixed_carb_side",
         expect="R2 LM2 S0 P1 S0 S0 X1 X1 X1 S0 X1 X1 X1",
         delivery="low_carb=LX3",
+        potato=True,
         note=(
             "An Israeli schnitzel is coated with beaten egg and "
-            "breadcrumbs and fried in oil: egg is core, dairy is none. The "
+            "breadcrumbs and fried in oil: egg is core, dairy is none. The fries are "
+            "deep_fried and can be left off; how the schnitzel itself was "
+            "fried is not written, which alone is possible. The "
             "coating is one moderate carbohydrate and the fries are a side: "
             "low carb swaps or halves the side."
         ),
@@ -253,11 +277,12 @@ TABLE: tuple[Row, ...] = (
         expect="R1 LM2 S0 P2 S0 S0 M1 S0 S0 S0 S0 X1 X1",
         delivery="low_carb=LX3 gluten_free=X2",
         notes="low_carb=low_carb_legumes",
+        also="gluten grains refined_grain",
         note=(
             "The pita is a container filled at assembly: order the plate "
             "version. This menu line offers none, so delivery mode refuses. "
-            "Flour in the falafel mix is usual, and the written pita "
-            "outranks it."
+            "Flour in the falafel mix is usual too: the pita is removable, "
+            "and the mix is a question of its own."
         ),
     ),
     _row(
@@ -320,9 +345,10 @@ TABLE: tuple[Row, ...] = (
             "keto=R7 low_carb=LX3 dairy_free=X2 gluten_free=X2 "
             "vegetarian=X2 pescatarian=X2 vegan=X2 paleo=X2 whole_food=X2"
         ),
+        notes="lactose_free=low_lactose",
         note=(
             "Parmesan is a hard cheese with almost no lactose: lactose-free "
-            "reads suitable. Caesar dressing usually holds "
+            "reads suitable, with a note. Caesar dressing usually holds "
             "anchovy and egg, and neither is written: possible. The "
             "chicken is added on top: removable."
         ),
@@ -349,15 +375,17 @@ TABLE: tuple[Row, ...] = (
         "Pizza Margherita",
         text="רוטב עגבניות, מוצרלה, בזיליקום",
         groups="dairy=core:מוצרלה; " + _DOUGH.format("פיצה"),
-        kind="other",
+        kind="low_lactose",
         protein="medium",
         load="high",
         carb="carb_body",
-        expect="R1 LX1 S0 P2 X1 X1 X1 S0 S0 S0 X1 X1 X1",
+        expect="R1 LX1 S0 P2 X1 S0 X1 S0 S0 S0 X1 X1 X1",
+        notes="lactose_free=low_lactose",
         note=(
             "The owner's ruling: a pizza is built around its cheese. With "
             "no cheese-less or vegan-cheese option on the menu, dairy is "
-            "core and the app suggests another dish."
+            "core and the app suggests another dish. Mozzarella has little "
+            "lactose: lactose-free accepts it, with a note."
         ),
     ),
     _row(
@@ -402,6 +430,8 @@ TABLE: tuple[Row, ...] = (
         carb="keto_core in_bread carb_choice",
         expect="Y2 LM2 S0 P1 S0 S0 M1 X1 X1 S0 X1 M1 M1",
         delivery="keto=R7 low_carb=LX3 gluten_free=X2 paleo=X2 whole_food=X2",
+        notes="paleo=paleo_potato",
+        potato=True,
         note=(
             "The paid optional cheese is ignored: dairy is none. The side "
             "is a mandatory choice with a salad, so deep_fried is removable "
@@ -423,7 +453,7 @@ TABLE: tuple[Row, ...] = (
         delivery=(
             "keto=R7 low_carb=LX3 dairy_free=X2 gluten_free=X2 paleo=X2 whole_food=X2"
         ),
-        notes="paleo=paleo_processed_meat",
+        notes="lactose_free=low_lactose paleo=paleo_processed_meat",
         note=(
             "A slice laid on a burger is removable, cheese or bacon. Paleo "
             "versions differ on bacon: a note, not a refusal."
@@ -438,6 +468,7 @@ TABLE: tuple[Row, ...] = (
         load="high",
         carb="in_bread",
         expect="R4 LX1 S0 P2 X1 S0 X1 S0 S0 S0 X1 X1 X1",
+        notes="lactose_free=low_lactose",
         note=(
             "The bread is cooked with the cheese, not filled at assembly: "
             "built in. A sandwich whose bread is built in is a high carb "
@@ -449,15 +480,16 @@ TABLE: tuple[Row, ...] = (
         "Sabich in a pita",
         text="חציל מטוגן, ביצה קשה, טחינה, סלט קצוץ",
         groups=_BREAD.format("פיתה")
-        + "; egg=removable:ביצה קשה; deep_fried=core:חציל מטוגן",
+        + "; egg=removable:ביצה קשה; deep_fried=possible:חציל מטוגן",
         protein="medium",
         load="trace",
         carb="keto_core in_bread | check_coating",
-        expect="Y2 LM2 S0 P2 S0 S0 M1 S0 S0 S0 M1 M1 X1",
-        delivery="keto=R7 low_carb=LX3 gluten_free=X2 vegan=X2 paleo=X2",
+        expect="Y2 LM2 S0 P2 S0 S0 M1 S0 S0 S0 M1 M1 M1",
+        delivery="keto=R7 low_carb=LX3 gluten_free=X2 vegan=X2 paleo=X2 whole_food=X2",
         note=(
             "A sabich salad is the same dish without bread. Leaving the "
-            "egg out is reasoning only: no source was read for it."
+            "egg out is reasoning only: no source was read for it. How the "
+            "aubergine was fried is not written: possible."
         ),
     ),
     _row(
@@ -511,12 +543,13 @@ TABLE: tuple[Row, ...] = (
         "Fish and chips",
         text="פילה בקלה מטוגן בבלילת בירה, צ'יפס",
         groups=_DOUGH.format("בלילת בירה")
-        + "; fish_seafood=core:בקלה; deep_fried=core:מטוגן",
+        + "; fish_seafood=core:בקלה; deep_fried=core:צ'יפס",
         protein="high",
         load="moderate",
         carb="keto_core coated fixed_carb_side",
         expect="R2 LM2 S0 P1 S0 S0 X1 X1 S0 S0 X1 X1 X1",
         delivery="low_carb=LX3",
+        potato=True,
     ),
     _row(
         "פאד תאי טופו",
@@ -563,7 +596,7 @@ TABLE: tuple[Row, ...] = (
         text="נתחי עוף בציפוי פריך",
         groups=_MAYBE_FLOUR.format("ציפוי פריך")
         + "; meat=core:עוף; added_sugar=core:חמוץ מתוק"
-        + "; deep_fried=core:ציפוי פריך",
+        + "; deep_fried=possible:ציפוי פריך",
         protein="high",
         load="high",
         carb="keto_core coated sweet_or_starch_cooked_in",
@@ -571,7 +604,7 @@ TABLE: tuple[Row, ...] = (
         note=(
             "A coating and a sweet sauce are two components that cannot be "
             "removed: a high carb load. The coating may be wheat flour or "
-            "starch: possible."
+            "starch, fried in deep oil or not: possible."
         ),
     ),
     _row(
@@ -613,7 +646,8 @@ TABLE: tuple[Row, ...] = (
         carb="keto_core fixed_carb_side",
         expect="Y1 LM2 S0 P1 M2 M2 M2 X1 X1 S0 X1 M2 X1",
         delivery="keto=R7 low_carb=LX3",
-        notes="paleo=paleo_processed_meat",
+        notes="paleo=paleo_processed_meat,paleo_potato",
+        potato=True,
         note=(
             "Mashed potato usually holds butter or milk: dairy is "
             "possible, and the heavier kind is recorded. Processed meats "
@@ -632,6 +666,7 @@ TABLE: tuple[Row, ...] = (
         load="high",
         carb="carb_body",
         expect="R1 LX1 S0 P1 S0 S0 X1 X1 X1 S0 X1 X1 M2",
+        potato=True,
         note=(
             "Wheat berries are a whole grain: grains and gluten, not "
             "refined_grain. A sausage in a cholent is background knowledge "
@@ -821,10 +856,13 @@ TABLE: tuple[Row, ...] = (
             "gluten_free=X2 vegan=X2 "
             "paleo=X2 whole_food=X2"
         ),
+        also="dairy gluten grains refined_grain",
+        also_kind="other",
         note=(
             "Beef stock is the most common base of onion soup: meat is "
             "possible. A body of cooked onion is a moderate carbohydrate "
-            "(inference)."
+            "(inference). The crouton and the cheese can go; the soup under "
+            "them may be thickened with flour and butter: ask as well."
         ),
     ),
     _row(
@@ -961,11 +999,12 @@ TABLE: tuple[Row, ...] = (
         "כרובית מטוגנת",
         "Fried cauliflower",
         text="עם טחינה ולימון",
-        groups=_MAYBE_FLOUR.format("כרובית מטוגנת") + "; deep_fried=core:מטוגנת",
+        groups=_MAYBE_FLOUR.format("כרובית מטוגנת") + "; deep_fried=possible:מטוגנת",
         protein="low",
         load="trace",
         carb="keto_core | check_coating",
-        expect="Y6 LS0 S0 P3 S0 S0 M2 S0 S0 S0 S0 M2 X1",
+        expect="Y6 LS0 S0 P3 S0 S0 M2 S0 S0 S0 S0 M2 M2",
+        note="How it was fried is not written: ask (the owner's answer c07).",
     ),
     _row(
         "חציל שרוף על האש",
@@ -997,11 +1036,12 @@ TABLE: tuple[Row, ...] = (
         "Gluten-free pizza",
         text="בצק ללא גלוטן, רוטב עגבניות, מוצרלה",
         groups="dairy=core:מוצרלה; grains=core:בצק; refined_grain=core:בצק",
-        kind="other",
+        kind="low_lactose",
         protein="medium",
         load="high",
         carb="carb_body",
-        expect="R1 LX1 S0 P2 X1 X1 S0 S0 S0 S0 X1 X1 X1",
+        expect="R1 LX1 S0 P2 X1 S0 S0 S0 S0 S0 X1 X1 X1",
+        notes="lactose_free=low_lactose",
         note=(
             "The menu's own word wins: gluten is none, and the app says "
             "that no gluten ingredients are listed. It is still a "
@@ -1018,10 +1058,11 @@ TABLE: tuple[Row, ...] = (
         carb="keto_core carb_base_or_topping",
         expect="Y3 LM2 S0 P2 S0 S0 S0 M1 S0 S0 M1 S0 S0",
         delivery="keto=R7 low_carb=LX3 vegetarian=X2 vegan=X2",
+        notes="paleo=paleo_potato",
+        potato=True,
         note=(
             "Green beans are a vegetable, not legumes. A potato is not a "
-            "grain, and paleo versions differ on it: no fact holds it, so "
-            "paleo cannot see it."
+            "grain, and paleo versions differ on it: a note."
         ),
     ),
     _row(
@@ -1054,10 +1095,11 @@ TABLE: tuple[Row, ...] = (
         carb="carb_body",
         expect="R1 LX1 S0 P3 M1 M1 S0 S0 S0 S0 M1 M1 S0",
         delivery="dairy_free=X2 lactose_free=X2 vegan=X2 paleo=X2",
+        notes="paleo=paleo_potato",
+        potato=True,
         note=(
             "A baked potato is 64 g of carbohydrate (USDA): a high carb "
-            "load. Paleo versions differ on white potatoes, and no fact "
-            "holds a potato."
+            "load. Paleo versions differ on white potatoes: a note."
         ),
     ),
     _row(
@@ -1068,6 +1110,8 @@ TABLE: tuple[Row, ...] = (
         load="high",
         carb="carb_body",
         expect="R1 LX1 S0 P3 S0 S0 M2 S0 S0 S0 S0 M2 X1",
+        notes="paleo=paleo_potato",
+        potato=True,
         note=(
             "Fries with a flour coating are a named hidden source of "
             "gluten: ask. Whether the fryer is shared is not known."
@@ -1124,11 +1168,12 @@ TABLE: tuple[Row, ...] = (
             "ניתן להזמין עם גבינה טבעונית או ללא גבינה"
         ),
         groups="dairy=removable+opt:מוצרלה; " + _DOUGH.format("פיצה"),
-        kind="other",
+        kind="low_lactose",
         protein="medium",
         load="high",
         carb="carb_body",
-        expect="R1 LX1 S0 P2 M1 M1 X1 S0 S0 S0 M1 X1 X1",
+        expect="R1 LX1 S0 P2 M1 S0 X1 S0 S0 S0 M1 X1 X1",
+        notes="lactose_free=low_lactose",
         note=(
             "The menu itself offers a vegan cheese or no cheese: the only "
             "way pizza cheese becomes removable. The app then points at "
@@ -1377,7 +1422,7 @@ TABLE: tuple[Row, ...] = (
         "Moroccan cigars",
         text="בצק דק מטוגן במילוי בשר טחון, אבקת סוכר מעל",
         groups=_DOUGH.format("בצק דק")
-        + "; meat=core:בשר טחון; deep_fried=core:מטוגן"
+        + "; meat=core:בשר טחון; deep_fried=possible:מטוגן"
         + "; added_sugar=removable:אבקת סוכר",
         protein="medium",
         load="moderate",
@@ -1399,6 +1444,8 @@ TABLE: tuple[Row, ...] = (
         load="high",
         carb="carb_body|check_binder",
         expect="R1 LX1 S0 P2 S0 S0 M2 X1 X1 S0 X1 M2 M2",
+        notes="paleo=paleo_potato",
+        potato=True,
         note=(
             "The potato is the body the diner bites through, not a thin "
             "wrapper: the load is high. The closest call of the group."
@@ -1521,6 +1568,88 @@ TABLE: tuple[Row, ...] = (
         note=(
             "Granola is sweetened with honey or another sweetener, so a "
             "vegan asks which."
+        ),
+    ),
+    _row(
+        "שניצל עוף בציפוי שקדים",
+        "Almond-coated chicken schnitzel",
+        text="עם סלט ירוק",
+        groups="meat=core:עוף; egg=core:שניצל; deep_fried=possible:שניצל",
+        protein="high",
+        load="trace",
+        carb="keto_core",
+        expect="G1 LS0 S0 P1 S0 S0 S0 X1 X1 S0 X1 S0 M2",
+        note=(
+            "A schnitzel with no crumbs, and no word on how it was fried: "
+            "whole food asks (the owner's answer c07)."
+        ),
+    ),
+    _row(
+        "ספיישל השף",
+        "The chef's special",
+        text="מוגש עם צ'יפס",
+        groups="deep_fried=removable:צ'יפס",
+        protein="unknown",
+        load="unknown",
+        carb="fixed_carb_side missing_info",
+        expect="Y5 LM3 M3 P4 M3 M3 M3 M3 M3 M3 M3 M3 M1",
+        delivery="whole_food=X2",
+        notes="paleo=paleo_potato",
+        potato=True,
+        note=(
+            "What the text does say comes first: leave the fries off, and "
+            "then ask what is in the dish (the owner's answer c05)."
+        ),
+    ),
+    _row(
+        "סלט בטטה טבעוני",
+        "Vegan sweet potato salad",
+        text="עלים ירוקים, אגוזים, ברוטב דבש ולימון",
+        groups="honey=possible:דבש",
+        protein="low",
+        load="moderate",
+        carb="carb_body",
+        expect="R1 LS0 M2 P3 S0 S0 S0 S0 S0 S0 M2 S0 S0",
+        notes="paleo=paleo_honey",
+        note=(
+            "The menu's vegan stands, but the same dish names honey: ask "
+            "(the owner's answer c09). A sweet potato is no potato."
+        ),
+    ),
+    _row(
+        "לזניה בשר ומוצרלה",
+        "Meat and mozzarella lasagne",
+        groups="dairy=core:מוצרלה; "
+        + _DOUGH.format("לזניה")
+        + "; meat=core:בשר; egg=possible:לזניה",
+        kind="low_lactose",
+        protein="medium",
+        load="high",
+        carb="carb_body",
+        expect="R1 LX1 S0 P2 X1 M2 X1 X1 X1 S0 X1 X1 X1",
+        notes="lactose_free=low_lactose",
+        also="dairy",
+        also_kind="other",
+        note=(
+            "Lactose-free accepts the mozzarella that is written, and asks "
+            "about the white sauce that is usually under it."
+        ),
+    ),
+    _row(
+        "סלט עגבניות ומוצרלה",
+        "Tomato and mozzarella salad",
+        text="בזיליקום ושמן זית",
+        groups="dairy=removable:מוצרלה",
+        kind="low_lactose",
+        protein="medium",
+        load="trace",
+        carb="keto_core",
+        expect="G1 LS0 S0 P2 M1 S0 S0 S0 S0 S0 M1 M1 S0",
+        delivery="dairy_free=X2 vegan=X2 paleo=X2",
+        notes="lactose_free=low_lactose",
+        note=(
+            "The owner's answer c02: mozzarella suits lactose-free, with a "
+            "note that says it has a little."
         ),
     ),
 )
@@ -1665,6 +1794,12 @@ def _groups_cell(row: Row) -> str:
         parts.append(
             f"`{group}` {row.groups[group]}{option}{kind} ({row.evidence[group]})"
         )
+    if row.also:
+        kind = f", kind {row.also_kind}" if row.also_kind != "none" else ""
+        names = ", ".join(f"`{group}`" for group in row.also)
+        parts.append(f"may also hide: {names}{kind}")
+    if row.potato:
+        parts.append("a potato")
     return "; ".join(parts) or "none"
 
 
@@ -1679,7 +1814,8 @@ def render() -> str:
         "",
         "A group that is not listed is `none`. The words in brackets are the",
         'evidence. "option" means the group is in `option_exists`, and "kind"',
-        'is the dish\'s `dairy_kind` or `sugar_kind`. "Load" is `carb_load`.',
+        'is the dish\'s `dairy_kind` or `sugar_kind`. "May also hide" and "a',
+        'potato" are the keys the server adds. "Load" is `carb_load`.',
         "",
         "| # | Dish | Type | Groups | Protein | Load | Carb facts | Flags |",
         "|---|---|---|---|---|---|---|---|",

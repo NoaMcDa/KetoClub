@@ -25,7 +25,8 @@ the launch is GitHub epic #851.
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
-- The words of the waiter lines and notes for them are drafts.
+- The questions to the waiter on a menu that makes no changes are drafts, and so is
+  the word "Cheese" in the lactose note when the menu names no cheese (D78).
 
 **Keton**
 
