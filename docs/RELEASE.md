@@ -63,9 +63,11 @@ phone build. Everything about the stores waits in section 3.
 - [ ] `main` is green on all required checks: `backend`, `quality`, `test`,
       `integration`, `build (web)`, `build (apk)`, `security` ("Security
       scanning", D52; see "Security review" below).
-- [ ] The `ios` job (builds `flutter build ios --release --no-codesign`) is
-      green on the latest push to `main`. It only runs on push to `main`,
-      not on pull requests, so check it separately after merging.
+- [ ] For a store release only: the "iOS build" workflow
+      (`.github/workflows/ios.yml`, which runs `flutter build ios --release
+      --no-codesign`) is green on the release commit. Nothing starts it but a
+      person, under Actions → iOS build → Run workflow. No merge and no web
+      release waits for it.
 
 ### Backend
 
@@ -225,8 +227,8 @@ to pay for the stores: Apple is $99 a year and Google Play is $25 once
       Developer Program membership, a distribution certificate and
       provisioning profile for bundle id `club.keto.app`, and Xcode signed
       in to that team (the Runner target's `CODE_SIGN_STYLE` is
-      `Automatic`, so Xcode can pick the profile once a team is set). CI's
-      `ios` job only proves `--no-codesign` builds; it does not exercise
+      `Automatic`, so Xcode can pick the profile once a team is set). The
+      "iOS build" workflow only proves `--no-codesign` builds; it does not exercise
       signing at all.
 
 ### Komeet Premium, before it is switched on (D53)
