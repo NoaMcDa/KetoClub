@@ -246,7 +246,7 @@ void main() {
       // Act
       await _openExplore(tester);
 
-      // Assert: the line saying what KetoClub does not open, the website
+      // Assert: the line saying what Komeet does not open, the website
       // field, the way to the Scan tab, and no menu fetched or classified.
       expect(find.text(_en.discoveryWebBody), findsOneWidget);
       expect(find.text(_en.venueSearchLabelWeb), findsOneWidget);

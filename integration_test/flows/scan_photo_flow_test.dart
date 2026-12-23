@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §18.4; issue
 // #84, D15, D32): the journey of choosing two photographed menu pages on the
-// Scan tab, having KetoClub's server read them, and seeing the transcribed
+// Scan tab, having Komeet's server read them, and seeing the transcribed
 // menu headed by the page each dish was read from (issue #296).
 //
 // The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
@@ -133,7 +133,7 @@ void main() {
         // Act: analyse the pages.
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: exactly one request, to KetoClub's server, carrying both
+        // Assert: exactly one request, to Komeet's server, carrying both
         // pages in the order the user arranged (black first now).
         expect(server.requests, hasLength(1));
         final pages = server.requests.single.pages;

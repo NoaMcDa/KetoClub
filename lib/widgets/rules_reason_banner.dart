@@ -18,7 +18,7 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 /// [MenuAnalysisFailureReason] and both leave the user reading rule-based
 /// verdicts without knowing why the backend did not answer.
 ///
-/// Renders nothing for a Keton result ([ModelEngine]): that is KetoClub's
+/// Renders nothing for a Keton result ([ModelEngine]): that is Komeet's
 /// own classifier answering, not a fallback, so there is no reason to
 /// explain (issue #528), and a caller can pass `MenuController.engine`
 /// straight through without its own type check.

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**KetoClub** is a restaurant menu analysis platform designed to help keto dieters find safe dining options. The app ingests live menus from restaurant delivery platforms, classifies dishes by keto-compatibility, and generates automatic waiter instructions for modifications.
+**Komeet** (called KetoClub until 2026-12-23; the repository, the Dart package, the `KETOCLUB_*` settings and the `X-KetoClub-*` headers keep the old name) is a restaurant menu analysis platform designed to help keto dieters find safe dining options. The app ingests live menus from restaurant delivery platforms, classifies dishes by keto-compatibility, and generates automatic waiter instructions for modifications.
 
 > **Status: Phase 1 and Phase 2 are built and merged, Phase 3 backend
 > foundations and hosted classification have landed underneath both, and

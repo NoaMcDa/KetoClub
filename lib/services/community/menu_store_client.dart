@@ -22,7 +22,7 @@ import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 /// enforces the same cap and answers 413 to anything over it.
 const int maxMenuUploadBytes = 768 * 1024;
 
-/// Contributes one fetched menu, and its analysis, to KetoClub's shared
+/// Contributes one fetched menu, and its analysis, to Komeet's shared
 /// menu store on the backend (issue #309).
 ///
 /// Interface only: `di.dart` is the only file that constructs a concrete
@@ -245,7 +245,7 @@ sealed class MenuStoreResult {
 }
 
 /// The upload would replace the menu of a restaurant already on the map,
-/// so it waits for KetoClub's review (HTTP 202, architecture.md D62): the
+/// so it waits for Komeet's review (HTTP 202, architecture.md D62): the
 /// menu on the map stays until the owner approves it.
 @immutable
 final class MenuQueuedForReview extends MenuStoreResult {
@@ -334,7 +334,7 @@ enum MenuStoreFailureReason {
   rejected,
 
   /// The backend answered 401 `appCheckRequired` (architecture.md D52): it
-  /// asks for proof that the upload comes from KetoClub's own app, and
+  /// asks for proof that the upload comes from Komeet's own app, and
   /// this device could not give it (an old or modified app, a device that
   /// failed its integrity check).
   appNotVerified,
@@ -366,7 +366,7 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
   MenuStoreFailureReason.badResponse,
 };
 
-/// [MenuStoreClient] backed by KetoClub's own backend: one
+/// [MenuStoreClient] backed by Komeet's own backend: one
 /// `POST {base}/v1/menus` per [upload].
 ///
 /// **A signed-in account uploads (architecture.md D62).** An [upload]
@@ -436,7 +436,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   /// §3.4).
   static const String installIdHeader = 'X-KetoClub-Install-Id';
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long the single HTTP request is given before it is abandoned.

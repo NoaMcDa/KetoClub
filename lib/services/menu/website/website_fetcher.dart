@@ -21,7 +21,7 @@ final class WebsitePage extends WebsiteFetchResult {
   final Uri finalUrl;
 }
 
-/// A PDF document, as bytes: read by KetoClub's server's page reader
+/// A PDF document, as bytes: read by Komeet's server's page reader
 /// (D19, D33).
 final class WebsitePdf extends WebsiteFetchResult {
   /// Creates a PDF holding [bytes], read from [finalUrl].
@@ -56,7 +56,7 @@ final class WebsiteFetchFailed extends WebsiteFetchResult {
 /// Two implementations with the same rules: `DirectWebsiteFetcher` on
 /// iOS and Android, which fetch sites themselves (D17), and
 /// `BackendWebsiteFetcher` on web, where a browser cannot read another
-/// site (D11). Either way the request is logged out, names KetoClub in its
+/// site (D11). Either way the request is logged out, names Komeet in its
 /// User-Agent (where the platform lets it), honours `robots.txt` and the
 /// `noai`/TDM opt-out headers, and is size-capped. Never throws.
 abstract interface class WebsiteFetcher {

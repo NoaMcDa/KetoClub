@@ -1,3 +1,3 @@
-"""KetoClub backend application package."""
+"""Komeet backend application package."""
 
 __version__ = "0.1.0"

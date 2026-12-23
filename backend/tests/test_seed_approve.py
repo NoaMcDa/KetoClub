@@ -406,7 +406,7 @@ def test_the_real_store_route_takes_the_upload_and_puts_it_on_the_map(
     assert pin["place_id"] == "osm:node/1001"
     assert (pin["latitude"], pin["longitude"]) == (32.0702, 34.7741)
     assert pin["counts"]["green"] == 2
-    # "Added by KetoClub" (#649): the operator route marks the pin seed.
+    # "Added by Komeet" (#649): the operator route marks the pin seed.
     (tile_pin,) = tile.json()["pins"]
     assert tile_pin["source"] == "seed"
 

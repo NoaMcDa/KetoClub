@@ -148,7 +148,7 @@ void main() {
         // The street search names where the typed text goes.
         expect(l10n.termsStreetSearchServer, contains('Photon'));
         expect(l10n.termsStreetSearchDirect, contains('Photon'));
-        expect(l10n.termsStreetSearchDirect, isNot(contains('KetoClub')));
+        expect(l10n.termsStreetSearchDirect, isNot(contains('Komeet')));
         // Turning analysis off names the Settings section it is in.
         expect(
           l10n.termsMenusTurnOff(l10n.settingsAiPrivacy),

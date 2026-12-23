@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# The Cloud Run deployment of the KetoClub backend and its cost cap (#666).
+# The Cloud Run deployment of the Komeet backend and its cost cap (#666).
 #
 # Sourced by every script in this folder; never run on its own. The values
 # that make the instance cap are constants here, in git, and no environment

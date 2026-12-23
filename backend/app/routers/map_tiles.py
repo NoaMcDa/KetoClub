@@ -9,7 +9,7 @@
 
 ``score`` may be null; ``green`` counts the green food dishes; ``source``
 is ``scan``, ``paste``, ``website``, ``pdf`` or ``seed`` (added by
-KetoClub's script). ``id`` is the restaurant's
+Komeet's script). ``id`` is the restaurant's
 (``app.store.base.restaurant_id``): ``place_`` and the URL-encoded place id
 of a menu keyed ``place/<id>`` (D46). An empty cell is ``"pins": []``.
 

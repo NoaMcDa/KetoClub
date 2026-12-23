@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #664,
-// D53): KetoClub Premium in a build that sells it. A person on the free
+// D53): Komeet Premium in a build that sells it. A person on the free
 // plan reaches a gate (Recent's Keep, Premium's offline use), sees the
 // paywall, and continues as free with nothing kept; then subscribes and
 // the same Keep goes ahead. The store is the app's own preview, which

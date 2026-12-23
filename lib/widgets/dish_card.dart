@@ -108,7 +108,7 @@ class DishCard extends StatefulWidget {
   final ValueChanged<DishRow>? onFeedback;
 
   /// How many diners shared that the dish worked for them (issue #656), as
-  /// KetoClub's backend counts them. 0, the default, draws nothing, as every
+  /// Komeet's backend counts them. 0, the default, draws nothing, as every
   /// call site before it did.
   final int confirmations;
 
@@ -246,7 +246,7 @@ class _DishCardState extends State<DishCard> {
       ],
     );
     // The badge header over [details], full width: the artboard's photo
-    // tile is gone, since KetoClub shows no platform's photographs
+    // tile is gone, since Komeet shows no platform's photographs
     // (architecture.md D39). The note and script-disclosure rows follow.
     //
     // The "add a note" icon sits at the corner of the header, opposite the

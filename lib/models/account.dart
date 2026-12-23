@@ -101,7 +101,7 @@ final class AccountProfile {
   int get hashCode => Object.hash(nickname, anonymous);
 }
 
-/// Why an account request to KetoClub's backend did not succeed.
+/// Why an account request to Komeet's backend did not succeed.
 enum AccountFailureReason {
   /// This build has no backend URL; nothing was sent.
   notConfigured,
@@ -135,13 +135,13 @@ enum AccountFailureReason {
   /// The nickname holds a character it may not.
   nicknameCharacters,
 
-  /// The nickname is one KetoClub keeps.
+  /// The nickname is one Komeet keeps.
   nicknameReserved,
 
   /// Showing contributions under a name needs a nickname.
   nicknameRequired,
 
-  /// The backend asked for proof that the request comes from KetoClub's
+  /// The backend asked for proof that the request comes from Komeet's
   /// own app (401 `appCheckRequired`, architecture.md D52) and this device
   /// could not give it. The person stays signed in.
   appNotVerified,

@@ -24,7 +24,7 @@ import 'package:ketoclub/services/place/place_search_service.dart';
 ///
 /// **User-Agent.** Photon's public instance answers `403` to Dart's
 /// default `User-Agent` (`Dart/… (dart:io)`), so on a phone the request
-/// names KetoClub with [photonUserAgent], the string the backend's
+/// names Komeet with [photonUserAgent], the string the backend's
 /// `GEOCODER_USER_AGENT` defaults to. In a browser ([runsInBrowser]) the
 /// header is left out, as the Wolt adapter and the website fetcher leave
 /// theirs out: a page cannot set it (it is a forbidden header name), and
@@ -65,7 +65,7 @@ final class PhotonPlaceSearchService implements PlaceSearchService {
   /// to find it, as Photon's fair-use policy asks, and is the backend's
   /// `GEOCODER_USER_AGENT` default.
   static const String photonUserAgent =
-      'KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)';
+      'Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)';
 
   /// Photon's host.
   static const String host = 'photon.komoot.io';

@@ -9,7 +9,7 @@ the check that counts.
 The rules: Unicode NFC, spaces at either end dropped; 3 to 24 characters;
 letters of any script (Hebrew and Latin alike), combining marks, digits, a
 space, ``_``, ``-`` and ``.``; at least one letter; starting with a letter or
-a digit; never two spaces in a row; and none of the names KetoClub keeps
+a digit; never two spaces in a row; and none of the names Komeet keeps
 for itself or for "no name".
 
 Not checked yet: abuse words (TODO, #663: a word list in both languages,
@@ -33,6 +33,8 @@ _HAS_LETTER: Final = regex.compile(r"\p{L}")
 
 RESERVED: Final = frozenset(
     {
+        "komeet",
+        "komeetteam",
         "ketoclub",
         "ketoclubteam",
         "keton",
@@ -42,6 +44,7 @@ RESERVED: Final = frozenset(
         "support",
         "anonymous",
         "anon",
+        "קומיט",
         "קטוקלאב",
         "קטוקלוב",
         "אנונימי",
@@ -50,7 +53,7 @@ RESERVED: Final = frozenset(
         "מנהלת",
     }
 )
-"""Names KetoClub keeps, compared with spaces, ``_``, ``-`` and ``.`` taken
+"""Names Komeet keeps, compared with spaces, ``_``, ``-`` and ``.`` taken
 out and case folded: a contributor must not look like the team, or like no
 one."""
 

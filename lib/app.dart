@@ -147,7 +147,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       client: dependencies.accountClient,
       hints: dependencies.accountHints,
     );
-    // KetoClub Premium (issue #664, D53), app-lifetime: one answer for
+    // Komeet Premium (issue #664, D53), app-lifetime: one answer for
     // every gate. It reads the store only when a gate or the paywall asks;
     // in a build that sells nothing it gates nothing.
     _premium = PremiumController(
@@ -483,7 +483,7 @@ Route<void>? generateRoute(
     );
   }
 
-  // The KetoClub Premium paywall (issue #664, D53): opened by a gate, with
+  // The Komeet Premium paywall (issue #664, D53): opened by a gate, with
   // the gated feature as the route's arguments, or from Settings with none.
   // A page of its own, with no navigation bar, so the tab a gate opened it
   // from stays the one Back returns to. A build that sells no Premium has

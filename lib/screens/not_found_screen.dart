@@ -6,7 +6,7 @@ import 'package:ketoclub/widgets/content_width.dart';
 
 /// The page an address that is no route of ours opens on (issue #595): a
 /// web link that is old, cut short or mistyped, or a `/venue/...` path
-/// naming no source KetoClub reads.
+/// naming no source Komeet reads.
 ///
 /// It used to land on Explore with no word of why, as though the link had
 /// worked. This says the page does not exist and offers the way home;

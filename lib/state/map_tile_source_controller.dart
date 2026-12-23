@@ -6,7 +6,7 @@ import 'package:ketoclub/services/storage/map_tile_source_store.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 
 /// Where the map's background tiles come from right now (architecture.md
-/// D63): the source KetoClub's backend names, switchable without an app
+/// D63): the source Komeet's backend names, switchable without an app
 /// update, else the build's own ([builtIn]).
 ///
 /// [load] runs once, the first time the map is drawn: it reads the source

@@ -9,7 +9,7 @@ import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// Sends a diner's report of something on the map to KetoClub's review
+/// Sends a diner's report of something on the map to Komeet's review
 /// queue (issue #660): a restaurant that is wrong, closed, offensive or
 /// spam, or a contribution that is.
 ///
@@ -57,7 +57,7 @@ enum ReportFailureReason {
   /// What was reported is no longer there (or no longer shown).
   notFound,
 
-  /// The backend could not tell this is KetoClub's own app (App Check,
+  /// The backend could not tell this is Komeet's own app (App Check,
   /// architecture.md D52).
   appNotVerified,
 
@@ -96,7 +96,7 @@ final class ReportFailed extends ReportResult {
   int get hashCode => reason.hashCode;
 }
 
-/// [ReportClient] over KetoClub's backend's report route.
+/// [ReportClient] over Komeet's backend's report route.
 ///
 /// Sends the install id and, when the build has one, an App Check token
 /// (the route is a write, D52). A contribution's report also sends
@@ -138,7 +138,7 @@ final class BackendReportClient implements ReportClient {
        // ignore: prefer_initializing_formals
        _authService = authService;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits.

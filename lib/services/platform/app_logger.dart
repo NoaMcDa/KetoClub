@@ -8,7 +8,7 @@ const int _infoLevel = 800;
 /// the conventional "warning" severity.
 const int _warnLevel = 900;
 
-/// The name every log record is tagged with, so KetoClub's own log lines
+/// The name every log record is tagged with, so Komeet's own log lines
 /// are easy to filter out of plugin noise.
 const String _logName = 'ketoclub';
 

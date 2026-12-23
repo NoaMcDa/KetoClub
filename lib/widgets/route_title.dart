@@ -8,7 +8,7 @@ import 'package:flutter/services.dart'
 import 'package:ketoclub/utils/constants.dart';
 
 /// The browser-tab (and task-switcher) title for a page called [page]:
-/// `"Inventa · KetoClub"`, or just the app name when [page] is null or blank
+/// `"Inventa · Komeet"`, or just the app name when [page] is null or blank
 /// (issue #226).
 ///
 /// Pure, so the format is tested without a widget tree. The separator is a
@@ -22,7 +22,7 @@ String documentTitle(String? page, {String app = appName}) {
 /// Keeps the document title in step with the route it sits in (issue #226).
 ///
 /// `MaterialApp.title` is one string for the whole app, so every tab and
-/// every history entry read "KetoClub". This wraps a route's content and
+/// every history entry read "Komeet". This wraps a route's content and
 /// sets the title to [documentTitle] of [page] while that route is the
 /// current one.
 ///

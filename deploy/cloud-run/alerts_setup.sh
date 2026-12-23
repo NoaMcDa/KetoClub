@@ -76,7 +76,7 @@ import json, sys
 print(json.dumps({
     "type": "email",
     "displayName": sys.argv[1],
-    "description": "KetoClub alerts to the owner (D52)",
+    "description": "Komeet alerts to the owner (D52)",
     "labels": {"email_address": sys.argv[2]},
 }))
 ' "${ALERT_CHANNEL_NAME}" "${email}" >"${work}/channel.json"

@@ -1,5 +1,5 @@
 name: ketoclub
-description: "KetoClub: Restaurant menu analyzer for keto dieters. Classify dishes by keto-compatibility and generate waiter instructions for modifications. Web, iOS, and Android."
+description: "Komeet: Restaurant menu analyzer for keto dieters. Classify dishes by keto-compatibility and generate waiter instructions for modifications. Web, iOS, and Android."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -63,7 +63,7 @@ dependencies:
   # downsize is kept as a first pass, with image_downscaler.dart as a
   # second pass. Only device_page_picker.dart imports it.
   image_picker: ^1.2.3
-  # Support KetoClub's tips on iOS and Android (issue #676, D51): three
+  # Support Komeet's tips on iOS and Android (issue #676, D51): three
   # consumable products. BSD-3; only
   # services/support/store_tip_store.dart imports it.
   in_app_purchase: ^3.3.2

@@ -79,7 +79,7 @@ final class NoMenuLink extends MenuLocation {
 ///    ([linkLanguages]) ranks below every menu-named link that is Hebrew
 ///    or unmarked, though still above a PDF nothing names (#716): a Hebrew
 ///    menu page's `EN` switcher to `/en/menu-2/` is its menu in English,
-///    which KetoClub cannot classify yet. When such a link is still the
+///    which Komeet cannot classify yet. When such a link is still the
 ///    best, its Hebrew twin is taken instead: the same address without its
 ///    language mark, when the page links it. With no twin, the link is kept
 ///    but marked [MenuLinkFound.ownTextFirst], so the page's own text is

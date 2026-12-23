@@ -3178,7 +3178,7 @@ void main() {
     });
 
     /// An analysis of [menu] by [engine] under the default settings, made
-    /// at [analysedAt], as KetoClub's backend answers with one (D25).
+    /// at [analysedAt], as Komeet's backend answers with one (D25).
     MenuAnalysed arrivedAnalysis(
       Menu menu, {
       AnalysisEngine engine = const ModelEngine(
@@ -4311,7 +4311,7 @@ void main() {
   });
 }
 
-/// A scan read from the user's pages at [readAt], as KetoClub's server
+/// A scan read from the user's pages at [readAt], as Komeet's server
 /// answers one (D33): four transcribed dishes under the scanned category,
 /// with Keton's verdicts made under a consenting user's options. The Scan
 /// tab's hand-off stores it as is.

@@ -190,7 +190,7 @@ class MenuUploadRequest(BaseModel):
     ``origin`` (D47) says more precisely where the menu came from, for its
     pin on the map: ``paste`` or ``pdf`` for a ``scan``, ``pdf`` for a
     ``website``. Null (an app that does not send it) shows ``source``.
-    ``seed``, KetoClub's own script's mark (D49), is never accepted here:
+    ``seed``, Komeet's own script's mark (D49), is never accepted here:
     no upload can claim it.
     """
 

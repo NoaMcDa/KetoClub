@@ -48,7 +48,7 @@ const RestaurantPlace _vitrina = RestaurantPlace(
 /// The backend the client is pointed at; never reached, [_Backend] answers.
 final Uri _backend = Uri.parse('http://backend.flow.test');
 
-/// KetoClub's confirmation routes, counted in memory as the backend does:
+/// Komeet's confirmation routes, counted in memory as the backend does:
 /// a dish once per install, a restaurant's diners once per install.
 final class _Backend {
   /// Starts with [earlierDiners] diners who shared at Vitrina before.

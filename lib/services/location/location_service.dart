@@ -134,7 +134,7 @@ abstract interface class LocationService {
   /// Never throws.
   Future<LocationResult> current();
 
-  /// Opens the platform's own settings so the user can grant what KetoClub
+  /// Opens the platform's own settings so the user can grant what Komeet
   /// cannot re-request itself (issue #40): the app's permission page for a
   /// permanent [LocationDenied] (`servicesOff: false`), or the device's
   /// location toggle for [LocationUnavailableReason.servicesOff]

@@ -444,7 +444,7 @@ class RulesEngine(WireModel):
 class ModelEngine(WireModel):
     """Dart ``ModelEngine``: ``{kind: "model", model, version}`` (#514).
 
-    KetoClub's own trained dish classifier, Keton:
+    Komeet's own trained dish classifier, Keton:
     ``{"kind": "model", "model": "keton", "version": "0.4"}``.
     """
 

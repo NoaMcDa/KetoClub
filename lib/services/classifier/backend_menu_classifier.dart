@@ -1,4 +1,4 @@
-/// The classifier that sends a menu the app already holds to KetoClub's
+/// The classifier that sends a menu the app already holds to Komeet's
 /// backend, `POST /v1/classify`, and reads back a complete analysis
 /// (architecture.md D25, `backend_plan.md` §3.3; issue #328).
 ///
@@ -28,7 +28,7 @@ import 'package:ketoclub/utils/constants.dart';
 /// backend classifier sends; neither ever sends `Authorization`.
 const String backendInstallIdHeader = 'X-KetoClub-Install-Id';
 
-/// The only [MenuAnalysisFailureReason] values KetoClub's backend sends as
+/// The only [MenuAnalysisFailureReason] values Komeet's backend sends as
 /// the `reason` of an error body on its analysis routes (`backend_plan.md`
 /// §3.3).
 ///
@@ -85,7 +85,7 @@ Object? decodeBackendBody(http.Response response) {
 /// reached".
 const Set<int> _notServedStatuses = <int>{400, 404};
 
-/// The reason an error response from KetoClub's backend names, mapped by
+/// The reason an error response from Komeet's backend names, mapped by
 /// name onto [MenuAnalysisFailureReason] (`backend_plan.md` §3.3).
 ///
 /// [decoded] is the body as [decodeBackendBody] read it and [statusCode]
@@ -125,7 +125,7 @@ MenuAnalysisFailureReason backendFailureReasonFrom(
 Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
     options.snapshot.toJson();
 
-/// [MenuClassifier] backed by KetoClub's backend (architecture.md D25,
+/// [MenuClassifier] backed by Komeet's backend (architecture.md D25,
 /// `backend_plan.md` §3.3): one `POST /v1/classify` per menu, answered
 /// with a complete analysis the server made.
 ///
@@ -188,7 +188,7 @@ final class BackendMenuClassifier implements MenuClassifier {
   /// The route this classifier posts to.
   static const String path = '/v1/classify';
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long the single HTTP request is given before it is abandoned.

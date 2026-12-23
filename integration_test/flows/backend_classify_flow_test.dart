@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25; issue
-// #331, D39, D61): a phone built with a KetoClub backend reads a pasted
+// #331, D39, D61): a phone built with a Komeet backend reads a pasted
 // menu itself and asks the backend only to classify it. The menu is
 // classified once by the server's classify route, and the Recent tab then
 // lists the visit. The server answers with Keton (issues #527, #528; D32),

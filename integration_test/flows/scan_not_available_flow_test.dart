@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D15, D18, D32,
 // D33; issues #506, #557): nothing on the device reads a photograph, and a
-// KetoClub server with no Tesseract cannot read one either (D33), so the
+// Komeet server with no Tesseract cannot read one either (D33), so the
 // Scan tab says reading photographs and PDFs is not available yet — and
 // pasting a menu's text still works.
 //
@@ -141,7 +141,7 @@ void main() {
         await tapAndSettle(tester, find.text(_en.scanScreenActionChoosePhotos));
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: one request, to KetoClub's server, with both pages.
+        // Assert: one request, to Komeet's server, with both pages.
         expect(server.requests, hasLength(1));
         expect(server.requests.single.pages, hasLength(2));
 

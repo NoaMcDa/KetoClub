@@ -63,7 +63,7 @@ ensure_account_deleter_role() {
     fi
   else
     gcloud iam roles create "${id}" --project "${project}" \
-      --title "KetoClub account deletion" \
+      --title "Komeet account deletion" \
       --permissions firebaseauth.users.delete --format none >&2 || return 1
   fi
   echo "projects/${project}/roles/${id}"

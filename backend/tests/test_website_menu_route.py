@@ -770,7 +770,7 @@ def test_a_fetch_failure_is_the_website_fetch_reason(
 def test_robots_txt_is_honoured() -> None:
     with respx.mock(assert_all_called=False) as site:
         site.get(f"{_SITE}/robots.txt").respond(
-            200, text="User-agent: ketoclubbot\nDisallow: /\n"
+            200, text="User-agent: komeetbot\nDisallow: /\n"
         )
         page = site.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
         with _client(settings()) as test_client:

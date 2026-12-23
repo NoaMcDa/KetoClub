@@ -72,7 +72,7 @@ Menu _menuOf(VenueRef ref) => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for KetoClub's server: records every call
+/// A [MenuClassifier] standing in for Komeet's server: records every call
 /// and answers with whatever [scriptedFailure] is set to, or an
 /// unreachable [MenuAnalysed] if a test forgets to script it — a flow
 /// that reaches that branch has a bug in its own setup, not in the app.

@@ -12,7 +12,7 @@ import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:provider/provider.dart';
 
-/// The route path of the Support KetoClub page (issue #676), opened from
+/// The route path of the Support Komeet page (issue #676), opened from
 /// Settings → About.
 const String supportRoutePath = '/support';
 
@@ -25,7 +25,7 @@ const Key supportThanksKey = Key('supportThanks');
 /// The web build's button to the owner's tip page, for tests.
 const Key supportWebButtonKey = Key('supportWebButton');
 
-/// The Support KetoClub page (issue #676, architecture.md D51): the owner's
+/// The Support Komeet page (issue #676, architecture.md D51): the owner's
 /// story and the three tip sizes, ₪5, ₪10 and ₪20.
 ///
 /// On a phone each tip is a consumable in-app purchase, priced by the

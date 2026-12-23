@@ -60,7 +60,7 @@ enum SuggestionFailureReason {
   /// [SuggestionFailed.problem] names the rule.
   rejected,
 
-  /// The backend could not tell this is KetoClub's own app (App Check).
+  /// The backend could not tell this is Komeet's own app (App Check).
   appNotVerified,
 
   /// The backend answered in a way the app could not read.
@@ -98,7 +98,7 @@ final class SuggestionFailed<T> extends SuggestionResult<T> {
   final String? problem;
 }
 
-/// [SuggestionClient] over KetoClub's backend's suggestion routes.
+/// [SuggestionClient] over Komeet's backend's suggestion routes.
 ///
 /// Sending and listing one's own are signed in: the Firebase ID token as
 /// `Authorization: Bearer`, beside the install id, as the account client
@@ -129,7 +129,7 @@ final class BackendSuggestionClient implements SuggestionClient {
        // ignore: prefer_initializing_formals
        _appCheck = appCheck;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits.

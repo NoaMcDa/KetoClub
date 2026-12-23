@@ -19,7 +19,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 /// [setInput] records what the user typed or pasted and resolves it
 /// through [VenueRefResolver] alone: [resolved] and [isInvalid] mean what
 /// they always did. A Wolt or 10bis link still resolves, so it opens the
-/// menu route, whose page says KetoClub does not open that platform's
+/// menu route, whose page says Komeet does not open that platform's
 /// menus (`MenuFetchFailureReason.platformNotRead`).
 ///
 /// It also reads [AppSettings.lastVenue] (issue #55) so the screen can

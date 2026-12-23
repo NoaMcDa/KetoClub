@@ -1,11 +1,11 @@
 {
-    "name": "KetoClub",
-    "short_name": "KetoClub",
+    "name": "Komeet",
+    "short_name": "Komeet",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF7F0",
     "theme_color": "#FAF7F0",
-    "description": "Restaurant menu analyzer for keto dieters. Classify dishes by keto-compatibility and generate waiter instructions for modifications.",
+    "description": "See what fits the way you eat in a restaurant menu, and what to ask the waiter to change.",
     "prefer_related_applications": false,
     "icons": [
         {

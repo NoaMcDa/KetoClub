@@ -9,11 +9,11 @@ fenced harder than they are:
 
 - **Logged out, named.** No cookie, no credential, nothing of the inbound
   request is forwarded; every fetch sends ``WEBSITE_USER_AGENT``, which names
-  KetoClub and a contact URL.
+  Komeet and a contact URL.
 - **Public hosts only.** ``http``/``https`` on the default port; the host
   must resolve to globally routable addresses only (checked again on every
   redirect hop), so the route cannot reach this server's own network.
-- **robots.txt is honoured** for ``ketoclubbot``, else ``*``; cached per host
+- **robots.txt is honoured** for ``komeetbot``, else ``*``; cached per host
   for ``WEBSITE_ROBOTS_TTL_SECONDS``. A 4xx robots.txt means no rules; a 5xx
   or an unreachable one means the site is not fetched (RFC 9309 §2.3.1.4).
 - **AI opt-outs are honoured**: ``X-Robots-Tag: noai``, ``tdm-reservation:

@@ -32,7 +32,7 @@ final AppLocalizations _en = AppLocalizationsEn();
 /// The restaurant's name as the store keeps it.
 const String _stored = 'Example grill';
 
-/// A restaurant KetoClub seeded from its own website (D49), as the tiles
+/// A restaurant Komeet seeded from its own website (D49), as the tiles
 /// route answers its pin: keyed by an Overture place.
 const TilePin _pin = TilePin(
   id: 'place_overture%3A0b5e1c',

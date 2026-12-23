@@ -1,4 +1,4 @@
-/// The client of KetoClub's facts route (D64, `docs/DIET_APP_PLAN.md`).
+/// The client of Komeet's facts route (D64, `docs/DIET_APP_PLAN.md`).
 library;
 
 import 'dart:async';
@@ -47,7 +47,7 @@ final class BackendMenuFactsService implements MenuFactsService {
   /// The route this service posts to.
   static const String path = '/v1/facts';
 
-  /// KetoClub's backend.
+  /// Komeet's backend.
   final Uri baseUrl;
 
   /// The company this build's privacy text names as the one whose model

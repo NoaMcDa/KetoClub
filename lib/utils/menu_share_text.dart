@@ -54,7 +54,7 @@ abstract final class MenuShareText {
   /// Both groups keep [MenuAnalysed.dishes]' own order. Every
   /// `MenuClassifier` already produces that list in the menu's own
   /// category order — `HeuristicMenuClassifier` walks `menu.allDishes`,
-  /// and KetoClub's server answers in the order of the menu it was sent —
+  /// and Komeet's server answers in the order of the menu it was sent —
   /// so this function does no re-sorting of its own.
   ///
   /// The heading language is the **menu's** language, never the UI's

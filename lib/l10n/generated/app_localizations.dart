@@ -296,7 +296,7 @@ abstract class AppLocalizations {
   /// No description provided for @unclassifiedExplain.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub saw these dishes but could not place them. Read them yourself before ordering.'**
+  /// **'Komeet saw these dishes but could not place them. Read them yourself before ordering.'**
   String get unclassifiedExplain;
 
   /// No description provided for @unclassifiedBadge.
@@ -374,19 +374,19 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.'**
+  /// **'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:
-  /// **'One exception: when you choose preferences other than keto alone, KetoClub\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
+  /// **'One exception: when you choose preferences other than keto alone, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
   String factsProviderNote(String provider);
 
   /// No description provided for @settingsConsentBodyOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.'**
+  /// **'This build is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.'**
   String get settingsConsentBodyOnDevice;
 
   /// No description provided for @settingsConsentAccept.
@@ -395,10 +395,10 @@ abstract class AppLocalizations {
   /// **'Allow analysis'**
   String get settingsConsentAccept;
 
-  /// Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604).
+  /// Snack bar after the user unticks Allow analysis in Settings, on a build with Komeet's server (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is off. Menus now stay on this device.'**
+  /// **'Analysis by Komeet\'s server is off. Menus now stay on this device.'**
   String get consentTurnedOff;
 
   /// Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604).
@@ -416,7 +416,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.'**
+  /// **'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.'**
   String get termsIntro;
 
   /// No description provided for @termsMenusHeading.
@@ -425,34 +425,34 @@ abstract class AppLocalizations {
   /// **'Menus and their analysis'**
   String get termsMenusHeading;
 
-  /// Terms of use, a build with KetoClub's server (D25, D32, D42).
+  /// Terms of use, a build with Komeet's server (D25, D32, D42).
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
+  /// **'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
   String get termsMenusServer;
 
-  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
+  /// Terms of use, a build with Komeet's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
   ///
   /// In en, this message translates to:
-  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
+  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
   String get termsMenusKept;
 
-  /// Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24).
+  /// Terms of use, a build with Komeet's server: the install id is for rate limiting only (D12, D24).
   ///
   /// In en, this message translates to:
   /// **'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.'**
   String get termsMenusInstallId;
 
-  /// Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.
+  /// Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.
   ///
   /// In en, this message translates to:
-  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.'**
+  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan are not read; Komeet\'s own rules judge menus on this device instead.'**
   String termsMenusTurnOff(String section);
 
   /// Terms of use, a build with no server (D32).
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.'**
+  /// **'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.'**
   String get termsMenusOnDevice;
 
   /// No description provided for @termsLocationHeading.
@@ -464,13 +464,13 @@ abstract class AppLocalizations {
   /// Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44).
   ///
   /// In en, this message translates to:
-  /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
+  /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
   String get termsLocationMap;
 
-  /// Terms of use, on any device with KetoClub's server (D28).
+  /// Terms of use, on any device with Komeet's server (D28).
   ///
   /// In en, this message translates to:
-  /// **'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.'**
+  /// **'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.'**
   String get termsStreetSearchServer;
 
   /// Terms of use, on any device with no server (D28).
@@ -620,7 +620,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutReportHint.
   ///
   /// In en, this message translates to:
-  /// **'Opens KetoClub\'s issue tracker on GitHub'**
+  /// **'Opens Komeet\'s issue tracker on GitHub'**
   String get settingsAboutReportHint;
 
   /// No description provided for @settingsAboutLinkFailed.
@@ -629,22 +629,22 @@ abstract class AppLocalizations {
   /// **'Could not open the link.'**
   String get settingsAboutLinkFailed;
 
-  /// The Support KetoClub page's title and the Settings row that opens it (issue #676).
+  /// The Support Komeet page's title and the Settings row that opens it (issue #676).
   ///
   /// In en, this message translates to:
-  /// **'Support KetoClub'**
+  /// **'Support Komeet'**
   String get supportTitle;
 
   /// No description provided for @supportSettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Buy Noa, who makes KetoClub, a coffee'**
+  /// **'Buy Noa, who makes Komeet, a coffee'**
   String get supportSettingsHint;
 
   /// No description provided for @supportStoryHeading.
   ///
   /// In en, this message translates to:
-  /// **'Why KetoClub exists'**
+  /// **'Why Komeet exists'**
   String get supportStoryHeading;
 
   /// The owner's own story. A placeholder, in brackets, until the owner writes the text (issue #676).
@@ -656,7 +656,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportUnlocksNothing.
   ///
   /// In en, this message translates to:
-  /// **'A tip is a thank-you and unlocks nothing: KetoClub stays the same for everyone, whether you tip or not.'**
+  /// **'A tip is a thank-you and unlocks nothing: Komeet stays the same for everyone, whether you tip or not.'**
   String get supportUnlocksNothing;
 
   /// No description provided for @supportTipsHeading.
@@ -704,7 +704,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportThanksBody.
   ///
   /// In en, this message translates to:
-  /// **'Your tip went through. Thank you for supporting KetoClub.'**
+  /// **'Your tip went through. Thank you for supporting Komeet.'**
   String get supportThanksBody;
 
   /// No description provided for @supportPending.
@@ -761,22 +761,22 @@ abstract class AppLocalizations {
   /// **'Not available in a browser'**
   String get fetchFailedBlockedByBrowserTitle;
 
-  /// A restaurant's own website opened in a web browser with no KetoClub server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).
+  /// A restaurant's own website opened in a web browser with no Komeet server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
+  /// **'Komeet cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedBlockedByBrowser(String platform);
 
   /// No description provided for @fetchFailedPlatformNotReadTitle.
   ///
   /// In en, this message translates to:
-  /// **'Not available in KetoClub'**
+  /// **'Not available in Komeet'**
   String get fetchFailedPlatformNotReadTitle;
 
-  /// A Wolt or 10bis link, pasted or scanned as a QR code: KetoClub reads neither platform, on a phone or in a browser (architecture.md D61). Names no device: the page is the same on every one. {platform} is Wolt or 10bis.
+  /// A Wolt or 10bis link, pasted or scanned as a QR code: Komeet reads neither platform, on a phone or in a browser (architecture.md D61). Names no device: the page is the same on every one. {platform} is Wolt or 10bis.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
+  /// **'Komeet does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedPlatformNotRead(String platform);
 
   /// No description provided for @fetchFailedNotFound.
@@ -788,31 +788,31 @@ abstract class AppLocalizations {
   /// A Wolt venue that is a supermarket, pet shop or other store (issue #476).
   ///
   /// In en, this message translates to:
-  /// **'{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read.'**
+  /// **'{platform} lists this place as a shop, not a restaurant, so there is no menu for Komeet to read.'**
   String fetchFailedNotARestaurant(String platform);
 
   /// No description provided for @fetchFailedPlatformChanged.
   ///
   /// In en, this message translates to:
-  /// **'{platform} changed its menu format (HTTP {statusCode}), so KetoClub could not read it. Please report this.'**
+  /// **'{platform} changed its menu format (HTTP {statusCode}), so Komeet could not read it. Please report this.'**
   String fetchFailedPlatformChanged(String platform, String statusCode);
 
   /// No description provided for @fetchFailedUnsupportedSource.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot read menus from that site yet.'**
+  /// **'Komeet cannot read menus from that site yet.'**
   String get fetchFailedUnsupportedSource;
 
   /// No description provided for @fetchFailedBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the menu could not be read.'**
+  /// **'Komeet\'s server could not be reached, so the menu could not be read.'**
   String get fetchFailedBackendUnreachable;
 
-  /// KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all.
+  /// Komeet's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
+  /// **'Komeet\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
   String get fetchFailedBackendUnavailable;
 
   /// No description provided for @analysisNotConfigured.
@@ -830,43 +830,43 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server took too long to answer. Showing rule-based results.'**
+  /// **'Komeet\'s server took too long to answer. Showing rule-based results.'**
   String get analysisTimeout;
 
   /// No description provided for @analysisRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.'**
+  /// **'This device has reached Komeet\'s analysis limit for now. Showing rule-based results.'**
   String get analysisRateLimited;
 
   /// No description provided for @analysisBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s analysis failed ({detail}). Showing rule-based results.'**
+  /// **'Komeet\'s analysis failed ({detail}). Showing rule-based results.'**
   String analysisBadResponse(String detail);
 
   /// No description provided for @analysisBadResponseNoDetail.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server gave an unusable answer. Showing rule-based results.'**
+  /// **'Komeet\'s server gave an unusable answer. Showing rule-based results.'**
   String get analysisBadResponseNoDetail;
 
   /// No description provided for @analysisUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.'**
+  /// **'Komeet\'s server is busy right now. Showing rule-based results. Try again in a minute.'**
   String get analysisUnavailable;
 
   /// No description provided for @analysisNoDishesFound.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not identify any dishes on this menu.'**
+  /// **'Komeet could not identify any dishes on this menu.'**
   String get analysisNoDishesFound;
 
   /// No description provided for @analysisBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached. Showing rule-based results.'**
+  /// **'Komeet\'s server could not be reached. Showing rule-based results.'**
   String get analysisBackendUnreachable;
 
   /// No description provided for @analysisConsentWithheld.
@@ -878,19 +878,19 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'This menu is too large for KetoClub\'s server. Showing rule-based results.'**
+  /// **'This menu is too large for Komeet\'s server. Showing rule-based results.'**
   String get analysisTooLarge;
 
   /// No description provided for @analysisUnsupportedLanguage.
   ///
   /// In en, this message translates to:
-  /// **'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  /// **'This menu is in English. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.'**
   String get analysisUnsupportedLanguage;
 
   /// No description provided for @analysisOtherLanguage.
   ///
   /// In en, this message translates to:
-  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  /// **'This menu is not in Hebrew. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.'**
   String get analysisOtherLanguage;
 
   /// No description provided for @pillSemanticLabel.
@@ -929,7 +929,7 @@ abstract class AppLocalizations {
   /// **'Ask your waiter about a keto-friendly substitution.'**
   String get dishCardScriptFallback;
 
-  /// Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.
+  /// Screen-reader label of the engine chip for a result from Komeet's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.
   ///
   /// In en, this message translates to:
   /// **'{name} classifier, version {version}'**
@@ -1388,7 +1388,7 @@ abstract class AppLocalizations {
   /// Explore's opening line, on every device: it lists no restaurants and no device opens Wolt or 10bis menus (architecture.md D39, D61, issues #574, #607), above the two ways in. Names no browser.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.'**
+  /// **'Komeet does not open Wolt or 10bis menus. Here it reads a menu in two ways.'**
   String get discoveryWebBody;
 
   /// Explore, on every device since D61: the heading of the card holding the website field (issue #607).
@@ -1400,7 +1400,7 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryWebWebsiteBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter its address and KetoClub looks for the menu there.'**
+  /// **'Enter its address and Komeet looks for the menu there.'**
   String get discoveryWebWebsiteBody;
 
   /// Explore, on every device since D61: the heading of the card leading to the Scan tab (issue #607).
@@ -1478,7 +1478,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationPickerStreetCaptionBackend.
   ///
   /// In en, this message translates to:
-  /// **'Sends what you typed to KetoClub\'s server and to Photon, an OpenStreetMap search service.'**
+  /// **'Sends what you typed to Komeet\'s server and to Photon, an OpenStreetMap search service.'**
   String get locationPickerStreetCaptionBackend;
 
   /// No description provided for @locationPickerStreetCaptionDirect.
@@ -1523,7 +1523,7 @@ abstract class AppLocalizations {
   /// **'Too many street searches in a row. Wait a minute, then try again.'**
   String get placeSearchFailedRateLimited;
 
-  /// Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599).
+  /// Neither Komeet's server nor Photon, which a failed server falls back to, answered the street search (issue #599).
   ///
   /// In en, this message translates to:
   /// **'The street search could not be reached. Check your connection, then try again.'**
@@ -1532,7 +1532,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeSearchFailedProviderChanged.
   ///
   /// In en, this message translates to:
-  /// **'The street search service answered in a way KetoClub could not read. Please report this.'**
+  /// **'The street search service answered in a way Komeet could not read. Please report this.'**
   String get placeSearchFailedProviderChanged;
 
   /// Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651).
@@ -1544,13 +1544,13 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.'**
+  /// **'Pick its exact place to put this menu on Komeet\'s map, for everyone to find.'**
   String get namePlaceCardBody;
 
   /// In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40).
   ///
   /// In en, this message translates to:
-  /// **'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.'**
+  /// **'Name it to find it later in My places. Menus in this language do not go on Komeet\'s map yet, so this one stays on this device.'**
   String get namePlaceCardBodyKept;
 
   /// No description provided for @namePlaceCardAction.
@@ -1658,7 +1658,7 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceSearchFailedProviderChanged.
   ///
   /// In en, this message translates to:
-  /// **'The place search service answered in a way KetoClub could not read. Please report this.'**
+  /// **'The place search service answered in a way Komeet could not read. Please report this.'**
   String get namePlaceSearchFailedProviderChanged;
 
   /// No description provided for @namePlaceAddByHand.
@@ -1742,7 +1742,7 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceShareFailedNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. This app has no KetoClub server set up, so the menu was not shared.'**
+  /// **'The name is saved. This app has no Komeet server set up, so the menu was not shared.'**
   String get namePlaceShareFailedNotConfigured;
 
   /// No description provided for @namePlaceShareFailedTooLarge.
@@ -1754,13 +1754,13 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceShareFailedTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.'**
+  /// **'The name is saved. Komeet\'s server took too long to answer. Try again in a moment.'**
   String get namePlaceShareFailedTimeout;
 
   /// No description provided for @namePlaceShareFailedBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.'**
+  /// **'The name is saved. Komeet\'s server could not be reached. Check your connection, then try again.'**
   String get namePlaceShareFailedBackendUnreachable;
 
   /// No description provided for @namePlaceShareFailedRateLimited.
@@ -1772,19 +1772,19 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceShareFailedRejected.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. KetoClub\'s server did not accept this menu.'**
+  /// **'The name is saved. Komeet\'s server did not accept this menu.'**
   String get namePlaceShareFailedRejected;
 
   /// No description provided for @namePlaceShareFailedAppNotVerified.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. KetoClub\'s server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.'**
+  /// **'The name is saved. Komeet\'s server could not confirm this is the official Komeet app, so the menu was not shared. Update the app, then try again.'**
   String get namePlaceShareFailedAppNotVerified;
 
   /// No description provided for @namePlaceShareFailedBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.'**
+  /// **'The name is saved. Komeet\'s server answered in a way the app could not read. Please report this.'**
   String get namePlaceShareFailedBadResponse;
 
   /// No description provided for @namePlaceDoneShared.
@@ -1808,7 +1808,7 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceDoneKeptConsentOff.
   ///
   /// In en, this message translates to:
-  /// **'Named {name}. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.'**
+  /// **'Named {name}. Analysis by Komeet\'s server is off in Settings, so the menu stays on this device.'**
   String namePlaceDoneKeptConsentOff(String name);
 
   /// No description provided for @namePlaceDoneKeptLanguage.
@@ -2042,16 +2042,16 @@ abstract class AppLocalizations {
   /// No description provided for @legendNote.
   ///
   /// In en, this message translates to:
-  /// **'How KetoClub\'s rules define each verdict.'**
+  /// **'How Komeet\'s rules define each verdict.'**
   String get legendNote;
 
   /// No description provided for @legendEngines.
   ///
   /// In en, this message translates to:
-  /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.'**
+  /// **'Rules: Komeet\'s own keyword checks on the dish text, with no carb estimate.'**
   String get legendEngines;
 
-  /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
+  /// Legend definition of the order-as-is verdict for a menu Komeet's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
   ///
   /// In en, this message translates to:
   /// **'Nothing in the dish text points to carbs: order it as printed.'**
@@ -2069,10 +2069,10 @@ abstract class AppLocalizations {
   /// **'Built on carbs that no change can fix: skip it.'**
   String get legendKetonNonKeto;
 
-  /// Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.
+  /// Legend line naming Komeet's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.
   ///
   /// In en, this message translates to:
-  /// **'{name}: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.'**
+  /// **'{name}: Komeet\'s own classifier. It reads each dish\'s text on Komeet\'s server and gives no carb estimate.'**
   String legendEngineModel(String name);
 
   /// No description provided for @legendFoodOnly.
@@ -2204,7 +2204,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuNoResultsAllUnread.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not place any dish on this menu. They are all listed below.'**
+  /// **'Komeet could not place any dish on this menu. They are all listed below.'**
   String get menuNoResultsAllUnread;
 
   /// No description provided for @menuUncountedHeading.
@@ -2264,7 +2264,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanPasteIntro.
   ///
   /// In en, this message translates to:
-  /// **'Paste a menu from anywhere, one dish per line. KetoClub reads the dishes and checks each one.'**
+  /// **'Paste a menu from anywhere, one dish per line. Komeet reads the dishes and checks each one.'**
   String get scanPasteIntro;
 
   /// No description provided for @scanPasteLabel.
@@ -2282,7 +2282,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanPasteDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.'**
+  /// **'When analysis by Komeet\'s server is on, the text is sent to Komeet\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanPasteDisclosure;
 
   /// No description provided for @scanAnalyse.
@@ -2294,7 +2294,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanEmptyPaste.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub found no dishes in that text. Paste the menu with one dish per line.'**
+  /// **'Komeet found no dishes in that text. Paste the menu with one dish per line.'**
   String get scanEmptyPaste;
 
   /// Under the Scan tab's paste field when the paste is one web address (#580).
@@ -2351,10 +2351,10 @@ abstract class AppLocalizations {
   /// **'Menu no longer saved'**
   String get fetchFailedScanNotSavedTitle;
 
-  /// A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): KetoClub's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps.
+  /// A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): Komeet's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps.
   ///
   /// In en, this message translates to:
-  /// **'This restaurant\'s menu is no longer on KetoClub\'s map.'**
+  /// **'This restaurant\'s menu is no longer on Komeet\'s map.'**
   String get fetchFailedPlaceMenuNotFound;
 
   /// No description provided for @fetchFailedPlaceMenuNotFoundTitle.
@@ -2363,10 +2363,10 @@ abstract class AppLocalizations {
   /// **'No longer on the map'**
   String get fetchFailedPlaceMenuNotFoundTitle;
 
-  /// A menu the map opened by its restaurant's place, in a build with no KetoClub server to read the map from (issues #736, #738): nothing was sent.
+  /// A menu the map opened by its restaurant's place, in a build with no Komeet server to read the map from (issues #736, #738): nothing was sent.
   ///
   /// In en, this message translates to:
-  /// **'This menu comes from KetoClub\'s map, which this version of the app cannot open.'**
+  /// **'This menu comes from Komeet\'s map, which this version of the app cannot open.'**
   String get fetchFailedPlaceMenuNoServer;
 
   /// No description provided for @fetchFailedPlaceMenuNoServerTitle.
@@ -2378,7 +2378,7 @@ abstract class AppLocalizations {
   /// A menu the map opened by its restaurant's place: the server answered, but not with a menu this build reads (issues #736, #738).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server sent this restaurant\'s menu in a form this version of the app cannot read.'**
+  /// **'Komeet\'s server sent this restaurant\'s menu in a form this version of the app cannot read.'**
   String get fetchFailedPlaceMenuUnreadable;
 
   /// No description provided for @fetchFailedPlaceMenuUnreadableTitle.
@@ -2468,7 +2468,7 @@ abstract class AppLocalizations {
   /// No description provided for @websiteRefusedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Site turned KetoClub away'**
+  /// **'Site turned Komeet away'**
   String get websiteRefusedTitle;
 
   /// No description provided for @websiteTooLargeTitle.
@@ -2489,7 +2489,7 @@ abstract class AppLocalizations {
   /// **'PDF menu not read'**
   String get websitePdfUnreadTitle;
 
-  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
+  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on Komeet's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
   /// **'Read from your pages'**
@@ -2558,7 +2558,7 @@ abstract class AppLocalizations {
   /// No description provided for @scannedPageUnknownExplain.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s reader could not tell which page these dishes are on.'**
+  /// **'Komeet\'s reader could not tell which page these dishes are on.'**
   String get scannedPageUnknownExplain;
 
   /// No description provided for @scannedPageDishCount.
@@ -2618,7 +2618,7 @@ abstract class AppLocalizations {
   /// A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
+  /// **'Komeet reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
   String menuDishCapNotice(int count);
 
   /// No description provided for @scannedMenuRetakeAction.
@@ -2630,37 +2630,37 @@ abstract class AppLocalizations {
   /// No description provided for @scanImprovingLine.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub is reading your photos again, more closely…'**
+  /// **'Komeet is reading your photos again, more closely…'**
   String get scanImprovingLine;
 
   /// No description provided for @scanImprovedNotice.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub read your photos again and updated the menu.'**
+  /// **'Komeet read your photos again and updated the menu.'**
   String get scanImprovedNotice;
 
   /// No description provided for @menuImprovingLine.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub is still checking the rest of the dishes…'**
+  /// **'Komeet is still checking the rest of the dishes…'**
   String get menuImprovingLine;
 
   /// Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}'**
+  /// **'{count, plural, one{Komeet is still checking 1 dish, so it is not in the counters or the score yet…} other{Komeet is still checking {count} dishes, so they are not in the counters or the score yet…}}'**
   String menuImprovingCount(num count);
 
   /// No description provided for @menuImprovedNotice.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub finished checking every dish and updated the menu.'**
+  /// **'Komeet finished checking every dish and updated the menu.'**
   String get menuImprovedNotice;
 
   /// No description provided for @menuImproveStoppedNotice.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.'**
+  /// **'Komeet could not finish checking the rest of the dishes, so their verdicts come from the rules only.'**
   String get menuImproveStoppedNotice;
 
   /// No description provided for @provisionalBadge.
@@ -2672,19 +2672,19 @@ abstract class AppLocalizations {
   /// No description provided for @provisionalBadgeSemanticLabel.
   ///
   /// In en, this message translates to:
-  /// **'Not final yet: KetoClub is still checking this dish'**
+  /// **'Not final yet: Komeet is still checking this dish'**
   String get provisionalBadgeSemanticLabel;
 
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:
-  /// **'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
+  /// **'Photograph the pages of a menu, choose photos from your library, or choose a PDF. Komeet reads the dishes off the pages and analyses them.'**
   String get scanScreenIntro;
 
   /// The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there.
   ///
   /// In en, this message translates to:
-  /// **'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.'**
+  /// **'Choose photos of a menu\'s pages, or choose a PDF. Komeet reads the dishes off the pages and analyses them.'**
   String get scanScreenIntroNoCamera;
 
   /// No description provided for @scanScreenModePages.
@@ -2720,7 +2720,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanWebsiteIntro.
   ///
   /// In en, this message translates to:
-  /// **'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.'**
+  /// **'Paste the address of a restaurant\'s own website. Komeet finds the menu on it, as a page or a PDF, and reads it.'**
   String get scanWebsiteIntro;
 
   /// No description provided for @scanWebsiteLabel.
@@ -2900,25 +2900,25 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.'**
+  /// **'Komeet\'s server took too long to read your pages. Your pages are kept; try again.'**
   String get scanScreenFailureTimeout;
 
   /// No description provided for @scanScreenFailureRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.'**
+  /// **'This device has reached Komeet\'s scanning limit for now. Your pages are kept; try again later.'**
   String get scanScreenFailureRateLimited;
 
   /// No description provided for @scanScreenFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.'**
+  /// **'Komeet\'s server gave an unusable answer. Your pages are kept; try again.'**
   String get scanScreenFailureBadResponse;
 
   /// No description provided for @scanScreenFailureUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.'**
+  /// **'Komeet\'s server is busy right now. Your pages are kept; try again in a minute.'**
   String get scanScreenFailureUnavailable;
 
   /// No description provided for @scanScreenFailureNoDishesFound.
@@ -2930,19 +2930,19 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached. Your pages are kept; try again.'**
+  /// **'Komeet\'s server could not be reached. Your pages are kept; try again.'**
   String get scanScreenFailureBackendUnreachable;
 
   /// No description provided for @scanScreenFailureConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.'**
+  /// **'Scanning sends the pages to Komeet\'s server to be read. Allow analysis in Settings to scan a menu.'**
   String get scanScreenFailureConsentWithheld;
 
   /// No description provided for @scanScreenDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'The pages are sent to KetoClub\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.'**
+  /// **'The pages are sent to Komeet\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.'**
   String get scanScreenDisclosure;
 
   /// No description provided for @scanScreenPhotosNotAvailable.
@@ -2960,19 +2960,19 @@ abstract class AppLocalizations {
   /// The server refused the scan as too large (413); count is how many pages the scan holds (#587).
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub\'s server says these pages are too large to send. Remove a page and try again.}}'**
+  /// **'{count, plural, =1{Komeet\'s server says this page is too large to send. Choose a smaller photo or PDF.} other{Komeet\'s server says these pages are too large to send. Remove a page and try again.}}'**
   String scanScreenFailureTooLarge(int count);
 
   /// No description provided for @scanScreenFailureUnsupportedLanguage.
   ///
   /// In en, this message translates to:
-  /// **'This menu is in English. KetoClub reads Hebrew menus only for now.'**
+  /// **'This menu is in English. Komeet reads Hebrew menus only for now.'**
   String get scanScreenFailureUnsupportedLanguage;
 
   /// No description provided for @scanScreenFailureOtherLanguage.
   ///
   /// In en, this message translates to:
-  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.'**
+  /// **'This menu is not in Hebrew. Komeet reads Hebrew menus only for now.'**
   String get scanScreenFailureOtherLanguage;
 
   /// No dish was read and a page was too small to read (#588); count is how many pages the scan holds.
@@ -3014,7 +3014,7 @@ abstract class AppLocalizations {
   /// No description provided for @websiteMenuNotFound.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not find a menu it can read on {site}.'**
+  /// **'Komeet could not find a menu it can read on {site}.'**
   String websiteMenuNotFound(String site);
 
   /// No description provided for @websitePageNotFound.
@@ -3026,49 +3026,49 @@ abstract class AppLocalizations {
   /// No description provided for @websiteDisallowedByRobots.
   ///
   /// In en, this message translates to:
-  /// **'{site} asks apps like KetoClub not to read its pages, so KetoClub does not.'**
+  /// **'{site} asks apps like Komeet not to read its pages, so Komeet does not.'**
   String websiteDisallowedByRobots(String site);
 
   /// No description provided for @websiteJsOnlyPage.
   ///
   /// In en, this message translates to:
-  /// **'{site} only shows its menu with JavaScript, which KetoClub cannot read yet.'**
+  /// **'{site} only shows its menu with JavaScript, which Komeet cannot read yet.'**
   String websiteJsOnlyPage(String site);
 
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
+  /// **'Komeet could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
 
   /// A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.
   ///
   /// In en, this message translates to:
-  /// **'{site} turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.'**
+  /// **'{site} turned Komeet\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.'**
   String websiteRefused(String site);
 
   /// No description provided for @websiteTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is too large for KetoClub to read.'**
+  /// **'The menu on {site} is too large for Komeet to read.'**
   String websiteTooLarge(String site);
 
   /// No description provided for @websiteRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub read {site} a moment ago. Wait a minute, then try again.'**
+  /// **'Komeet read {site} a moment ago. Wait a minute, then try again.'**
   String websiteRateLimited(String site);
 
   /// No description provided for @websitePdfUnread.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.'**
+  /// **'The menu on {site} is a PDF, which only Komeet\'s server can read, and it could not be read now. Try again later.'**
   String websitePdfUnread(String site);
 
   /// No description provided for @websitePdfUnreadBecause.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read. {why}'**
+  /// **'The menu on {site} is a PDF, which only Komeet\'s server can read. {why}'**
   String websitePdfUnreadBecause(String site, String why);
 
   /// No description provided for @websitePdfWhyNotConfigured.
@@ -3086,25 +3086,25 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server took too long to read it. Try again.'**
+  /// **'Komeet\'s server took too long to read it. Try again.'**
   String get websitePdfWhyTimeout;
 
   /// No description provided for @websitePdfWhyRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'This device has reached KetoClub\'s limit for now. Try again later.'**
+  /// **'This device has reached Komeet\'s limit for now. Try again later.'**
   String get websitePdfWhyRateLimited;
 
   /// No description provided for @websitePdfWhyBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server gave an unusable answer. Try again.'**
+  /// **'Komeet\'s server gave an unusable answer. Try again.'**
   String get websitePdfWhyBadResponse;
 
   /// No description provided for @websitePdfWhyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server is busy right now. Try again in a minute.'**
+  /// **'Komeet\'s server is busy right now. Try again in a minute.'**
   String get websitePdfWhyUnavailable;
 
   /// No description provided for @websitePdfWhyNoDishesFound.
@@ -3116,7 +3116,7 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached. Try again.'**
+  /// **'Komeet\'s server could not be reached. Try again.'**
   String get websitePdfWhyBackendUnreachable;
 
   /// No description provided for @websitePdfWhyConsentWithheld.
@@ -3128,37 +3128,37 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'It is too large for KetoClub\'s server.'**
+  /// **'It is too large for Komeet\'s server.'**
   String get websitePdfWhyTooLarge;
 
   /// No description provided for @websitePdfWhyUnsupportedLanguage.
   ///
   /// In en, this message translates to:
-  /// **'It is in English, and KetoClub reads Hebrew menus only for now.'**
+  /// **'It is in English, and Komeet reads Hebrew menus only for now.'**
   String get websitePdfWhyUnsupportedLanguage;
 
   /// No description provided for @websitePdfWhyOtherLanguage.
   ///
   /// In en, this message translates to:
-  /// **'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.'**
+  /// **'It is not in Hebrew, and Komeet reads Hebrew menus only for now.'**
   String get websitePdfWhyOtherLanguage;
 
   /// No description provided for @fetchFailedBackendRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server has had many requests from this device in the last minute. Wait a minute, then try again.'**
+  /// **'Komeet\'s server has had many requests from this device in the last minute. Wait a minute, then try again.'**
   String get fetchFailedBackendRateLimited;
 
   /// No description provided for @scanPickCameraDenied.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.'**
+  /// **'Komeet is not allowed to use the camera. Allow camera access in your device settings, then try again.'**
   String get scanPickCameraDenied;
 
   /// No description provided for @scanPickLibraryDenied.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.'**
+  /// **'Komeet is not allowed to open your photos or files. Allow access in your device settings, then try again.'**
   String get scanPickLibraryDenied;
 
   /// No description provided for @scanPickFailed.
@@ -3206,7 +3206,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanQrCameraDenied.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.'**
+  /// **'Komeet cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.'**
   String get scanQrCameraDenied;
 
   /// No description provided for @scanQrCameraUnavailable.
@@ -3224,7 +3224,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanQrPhotographInstead.
   ///
   /// In en, this message translates to:
-  /// **'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.'**
+  /// **'This QR code does not lead to a menu Komeet can read. Photograph the menu instead.'**
   String get scanQrPhotographInstead;
 
   /// No description provided for @hiddenCarbsSectionLabel.
@@ -3350,7 +3350,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapLocationDenied.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot use your location. Choose a location instead.'**
+  /// **'Komeet cannot use your location. Choose a location instead.'**
   String get mapLocationDenied;
 
   /// No description provided for @mapLocationUnavailable.
@@ -3530,7 +3530,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapFailureUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so restaurants may be missing from the map.'**
+  /// **'Komeet\'s server could not be reached, so restaurants may be missing from the map.'**
   String get mapFailureUnreachable;
 
   /// No description provided for @mapFailureRateLimited.
@@ -3548,19 +3548,19 @@ abstract class AppLocalizations {
   /// No description provided for @mapFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server sent something the app cannot read.'**
+  /// **'Komeet\'s server sent something the app cannot read.'**
   String get mapFailureBadResponse;
 
   /// Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server took too long to answer.'**
+  /// **'Komeet\'s server took too long to answer.'**
   String get mapReadFailureTimeout;
 
   /// Beside mapReadFailureTimeout: says nothing about the map, which may be full of restaurants. A draft.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached.'**
+  /// **'Komeet\'s server could not be reached.'**
   String get mapReadFailureUnreachable;
 
   /// Beside mapReadFailureTimeout. A draft.
@@ -3737,7 +3737,7 @@ abstract class AppLocalizations {
   /// **'The menu could not be opened. {reason}'**
   String mapOpenMenuFailed(String reason);
 
-  /// On a restaurant's page: opens the sheet that reports the restaurant to KetoClub's review queue (issue #660).
+  /// On a restaurant's page: opens the sheet that reports the restaurant to Komeet's review queue (issue #660).
   ///
   /// In en, this message translates to:
   /// **'Report this restaurant'**
@@ -3752,7 +3752,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportSheetIntro.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s owner reviews every report. The report says nothing about you.'**
+  /// **'Komeet\'s owner reviews every report. The report says nothing about you.'**
   String get reportSheetIntro;
 
   /// No description provided for @reportReasonIncorrect.
@@ -3800,19 +3800,19 @@ abstract class AppLocalizations {
   /// No description provided for @reportFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub has no server, so it cannot send reports.'**
+  /// **'This version of Komeet has no server, so it cannot send reports.'**
   String get reportFailureNotConfigured;
 
   /// No description provided for @reportFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the report was not sent. Try again later.'**
+  /// **'Komeet\'s server could not be reached, so the report was not sent. Try again later.'**
   String get reportFailureBackendUnreachable;
 
   /// No description provided for @reportFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not answer in time, so the report was not sent. Try again.'**
+  /// **'Komeet\'s server did not answer in time, so the report was not sent. Try again.'**
   String get reportFailureTimeout;
 
   /// No description provided for @reportFailureRateLimited.
@@ -3830,13 +3830,13 @@ abstract class AppLocalizations {
   /// No description provided for @reportFailureAppNotVerified.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.'**
+  /// **'Komeet\'s server could not confirm this is the official Komeet app, so the report was not sent. Update the app, then try again.'**
   String get reportFailureAppNotVerified;
 
   /// No description provided for @reportFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.'**
+  /// **'Something went wrong on Komeet\'s server, so the report was not sent. Try again.'**
   String get reportFailureBadResponse;
 
   /// The owner's review queue page (issue #660), reached at /admin with the operator token.
@@ -4058,19 +4058,19 @@ abstract class AppLocalizations {
   /// No description provided for @moderationFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub has no server, so there is no queue.'**
+  /// **'This version of Komeet has no server, so there is no queue.'**
   String get moderationFailureNotConfigured;
 
   /// No description provided for @moderationFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, or it has no review queue.'**
+  /// **'Komeet\'s server could not be reached, or it has no review queue.'**
   String get moderationFailureBackendUnreachable;
 
   /// No description provided for @moderationFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  /// **'Komeet\'s server did not answer in time. Try again.'**
   String get moderationFailureTimeout;
 
   /// No description provided for @moderationFailureTokenRejected.
@@ -4112,7 +4112,7 @@ abstract class AppLocalizations {
   /// No description provided for @moderationFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server answered in a way the app could not read.'**
+  /// **'Komeet\'s server answered in a way the app could not read.'**
   String get moderationFailureBadResponse;
 
   /// No description provided for @moderationCorrectionWarning.
@@ -4148,7 +4148,7 @@ abstract class AppLocalizations {
   /// No description provided for @suggestSheetIntro.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.'**
+  /// **'Komeet\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.'**
   String get suggestSheetIntro;
 
   /// No description provided for @suggestKindWaiterLine.
@@ -4286,13 +4286,13 @@ abstract class AppLocalizations {
   /// No description provided for @suggestProblemOther.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not accept this suggestion as written.'**
+  /// **'Komeet\'s server did not accept this suggestion as written.'**
   String get suggestProblemOther;
 
   /// No description provided for @suggestFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub has no server, so it cannot send suggestions.'**
+  /// **'This version of Komeet has no server, so it cannot send suggestions.'**
   String get suggestFailureNotConfigured;
 
   /// No description provided for @suggestFailureSignedOut.
@@ -4304,13 +4304,13 @@ abstract class AppLocalizations {
   /// No description provided for @suggestFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so nothing was sent. Try again later.'**
+  /// **'Komeet\'s server could not be reached, so nothing was sent. Try again later.'**
   String get suggestFailureBackendUnreachable;
 
   /// No description provided for @suggestFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  /// **'Komeet\'s server did not answer in time. Try again.'**
   String get suggestFailureTimeout;
 
   /// No description provided for @suggestFailureRateLimited.
@@ -4328,13 +4328,13 @@ abstract class AppLocalizations {
   /// No description provided for @suggestFailureAppNotVerified.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.'**
+  /// **'Komeet\'s server could not confirm this is the official Komeet app, so the suggestion was not sent. Update the app, then try again.'**
   String get suggestFailureAppNotVerified;
 
   /// No description provided for @suggestFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.'**
+  /// **'Something went wrong on Komeet\'s server, so the suggestion may not have been sent. Check My suggestions.'**
   String get suggestFailureBadResponse;
 
   /// No description provided for @suggestedLinesHeading.
@@ -4568,7 +4568,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.'**
+  /// **'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.
@@ -4598,7 +4598,7 @@ abstract class AppLocalizations {
   /// No description provided for @authFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Signing in is not set up in this version of KetoClub yet.'**
+  /// **'Signing in is not set up in this version of Komeet yet.'**
   String get authFailureNotConfigured;
 
   /// No description provided for @authFailureRejected.
@@ -4634,7 +4634,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub has no server, so accounts are not available.'**
+  /// **'This version of Komeet has no server, so accounts are not available.'**
   String get accountFailureNotConfigured;
 
   /// No description provided for @accountFailureSignedOut.
@@ -4646,13 +4646,13 @@ abstract class AppLocalizations {
   /// No description provided for @accountFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached. Try again later.'**
+  /// **'Komeet\'s server could not be reached. Try again later.'**
   String get accountFailureBackendUnreachable;
 
   /// No description provided for @accountFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  /// **'Komeet\'s server did not answer in time. Try again.'**
   String get accountFailureTimeout;
 
   /// No description provided for @accountFailureRateLimited.
@@ -4664,13 +4664,13 @@ abstract class AppLocalizations {
   /// No description provided for @accountFailureServerNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server does not offer accounts yet.'**
+  /// **'Komeet\'s server does not offer accounts yet.'**
   String get accountFailureServerNotConfigured;
 
   /// No description provided for @accountFailureIdentityUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The sign-in service is not answering KetoClub\'s server right now. Try again later.'**
+  /// **'The sign-in service is not answering Komeet\'s server right now. Try again later.'**
   String get accountFailureIdentityUnavailable;
 
   /// No description provided for @accountFailureNicknameTooShort.
@@ -4694,7 +4694,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountFailureNicknameReserved.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub keeps that nickname. Choose another.'**
+  /// **'Komeet keeps that nickname. Choose another.'**
   String get accountFailureNicknameReserved;
 
   /// No description provided for @accountFailureNicknameRequired.
@@ -4706,22 +4706,22 @@ abstract class AppLocalizations {
   /// No description provided for @accountFailureAppNotVerified.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not confirm this is the official KetoClub app. Update the app, then try again.'**
+  /// **'Komeet\'s server could not confirm this is the official Komeet app. Update the app, then try again.'**
   String get accountFailureAppNotVerified;
 
   /// No description provided for @accountFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on KetoClub\'s server. Try again.'**
+  /// **'Something went wrong on Komeet\'s server. Try again.'**
   String get accountFailureBadResponse;
 
   /// DRAFT copy, not yet signed off by the owner (issue #664). The paywall's title and the Settings row that opens it.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub Premium'**
+  /// **'Komeet Premium'**
   String get premiumTitle;
 
-  /// DRAFT copy (issue #664). The Settings group holding the KetoClub Premium row.
+  /// DRAFT copy (issue #664). The Settings group holding the Komeet Premium row.
   ///
   /// In en, this message translates to:
   /// **'Premium'**
@@ -4766,7 +4766,7 @@ abstract class AppLocalizations {
   /// DRAFT copy (issue #664).
   ///
   /// In en, this message translates to:
-  /// **'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.'**
+  /// **'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep Komeet running.'**
   String get paywallIntro;
 
   /// DRAFT copy (issue #664).
@@ -4898,7 +4898,7 @@ abstract class AppLocalizations {
   /// DRAFT copy (issue #664).
   ///
   /// In en, this message translates to:
-  /// **'Premium isn\'t sold in this version of KetoClub.'**
+  /// **'Premium isn\'t sold in this version of Komeet.'**
   String get paywallFailedNotSold;
 
   /// DRAFT copy (issue #664).
@@ -5054,19 +5054,19 @@ abstract class AppLocalizations {
   /// No description provided for @dishConfirmFailureNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'This version of KetoClub has no server, so sharing is not available.'**
+  /// **'This version of Komeet has no server, so sharing is not available.'**
   String get dishConfirmFailureNotConfigured;
 
   /// No description provided for @dishConfirmFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server did not answer in time, so it was not shared. Try again.'**
+  /// **'Komeet\'s server did not answer in time, so it was not shared. Try again.'**
   String get dishConfirmFailureTimeout;
 
   /// No description provided for @dishConfirmFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so it was not shared.'**
+  /// **'Komeet\'s server could not be reached, so it was not shared.'**
   String get dishConfirmFailureBackendUnreachable;
 
   /// No description provided for @dishConfirmFailureRateLimited.
@@ -5078,7 +5078,7 @@ abstract class AppLocalizations {
   /// No description provided for @dishConfirmFailureRestaurantNotFound.
   ///
   /// In en, this message translates to:
-  /// **'This restaurant is no longer on KetoClub\'s map, so it was not shared.'**
+  /// **'This restaurant is no longer on Komeet\'s map, so it was not shared.'**
   String get dishConfirmFailureRestaurantNotFound;
 
   /// No description provided for @dishConfirmFailureDishNotFound.
@@ -5096,25 +5096,25 @@ abstract class AppLocalizations {
   /// No description provided for @dishConfirmFailureRejected.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server refused this dish, so it was not shared.'**
+  /// **'Komeet\'s server refused this dish, so it was not shared.'**
   String get dishConfirmFailureRejected;
 
   /// No description provided for @dishConfirmFailureAppNotVerified.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not confirm this is the official KetoClub app, so it was not shared. Update the app.'**
+  /// **'Komeet\'s server could not confirm this is the official Komeet app, so it was not shared. Update the app.'**
   String get dishConfirmFailureAppNotVerified;
 
   /// No description provided for @dishConfirmFailureNotOffered.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server does not count shared dishes yet.'**
+  /// **'Komeet\'s server does not count shared dishes yet.'**
   String get dishConfirmFailureNotOffered;
 
   /// No description provided for @dishConfirmFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on KetoClub\'s server, so it was not shared.'**
+  /// **'Something went wrong on Komeet\'s server, so it was not shared.'**
   String get dishConfirmFailureBadResponse;
 
   /// No description provided for @namePlaceShareFailedSignedOut.
@@ -5126,7 +5126,7 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceDoneSentForReview.
   ///
   /// In en, this message translates to:
-  /// **'Thanks! {name} already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.'**
+  /// **'Thanks! {name} already has a menu on the map, so yours goes to Komeet for review. The current menu stays until it is approved.'**
   String namePlaceDoneSentForReview(String name);
 
   /// No description provided for @namePlaceDoneKeptSignedOut.

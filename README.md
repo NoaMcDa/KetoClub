@@ -1,8 +1,8 @@
-KetoClub 🥑
+Komeet 🥑
 
 Have you ever been on keto and struggled to decipher what you could actually order from a restaurant?
 
-Well, fear no more! Introducing KetoClub — the app designed to make a day out eating easy, stress-free, and accessible to keto pals like us!
+Well, fear no more! Introducing Komeet — the app designed to make a day out eating easy, stress-free, and accessible to keto pals like us!
 
 To run it: `docs/RUNNING.md`.
 ⸻
@@ -31,7 +31,7 @@ Dining out on a strict ketogenic diet is notoriously challenging:
 * Default Starch Pairings: Steaks, fish, and burgers are almost universally served alongside French fries, potato purée, rice, or glazed carrots.
 * Ordering Anxiety: Guests often feel uncomfortable negotiating substitutions or asking waitstaff repeated questions about food preparation.
 
-KetoClub solves this by pulling real-time restaurant menus across your local area, analyzing the ingredients and modifiers of every item, and presenting an intuitive, color-coded menu that tells you precisely what to order and what modifications to request.
+Komeet solves this by pulling real-time restaurant menus across your local area, analyzing the ingredients and modifiers of every item, and presenting an intuitive, color-coded menu that tells you precisely what to order and what modifications to request.
 ⸻
 End-to-End User Experience
 
@@ -71,13 +71,13 @@ Classification	Meaning	Nutritional Criteria	Customer Action
 🔴 Excluded / Red	Not Keto-Compatible	Dishes built on high-carbohydrate fundamentals that cannot be customized (e.g., wheat pasta, pizza crust, grain bowls, breaded proteins).	Filtered out of view or flagged as non-keto.
 Drinks: The rule engine and the LLM prompt both classify drinks. Regular cola, sprite, juice, lemonade, beer, sweet wine, and liqueur are red. Iced coffee, latte, cappuccino, and tonic are yellow — the app shows a swap script (ask for black coffee, unsweetened almond milk, or soda water instead). Zero-sugar and diet variants are rescued by a guard and come back green. An offline bilingual bar-and-coffee reference (/drinks screen) is accessible from a card on the Explore tab.
 Waiter Instruction Generator
-For every dish flagged as 🟡 Yellow, KetoClub automatically generates actionable, polite, and precise requests you can read or show to your server:
+For every dish flagged as 🟡 Yellow, Komeet automatically generates actionable, polite, and precise requests you can read or show to your server:
 * Starchy Sides: "Please replace the potato purée with a green salad, sautéed mushrooms, or extra steamed greens." 
 * Salad Ingredients: "Could you please prepare the salad without carrots or sweet corn, and provide olive oil and fresh lemon on the side instead of the house vinaigrette?" 
 * Glazes & Sauces: "Please ask the kitchen to grill the protein without the honey/sweet glaze, and serve any sauce in a ramekin on the side." 
 * Burgers & Sandwiches: "Please serve the burger without the bun (naked / lettuce wrap), and swap the French fries for leafy greens or a fried egg." 
 Menu Data Ingestion & API Research
-To provide live menus, KetoClub taps into existing hospitality platform APIs. Because consumer menus are public data, these platforms supply structured feeds without requiring authenticated partner contracts.
+To provide live menus, Komeet taps into existing hospitality platform APIs. Because consumer menus are public data, these platforms supply structured feeds without requiring authenticated partner contracts.
 Platform Architectural Comparison
 Platform	Core Business Model	Menu Source of Truth	Data Format & Quality	API Accessibility
 Wolt	Food Delivery & Marketplace	Restaurant portal validated by Wolt catalog operations.	Standardized, normalized JSON schema (items, categories, options).	Trivial (Slug-only, public GET, no token required).
@@ -317,7 +317,7 @@ if __name__ == "__main__":
     except Exception as error:
         print(f"Failed to fetch venue data: {error}")
 Persistent Database & Data Architecture
-To ensure speed and offline capabilities, KetoClub maintains a persistent database of reviewed, rated, and verified keto-accessible restaurants.
+To ensure speed and offline capabilities, Komeet maintains a persistent database of reviewed, rated, and verified keto-accessible restaurants.
 ┌─────────────────────────────────┐       ┌───────────────────────────────────┐
 │             Venues              │       │               Menus               │
 ├─────────────────────────────────┤       ├───────────────────────────────────┤
@@ -376,7 +376,7 @@ Roadmap & Milestone Tracking
     * [x] Paste a menu: text pasted into the Scan tab is parsed and classified like
       any fetched menu (issue #83, `architecture.md` D18).
     * [x] Menu scanning (issues #82, #89, #506, #507): snap photographs, pick
-      images from the gallery or pick a PDF. Since D33 KetoClub's server reads
+      images from the gallery or pick a PDF. Since D33 Komeet's server reads
       the pages with no tokens (a PDF's text layer, else Tesseract) and
       classifies the read menu like a paste, with Keton or its rules. A build
       with no backend says reading is not available yet. No page is ever
@@ -403,7 +403,7 @@ with Keton or the server's rules, scan reading), not a requirement — the app
 works with neither. It calls no language model and needs no model key (D32,
 D34).**
 
-**Keton** is the backend's optional dish classifier: a model KetoClub trained
+**Keton** is the backend's optional dish classifier: a model Komeet trained
 itself on labelled Israeli Wolt menus (version 0.5.1 since 2026-12-10;
 0.4 is the rollback), run on the server's CPU.
 It is off by default (`CLASSIFIER_ENGINE=off`); with it off, or with no model
@@ -423,7 +423,7 @@ Prerequisites
 Bash
 
 git clone https://github.com/NoaMcDa/KetoClub.git
-cd KetoClub
+cd Komeet
 
 2. Backend Setup (optional — see `backend/README.md` for the full walkthrough
    and a manual end-to-end check)

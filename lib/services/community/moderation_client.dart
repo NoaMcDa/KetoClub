@@ -117,7 +117,7 @@ final class ModerationFailed<T> extends ModerationResult<T> {
   final ModerationFailureReason reason;
 }
 
-/// [ModerationClient] over KetoClub's backend's operator routes.
+/// [ModerationClient] over Komeet's backend's operator routes.
 ///
 /// **The second client that sends an `Authorization` header**, after the
 /// account client: the operator's `ADMIN_TOKEN` as `Bearer`, to the
@@ -134,7 +134,7 @@ final class BackendModerationClient implements ModerationClient {
     // ignore: prefer_initializing_formals
     : _client = client;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits.

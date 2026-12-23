@@ -1,4 +1,4 @@
-/// Support KetoClub's tip jar (issue #676, architecture.md D51): a
+/// Support Komeet's tip jar (issue #676, architecture.md D51): a
 /// personal "buy me a coffee" for the owner, in three sizes, that unlocks
 /// nothing.
 ///

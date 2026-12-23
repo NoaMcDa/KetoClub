@@ -133,7 +133,7 @@ Future<MenuPreparation> keepStoredMenu(
   return const MenuReady();
 }
 
-/// The map tab's state (issues #653, #654): the restaurants KetoClub's
+/// The map tab's state (issues #653, #654): the restaurants Komeet's
 /// backend keeps in the area the map shows, the filters over them, the
 /// name typed in the search field, the selected pin, Map or List, and the
 /// chosen point the distance filter measures from.

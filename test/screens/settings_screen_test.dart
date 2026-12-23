@@ -1062,7 +1062,7 @@ void main() {
       }
     }
 
-    test("the backend strings say KetoClub's server analyses dish text "
+    test("the backend strings say Komeet's server analyses dish text "
         'itself, name no model provider, and say nothing stored identifies '
         'the user', () {
       // Arrange: Settings' consent text, in both languages.
@@ -1071,7 +1071,7 @@ void main() {
 
       // Assert
       for (final body in en) {
-        expect(body, contains("sent to KetoClub's server"));
+        expect(body, contains("sent to Komeet's server"));
         expect(body, contains('which analyses them itself.'));
         expect(body, isNot(contains('Google')));
         expect(body, contains('The server may also keep dish text'));
@@ -1080,7 +1080,7 @@ void main() {
         expect(body, isNot(contains('Keton')));
       }
       for (final body in he) {
-        expect(body, contains('נשלחים לשרת של קטוקלאב'));
+        expect(body, contains('נשלחים לשרת של Komeet'));
         expect(body, contains('שמנתח אותם בעצמו.'));
         expect(body, isNot(contains('Google')));
         expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
@@ -1186,7 +1186,7 @@ void main() {
       expect(find.textContaining('build'), findsNothing);
     });
 
-    testWidgets('licences row opens the KetoClub licences page, not '
+    testWidgets('licences row opens the Komeet licences page, not '
         'the stock Flutter one (issue #611)', (tester) async {
       // Arrange
       final pushed = <String>[];

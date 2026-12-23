@@ -103,7 +103,7 @@ def _candidate(website: str = _SITE, **fields: Any) -> Candidate:
 def test_the_user_agent_names_ketoclub_and_a_contact_page_not_an_email() -> None:
     agent = user_agent("https://example.org/seed")
 
-    assert agent.startswith("KetoClubBot/1.0 (+https://example.org/seed;")
+    assert agent.startswith("KomeetBot/1.0 (+https://example.org/seed;")
     assert "@" not in user_agent()
     settings = reader_settings(bundle=None, delay_seconds=3.0)
     assert settings.WEBSITE_USER_AGENT == user_agent()
@@ -158,7 +158,7 @@ async def test_robots_txt_is_honoured_and_the_page_never_requested(
     tmp_path: Path, web: respx.MockRouter
 ) -> None:
     web.get(f"{_SITE}/robots.txt").respond(
-        200, text="User-agent: KetoClubBot\nDisallow: /\n"
+        200, text="User-agent: KomeetBot\nDisallow: /\n"
     )
     page = web.get(f"{_SITE}/").mock(return_value=_html(_HEBREW_MENU))
 

@@ -48,7 +48,7 @@ final class MapTileSource {
     return MapTileSource(urlTemplate: template, attribution: credit);
   }
 
-  /// The source KetoClub's backend names (its map config route, D63), or
+  /// The source Komeet's backend names (its map config route, D63), or
   /// null when it is not one the map may use: the backend checks the same
   /// rules at its start, and the app does not trust it to have. The
   /// template must be `https` with a host and no user part, carry `{z}`,

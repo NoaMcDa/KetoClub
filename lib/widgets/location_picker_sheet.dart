@@ -61,7 +61,7 @@ const int streetSearchMinLength = 3;
 /// [selected] is the place being looked around now, marked in the list;
 /// null when the position is the device's own, a street, or there is none.
 /// [searchStreets] enables the street search (issue #449), and
-/// [streetSearchThroughBackend] says whether it goes to KetoClub's server
+/// [streetSearchThroughBackend] says whether it goes to Komeet's server
 /// first, which the action's caption names.
 Future<LocationPick?> showLocationPickerSheet(
   BuildContext context, {
@@ -110,7 +110,7 @@ class LocationPickerSheet extends StatefulWidget {
   /// Runs one street search, or null when this build offers none.
   final StreetSearch? searchStreets;
 
-  /// Whether a street search goes to KetoClub's server before Photon.
+  /// Whether a street search goes to Komeet's server before Photon.
   final bool streetSearchThroughBackend;
 
   @override

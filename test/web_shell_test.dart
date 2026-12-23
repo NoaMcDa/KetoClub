@@ -33,7 +33,7 @@ void main() {
 
     test('the splash uses the background tokens and names the app', () {
       expect(index, contains('id="splash"'));
-      expect(index, contains('>KetoClub</div>'));
+      expect(index, contains('>Komeet</div>'));
       expect(css, contains('background: ${_hex(AppTokens.lightBg)}'));
       expect(css, contains('background: ${_hex(AppTokens.darkBg)}'));
     });
@@ -78,7 +78,7 @@ void main() {
       expect(splash, isNot(contains('src=')));
       expect(index, isNot(contains('url(')));
       expect(css, isNot(contains('url(')));
-      expect(index, contains('aria-label="Loading KetoClub"'));
+      expect(index, contains('aria-label="Loading Komeet"'));
       expect(index, contains('class="kc-stage" aria-hidden="true"'));
     });
 

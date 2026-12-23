@@ -1,4 +1,4 @@
-# KetoClub backend
+# Komeet backend
 
 A small FastAPI service that reads and classifies menus for every platform
 built with `KETOCLUB_BACKEND_URL`: a menu the app already holds, pasted text,
@@ -105,7 +105,7 @@ kept in step.
   |---|---|---|
   | 400 | `invalidUrl` | not `http`/`https`, user info in the URL, a port other than 80/443, or a host that resolves to a non-public address (checked again on every redirect, and by the connection itself) |
   | 400 | `badResponse` | missing or malformed install id |
-  | 403 | `disallowedByRobots` | the site's `robots.txt` disallows `ketoclubbot` (or `*`) for the path |
+  | 403 | `disallowedByRobots` | the site's `robots.txt` disallows `komeetbot` (or `*`) for the path |
   | 403 | `aiReserved` | `X-Robots-Tag: noai`, `tdm-reservation: 1`, or their `<meta>` forms |
   | 404 | `notFound` | the site answered 404 or 410 |
   | 413 | `tooLarge` | over `WEBSITE_MAX_HTML_BYTES` or `WEBSITE_MAX_PDF_BYTES` (declared or streamed) |
@@ -141,7 +141,7 @@ kept in step.
   would resolve the name itself, outside this guard. A deployment that can
   only reach the internet through a proxy cannot use the website routes.
 - **`robots.txt` first,** per scheme and host, cached in memory for
-  `WEBSITE_ROBOTS_TTL_SECONDS`: the groups naming `ketoclubbot`, else `*`;
+  `WEBSITE_ROBOTS_TTL_SECONDS`: the groups naming `komeetbot`, else `*`;
   longest match wins, a tie goes to `Allow` (RFC 9309). A 4xx (or a 3xx,
   which is not followed) means no rules; a 5xx or no answer means the site is
   not fetched at all. It is streamed and read only up to
@@ -556,7 +556,7 @@ access-log line carries it.
   its query string removed.
 - `PLACE_SEARCH_ENABLED=false` unmounts the route (404). Photon's public
   instance asks callers to keep request volumes reasonable and may throttle
-  or ban heavy users, with no availability guarantee; a public KetoClub host
+  or ban heavy users, with no availability guarantee; a public Komeet host
   (#109) should revisit the provider or run its own Photon.
 
 ```bash
@@ -1472,7 +1472,7 @@ memory, so a restart starts it again (#172).
 | `latitude`, `longitude` | numbers, or null | Optional, together or not at all (#652): **the restaurant's** coordinates, never the device's. Must lie in Israel's box, latitude 29.4–33.4 and longitude 34.2–35.9 (the street search's `ISRAEL_BBOX`); anything else, a swapped pair or `0,0` included, is 422. A menu without them is stored as before and never shown on the map |
 | `address` | string ≤ 300, or null | Optional (#652) |
 | `place_id` | string ≤ 200, or null | Optional (#652): the place's id in the place search the client used |
-| `origin` | `"scan"`, `"paste"`, `"pdf"`, `"website"`, or null | Optional (D47): where the menu came from, as the map's pin shows it. A `scan` may say `scan`, `paste` or `pdf`; a `website` may say `website` or `pdf`; anything else is 422 (`seed` included: only KetoClub's own script writes it, through the store). Null shows `source` |
+| `origin` | `"scan"`, `"paste"`, `"pdf"`, `"website"`, or null | Optional (D47): where the menu came from, as the map's pin shows it. A `scan` may say `scan`, `paste` or `pdf`; a `website` may say `website` or `pdf`; anything else is 422 (`seed` included: only Komeet's own script writes it, through the store). Null shows `source` |
 
 The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
@@ -1617,7 +1617,7 @@ source is one restaurant, and any other key is its own.
   server reads), `green` (green food dishes, 0 then) and `source`.
 - `source`: `scan`, `website`, or what the upload said more precisely in
   its optional `origin` (`POST /v1/menus`: `paste` or `pdf` for a scan,
-  `pdf` for a website; anything else is 422), or `seed` for KetoClub's own
+  `pdf` for a website; anything else is 422), or `seed` for Komeet's own
   script (written through the store, never accepted from an upload).
 - Pins are sorted by `id`. An empty cell is `"pins": []`.
 
@@ -2240,9 +2240,9 @@ the full list with defaults and descriptions.
 | `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch`, `/v1/website-menu` and `/v1/confirmations`, and of `PUT /v1/me` (read only after its token is checked); over it → 413 `payloadTooLarge` (#689) |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
 | `GEOCODER_BASE_URL` | `https://photon.komoot.io` | Photon host for the street search; never taken from a request |
-| `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |
+| `GEOCODER_USER_AGENT` | `Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |
 | `PLACE_SEARCH_RATE_LIMIT_PER_MINUTE` | `20` | Street searches per install id in any 60 s; no daily cap |
-| `WEBSITE_USER_AGENT` | `KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)` | Sent on every website fetch; names the fetcher and a contact URL (D19) |
+| `WEBSITE_USER_AGENT` | `KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)` | Sent on every website fetch; names the fetcher and a contact URL (D19) |
 | `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `33554432` | Size caps for a fetched page and PDF (2 MiB, 32 MiB). A PDF is read on the server, within the reader's page caps, never uploaded at that size (D35); the app's `websiteMaxPdfBytes` is the same number |
 | `WEBSITE_MAX_ROBOTS_BYTES`, `WEBSITE_ROBOTS_TTL_SECONDS` | `524288`, `3600` | How much of `robots.txt` is read, and how long it is cached per host |
 | `WEBSITE_HOST_RATE_LIMIT_PER_MINUTE` | `6` | Website fetches per site across every install |
@@ -2321,7 +2321,7 @@ once.
    Recent tab lists the menu.
 7. **The unreachable-backend path.** Stop the `uvicorn` process (Ctrl-C) and
    retry the same paste in the still-running Flutter app: the fetch fails with
-   "KetoClub's server could not be reached, so the menu could not be read.",
+   "Komeet's server could not be reached, so the menu could not be read.",
    and a fresh classification attempt falls back to the rule engine with the
    `backendUnreachable` reason shown on the engine chip — never a bare "no
    internet" message, per `architecture.md` constraint 10.

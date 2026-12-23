@@ -158,7 +158,7 @@ commit of their own once the project exists:
 
   ```bash
   gcloud iam roles create ketoclubAccountDeleter --project <project-id> \
-    --title "KetoClub account deletion" --permissions firebaseauth.users.delete
+    --title "Komeet account deletion" --permissions firebaseauth.users.delete
   gcloud projects add-iam-policy-binding <project-id> --condition None \
     --member "serviceAccount:ketoclub-backend@<project-id>.iam.gserviceaccount.com" \
     --role projects/<project-id>/roles/ketoclubAccountDeleter
@@ -190,7 +190,7 @@ firebase-admin only (`architecture.md` D50, "Cost").
 
 ## 7. App Check on the writes (D52)
 
-App Check lets the backend tell KetoClub's own app from a script: on the
+App Check lets the backend tell Komeet's own app from a script: on the
 two writes, a menu upload (`POST /v1/menus`) and a profile save
 (`PUT /v1/me`), the app sends a short-lived token in `X-Firebase-AppCheck`
 that Firebase gives only to the real app on a device that passed its

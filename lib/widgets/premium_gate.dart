@@ -5,7 +5,7 @@ import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:provider/provider.dart';
 
-/// The route path of the KetoClub Premium paywall (issue #664, D53). Only
+/// The route path of the Komeet Premium paywall (issue #664, D53). Only
 /// a build that sells Premium has the route; the reason a gate opened it,
 /// a [PremiumFeature], travels as the route's arguments.
 const String premiumRoutePath = '/premium';

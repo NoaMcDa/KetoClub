@@ -4,9 +4,9 @@
 
 The launch map needs at least 30 Tel Aviv restaurants. This tool finds
 Tel Aviv restaurants that have their own website, reads each menu with
-KetoClub's website reader, classifies it with Keton, and writes a report.
+Komeet's website reader, classifies it with Keton, and writes a report.
 **Nothing goes on the map until you approve a row.** Approved
-restaurants are uploaded as pins "added by KetoClub".
+restaurants are uploaded as pins "added by Komeet".
 
 No Wolt or 10bis data is read or stored, and no Tabit or Ontopo data
 either. A restaurant that also sells on Wolt can still become a pin, but
@@ -23,7 +23,7 @@ only from its own website.
 - For PDF menus that have no text layer, Tesseract (`TESSERACT_CMD` in
   `backend/.env`). Without it those PDFs are reported "the PDF has no text
   layer and no Tesseract is set up".
-- For the approve step only: the address of a running KetoClub backend
+- For the approve step only: the address of a running Komeet backend
   that has the menu store on (`MENU_STORE_ENABLED`, the default).
 
 ## The four steps
@@ -105,7 +105,7 @@ uv run python tools/seed_from_websites.py list \
 ```
 
 **The list is never committed** (owner, 2026-12-16). It lives in the
-seed-data folder on the owner's machine, `C:\Users\noada\KetoClub-seed-data`,
+seed-data folder on the owner's machine, `C:\Users\noada\Komeet-seed-data`,
 outside any repository; `tel_aviv_726/` is the latest work folder. Instead
 of `--sources`, the path can be set once in `KETOCLUB_SEED_SOURCES`. `list`
 refuses a sources file inside the repository, `.gitignore` ignores
@@ -152,8 +152,8 @@ website share one read. The tool reads the same way a link pasted into the
 app is read. It runs the backend's own `POST /v1/website-menu` inside the
 tool process, so nothing is reimplemented:
 
-- robots.txt is honoured for `KetoClubBot` (else `*`). A site that
-  disallows it is reported "robots.txt does not allow KetoClubBot" and its
+- robots.txt is honoured for `KomeetBot` (else `*`). A site that
+  disallows it is reported "robots.txt does not allow KomeetBot" and its
   pages are never requested. A 5xx or unreachable robots.txt means the
   site is not read.
 - Only public addresses are fetched, with size caps. A site that opts out
@@ -175,7 +175,7 @@ On top of that, the tool adds its own rules:
   redirects there. Such a redirect is refused before it is sent and
   reported as "platformWebsite".
 - **An honest User-Agent**:
-  `KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; map seed from
+  `KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; map seed from
   restaurant websites)`. `--contact-url` replaces the page it names. It
   names no e-mail address.
 - **Timeouts**: 15 s per read, and one deadline for each fetch with all its
@@ -225,7 +225,7 @@ Each approved row is uploaded through the backend's operator route
 `POST /v1/admin/seed-menus`, sent with `Authorization: Bearer <token>`. It
 stores the menu exactly as the app's own upload does when a user names a
 restaurant (`POST /v1/menus`, D46), but marks its pin `seed`, "added by
-KetoClub". The public route never accepts that mark, so only someone with
+Komeet". The public route never accepts that mark, so only someone with
 the token can add one. The upload carries:
 
 - `source: "website"` and `platform_id: "place/<place id>"`
@@ -280,7 +280,7 @@ They were read like a photographed menu (`POST /v1/scan`: Tesseract, then
 Keton, run locally). The seed route takes only website menus, so they were
 uploaded the way the app uploads a scan after "Which restaurant is this?"
 (`POST /v1/menus`, `source: scan`, with the place). Their pins say
-"photographed or pasted", not "added by KetoClub". The seed-data folder
+"photographed or pasted", not "added by Komeet". The seed-data folder
 keeps each upload body in `tel_aviv_images/uploads/`. To send them to a
 hosted backend:
 
@@ -320,7 +320,7 @@ Overpass API could not be reached from that machine, see below):
 The tool reads only a restaurant's **own** website. It never reads Wolt,
 10bis, Tabit or Ontopo, and skips social, listing and ordering sites. It
 honours robots.txt and AI opt-out signals, sends one request every few
-seconds per site under a User-Agent that names KetoClub and a page about it,
+seconds per site under a User-Agent that names Komeet and a page about it,
 and reads at most a few documents per site.
 
 What it keeps and publishes are facts about dishes: their names, whether

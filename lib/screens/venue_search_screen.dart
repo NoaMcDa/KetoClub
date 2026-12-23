@@ -40,14 +40,14 @@ const double discoveryMaxWidth = 1080;
 /// decision of 2026-12-16 a phone listed Wolt's venues here, around its
 /// position, a chosen place or a name; a browser never could (D39, issue
 /// #574). Now every device shows what the browser showed: the title, a
-/// line saying KetoClub does not open Wolt or 10bis menus, and two cards
+/// line saying Komeet does not open Wolt or 10bis menus, and two cards
 /// giving the ways that do work, one control each (issue #607) — a
 /// restaurant's website, whose field takes a link (anything else says it
 /// is not a website address), and "Paste or scan a menu" (the Scan tab).
 /// A wide window sets them side by side. The restaurant map is the list.
 ///
 /// A Wolt or 10bis link typed or pasted into the field still opens the
-/// menu route, whose page says KetoClub does not open that platform's
+/// menu route, whose page says Komeet does not open that platform's
 /// menus and offers the Scan tab first (D61).
 ///
 /// Everything it shows comes from a [VenueSearchController], which lives
@@ -265,7 +265,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   }
 
   /// The ways into a menu (issues #574, #607, D61): a line saying what
-  /// KetoClub does not open, then one card per way in, each with its one
+  /// Komeet does not open, then one card per way in, each with its one
   /// control — a restaurant's own website, read from [field] in its card,
   /// and a menu pasted, photographed or chosen as a PDF, in the Scan tab
   /// ("Paste or scan a menu"). Nothing on it can be retried, because

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 
-/// A stand-in store for previewing KetoClub Premium before any store
+/// A stand-in store for previewing Komeet Premium before any store
 /// product exists (issue #664, D53): what a build asking for the preview
 /// gets (`entitlementFor` in `di.dart`, the one place the flag is read).
 ///

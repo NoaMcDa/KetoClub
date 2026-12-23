@@ -10,7 +10,7 @@ final RegExp _digitsOnly = RegExp(r'^[0-9]+$');
 /// hyphens, starting with an alphanumeric, and carrying at least one
 /// hyphen. Issue #169: a bare single word like `pizza` used to be
 /// accepted as a slug and offered as "Show the keto menu", which read as
-/// KetoClub having a menu for anything you type. Requiring a hyphen means
+/// Komeet having a menu for anything you type. Requiring a hyphen means
 /// the input has to look like a real slug (`vitrina-lilinblum`,
 /// `inventa-food`), not an English word.
 final RegExp _hyphenatedSlug = RegExp(r'^[a-z0-9][a-z0-9-]*-[a-z0-9-]*$');
@@ -40,7 +40,7 @@ final RegExp _bareDomain = RegExp(
 ///   slug used across this repo's docs. Only a hyphenated form is
 ///   accepted (issue #169): a single English word like `pizza` used to
 ///   resolve as a Wolt slug and offered "Show the keto menu", reading as
-///   though KetoClub had a menu for the word itself. Requiring a hyphen
+///   though Komeet had a menu for the word itself. Requiring a hyphen
 ///   filters that out without needing an explicit platform prefix.
 /// - A `10bis.co.il` restaurant URL. 10bis's own web app puts the
 ///   numeric restaurant id (the same id its `GetRestaurantMenu` API
@@ -80,7 +80,7 @@ final RegExp _bareDomain = RegExp(
 /// a source [resolve] can produce but this class cannot yet turn back
 /// into a URL (Tabit, Ontopo).
 abstract final class VenueRefResolver {
-  /// Returns null when [input] is not something KetoClub can read:
+  /// Returns null when [input] is not something Komeet can read:
   /// empty or whitespace-only input, a URL that is not `http`/`https`,
   /// has no dotted host or carries user info, a Wolt or 10bis host
   /// with no landmark path segment (or a `10bis.co.il` URL with no
@@ -361,7 +361,7 @@ abstract final class VenueRefResolver {
   /// `https://wolt.com/en/isr/tel-aviv/restaurant/{slug}`.
   ///
   /// The locale and city segments are Wolt's own path shape, not a
-  /// KetoClub encoding of anything — [_fromWoltUri] reads any locale and
+  /// Komeet encoding of anything — [_fromWoltUri] reads any locale and
   /// any city back the same way, so hard-coding `en` and `tel-aviv` here
   /// costs nothing at read time. **The city segment is unverified**:
   /// `wolt.com` was unreachable from the build environment (the same

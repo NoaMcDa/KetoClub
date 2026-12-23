@@ -25,7 +25,7 @@ enum PlaceKeptReason {
   /// The user left "Share this menu with everyone" unticked.
   notShared,
 
-  /// Analysis by KetoClub's server is off in Settings, which keeps every
+  /// Analysis by Komeet's server is off in Settings, which keeps every
   /// menu on the device (D24, D42).
   consentOff,
 
@@ -33,7 +33,7 @@ enum PlaceKeptReason {
   /// menu is never stored.
   languageNotServed,
 
-  /// The place lies outside the area KetoClub's map covers
+  /// The place lies outside the area Komeet's map covers
   /// ([RestaurantPlace.canGoOnMap]).
   outsideMap,
 
@@ -87,7 +87,7 @@ final class PlaceNamedAndShared extends PlaceNamingOutcome {
 }
 
 /// The menu is named and sent, but the place already has a menu on the map,
-/// so this one waits for KetoClub's review (architecture.md D62): the menu
+/// so this one waits for Komeet's review (architecture.md D62): the menu
 /// on the map stays until the owner approves it.
 @immutable
 final class PlaceSentForReview extends PlaceNamingOutcome {
@@ -139,7 +139,7 @@ typedef PlaceNamer = Future<PlaceNamingOutcome> Function(
 final class NamePlaceServices {
   /// Bundles [restaurantSearch], [streetSearch] (null offers no way to
   /// add a place by hand) and [menuStore]; [streetSearchThroughBackend]
-  /// says whether a street search asks KetoClub's server first.
+  /// says whether a street search asks Komeet's server first.
   const new({
     required this.restaurantSearch,
     required this.menuStore,
@@ -147,7 +147,7 @@ final class NamePlaceServices {
     this.streetSearchThroughBackend = false,
   });
 
-  /// Whether a street search goes to KetoClub's server before Photon,
+  /// Whether a street search goes to Komeet's server before Photon,
   /// which its caption names.
   final bool streetSearchThroughBackend;
 

@@ -30,7 +30,7 @@ const int pickedImageQuality = 80;
 /// camera or the library ([isPermissionDenial]), and any other plugin
 /// error (an `Exception` or an `Error`) [PagePickFailureReason.failed]
 /// (issue #284). A picked
-/// file that is not one KetoClub sends on (JPEG, PNG, WebP, or a PDF for
+/// file that is not one Komeet sends on (JPEG, PNG, WebP, or a PDF for
 /// [pickPdf]) is never sent to be read, and never dropped in silence
 /// (issue #588): its bytes decide, so a text file named `.jpg` is no
 /// photograph. When nothing picked was one, the answer is
@@ -120,7 +120,7 @@ final class DevicePagePicker implements PagePicker {
   }
 
   /// Whether [bytes] begin as a PDF does: `%PDF-`, after any leading white
-  /// space, as KetoClub's server reads it.
+  /// space, as Komeet's server reads it.
   static bool isPdf(Uint8List bytes) {
     var start = 0;
     while (start < bytes.length && _isSpace(bytes[start])) {

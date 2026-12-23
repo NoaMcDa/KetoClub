@@ -105,7 +105,7 @@ def test_html_page_is_returned_with_its_final_url(
     assert "Dish 3" in body["body"]
     assert body["content_type"].startswith("text/html")
     sent = route.calls.last.request
-    assert sent.headers["user-agent"].startswith("KetoClubBot/1.0 (+https://")
+    assert sent.headers["user-agent"].startswith("KomeetBot/1.0 (+https://")
     assert "cookie" not in sent.headers
     assert "x-ketoclub-install-id" not in sent.headers
 

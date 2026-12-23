@@ -24,7 +24,7 @@ String venueRoutePath(VenueRef ref) =>
 /// null when it has none: [base] is not a web address (a phone build), or
 /// [ref] is a pasted or scanned menu, which only the device that keeps it
 /// can open. A scanned menu the map opened by its restaurant's place
-/// ([isPlaceRef]) has one: any device reads it from KetoClub's store by
+/// ([isPlaceRef]) has one: any device reads it from Komeet's store by
 /// that place (issue #738).
 ///
 /// What a page that could not open a platform's menu offers to copy when

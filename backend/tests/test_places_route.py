@@ -168,7 +168,7 @@ def test_the_upstream_request_is_built_from_scratch(
     assert request.url.params.get("lang") == "default"
     assert request.url.params.get("bbox") == "34.2,29.4,35.9,33.4"
     assert request.url.params.get_list("layer") == ["house", "street"]
-    assert request.headers["User-Agent"].startswith("KetoClub/")
+    assert request.headers["User-Agent"].startswith("Komeet/")
     assert "cookie" not in request.headers
     assert "origin" not in request.headers
     assert "x-ketoclub-install-id" not in request.headers

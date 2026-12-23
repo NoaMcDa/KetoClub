@@ -8,7 +8,7 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
-/// Fetches a restaurant's page through KetoClub's backend: the web build,
+/// Fetches a restaurant's page through Komeet's backend: the web build,
 /// where the browser refuses to read another site (architecture.md D11,
 /// D19).
 ///
@@ -24,7 +24,7 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
   ///
   /// [connectivity] is asked only after a request got no answer (issue
   /// #637): a device that looks offline is told
-  /// [MenuFetchFailureReason.offline], not that KetoClub's server could not
+  /// [MenuFetchFailureReason.offline], not that Komeet's server could not
   /// be reached; with none, or online, it is
   /// [MenuFetchFailureReason.backendUnreachable] as before.
   new({
@@ -47,7 +47,7 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
   final InstallIdStore _installIdStore;
   final Connectivity? _connectivity;
 
-  /// KetoClub's backend.
+  /// Komeet's backend.
   final Uri proxyBase;
 
   @override
@@ -117,7 +117,7 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
   /// it, an HTML 502 page (issue #284), a 503 — the server answered but
   /// cannot work now: [MenuFetchFailureReason.backendUnavailable] (issue
   /// #608). On any other status it is not the backend's answer at all, so
-  /// KetoClub's server could not be reached:
+  /// Komeet's server could not be reached:
   /// [MenuFetchFailureReason.backendUnreachable].
   static WebsiteFetchFailed _offContract(int statusCode) => WebsiteFetchFailed(
     reason: switch (statusCode) {

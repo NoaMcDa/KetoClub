@@ -1,7 +1,7 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §11, §18.4;
 // issues #102, #167): "consent withheld → rules with the reason". With no
 // user credential left on the device, the only thing standing between a
-// menu and KetoClub's server is the user's consent in Settings. Without it
+// menu and Komeet's server is the user's consent in Settings. Without it
 // the real `RoutingMenuClassifier` must answer with the real heuristic,
 // stamped `consentWithheld`, and never ask the server — so no dish
 // text leaves the device.
@@ -83,7 +83,7 @@ Menu _menu() => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for KetoClub's server. It records every
+/// A [MenuClassifier] standing in for Komeet's server. It records every
 /// call; this flow asserts it is never called at all.
 final class _FakeServerClassifier implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.

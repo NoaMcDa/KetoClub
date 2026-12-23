@@ -38,7 +38,7 @@ enum MenuSource {
   }
 }
 
-/// How KetoClub addresses one venue on one platform (architecture.md §7).
+/// How Komeet addresses one venue on one platform (architecture.md §7).
 @immutable
 final class VenueRef {
   /// Creates a reference to [platformId] on [source].

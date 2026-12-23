@@ -1,4 +1,4 @@
-/// The scanned-menu classifier that sends a scan's pages to KetoClub's
+/// The scanned-menu classifier that sends a scan's pages to Komeet's
 /// backend, `POST /v1/scan`, and reads back the menu and its analysis
 /// (architecture.md D15, D25, `backend_plan.md` §3.3; issue #328).
 library;
@@ -19,7 +19,7 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
-/// [ScannedMenuClassifier] backed by KetoClub's backend (architecture.md
+/// [ScannedMenuClassifier] backed by Komeet's backend (architecture.md
 /// D25, `backend_plan.md` §3.3): every page of one scan, base64-encoded,
 /// in one `POST /v1/scan`, answered with the transcribed menu and its
 /// analysis.
@@ -89,7 +89,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   /// The route this classifier posts to.
   static const String path = '/v1/scan';
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long the single HTTP request is given before it is abandoned.

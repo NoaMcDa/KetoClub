@@ -1,10 +1,10 @@
-/// Opens a link outside KetoClub itself — the venue's own page on Wolt or
+/// Opens a link outside Komeet itself — the venue's own page on Wolt or
 /// 10bis (issue #53) — in whatever app or browser the device hands it to.
 library;
 
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
-/// Opens a link in an external application, never inside KetoClub itself.
+/// Opens a link in an external application, never inside Komeet itself.
 ///
 /// A hint the UI acts on, never a guarantee: the platform may have no
 /// handler for a given link, the user may dismiss a chooser, or the call
@@ -23,7 +23,7 @@ abstract interface class ExternalLinkOpener {
 /// An [ExternalLinkOpener] backed by the `url_launcher` plugin.
 ///
 /// Always requests [launcher.LaunchMode.externalApplication]: this is a
-/// deep link out to the venue's own platform, never a page KetoClub wants
+/// deep link out to the venue's own platform, never a page Komeet wants
 /// to frame inside an in-app browser.
 final class UrlLauncherLinkOpener implements ExternalLinkOpener {
   /// Creates a link opener. Touches no platform channel until [open] is

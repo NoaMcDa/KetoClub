@@ -5,6 +5,6 @@
    … → Runner/he.lproj/InfoPlist.strings). Until it is discovered,
    Info.plist's inline English value is what iOS shows on a phone in
    any locale — see docs/RUNNING_IOS.md. */
-"NSLocationWhenInUseUsageDescription" = "‏KetoClub משתמש במיקום שלך פעם אחת כדי להציג מסעדות קרובות. הוא נשלח רק לפלטפורמת המשלוחים כפרמטר חיפוש ואינו נשמר.";
-"NSCameraUsageDescription" = "‏KetoClub משתמש במצלמה כדי לצלם דף מתפריט או לסרוק קוד QR משולחן. תמונת תפריט נשלחת לשרת של KetoClub כדי לקרוא את המנות ואינה נשמרת במכשיר; קוד QR שנסרק נשאר במכשיר.";
-"NSPhotoLibraryUsageDescription" = "‏KetoClub קורא את תמונות התפריט שבחרתם. הן נשלחות לשרת של KetoClub כדי לקרוא את המנות ואינן נשמרות במכשיר.";
+"NSLocationWhenInUseUsageDescription" = "‏Komeet משתמש במיקום שלך פעם אחת כדי להציג מסעדות קרובות. הוא נשלח רק לפלטפורמת המשלוחים כפרמטר חיפוש ואינו נשמר.";
+"NSCameraUsageDescription" = "‏Komeet משתמש במצלמה כדי לצלם דף מתפריט או לסרוק קוד QR משולחן. תמונת תפריט נשלחת לשרת של Komeet כדי לקרוא את המנות ואינה נשמרת במכשיר; קוד QR שנסרק נשאר במכשיר.";
+"NSPhotoLibraryUsageDescription" = "‏Komeet קורא את תמונות התפריט שבחרתם. הן נשלחות לשרת של Komeet כדי לקרוא את המנות ואינן נשמרות במכשיר.";

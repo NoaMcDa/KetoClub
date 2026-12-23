@@ -8,7 +8,7 @@ unfinished.
 
 The model check used to be `tool/measure_model_latency.dart` against
 OpenRouter, then a Gemini smoke curl and a phone with its own Gemini key
-(D17). All of them are gone: KetoClub calls no language model (D32, D34).
+(D17). All of them are gone: Komeet calls no language model (D32, D34).
 The one model is Keton, on the backend, and a Keton bundle has its own
 release runbook (`docs/MODEL_RELEASE.md`).
 
@@ -188,11 +188,11 @@ every write's App Check token is counted and none is refused.
       hours, not weeks).
 - [ ] **Review date:** if the readings count at least 50 writes, `missing`
       plus `invalid` is at most 2% of them, `unavailable` is about 0 and
-      no one has seen "could not confirm this is the official KetoClub
+      no one has seen "could not confirm this is the official Komeet
       app", switch to `enforce-writes` (section 15's commit and redeploy).
       Otherwise wait a week and look again.
 
-### KetoClub Premium, before it is switched on (D53)
+### Komeet Premium, before it is switched on (D53)
 
 Premium ships switched off (`KETOCLUB_PREMIUM` unset, `NullEntitlement`).
 The owner decided on 2026-12-17 that it is switched on **only together
@@ -252,7 +252,7 @@ there, or every request from the phone is 400 `invalidHost`.
 
 | Flow | Steps | What "pass" looks like | Platforms |
 |---|---|---|---|
-| Paste a Wolt or 10bis link | Paste a real Wolt or 10bis venue URL into Explore's field, or scan a table QR code holding one | The page "Not available in KetoClub" says KetoClub does not open that platform's menus, with "Paste or scan a menu" first and "Copy link"; nothing is sent to Wolt or 10bis (D61) | All four targets |
+| Paste a Wolt or 10bis link | Paste a real Wolt or 10bis venue URL into Explore's field, or scan a table QR code holding one | The page "Not available in Komeet" says Komeet does not open that platform's menus, with "Paste or scan a menu" first and "Copy link"; nothing is sent to Wolt or 10bis (D61) | All four targets |
 | Paste a menu | Scan tab → paste a menu's text | Menu loads, dishes are classified, engine chip reads "Keton 0.4" (or "Rules") | All four targets |
 | Saved tab offline | Open a menu, let it cache, turn off networking (airplane mode on a phone, DevTools offline on web), open the Saved tab | The cached menu opens and reads normally with no network error | All four targets |
 | Settings: appearance | Settings → Appearance, switch Light / Dark / System | The whole app re-themes immediately, choice persists across a restart | All four targets |
@@ -295,7 +295,7 @@ and undo what was published if one slipped through.
 
 | Limitation | Detail |
 |---|---|
-| No Wolt or 10bis menus | KetoClub opens no Wolt or 10bis menu on any device (D39, D61): a link to one says so and points to the Scan tab and the restaurant's own website. The map lists restaurants from OpenStreetMap |
+| No Wolt or 10bis menus | Komeet opens no Wolt or 10bis menu on any device (D39, D61): a link to one says so and points to the Scan tab and the restaurant's own website. The map lists restaurants from OpenStreetMap |
 | 10bis fixture is invented | `test/fixtures/tenbis_inventa_menu.json` is an invented 38-dish menu in the shape of a real reply (#468); no build has fetched a live 10bis menu on a phone yet |
 | Mobile without the backend define is rules-only | Analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |

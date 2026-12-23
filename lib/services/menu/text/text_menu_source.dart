@@ -374,7 +374,7 @@ abstract final class TextMenuSource {
   /// header's own category is this with `-N` appended.
   static const String _uncategorisedId = pastedCategoryId;
 
-  /// The currency of a pasted menu: it carries none, and KetoClub only
+  /// The currency of a pasted menu: it carries none, and Komeet only
   /// serves Israel, as `WoltMenuMapper` also assumes. No price is ever
   /// shown for a scan, so this is only ever stored.
   static const String _currency = 'ILS';

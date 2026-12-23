@@ -1,5 +1,5 @@
 // One wording per thing in the Hebrew strings (issue #616): the Scan tab
-// said "השרת של KetoClub" in one notice and "קטוקלאב" in the next, its Try
+// said "השרת של Komeet" in one notice and "Komeet" in the next, its Try
 // again button read "נסה שוב" beside notices saying "נסו שוב", and a page's
 // size read "KB 53" because the number and the Latin unit were laid out
 // right to left. These tests hold the settled wording across every
@@ -30,9 +30,9 @@ List<String> _offenders(Map<String, String> hebrew, Pattern pattern) => [
 ];
 
 /// The product's name after one of the feminine verbs the strings once
-/// used beside the masculine ones ("קטוקלאב לא מצאה" / "לא מצא").
+/// used beside the masculine ones ("Komeet לא מצאה" / "לא מצא").
 final RegExp _feminineProduct = RegExp(
-  'קטוקלאב (?:לא |עדיין |עדיין לא )?'
+  'Komeet (?:לא |עדיין |עדיין לא )?'
   r'(?:יכולה|מצאה|קוראת|יודעת|קראה|הצליחה)(?!\p{L})',
   unicode: true,
 );
@@ -51,7 +51,7 @@ final RegExp _singularOrder = RegExp(
 
 /// Any spelling of the diet but "קיטו": "קטו", with or without a letter in
 /// front ("לקטו"), and the adjectives "קטוגני" and "קיטוגנית". The product's
-/// own name, "קטוקלאב", and "לקטוז" are other words.
+/// own name, "Komeet", and "לקטוז" are other words.
 final RegExp _otherKetoSpelling = RegExp(
   r'קי?טוגני|(?<!\p{L})[ולבהמש]?קטו(?!\p{L})',
   unicode: true,
@@ -93,7 +93,7 @@ void main() {
       for (final old in ['ציון קטוגני', 'מנה קיטוגנית', 'מתאים לקטו']) {
         expect(old.contains(_otherKetoSpelling), isTrue, reason: old);
       }
-      for (final settled in ['מתאים לקיטו', 'קטוקלאב', 'ללא לקטוז']) {
+      for (final settled in ['מתאים לקיטו', 'Komeet', 'ללא לקטוז']) {
         expect(settled.contains(_otherKetoSpelling), isFalse, reason: settled);
       }
 
@@ -110,15 +110,16 @@ void main() {
       }
     });
 
-    test('the product is "קטוקלאב" in every Hebrew string, never Latin', () {
-      expect(_offenders(hebrew, 'KetoClub'), isEmpty);
-      expect(_offenders(hebrew, 'קטוקלאב'), isNotEmpty);
+    test('the product is "Komeet", in Latin letters, in every Hebrew string '
+        '(issue #844)', () {
+      expect(_offenders(hebrew, RegExp('קומיט|קטוקלאב|KetoClub')), isEmpty);
+      expect(_offenders(hebrew, 'Komeet'), isNotEmpty);
     });
 
     test('the product takes masculine verbs, as most strings had it', () {
       // The pattern finds the old forms, and passes the settled ones.
-      expect('קטוקלאב לא מצאה'.contains(_feminineProduct), isTrue);
-      expect('קטוקלאב לא מצא מנות'.contains(_feminineProduct), isFalse);
+      expect('Komeet לא מצאה'.contains(_feminineProduct), isTrue);
+      expect('Komeet לא מצא מנות'.contains(_feminineProduct), isFalse);
 
       expect(_offenders(hebrew, _feminineProduct), isEmpty);
     });

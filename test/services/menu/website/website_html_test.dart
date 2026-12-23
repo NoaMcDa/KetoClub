@@ -70,7 +70,7 @@ void main() {
     test('robots noai, our own name and tdm-reservation opt out', () {
       for (final html in [
         '<meta name="robots" content="noindex, noai">',
-        "<meta name='KetoClubBot' content='noai'>",
+        "<meta name='KomeetBot' content='noai'>",
         '<meta content="1" name="tdm-reservation">',
       ]) {
         expect(WebsiteHtml.reservesAi(html), isTrue, reason: html);

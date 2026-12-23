@@ -5,7 +5,7 @@
 // Such a link names the menu by its place's store key,
 // `/venue/{website|scan}/place/<id>`, the address the menu screen writes
 // in a browser (#737). The device keeps nothing for it, so the menu is
-// read from KetoClub's shared store and named by the store's name; with no
+// read from Komeet's shared store and named by the store's name; with no
 // store in the build, or no stored menu, the page says so in its own
 // words. The menu repository is the real `CachedMenuRepository` over the
 // stored-menu adapters `di.dart` registers, and an empty cache.
@@ -200,7 +200,7 @@ void main() {
     });
 
     testWidgets('user opens a shared link to a pin in a build with no '
-        "backend and is told this version cannot open KetoClub's map", (
+        "backend and is told this version cannot open Komeet's map", (
       tester,
     ) async {
       // Setup: the real restaurants service with no backend address, over

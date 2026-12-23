@@ -4,7 +4,7 @@
 ///
 /// **It stays on the device.** Like the visit history (D23) and the notes
 /// on dishes (D8), this is something the person chose to keep for
-/// themselves: nothing in it is sent to KetoClub's server, the shared menu
+/// themselves: nothing in it is sent to Komeet's server, the shared menu
 /// store or a log. It is read and written only by the controllers behind
 /// the My places tab, the menu screen and Settings, and kept in a Hive box
 /// on the device, nowhere else (`test/architecture/my_places_local_test`

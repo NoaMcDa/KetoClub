@@ -21,7 +21,7 @@ request every 3 s per site, robots.txt honoured) and classifies it with
 Keton; ``report`` writes ``report.csv`` and ``report.html``; ``approve``
 uploads the marked rows through the operator route
 ``POST /v1/admin/seed-menus`` with the backend's ``ADMIN_TOKEN`` (from
-``KETOCLUB_ADMIN_TOKEN``), which marks each pin "added by KetoClub". Nothing from Wolt,
+``KETOCLUB_ADMIN_TOKEN``), which marks each pin "added by Komeet". Nothing from Wolt,
 10bis, Tabit or Ontopo is read or sent.
 """
 

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// KetoClub's Firestore (D47). The backend on Cloud Run is the only reader
+// Komeet's Firestore (D47). The backend on Cloud Run is the only reader
 // and writer, through its own service account and Google's server client,
 // which these rules do not govern. No app, browser or signed-in user ever
 // reads or writes a document directly: every request that rules judge is
