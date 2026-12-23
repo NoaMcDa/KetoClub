@@ -997,7 +997,9 @@ value fails at startup), and one function decides the path for each menu,
   Gemini, falls back to Gemini or reads the Gemini key. Keton has no quota per
   caller since D74. An inference error, a
   menu with no valid dish, or an analysis that does not validate is the rules
-  stamped `badResponse`. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
+  stamped `badResponse`. While the bundle is still loading, just after the
+  server started, the menu waits for it inside the same deadline (D88). At most
+  `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
   Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
@@ -1805,7 +1807,8 @@ fields and are not modelled until then.
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
 (true only with `CLASSIFIER_ENGINE=keton` and a bundle loaded) and
-`model_version` (the card's version then, else null; never a path). Nothing
+`model_version` (the card's version then, else null; never a path). D88 added
+`model_loading`, true while the bundle loads. Nothing
 under `lib/` reads them.
 
 All restaurant endpoints are undocumented internal APIs discovered by network
@@ -2318,6 +2321,7 @@ earlier text: the file is the record of why.
 | D84 | [One database: Firestore only](docs/decisions/D84.md) | Decided, not built |
 | D85 | [One engine on the server; which one is still open](docs/decisions/D85.md) | Decided, not built; the engine is not chosen |
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
+| D88 | [The server answers before Keton is loaded](docs/decisions/D88.md) | In force; [D85](docs/decisions/D85.md) may end it |
 
 ---
 

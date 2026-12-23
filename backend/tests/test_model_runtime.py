@@ -540,11 +540,11 @@ def test_a_good_bundle_is_loaded_once_in_the_lifespan(bundle: Path) -> None:
         )
     )
     with TestClient(app) as client:
+        assert client.get("/v1/health?wait_for_model=true").status_code == 200
         state = client.app.state.keton  # type: ignore[attr-defined]
         assert isinstance(state, ModelReady)
         assert state.runtime.batch_size == 2
         assert state.runtime.infer(["egg"])["colour"].shape == (1, 4)
-        assert client.get("/v1/health").status_code == 200
 
 
 @pytest.mark.parametrize(("case", "reason"), _FAILURES)
@@ -558,9 +558,9 @@ def test_every_load_failure_starts_the_app_with_one_log_line(
     app = create_app(settings=_settings(MODEL_BUNDLE_PATH=str(folder)))
     with caplog.at_level(logging.WARNING, logger="ketoclub.model"):
         with TestClient(app) as client:
+            assert client.get("/v1/health?wait_for_model=true").status_code == 200
             state = client.app.state.keton  # type: ignore[attr-defined]
             assert state.status == "notConfigured"
-            assert client.get("/v1/health").status_code == 200
     lines = [r for r in caplog.records if r.name == "ketoclub.model"]
     assert len(lines) == 1
     assert reason in lines[0].getMessage()

@@ -1,9 +1,11 @@
 """A text menu analysed by Keton, the trained dish classifier (#527).
 
 :func:`app.services.classify.classify` calls :func:`classify_with_keton`
-when ``CLASSIFIER_ENGINE`` is ``keton``. With no bundle loaded
-(``app.state.keton`` is not ``ModelReady``) the rule engine answers,
-stamped ``notConfigured``. Every answer is Keton's or the rule engine's.
+when ``CLASSIFIER_ENGINE`` is ``keton``. With no bundle the rule engine
+answers, stamped ``notConfigured``. While the bundle is still loading (D88)
+the request waits for it until ``KETON_DEADLINE_SECONDS`` after this call
+began, the same deadline as step 4's; then the rule engine answers, stamped
+``timeout``. Every answer is Keton's or the rule engine's.
 The steps, in order:
 
 1. **The source.** ``menu.venue_ref.source`` must be one Keton reads
@@ -110,7 +112,7 @@ from app.model.decision import Decision, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
 from app.model.runtime import KetonRuntime, Logits
-from app.model.runtime_state import ModelReady
+from app.model.runtime_state import ModelLoading, ModelReady, settled
 from app.model.sources import DishInputs, converter_for
 from app.services import analysis_cache, classify, prediction_log
 from app.services.classify import (
@@ -206,7 +208,10 @@ async def classify_with_keton(
     if converter is None:
         metrics.count_keton_fallback("no_converter")
         return await rules_answer(menu, options, "notConfigured", context, now=now)
-    state = context.keton
+    state = await settled(context.keton, deadline - time.monotonic())
+    if isinstance(state, ModelLoading):
+        metrics.count_keton_fallback("load_timeout")
+        return await rules_answer(menu, options, "timeout", context, now=now)
     if not isinstance(state, ModelReady):
         # Set to keton with no bundle loaded: the rule engine answers.
         metrics.count_keton_fallback("no_bundle")

@@ -101,6 +101,7 @@ def test_every_label_set_is_closed_and_named() -> None:
         "source_not_listed",
         "no_converter",
         "no_bundle",
+        "load_timeout",
         "invalid_input",
         "inference_error",
         "invalid_analysis",
