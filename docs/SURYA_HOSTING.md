@@ -1,5 +1,7 @@
 # Where Surya can run for free (#562)
 
+> **History.** The code of this reader is deleted (D68). The last commit that has it is `fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4`.
+
 Measured and read on 2026-12-07 and 08, and again on 2026-12-16 (sections 7
 to 9: four pages, three runs each at 2 and 4 threads, and every host page
 read again). Surya 2.5 with small images scaled

@@ -196,22 +196,32 @@ const Map<String, String> _firebaseDefines = <String, String>{
   ),
 };
 
+/// Whether this build offers Apple sign-in beside Google's
+/// (architecture.md D70): `--dart-define=KETOCLUB_APPLE_SIGN_IN=true`.
+///
+/// Off by default: the app launches with Google only. It needs a paid Apple
+/// Developer account and the Apple part of `docs/ACCOUNTS_SETUP.md`.
+const bool kAppleSignInEnabled = bool.fromEnvironment('KETOCLUB_APPLE_SIGN_IN');
+
 /// The contributor sign-in (architecture.md D50): Firebase's for [config],
 /// or [UnavailableAuthService] when this build has none, which answers
 /// `notConfigured` and starts nothing. Constructing either starts no
-/// plugin: Firebase starts on the first sign-in tap.
+/// plugin: Firebase starts on the first sign-in tap. Apple is offered only
+/// with [appleSignIn] ([kAppleSignInEnabled]).
 ///
 /// A pure, top-level function so `di_test.dart` can cover both branches.
 AuthService authServiceFor({
   required FirebaseConfig? config,
   required bool runsInBrowser,
   required TargetPlatform platform,
+  required bool appleSignIn,
 }) => config == null
     ? const UnavailableAuthService()
     : FirebaseAuthService(
         config: config,
         runsInBrowser: runsInBrowser,
         platform: platform,
+        appleSignIn: appleSignIn,
       );
 
 /// The App Check token provider for this build (architecture.md D52):
@@ -629,6 +639,7 @@ AppDependencies buildDependencies() {
     config: firebaseConfig,
     runsInBrowser: kIsWeb,
     platform: defaultTargetPlatform,
+    appleSignIn: kAppleSignInEnabled,
   );
   // App Check on the writes (D52): nothing starts until a write asks.
   final appCheck = appCheckTokenProviderFor(
@@ -812,7 +823,7 @@ AppDependencies buildDependencies() {
     // (issue #651, the D28 rule); Photon straight from the device, on every
     // platform. The constructor sends nothing.
     restaurantSearchService: PhotonRestaurantSearchService(client: client),
-    // Follows a scan's better reading on the server (issue #568); the
+    // Follows the second pass over a long menu's dishes (D38); the
     // constructor reads no install id and sends nothing.
     scanImprovementClient: backendBase == null
         ? const NoScanImprovementClient()

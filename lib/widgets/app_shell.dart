@@ -32,14 +32,13 @@ import 'package:ketoclub/widgets/route_title.dart';
 /// observer, since the index is simply passed in by whichever route built
 /// this shell.
 ///
-/// Back from a tab other than the Map — the browser's Back button, Android's
-/// system back — returns to the Map rather than leaving the app (issue
-/// #262). A `Navigator` without a `Router` tells Flutter web to keep a
-/// single browser-history entry, so the browser's Back is simply a pop of
-/// this navigator; a lone tab root has nothing beneath it to pop to, so
-/// the shell catches that pop (`_backToMap`) and switches to the Map
-/// instead. Back from the Map still leaves the app. A shell pushed over
-/// another route (Settings over a menu) pops normally, back to that route.
+/// Android's system back from a tab other than the Map returns to the Map
+/// rather than leaving the app (issue #262): a lone tab root has nothing
+/// beneath it to pop to, so the shell catches that pop (`_backToMap`) and
+/// switches to the Map instead. Back from the Map still leaves the app. A
+/// shell pushed over another route (Settings over a menu) pops normally,
+/// back to that route. A browser's Back and Forward are no pops: they walk
+/// the pages visited (`BrowserHistoryNavigator`, architecture.md D67).
 ///
 /// This is deliberately not an `IndexedStack`: the other routes in
 /// `generateRoute` build a fresh controller on purpose (so two visits to a

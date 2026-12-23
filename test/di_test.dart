@@ -524,27 +524,36 @@ void main() {
         config: null,
         runsInBrowser: false,
         platform: TargetPlatform.iOS,
+        appleSignIn: true,
       );
 
       expect(service, isA<UnavailableAuthService>());
       expect(service.isConfigured, isFalse);
     });
 
+    AuthService configured({required bool appleSignIn}) => authServiceFor(
+      config: const FirebaseConfig(
+        apiKey: 'key',
+        appId: 'app',
+        messagingSenderId: '1',
+        projectId: 'ketoclub-test',
+      ),
+      runsInBrowser: true,
+      platform: TargetPlatform.android,
+      appleSignIn: appleSignIn,
+    );
+
     test('with a configuration is Firebase, started by nothing yet', () {
-      final service = authServiceFor(
-        config: const FirebaseConfig(
-          apiKey: 'key',
-          appId: 'app',
-          messagingSenderId: '1',
-          projectId: 'ketoclub-test',
-        ),
-        runsInBrowser: true,
-        platform: TargetPlatform.android,
-      );
+      final service = configured(appleSignIn: false);
 
       expect(service, isA<FirebaseAuthService>());
       expect(service.isConfigured, isTrue);
-      expect(service.providers, <SignInProvider>[
+      expect(service.providers, <SignInProvider>[SignInProvider.google]);
+    });
+
+    test('offers Apple only when the build setting is on (D70)', () {
+      expect(kAppleSignInEnabled, isFalse);
+      expect(configured(appleSignIn: true).providers, <SignInProvider>[
         SignInProvider.google,
         SignInProvider.apple,
       ]);

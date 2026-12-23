@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/utils/map_cells.dart';
@@ -170,87 +171,93 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
           // always on the right.
           Directionality(
             textDirection: TextDirection.ltr,
-            child: FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: _latLng(
-                  widget.viewpoint?.centre ?? widget.initialCentre,
-                ),
-                initialZoom: widget.viewpoint?.zoom ?? widget.initialZoom,
-                minZoom: 3,
-                maxZoom: 18,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                ),
-                onMapReady: () {
-                  _ready = true;
-                  _report(_map.camera);
-                },
-                onPositionChanged: (camera, _) => _report(camera),
-                onTap: (_, _) => widget.onMapTap(),
-              ),
-              children: [
-                if (tiles != null)
-                  TileLayer(
-                    // A new provider (D63) is a new layer: no tile of the
-                    // old one is kept or mixed in.
-                    key: ValueKey<String>(tiles.urlTemplate),
-                    urlTemplate: tiles.urlTemplate,
-                    userAgentPackageName: tiles.userAgentPackageName,
+            // The map takes the keyboard focus itself, so the arrow keys
+            // move it. With no name of its own that stop read as its first
+            // pin, which then seemed focused twice (issue #703).
+            child: Semantics(
+              label: AppLocalizations.of(context)!.mapNavLabel,
+              child: FlutterMap(
+                mapController: _map,
+                options: MapOptions(
+                  initialCenter: _latLng(
+                    widget.viewpoint?.centre ?? widget.initialCentre,
                   ),
-                if (point != null)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _latLng(point),
-                        width: 20,
-                        height: 20,
-                        child: ExcludeSemantics(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: theme.colorScheme.primary,
-                              border: Border.all(
-                                color: theme.colorScheme.surface,
-                                width: 3,
+                  initialZoom: widget.viewpoint?.zoom ?? widget.initialZoom,
+                  minZoom: 3,
+                  maxZoom: 18,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
+                  onMapReady: () {
+                    _ready = true;
+                    _report(_map.camera);
+                  },
+                  onPositionChanged: (camera, _) => _report(camera),
+                  onTap: (_, _) => widget.onMapTap(),
+                ),
+                children: [
+                  if (tiles != null)
+                    TileLayer(
+                      // A new provider (D63) is a new layer: no tile of the
+                      // old one is kept or mixed in.
+                      key: ValueKey<String>(tiles.urlTemplate),
+                      urlTemplate: tiles.urlTemplate,
+                      userAgentPackageName: tiles.userAgentPackageName,
+                    ),
+                  if (point != null)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: _latLng(point),
+                          width: 20,
+                          height: 20,
+                          child: ExcludeSemantics(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: theme.colorScheme.primary,
+                                border: Border.all(
+                                  color: theme.colorScheme.surface,
+                                  width: 3,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                if (widget.clusters.isNotEmpty)
-                  _ClusterLayer(
-                    clusters: widget.clusters,
-                    textDirection: Directionality.of(context),
-                    onTap: _zoomInOn,
-                  ),
-                MarkerLayer(
-                  markers: [
-                    for (final restaurant in ordered)
-                      Marker(
-                        key: ValueKey<String>(
-                          'mapPin:${restaurant.ref.cacheKey}',
-                        ),
-                        point: LatLng(
-                          restaurant.latitude,
-                          restaurant.longitude,
-                        ),
-                        width: mapPinSelectedSize,
-                        height: mapPinSelectedSize,
-                        child: Directionality(
-                          textDirection: Directionality.of(context),
-                          child: MapPin(
-                            restaurant: restaurant,
-                            selected: restaurant.ref == selected?.ref,
-                            onTap: () => widget.onPinTap(restaurant),
+                      ],
+                    ),
+                  if (widget.clusters.isNotEmpty)
+                    _ClusterLayer(
+                      clusters: widget.clusters,
+                      textDirection: Directionality.of(context),
+                      onTap: _zoomInOn,
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      for (final restaurant in ordered)
+                        Marker(
+                          key: ValueKey<String>(
+                            'mapPin:${restaurant.ref.cacheKey}',
+                          ),
+                          point: LatLng(
+                            restaurant.latitude,
+                            restaurant.longitude,
+                          ),
+                          width: mapPinSelectedSize,
+                          height: mapPinSelectedSize,
+                          child: Directionality(
+                            textDirection: Directionality.of(context),
+                            child: MapPin(
+                              restaurant: restaurant,
+                              selected: restaurant.ref == selected?.ref,
+                              onTap: () => widget.onPinTap(restaurant),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           if (tiles != null)

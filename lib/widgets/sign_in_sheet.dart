@@ -53,7 +53,8 @@ Future<bool> showSignInSheet(
 
 /// The sign-in sheet (the mockups' "sign in" board): why an account is
 /// asked for, what is shown of the person (a nickname or nothing, never
-/// their name), and one button per provider this platform offers. Closes
+/// their name), and one button per provider this build offers
+/// (Google only by default, D70). Closes
 /// itself once someone is signed in. A build with no sign-in says so and
 /// offers no button.
 class SignInSheet extends StatefulWidget {
@@ -143,7 +144,11 @@ class _SignInSheetState extends State<SignInSheet> {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  authFailureCopy(l10n, failure),
+                  authFailureCopy(
+                    l10n,
+                    failure,
+                    severalProviders: controller.providers.length > 1,
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.error,
                   ),

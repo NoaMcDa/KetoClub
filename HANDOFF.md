@@ -27,7 +27,7 @@ the removal of Gemini from the app and the backend (D32, #557), for
 scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
-which is built and joined and off by default, and for the removal of two Settings
+which D68 deleted again, and for the removal of two Settings
 groups (D37), for the background second pass over a long menu (D38), and for direction B's removals from
 `docs/RESTAURANT_SOURCES.md` (D39, branch `claude/keton-sources`), and for
 the phone doing what the browser does with Wolt and 10bis (D61, branch
@@ -180,7 +180,7 @@ background second pass (2026-12-08, branch `claude/keton-over100`).** Read
 `improvement` ticket with `kind: "dishes"` on `/v1/classify`,
 `/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and `/v1/venue-menus` (removed
 by D39). A
-`MenuImprovementQueue` (the generalised Surya queue in
+`MenuImprovementQueue` (in
 `backend/app/services/scan_improve.py`) judges the tail with Keton
 (`keton_classify.finish_tail`), taking the inference slot only when idle,
 writes the whole analysis to the analysis cache and answers on
@@ -200,25 +200,11 @@ engine's dietary rules, the wire and the backend's options parsing are left in
 place on purpose (removing them needs the goldens and the Python port changed
 together; the owner has not decided). Two flow tests were deleted.
 
-**D36 — Photos get a background reader (#572, epic #561; decided; built and
-joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
+**D36 — Photos get a background reader (#572, epic #561): replaced by D68.**
+Read `docs/decisions/D68.md`. In short:
 
-- **The decision.** On the owner's photos the served Tesseract reader agrees
-  with a hand transcription on 41% of dishes; Surya 2.5 with small images
-  scaled up reaches 64%. The plan: Tesseract answers a photo at once, Surya
-  reads it again in the background and replaces the reading when better, a
-  PDF's text layer stays as it is, and Qwen3.5-9B (Apache-2.0) is the fallback
-  if the owner rules out Datalab's licence.
-- **Built and joined, off by default** (`SCAN_PHOTO_READER=tesseract`;
-  `surya` plus `SURYA_SERVER_URL` turns it on). `configured_improver`
-  (`backend/app/services/scan_improve.py`) builds `SuryaImprover`
-  (`backend/app/services/surya_improver.py`): a readable photograph (the
-  gate's answer, #565, carried from the first reading's words) is read by
-  Surya (#564, loop-guarded #566, word-fixed with `SCAN_WORD_FIX` #570),
-  structured by position (#569), merged with the first reading's dishes of
-  every page not improved, and classified. The job queue and
-  `GET /v1/scan/improvements/{id}` are #567's; the app polls and replaces
-  the first reading (#568, `ScanImprovementWatcher`).
+- **Deleted since (D68, 2026-12-23).** Surya, its queue and its settings are gone.
+  The last commit that has them is `fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4`.
 - **Tesseract reads with `tessdata_best` only (#571, D36's amendment of
   2026-12-16).** `backend/app/reading/tessdata.py` pins `heb` and `eng` by
   sha256; with `TESSDATA_DIR` empty the server reads them from
@@ -229,31 +215,12 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   `/srv/tessdata_best` and a dpkg filter keeps Debian's `tessdata_fast` and
   `osd` files out. A change to the pins is a change to both the module and
   the Dockerfile (`tests/test_image_files.py` fails otherwise).
-- **Keton from the worker thread.** `BackgroundClassifier` runs `classify`
-  on the event loop (`run_coroutine_threadsafe`) under
-  `ClassifyContext.background`: no install id, so no bucket, and a Keton
-  slot only when one is free and no live request waits
-  (`keton_classify.slot_when_idle`). Do not give a job an install id, and do
-  not make the background path join the semaphore's queue: a live request
-  would then wait behind it. The job id is redacted from the request log and
-  uvicorn's access log; `/v1/admin/metrics` has a `photo_reader` block.
-- **Checked:** the whole path against a fake Surya server and a fake Keton
-  runtime (`backend/tests/test_scan_photo_pipeline.py`), and one real run on
-  the desktop GPU on two public #505 photos (first answer 4 to 6 s, improved
-  13 to 20 s, both kept the first reading). #562 timed Surya on the desktop
-  CPU as a stand-in for small hosts (`docs/SURYA_HOSTING.md`: 3 to 10 min a
-  page at 2 threads, 2 to 7 min at 4, about 1.7 GiB) and found no free place
-  that meets 10 minutes a page; nothing has run against a hosted Surya.
-  **Owner decision, 2026-12-16:** Surya stays off; the photo reader is
-  Tesseract best only; revisit only if a free host becomes fast enough.
-  `backend/tools/ocr_read.py` can run Surya by hand;
-  `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
-  `backend/README.md`, "Re-running the photo bake-off").
-- **Surya's licence: accepted by the owner on 2026-12-08** (#563). The cap
-  is $5M of gross revenue and $5M raised in total, not $2M, and it forbids
-  use that competes with Datalab (`docs/SURYA_LICENCE.md`; read again,
-  unchanged, on 2026-12-16, with what it means for Premium and tips in its
-  section 13).
+- **Keton from the worker thread.** `BackgroundTail`
+  (`backend/app/services/background_tail.py`) runs the second pass (D38) on the
+  event loop with no install id, so no bucket, and a Keton slot only when one is
+  free and no live request waits (`keton_classify.slot_when_idle`). Do not give a
+  job an install id, and do not make it join the semaphore's queue. The job id is
+  redacted from the request log and uvicorn's access log.
 
 **D34 — Nothing left for a language model (#557; branch
 `claude/keton-557c`).** Read `architecture.md` D34. In short:
@@ -630,7 +597,8 @@ banner for the list). Things to know that the issues did not predict:
 height; the venue photo stays a 118px banner in one column and is 3:2 only in
 the grid; browser Back is handled by a `PopScope` in `AppShell` (a plain
 `pushReplacementNamed` could not work, since `MaterialApp` without a `Router`
-uses single-entry browser history); the Recent tab's Keep pin lives in a
+uses single-entry browser history; since D67 the app keeps its own history
+and the `PopScope` serves Android's Back); the Recent tab's Keep pin lives in a
 second Hive box (`menu_cache_pins`), so no schema migration; `package_info_plus`
 backs the About group behind an `AppInfo` seam. **Unverified**: nothing in
 Phase 8 has been seen in a real browser or on a phone; the wide layouts are
@@ -1320,8 +1288,8 @@ this is the short list.
   10bis alone, the quick score and platform photos go
   (`docs/RESTAURANT_SOURCES.md`, direction B). D38: a long menu's dishes past
   `KETON_MAX_DISHES` get a background second pass. D37: the net-carb limit and dietary
-  toggles left Settings. D36 is the photo reader decision (#572): built and joined,
-  off by default. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
+  toggles left Settings. D36 is the photo reader decision (#572); D68 deleted
+  that reader. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
 - D34 (`architecture.md` §14) is an earlier entry: what was left for a
   language model is deleted (#557). Its "Old data" and "What it costs"
   paragraphs say how old cache rows are handled.

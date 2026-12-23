@@ -122,6 +122,10 @@ holds the names of removed classes that may not come back.
 - Hebrew copy follows `test/l10n/hebrew_wording_test.dart`: buttons are action
   nouns, the diet is "קיטו", the app is "Komeet". Use directional insets and
   alignment, never left and right.
+- The app builds its own navigator, `BrowserHistoryNavigator`, which writes the
+  browser's history from the names of the open pages (D67). A sheet, a dialog or
+  a page with no name gets no step. Never give `MaterialApp` a route or set
+  `reportsRouteUpdateToEngine`: Forward stops working.
 - The loader's food shapes are drawn twice, in `widgets/keto_foods.dart` and in
   `web/index.html` with `web/splash.css`. Change both (D29).
 - Tips and Premium never share a prompt, and the app never asks for a tip on its

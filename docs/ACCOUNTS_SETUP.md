@@ -10,9 +10,12 @@ Nothing here is committed to git: no `google-services.json`, no
 them).
 
 What you need: the Google Cloud project the backend deploys to
-(`docs/DEPLOY_CLOUD_RUN.md`), an Apple Developer account (for Sign in with
-Apple), and the app ids already in the repository: Android
-`club.keto.app`, iOS `club.keto.app`.
+(`docs/DEPLOY_CLOUD_RUN.md`) and the app ids already in the repository:
+Android `club.keto.app`, iOS `club.keto.app`.
+
+**The launch is Google only (D70).** The web launch needs nothing from
+Apple. Every step marked "Apple, later" needs a paid Apple Developer
+account (about $99 a year); skip those steps until the iOS app.
 
 ## 1. Add Firebase to the Google Cloud project
 
@@ -24,14 +27,18 @@ Apple), and the app ids already in the repository: Android
    the web build's: `ketoclub-web.web.app` (Firebase Hosting, D65) and its
    custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
-## 2. Turn on the two providers
+## 2. Turn on Google sign-in
 
 **Google.** Authentication → Sign-in method → Google → Enable, pick the
 support email, Save. Firebase makes an OAuth client called "Web client
 (auto created by Google Service)": its **client id** is the
 `KETOCLUB_GOOGLE_SERVER_CLIENT_ID` below.
 
-**Apple.** In the Apple Developer portal:
+### Apple, later (paid, not needed for the web launch)
+
+A build shows the Apple button only with
+`--dart-define=KETOCLUB_APPLE_SIGN_IN=true`. Leave it out until these steps
+are done. In the Apple Developer portal:
 
 1. Certificates, Identifiers & Profiles → Identifiers → the App ID
    `club.keto.app` → tick **Sign in with Apple**.
@@ -44,7 +51,9 @@ support email, Save. Firebase makes an OAuth client called "Web client
 
 Then Firebase → Authentication → Sign-in method → Apple → Enable, and fill
 in the Services ID, Team ID, Key ID and the `.p8` key. Keep the `.p8` out
-of the repository.
+of the repository. Last, build with `KETOCLUB_APPLE_SIGN_IN` set to `true`:
+in the defines files of step 3 for the web and iOS, and as a GitHub variable
+for the hosted web build (`docs/DEPLOY_WEB.md`).
 
 ## 3. Register the three apps and collect their values
 
@@ -129,8 +138,9 @@ commit of their own once the project exists:
 - **iOS**: in `ios/Runner/Info.plist`, add a `CFBundleURLTypes` entry whose
   URL scheme is the **reversed** iOS client id
   (`com.googleusercontent.apps.<…>`), for Google's sign-in to return to
-  the app. In Xcode, Runner → Signing & Capabilities → **+ Sign in with
-  Apple** (it writes `Runner.entitlements`).
+  the app.
+- **iOS, Apple, later**: in Xcode, Runner → Signing & Capabilities →
+  **+ Sign in with Apple** (it writes `Runner.entitlements`).
 - **Brand assets**: the sign-in sheet's Google button uses a plain icon.
   Google's branding guidelines ask for the official "G" mark; Apple's
   button already uses the Apple glyph. Swap the Google icon before a store
@@ -183,7 +193,8 @@ commit of their own once the project exists:
 5. Delete account: the row is gone, the user is gone from Firebase →
    Authentication → Users, and the person's suggestions stay with no
    `author_uid` (shown as "anonymous"; the owner's decision of 2026-12-16).
-6. Repeat on an iPhone with Apple, and on Android with Google.
+6. Repeat on Android and on an iPhone with Google. Once Apple is on, repeat
+   on an iPhone and on the web with Apple.
 
 Until this has been done, accounts are proven against fakes and a patched
 firebase-admin only (`architecture.md` D50, "Cost").

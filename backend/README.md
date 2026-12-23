@@ -328,61 +328,26 @@ dishes=<n> outcome=<...>`, carries counts only, never a word read from a page.
 
 The answer may also carry `tooSmallPages` (#565: pages whose photograph was
 too small to read well; the app asks for them again) and `unreadPages` (pages
-nothing was read from), each only when not empty, and, with Surya on,
-`improvement` (below).
+nothing was read from), each only when not empty, and `improvement` when a long
+menu's remaining dishes are judged in the background (below).
 
-### Surya reads the photographs again, in the background (#561, off by default)
+### The status of a second pass (D38)
 
-`architecture.md` D36. With `SCAN_PHOTO_READER=tesseract` (the default)
-nothing below exists: no Surya object is built and a scan answers as above.
-With `SCAN_PHOTO_READER=surya` and `SURYA_SERVER_URL` naming a llama-server
-that serves Surya 2.5 (the backend never starts it; see "Re-running the photo
-bake-off" for how one was run), a scan with at least one photographed page
-the readability gate calls `readable` also answers
-`improvement: {id, state: "queued"}`, and a worker thread
-(`app/services/surya_improver.py`) then:
-
-1. sends each readable photograph to Surya, scaled up, one page at a time
-   (`app/reading/surya.py`; `SURYA_PAGE_TIMEOUT_SECONDS` a page, a rejected
-   request retried once, then Tesseract in Surya's place), loop-guarded
-   (`app/reading/loop_guard.py`). A page the gate called too small or
-   textless is never sent; neither is a scanned PDF page;
-2. fixes misread Hebrew food words in Surya's lines when `SCAN_WORD_FIX` is
-   on (#570);
-3. turns Surya's blocks into dishes by their position on the page
-   (`app/reading/surya_structure.py`, #569), and keeps the first reading's
-   dishes for every page that was not improved (text-layer pages, refused
-   pages, pages Surya could not read), in page order;
-4. classifies that menu as this route does (the analysis cache, Keton, the
-   rule engine), on the event loop, with no install id: it spends no bucket
-   and takes a Keton slot only when one is free and no request waits for one,
-   so a live `/v1/scan` or `/v1/classify` is never queued behind it.
+An answer whose dishes past `KETON_MAX_DISHES` took the rules' verdicts carries
+`improvement: {id, state: "queued", kind: "dishes"}`, from this route or any
+other that analyses a menu.
 
 `GET /v1/scan/improvements/{id}` (install id required, its own
 `SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` bucket) answers
 `{state, pagesDone, pagesTotal}`, `state` one of `queued`, `running`, `done`
-or `failed`; a `done` job adds `keptFirst`, and when that is false `result`,
-`{menu, analysis}` in this route's shape. The improved reading replaces the
-first only when it has at least as many dishes with a description or a price.
-An unknown or expired id (`SCAN_IMPROVE_RESULT_TTL_SECONDS` after the job
-ended) or one lost to a restart is 404 `notFound`. Jobs live in this
-process's memory; a job holds its pages only while it is queued or running,
-and never an install id. The id is the only key to a result, so the request
-log and uvicorn's access log write `/v1/scan/improvements/{id}` in its place.
-`/v1/admin/metrics` counts the jobs under `scan_improvements` and the reader
-under `photo_reader` (pages by outcome, requests, retries, loop-guard lines,
-pages the gate skipped).
-
-**What has been checked.** The tests run the whole path against a fake Surya
-server and a fake Keton runtime (`tests/test_scan_photo_pipeline.py`). One
-real run on a desktop GPU (2026-12-08; Keton 0.4, `tessdata_fast`, a local
-llama-server): two public #505 photo units answered first in 6.0 s and 4.3 s
-and improved in 19.8 s and 13.4 s (Surya 12.3 s and 6.3 s a page); on both
-the first reading had more described dishes and was kept. Not checked: any
-hosted Surya and any free host's speed (#562, the gate for turning this on;
-`docs/SURYA_HOSTING.md` has desktop stand-in timings and finds no free place
-that meets 10 minutes a page). The owner accepted Surya's licence on
-2026-12-08 (`docs/SURYA_LICENCE.md`, #563).
+or `failed`, and both counts always 0 (they are left from D36's photo reader,
+deleted by D68). A `done` job adds `keptFirst`, and when that is false `result`,
+`{menu, analysis}`, the same menu with every dish judged. An unknown or expired
+id (`KETON_TAIL_RESULT_TTL_SECONDS` after the job ended) or one lost to a
+restart is 404 `notFound`. Jobs live in this process's memory and never hold an
+install id. The id is the only key to a result, so the request log and uvicorn's
+access log write `/v1/scan/improvements/{id}` in its place.
+`/v1/admin/metrics` counts the jobs under `menu_improvements`.
 
 ### Installing Tesseract (#506)
 
@@ -429,7 +394,7 @@ fetched.
 
 Photographs are read with Tesseract's `tessdata_best` models for `heb` and
 `eng`, and with no others: "the photo reader is Tesseract best only"
-(`docs/SURYA_HOSTING.md`, `architecture.md` D36). The pins:
+(`docs/decisions/D36.md`, its amendment). The pins:
 
 | File | Bytes | sha256 |
 |---|---|---|
@@ -554,49 +519,6 @@ access-log line carries it.
 ```bash
 curl -sS localhost:8000/v1/places/search   -H 'Content-Type: application/json'   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'   -d '{"query": "Dizengoff 50 Tel Aviv", "language": "en"}'
 ```
-
-## Re-running the photo bake-off (#572)
-
-`docs/OCR_PHOTO_BAKEOFF.md` records how free readers were compared on menu
-photographs and why Surya was chosen (`architecture.md` D36). The photos, the
-hand transcriptions, every reader's output and the weights stay on the
-owner's machine under `ml/eval_photos/` (untracked, as is everything under
-`ml/` that `.gitignore` does not re-include): **no photo, transcription or
-reader output is in git, and none may be added.** To re-run it you need your
-own photos, hand-transcribed truth files in #505's format and a Keton bundle.
-
-What is in git, and what is not:
-
-- **In git, and used as they are:** `tools/ocr_read.py` reads units with
-  Tesseract and with Surya (readers `surya` and `surya-up`; its docstring has
-  the Windows note for starting `llama-server` by hand), `tools/ocr_eval.py`
-  scores text against a truth folder and a Keton bundle, and
-  `tools/photo_bakeoff_tables.py` builds the result tables.
-- **Not in git:** the model runner for the vision-language models
-  (`ml/eval_photos/harness/run_vlm.py`, which needs Pillow and the harness's
-  own page helper, its model list and its prompt) and the script that wrote
-  the score reports from every reader's output (`harness/score.py`). They were
-  not moved because they run only beside the photos and the harness.
-
-```bash
-# 1. Read the units with each reader (a scratch venv with pypdf, pdfplumber,
-#    pypdfium2 and Pillow, and a surya-ocr venv for the Surya readers)
-python backend/tools/ocr_read.py --units <units.json> --out <out>/photos     --tesseract <tesseract> --tessdata fast=<tessdata_fast>     --tessdata best=<tessdata_best> --readers tess-best,surya,surya-up
-
-# 2. Score each reader against the truth (the backend's venv, a Keton bundle)
-cd backend
-uv run python tools/ocr_eval.py --truth <truth dir> --texts <out>/photos     --bundle bundle/keton-0.4 --out <scores.json>
-
-# 3. Tables from the two score reports (<root>/out/scores_photos.json and
-#    <root>/out/scores_505.json, in the layout the tool's docstring gives)
-uv run python tools/photo_bakeoff_tables.py --root <root> > tables.md
-```
-
-`ocr_eval.py` writes its own report format; the tables tool reads the report
-the bake-off's `score.py` wrote (groups of menus by kind, and the
-`keton_same`, `recovered` and `junk_shown` counts), so step 3 needs reports in
-that shape. The tools make no network call and read no key. CI runs none of
-them on a real photo.
 
 ## Keeping the port honest (D25)
 
@@ -1393,7 +1315,7 @@ reads headers. The reply is `Cache-Control: no-store`:
   `{"near_cap": {"hour": 0, "day": 0}, "refused": {"hour": 0, "day": 0}}`:
   each time a write brought a window to 80% of its cap (once per climb),
   and each write the cap refused, by window. The snapshot also carries
-  `scan_improvements`, `menu_improvements`, `photo_reader` and `app_check`,
+  `menu_improvements` and `app_check`,
   each described with its feature.
 - **Dish facts (D64).** The top-level `facts` is the paid model's month,
   read from the store, so it outlives a restart: what is billed, and what is
@@ -2196,14 +2118,7 @@ the full list with defaults and descriptions.
 | `SCAN_MAX_WAITING` | `2` | Scans that may wait for their turn; one more is 503 `busy` (#769). Each holds its pages, at most 18 MiB |
 | `SCAN_MAX_WAIT_SECONDS` | `30` | Longest a scan waits for its turn; past it 503 `busy` (#764) |
 | `SCAN_DEADLINE_SECONDS` | `75` | One scan's time, its wait included; the read then stops and answers with what it has read (#764). The app waits 120 s, and Keton comes after the read |
-| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
-| `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
-| `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
-| `SCAN_IMPROVE_WORKERS`, `SCAN_IMPROVE_MAX_QUEUE` | `1`, `5` | Background jobs run at once, and jobs waiting (each holds its pages); a full queue answers a scan with no `improvement` |
-| `SCAN_IMPROVE_JOB_TIMEOUT_SECONDS` | `3600` | A job past it stops at its next page and ends `failed`; the app keeps the first reading |
-| `SCAN_IMPROVE_RESULT_TTL_SECONDS` | `86400` | How long a finished job's result is kept (in memory) |
 | `SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` | `30` | Per install id, polls of the status route; the app polls 3 a minute |
-| `SCAN_WORD_FIX` | `false` | Fix misread Hebrew food words with the lexicon (#570), in Tesseract's words and, with `surya`, in Surya's lines. 1 to 2 points on photographs (`docs/OCR_RESEARCH.md`) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |

@@ -311,19 +311,6 @@ def test_the_next_open_is_complete_at_once(db: Engine) -> None:
     assert len(runtime.calls) == calls
 
 
-def test_a_background_classification_judges_every_dish_itself(db: Engine) -> None:
-    runtime = FakeRuntime()
-    context = dataclasses.replace(
-        _context(db, keton=runtime, settings=_capped()), install_id=None
-    )
-
-    result = _classified(_seven(), context)
-
-    assert result.tail is None
-    assert _keton_ids(result.analysis) == ["d1", "d2", "d3", "d4", "d6", "d7"]
-    assert [len(call) for call in runtime.calls] == [3, 3, 1]
-
-
 def test_a_bundle_changed_since_judges_nothing(db: Engine) -> None:
     context = _context(db, keton=FakeRuntime(), settings=_capped())
     first = _classified(_seven(), context)

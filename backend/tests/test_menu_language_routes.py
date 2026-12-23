@@ -22,13 +22,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.keto.models import AnalysisOptionsSnapshot, Menu
 from app.main import create_app
 from app.models import AnalysisCache, StoredMenu
 from app.reading.reader import PageReader
 from app.reading.words import PageWords, Word
 from app.services.scan import in_other_script
-from app.services.scan_improve import ImproveProgress
 from tests.analysis_support import HEADERS, client, keton_settings
 from tests.reading_support import FakeTesseract, TextLine, text_pdf
 from tests.server_engine import sign_in
@@ -234,20 +232,6 @@ def test_pages_are_in_another_script_when_most_letters_are(
     texts: tuple[str, ...], other: bool
 ) -> None:
     assert in_other_script([_page(*texts)]) is other
-
-
-def test_a_better_reading_in_english_is_no_better(keton_client: TestClient) -> None:
-    """The scan improver's classifier answers nothing for it, so the first
-    reading stands (#568)."""
-    app: Any = keton_client.app
-    answer = app.state.background_classifier.classify(
-        Menu.model_validate(_ENGLISH),
-        AnalysisOptionsSnapshot.model_validate(_OPTIONS),
-        ImproveProgress(),
-    )
-
-    assert answer is None
-    assert _rows(keton_client, AnalysisCache) == 0
 
 
 # --- /v1/website-menu -----------------------------------------------------

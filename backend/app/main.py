@@ -64,6 +64,7 @@ from app.routers import (
 )
 from app.services.admin_guard import AdminGuard
 from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
+from app.services.background_tail import BackgroundTail
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS
 from app.services.facts import MenuLocks
 from app.services.facts_budget import SpendCap
@@ -75,15 +76,9 @@ from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter, WindowLimiter
 from app.services.request_logging import RequestLoggingMiddleware
 from app.services.scan import ScanSlots
-from app.services.scan_improve import (
-    ImprovementQueue,
-    MenuImprovementQueue,
-    configured_improver,
-)
+from app.services.scan_improve import MenuImprovementQueue
 from app.services.security_headers import SecurityHeadersMiddleware
 from app.services.store_analysis import own_analysis
-from app.services.surya_improver import BackgroundClassifier
-from app.services.surya_server import surya_reader
 from app.services.tile_cache import TileCache
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
@@ -244,17 +239,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.admin_guard,
             )
         )
-        # A scan read again is classified on this loop (#561), then the
-        # scan improvement workers start (#567); none when off.
-        app.state.background_classifier.bind(asyncio.get_running_loop())
-        app.state.scan_improvements.start()
-        # The second pass over dishes past KETON_MAX_DISHES (D38).
+        # The second pass over dishes past KETON_MAX_DISHES (D38), judged
+        # on this loop.
+        app.state.background_tail.bind(asyncio.get_running_loop())
         app.state.menu_improvements.start()
         try:
             yield
         finally:
             await app.state.menu_improvements.aclose()
-            await app.state.scan_improvements.aclose()
             purger.cancel()
             forgetter.cancel()
             await app.state.prediction_log.aclose()
@@ -409,34 +401,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resolved_settings.TESSDATA_DIR,
         resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
     )
-    app.state.page_reader = PageReader(
-        tesseract=tesseract, word_fix=resolved_settings.SCAN_WORD_FIX
-    )
-    # The second photo reader (#564): None unless SCAN_PHOTO_READER=surya.
-    # /v1/scan never waits for it: only the background job (#561) calls it.
-    # It starts nothing and sends nothing until a page is read.
-    app.state.surya_reader = surya_reader(resolved_settings, tesseract)
-    if app.state.surya_reader is not None:
-        app.state.metrics.attach_photo_reader(app.state.surya_reader.counters.snapshot)
-    # Classifies a scan read again, on the loop the lifespan binds (#561).
-    app.state.background_classifier = BackgroundClassifier(app.state)
-    # Scans read again in the background (#561, #567): inert unless
-    # SCAN_PHOTO_READER is surya, when the improver is Surya's. Built here
-    # so a test can swap it (a fake improver) before the lifespan starts it.
-    app.state.scan_improvements = ImprovementQueue.from_settings(
-        resolved_settings,
-        configured_improver(
-            resolved_settings,
-            app.state.surya_reader,
-            app.state.background_classifier,
-        ),
-        app.state.metrics,
-    )
+    app.state.page_reader = PageReader(tesseract=tesseract)
+    app.state.background_tail = BackgroundTail(app.state)
     # The dishes a live Keton answer left past KETON_MAX_DISHES, judged in
     # the background (D38): on unless KETON_BACKGROUND_TAIL is off or Keton
     # is. Built here so a test can swap it before the lifespan starts it.
     app.state.menu_improvements = MenuImprovementQueue.from_settings(
-        resolved_settings, app.state.background_classifier, app.state.metrics
+        resolved_settings, app.state.background_tail, app.state.metrics
     )
     # Polls of GET /v1/scan/improvements/{id}: a minute window only, roomy
     # enough that the app's poll every 20 s is never refused.

@@ -37,12 +37,9 @@ backend. **D35 shrinks a PDF menu over the upload limit on the device and
 sends it** (#506): a pure-Dart rewrite that keeps what the reader reads, so
 a PDF is never refused for its size; the limits are set for hosting (6 pages
 of 3 MiB, under Cloud Run's 32 MiB) and a 413 is its own `tooLarge` reason.
-**D36 decides** a better photo reader, Surya reading in the background after
-Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
-guard, readability gate, positional structurer, job queue and the app's polling
-are built and joined into one pipeline, switched off by default
-(`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
-dietary toggles from Settings.** **D39 has the backend fetch nothing from
+**D36 chose** a second photo reader, Surya, that was built and never switched
+on; **D68 deletes it**, and Tesseract reads the photographs. **D37 removes the
+net-carb limit and the dietary toggles from Settings.** **D39 has the backend fetch nothing from
 Wolt or 10bis, removes the quick score and shows no platform photograph**
 (`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
 10bis itself, the web build cannot read them at all. **D61 has the phone do
@@ -570,7 +567,7 @@ ketoclub/
 ├── docs/KETON_0_5_1.md                   # the serving bundle: gate, drinks, weaknesses, latency (#538, D43)
 ├── docs/KETON_ON_PHONE.md                # the int8 desktop simulation of a phone (#508)
 ├── docs/OCR_RESEARCH.md                  # the free Hebrew readers measured (#505, D33)
-├── docs/OCR_PHOTO_BAKEOFF.md             # the photo reader bake-off and its recommendation (#572, D36)
+├── docs/OCR_PHOTO_BAKEOFF.md             # history: the photo reader bake-off (#572, D36; D68)
 ├── ml/                                   # D31: untracked except README.md, requirements.txt and the code under
 │   │                                     # ml/tags/ that .gitignore re-includes one file at a time (#513)
 │   └── tags/                             # training (train_tags.py), the two decision trees (derive.py), the soft
@@ -597,9 +594,8 @@ ketoclub/
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (one document per analysis in the store, #535, D47), tile_cache
     │   │                                 # (the map's cells in memory, ETags, D47), metrics (in-memory counters, #539),
-    │   │                                 # scan_improve (the background job queue, #567), surya_improver
-    │   │                                 # (the improver and its background Keton path, #561),
-    │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
+    │   │                                 # scan_improve (the second pass's job queue, D38), background_tail
+    │   │                                 # (its Keton run from a worker thread),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
     │   ├── store/                        # D47: the store interface (base: protocols and the pure pin, cluster
     │   │                                 # and restaurant-id shapes; geohash), sql (today's tables behind it),
@@ -614,9 +610,8 @@ ketoclub/
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
     │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract,
-    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader;
-    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
-    │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
+    │   │                                 # tessdata (the tessdata_best pins, #571, D36), reader,
+    │   │                                 # readable (a photo too small or with no writing, #565)
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
     │   │                                 # a byte copy of the golden), normaliser, rules, heuristic, prompt, parser,
     │   │                                 # text_menu, dish_kind, score, fingerprint, models; imports no web/HTTP/DB code
@@ -1642,9 +1637,9 @@ by replacing the whole stack with the new tab root
 (`pushNamedAndRemoveUntil`) rather than an `IndexedStack`, so the stack never
 grows — Settings pushed over a menu leaves no menu beneath the next tab (audit
 G8) — and each visit to a tab rebuilds its controller from scratch. Back from a
-lone tab root other than Explore — the browser's Back button, which a
-`Router`-less `Navigator` turns into a pop, or Android's — switches to Explore
-instead of leaving the app; Back from Explore leaves it (issue #262). `Scan`
+lone tab root other than the Map (Android's Back) switches to the Map
+instead of leaving the app; Back from the Map leaves it (issue #262). The
+browser's Back and Forward walk the pages visited (D67). `Scan`
 and `SavedScreen` are stateless placeholders with localized copy explaining what
 is missing, not stubs left silently blank; `MenuScreen` (reached from a search
 result, not a tab) and `WaiterCardSheet` (a modal) sit outside the shell.
@@ -2778,7 +2773,7 @@ earlier text: the file is the record of why.
 | D33 | [Scans are read with no tokens: a PDF's text layer, else Tesseract](docs/decisions/D33.md) | Partly replaced by [D35](docs/decisions/D35.md), [D36](docs/decisions/D36.md) |
 | D34 | [Nothing left for a language model](docs/decisions/D34.md) | Partly replaced by [D64](docs/decisions/D64.md) |
 | D35 | [A PDF menu over the upload limit is shrunk on the device and sent](docs/decisions/D35.md) | In force |
-| D36 | [Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)](docs/decisions/D36.md) | In force (Surya stays off) |
+| D36 | [Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)](docs/decisions/D36.md) | Replaced by [D68](docs/decisions/D68.md); Tesseract's `tessdata_best` models stay |
 | D37 | [The net-carb limit and the dietary toggles leave Settings](docs/decisions/D37.md) | In force |
 | D38 | [Keton judges a long menu's remaining dishes in a background second pass](docs/decisions/D38.md) | In force |
 | D39 | [The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown](docs/decisions/D39.md) | In force |
@@ -2792,7 +2787,7 @@ earlier text: the file is the record of why.
 | D47 | [One store interface, Firestore in the cloud, and the map read a tile at a time](docs/decisions/D47.md) | In force |
 | D48 | [The map reads tiles](docs/decisions/D48.md) | In force |
 | D49 | [Seeding the map from restaurants' own websites](docs/decisions/D49.md) | In force |
-| D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md) |
+| D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
 | D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md) |
 | D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default) |
@@ -2809,7 +2804,10 @@ earlier text: the file is the record of why.
 | D64 | [Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference](docs/decisions/D64.md) | Partly replaced by [D65](docs/decisions/D65.md); off by default |
 | D65 | [The owner's cloud answers: nothing deploys without her](docs/decisions/D65.md) | In force |
 | D66 | [The app is called Komeet](docs/decisions/D66.md) | In force |
+| D67 | [Browser Back and Forward](docs/decisions/D67.md) | In force |
+| D68 | [The second photo reader is deleted](docs/decisions/D68.md) | In force |
 | D69 | [The Wolt and 10bis readers' leftovers and `/v1/text-menu` are deleted](docs/decisions/D69.md) | In force |
+| D70 | [The app launches with Google sign-in only](docs/decisions/D70.md) | In force |
 
 ---
 

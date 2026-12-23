@@ -33,24 +33,10 @@ The readers (``--readers`` takes a comma list of names or prefixes):
   and moves each line that is only a price onto the text line level with it
   (:func:`rows_text`): Tesseract reads a column of prices as a block of its
   own, away from the dishes they belong to.
-* ``surya``: Surya 2.5 (``surya-ocr``, a 689M-parameter OCR model served by
-  ``llama-server``), full-page mode, its blocks' HTML turned into lines in
-  Surya's reading order. Run with an interpreter that has ``surya-ocr`` and
-  configure it with Surya's own environment variables: on Linux it starts
-  ``llama-server`` itself (``LLAMA_CPP_BINARY``,
-  ``SURYA_GGUF_LOCAL_MODEL_PATH``, ``SURYA_GGUF_LOCAL_MMPROJ_PATH``,
-  ``LLAMA_CPP_NGL=0`` for CPU only); on Windows its starter fails
-  (``os.WNOHANG``), so start ``llama-server -m <model> --mmproj <mmproj>
-  --jinja --special --ctx-size 16384`` by hand and set
-  ``SURYA_INFERENCE_URL=http://127.0.0.1:<port>/v1``.
-  ``surya-up`` first scales a small image up in colour as ``up`` does.
-  ``--readers surya`` or ``surya-up`` must be named: neither is in the
-  default set.
 """
 
 import argparse
 import functools
-import html as htmllib
 import importlib
 import json
 import os
@@ -66,11 +52,6 @@ from typing import Any, Final
 
 LAYER_READERS: Final = ("layer-pypdf", "layer-pdfplumber", "layer-pdfium")
 """The text-layer readers: PDFs only."""
-
-SURYA: Final = "surya"
-SURYA_UP: Final = "surya-up"
-SURYA_READERS: Final = (SURYA, SURYA_UP)
-"""The Surya readers' names; run only when ``--readers`` names them."""
 
 ROWS: Final = "rows"
 PSMS: Final = (3, 4, 6, 11)
@@ -337,49 +318,6 @@ def unix_lines(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-_BREAKS: Final = re.compile(
-    r"<\s*(br|/p|/div|/h[1-6]|/li|/tr|/td|/th|/caption|hr)\b[^>]*>", re.IGNORECASE
-)
-_ANY_TAG: Final = re.compile(r"<[^>]+>")
-
-
-def html_lines(html: str) -> list[str]:
-    """The text lines of one Surya block's HTML: a line per block-level
-    element, ``<br>`` or table cell, entities decoded, blank lines dropped.
-
-    Surya writes a multi-column menu as a table whose cells are a dish and
-    its price; each cell becomes its own line(s), so a price lands on a line
-    of its own after its dish, as a PDF's text layer has it."""
-    text = htmllib.unescape(_ANY_TAG.sub("", _BREAKS.sub("\n", html)))
-    return [" ".join(line.split()) for line in text.split("\n") if line.strip()]
-
-
-def surya_text(blocks: Sequence[str]) -> str:
-    """One page's text from its Surya blocks' HTML, in reading order: the
-    blocks' lines, a blank line between blocks."""
-    parts = ["\n".join(lines) for lines in map(html_lines, blocks) if lines]
-    return "\n\n".join(parts)
-
-
-class _Surya:
-    """Surya's recognition predictor, started once; ``pages`` keeps every
-    page's block HTML in reading order, for ``<menu id>.html.json``."""
-
-    def __init__(self) -> None:
-        inference = _module("surya.inference")
-        recognition = _module("surya.recognition")
-        self._manager = inference.SuryaInferenceManager()
-        self._predictor = recognition.RecognitionPredictor(self._manager)
-        self.pages: list[list[str]] = []
-
-    def read(self, image: Any) -> str:
-        page = self._predictor([image], full_page=True)[0]
-        ordered = sorted(page.blocks, key=lambda block: block.reading_order)
-        blocks = [str(block.html) for block in ordered if not block.skipped]
-        self.pages.append(blocks)
-        return surya_text(blocks)
-
-
 def _layer_text(reader: str, path: Path, page: int) -> str:
     if reader == "layer-pypdf":
         pdf = _module("pypdf").PdfReader(str(path))
@@ -406,13 +344,6 @@ def _read_tess(
 ) -> str:
     image = prepared(image_of(page), reader.prep)
     return _tesseract(binary, tessdata, image, reader, work)
-
-
-def _read_surya(
-    surya: _Surya, up: bool, image_of: Callable[[int], Any], page: int
-) -> str:
-    image = image_of(page)
-    return surya.read(upscaled(image) if up else image)
 
 
 def _pages(unit: Unit) -> list[int]:
@@ -470,8 +401,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         list(LAYER_READERS) + tess_names(models) + tess_names(models, rows=True),
         a.readers,
     )
-    wanted_names = (a.readers or "").split(",")
-    names += [name for name in SURYA_READERS if name in wanted_names]
     if any(name.startswith("tess-") for name in names) and a.tesseract is None:
         print("--tesseract is required for the tess- readers", file=sys.stderr)
         return 2
@@ -481,7 +410,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         units = [unit for unit in units if unit.id in wanted]
 
     images: dict[tuple[str, int], Any] = {}
-    surya: _Surya | None = None
 
     def image_of(unit: Unit, page: int) -> Any:
         key = (unit.id, page)
@@ -503,16 +431,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else {}
             )
             tess = parse_tess_name(name)
-            is_layer = name in LAYER_READERS
             for unit in units:
-                if is_layer and not unit.is_pdf:
+                if tess is None and not unit.is_pdf:
                     continue
                 if tess is not None and tess.langs == "eng" and unit.lang != "en":
                     continue
                 read: Callable[[int], str]
-                if is_layer:
+                if tess is None:
                     read = functools.partial(_layer_text, name, unit.path)
-                elif tess is not None:
+                else:
                     read = functools.partial(
                         _read_tess,
                         a.tesseract,
@@ -521,21 +448,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         work,
                         functools.partial(image_of, unit),
                     )
-                else:
-                    if surya is None:
-                        surya = _Surya()
-                    read = functools.partial(
-                        _read_surya,
-                        surya,
-                        name == SURYA_UP,
-                        functools.partial(image_of, unit),
-                    )
                 texts: list[str] = []
                 seconds: list[float] = []
-                if surya is not None:
-                    surya.pages = []
                 for page in _pages(unit):
-                    if not is_layer:
+                    if tess is not None:
                         image_of(unit, page)  # render outside the timing
                     started = time.perf_counter()
                     texts.append(read(page))
@@ -545,11 +461,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                     encoding="utf-8",
                     newline="\n",
                 )
-                if name in SURYA_READERS and surya is not None:
-                    (folder / f"{unit.id}.html.json").write_text(
-                        json.dumps(surya.pages, ensure_ascii=False, indent=1),
-                        encoding="utf-8",
-                    )
                 timing[unit.id] = seconds
                 print(f"{name} {unit.id} {sum(seconds):.2f}s", flush=True)
             timing_path.write_text(json.dumps(timing, indent=1), encoding="utf-8")

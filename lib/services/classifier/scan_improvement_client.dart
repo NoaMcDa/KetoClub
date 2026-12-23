@@ -1,11 +1,11 @@
-/// The client that asks Komeet's backend how the better reading of a
-/// scan is going, `GET /v1/scan/improvements/{id}` (issue #568).
+/// The client that asks Komeet's backend how the second pass over a long
+/// menu's dishes is going, `GET /v1/scan/improvements/{id}` (D38).
 ///
-/// The server answers a photographed scan at once with its quick reader
-/// and, when it can, queues a slower, better reading of the same pages in
-/// the background; the `POST /v1/scan` answer then carries a
-/// `ScanImprovementTicket`. This file is the one that names the status
-/// route, as the network-boundary test in
+/// The server answers a long menu at once and, when it can, judges the
+/// dishes past its per-request limit in the background; the answer then
+/// carries a `ScanImprovementTicket`. The names and the route come from the
+/// photo reader they first served (issue #568, removed by D68). This file is
+/// the one that names the status route, as the network-boundary test in
 /// `test/architecture/import_rules_test.dart` requires.
 library;
 
@@ -15,13 +15,11 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Why a [ScanImprovementClient.check] learned nothing about the job
-/// (issue #568). Each is distinct; none of them is shown to the user, who
-/// is never told that a better reading failed.
+/// (issue #568). Each is distinct; none of them is shown to the user.
 enum ScanImprovementCheckFailure {
   /// This build has no backend: nothing was sent.
   notConfigured,
@@ -54,52 +52,35 @@ sealed class ScanImprovementStatus {
   const new();
 }
 
-/// The job is waiting for the reader ([running] false) or being read
-/// ([running] true), [pagesDone] of [pagesTotal] pages so far.
+/// The job is waiting its turn ([running] false) or being judged ([running]
+/// true).
 final class ScanImprovementPending extends ScanImprovementStatus {
   /// Creates a pending status.
-  const new({
-    required this.running,
-    required this.pagesDone,
-    required this.pagesTotal,
-  });
+  const new({required this.running});
 
-  /// Whether the reader has started on the pages (`running`), rather
-  /// than the job still waiting its turn (`queued`).
+  /// Whether the job has started (`running`), rather than still waiting its
+  /// turn (`queued`).
   final bool running;
-
-  /// How many pages the better reader has finished.
-  final int pagesDone;
-
-  /// How many pages the job holds.
-  final int pagesTotal;
 
   @override
   bool operator ==(Object other) =>
-      other is ScanImprovementPending &&
-      other.running == running &&
-      other.pagesDone == pagesDone &&
-      other.pagesTotal == pagesTotal;
+      other is ScanImprovementPending && other.running == running;
 
   @override
-  int get hashCode => Object.hash(running, pagesDone, pagesTotal);
+  int get hashCode => running.hashCode;
 
   @override
   String toString() =>
-      'ScanImprovementPending(${running ? 'running' : 'queued'}, '
-      '$pagesDone/$pagesTotal)';
+      'ScanImprovementPending(${running ? 'running' : 'queued'})';
 }
 
-/// The better reading is done and differs from the first: [menu] and
-/// [analysis], in exactly the shape a `POST /v1/scan` answer carries them.
+/// Every dish is judged: [menu] and [analysis], in the shape a
+/// `POST /v1/scan` answer carries them.
 final class ScanImprovementImproved extends ScanImprovementStatus {
-  /// Creates a finished, better reading.
+  /// Creates a finished job's answer.
   const new({required this.menu, required this.analysis});
 
-  /// The dishes the better reader transcribed, addressed to
-  /// [MenuSource.scan] by their own content fingerprint; or, for a job
-  /// judging the dishes past the server's limit (D38), the same menu that
-  /// was classified, under its own reference.
+  /// The same menu that was classified, under its own reference.
   final Menu menu;
 
   /// The verdicts for [menu]'s dishes.
@@ -118,8 +99,8 @@ final class ScanImprovementImproved extends ScanImprovementStatus {
   String toString() => 'ScanImprovementImproved(${menu.venueRef.cacheKey})';
 }
 
-/// The better reading is done, and the server kept the first one: it was
-/// no better (`keptFirst`).
+/// The job is done and could not judge the dishes: their first verdicts
+/// stand (`keptFirst`).
 final class ScanImprovementKeptFirst extends ScanImprovementStatus {
   /// Creates the status.
   const new();
@@ -134,7 +115,7 @@ final class ScanImprovementKeptFirst extends ScanImprovementStatus {
   String toString() => 'ScanImprovementKeptFirst()';
 }
 
-/// The server's better reader failed on the pages (`failed`).
+/// The job failed (`failed`).
 final class ScanImprovementJobFailed extends ScanImprovementStatus {
   /// Creates the status.
   const new();
@@ -184,7 +165,7 @@ final class ScanImprovementCheckFailed extends ScanImprovementStatus {
   String toString() => 'ScanImprovementCheckFailed($reason)';
 }
 
-/// Asks how the better reading of a scan is going (issue #568).
+/// Asks how the second pass over a long menu's dishes is going (D38).
 abstract interface class ScanImprovementClient {
   /// The status of the job named [id] (a `ScanImprovementTicket.id`).
   ///
@@ -216,17 +197,15 @@ final class NoScanImprovementClient implements ScanImprovementClient {
 /// key or an `Authorization` header. It sends no page and no dish: only
 /// the job's opaque id, in the path.
 ///
-/// The answer is `{"state": "queued" | "running" | "done" | "failed",
-/// "pagesDone": n, "pagesTotal": n}`; a `done` answer also carries
+/// The answer is `{"state": "queued" | "running" | "done" | "failed"}`,
+/// with two page counts nothing reads any more; a `done` answer also carries
 /// `keptFirst` and, when that is false, `result`, a menu and its analysis
 /// in the shape `POST /v1/scan` answers with. A result is checked as the
 /// scan classifier checks a read: every verdict must name one of its
 /// menu's dishes, else the answer is
 /// [ScanImprovementCheckFailure.badResponse]. Its menu may be of any
-/// source: the same route answers the job judging a long menu's dishes
-/// past the server's limit (D38), and the menu controller checks a result
-/// against the menu it shows before using it. A 404 is
-/// [ScanImprovementUnknown].
+/// source: the menu controller checks a result against the menu it shows
+/// before using it. A 404 is [ScanImprovementUnknown].
 @immutable
 final class BackendScanImprovementClient implements ScanImprovementClient {
   /// Creates a client asking [baseUrl] through `client`, identifying the
@@ -316,13 +295,7 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
     switch (decoded['state']) {
       case 'queued':
       case 'running':
-        final done = decoded['pagesDone'];
-        final total = decoded['pagesTotal'];
-        return ScanImprovementPending(
-          running: decoded['state'] == 'running',
-          pagesDone: done is int ? done : 0,
-          pagesTotal: total is int ? total : 0,
-        );
+        return ScanImprovementPending(running: decoded['state'] == 'running');
       case 'failed':
         return const ScanImprovementJobFailed();
       case 'done':
@@ -335,7 +308,7 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
     }
   }
 
-  /// The better reading a `done` answer's `result` holds, or null when it
+  /// The judged menu a `done` answer's `result` holds, or null when it
   /// holds no menu and analysis this client can trust.
   static ScanImprovementImproved? _improvedFrom(Object? result) {
     if (result is! Map<String, Object?>) return null;

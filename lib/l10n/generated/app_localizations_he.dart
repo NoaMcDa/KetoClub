@@ -1753,12 +1753,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedMenuRetakeAction => 'צילום מחדש';
 
   @override
-  String get scanImprovingLine => 'Komeet קורא שוב את התמונות, בעיון רב יותר…';
-
-  @override
-  String get scanImprovedNotice => 'Komeet קרא שוב את התמונות ועדכן את התפריט.';
-
-  @override
   String get menuImprovingLine => 'Komeet עדיין בודק את שאר המנות…';
 
   @override
@@ -2978,7 +2972,11 @@ class AppLocalizationsHe extends AppLocalizations {
   String get accountSignInRow => 'התחברות';
 
   @override
-  String get accountSignInRowSubtitle => 'עם Google או Apple, כדי לתרום למפה';
+  String get accountSignInRowSubtitle => 'עם Google, כדי לתרום למפה';
+
+  @override
+  String get accountSignInRowSubtitleWithApple =>
+      'עם Google או Apple, כדי לתרום למפה';
 
   @override
   String get accountUnavailable => 'ההתחברות עדיין לא זמינה.';
@@ -3067,6 +3065,10 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get authFailureRejected =>
+      'ההתחברות נדחתה. אפשר לנסות שוב עם חשבון אחר.';
+
+  @override
+  String get authFailureRejectedOtherProvider =>
       'ההתחברות נדחתה. אם התחברת בעבר עם הספק השני, כדאי להשתמש בו.';
 
   @override

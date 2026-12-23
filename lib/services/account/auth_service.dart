@@ -92,18 +92,21 @@ final class NoIdToken extends IdTokenResult {
   final AuthFailureReason reason;
 }
 
-/// The providers a platform offers (D50): Google everywhere, Apple on
-/// iOS, macOS and the web, where Apple's rules ask for it beside Google.
+/// The providers a platform offers: Google everywhere, and nothing else
+/// unless [appleSignIn] is set (architecture.md D70). With it, Apple too on
+/// iOS, macOS and the web (D50).
 ///
 /// Pure, for tests; `FirebaseAuthService` passes the running platform.
 List<SignInProvider> providersFor({
   required bool runsInBrowser,
   required TargetPlatform platform,
+  bool appleSignIn = false,
 }) {
   final apple =
-      runsInBrowser ||
-      platform == TargetPlatform.iOS ||
-      platform == TargetPlatform.macOS;
+      appleSignIn &&
+      (runsInBrowser ||
+          platform == TargetPlatform.iOS ||
+          platform == TargetPlatform.macOS);
   return List<SignInProvider>.unmodifiable(<SignInProvider>[
     SignInProvider.google,
     if (apple) SignInProvider.apple,

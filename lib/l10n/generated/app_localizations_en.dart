@@ -1742,14 +1742,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedMenuRetakeAction => 'Take again';
 
   @override
-  String get scanImprovingLine =>
-      'Komeet is reading your photos again, more closely…';
-
-  @override
-  String get scanImprovedNotice =>
-      'Komeet read your photos again and updated the menu.';
-
-  @override
   String get menuImprovingLine =>
       'Komeet is still checking the rest of the dishes…';
 
@@ -2981,6 +2973,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSignInRowSubtitle =>
+      'With Google, to contribute to the map';
+
+  @override
+  String get accountSignInRowSubtitleWithApple =>
       'With Google or Apple, to contribute to the map';
 
   @override
@@ -3072,6 +3068,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authFailureRejected =>
+      'The sign-in was refused. Try again with another account.';
+
+  @override
+  String get authFailureRejectedOtherProvider =>
       'The sign-in was refused. If you signed in before with the other provider, use that one.';
 
   @override

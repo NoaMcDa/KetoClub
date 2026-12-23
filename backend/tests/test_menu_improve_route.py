@@ -288,7 +288,7 @@ def test_a_long_hebrew_paste_keeps_its_first_hundred_and_judges_each_tail_dish()
         assert before[dish["id"]].get("confidence") is None  # the rules' first
 
 
-def test_a_scan_past_the_cap_carries_the_ticket_with_no_better_reader() -> None:
+def test_a_scan_past_the_cap_carries_the_ticket() -> None:
     dishes = (
         ("Grilled salmon", "Lemon butter, green beans"),
         ("Smash burger", "Brioche bun, fries"),
@@ -321,6 +321,46 @@ def test_a_scan_past_the_cap_carries_the_ticket_with_no_better_reader() -> None:
 
     assert body["improvement"]["kind"] == "dishes"
     assert len(_judged(done["result"]["analysis"])) == 3
+
+
+# --- the status route ---------------------------------------------------------------
+
+
+def test_an_unknown_id_is_404() -> None:
+    with client(settings()) as test_client:
+        response = test_client.get(_STATUS + "not-a-job", headers=HEADERS)
+    assert response.status_code == 404
+    assert response.json() == {"reason": "notFound", "status_code": 404}
+
+
+def test_a_missing_install_id_is_400() -> None:
+    with client(settings()) as test_client:
+        response = test_client.get(_STATUS + "not-a-job")
+    assert response.status_code == 400
+    assert response.json() == {"reason": "badResponse", "status_code": 400}
+
+
+def test_a_poll_every_twenty_seconds_is_never_refused() -> None:
+    # The default allows 30 a minute; the app polls 3 a minute.
+    with client(settings()) as test_client:
+        codes = {
+            test_client.get(_STATUS + "not-a-job", headers=HEADERS).status_code
+            for _ in range(15)
+        }
+    assert codes == {404}
+
+
+def test_past_the_minute_bucket_a_poll_is_429() -> None:
+    limited = settings(SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE=2)
+    with client(limited) as test_client:
+        answers = [
+            test_client.get(_STATUS + "not-a-job", headers=HEADERS) for _ in range(3)
+        ]
+    assert [answer.status_code for answer in answers] == [404, 404, 429]
+    assert answers[-1].json() == {"reason": "rateLimited", "status_code": 429}
+
+
+# --- what is kept --------------------------------------------------------------------
 
 
 def test_no_install_id_reaches_the_job_or_the_logs(

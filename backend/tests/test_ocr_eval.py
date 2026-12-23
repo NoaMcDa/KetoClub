@@ -43,13 +43,11 @@ from tools.ocr_eval import (
 )
 from tools.ocr_read import (
     TessReader,
-    html_lines,
     otsu,
     parse_tess_name,
     read_units,
     rows_text,
     selected,
-    surya_text,
     tess_names,
     tsv_lines,
     unix_lines,
@@ -423,26 +421,6 @@ def test_otsu_splits_a_two_peak_histogram_between_the_peaks() -> None:
     histogram[210] = 300
     assert 40 <= otsu(histogram) < 210
     assert otsu([0] * 256) == 127
-
-
-def test_html_lines_breaks_blocks_cells_and_decodes_entities() -> None:
-    html = (
-        "<p>Grilled fish<br/>lemon &amp; herbs</p>"
-        "<table><tr><td>Green salad</td><td>42</td></tr></table><h2> Soups </h2>"
-    )
-    assert html_lines(html) == [
-        "Grilled fish",
-        "lemon & herbs",
-        "Green salad",
-        "42",
-        "Soups",
-    ]
-
-
-def test_surya_text_joins_blocks_with_a_blank_line() -> None:
-    assert surya_text(["<p>Soups</p>", "", "<p>Tomato<br>soup</p>"]) == (
-        "Soups\n\nTomato\nsoup"
-    )
 
 
 def test_unix_lines_keeps_one_line_end_per_line() -> None:

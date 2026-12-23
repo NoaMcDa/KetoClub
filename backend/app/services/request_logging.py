@@ -6,8 +6,8 @@ or menu text (backend_plan.md §3.5) — the middleware never reads headers or
 bodies at all, only the request's method and path and the response's status.
 
 A path that carries a secret is logged with the secret replaced
-(:func:`redacted_path`): a scan improvement's job id (#561) is the only key
-to its result for ``SCAN_IMPROVE_RESULT_TTL_SECONDS``, so
+(:func:`redacted_path`): a second pass's job id (D38) is the only key
+to its result for ``KETON_TAIL_RESULT_TTL_SECONDS``, so
 ``/v1/scan/improvements/<id>`` is logged as ``/v1/scan/improvements/{id}``,
 here and in uvicorn's own access log (:class:`_AccessLogRedactor`), which
 also drops the client's address (D52).
@@ -27,7 +27,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 logger = logging.getLogger("ketoclub.request")
 
 SECRET_PATH_PREFIXES: Final = ("/v1/scan/improvements/",)
-"""Paths whose last part is a secret: a scan improvement's job id (#561)."""
+"""Paths whose last part is a secret: a second pass's job id (D38)."""
 
 REDACTED: Final = "{id}"
 

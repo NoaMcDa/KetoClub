@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 /// A way to sign in (architecture.md D50; the owner's decision on #649):
-/// Google everywhere, Apple where Apple's rules ask for it. Email may come
-/// later.
+/// Google everywhere; Apple only in a build that turns it on (D70). Email
+/// may come later.
 enum SignInProvider {
   /// Sign in with Google.
   google,

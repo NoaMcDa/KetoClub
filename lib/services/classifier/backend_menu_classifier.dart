@@ -264,9 +264,7 @@ final class BackendMenuClassifier implements MenuClassifier {
     final ticket = decoded is Map<String, Object?>
         ? ScanImprovementTicket.tryFrom(decoded['improvement'])
         : null;
-    if (ticket != null && ticket.kind == ImprovementKind.dishes) {
-      options.onDishesJobQueued?.call(ticket.id);
-    }
+    if (ticket != null) options.onDishesJobQueued?.call(ticket.id);
     return analysis;
   }
 
