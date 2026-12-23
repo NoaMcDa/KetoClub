@@ -27,6 +27,13 @@ account (about $99 a year); skip those steps until the iOS app.
    the web build's: `ketoclub-web.web.app` (Firebase Hosting, D65) and its
    custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
+**Never turn on the Gemini API (Generative Language API) in this project.**
+Every page of the web app carries this project's Firebase key, and a key that
+may reach that API lets a stranger spend your money
+([Firebase's warning](https://firebase.google.com/docs/projects/api-keys)). In
+Google Cloud → APIs & Services → Credentials, open "Browser key (auto created
+by Firebase)" and see that "API restrictions" is on and does not list it.
+
 ## 2. Turn on Google sign-in
 
 **Google.** Authentication → Sign-in method → Google → Enable, pick the
@@ -150,8 +157,10 @@ commit of their own once the project exists:
 
 - Set `FIREBASE_PROJECT_ID=<project-id>` on the server (`backend/.env`, or
   the Cloud Run service's environment). A read of the caller's own profile
-  needs nothing more: firebase-admin checks the ID token against Google's
-  public certificates.
+  needs no permission: firebase-admin checks the ID token against Google's
+  public certificates. It does need credentials to be there at all, or it
+  answers `503 identityUnavailable`: Cloud Run has them, and a local server
+  needs the login below.
 - **Contributing** (a menu upload, a suggestion, a profile save) also asks
   Firebase whether the sign-in was revoked (D52), which is a lookup of the
   user and needs credentials: the permission `firebaseauth.users.get`. On

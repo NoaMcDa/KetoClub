@@ -226,6 +226,7 @@ class WebsiteReader(AbstractAsyncContextManager["WebsiteReader"]):
         app.state.site_visitor = SiteVisitor(
             user_agent=user_agent(self._contact_url),
             deadline_seconds=60 + self._pacer.delay_seconds * (MAX_REDIRECTS + 2),
+            refuses_platforms=False,  # PoliteClient does, and says why.
         )
         app.state.keton_pass = KetonPass(max_dishes=1000, deadline_seconds=900)
         if self._resolve_host is not None:

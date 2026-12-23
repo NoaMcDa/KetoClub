@@ -4,6 +4,8 @@
 # architecture.md §18.5). Green since the first skeleton (build-order step 1);
 # a red main is the top priority for whoever broke it.
 #
+# The iOS build is not here: it is started by hand, in ios.yml.
+#
 # The Flutter version is pinned below and must equal environment.flutter in
 # pubspec.yaml; bump both in one commit.
 
@@ -331,16 +333,3 @@ jobs:
       - name: Build Android (release)
         if: matrix.target == 'apk-release'
         run: flutter build apk --release
-
-  ios:
-    name: Build iOS (no codesign)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
-          cache: true
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign

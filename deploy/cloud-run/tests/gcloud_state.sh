@@ -11,6 +11,12 @@ answer_if_made() {
   [[ -z "${2:-}" ]] || echo "$2"
   exit 0
 }
+# A command that fails its first time only, as at a new project.
+if [[ -n "${FAKE_FAIL_ONCE:-}" && "${call}" == *"${FAKE_FAIL_ONCE}"* ]] && ! made "^failed once$"; then
+  echo "failed once" >>"${FAKE_STATE}"
+  exit 1
+fi
+if [[ -n "${FAKE_NO_COUNT:-}" && "${call}" == "monitoring policies create "*too-many* ]]; then exit 1; fi
 if [[ -n "${FAKE_FAIL:-}" && "${call}" == *"${FAKE_FAIL}"* ]]; then
   echo "the stand-in was told to fail" >&2
   exit 1
@@ -44,7 +50,7 @@ case "${call}" in
   exit 0
   ;;
 "billing budgets list"*)
-  if made "^billing budgets create "; then echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1"; fi
+  if made "^billing budgets create "; then printf '%s\t%s\n' "billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" projects/123456789; fi
   exit 0
   ;;
 "pubsub topics describe "*) answer_if_made "^pubsub topics create $4 " ;;
@@ -83,7 +89,13 @@ case "${call}" in
   exit 0
   ;;
 "monitoring policies list "*)
-  if [[ "$(grep -c "^monitoring policies create " "${FAKE_STATE}")" -ge 5 ]]; then echo p-1; fi
+  case "${call}" in
+  *"429 flood"*) made "^monitoring policies create .*too-many-429" || exit 0 ;;
+  *"5xx burst"*) made "^monitoring policies create .*too-many-5xx" || exit 0 ;;
+  *overdue*) made "^monitoring policies create .*queue-overdue" || exit 0 ;;
+  *) exit 0 ;;
+  esac
+  echo p-1
   exit 0
   ;;
 "services list "*)

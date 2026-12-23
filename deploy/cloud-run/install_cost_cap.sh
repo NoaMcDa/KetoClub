@@ -80,7 +80,7 @@ else
 fi
 # Cloud Billing publishes as this account; the console grants it when a
 # topic is connected there, so grant it here too.
-gcloud pubsub topics add-iam-policy-binding "${BUDGET_TOPIC}" --project "${PROJECT_ID}" \
+with_retries gcloud pubsub topics add-iam-policy-binding "${BUDGET_TOPIC}" --project "${PROJECT_ID}" \
   --member serviceAccount:billing-budget-alert@system.gserviceaccount.com \
   --role roles/pubsub.publisher --format none ||
   warn "could not grant Cloud Billing publish access on the topic; connect the topic to the budget in the console (docs/DEPLOY_CLOUD_RUN.md, step 6)"
@@ -103,7 +103,17 @@ channel="$(owner_alert_channel)"
 if [[ -n "${channel}" ]]; then
   budget_flags+=(--notifications-rule-monitoring-notification-channels "${channel}")
 fi
-existing="$(cap_budget "${account_id}")"
+existing="$(with_retries cap_budget "${account_id}")"
+if [[ -z "${existing}" ]]; then
+  # One limit covers everything (D65). A second project would have 10 dollars
+  # of its own, and most often it is the same setup under a mistyped name.
+  others="$(cap_budgets "${account_id}" | cut -f 2)"
+  [[ -z "${others}" ]] ||
+    die "the limit ${BUDGET_NAME} already watches another project (${others//$'\n'/, }).
+       If that is your server, run this again with that project's name.
+       If you no longer use it, first delete its budget at
+       https://console.cloud.google.com/billing/budgets"
+fi
 if [[ -n "${existing}" ]]; then
   gcloud billing budgets update "${existing##*/}" "${budget_flags[@]}" \
     --clear-threshold-rules \
@@ -111,7 +121,7 @@ if [[ -n "${existing}" ]]; then
     --add-threshold-rule percent=0.90 \
     --add-threshold-rule percent=1.00
 else
-  gcloud billing budgets create "${budget_flags[@]}" \
+  with_retries gcloud billing budgets create "${budget_flags[@]}" \
     --calendar-period month \
     --threshold-rule percent=0.50 \
     --threshold-rule percent=0.90 \
@@ -150,24 +160,36 @@ if [[ "${KILL_SWITCH_MODE}" == "disable-billing" ]]; then
 fi
 
 say "deploying the kill switch (${KILL_SWITCH_MODE}, dry run ${KILL_SWITCH_DRY_RUN})"
-gcloud functions deploy "${KILL_SWITCH_FUNCTION}" \
-  --project "${PROJECT_ID}" \
-  --region "${FUNCTION_REGION}" \
-  --gen2 \
-  --runtime python312 \
-  --source "${DEPLOY_DIR}/kill_switch" \
-  --entry-point on_budget_notification \
-  --trigger-topic "${BUDGET_TOPIC}" \
-  --service-account "${CAP_SA}" \
-  --trigger-service-account "${CAP_SA}" \
-  --build-service-account "projects/${PROJECT_ID}/serviceAccounts/${BUILDER_SA}" \
-  --memory 256Mi \
-  --max-instances 1 \
-  --timeout 60s \
-  --no-allow-unauthenticated \
-  --set-env-vars "KILL_SWITCH_MODE=${KILL_SWITCH_MODE},KILL_SWITCH_DRY_RUN=${KILL_SWITCH_DRY_RUN},TARGET_PROJECT=${PROJECT_ID},TARGET_REGION=${REGION},TARGET_SERVICE=${SERVICE}"
+echo "This takes a few minutes. A warning that a Pub/Sub service account is"
+echo "missing the role serviceAccountTokenCreator is normal: only projects"
+echo "from before April 2021 need it."
+deploy_switch() {
+  gcloud functions deploy "${KILL_SWITCH_FUNCTION}" \
+    --project "${PROJECT_ID}" \
+    --region "${FUNCTION_REGION}" \
+    --gen2 \
+    --runtime python312 \
+    --source "${DEPLOY_DIR}/kill_switch" \
+    --entry-point on_budget_notification \
+    --trigger-topic "${BUDGET_TOPIC}" \
+    --service-account "${CAP_SA}" \
+    --trigger-service-account "${CAP_SA}" \
+    --build-service-account "projects/${PROJECT_ID}/serviceAccounts/${BUILDER_SA}" \
+    --memory 256Mi \
+    --max-instances 1 \
+    --timeout 60s \
+    --no-allow-unauthenticated \
+    --set-env-vars "KILL_SWITCH_MODE=${KILL_SWITCH_MODE},KILL_SWITCH_DRY_RUN=${KILL_SWITCH_DRY_RUN},TARGET_PROJECT=${PROJECT_ID},TARGET_REGION=${REGION},TARGET_SERVICE=${SERVICE}"
+}
+# The first build in a new project can come before the builder's roles have
+# reached every part of Google. One more try, since each takes minutes.
+if ! deploy_switch; then
+  echo "The switch was not built. In a new project that is common; trying once more in 2 minutes." >&2
+  sleep 120
+  deploy_switch
+fi
 # The trigger delivers each message as this account.
-gcloud functions add-invoker-policy-binding "${KILL_SWITCH_FUNCTION}" \
+with_retries gcloud functions add-invoker-policy-binding "${KILL_SWITCH_FUNCTION}" \
   --project "${PROJECT_ID}" --region "${FUNCTION_REGION}" \
   --member "serviceAccount:${CAP_SA}" --format none
 

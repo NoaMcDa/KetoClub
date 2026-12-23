@@ -98,6 +98,20 @@ def test_uvicorn_s_access_line_is_redacted() -> None:
     assert record.getMessage().startswith('- - "GET')
 
 
+def test_uvicorn_s_access_line_has_no_query() -> None:
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("10.0.0.1:1", "GET", "/v1/restaurants?bbox=34.7,32.0,34.9,32.2", "1.1", 200),
+        None,
+    )
+    assert _ACCESS_REDACTOR.filter(record)
+    assert record.getMessage() == '- - "GET /v1/restaurants HTTP/1.1" 200'
+
+
 def test_a_status_poll_logs_no_job_id(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     with client(settings()) as test_client:

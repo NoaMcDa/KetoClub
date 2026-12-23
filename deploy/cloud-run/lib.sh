@@ -4,6 +4,10 @@
 # shellcheck source=config.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
+# gcloud never asks a question of its own: with no answer known in advance it
+# takes the safe one, and the scripts ask what a person must decide.
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+
 say() { printf '\n== %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 die() {
@@ -18,6 +22,20 @@ require_project() {
     die "no project: run 'gcloud config set project <PROJECT_ID>' or export PROJECT_ID"
   gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q . ||
     die "gcloud is not signed in: run 'gcloud auth login'"
+}
+
+# Runs a command, and again after 15, 30 and 60 seconds when it fails: a
+# new project, API or service account is not known everywhere at once
+# (https://docs.cloud.google.com/iam/docs/service-accounts-create). Only for
+# commands that are safe to repeat.
+with_retries() {
+  local wait
+  for wait in 15 30 60; do
+    if "$@"; then return 0; fi
+    printf 'Google may not be ready for this yet. Trying again in %s seconds.\n' "${wait}" >&2
+    sleep "${wait}"
+  done
+  "$@"
 }
 
 # The project's number (for the deterministic run.app URL).
@@ -46,7 +64,7 @@ ensure_service_account() {
 # another; repeating a grant changes nothing.
 grant_project_role() {
   local member="$1" role="$2" project="${3:-${PROJECT_ID}}"
-  gcloud projects add-iam-policy-binding "${project}" \
+  with_retries gcloud projects add-iam-policy-binding "${project}" \
     --member "${member}" --role "${role}" --condition None \
     --format none
 }
@@ -92,12 +110,23 @@ ensure_service_closer_role() {
     run.services.get,run.services.getIamPolicy,run.services.setIamPolicy
 }
 
-# The cost cap's budget on the billing account $1 (an id), as
-# billingAccounts/<id>/budgets/<id>, or nothing when there is none.
-cap_budget() {
+# The cost cap's budgets on the billing account $1 (an id): each one's name
+# and the project it watches (by number), with a tab between.
+cap_budgets() {
   gcloud billing budgets list --billing-account "$1" \
     --billing-project "${PROJECT_ID}" \
-    --filter "displayName=${BUDGET_NAME}" --format 'value(name)' | head -n 1
+    --filter "displayName=${BUDGET_NAME}" \
+    --format 'value(name,budgetFilter.projects.list())'
+}
+
+# This project's one, as billingAccounts/<id>/budgets/<id>, or nothing when
+# there is none. Another project's budget of the same name is not it.
+cap_budget() {
+  local number
+  number="$(project_number)" || return 1
+  cap_budgets "$1" | awk -F '\t' -v id="projects/${PROJECT_ID}" \
+    -v number="projects/${number}" \
+    '!found && ($2 == id || $2 == number) { print $1; found = 1 }'
 }
 
 # True when the secret exists in Secret Manager.
