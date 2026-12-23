@@ -12,7 +12,8 @@ description and options. The guards they share are here:
   a baguette", "with a baguette", "on a brioche"; "French toast" is no toast;
 * a mark ("טבעוני") counts only when it is about the whole dish
   (:func:`ruled_out`): "אופציה טבעונית" (a vegan option), "לא טבעוני" and
-  "גבינה טבעונית" (one part of the dish) are none.
+  "גבינה טבעונית" (one part of the dish) are none. :func:`called` reads any
+  other words in the same way.
 
 Pure: no I/O, no clock, no network.
 """
@@ -201,7 +202,8 @@ def uses(text: str, words: Words) -> Iterator[Use]:
                 yield Use.IS
 
 
-_KETO: Final = anywhere("קיטו|קטו|קטוגני|קטוגנית|קטוגניים|קטוגניות|keto|ketogenic")
+KETO: Final = "קיטו|קטו|קטוגני|קטוגנית|קטוגניים|קטוגניות|keto|ketogenic"
+_KETO: Final = anywhere(KETO)
 _NO: Final = re.compile(rf"(?<![{HEBREW}])לא(?![{HEBREW}])|\bnot\b", re.IGNORECASE)
 
 
@@ -212,6 +214,22 @@ def sold_as_keto(line: MenuLine) -> bool:
         _KETO.search(field) and not NOT_THE_DISH.search(field) and not _NO.search(field)
         for field in (line.name, line.category)
     )
+
+
+def called(words: str, *fields: str) -> bool:
+    """Whether the menu says ``words`` of the dish itself: "עוגה ללא קמח", and
+    not an offer ("אפשר ללא גלוטן"), a denial, or what comes beside it ("with
+    gluten free ice cream")."""
+    for field in fields:
+        if NOT_THE_DISH.search(field):
+            continue
+        for phrase in PHRASES.split(field):
+            hit = anywhere(words).search(phrase)
+            if hit and (_BESIDE | _NEGATION).isdisjoint(
+                phrase[: hit.start()].lower().split()
+            ):
+                return True
+    return False
 
 
 def ruled_out(name: str, description: str, category: str) -> frozenset[Group]:

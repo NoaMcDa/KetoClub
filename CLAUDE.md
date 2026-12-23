@@ -189,6 +189,6 @@ address that the web build talks to must be added to
 | The diets | `docs/DIET_PROFILES.md`, `docs/DIET_APP_PLAN.md` |
 | Security, deploying, releasing | `docs/SECURITY.md`, `docs/DEPLOY_CLOUD_RUN.md`, `docs/DEPLOY_WEB.md`, `docs/RELEASE.md` |
 
-`HANDOFF.md`, `backend_plan.md`, `phase2_plan.md`, `README.md`'s pseudo-code
-and the `m15_`, `m16_` and research files are history. Check them against the
+`HANDOFF.md`, `backend_plan.md`, `phase2_plan.md` and the `m15_`, `m16_` and
+research files are history. Check them against the
 code before you rely on them.

@@ -1,5 +1,8 @@
 # M15 — Meal Entry: research, pre-flight, and the milestone plan
 
+> **About another app.** Logging meals and counting macros are outside Komeet
+> ([D8](docs/decisions/D08.md)). The issue numbers and "shipped" below belong to that app.
+
 **Source issue:** #312 → rewritten as the **M15 Epic**
 **Status:** **shipped.** All twelve issues plus #327 and #328 are merged; the
 four e2e flows are green in the `e2e flows` job. This document's research and

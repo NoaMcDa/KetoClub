@@ -4,7 +4,9 @@
 // holds, and the cards say what suits, what to change and what to ask. They
 // tap Edit, choose gluten-free instead, and the same menu is judged again
 // with no second request. A server that has no facts to give shows the
-// dishes with no verdict and says why, never keto's.
+// dishes with no verdict and says why, never keto's. Someone who eats keto
+// alone is answered from the same facts, and by the word rules when the
+// server cannot be reached (D82).
 
 import 'dart:convert';
 
@@ -23,10 +25,12 @@ import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
+import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 
 import 'flow_support.dart';
@@ -76,6 +80,8 @@ final Menu _menu = Menu(
 DishFacts _holding(
   Map<FactGroup, FactRole> groups, {
   Map<FactGroup, String> evidence = const <FactGroup, String>{},
+  Set<CarbFact> carbFacts = const <CarbFact>{},
+  DishBread bread = DishBread.none,
 }) => DishFacts(
   itemType: DishItemType.dish,
   groups: <FactGroup, FactRole>{
@@ -86,8 +92,9 @@ DishFacts _holding(
       ? DairyKind.other
       : DairyKind.none,
   proteinLevel: ProteinLevel.high,
-  carbLoad: CarbLoad.trace,
-  carbFacts: const <CarbFact>{},
+  carbLoad: bread == DishBread.isTheDish ? CarbLoad.high : CarbLoad.trace,
+  carbFacts: carbFacts,
+  bread: bread,
   carbFlags: const <CarbFlag>{},
 );
 
@@ -157,6 +164,70 @@ Future<void> _openDairyFree(
   await openLinkOnExplore(tester, _siteUrl);
 }
 
+/// A steak, and a baguette nobody sells without its bread (D80).
+final Menu _ketoMenu = Menu(
+  venueRef: _ref,
+  venueName: 'Inventa',
+  currency: 'ILS',
+  fetchedAt: DateTime.utc(2026, 12, 23),
+  categories: const <MenuCategory>[
+    MenuCategory(
+      id: 'c1',
+      name: 'עיקריות',
+      dishes: <Dish>[
+        Dish(
+          id: 'steak',
+          name: 'סטייק אנטריקוט',
+          description: '',
+          price: 0,
+          options: <DishOption>[],
+        ),
+        Dish(
+          id: 'baguette',
+          name: 'באגט אנטריקוט',
+          description: '',
+          price: 0,
+          options: <DishOption>[],
+        ),
+      ],
+    ),
+  ],
+);
+
+/// What the server reads in [_ketoMenu].
+final MenuFacts _ketoFacts = MenuFacts(
+  model: 'flow-reader',
+  dishes: <String, DishFacts>{
+    'steak': _holding({FactGroup.meat: FactRole.core}),
+    'baguette': _holding(
+      {
+        FactGroup.meat: FactRole.core,
+        FactGroup.gluten: FactRole.core,
+        FactGroup.grains: FactRole.core,
+      },
+      carbFacts: {CarbFact.inBread},
+      bread: DishBread.isTheDish,
+    ),
+  },
+);
+
+/// Opens [_ketoMenu] for someone who eats keto alone, with the classifier a
+/// build with no other server has: the word rules.
+Future<void> _openKeto(WidgetTester tester, FakeAppDependencies fakes) async {
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  fakes
+    ..repository.stub(_ref, MenuFetched(menu: _ketoMenu))
+    ..classifierOverride = HeuristicMenuClassifier(clock: fakes.clock);
+  await fakes.settingsStore.update(
+    (latest) => latest.copyWith(estimationConsentGiven: true),
+  );
+  await pumpApp(tester, fakes);
+  await openExplore(tester);
+  await openLinkOnExplore(tester, _siteUrl);
+}
+
 Finder _badge(String label) => find.descendant(
   of: find.byType(StatusBadge),
   matching: find.text(label.toUpperCase()),
@@ -218,6 +289,40 @@ void main() {
         findsNothing,
       );
       expect(find.byType(KetoScoreBadge), findsNothing);
+    });
+
+    testWidgets('A person who eats keto alone is answered from the facts, '
+        'and never told to order a baguette without its bread (D82)', (
+      tester,
+    ) async {
+      // Setup
+      final rig = _rig(() => _json({'facts': _ketoFacts.toJson()}, 200));
+
+      // Act
+      await _openKeto(tester, rig.fakes);
+
+      // Assert
+      expect(rig.requests.single.url.path, '/v1/facts');
+      expect(find.byType(KetoScoreBadge), findsOneWidget);
+      expect(_badge(_en.dietVerdictSuitable), findsOneWidget);
+      expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
+      expect(find.text(_en.dietBreadIsTheDish), findsOneWidget);
+      expect(find.textContaining('בלי הלחם'), findsNothing);
+    });
+
+    testWidgets('The same menu with no internet is judged for keto by the '
+        'word rules (D82)', (tester) async {
+      // Setup
+      final rig = _rig(() => throw http.ClientException('no internet'));
+
+      // Act
+      await _openKeto(tester, rig.fakes);
+
+      // Assert
+      expect(find.byType(RulesReasonBanner), findsOneWidget);
+      expect(find.byType(KetoScoreBadge), findsOneWidget);
+      expect(_badge(_en.verdictOrderAsIs), findsOneWidget);
+      expect(find.byKey(const ValueKey('menuFactsFailure')), findsNothing);
     });
   });
 }

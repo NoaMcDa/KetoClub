@@ -34,6 +34,12 @@ final class MenuFactsFailed extends MenuFactsResult {
 
 /// Reads the facts of a whole menu.
 abstract interface class MenuFactsService {
+  /// Whether keto chosen alone is answered from these facts too, as the
+  /// other preferences are (D82). True where facts can be asked for: a build
+  /// with a backend that names who reads the dishes. Where false, and for a
+  /// menu whose facts could not be read, the classifier answers keto.
+  bool get answersKeto;
+
   /// The facts of [menu]. Never throws.
   ///
   /// With [consentGiven] false nothing leaves the device: facts already
@@ -47,6 +53,9 @@ abstract interface class MenuFactsService {
 final class NoMenuFactsService implements MenuFactsService {
   /// Creates the service.
   const new();
+
+  @override
+  bool get answersKeto => false;
 
   @override
   Future<MenuFactsResult> factsOf(

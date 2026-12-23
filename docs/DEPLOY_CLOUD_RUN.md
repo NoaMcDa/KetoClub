@@ -83,7 +83,9 @@ wrong close the server by hand at once (section 7).
 90 days and $300 of credit; it is not billed during the trial, and if it is
 not upgraded "Resources are stopped" when the credit or the 90 days run out
 ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
-The cap matters from the day the account is upgraded to a paid one.
+The cap matters from the day the account is upgraded to a paid one. The credit does
+not pay for a hosted model (section 18): the same page excludes partner models such
+as Claude, and all of Agent Platform for a trial started from 2026-11-16 on (D81).
 
 ## 2. What the service is set to, and why
 
@@ -1315,17 +1317,20 @@ limit in the company's own console too.
    The app then names it in its privacy text and terms, and in each
    request. The server answers `notConfigured` and sends nothing when the
    request names another company or none (#812), so changing to another
-   company's model needs a new build first.
+   company's model needs a new build first. Such a build asks for the facts
+   for a person who eats keto alone too (D82), so the cost the owner approves
+   must count them.
 
-**With no key, through this project (D75).** The models whose `provider` is
-`google-cloud` in `prices.json` need neither step 2 nor a $3 budget: Google
+**With no key, through this project (D75, D81).** The models whose `provider` is
+`google-cloud` or `google-cloud-anthropic` in `prices.json` need neither step 2 nor a $3 budget: Google
 bills them in this project, inside the $10. **Turning one on needs the owner's
 yes, with the cost and the monthly maximum stated first.** Do step 3 once by
 hand from Cloud Shell, with that name as `FACTS_MODEL`. The script then
 enables `aiplatform.googleapis.com` and gives the service's identity a role of
 its own, `ketoclubModelCaller`, with the single permission
 `aiplatform.endpoints.predict`; no key is mounted. Later deploys, GitHub's
-included, find the role and change nothing. In step 4 the company is `Google`.
+included, find the role and change nothing. In step 4 the company is the entry's
+`company`: `Google`, or `Anthropic` for Claude.
 The global endpoint answers, so Google does not promise the country. To take
 the permission back:
 
@@ -1334,6 +1339,24 @@ gcloud projects remove-iam-policy-binding <project> --condition None \
   --member "serviceAccount:ketoclub-backend@<project>.iam.gserviceaccount.com" \
   --role projects/<project>/roles/ketoclubModelCaller
 ```
+
+**Claude Haiku needs more, once and by hand (D81)**, before step 3. The script does
+none of this:
+
+1. Upgrade the billing account to a paid one. A trial account cannot buy partner
+   models, and the credit does not pay for them.
+2. In the project, open
+   <https://console.cloud.google.com/agent-platform/publishers/anthropic/model-garden/claude-haiku-5-5>,
+   press **Enable**, answer the questions and accept the terms. This needs
+   `roles/billing.admin` or `roles/consumerprocurement.orderAdmin` on the billing
+   account.
+3. Leave "data sharing" off. Nothing here needs it.
+4. If the project is in an organization, let the policy
+   `constraints/vertexai.allowedPartnerModelFeatures` allow `structured_outputs`.
+   Google's page says it is off by default.
+5. Look at the project's quota for the model on the global endpoint.
+
+Then use `claude-haiku-5-5-cloud` as `FACTS_MODEL`.
 
 To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
 

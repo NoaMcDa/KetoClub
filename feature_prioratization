@@ -1,3 +1,5 @@
+History. This is the first list of features, from before the code. The app reads no menu from a platform, has no OpenRouter key and no model key at all (docs/decisions/D32.md and D61.md). For what exists read README.md; for what is missing read docs/STATUS.md.
+
 Tier A — Must-Have (MVP Core)
 Without these, the client-only application cannot function.
 Direct Client-to-API Menu Fetcher: Fetches raw menu JSON directly from Wolt's internal menu endpoint using a restaurant slug, handling network requests natively on-device.

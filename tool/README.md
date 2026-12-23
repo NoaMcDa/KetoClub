@@ -106,3 +106,16 @@ Komeet's own model, Keton, on the backend (D31, D32), or by the rule
 engine on the device; neither spends tokens or needs a key. Keton's
 accuracy and speed are measured by the backend's own tools
 (`backend/tools/model_bench.py`, `backend/tools/model_eval.py`).
+
+## `generate_brand_assets.cjs`: every icon and splash file (issue #869)
+
+Draws the logo's one source, `assets/icon/komeet_mark.svg`, into every icon and
+native splash file of the web, iOS and Android builds. It is run by hand, only
+when the logo or its colours change:
+
+```bash
+node tool/generate_brand_assets.cjs
+```
+
+It needs Node with Playwright and its Chromium, and Flutter on the `PATH`. Look
+at the images before you commit them. Nothing in CI runs it.

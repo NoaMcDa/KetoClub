@@ -742,7 +742,11 @@ void main() {
       );
       expect(
         wire(enabled: true, backendBase: backend),
-        isA<KeptMenuFactsService>(),
+        isA<KeptMenuFactsService>().having(
+          (service) => service.answersKeto,
+          'answersKeto (D82)',
+          isTrue,
+        ),
       );
     });
 
@@ -777,6 +781,7 @@ void main() {
         connectivity: FakeConnectivity(),
         clock: FakeClock(DateTime.utc(2026, 12, 23)),
       );
+      expect(service.answersKeto, isFalse);
 
       // Act
       final result = await service.factsOf(

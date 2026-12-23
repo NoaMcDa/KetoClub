@@ -380,7 +380,7 @@ abstract class AppLocalizations {
   /// Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:
-  /// **'One exception: when you choose preferences other than keto alone, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
+  /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
   String factsProviderNote(String provider);
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -5405,7 +5405,7 @@ abstract class AppLocalizations {
   /// **'Skip for now'**
   String get dietPreferencesSkip;
 
-  /// The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. Approved word for word by the owner: gluten-free with dairy-free (2026-12-22); lactose-free, no shellfish, and the two together (2026-12-23, issue #841). lactose is yes when lactose-free is chosen, which names the intolerance. pronoun is masculine or feminine and is for the Hebrew alone: the two approved pairs differ in it.
+  /// The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. Approved word for word by the owner: gluten-free with dairy-free (2026-12-22); lactose-free, no shellfish, and the two together (2026-12-23, issue #841); every other mix of the four (2026-12-23, issue #872). lactose is yes when lactose-free is chosen, which names the intolerance. pronoun is masculine or feminine and is for the Hebrew alone: the two approved pairs differ in it.
   ///
   /// In en, this message translates to:
   /// **'This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have {lactose, select, yes{a lactose intolerance, } other{}}coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.'**
@@ -5680,7 +5680,7 @@ abstract class AppLocalizations {
   /// **'Gelatin'**
   String get dietGroupGelatin;
 
-  /// On the card of a dish that does not fit because its bread is the dish (a sandwich, a wrap, a taco), and for no other reason. The owner's words of 2026-12-23 (D80).
+  /// On the card of a dish that does not fit because its bread is the dish (a sandwich, a wrap, a taco), and for no other reason. The owner's words of 2026-12-23 (D80); she approved the English the same evening (issue #872).
   ///
   /// In en, this message translates to:
   /// **'The bread is part of the dish. Look for a similar salad or plate on the menu.'**

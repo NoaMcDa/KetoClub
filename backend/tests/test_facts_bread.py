@@ -71,7 +71,6 @@ def _said(record: dict[str, Any], profile: Profile) -> list[str]:
         ("ראפ עוף", "", "עיקריות"),
         ("עוף בטורטיה", "", "עיקריות"),
         ("לאפה רול עוף ואבוקדו", "", "עיקריות"),
-        ("אינג'ירה רול עוף", "", "עיקריות"),
         ("טאקו עוף", "סלסה", "מקסיקו"),
         ("ברוסקטה עוף ופלפלים", "", "ראשונות"),
         ("טוסט עוף", "", "עיקריות"),
@@ -94,7 +93,6 @@ def _said(record: dict[str, Any], profile: Profile) -> list[str]:
         ("Chicken bruschetta", "", "Starters"),
         ("Avocado toast with turkey", "", "Breakfast"),
         ("Hot dog", "mustard", "Mains"),
-        ("Injera roll with chicken", "", "Mains"),
         ("Laffa roll", "chicken and avocado", "Mains"),
         ("Chicken quesadilla", "", "Mexican"),
     ],
@@ -111,6 +109,71 @@ def test_the_bread_is_the_dish(name: str, description: str, category: str) -> No
     # Nothing else moves: a diner without dairy may still eat it.
     assert verdict(dish, "dairy_free").verdict is Verdict.SUITABLE
     assert not only_the_bread(dish, verdict(dish, "vegan"))
+
+
+@pytest.mark.parametrize(
+    ("name", "description"),
+    [
+        ("אינג'ירה רול עוף", ""),
+        ("רול אינג'ירה", "עוף ואורז"),
+        ("ראפ עוף", "עטוף באינג'ירה מטף"),
+        ("Injera roll with chicken", ""),
+        ("Injera roll", "chicken, wheat-free"),
+        ("Injera roll", "chicken, no wheat"),
+    ],
+)
+@pytest.mark.parametrize("wrote", ["none", "possible", "removable", "core"])
+def test_an_injera_roll_is_its_bread_and_its_gluten_is_a_question(
+    name: str, description: str, wrote: str
+) -> None:
+    shown = "injera" if name.isascii() else "אינג'ירה"
+    given = _filled(gluten=wrote)
+    if wrote != "none":
+        given["evidence"] = {"gluten": shown}
+    fixed = _read(MenuLine(name, description), given)
+    assert _letters(fixed) == "NNCNN"
+    assert fixed["bread"] == "is_the_dish"
+    assert fixed["evidence"]["gluten"].lower() == shown
+    answer = verdict(parse(fixed), "gluten_free")
+    assert answer.rule == "M2"
+    assert not only_the_bread(parse(fixed), answer)
+    assert _said(fixed, Profile.GLUTEN_FREE) == ["ask"]
+
+
+@pytest.mark.parametrize(
+    ("name", "description"),
+    [
+        ("אינג'ירה רול עוף", "מטף וקמח חיטה"),
+        ("רול אינג'ירה", "אינג'ירה משעורה, עוף"),
+        ("Injera roll", "teff and wheat, chicken"),
+        ("Laffa roll", "chicken, injera on the side"),
+    ],
+)
+def test_an_injera_roll_that_names_wheat_is_refused(
+    name: str, description: str
+) -> None:
+    assert _letters(_read(MenuLine(name, description), _filled())) == "NNNNN"
+
+
+def test_what_else_has_flour_in_an_injera_roll_keeps_its_role() -> None:
+    line = MenuLine("אינג'ירה רול שניצל", "קרוטונים")
+    coated = _filled(
+        gluten="core",
+        evidence={"gluten": "שניצל"},
+        carb_facts=["coated", "in_bread"],
+        carb_load="moderate",
+    )
+    assert _letters(_read(line, coated))[2] == "N"
+    croutons = _filled(evidence={"gluten": "קרוטונים"})
+    fixed = _read(line, croutons)
+    assert fixed["groups"]["gluten"] == "removable"
+    assert fixed["also_possible"] == ["gluten"]
+
+
+def test_an_injera_roll_sold_without_gluten_is_not_asked_about() -> None:
+    given = _filled(gluten="none")
+    fixed = _read(MenuLine("אינג'ירה רול עוף", "ללא גלוטן"), given)
+    assert _letters(fixed) == "NNYNN"
 
 
 def test_a_model_that_wrote_no_bread_at_all_is_corrected() -> None:

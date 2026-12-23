@@ -17,10 +17,15 @@ from typing import Any, Final, Literal, cast, get_args
 PRICES_PATH: Final = Path(__file__).with_name("prices.json")
 """The committed price table."""
 
-Provider = Literal["gemini", "google-cloud", "anthropic", "openai"]
+Provider = Literal[
+    "gemini", "google-cloud", "google-cloud-anthropic", "anthropic", "openai"
+]
 """The kinds of API: Google's with a key, the same models through the
-server's own Google Cloud project with no key (D75), Anthropic's Messages
-API, and any endpoint that speaks OpenAI's chat-completions shape."""
+server's own Google Cloud project with no key (D75), Anthropic's models
+through that project (D81), Anthropic's Messages API, and any endpoint that
+speaks OpenAI's chat-completions shape."""
+
+_OWN_PROJECT: Final = ("google-cloud", "google-cloud-anthropic")
 
 JsonMode = Literal["schema", "object", "none"]
 """How a model is held to JSON: the provider's schema-constrained output, a
@@ -74,6 +79,16 @@ class ModelEntry:
     output_usd_per_mtok: float
     """US dollars per 1,000,000 output tokens, thinking included."""
 
+    long_prompt_tokens: int | None
+    """The prompt length, in tokens, from which the two prices below are
+    charged for the whole request; ``None`` when the length changes nothing."""
+
+    long_input_usd_per_mtok: float | None
+    """The price of input for such a prompt."""
+
+    long_output_usd_per_mtok: float | None
+    """The price of output for such a prompt."""
+
     batch_input_usd_per_mtok: float | None
     """The batch price of input, when the provider lists one."""
 
@@ -108,6 +123,12 @@ class ModelEntry:
     date_read: str
     """When both were read, ``YYYY-MM-DD``."""
 
+    @property
+    def own_project(self) -> bool:
+        """Whether it is asked through the server's own Google Cloud project,
+        with the server's identity and no key (D75, D81)."""
+        return self.provider in _OWN_PROJECT
+
 
 def _text(raw: dict[str, Any], key: str, name: str) -> str:
     value = raw.get(key)
@@ -136,11 +157,33 @@ def _choice(
     return cast(str, value)
 
 
+def _long_prompt(
+    raw: dict[str, Any], name: str
+) -> tuple[int, float, float] | tuple[None, None, None]:
+    """The length a dearer price starts at, and that price: all three or
+    none, and never below the ordinary price."""
+    tokens = raw.get("long_prompt_tokens")
+    prices = [
+        (_optional_price(raw, f"long_{key}", name), _price(raw, key, name))
+        for key in ("input_usd_per_mtok", "output_usd_per_mtok")
+    ]
+    if tokens is None and all(long is None for long, _ in prices):
+        return None, None, None
+    if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens <= 0:
+        raise PriceTableError(f"{name}: 'long_prompt_tokens' must be a whole number")
+    (long_in, usual_in), (long_out, usual_out) = prices
+    if long_in is None or long_out is None:
+        raise PriceTableError(f"{name}: give both long-prompt prices")
+    if long_in < usual_in or long_out < usual_out:
+        raise PriceTableError(f"{name}: a long prompt cannot cost less")
+    return tokens, long_in, long_out
+
+
 def _check_own_project(raw: dict[str, Any], name: str) -> None:
     """The rules of a model asked with the server's own identity (D75). A
     price of 0 would pass the money cap uncounted, so it is refused."""
     if raw.get("key_env") is not None:
-        raise PriceTableError(f"{name}: a 'google-cloud' model needs no key")
+        raise PriceTableError(f"{name}: a model of the server's project needs no key")
     if not _text(raw, "base_url", name).startswith("https://"):
         raise PriceTableError(f"{name}: 'base_url' must be https, it gets a token")
     for key in ("input_usd_per_mtok", "output_usd_per_mtok"):
@@ -164,12 +207,13 @@ def _entry(raw: object, position: int) -> ModelEntry:
     key_env = raw.get("key_env")
     if key_env is not None and (not isinstance(key_env, str) or not key_env):
         raise PriceTableError(f"{name}: 'key_env' must be a name or null")
-    if provider == "google-cloud":
+    if provider in _OWN_PROJECT:
         _check_own_project(raw, name)
     batch_in = _optional_price(raw, "batch_input_usd_per_mtok", name)
     batch_out = _optional_price(raw, "batch_output_usd_per_mtok", name)
     if (batch_in is None) != (batch_out is None):
         raise PriceTableError(f"{name}: give both batch prices or neither")
+    long_tokens, long_in, long_out = _long_prompt(raw, name)
     return ModelEntry(
         name=name,
         label=_text(raw, "label", name),
@@ -181,6 +225,9 @@ def _entry(raw: object, position: int) -> ModelEntry:
         key_env=key_env,
         input_usd_per_mtok=_price(raw, "input_usd_per_mtok", name),
         output_usd_per_mtok=_price(raw, "output_usd_per_mtok", name),
+        long_prompt_tokens=long_tokens,
+        long_input_usd_per_mtok=long_in,
+        long_output_usd_per_mtok=long_out,
         batch_input_usd_per_mtok=batch_in,
         batch_output_usd_per_mtok=batch_out,
         json_mode=cast(

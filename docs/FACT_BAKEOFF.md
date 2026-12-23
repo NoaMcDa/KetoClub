@@ -23,7 +23,7 @@ choosing it means.
 |---|---|
 | The command | `backend/tools/fact_bakeoff.py` |
 | The logic | `backend/app/facts_bakeoff/` |
-| The price table (the only place a price is written); its `google-cloud` entries (D75) can be asked by the server only, so this tool skips them | `backend/app/facts_model/prices.json` |
+| The price table (the only place a price is written); its `google-cloud` entries (D75, D81) can be asked by the server only, so this tool skips them | `backend/app/facts_model/prices.json` |
 | The instructions the models get | `backend/app/facts_model/prompt.md` |
 | The price research the table came from | `docs/MODEL_COSTS.md` |
 | The results (git-ignored) | `bakeoff_work/` in the folder you run from |

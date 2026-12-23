@@ -1,72 +1,99 @@
-/* The loading splash (issues #226, #450): without it a first visit is a
-   blank page until CanvasKit arrives. A steak, an egg and a lettuce leaf
-   circle the Komeet mark, drawn inline in index.html (no request of their
-   own) in the app's tokens: AppTokens and LoaderColors, pinned by
-   test/web_shell_test.dart. Removed on Flutter's first frame (splash.js).
-   A file, not an inline <style>, so the page's Content-Security-Policy
-   needs no 'unsafe-inline' for it (#707, architecture.md D60). */
+/* The loading splash (issues #226, #846): without it a first visit is a
+   blank page until CanvasKit arrives. The Komeet comet flies in, lands on
+   the map as a pin, and lays the table: its two streaks open into a fork
+   and a knife and its eye becomes a plate. The drawing is inline in
+   index.html (no request of its own). lib/widgets/comet_landing.dart draws
+   the same picture with the same timing inside the app: change both. The
+   colours are LoaderColors, pinned by test/web_shell_test.dart. Removed on
+   Flutter's first frame (splash.js). A file, not an inline <style>, so the
+   page's Content-Security-Policy needs no 'unsafe-inline' for it (#707,
+   architecture.md D60). */
 html, body { margin: 0; height: 100%; background: #FAF7F0; }
 #splash {
-  --ink: #1F1C17; --ring: rgba(31, 28, 23, 0.16); --mark: #3C7847;
-  --meat: #B5523B; --meat-fat: #F4E6D7; --bone: #F4EFE4;
-  --egg: #FFFFFF; --egg-edge: rgba(31, 28, 23, 0.16); --yolk: #E29F36;
-  --leaf: #3C7847; --vein: #E9F8EC; --cut: #FAF7F0;
+  --ink: #1F1C17; --comet: #264A86; --glow: #E29F36;
+  --plate: #FFFDF8; --road: #E4DCCB;
   position: fixed; inset: 0;
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 24px;
+  align-items: center; justify-content: center;
   background: #FAF7F0; color: var(--ink);
 }
-#splash .kc-stage { position: relative; width: 196px; height: 196px; }
-#splash .kc-ring {
-  position: absolute; inset: 30px;
-  border: 1.5px dashed var(--ring); border-radius: 50%;
+/* A round window on the map, its edge faded, so the comet comes out of the
+   haze and leaves into it. */
+#splash .kc-stage {
+  display: block; width: 300px; height: 300px;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 62%, transparent);
+  mask-image: radial-gradient(circle closest-side, #000 62%, transparent);
 }
-#splash .kc-mark {
-  position: absolute; left: 70px; top: 70px; width: 56px; height: 56px;
-  border-radius: 15px; background: var(--mark);
-  display: flex; align-items: center; justify-content: center;
-}
-#splash .kc-orbit {
-  position: absolute; inset: 0;
-  animation: kc-spin 3.6s linear infinite;
-}
-#splash .kc-food {
-  position: absolute; width: 44px; height: 44px;
-  animation: kc-unspin 3.6s linear infinite;
-}
-#splash .kc-food svg { display: block; animation: kc-bob 1.2s ease-in-out infinite; }
-#splash .kc-steak { left: 76px; top: 8px; }
-#splash .kc-egg { left: 141px; top: 120px; }
-#splash .kc-egg svg { animation-delay: -0.4s; }
-#splash .kc-lettuce { left: 11px; top: 120px; }
-#splash .kc-lettuce svg { animation-delay: -0.8s; }
-#splash .meat { fill: var(--meat); }
-#splash .meat-fat { fill: none; stroke: var(--meat-fat); stroke-width: 1.8; stroke-linecap: round; }
-#splash .bone { fill: var(--bone); }
-#splash .egg { fill: var(--egg); stroke: var(--egg-edge); stroke-width: 1.5; }
-#splash .yolk { fill: var(--yolk); }
-#splash .shine { fill: #FFFFFF; fill-opacity: 0.75; }
-#splash .leaf { fill: var(--leaf); }
-#splash .vein { fill: none; stroke: var(--vein); stroke-width: 1.6; stroke-linecap: round; }
-#splash .cut { fill: var(--cut); }
-#splash .cut-rib { fill: none; stroke: var(--mark); stroke-width: 2.4; stroke-linecap: round; }
+#splash .road { fill: none; stroke: var(--road); stroke-width: 3; stroke-linecap: round; }
+#splash .ripple { fill: none; stroke: var(--glow); stroke-width: 3; }
+#splash .body { fill: var(--comet); stroke: var(--comet); stroke-width: 2; stroke-linejoin: round; }
+#splash .streak { fill: none; stroke: var(--glow); stroke-width: 5; stroke-linecap: round; }
+#splash .glow { fill: var(--glow); }
+#splash .plate { fill: var(--plate); }
+#splash .rim { fill: none; stroke: var(--comet); stroke-width: 1.8; }
 #splash .kc-name {
   font: 400 36px/1.05 "Instrument Serif", Georgia, "Times New Roman", serif;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.01em; margin-top: -14px;
 }
-@keyframes kc-spin { to { transform: rotate(360deg); } }
-@keyframes kc-unspin { to { transform: rotate(-360deg); } }
-@keyframes kc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+/* At rest, before any animation, the drawing is the finished picture: the
+   comet landed, the table laid. Reduced motion shows just that. */
+#splash .streak { opacity: 0; }
+#splash .kc-near { opacity: 0.8; }
+#splash .kc-far { opacity: 0.35; }
+#splash .kc-orbit { transform-origin: -20px 110px; animation: kc-orbit 3.8s infinite; }
+#splash .kc-drop { animation: kc-drop 3.8s infinite; }
+#splash .streak { animation: kc-streak 3.8s infinite; }
+#splash .ripple { transform-origin: 100px 153px; }
+#splash .kc-near { animation: kc-near 3.8s infinite; }
+#splash .kc-far { animation: kc-far 3.8s infinite; }
+#splash .kc-fork { transform-origin: 75px 116px; animation: kc-fork 3.8s infinite; }
+#splash .kc-knife { transform-origin: 125px 112px; animation: kc-knife 3.8s infinite; }
+#splash .kc-plate { transform-origin: 100px 76px; animation: kc-plate 3.8s infinite; }
+@keyframes kc-orbit {
+  0% { transform: rotate(125deg); animation-timing-function: cubic-bezier(.2,.5,.3,1); }
+  44%, 78% { transform: rotate(0); animation-timing-function: cubic-bezier(.6,0,.9,.6); }
+  100% { transform: rotate(-125deg); }
+}
+@keyframes kc-drop {
+  0%, 40% { transform: translateY(-16px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  51% { transform: none; animation-timing-function: ease-out; }
+  56% { transform: translateY(-4px); animation-timing-function: ease-in; }
+  61%, 100% { transform: none; }
+}
+@keyframes kc-streak { 0%, 24% { opacity: 1; } 44%, 80% { opacity: 0; } 90%, 100% { opacity: 1; } }
+@keyframes kc-near {
+  0%, 50% { transform: scale(.2); opacity: 0; } 52% { opacity: .8; }
+  64% { transform: none; opacity: .8; } 78% { opacity: .8; } 88%, 100% { opacity: 0; }
+}
+@keyframes kc-far {
+  0%, 52% { transform: scale(.2); opacity: 0; } 56% { opacity: .5; }
+  72% { transform: none; opacity: .35; } 78% { opacity: .35; } 88%, 100% { opacity: 0; }
+}
+@keyframes kc-fork {
+  0%, 51% { transform: translateX(16px) scale(.1,.5); opacity: 0; animation-timing-function: cubic-bezier(.2,.8,.3,1.3); }
+  53% { opacity: 1; }
+  62%, 76% { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  83%, 100% { transform: translateX(16px) scale(.1,.5); opacity: 0; }
+}
+@keyframes kc-knife {
+  0%, 54% { transform: translateX(-16px) scale(.1,.5); opacity: 0; animation-timing-function: cubic-bezier(.2,.8,.3,1.3); }
+  56% { opacity: 1; }
+  65%, 76% { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  83%, 100% { transform: translateX(-16px) scale(.1,.5); opacity: 0; }
+}
+@keyframes kc-plate {
+  0%, 55% { transform: scale(0); animation-timing-function: cubic-bezier(.2,.8,.3,1.2); }
+  66%, 76% { transform: none; }
+  84%, 100% { transform: scale(0); }
+}
 @media (prefers-color-scheme: dark) {
   html, body, #splash { background: #14120E; }
   #splash {
-    --ink: #F5F0E4; --ring: rgba(245, 240, 228, 0.18); --mark: #6DC17B;
-    --meat: #D7704F; --meat-fat: #3A2A20; --bone: #E9E1CF;
-    --egg: #F5F0E4; --egg-edge: rgba(245, 240, 228, 0); --yolk: #EDB04A;
-    --leaf: #6DC17B; --vein: #1E3A24; --cut: #14120E;
+    --ink: #F5F0E4; --comet: #8FB2EE; --glow: #EFB656;
+    --plate: #2B261D; --road: #332D22;
   }
 }
-/* Reduced motion: the foods hold still on the ring. */
+/* Reduced motion: the finished picture, holding still. */
 @media (prefers-reduced-motion: reduce) {
-  #splash .kc-orbit, #splash .kc-food, #splash .kc-food svg { animation: none; }
+  #splash .kc-stage * { animation: none; }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/utils/keto_score.dart';
 
 void main() {
@@ -108,5 +109,16 @@ void main() {
       // Assert
       expect(score, equals(5.8));
     });
+  });
+
+  test('ketoScoreOf reads a tally: a change counts half', () {
+    expect(
+      ketoScoreOf(const FitCounts(suitable: 1, withChange: 1, notSuitable: 2)),
+      3.8,
+    );
+    expect(
+      ketoScoreOf(const FitCounts(suitable: 0, withChange: 0, notSuitable: 0)),
+      isNull,
+    );
   });
 }

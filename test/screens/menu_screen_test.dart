@@ -43,6 +43,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
+import 'package:ketoclub/widgets/comet_landing.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
@@ -429,10 +430,10 @@ void main() {
         // microtask, not this frame.
         await _pump(tester, controller, theme: entry.value);
 
-        // Assert: the orbit and the status on screen, over the
+        // Assert: the loader and the status on screen, over the
         // skeletons, announced once through the strip's Semantics label.
         expect(find.byType(KetoLoaderStrip), findsOneWidget);
-        expect(find.byType(KetoOrbit), findsOneWidget);
+        expect(find.byType(CometLanding), findsOneWidget);
         expect(find.byType(DishCardSkeleton), findsNWidgets(3));
         expect(find.bySemanticsLabel(_en.menuLoading), findsOneWidget);
         expect(find.text(_en.menuLoading), findsOneWidget);
@@ -579,7 +580,7 @@ void main() {
           expect(find.byType(RulesReasonBanner), findsOneWidget);
           expect(find.byType(DishCard), findsOneWidget);
           expect(find.byType(KetoLoaderStrip), findsNothing);
-          expect(find.byType(KetoOrbit), findsNothing);
+          expect(find.byType(CometLanding), findsNothing);
           expect(find.byType(KitchenTalk), findsNothing);
           expect(find.text(l10n.menuProgressApplyingRules), findsNothing);
           expect(
@@ -631,7 +632,7 @@ void main() {
           expect(controller.fetchFailure, isNotNull);
           expect(find.byType(FetchFailureAction), findsOneWidget);
           expect(find.byType(KetoLoaderStrip), findsNothing);
-          expect(find.byType(KetoOrbit), findsNothing);
+          expect(find.byType(CometLanding), findsNothing);
           expect(find.byType(DishCardSkeleton), findsNothing);
           expect(find.text(l10n.menuLoading), findsNothing);
           expect(find.bySemanticsLabel(l10n.menuLoading), findsNothing);

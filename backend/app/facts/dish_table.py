@@ -54,7 +54,17 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, Literal
 
-from app.facts.menu_words import MARKS, anywhere, find, offers, ruled_out
+from app.facts.menu_words import (
+    KETO,
+    MARKS,
+    Use,
+    anywhere,
+    called,
+    find,
+    offers,
+    ruled_out,
+    uses,
+)
 from app.facts.names import ROLE_STRENGTH, SUBSETS, DairyKind, Group, Role
 from app.facts.repair import answer_errors
 
@@ -93,6 +103,14 @@ class Row:
     """Which dairy the row means, when it raises ``dairy``."""
     unless: str = ""
     """Words, anywhere in the dish, that make it another dish."""
+    unless_named: str = ""
+    """The same, in the dish's name only."""
+    unless_called: str = ""
+    """What the menu calls the dish itself, in its name, its description or its
+    heading, when the row does not hold (:func:`app.facts.menu_words.called`)."""
+    beside_too: bool = True
+    """Whether the name's words count when they are not the dish but something
+    beside it: "קפה ועוגה" (coffee and cake)."""
     items: frozenset[str] = frozenset({"dish", "deal", "dip"})
     """The item types the row is about."""
     apart: frozenset[Group] = frozenset()
@@ -117,6 +135,90 @@ _WHEAT: Final = (Group.GLUTEN, Group.GRAINS, Group.REFINED_GRAIN)
 _FISH_SAUCE: Final = (Group.FISH_SEAFOOD, Group.SHELLFISH)
 _ASK_SWEET: Final = ("check_sugar_or_starch",)
 _ASK_BINDER: Final = ("check_binder",)
+
+# --- Cakes and other sweets of batter or pastry ------------------------------------
+
+_PIE: Final = ("פאי|פאיים|טארט|טארטים|טארטלט|טארטלטים|טארטלטות", "pies?|tartes?")
+_TART: Final = r"tarts?(?!\s(?:cherry|cherries|apples?|berry|berries)\b)|tartlets?"
+"""Not "tart cherry", where the word is about a taste."""
+_BAKED_SWEETS: Final = (
+    f"עוגה|עוגת|עוגות|עוגיה|עוגייה|עוגית|עוגיית|עוגיות|{_PIE[0]}|בראוני|בראוניז"
+    "|אקלר|אקלרים|קאפקייק|קאפקייקס|מאפין|מאפינס|פחזנית|פחזניות|פרופיטרול"
+    "|פרופיטרולים|סופגניה|סופגנייה|סופגניות|דונאט|דונאטס|צ'ורוס|קרואסון|קרואסונים"
+    "|שטרודל|רוגלך|באבקה|בקלאווה|כנאפה|קנולי|פנקייק|פנקייקס|וופל",
+    f"cakes?|{_PIE[1]}|{_TART}|cookies?|brownies?|[eé]clairs?|cupcakes?|muffins?"
+    "|profiteroles?|doughnuts?|donuts?|churros?|croissants?|strudels?|rugelach"
+    r"|babkas?|baklava|kn?una?feh|knafeh|cannoli|pancakes?|waffles?(?!\sfries)",
+)
+"""Sweets whose batter or pastry is of wheat flour, Hebrew and English."""
+_LITTLE_FLOUR: Final = (
+    "צ'יזקייק|סופלה|פונדנט|פאדג'|קרפ|קרפים",
+    "cheesecakes?|souffl[eé]s?|fondants?|fudge|cr[eê]pes?",
+)
+"""Sweets that have little flour or none, or that some bake with none."""
+
+_NOT_A_CAKE_TEXT: Final = "רועים|קוטג' פאי|shepherd'?s|cottage pie"
+_NOT_A_CAKE: Final = (
+    '(?:עוגת|עוגות|עוגיות) (?:ה)?(?:אורז|תפוחי? אדמה|תפו["״]א|דג|דגים|סרטן|סרטנים'
+    "|בשר|סלמון|טונה|עוף|שרימפס)"
+    "|(?:rice|(?<!sweet\\s)potato|fish|crab|salmon|tuna|cod|shrimp|prawn|lobster"
+    "|seafood|meat|beef|chicken|turkey|lamb)(?: (?:and|&) [a-z]+)? cakes?"
+)
+"""Rice cakes, a potato cake, and cakes of fish, crab or meat."""
+
+_NUT: Final = "(?:שקדים|שקד|פיסטוק|פיסטוקים|אגוזים|אגוזי [א-ת]+|פקאן|קשיו|קוקוס)"
+_NUT_EN: Final = (
+    "(?:almonds?|pistachios?|hazelnuts?|walnuts?|pecans?|cashews?|macadamias?|nuts?"
+    "|coconut)"
+)
+_OTHER_FLOUR: Final = (
+    "(?:אורז|תירס|טף|כוסמת|קינואה|חומוס|טפיוקה|קסאווה|תפוחי אדמה)",
+    "(?:rice|corn|teff|buckwheat|quinoa|chickpea|tapioca|cassava)",
+)
+_BASE_OF_NUTS: Final = (
+    f"(?:תחתית|בסיס|קלתית|קמח)(?: של)? (?:מ|ה)?{_NUT}|קמח {_OTHER_FLOUR[0]}"
+    f"|{_NUT_EN} (?:flour|meal|base|crust)"
+    f"|(?:base|crust|flour)(?: made)? (?:of|from) (?:[a-z]+ )?{_NUT_EN}"
+    f"|{_OTHER_FLOUR[1]} flour"
+)
+"""A flour or a base that is not of wheat, as far as the menu says."""
+_NAMED_WITH_LITTLE_FLOUR: Final = (
+    # A cake of almonds; a pecan pie has a crust of dough.
+    f"(?:עוגת|עוגות) (?:ה)?{_NUT}|(?:עוגיות|עוגיית|עוגית) (?:שקדים|קוקוס)"
+    rf"|(?<!and\s)(?<!&\s){_NUT_EN} cakes?|(?:almond|coconut) cookies?"
+    "|(?:עוגת|עוגות) (?:ה)?(?:גבינה|גבינות|ריקוטה|גלידה|מוס|פולנטה)|באסקית"
+    "|(?:עוגה|עוגת|עוגות)[^,\\n]{0,30} (?:קרה|קרות)"
+    "|cheesecakes?|(?:cheese|ricotta|mousse|ice cream|frozen|icebox|cold|no bake"
+    "|polenta) cakes?|צ'יזקייק|סופלה|פונדנט|souffl[eé]s?|fondants?"
+    "|עוגת פאדג'|עוגת שוקולד פאדג'|fudge cakes?"
+    "|מאפינ?ס? ביצים|egg muffins?|פאי דגים|פאי תפוחי אדמה|fish pies?"
+    r"|(?<!sweet\s)potato (?:pies?|pancakes?|waffles?|doughnuts?|donuts?)"
+    "|(?:פנקייק|פנקייקס|וופל) (?:אורז|תפוחי אדמה|כוסמת)"
+    "|(?:rice|corn|buckwheat|mochi) (?:cakes?|pancakes?|waffles?|donuts?|doughnuts?)"
+    # The dish is an ice cream or a drink, and the sweet is its flavour.
+    "|(?:גלידה|גלידת|שייק|מילקשייק|מוס|פרפה|סמיפרדו|יוגורט|סורבה|קפה|לאטה|קרם|רוטב)"
+    rf"[^,\n]{{0,30}}(?<![א-ת])(?:{_BAKED_SWEETS[0]})"
+    f"|(?:{_BAKED_SWEETS[1]})(?: (?!(?:with|and|in|on|over|plus|or)\\b)[a-z]+)?"
+    " (?:ice cream|gelato|milk ?shakes?|shakes?|smoothies?|frapp[eé]s?|lattes?|coffee"
+    "|sundaes?|parfaits?|mousse|yogh?urt|cocktails?|martinis?|sauce|syrup|butter)"
+    "|cookies? (?:and|&|n) cream"
+)
+"""Names whose flour stays a question."""
+
+_NO_GLUTEN: Final = (
+    "(?:ללא|בלי|נטול|נטולת|נטולי|נטולות) גלוטן|gluten free|(?:without|no) gluten"
+)
+_NO_FLOUR: Final = (
+    "(?:ללא|בלי|נטול|נטולת|נטולי|נטולות) (?:כל )?קמח|(?:במקום|instead of) (?:קמח|flour)"
+    "|flourless|flour free|(?:without|no) (?:any )?flour"
+)
+_NO_FLOUR_AT_ALL: Final = rf"(?:{_NO_FLOUR})(?!\s(?:לבן|חיטה|תירס|סויה))"
+_NOT_WHITE: Final = (
+    "(?:קמח|חיטה) (?:[א-ת]+ )?(?:מלא|מלאה)|כוסמין|שיפון"
+    "|(?:ללא|בלי) קמח לבן|(?:without|no) white flour"
+    "|whole ?(?:wheat|grain|meal)|spelt|rye"
+)
+"""Flour that is of wheat or its kin and is not refined, or may not be."""
 
 ROWS: Final[tuple[Row, ...]] = (
     # --- White sauces, cheese and cream -----------------------------------------
@@ -205,20 +307,40 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="cakes, tarts and pies",
-        hebrew=(
-            "עוגה|עוגת|עוגות|עוגיה|עוגייה|עוגיות|פאי|טארט|טארטלט|טארטלטים|סופלה"
-            "|פונדנט|בראוני|בראוניז|צ'יזקייק"
-        ),
-        english=(
-            "(?:cheese)?cakes?|pies?|tarts?|tartlets?|cookies?|brownies?"
-            "|souffl[eé]s?|fondant"
-        ),
+        hebrew=_BAKED_SWEETS[0],
+        english=_BAKED_SWEETS[1],
+        raises=_always(Group.GLUTEN, Group.GRAINS),
+        unless=f"{_NOT_A_CAKE_TEXT}|{_BASE_OF_NUTS}|{_NO_GLUTEN}|{_NO_FLOUR}|{KETO}",
+        unless_named=f"{_NOT_A_CAKE}|{_NAMED_WITH_LITTLE_FLOUR}",
+        unless_called=f"{_NO_GLUTEN}|{_NO_FLOUR_AT_ALL}|{KETO}",
+        beside_too=False,
+        reason="The batter or the pastry is of wheat flour (the owner, 2026-12-23).",
+        source=_WIKI + "Cake",
+    ),
+    Row(
+        id="the white flour of a cake",
+        hebrew=_BAKED_SWEETS[0],
+        english=_BAKED_SWEETS[1],
+        raises=_always(Group.REFINED_GRAIN),
+        unless=f"{_NOT_A_CAKE_TEXT}|{_BASE_OF_NUTS}|{_NO_GLUTEN}|{_NO_FLOUR}|{KETO}"
+        f"|{_NOT_WHITE}",
+        unless_named=f"{_NOT_A_CAKE}|{_NAMED_WITH_LITTLE_FLOUR}",
+        unless_called=f"{_NO_GLUTEN}|{_NO_FLOUR_AT_ALL}|{KETO}",
+        beside_too=False,
+        reason="The flour is white, unless the menu says whole wheat or spelt.",
+        source=_WIKI + "Tart",
+    ),
+    Row(
+        id="cakes that may have no flour",
+        hebrew=f"{_BAKED_SWEETS[0]}|{_LITTLE_FLOUR[0]}",
+        english=f"{_BAKED_SWEETS[1]}|{_LITTLE_FLOUR[1]}",
         raises=_maybe(*_WHEAT),
-        unless=(
-            "רועים|אורז|ללא קמח|שקדים בלבד|shepherd'?s|cottage pie|rice cakes?"
-            "|flourless"
-        ),
-        reason="The base or the batter usually has wheat flour, or a biscuit.",
+        unless=_NOT_A_CAKE_TEXT,
+        unless_named=_NOT_A_CAKE,
+        unless_called=f"{_NO_GLUTEN}|{_NO_FLOUR_AT_ALL}",
+        beside_too=False,
+        reason="A cheesecake may have no base, and some cakes are of ground nuts.",
+        source=_WIKI + "Cheesecake",
     ),
     Row(
         id="khachapuri",
@@ -352,9 +474,13 @@ ROWS: Final[tuple[Row, ...]] = (
         id="patties and dumplings in broth",
         hebrew=(
             "קציצה|קציצות|קציצת|כופתה|כופתאות|לביבה|לביבות|לאטקס|לטקס"
-            "|קניידלך|קניידלעך|כדורי בשר"
+            "|קניידלך|קניידלעך|כדורי בשר|עוגת בשר|עוגות דגים|קרא?ב קייקס?"
         ),
-        english="meatballs?|patty|patties|fritters?|latkes?|matz[ao]h? balls?",
+        english=(
+            "meatballs?|patty|patties|fritters?|latkes?|matz[ao]h? balls?"
+            r"|(?:fish|crab|salmon|tuna|cod|shrimp|prawn|lobster|seafood|meat|beef"
+            r"|chicken|turkey|lamb)(?: (?:and|&) [a-z]+)?[\s\-]?cakes?"
+        ),
         raises=_maybe(Group.EGG, *_WHEAT),
         flags=_ASK_BINDER,
         reason="Egg and breadcrumbs, flour or matzo meal hold them together.",
@@ -792,7 +918,39 @@ _VEGAN_VERSION: Final = re.compile(
 comma alone the words are again about the dish as it comes."""
 
 
-def rows_for(name: str, description: str = "") -> list[tuple[Row, str]]:
+_TWO_IN_ONE: Final = re.compile(
+    r"(?:\band|&)\s+(?!an?\b|the\b)(?=[a-z]+\s+(?:cakes?|pies?|tarts?|muffins?)\b)",
+    re.IGNORECASE,
+)
+"""The "and" of an apple and pear pie."""
+_TWO_DISHES: Final = re.compile(
+    r"\b(?:coffee|tea|latte|cappuccino|espresso|milk|ice cream|gelato|shake|salad|soup"
+    r"|burger|sandwich|pizza|fries|chips)\b.*(?:\band\b|&)",
+    re.IGNORECASE,
+)
+
+
+def _is_one(name: str, row: Row) -> bool:
+    """Whether the words of ``row`` are the dish itself in ``name``, and not
+    what comes beside it."""
+    if _TWO_DISHES.search(name) is None:
+        name = _TWO_IN_ONE.sub("", name)
+    return Use.IS in uses(name, (row.hebrew, row.english))
+
+
+def _is_another(row: Row, text: str, name: str, *fields: str) -> bool:
+    """Whether one of the row's exceptions holds."""
+    return (
+        (row.unless and anywhere(row.unless).search(text) is not None)
+        or (row.unless_named and anywhere(row.unless_named).search(name) is not None)
+        or (row.unless_called and called(row.unless_called, name, *fields))
+        or (not row.beside_too and not _is_one(name, row))
+    )
+
+
+def rows_for(
+    name: str, description: str = "", category: str = ""
+) -> list[tuple[Row, str]]:
     """The rows a dish matches, each with the dish's own words that did."""
     text = f"{name}\n{_VEGAN_VERSION.sub(' ', description)}"
     found: list[tuple[Row, str]] = []
@@ -800,7 +958,7 @@ def rows_for(name: str, description: str = "") -> list[tuple[Row, str]]:
         hit = find(row.hebrew, row.english).search(
             name if row.where == "name" else text
         )
-        if hit and not (row.unless and anywhere(row.unless).search(text)):
+        if hit and not _is_another(row, text, name, description, category):
             found.append((row, hit["he"] or hit["en"]))
     return found
 
@@ -817,7 +975,7 @@ def with_usual(
         return fixed
     text = f"{name}\n{description}"
     off = ruled_out(name, description, category)
-    for row, words in rows_for(name, description):
+    for row, words in rows_for(name, description, category):
         if fixed["item_type"] in row.items:
             fixed = _applied(fixed, row, words, off, text)
     fixed = _named_anyway(fixed, off, name, description)
@@ -826,16 +984,18 @@ def with_usual(
     return fixed
 
 
-_LOGIC_VERSION: Final = 3
+_LOGIC_VERSION: Final = 4
 """Raise it when the code above changes what the same table adds."""
 
 TABLE_WORDS: Final = repr(
     [
         (r.id, r.hebrew, r.english, r.raises, r.where, r.flags, r.dairy_kind)
         + (r.unless, sorted(r.items), sorted(r.apart))
+        + (r.unless_named, r.unless_called, r.beside_too)
         for r in ROWS
     ]
     + [(m.words, sorted(m.rules_out)) for m in MARKS]
     + [_LOGIC_VERSION, _POTATO, _NO_POTATO, _NAMED_ANYWAY, _VEGAN_VERSION.pattern]
+    + [_TWO_IN_ONE.pattern, _TWO_DISHES.pattern]
 )
 """Changes with the table (:data:`app.facts.reading.READING_FINGERPRINT`)."""

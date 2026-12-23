@@ -1,5 +1,9 @@
 # M16 — AI Menu Scanner: research, pre-flight, and the milestone plan
 
+> **Overtaken, and from another app.** Komeet reads photos and PDFs on its server, with
+> no paid model ([D33](docs/decisions/D33.md)). "Implemented" and the issue numbers below
+> belong to that app. What it found about photographed menus still holds.
+
 **Source:** the product owner's M16 request, quoted verbatim in §1 → rewritten as the
 **M16 Epic, #351** (milestone #19, label `epic:m16-menu-scanner`, issues #352–#366,
 #372, #373, #405–#408)
