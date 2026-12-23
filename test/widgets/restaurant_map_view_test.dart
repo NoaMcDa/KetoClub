@@ -107,6 +107,11 @@ void main() {
 
       // Assert
       expect(find.text(defaultMapAttribution), findsOneWidget);
+      // Else the © comes after the words in the Hebrew interface.
+      expect(
+        tester.widget<Text>(find.text(defaultMapAttribution)).textDirection,
+        TextDirection.ltr,
+      );
     });
 
     testWidgets('colours each pin by its score band', (tester) async {
