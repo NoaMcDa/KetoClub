@@ -23,7 +23,8 @@ const int dietFitGreenFloor = 60;
 const int dietFitAmberFloor = 40;
 
 /// Whether [profiles] need the dishes' facts: any choice but keto alone,
-/// which Keton answers as it always has.
+/// which the classifier can answer without them. A menu judged by any other
+/// choice is shown in its own terms, never with the keto score.
 bool needsDishFacts(Set<DietProfile> profiles) =>
     !setEquals(profiles, const <DietProfile>{DietProfile.keto});
 

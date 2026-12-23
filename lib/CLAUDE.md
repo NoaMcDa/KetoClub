@@ -83,7 +83,9 @@ holds the names of removed classes that may not come back.
   test its type (#518).
 - The rules for the other diets, `utils/diet_rules.dart`, are a port of the
   Python ones. A change starts in `backend/app/facts/` (D64). With no facts the
-  menu shows no verdicts, and never keto's under another preference's name.
+  menu shows no verdicts, and never keto's under another preference's name. Keto
+  alone comes from the facts where `MenuFactsService.answersKeto` says so, and from
+  the classifier when there are none (D82).
 
 ## What is kept on the device
 

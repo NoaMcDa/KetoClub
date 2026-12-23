@@ -2308,9 +2308,10 @@ earlier text: the file is the record of why.
 | D75 | [A model asked through the server's own Google project, with no key](docs/decisions/D75.md) | In force, extended by [D81](docs/decisions/D81.md); off by default |
 | D76 | [Premium cannot appear in a web build or a released build](docs/decisions/D76.md) | In force |
 | D77 | [One model request a dish, and a table in code for what a menu does not write](docs/decisions/D77.md) | In force, amended by D80; off by default with the facts engine |
-| D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80; off by default with the facts engine |
-| D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force; off by default with the facts engine |
+| D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80 and D82; off by default with the facts engine |
+| D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force, amended by D82; off by default with the facts engine |
 | D81 | [Claude Haiku through the server's own Google project](docs/decisions/D81.md) | In force; off by default, and no model is chosen |
+| D82 | [Keto is answered from the dish facts too, where a build reads them](docs/decisions/D82.md) | In force; off by default with the facts engine |
 | D83 | [The launch: the web first, with the community features on](docs/decisions/D83.md) | In force; not launched |
 | D84 | [One database: Firestore only](docs/decisions/D84.md) | Decided, not built |
 | D85 | [One engine on the server; which one is still open](docs/decisions/D85.md) | Decided, not built; the engine is not chosen |

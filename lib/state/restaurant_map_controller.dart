@@ -528,7 +528,7 @@ final class RestaurantMapController extends ChangeNotifier {
   /// judged itself (issue #779), and shows its numbers on their pins,
   /// cards and rows: called when the map is back on screen, since a menu
   /// opened meanwhile may have been judged. Reads the device alone, and
-  /// under keto alone not even that.
+  /// under keto alone not even that, unless facts answer it too (D82).
   Future<void> refreshJudgedHere() async {
     final found = _found;
     final judged = await _readJudgedHere(found);
@@ -542,12 +542,12 @@ final class RestaurantMapController extends ChangeNotifier {
   }
 
   /// How the menus of [restaurants] that this device judged suit each
-  /// preference; none under keto alone, whose score is the server's.
+  /// preference; none under keto alone while its score is the server's.
   Future<Map<VenueRef, MenuFit>> _readJudgedHere(
     List<Restaurant> restaurants,
   ) async {
     final judged = <VenueRef, MenuFit>{};
-    if (!needsDishFacts(_preferences)) return judged;
+    if (!needsDishFacts(_preferences) && !_facts.answersKeto) return judged;
     for (final restaurant in restaurants) {
       final fit = await keptMenuFit(_repository, _facts, restaurant.ref);
       if (fit != null) judged[restaurant.ref] = fit;
@@ -845,7 +845,14 @@ final class RestaurantMapController extends ChangeNotifier {
         ? found
         : List<Restaurant>.unmodifiable(found);
     if (!needsDishFacts(_preferences)) {
-      _restaurants = _found;
+      _restaurants = _facts.answersKeto
+          ? List<Restaurant>.unmodifiable(
+              <Restaurant>[
+                for (final restaurant in found)
+                  withKetoFromFacts(restaurant, _judgedHere[restaurant.ref]),
+              ]..sort(_byScore),
+            )
+          : _found;
       return;
     }
     final ranked =

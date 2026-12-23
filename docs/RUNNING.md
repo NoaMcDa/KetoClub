@@ -222,7 +222,9 @@ must stay off in a release until the menu and the map follow the choice.
 With it, `--dart-define=KETOCLUB_FACTS_PROVIDER=<company>` names the company
 whose model reads the dishes (the `company` of the server's `FACTS_MODEL` in
 `backend/app/facts_model/prices.json`): the privacy text and the terms say
-it, and with none, or another than the server's, no dish is read (#812).
+it, and with none, or another than the server's, no dish is read (#812). A
+named company also answers keto chosen alone from the facts (D82), so every new
+menu is then a paid read.
 
 A **release** build (`--release`) takes a public backend only over
 `https://` (#171): `http://` to a public host is treated as no backend at

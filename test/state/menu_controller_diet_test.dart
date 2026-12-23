@@ -83,6 +83,22 @@ final MenuFacts _facts = menuFacts({
   ),
 });
 
+/// The first dish is a steak, the second a sandwich, whose bread is the
+/// dish (D80).
+final MenuFacts _ketoFacts = menuFacts({
+  'd0': dishFacts(groups: {FactGroup.meat: FactRole.core}),
+  'd1': dishFacts(
+    groups: {
+      FactGroup.meat: FactRole.core,
+      FactGroup.gluten: FactRole.core,
+      FactGroup.grains: FactRole.core,
+    },
+    carbFacts: {CarbFact.inBread},
+    carbLoad: CarbLoad.high,
+    bread: DishBread.isTheDish,
+  ),
+});
+
 void main() {
   late FakeMenuRepository repository;
   late FakeMenuClassifier classifier;
@@ -126,6 +142,124 @@ void main() {
       expect(facts.calls, isEmpty);
       expect(controller.dietReportFor('d0'), isNull);
       expect(history.recordCalls.single.score, isNotNull);
+    });
+  });
+
+  group('MenuController with keto alone, from the facts (D82)', () {
+    setUp(() => facts.answersKeto = true);
+
+    test("judges keto from the facts, in keto's own terms, whatever the "
+        'classifier has said', () async {
+      final menu = _menuAt(_ref);
+      repository
+        ..stub(_ref, MenuFetched(menu: menu, analysis: _ketonOf(menu)))
+        ..seedCache(CachedMenu(menu: menu, analysis: _ketonOf(menu)));
+      facts.result = MenuFactsRead(_ketoFacts);
+
+      await controller.open(_ref);
+
+      expect(verdicts(), {
+        'd0': DishVerdict.orderAsIs,
+        'd1': DishVerdict.nonKeto,
+      });
+      expect(controller.engine, isA<FactsEngine>());
+      expect(controller.answeredFromFacts, isTrue);
+      expect(controller.judgedByPreferences, isFalse);
+      expect(controller.ketoScoreOutOfTen, 5);
+      expect(controller.dietReportFor('d1')?.breadIsTheDish, isTrue);
+      expect(classifier.calls, isEmpty);
+      expect(facts.calls, hasLength(1));
+    });
+
+    test("the history keeps the facts' keto score, and the device no "
+        'analysis', () async {
+      facts.result = MenuFactsRead(_ketoFacts);
+
+      await controller.open(_ref);
+
+      expect(history.recordCalls.single.score, 5);
+      expect(history.recordCalls.single.greenCount, 1);
+      expect(history.recordCalls.single.redCount, 1);
+      expect(repository.savedAnalyses, isEmpty);
+    });
+
+    test('with no facts the classifier answers, as it does today', () async {
+      facts.result = const MenuFactsFailed(MenuFactsFailureReason.offline);
+
+      await controller.open(_ref);
+
+      expect(classifier.calls, hasLength(1));
+      expect(controller.answeredFromFacts, isFalse);
+      expect(controller.factsFailure, isNull);
+      expect(controller.dietReportFor('d0'), isNull);
+      expect(controller.isLoading, isFalse);
+      expect(history.recordCalls.single.score, isNotNull);
+    });
+
+    test('with no facts the analysis already kept is shown', () async {
+      final menu = _menuAt(_ref);
+      repository.seedCache(CachedMenu(menu: menu, analysis: _ketonOf(menu)));
+      facts.result = const MenuFactsFailed(MenuFactsFailureReason.budgetSpent);
+
+      await controller.open(_ref);
+
+      expect(controller.engine, isA<ModelEngine>());
+      expect(classifier.calls, isEmpty);
+    });
+
+    test('Retry asks for the facts before the classifier', () async {
+      facts.result = const MenuFactsFailed(MenuFactsFailureReason.timeout);
+      await controller.open(_ref);
+      facts.result = MenuFactsRead(_ketoFacts);
+
+      await controller.reanalyse();
+
+      expect(controller.answeredFromFacts, isTrue);
+      expect(classifier.calls, hasLength(1));
+    });
+
+    test(
+      'to another choice and back is judged at once, with no request',
+      () async {
+        facts.result = MenuFactsRead(_ketoFacts);
+        await controller.open(_ref);
+
+        await preferences.save({DietProfile.vegetarian});
+        expect(verdicts()['d0'], DishVerdict.nonKeto);
+
+        await preferences.save({DietProfile.keto});
+        expect(verdicts()['d0'], DishVerdict.orderAsIs);
+        expect(facts.calls, hasLength(1));
+        expect(classifier.calls, isEmpty);
+      },
+    );
+
+    test('a choice changed while the facts are on their way is the one '
+        'answered, with one request', () async {
+      facts.gate = Completer<void>();
+      final opening = controller.open(_ref);
+      await pumpEventQueue();
+
+      await preferences.save({DietProfile.vegetarian});
+      facts.gate!.complete();
+      await opening;
+
+      expect(verdicts()['d0'], DishVerdict.nonKeto);
+      expect(history.recordCalls.single.score, isNull);
+      expect(facts.calls, hasLength(1));
+    });
+
+    test("a second pass of the classifier's verdicts changes nothing on "
+        'screen', () async {
+      final menu = _menuAt(_ref);
+      facts.result = MenuFactsRead(_ketoFacts);
+      await controller.open(_ref);
+      final shown = controller.analysis;
+
+      expect(await controller.adoptImprovement(menu, _ketonOf(menu)), isTrue);
+
+      expect(controller.analysis, same(shown));
+      expect(repository.savedAnalyses, hasLength(1));
     });
   });
 
