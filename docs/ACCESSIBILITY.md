@@ -181,4 +181,4 @@ the evidence is `flutter test` with `sendKeyEvent` only.
   purpose-built widgets these screens compose.
 - VoiceOver/TalkBack on a real device — every claim above is evidenced by
   `flutter test`'s semantics tree, not a physical accessibility-service
-  run (see the "What is NOT verified yet" section of `CLAUDE.md`).
+  run (see the "Not verified" section of `docs/STATUS.md`).

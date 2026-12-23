@@ -1875,7 +1875,7 @@ Until she answers, the code follows the last column.
 | The unit table, as data | `backend/tests/test_diet_profiles_table.py` |
 | The tests of every rule | `backend/tests/test_diet_profiles.py` |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
-| The decision | `architecture.md` section 14, D64 |
+| The decision | `docs/decisions/D64.md` |
 
 The package is pure: no web framework, no HTTP, no database. Nothing calls
 it yet. Keto is `app.model.decision.derive`, called and not copied; a test
