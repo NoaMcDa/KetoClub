@@ -102,7 +102,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
-| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 10 (`config.sh`) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -1177,10 +1177,14 @@ the run's log.
 ## 18. Dish facts from a paid model (D64)
 
 `POST /v1/facts` is off until these steps. It sends restaurant dish text to
-the model's provider, and costs money **the provider bills**: the $10 budget
-and its kill switch (section 1) see Google's bill only. What bounds it is
-`FACTS_MONTHLY_BUDGET_USD`, kept in Firestore, and the limit to set in the
-provider's own console as well.
+the model's provider, and costs money. **The owner's limit is $10 a month for
+everything (D65)**: the model stops at `FACTS_MONTHLY_BUDGET_USD`, $7, kept
+in Firestore, and the deploy refuses a larger number. When it stops, the
+map, the saved menus and the keto check keep working. The $10 budget and its
+kill switch (section 1) see Google's bill only: a model Google bills in this
+project is inside it, and one another company bills is not, so for that one
+run `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh` and set a $7
+limit in the company's own console too.
 
 1. Choose the model with the bake-off (`docs/FACT_BAKEOFF.md`): a `name` in
    `backend/app/facts_model/prices.json`. Its `key_env` is the environment
@@ -1198,7 +1202,7 @@ provider's own console as well.
 3. Deploy with it on:
 
    ```bash
-   FACTS_ENGINE=model FACTS_MODEL=<name> FACTS_MONTHLY_BUDGET_USD=10 \
+   FACTS_ENGINE=model FACTS_MODEL=<name> \
      deploy/cloud-run/deploy_service.sh
    ```
 

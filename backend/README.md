@@ -696,7 +696,7 @@ timeout, a lost connection, a 500) keeps its hold all month. The total is in
 the store (`model_spend`), so neither a restart nor a second instance starts
 the money again, and concurrent requests cannot pass the cap together. The
 first time a month reaches 80%, one line is logged: `facts spend near cap
-month=2026-12 used_usd=8.01 cap_usd=10.00`. Two things it is not:
+month=2026-12 used_usd=5.61 cap_usd=7.00`. Two things it is not:
 
 - **Not the bill.** It is counted at the table's prices, so a price that
   changed is counted wrong until the table is edited. Set a spending limit in
@@ -2184,7 +2184,7 @@ the full list with defaults and descriptions.
 | `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `3`, `180` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result (#527). Empty → the rules stamped `rateLimited` on every route, never a 429 (#557). 3 a minute is what one 1-vCPU instance answers within the deadline; 180 a day is an hour of that, so one install cannot hold the one instance all day (#552) |
 | `FACTS_ENGINE` | `off` | `model` lets `POST /v1/facts` ask a paid model (D64); `off` answers 503 `notConfigured` and sends nothing. See "Dish facts" |
 | `FACTS_MODEL` | unset | A `name` in `app/facts_model/prices.json`; required with `FACTS_ENGINE=model`, and an unknown one stops the server at startup. Its key is read from the environment variable the table names, never from `.env` |
-| `FACTS_MONTHLY_BUDGET_USD` | `10.00` | The most the model may cost in a UTC calendar month, for everyone together, kept in the store. Spent → 503 `budgetSpent`; cached menus still answer |
+| `FACTS_MONTHLY_BUDGET_USD` | `7.00` | The most the model may cost in a UTC calendar month, for everyone together, kept in the store. Spent → 503 `budgetSpent`; cached menus still answer |
 | `FACTS_RATE_LIMIT_PER_MINUTE`, `FACTS_RATE_LIMIT_PER_DAY` | `3`, `30` | Per install id, menus the model is asked about; a cached menu spends nothing. Empty → 429 `rateLimited` |
 | `FACTS_CACHE_TTL_SECONDS` | `7776000` | How long a menu's facts are kept (90 days) |
 | `FACTS_BATCH_DISHES`, `FACTS_MAX_DISHES` | `25`, `300` | Dishes in one request, and the most of one menu that is read; the rest are `unread` |

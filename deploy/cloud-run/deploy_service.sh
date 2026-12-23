@@ -47,7 +47,10 @@ case "${FACTS_ENGINE}" in
 off) ;;
 model)
   [[ "${FACTS_MONTHLY_BUDGET_USD}" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
-    die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 10"
+    die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 7"
+  awk -v a="${FACTS_MONTHLY_BUDGET_USD}" -v b="${FACTS_BUDGET_CEILING_USD}" \
+    'BEGIN { exit !(a + 0 <= b + 0) }' ||
+    die "FACTS_MONTHLY_BUDGET_USD may be at most ${FACTS_BUDGET_CEILING_USD}: the owner's limit is 10 dollars a month for everything (D65)"
   variables="$(facts_model_variables "${FACTS_MODEL}")" ||
     die "FACTS_ENGINE=model needs FACTS_MODEL, a name in backend/app/facts_model/prices.json; '${FACTS_MODEL}' is not one"
   for variable in ${variables}; do
