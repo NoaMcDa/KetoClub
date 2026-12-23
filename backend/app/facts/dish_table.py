@@ -225,6 +225,39 @@ _THAI_CURRY: Final = (
     "קארי אדום|קארי ירוק|קארי צהוב|קארי תאילנדי|פאנאנג|מאסאמן|מסאמן",
     "(?:red|green|yellow|thai) curry|panang|massaman",
 )
+_ROOTS: Final = (
+    '(?:תפוחי? אדמה|תפו["״]א|בטטה|בטטות|כרובית|סלרי|שורש סלרי|ירקות|ירקות שורש|שורשים'
+    "|דלעת|גזר"
+    "|אפונה|תירס|פטריות|ארטישוק|ארטישוק ירושלמי|קולורבי|לפת|סלק|שומר|פול|שעועית"
+    "|ברוקולי)",
+    "(?:potato|sweet potato|cauliflower|celeriac|celery root|root vegetables?|pumpkin"
+    "|squash|carrot|pea|corn|mushroom|artichoke|sunchoke|kohlrabi|parsnip|turnip|beet"
+    "|beetroot|fennel|fava|bean|broccoli)",
+)
+"""Vegetables that are mashed with butter or milk."""
+_BATTER: Final = (
+    "פנקייק|פנקייקס|פנקייקים|וופל|וופלים|וופל בלגי|קרפ|קרפים|בלינצ'ס|בלינצ'סים|בליני",
+    "pancakes?|waffles?|cr[eê]pes?|blintz(?:es)?|blinis?|blinys?",
+)
+_NOT_A_BATTER: Final = (
+    "גביע|גביעי|(?:פנקייק|פנקייקס|וופל) (?:אורז|תפוחי? אדמה|בצל|בצל ירוק|קימצ'י|קוריאני"
+    "|יפני|סיני|ירקות|בטטה|חומוס)|אוקונומיאקי|פאג'ון"
+    "|(?:potato|sweet potato|scallion|green onion|kimchi|korean|japanese|chinese|rice"
+    "|mung bean|seafood|zucchini|vegetable|moo shu|duck) (?:pancakes?|crepes?|waffles?)"
+    "|waffle (?:cones?|fries)|pancake wraps?|peking duck.*"
+)
+"""Pancakes of another batter, and a cone."""
+_COOKED_ANOTHER_WAY: Final = (
+    "על הגריל|בגריל|גריל|צלוי|צלויים|צלויות|צרוב|צרובים|צרובה|פלנצ'ה|על האש|על הפחמים"
+    "|מאודה|מבושל|מוקפץ|מוקפצים|מוקפצת|ממולא|ממולאים|אפוי|בתנור|ברוטב|רוטב עגבניות"
+    "|חמאה|חמאת"
+    "|חמאת שום|שום ויין|יין לבן|סלט|סביצ'ה|פסטה|לינגוויני|ספגטי|ריזוטו|פאייה|קארי|מרק"
+    "|תבשיל"
+    "|טאבון|יוונית|סקמפי|grilled|seared|saut[eé]ed|a la plancha|plancha|charred|roasted"
+    "|steamed|braised|stewed|stuffed|baked|stir fried|butter|white wine|tomato sauce"
+    "|salad|ceviche|pasta|linguine|spaghetti|risotto|paella|curry|soup|stew|scampi"
+)
+"""How a calamari is cooked when it is not floured and fried."""
 _RAW_RINGS: Final = (
     "טבעות בצל (?:סגול|לבן|אדום|ירוק|טרי|חי|כבוש|מוחמץ|צלוי)"
     "|(?:raw|fresh|pickled|grilled|red|white) onion rings"
@@ -253,11 +286,16 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="creamy sides and sauces",
-        hebrew="פירה|פולנטה|אלפרדו|רוזה",
-        english="mashed potato(?:es)?|polenta|alfredo",
+        hebrew=f"פירה|פולנטה|ממליגה|אלפרדו|רוזה|(?:מחית|קרם) (?:של )?(?:ה)?{_ROOTS[0]}",
+        english=(
+            "mash(?:ed)?|polenta|alfredo"
+            f"|{_ROOTS[1]}(?: [a-z]+)? (?:pur[eé]e|mash|cream)"
+            f"|(?:pur[eé]e|mash|cream) of {_ROOTS[1]}"
+        ),
         raises=_maybe(Group.DAIRY),
         where="text",
-        reason="Usually finished with butter, milk or cream.",
+        reason="Usually finished with butter, milk or cream, also a purée of "
+        "another vegetable than potato (the owner, 2026-12-24).",
     ),
     Row(
         id="quiche",
@@ -294,18 +332,52 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="Usually made with Parmesan or pecorino.",
     ),
     Row(
-        id="scrambled eggs",
-        hebrew="ביצים מקושקשות|ביצה מקושקשת",
-        english="scrambled eggs?",
-        raises=_maybe(Group.DAIRY),
-        reason="Often beaten with milk or cream. An omelette is not asked about.",
-    ),
-    Row(
         id="French toast",
         hebrew="פרנץ' טוסט",
         english="french toast",
-        raises=((Group.EGG, Role.CORE), (Group.DAIRY, Role.POSSIBLE)),
-        reason="Bread soaked in beaten egg, usually with milk.",
+        raises=_always(Group.EGG, Group.DAIRY),
+        reason="Bread soaked in egg beaten with milk (D89).",
+    ),
+    Row(
+        id="pancakes, waffles and crepes",
+        hebrew=_BATTER[0],
+        english=_BATTER[1],
+        raises=_always(Group.EGG, Group.DAIRY),
+        unless=KETO,
+        unless_named=_NOT_A_BATTER,
+        beside_too=False,
+        reason="Milk and egg are in the batter (D89).",
+    ),
+    Row(
+        id="crème brûlée",
+        hebrew="קרם ברולה",
+        english="cr[eè]me br[uû]l[eé]e",
+        raises=_always(Group.DAIRY, Group.EGG, Group.ADDED_SUGAR),
+        flags=_ASK_SWEET,
+        beside_too=False,
+        reason="There is none without cream, egg and sugar (D89).",
+    ),
+    Row(
+        id="caprese and Margherita",
+        hebrew="קפרזה|פיצה מרגריטה|מרגריטה",
+        english="caprese|margh?erita",
+        raises=_always(Group.DAIRY),
+        dairy_kind=DairyKind.LOW_LACTOSE,
+        items=frozenset({"dish", "deal"}),
+        unless_named="עוף|סלמון|דג|המבורגר|עוגת|עוגה|טורטה|chicken|salmon|fish|burger"
+        "|torta|cake|steak",
+        reason="Each is built on its mozzarella (D89).",
+    ),
+    Row(
+        id="siniya",
+        hebrew="סינייה|סיניה|סיניית",
+        english="sini?y(?:a|ah|eh)",
+        raises=_always(Group.MEAT),
+        unless="דג|דגים|סלמון|לברק|דניס|מוסר|פירות ים|שרימפס|ירקות|פטריות|כרובית|טופו"
+        "|עדשים|חצילים וגבינה|צמחונ[א-ת]+|טבעונ[א-ת]+|fish|salmon|seafood|shrimp"
+        "|vegetables?|mushrooms?|cauliflower|tofu|lentils?|vegan|vegetarian",
+        beside_too=False,
+        reason="Minced meat baked under tahini (D89).",
     ),
     # --- Dough, pastry and bread ------------------------------------------------
     Row(
@@ -314,6 +386,77 @@ ROWS: Final[tuple[Row, ...]] = (
         english="ravioli|tortellini|lasagn[ae]|kreplach|gnocchi|fresh pasta",
         raises=_maybe(Group.EGG, *_WHEAT),
         reason="The dough usually has egg, and gnocchi has flour in the potato.",
+    ),
+    Row(
+        id="gnocchi, tiramisu and pani puri",
+        hebrew="ניוקי|טירמיסו|פאני פורי|פני פורי|גולגפה",
+        english="gnocchi|tiramisu|pani puri|golgappa",
+        raises=_always(*_WHEAT),
+        unless=f"{_NO_GLUTEN}|{_NO_FLOUR}|{KETO}|קמח {_OTHER_FLOUR[0]}"
+        f"|{_OTHER_FLOUR[1]} flour|{_NOT_WHITE}",
+        unless_named="(?:גלידת|גלידה|קפה|לאטה) [^,\\n]{0,20}טירמיסו"
+        "|tiramisu (?:ice cream|gelato|latte|martini)",
+        beside_too=False,
+        reason="Made of wheat flour as a cake is (the owner, 2026-12-24).",
+    ),
+    Row(
+        id="gnocchi, tiramisu and pani puri in a dish",
+        hebrew="ניוקי|טירמיסו|פאני פורי|פני פורי|גולגפה",
+        english="gnocchi|tiramisu|pani puri|golgappa",
+        raises=_maybe(*_WHEAT),
+        where="text",
+        unless=_NO_GLUTEN,
+        reason="The same, where the name or the menu leaves room.",
+    ),
+    Row(
+        id="fattoush",
+        hebrew="פטוש|פאטוש|פטאוש",
+        english="fatt?ou?sh",
+        raises=_maybe(*_WHEAT),
+        flags=_ASK_SWEET,
+        apart=_written(*_WHEAT),
+        reason="Toasted pita is tossed in, and can stay off (D89).",
+    ),
+    Row(
+        id="firfir",
+        hebrew="פירפיר|פיר פיר|פיטפיט|פיט פיט",
+        english="firfir|fir fir|fitfit",
+        raises=(
+            (Group.GRAINS, Role.CORE),
+            (Group.REFINED_GRAIN, Role.CORE),
+            (Group.GLUTEN, Role.POSSIBLE),
+        ),
+        unless="טף|teff",
+        reason="Torn injera is the dish, and some injera is mixed with wheat.",
+    ),
+    Row(
+        id="taramasalata",
+        hebrew="טרמוסלטה|טרמסלטה|טאראמוסלטה|טרמה|איקרה",
+        english="taramas?(?:o)?salata|taramosalata|tarama|ikra",
+        raises=_maybe(*_WHEAT),
+        unless="אדומה|שחורה|ביצי דגים|ביצי סלמון|caviar|salmon roe|red|black",
+        reason="Fish roe is whipped with bread or potato (the owner, 2026-12-24).",
+    ),
+    Row(
+        id="calamari",
+        hebrew="קלמרי|קלאמרי",
+        english="calamari",
+        raises=_maybe(Group.DEEP_FRIED, *_WHEAT),
+        flags=("check_coating",),
+        unless=_COOKED_ANOTHER_WAY,
+        beside_too=False,
+        reason="Often floured and fried, and the menu says nothing of how it is "
+        "cooked (the owner, 2026-12-24).",
+    ),
+    Row(
+        id="an ice cream in a cone",
+        hebrew="גביע|גביעי|גביע וופל|ופל|וופל",
+        english="cones?|wafers?|waffle cones?",
+        raises=_maybe(*_WHEAT),
+        where="text",
+        unless=_NO_GLUTEN,
+        unless_named="(?:תה|קפה|יין|שוקו|קפוא)",
+        reason="Cones and wafers are of wheat flour.",
     ),
     Row(
         id="burekas and Yemenite pastry",
@@ -395,7 +538,16 @@ ROWS: Final[tuple[Row, ...]] = (
         english="brioche",
         raises=_maybe(Group.EGG, Group.DAIRY),
         where="text",
-        reason="The dough has eggs, butter and often milk; a burger's bun too.",
+        reason="The dough has eggs, butter and often milk.",
+        source=_WIKI + "Brioche",
+    ),
+    Row(
+        id="the egg of a brioche or a challah",
+        hebrew="בריוש|חלה|חלת",
+        english="brioche|challah",
+        raises=_maybe(Group.EGG),
+        where="text",
+        reason="The dough has eggs. Challah has no milk, so only a vegan asks (D89).",
         source=_WIKI + "Brioche",
     ),
     # --- Shells and stuffings ---------------------------------------------------
@@ -443,12 +595,16 @@ ROWS: Final[tuple[Row, ...]] = (
         hebrew=(
             "פלפל ממולא|פלפלים ממולאים|כרוב ממולא|קישוא ממולא|קישואים ממולאים"
             "|חציל ממולא|חצילים ממולאים|בצל ממולא|בצלים ממולאים"
-            "|ירקות ממולאים|ממולאים"
+            "|ירקות ממולאים|ממולאים|עלי כרוב|עלי מנגולד|מנגולד ממולא|עלי חרדל ממולאים"
+            "|סלק ממולא|ארטישוק ממולא|סרמה|סרמלה"
         ),
-        english="stuffed (?:peppers?|cabbage|zucchini|eggplants?|onions?|vegetables)",
+        english=(
+            "stuffed (?:peppers?|cabbage|zucchini|eggplants?|onions?|vegetables|chard"
+            "|courgettes?|artichokes?|beets?)|cabbage rolls?|sarmale?"
+        ),
         raises=_maybe(Group.GRAINS, Group.REFINED_GRAIN, Group.MEAT),
         flags=_ASK_SWEET,
-        unless="פטריות ממולאות|עלי גפן|תמרים|גבינה|גבינות|cheese",
+        unless="פטריות ממולאות|עלי גפן|תמרים|גבינה|גבינות|cheese|סלט עלי כרוב",
         reason="The common filling is minced meat and rice.",
         source=_WIKI + "Dolma",
     ),
@@ -479,9 +635,9 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     # --- Binders and coatings ---------------------------------------------------
     Row(
-        id="kebab, sausage and falafel",
-        hebrew="קבב|קבבים|קבבוני|נקניקיה|נקניקייה|נקניקיות|נקניקיית|פלאפל",
-        english="kebabs?|sausages?|falafel",
+        id="kebab and falafel",
+        hebrew="קבב|קבבים|קבבוני|פלאפל",
+        english="kebabs?|falafel",
         raises=_maybe(*_WHEAT),
         flags=_ASK_BINDER,
         reason="The mix is often held together with flour or breadcrumbs.",
@@ -521,14 +677,15 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="The onion is dipped in a batter or in crumbs.",
     ),
     Row(
-        id="more sausages",
+        id="sausages",
         hebrew=(
-            "צ'וריסו|צ'וריסוס|מרגז|נקניק|נקניקי|נקניקים|קבנוס|קבנוסים|סלמי|הוט ?דוג"
+            "נקניקיה|נקניקייה|נקניקיות|נקניקיית"
+            "|צ'וריסו|צ'וריסוס|מרגז|נקניק|נקניקי|נקניקים|קבנוס|קבנוסים|סלמי|הוט ?דוג"
         ),
-        english="chorizos?|merguez|salami|hot dogs?|hotdogs?",
-        raises=_maybe(*_WHEAT),
-        flags=_ASK_BINDER,
-        reason="Some are mixed with flour, rusk or starch.",
+        english="sausages?|chorizos?|merguez|salami|hot dogs?|hotdogs?",
+        raises=_maybe(*_WHEAT, Group.ADDED_SUGAR),
+        reason="Some are mixed with flour, rusk or sugar. It is little, so the "
+        "carbohydrate is not asked about (the owner, 2026-12-24).",
     ),
     Row(
         id="patties and dumplings in broth",
@@ -630,6 +787,24 @@ ROWS: Final[tuple[Row, ...]] = (
         flags=_ASK_SWEET,
         where="text",
         reason="These sauces usually have sugar, and a house sauce may.",
+    ),
+    Row(
+        id="an Asian sauce with no description",
+        hebrew=(
+            "מרינדה אסייתית|רוטב אסייתי(?!\\s*[(:])"
+            "|(?:רוטב|רטבים|ויניגרט|מרינדה|מרינדת|גלייז) "
+            "(?:אסיאתי|אסייתית|אסיאתית|אסיאתיים|אסייתיים|תאילנדי|תאילנדית"
+            "|סיני|וייטנאמי)(?!\\s*[(:])|(?:ויניגרט|מרינדת|גלייז) אסייתי(?!\\s*[(:])"
+        ),
+        english=(
+            "(?:asian|thai|chinese|vietnamese|oriental)(?: style)? (?:[a-z]+ )?"
+            "(?:sauces?|dressing|marinade|vinaigrette|glaze)(?!\\s*[(:])"
+        ),
+        raises=_maybe(Group.ADDED_SUGAR, Group.GLUTEN, Group.LEGUMES, *_FISH_SAUCE),
+        flags=_ASK_SWEET,
+        where="text",
+        reason="Fish or oyster sauce, soy sauce and sugar are usual in it (the "
+        "owner, 2026-12-24).",
     ),
     # --- Japan, China and Korea -------------------------------------------------
     Row(
@@ -750,8 +925,8 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="papaya salad",
-        hebrew="סום טאם|סלט פפאיה|סלט פאפיה",
-        english="som tam|papaya salad",
+        hebrew="סום טאם|סום טם|סומטאם|סלט פפאיה|סלט פאפיה|סלט פפיה",
+        english="som t[au]m|papaya salad",
         raises=(
             (Group.FISH_SEAFOOD, Role.CORE),
             (Group.SHELLFISH, Role.POSSIBLE),
@@ -804,6 +979,16 @@ ROWS: Final[tuple[Row, ...]] = (
         raises=_maybe(Group.GELATIN),
         unless="אפוי|אפויה|baked",
         reason="Often set with gelatin; a baked cheesecake is not.",
+    ),
+    Row(
+        id="the cream of a panna cotta",
+        hebrew="פנה קוטה|פנקוטה",
+        english="panna ?cotta",
+        raises=_always(Group.DAIRY),
+        beside_too=False,
+        unless="קוקוס|coconut",
+        reason="It is cream, set (D89).",
+        source=_WIKI + "Panna_cotta",
     ),
     Row(
         id="tiramisu",
@@ -1102,7 +1287,7 @@ def with_usual(
     return fixed
 
 
-_LOGIC_VERSION: Final = 5
+_LOGIC_VERSION: Final = 6
 """Raise it when the code above changes what the same table adds."""
 
 TABLE_WORDS: Final = repr(

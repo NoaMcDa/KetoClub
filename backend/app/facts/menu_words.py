@@ -31,7 +31,7 @@ from typing import Final
 
 from app.facts.names import Group
 
-LOGIC_VERSION: Final = 2
+LOGIC_VERSION: Final = 3
 """Raise it when the code here reads the same words in another way
 (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -143,7 +143,8 @@ def find(hebrew: str, english: str) -> re.Pattern[str]:
     """Finds words the dish has, Hebrew ones (group ``he``, with no particle)
     and English ones (group ``en``), each a list of regex alternatives. A
     space also matches a hyphen, and a geresh may be left out."""
-    before = rf"(?<!ללא )(?<!בלי )(?<!without )(?<![{HEBREW}])[ושהבכלמ]{{0,3}}"
+    before = rf"(?<!ללא )(?<!בלי )(?<!without )(?<![{HEBREW}])(?<![{HEBREW}]['’׳])"
+    before += "[ושהבכלמ]{0,3}"
     return re.compile(
         rf"{before}(?P<he>{_spelled(hebrew)})(?!['’׳\"״]?[{HEBREW}])"
         rf"|(?<!without )(?<![A-Za-z])(?P<en>{_spelled(english)})(?![A-Za-z])",
@@ -312,7 +313,8 @@ _SIGN: Final = re.compile(
     "[ \t]*(?=[^\\W\\d_])"
 )
 _NO_WORD: Final = (
-    rf"(?:(?<![{HEBREW}])(?:לא|אין|אינו|אינה|אינם|אינן|איננו|איננה|אי|כמעט)(?![{HEBREW}])"
+    rf"(?:(?<![{HEBREW}])(?:לא|אין|אינו|אינה|אינם|אינן|איננו|איננה|אי"
+    rf"|כמעט)(?![{HEBREW}])"
     r"|\b(?:not?|non|cannot|never|almost|nearly)\b|n['’]t\b)"
 )
 _DENIED: Final = re.compile(
@@ -377,7 +379,8 @@ _SOFT_PART: Final = (
     r"|patty|dressing|syrup|dough|base|crust|b[eé]chamel)$)"
 )
 _STARCH_PART: Final = (
-    r"[ולבהמ]{0,2}(?:פסטה|ספגטי|פנה|נודלס|אטריות|קוסקוס|פתיתים|קרוטונים|פירורי|סויה|צ['’׳]?יפס)"
+    r"[ולבהמ]{0,2}(?:פסטה|ספגטי|פנה|נודלס|אטריות|קוסקוס|פתיתים|קרוטונים|פירורי|סויה"
+    r"|צ['’׳]?יפס)"
     r"|(?:pasta|spaghetti|penne|noodles|couscous|croutons|crumbs|soy|chips|fries)$"
 )
 _A_PART: Final = re.compile(_SOFT_PART, re.IGNORECASE)
@@ -396,7 +399,8 @@ _HARMLESS_TAIL: Final = re.compile(
 )
 """What may follow the mark of a whole dish: "מוסקה טבעונית של סבתא"."""
 _ANIMAL_VALUE: Final = re.compile(
-    "בשר|בשרים|עוף|פרגית|בקר|טלה|הודו|דג|דגים|סלמון|טונה|שרימפס|ביצה|chicken|beef|lamb|turkey"
+    "בשר|בשרים|עוף|פרגית|בקר|טלה|הודו|דג|דגים|סלמון|טונה|שרימפס|ביצה|chicken|beef"
+    "|lamb|turkey"
     "|pork|fish|salmon|tuna|shrimps?|prawns?",
     re.IGNORECASE,
 )
@@ -418,7 +422,7 @@ def _is_about(before: list[str], mark: Mark) -> bool:
     if before[:1] in (["עוגת"], ["עוגות"]):
         before = before[1:]  # "עוגת גבינה טבעונית" is a cake.
     return len(before) < 2 or not (
-        before[-1].startswith("ב")
+        (before[-1].startswith("ב") and before[-1] != "ברולה")
         or any(map(_part(mark).match, before[1:]))
         or any(word.lower() in _BEFORE_A_PART for word in before)
     )

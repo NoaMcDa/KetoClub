@@ -297,9 +297,9 @@ def test_a_breaded_burger_keeps_the_flour_of_its_coating() -> None:
     assert _letters(_read(line, given)) == "NCNNN"
 
 
-def test_a_bun_the_menu_does_not_write_is_asked_about() -> None:
+def test_a_burger_is_in_a_bun_that_the_menu_does_not_write() -> None:
     bare = facts(meat="core", protein_level="high", carb_facts=["keto_core"])
-    assert _letters(_read(MenuLine("המבורגר הבית", "חסה"), bare)) == "YYCCC"
+    assert _letters(_read(MenuLine("המבורגר הבית", "חסה"), bare)) == "CCCCC"
     for description in ("ללא לחמנייה", "מוגש בצלחת", "without a bun"):
         assert _read(MenuLine("המבורגר הבית", description), bare) == bare
 

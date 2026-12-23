@@ -42,7 +42,7 @@ def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
 
 
 def test_the_table_is_well_formed() -> None:
-    assert 40 <= len(ROWS) <= 70
+    assert 40 <= len(ROWS) <= 90
     assert len({row.id for row in ROWS}) == len(ROWS)
     for row in ROWS:
         assert row.reason.endswith("."), row.id
@@ -73,6 +73,14 @@ def test_only_a_few_rows_say_core() -> None:
         "onion rings",
         "papaya salad",
         "milk chocolate, spreads and mascarpone",
+        # The rulings of 2026-12-24 (D89).
+        "pancakes, waffles and crepes",
+        "crème brûlée",
+        "caprese and Margherita",
+        "siniya",
+        "gnocchi, tiramisu and pani puri",
+        "firfir",
+        "the cream of a panna cotta",
     }
 
 
@@ -403,7 +411,7 @@ def test_a_cake_that_the_menu_also_makes_without_gluten_keeps_its_offer() -> Non
 
 
 def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
-    dish = {"name": "וופל", "description": "עם נוטלה"}
+    dish = {"name": "בננה", "description": "עם נוטלה"}
     assert with_usual(facts(), **dish)["groups"]["dairy"] == "core"
     topping = facts(dairy="removable", dairy_kind="other")
     assert with_usual(topping, **dish)["groups"]["dairy"] == "removable"
@@ -658,7 +666,7 @@ def test_a_stronger_role_is_not_lowered_by_the_question() -> None:
         ("מרק היום", "soup"),
         ("פילה בטמפורה", "breaded and battered"),
         ("קובה סלק", "kubbeh"),
-        ("קבב טלה", "kebab, sausage and falafel"),
+        ("קבב טלה", "kebab and falafel"),
         ("קציצות פראסה", "patties and dumplings in broth"),
         ("שייק פירות ומילקשייק", "iced coffee, shakes and chai"),
     ],
@@ -852,9 +860,10 @@ def test_every_row_alone_only_adds_caution_and_adds_something() -> None:
         (("פילה מוסר", "על ריזוטו כמהין"), {"dairy": "possible", "meat": "possible"}),
         (("ארנצ'יני תרד",), {"dairy": "possible", "meat": "possible"}),
         (("Spinach arancini",), {"dairy": "possible", "meat": "possible"}),
-        (("פרנץ' טוסט",), {"dairy": "possible", "egg": "core"}),
-        (("French toast", "berries"), {"dairy": "possible", "egg": "core"}),
-        (("ביצים מקושקשות",), {"dairy": "possible"}),
+        (("פרנץ' טוסט",), {"dairy": "core", "egg": "core"}),
+        (("French toast", "berries"), {"dairy": "core", "egg": "core"}),
+        (("ביצים מקושקשות",), {}),  # Milk only when written (D89).
+        (("נקניקיות",), {"gluten": "possible", "added_sugar": "possible"}),
         (("סלט אבוקדו", "עם שברי נאצ'וס"), {"deep_fried": "possible"}),
         (("Avocado salad", "crushed nachos"), {"deep_fried": "possible"}),
         (("סביח בצלחת",), {"egg": "possible"}),

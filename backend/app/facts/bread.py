@@ -58,7 +58,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 5
+LOGIC_VERSION: Final = 6
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -486,8 +486,9 @@ _NO_BUN: Final = anywhere(
 )
 
 
-def _ask_about_the_bun(draft: _Draft) -> None:
-    """A burger comes in a bun, whether or not the menu writes it."""
+def _put_the_bun_on(draft: _Draft) -> None:
+    """A burger comes in a bun that can be left, whether or not the menu writes
+    it (D89). The bun has no word here, so it gets no evidence."""
     line = draft.line
     if (
         Use.IS in uses(line.name, _BURGER)
@@ -496,11 +497,12 @@ def _ask_about_the_bun(draft: _Draft) -> None:
         and not _names_gluten_free_bread(line)
     ):
         for group in WHEAT:
-            draft.at_least(group, Role.POSSIBLE)
-        hit = find(*_BURGER).search(line.name)
-        for group in WHEAT:
-            if hit and draft.role(group) is Role.POSSIBLE:
-                draft.record["evidence"].setdefault(group.value, hit["he"] or hit["en"])
+            if draft.role(group) in (Role.NONE, Role.POSSIBLE):
+                draft.put(group, Role.REMOVABLE)
+                draft.record["evidence"].pop(group.value, None)
+        if not draft.has("carb_body", "coated", "missing_info"):
+            draft.change(add=("in_bread",))
+        _what_is_left(draft)
 
 
 def _what_is_left(draft: _Draft) -> None:
@@ -675,7 +677,7 @@ def with_bread(record: Mapping[str, Any], line: MenuLine) -> _Record:
         if draft.has("in_bread") and _names_gluten_free_bread(line):
             _gluten_by_choice(draft)
         if not draft.has("in_bread") and not plate:
-            _ask_about_the_bun(draft)
+            _put_the_bun_on(draft)
     elif plate or kind is _Kind.ASK:
         if kind is _Kind.ASK:
             draft.change(add=("in_bread",))
