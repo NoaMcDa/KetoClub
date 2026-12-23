@@ -7,7 +7,7 @@ its copy is compared with a hand transcription, word by word::
 
     cd backend
     uv run python tools/photo_bakeoff.py --photos photos.jsonl \\
-        --models gemini-3.1-flash-lite,gemini-3.5-flash-lite --dry-run
+        --models NAME,NAME --dry-run
     uv run python tools/photo_bakeoff.py --photos photos.jsonl \\
         --reply claude-haiku-5-5=haiku.json
 
@@ -30,7 +30,6 @@ the tests mock every request.
 """
 
 import argparse
-import base64
 import json
 import os
 import re
@@ -50,6 +49,7 @@ from app.facts_bakeoff.request_cap import (
     RequestCapReached,
 )
 from app.facts_model.cost import estimate_tokens, request_usd
+from app.facts_model.photos import images_body
 from app.facts_model.prices import (
     PRICES_PATH,
     ModelEntry,
@@ -70,7 +70,7 @@ from ocr_eval import (  # noqa: E402
 
 PROMPT: Final = Path(__file__).parents[1] / "app/facts_bakeoff/photo_prompt.md"
 TOKENS_PER_PHOTO: Final = 1_120
-"""What Gemini 3 counts for one image at its default resolution."""
+"""What the Flash-Lite models count for one image at the default resolution."""
 
 GUARD_TOKENS_PER_PHOTO: Final = 5_000
 """The spending guard's high guess, above Claude's largest image (4,784)."""
@@ -156,55 +156,15 @@ def read_photos(path: Path) -> list[PhotoRequest]:
 def photo_body(
     entry: ModelEntry, system: str, request: PhotoRequest, max_output_tokens: int
 ) -> dict[str, Any]:
-    """The JSON body that asks ``entry`` to copy ``request``'s photos.
-
-    Image parts follow https://ai.google.dev/gemini-api/docs/image-understanding
-    (``inlineData``) and https://platform.claude.com/docs/en/build-with-claude/vision
-    (a base64 ``image`` block).
-    """
+    """The JSON body that asks ``entry`` to copy ``request``'s photos."""
     images = [
-        (
-            _TYPES[photo.path.suffix.lower()],
-            base64.b64encode(photo.path.read_bytes()).decode("ascii"),
-        )
+        (_TYPES[photo.path.suffix.lower()], photo.path.read_bytes())
         for photo in request.photos
     ]
-    ask = f"Copy the dishes from these {len(images)} photographs."
-    if entry.provider == "gemini":
-        config: dict[str, Any] = {
-            "maxOutputTokens": max_output_tokens,
-            "responseMimeType": "application/json",
-        }
-        if entry.effort is not None:
-            config["thinkingConfig"] = {"thinkingLevel": entry.effort}
-        parts: list[dict[str, Any]] = [
-            {"inlineData": {"mimeType": kind, "data": data}} for kind, data in images
-        ]
-        return {
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [*parts, {"text": ask}]}],
-            "generationConfig": config,
-        }
-    if entry.provider == "anthropic":
-        blocks: list[dict[str, Any]] = [
-            {
-                "type": "image",
-                "source": {"type": "base64", "media_type": kind, "data": data},
-            }
-            for kind, data in images
-        ]
-        body: dict[str, Any] = {
-            "model": entry.model,
-            "max_tokens": max_output_tokens,
-            "system": system,
-            "messages": [
-                {"role": "user", "content": [*blocks, {"type": "text", "text": ask}]}
-            ],
-        }
-        if entry.effort is not None:
-            body["output_config"] = {"effort": entry.effort}
-        return body
-    raise InputError(f"{entry.name}: photographs are not built for {entry.provider}")
+    try:
+        return images_body(entry, system, images, max_output_tokens)
+    except ValueError as error:
+        raise InputError(str(error)) from error
 
 
 def estimated_usd(entry: ModelEntry, system: str, request: PhotoRequest) -> float:
