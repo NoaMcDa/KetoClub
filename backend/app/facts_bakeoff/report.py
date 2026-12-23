@@ -17,7 +17,7 @@ from typing import Any
 from app.facts_bakeoff.cost import batch_usd
 from app.facts_bakeoff.dishes import BakeoffDish
 from app.facts_bakeoff.run import ModelRun
-from app.facts_bakeoff.score import Facts, agreement, score
+from app.facts_bakeoff.score import Facts, agreement, pass_mark, score
 from app.facts_model.schema import Schema
 
 
@@ -163,6 +163,7 @@ def build_report(
         summary = summarise(run)
         if truth is not None:
             summary["scores"] = score(truth, valid_facts(run), schema)
+            summary["fails"] = pass_mark(summary["scores"])
         models.append(summary)
     pairs = [
         {
@@ -346,6 +347,8 @@ def _quality(report: dict[str, Any]) -> list[str]:
         "",
         *_table(head, rows),
     ]
+    lines += _details(report)
+    lines += _pass_marks(report)
     for m in report["models"]:
         groups = m["scores"]["groups"]
         lines += [f"### {m['label']}, by ingredient group", ""]
@@ -362,6 +365,51 @@ def _quality(report: dict[str, Any]) -> list[str]:
             ],
         )
     return lines
+
+
+def _of(part: dict[str, Any]) -> str:
+    return f"{_pct(part['accuracy'])} ({part['correct']} of {part['n']})"
+
+
+def _details(report: dict[str, Any]) -> list[str]:
+    rows = []
+    for m in report["models"]:
+        s = m["scores"]
+        k = s["keto"]
+        rows.append(
+            [
+                m["label"],
+                _of(s["carb_load"]),
+                _of(s["dairy_kind"]),
+                _of(s["sugar_kind"]),
+                _of(k),
+                f"{_pct(k['green_precision'])} of {k['called_green']}",
+                f"{k['red_called_green']} of {k['truth_red']}",
+            ]
+        )
+    head = [
+        "Model",
+        "Carb load",
+        "Kind of dairy",
+        "Kind of sugar",
+        "Keto verdict",
+        "Keto greens right",
+        "Keto red called green",
+    ]
+    return [
+        "The kinds are scored on the dishes where the truth or the model names "
+        "one. The keto verdict is Keton's own tree over the carb facts.",
+        "",
+        *_table(head, rows),
+    ]
+
+
+def _pass_marks(report: dict[str, Any]) -> list[str]:
+    lines = ["### Who passes the owner's bar", ""]
+    for m in report["models"]:
+        verdict = "; ".join(m["fails"]) if m["fails"] else "passes"
+        lines.append(f"- {m['label']}: {verdict}.")
+    return [*lines, ""]
 
 
 def _agreement(report: dict[str, Any]) -> list[str]:

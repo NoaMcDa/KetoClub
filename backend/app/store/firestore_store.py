@@ -1071,10 +1071,17 @@ _SPEND_KEYS: Final = ("billed", "reserved", "requests", "warned_limit")
 
 class FirestoreSpend:
     """:class:`app.store.base.SpendRepository`: one document a month, read
-    and written in one transaction."""
+    and written in one transaction.
+
+    One write at a time from this server. Every hold changes the same
+    document, so holds made together would only undo each other's
+    transactions until Firestore gives up on one. The transaction still
+    keeps the limit between two servers.
+    """
 
     def __init__(self, documents: Documents) -> None:
         self._documents = documents
+        self._one_write = asyncio.Lock()
 
     async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
         async def body(transaction: Transaction) -> SpendReserved:
@@ -1084,7 +1091,8 @@ class FirestoreSpend:
                 transaction.set(*self._document(result.spend))
             return result
 
-        return await self._documents.transaction(body)
+        async with self._one_write:
+            return await self._documents.transaction(body)
 
     async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:
         async def body(transaction: Transaction) -> MonthSpend:
@@ -1094,7 +1102,8 @@ class FirestoreSpend:
                 transaction.set(*self._document(after))
             return after
 
-        return await self._documents.transaction(body)
+        async with self._one_write:
+            return await self._documents.transaction(body)
 
     async def read(self, month: str) -> MonthSpend:
         return await self._month(self._documents, month)
