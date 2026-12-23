@@ -115,8 +115,8 @@ void main() {
     });
 
     test("a cheese after צ'יפס is a topping, before it a parmesan crisp", () {
-      _expectYellow(ClassificationRules.match("המבורגר עם צ'יפס פרמזן"), [
-        carbModifiersHe['המבורגר'],
+      // A steak, not a burger, whose own line covers the fries (#806).
+      _expectYellow(ClassificationRules.match("סטייק עם צ'יפס פרמזן"), [
         carbModifiersHe["צ'יפס"],
       ]);
       expect(ClassificationRules.match("עוף עם צ'יפס גבינה").instructions, [

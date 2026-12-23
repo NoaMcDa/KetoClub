@@ -99,6 +99,22 @@ void main() {
       });
     }
 
+    test('a rules result with no Keton behind it says so in plain words '
+        '(#795)', () {
+      for (final locale in _locales) {
+        // Act
+        final message = analysisFailureMessage(
+          MenuAnalysisFailureReason.notConfigured,
+          lookupAppLocalizations(locale),
+        );
+
+        // Assert: no model's name, no "build" and no "server".
+        for (final word in ['Keton', 'build', 'server', 'בגרסה', 'בשרת']) {
+          expect(message, isNot(contains(word)));
+        }
+      }
+    });
+
     test('the Hebrew "could not be reached" no longer says "unavailable"', () {
       // Arrange
       final he = lookupAppLocalizations(const Locale('he'));

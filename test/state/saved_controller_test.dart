@@ -308,8 +308,14 @@ void main() {
       () async {
         // Arrange
         const scanRef = VenueRef(source: MenuSource.scan, platformId: 'ff');
+        // A restaurant's on the map: the shared store serves it again.
+        const placeRef = VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/osm:node/1',
+        );
         history
           ..seed(_visit(scanRef, DateTime.utc(2026)))
+          ..seed(_visit(placeRef, DateTime.utc(2026)))
           ..seed(_visit(_woltRef, DateTime.utc(2026, 1, 2)));
 
         // Act
@@ -319,6 +325,7 @@ void main() {
         final byRef = {for (final e in controller.entries) e.ref: e};
         expect(byRef[scanRef]!.isGone, isTrue);
         expect(byRef[_woltRef]!.isGone, isFalse);
+        expect(byRef[placeRef]!.isGone, isFalse);
       },
     );
 

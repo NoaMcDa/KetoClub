@@ -42,10 +42,11 @@ ensure_service_account() {
   fi
 }
 
-# Grants a project-level role; repeating a grant changes nothing.
+# Grants a project-level role, on this project unless a third argument names
+# another; repeating a grant changes nothing.
 grant_project_role() {
-  local member="$1" role="$2"
-  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  local member="$1" role="$2" project="${3:-${PROJECT_ID}}"
+  gcloud projects add-iam-policy-binding "${project}" \
     --member "${member}" --role "${role}" --condition None \
     --format none
 }
@@ -53,6 +54,27 @@ grant_project_role() {
 # True when the secret exists in Secret Manager.
 secret_exists() {
   gcloud secrets describe "$1" --project "${PROJECT_ID}" >/dev/null 2>&1
+}
+
+# The environment variables the model $1 needs, one a line: the one that
+# holds its key, and any its address is filled from. Fails when the price
+# table has no such model.
+facts_model_variables() {
+  python3 -c '
+import json, re, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+entry = next((e for e in table["models"] if e["name"] == sys.argv[2]), None)
+if entry is None:
+    sys.exit(1)
+names = [entry.get("key_env"), *re.findall(r"{(\w+)}", entry["base_url"])]
+print("\n".join(name for name in names if name))
+' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
+}
+
+# The Secret Manager secret that holds the environment variable $1:
+# ketoclub- and its name in lower case, _ as -.
+facts_secret_name() {
+  printf 'ketoclub-%s' "$(tr 'A-Z_' 'a-z-' <<<"$1")"
 }
 
 # A YAML single-quoted scalar: the value with every ' doubled.

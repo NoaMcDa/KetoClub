@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/drinks_guide_data.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
 
@@ -22,8 +25,12 @@ const String drinksRoutePath = '/drinks';
 /// ARB). The disclaimer that all numbers are estimates is shown once at
 /// the top of each section.
 ///
-/// No dependency on any service, controller, or network request — the
-/// screen works entirely offline.
+/// Its numbers and its three groups are about carbs alone, so a person whose
+/// preferences ask for anything else (D64) is told so in the title and in a
+/// line over the sections (#791): cream in coffee is few carbs, not vegan.
+///
+/// No dependency on any service or network request — the screen works
+/// entirely offline.
 class DrinksGuideScreen extends StatelessWidget {
   /// Creates the drinks guide screen.
   const new({super.key});
@@ -39,15 +46,25 @@ class DrinksGuideScreen extends StatelessWidget {
         ? drinkGuideAskForSwapHe
         : drinkGuideAskForSwapEn;
     final skip = isHebrew ? drinkGuideSkipHe : drinkGuideSkipEn;
+    final profiles = watchDietPreferences(context);
+    final carbsOnly =
+        profiles != null && !carbDietProfiles.containsAll(profiles);
 
     return Scaffold(
-      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.drinksGuideTitle))),
+      appBar: ContentAppBar(
+        appBar: AppBar(
+          title: Text(
+            carbsOnly ? l10n.drinksGuideTitleCarbs : l10n.drinksGuideTitle,
+          ),
+        ),
+      ),
       body: ContentWidth(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (carbsOnly) AppNotice.info(message: l10n.drinksGuideCarbsOnly),
               _Disclaimer(l10n.drinksGuideDisclaimer),
               const SizedBox(height: 20),
               _SectionHeader(

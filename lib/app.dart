@@ -130,6 +130,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.locationService,
       dependencies.menuRepository,
       tiles: dependencies.mapTileService,
+      facts: dependencies.menuFacts,
     );
     // The map's background (D63): the build's own source until the
     // backend names another; asked once, when the map is first drawn.
@@ -340,7 +341,11 @@ Route<void>? generateRoute(
           currentIndex: AppShell.mapIndex,
           pageTitle: l10n.navExplore,
           child: Scaffold(
-            appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.navExplore))),
+            // Over the page's own column, wider than the other screens'.
+            appBar: ContentAppBar(
+              maxWidth: discoveryMaxWidth,
+              appBar: AppBar(title: Text(l10n.navExplore)),
+            ),
             // The app-lifetime VenueSearchController (issue #233).
             body: VenueSearchScreen(connectivity: dependencies.connectivity),
           ),
@@ -358,6 +363,7 @@ Route<void>? generateRoute(
         create: (_) => RestaurantPageController(
           dependencies.restaurantMapService,
           dependencies.menuRepository,
+          dependencies.menuFacts,
         ),
         child: RestaurantScreen(
           ref: restaurant,

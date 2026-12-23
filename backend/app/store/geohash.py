@@ -14,6 +14,8 @@ half-open: ``south <= latitude < north`` and ``west <= longitude < east``.
 Pure: no I/O, no web code.
 """
 
+import heapq
+from collections.abc import Iterable
 from typing import Final
 
 ALPHABET: Final = "0123456789bcdefghjkmnpqrstuvwxyz"
@@ -104,6 +106,53 @@ def bounds(cell: str) -> tuple[float, float, float, float]:
                     north = middle
             even = not even
     return west, south, east, north
+
+
+def middle(cell: str) -> tuple[float, float]:
+    """``(latitude, longitude)`` of the middle of ``cell``."""
+    west, south, east, north = bounds(cell)
+    return (south + north) / 2, (west + east) / 2
+
+
+def nearest(
+    cells: Iterable[str], latitude: float, longitude: float, limit: int
+) -> list[str]:
+    """At most ``limit`` of ``cells``, those whose middles are nearest the
+    point first (in degrees), then in alphabet order."""
+
+    def distance(cell: str) -> tuple[float, str]:
+        lat, lng = middle(cell)
+        return (lat - latitude) ** 2 + (lng - longitude) ** 2, cell
+
+    return heapq.nsmallest(limit, cells, key=distance)
+
+
+def covering(
+    west: float, south: float, east: float, north: float, precision: int, limit: int
+) -> list[str]:
+    """The cells of ``precision`` characters that meet the box, at most
+    ``limit``: those nearest its middle. Costs the same for any box: only
+    cells within ``limit`` steps of the middle are looked at."""
+    bits = 5 * precision
+    columns, rows = 1 << ((bits + 1) // 2), 1 << (bits // 2)
+    width, height = 360.0 / columns, 180.0 / rows
+
+    def steps(low: float, high: float, origin: float, size: float, count: int) -> range:
+        # The upper edge of the world belongs to the last cell.
+        first = min(int((low - origin) // size), count - 1)
+        last = int((high - origin) // size)
+        centre = int(((low + high) / 2 - origin) // size)
+        return range(
+            max(first, min(centre, count - 1) - limit, 0),
+            min(last, centre + limit, count - 1) + 1,
+        )
+
+    cells = (
+        encode(-90.0 + (row + 0.5) * height, -180.0 + (column + 0.5) * width, precision)
+        for row in steps(south, north, -90.0, height, rows)
+        for column in steps(west, east, -180.0, width, columns)
+    )
+    return nearest(cells, (south + north) / 2, (west + east) / 2, limit)
 
 
 def children(cell: str) -> list[str]:

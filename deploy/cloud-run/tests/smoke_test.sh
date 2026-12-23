@@ -58,6 +58,15 @@ fresh
 expect "enables Cloud Run" "services enable .*run.googleapis.com"
 expect "keeps two images" "set-cleanup-policies ketoclub .*--no-dry-run"
 expect "creates the service's identity" "iam service-accounts create ketoclub-backend"
+expect "enables Firebase Authentication's API (#762)" "services enable --project test-project identitytoolkit.googleapis.com"
+expect "the service may look a signed-in user up (#762)" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role roles/firebaseauth.viewer "
+absent "and may not change one" "roles/firebaseauth.admin"
+fresh
+FIREBASE_PROJECT_ID=other-project "${scripts}/setup.sh" >/dev/null
+expect "in the project the sign-ins are in" "projects add-iam-policy-binding other-project .*--role roles/firebaseauth.viewer "
+fresh
+FIREBASE_PROJECT_ID='' "${scripts}/setup.sh" >/dev/null
+absent "no Firebase: no Firebase role" "firebaseauth|identitytoolkit"
 
 echo "== firestore_setup.sh"
 fresh
@@ -137,7 +146,8 @@ expect "CPU only during requests" "run deploy .*--cpu-throttling "
 expect "1 vCPU, 2 GiB" "run deploy .*--cpu 1 --memory 2Gi "
 expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f'$"
 expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"
-expect "an existing secret is mounted" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest"
+expect "an existing secret is mounted, and no other" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest --labels"
+expect "dish facts are off by default (#777)" "^FACTS_ENGINE: 'off'$"
 expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
 expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
@@ -177,8 +187,40 @@ expect "no Firebase: App Check off" "^APP_CHECK_MODE: 'off'$"
 expect "no Firebase: no project" "^FIREBASE_PROJECT_ID: ''$"
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-nobundle" \
-  FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
-expect "no bundle: Keton off" "^CLASSIFIER_ENGINE: 'off'$"
+  FAKE_FIRESTORE=1 FAKE_HEALTH='{"status":"ok","model_configured":false}' \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "no bundle: Keton off, and that is no failure" "^CLASSIFIER_ENGINE: 'off'$"
+fresh
+refuses "a health check that answers an error (#776)" env FAKE_FIRESTORE=1 FAKE_HEALTH_DOWN=1 \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+refuses "a deploy whose bundle did not load (#776)" env FAKE_FIRESTORE=1 \
+  FAKE_HEALTH='{"status":"ok","model_configured":false}' \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+fresh
+image="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1"
+# Each model's key variable, and any its address is filled from, by the
+# price table: this one has both kinds.
+facts=(FACTS_ENGINE=model FACTS_MODEL=gemma-4-26b-cloudflare FAKE_FIRESTORE=1 IMAGE="${image}")
+env "${facts[@]}" FACTS_MONTHLY_BUDGET_USD=7.5 FAKE_SECRETS="ketoclub-cloudflare-" \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "dish facts on when asked (#777)" "^FACTS_ENGINE: 'model'$"
+expect "with the model" "^FACTS_MODEL: 'gemma-4-26b-cloudflare'$"
+expect "and the month's cap" "^FACTS_MONTHLY_BUDGET_USD: '7.5'$"
+expect "the key and the account are secrets' references" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest,CLOUDFLARE_API_TOKEN=ketoclub-cloudflare-api-token:latest,CLOUDFLARE_ACCOUNT_ID=ketoclub-cloudflare-account-id:latest "
+expect "which the service may read" "secrets add-iam-policy-binding ketoclub-cloudflare-api-token .*--role roles/secretmanager.secretAccessor"
+absent "and are not in the settings file" "^CLOUDFLARE_"
+fresh
+refuses "dish facts with no key in Secret Manager" env "${facts[@]}" "${scripts}/deploy_service.sh"
+refuses "dish facts with no model" env "${facts[@]}" FACTS_MODEL= "${scripts}/deploy_service.sh"
+refuses "dish facts with a model the price table lacks" env "${facts[@]}" FACTS_MODEL=nope \
+  "${scripts}/deploy_service.sh"
+refuses "a cap that is not a number" env "${facts[@]}" FAKE_SECRETS="ketoclub-cloudflare-" \
+  FACTS_MONTHLY_BUDGET_USD=USD10 "${scripts}/deploy_service.sh"
+refuses "an unknown facts engine" env FACTS_ENGINE=on FAKE_FIRESTORE=1 IMAGE="${image}" \
+  "${scripts}/deploy_service.sh"
+absent "none of them deployed" "run deploy"
 fresh
 # The cap's values are constants in config.sh: the environment cannot raise
 # them (#666).

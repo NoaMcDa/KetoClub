@@ -54,11 +54,18 @@ Firestore store, over the same :class:`app.store.documents.Documents` seam,
 so the in-memory stand-in tests it. :func:`contribution_repository_for`
 picks the one that matches the store.
 
+**A payload apart.** What only a decision needs, a waiting menu and its
+analysis (up to about 1 MiB), is the contribution's *payload*: kept beside
+it (``contribution_payloads``) and read by :meth:`ContributionRepository.payload`
+alone, never by the queue (#771).
+
 **Firestore's reads.** No query needs a composite index
-(``deploy/cloud-run/firestore_setup.sh`` applies none): the queue, a
-restaurant's approved contributions and a person's own are equality queries
-of at most :data:`_QUERY_CAP` documents, put in order here, so the queue
-costs one read per waiting item. The log is ordered by ``order_key``, the
+(``deploy/cloud-run/firestore_setup.sh`` applies none): the queue is ordered
+by one field, ``waiting_since`` (when it joined the queue; null once it is
+out of it), so it costs one read per item answered and starts with the
+longest waiting however many wait. A restaurant's approved contributions
+and a person's own are equality queries of at most :data:`_QUERY_CAP`
+documents, put in order here. The log is ordered by ``order_key``, the
 negated time, because the seam's queries only ascend. ``content`` and
 ``report_reasons`` are left out of indexing
 (``deploy/cloud-run/firestore.indexes.json``).
@@ -71,7 +78,7 @@ import time
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
 
 from sqlalchemy import (
@@ -120,9 +127,14 @@ RESTAURANT_REPORT: Final = "restaurantReport"
 MENU_REPLACEMENT: Final = "menuReplacement"
 """The kind of an upload that would replace the menu of a restaurant
 already on the map (D62): it waits here, and the menu on the map stays,
-until the operator approves it. Its content is the upload itself
-(``upload``), the server's own analysis of it (``analysis``, D55) and a
-summary (``venue_name``, ``dish_count``). It cannot be edited."""
+until the operator approves it. Its content is a summary (``venue_name``,
+``dish_count``); its payload is the upload itself (``upload``) and the
+server's own analysis of it (``analysis``, D55, or null). It cannot be
+edited."""
+
+MAX_WAITING_REPLACEMENTS: Final = 20
+"""The most menu replacements one account may have waiting at once, so one
+person cannot bury the operator's queue (#771)."""
 
 REVIEW_HOURS: Final = 48
 """The owner reviews within 48 hours (#649): a queue item is due then."""
@@ -449,8 +461,20 @@ class ContributionRepository(Protocol):
         target: Target | None,
         content: Mapping[str, Any],
         now: datetime,
+        payload: Mapping[str, Any] | None = None,
     ) -> Contribution:
-        """A new pending contribution."""
+        """A new pending contribution, with the ``payload`` its decision
+        needs, if any. :class:`~app.store.base.StoreFullError` when the
+        payload is past a document limit; nothing is written then."""
+        ...
+
+    async def payload(self, contribution_id: str) -> dict[str, Any] | None:
+        """The payload it was added with, or None."""
+        ...
+
+    async def pending_by(self, uid: str, kind: str, *, limit: int) -> int:
+        """How many contributions of ``kind`` from ``uid`` are pending,
+        counted up to ``limit``."""
         ...
 
     async def get(self, contribution_id: str) -> Contribution | None:
@@ -548,6 +572,15 @@ class ContributionRow(Base):
     # D63: nullable with no default, so ``add_missing_columns`` adds it to an
     # older table; a missing value reads as not flagged.
     flagged: Mapped[bool | None] = mapped_column(Boolean, nullable=True, index=True)
+
+
+class ContributionPayloadRow(Base):
+    """A ``contribution_payloads`` row: a contribution's payload as JSON."""
+
+    __tablename__ = "contribution_payloads"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class ModerationLogRow(Base):
@@ -661,6 +694,7 @@ class SqlContributionRepository:
         target: Target | None,
         content: Mapping[str, Any],
         now: datetime,
+        payload: Mapping[str, Any] | None = None,
     ) -> Contribution:
         made, entry = submitted(
             contribution_id=new_id(),
@@ -670,8 +704,34 @@ class SqlContributionRepository:
             content=content,
             now=now,
         )
-        await run_in_threadpool(self._insert, made, entry)
+        text = None if payload is None else _dumps(payload)
+        await run_in_threadpool(self._insert, made, entry, text)
         return made
+
+    async def payload(self, contribution_id: str) -> dict[str, Any] | None:
+        def _read() -> dict[str, Any] | None:
+            with Session(self._engine) as session:
+                row = session.get(ContributionPayloadRow, contribution_id)
+                return None if row is None else json.loads(row.payload_json)
+
+        return await run_in_threadpool(_read)
+
+    async def pending_by(self, uid: str, kind: str, *, limit: int) -> int:
+        statement = (
+            select(ContributionRow.id)
+            .where(
+                ContributionRow.author_uid == uid,
+                ContributionRow.kind == kind,
+                ContributionRow.status == "pending",
+            )
+            .limit(limit)
+        )
+
+        def _count() -> int:
+            with Session(self._engine) as session:
+                return len(session.scalars(statement).all())
+
+        return await run_in_threadpool(_count)
 
     async def get(self, contribution_id: str) -> Contribution | None:
         return await run_in_threadpool(self._get, contribution_id)
@@ -804,11 +864,17 @@ class SqlContributionRepository:
         with Session(self._engine) as session:
             return [_from_row(row) for row in session.scalars(statement)]
 
-    def _insert(self, record: Contribution, entry: LogEntry) -> None:
+    def _insert(
+        self, record: Contribution, entry: LogEntry, payload_json: str | None
+    ) -> None:
         with Session(self._engine) as session, session.begin():
             row = ContributionRow(id=record.id)
             _fill_row(row, record)
             session.add(row)
+            if payload_json is not None:
+                session.add(
+                    ContributionPayloadRow(id=record.id, payload_json=payload_json)
+                )
             session.add(_log_row(entry))
 
     def _change(
@@ -839,6 +905,9 @@ class SqlContributionRepository:
 CONTRIBUTIONS: Final = "contributions"
 """The Firestore collection of :class:`DocumentContributionRepository`."""
 
+CONTRIBUTION_PAYLOADS: Final = "contribution_payloads"
+"""The Firestore collection of the contributions' payloads, by the same id."""
+
 MODERATION_LOG: Final = "moderation_log"
 """The Firestore collection of its log."""
 
@@ -847,9 +916,16 @@ _QUERY_CAP: Final = 500
 
 _DELETE_PAGE: Final = 100
 
+_EVER: Final = datetime(1970, 1, 1, tzinfo=UTC)
+"""Before anything joined the queue."""
+
 
 def contribution_path(contribution_id: str) -> str:
     return f"{CONTRIBUTIONS}/{contribution_id}"
+
+
+def payload_path(contribution_id: str) -> str:
+    return f"{CONTRIBUTION_PAYLOADS}/{contribution_id}"
 
 
 def log_path(entry_id: str) -> str:
@@ -873,6 +949,8 @@ def _to_document(record: Contribution) -> Document:
         "updated_at": utc(record.updated_at),
         "reviewed_at": _maybe_utc(record.reviewed_at),
         "flagged": record.flagged,
+        # The queue's one key: null keeps it out (module docstring).
+        "waiting_since": utc(record.queued_at) if record.waiting else None,
     }
 
 
@@ -957,6 +1035,7 @@ class DocumentContributionRepository:
         target: Target | None,
         content: Mapping[str, Any],
         now: datetime,
+        payload: Mapping[str, Any] | None = None,
     ) -> Contribution:
         made, entry = submitted(
             contribution_id=new_id(),
@@ -967,12 +1046,41 @@ class DocumentContributionRepository:
             now=now,
         )
 
+        from app.store.firestore_store import checked_document
+
+        kept: Document | None = None
+        if payload is not None:
+            kept = checked_document(
+                payload_path(made.id), {"payload_json": _dumps(payload)}
+            )
+
         async def body(transaction: Transaction) -> Contribution:
             transaction.set(contribution_path(made.id), _to_document(made))
+            if kept is not None:
+                transaction.set(payload_path(made.id), kept)
             transaction.set(log_path(entry.id), _log_document(entry))
             return made
 
         return await self._documents.transaction(body)
+
+    async def payload(self, contribution_id: str) -> dict[str, Any] | None:
+        path = payload_path(contribution_id)
+        found = (await self._documents.get_many([path]))[path]
+        return None if found is None else json.loads(found["payload_json"])
+
+    async def pending_by(self, uid: str, kind: str, *, limit: int) -> int:
+        page = await self._documents.query(
+            Query(
+                CONTRIBUTIONS,
+                limit=limit,
+                where=(
+                    Where("author_uid", "==", uid),
+                    Where("kind", "==", kind),
+                    Where("status", "==", "pending"),
+                ),
+            )
+        )
+        return len(page.documents)
 
     async def get(self, contribution_id: str) -> Contribution | None:
         path = contribution_path(contribution_id)
@@ -980,21 +1088,15 @@ class DocumentContributionRepository:
         return None if found is None else _from_document(contribution_id, found)
 
     async def pending(self, *, limit: int) -> list[Contribution]:
-        # Equality only, so no composite index: the queue is read whole (up
-        # to the cap), pending ones and flagged ones (D63) in two queries,
-        # and put in order here.
-        found: dict[str, Contribution] = {}
-        for where in (Where("status", "==", "pending"), Where("flagged", "==", True)):
-            page = await self._documents.query(
-                Query(CONTRIBUTIONS, limit=_QUERY_CAP, where=(where,))
+        page = await self._documents.query(
+            Query(
+                CONTRIBUTIONS,
+                limit=limit,
+                where=(Where("waiting_since", ">=", _EVER),),
+                order_by="waiting_since",
             )
-            for path, doc in page.documents:
-                record = _from_document(_id_of(path), doc)
-                if record.waiting:
-                    found[record.id] = record
-        records = list(found.values())
-        records.sort(key=lambda record: (record.queued_at, record.id))
-        return records[:limit]
+        )
+        return [_from_document(_id_of(path), doc) for path, doc in page.documents]
 
     async def approved_for(self, rid: str, *, limit: int) -> list[Contribution]:
         query = Query(
@@ -1146,6 +1248,8 @@ def contribution_repository_for(store: Store) -> ContributionRepository:
 
 __all__ = [
     "CONTRIBUTIONS",
+    "CONTRIBUTION_PAYLOADS",
+    "MAX_WAITING_REPLACEMENTS",
     "MENU_REPLACEMENT",
     "MODERATION_LOG",
     "REPORT_REASONS",

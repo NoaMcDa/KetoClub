@@ -12,8 +12,9 @@ reaches it.
 **One transaction per upload.** A menu's restaurant summary and its pin are
 not kept apart in SQL: both are read from the ``stored_menus`` row itself
 (its coordinates, name, counts and score), so the one row an upload writes
-is the whole transaction. A tile (:meth:`SqlTiles.tile`) is a box query over
-the rows, reduced to pins with the same pure functions the Firestore store
+is the whole transaction, and what an upload may do (``app.store.uploads``)
+is decided in it. A tile (:meth:`SqlTiles.tile`) is a box query over the
+rows, reduced to pins with the same pure functions the Firestore store
 writes its tiles with, so both answer the same.
 
 **Keton's prediction log** is the ``predictions`` table, written on a
@@ -62,9 +63,12 @@ from app.store.base import (
     StoredMenuRecord,
     TakenDown,
     Upserted,
+    chosen,
     clusters_of,
     facts_payload,
     facts_text,
+    listed,
+    pin_cells,
     pin_of,
     restaurant_id,
     same_dishes,
@@ -73,6 +77,7 @@ from app.store.base import (
     tile_cell,
     utc,
 )
+from app.store.uploads import UploadMode
 
 MAX_PINS_PER_QUERY: Final = 6000
 """The most rows one tile or cluster cell reads: a Firestore tile's
@@ -86,47 +91,38 @@ is open."""
 
 def summary_of(row: StoredMenu) -> MenuSummary:
     """A ``stored_menus`` row as a :class:`MenuSummary`."""
-    return MenuSummary(**_summary_fields(row))
+    return MenuSummary(**menu_store.summary_fields(row))
 
 
-def record_of(row: StoredMenu) -> StoredMenuRecord:
-    """A ``stored_menus`` row as a :class:`StoredMenuRecord`."""
-    return StoredMenuRecord(
-        **_summary_fields(row),
-        menu_json=row.menu_json,
-        analysis_json=row.analysis_json,
-    )
+def _cells_of(rows: Sequence[StoredMenu]) -> frozenset[str]:
+    """The tile and cluster cells of the pin one restaurant's ``rows``
+    give, if any."""
+    if not rows:
+        return frozenset()
+    rid = restaurant_id(rows[0].source, rows[0].platform_id)
+    return pin_cells(pin_of(rid, [summary_of(row) for row in rows]))
 
 
-def _summary_fields(row: StoredMenu) -> dict[str, Any]:
-    counts = menu_store.stored_counts(row)
-    return {
-        "source": row.source,
-        "platform_id": row.platform_id,
-        "venue_name": row.venue_name,
-        "city": row.city,
-        "address": row.address,
-        "place_id": row.place_id,
-        "latitude": row.latitude,
-        "longitude": row.longitude,
-        "dish_count": row.dish_count,
-        "score": row.score,
-        "counts": counts,
-        "food_score": None if counts is None else row.food_score,
-        "first_seen_at": utc(row.first_seen_at),
-        "last_seen_at": utc(row.last_seen_at),
-        "submission_count": row.submission_count,
-        "origin": row.origin,
-        "fit": None if row.fit_json is None else facts_payload(row.fit_json),
-    }
-
-
-def _cells_of(record: MenuSummary | None) -> set[str]:
-    """The tile and cluster cells a menu's coordinates fall in, if any."""
-    if record is None or record.latitude is None or record.longitude is None:
-        return set()
-    cell = geohash.encode(record.latitude, record.longitude, geohash.TILE_PRECISION)
-    return {cell, cell[: geohash.CLUSTER_PRECISION]}
+def restaurants_in(engine: Engine, area: Area) -> dict[str, tuple[Pin, MenuSummary]]:
+    """Every restaurant with a menu inside ``area``: its pin, which may lie
+    outside it, and the menu the pin shows, by id."""
+    rows = menu_store.located_in(engine, area, limit=MAX_PINS_PER_QUERY)
+    # A place's other menus may lie outside the box: read them too, so the
+    # pin is chosen from all of them, as Firestore's summary is.
+    places = [
+        row.platform_id for row in rows if row.platform_id.startswith(PLACE_KEY_PREFIX)
+    ]
+    extra = menu_store.with_platform_ids(engine, places)
+    menus: dict[str, dict[tuple[str, str], MenuSummary]] = {}
+    for row in [*rows, *extra]:
+        rid = restaurant_id(row.source, row.platform_id)
+        menus.setdefault(rid, {})[(row.source, row.platform_id)] = summary_of(row)
+    found: dict[str, tuple[Pin, MenuSummary]] = {}
+    for rid, summaries in menus.items():
+        pin, summary = pin_of(rid, summaries.values()), chosen(summaries.values())
+        if pin is not None and summary is not None:
+            found[rid] = (pin, summary)
+    return found
 
 
 class SqlMenus:
@@ -150,14 +146,15 @@ class SqlMenus:
         address: str | None = None,
         place_id: str | None = None,
         origin: str | None = None,
+        mode: UploadMode = "merge",
     ) -> Upserted:
-        """``menu_store.upsert``, unchanged; the cells are read around it."""
-        before = await self.get(source, platform_id)
-        created, count = await run_in_threadpool(
+        """``menu_store.upsert``."""
+        return await run_in_threadpool(
             lambda: menu_store.upsert(
                 self._engine(),
                 source=source,
                 platform_id=platform_id,
+                mode=mode,
                 venue_name=venue_name,
                 city=city,
                 menu=menu,
@@ -170,15 +167,12 @@ class SqlMenus:
                 origin=origin,
             )
         )
-        after = await self.get(source, platform_id)
-        cells = _cells_of(before) | _cells_of(after)
-        return Upserted(created=created, submission_count=count, cells=frozenset(cells))
 
     async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
         row = await run_in_threadpool(
             menu_store.get, self._engine(), source, platform_id
         )
-        return None if row is None else record_of(row)
+        return None if row is None else menu_store.record_of(row)
 
     async def restaurant(
         self, source: str, platform_id: str
@@ -196,18 +190,15 @@ class SqlMenus:
         limit: int,
         offset: int,
     ) -> list[MenuSummary]:
-        rows = await run_in_threadpool(
-            lambda: menu_store.in_area(
-                self._engine(),
-                area,
-                min_score=min_score,
-                verdict=verdict,
-                sources=sources,
-                limit=limit,
-                offset=offset,
-            )
+        shown = await run_in_threadpool(restaurants_in, self._engine(), area)
+        pins = listed(
+            [pin for pin, _ in shown.values()],
+            area,
+            min_score=min_score,
+            verdict=verdict,
+            sources=sources,
         )
-        return [summary_of(row) for row in rows]
+        return [shown[pin.id][1] for pin in pins[offset : offset + limit]]
 
     async def set_fit(
         self,
@@ -225,24 +216,24 @@ class SqlMenus:
                 if row is None or not same_dishes(row.menu_json, menu):
                     return frozenset()
                 row.fit_json = facts_text(fit)
-                return frozenset(_cells_of(summary_of(row)))
+                rows = list(
+                    session.scalars(menu_store.restaurant_rows(source, platform_id))
+                )
+                return _cells_of(rows)
 
         return await run_in_threadpool(_set)
 
     async def take_down(self, source: str, platform_id: str) -> TakenDown:
         """Deletes the restaurant's rows (a place's under every source)."""
-        statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
-        if not platform_id.startswith(PLACE_KEY_PREFIX):
-            statement = statement.where(StoredMenu.source == source)
+        statement = menu_store.restaurant_rows(source, platform_id)
 
         def _delete() -> TakenDown:
             with Session(self._engine()) as session, session.begin():
                 rows = list(session.scalars(statement))
-                cells: set[str] = set()
+                cells = _cells_of(rows)
                 for row in rows:
-                    cells |= _cells_of(summary_of(row))
                     session.delete(row)
-                return TakenDown(menus=len(rows), cells=frozenset(cells))
+                return TakenDown(menus=len(rows), cells=cells)
 
         return await run_in_threadpool(_delete)
 
@@ -257,9 +248,7 @@ class SqlMenus:
     ) -> PlaceCorrected:
         """Sets the given fields on the restaurant's rows (a place's
         under every source)."""
-        statement = select(StoredMenu).where(StoredMenu.platform_id == platform_id)
-        if not platform_id.startswith(PLACE_KEY_PREFIX):
-            statement = statement.where(StoredMenu.source == source)
+        statement = menu_store.restaurant_rows(source, platform_id)
         fields = {
             key: value
             for key, value in (
@@ -273,12 +262,10 @@ class SqlMenus:
         def _correct() -> PlaceCorrected:
             with Session(self._engine()) as session, session.begin():
                 rows = list(session.scalars(statement))
-                cells: set[str] = set()
                 for row in rows:
                     for key, value in fields.items():
                         setattr(row, key, value)
-                    cells |= _cells_of(summary_of(row))
-                return PlaceCorrected(menus=len(rows), cells=frozenset(cells))
+                return PlaceCorrected(menus=len(rows), cells=_cells_of(rows))
 
         return await run_in_threadpool(_correct)
 
@@ -294,29 +281,8 @@ class SqlTiles:
         """Every pin whose tile cell starts with ``cell``."""
         west, south, east, north = geohash.bounds(cell)
         area = Area(west=west, south=south, east=east, north=north)
-        engine = self._engine()
-        rows = await run_in_threadpool(
-            lambda: menu_store.located_in(engine, area, limit=MAX_PINS_PER_QUERY)
-        )
-        # A place's other menus may lie outside the box: read them too, so
-        # the pin is chosen from all of them, as Firestore's summary is.
-        places = [
-            row.platform_id for row in rows if row.platform_id.startswith("place/")
-        ]
-        extra = await run_in_threadpool(
-            lambda: menu_store.with_platform_ids(engine, places)
-        )
-        by_restaurant: dict[str, dict[tuple[str, str], MenuSummary]] = {}
-        for row in [*rows, *extra]:
-            rid = restaurant_id(row.source, row.platform_id)
-            by_restaurant.setdefault(rid, {})[(row.source, row.platform_id)] = (
-                summary_of(row)
-            )
-        pins = []
-        for rid, summaries in by_restaurant.items():
-            pin = pin_of(rid, summaries.values())
-            if pin is not None and tile_cell(pin).startswith(cell):
-                pins.append(pin)
+        shown = await run_in_threadpool(restaurants_in, self._engine(), area)
+        pins = [pin for pin, _ in shown.values() if tile_cell(pin).startswith(cell)]
         return sorted(pins, key=lambda pin: pin.id)
 
     async def tile(self, cell: str) -> list[Pin]:

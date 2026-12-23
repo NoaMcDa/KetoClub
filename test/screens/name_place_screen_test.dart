@@ -424,7 +424,54 @@ void main() {
       expect(tick.value, isFalse);
       expect(tick.onChanged, isNull);
       expect(find.text(l10n.namePlaceShareUnavailable), findsOneWidget);
+      // The introduction does not promise the map either (#785).
+      expect(find.text(l10n.namePlaceIntroKept(12)), findsOneWidget);
+      expect(find.text(l10n.namePlaceIntro(12)), findsNothing);
     });
+
+    for (final locale in const [Locale('en'), Locale('he')]) {
+      testWidgets('says over the button what is missing until a place is '
+          'picked (#793), in $locale', (tester) async {
+        // Arrange
+        final harness = _Harness()
+          ..streets.queueFound([_herzl])
+          ..restaurants.queueFound([_vitrina]);
+        await _pump(tester, harness, locale: locale);
+        final l10n = _l10n(tester);
+        String? missing() {
+          final line = find.byKey(const ValueKey('namePlaceMissing'));
+          if (line.evaluate().isEmpty) return null;
+          return tester.widget<Text>(line).data;
+        }
+
+        // Assert: a typed name is not a picked place.
+        expect(missing(), l10n.namePlaceMissingPlace);
+        await _type(tester, 'namePlaceName', 'Vitrina');
+        expect(missing(), l10n.namePlaceMissingPlace);
+
+        // Act and assert: by hand, first the name, then the street.
+        await _type(tester, 'namePlaceName', '');
+        await _tapKey(tester, 'namePlaceAddByHand');
+        expect(missing(), l10n.namePlaceMissingName);
+        await _type(tester, 'namePlaceHandName', 'Vitrina');
+        await _type(tester, 'namePlaceStreet', 'Herzl 10');
+        expect(missing(), l10n.namePlaceMissingStreet);
+        expect(_submit(tester).onPressed, isNull);
+        await _tapKey(tester, 'namePlaceStreetSearch');
+        expect(missing(), l10n.namePlaceMissingStreet);
+        await _tapKey(tester, 'namePlaceStreet-0');
+        expect(missing(), isNull);
+        expect(_submit(tester).onPressed, isNotNull);
+
+        // Act and assert: back in the list, picking a place is enough.
+        await _tapKey(tester, 'namePlaceBackToList');
+        expect(missing(), l10n.namePlaceMissingPlace);
+        await _type(tester, 'namePlaceName', 'Vitrina');
+        await _tapKey(tester, 'namePlaceSearch');
+        await _tapKey(tester, 'namePlaceResult-osm:node/42');
+        expect(missing(), isNull);
+      });
+    }
 
     testWidgets('opens with the place the menu already has', (tester) async {
       // Arrange

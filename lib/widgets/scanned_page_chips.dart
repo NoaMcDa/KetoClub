@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
-import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The row of chips that filters a scanned menu by page: "All pages", one
 /// "Page n" chip per page and, when some dishes could not be placed, a
@@ -54,13 +53,10 @@ class ScannedPageChips extends StatelessWidget {
       // The chip's own tap is excluded with its children, so the node
       // carries it (issue #285).
       onTap: () => onSelected(value),
-      child: FocusRing(
-        borderRadius: BorderRadius.circular(8),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: selected == value,
-          onSelected: (_) => onSelected(value),
-        ),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected == value,
+        onSelected: (_) => onSelected(value),
       ),
     );
     final chips = [

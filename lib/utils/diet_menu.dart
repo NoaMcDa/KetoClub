@@ -8,6 +8,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/diet_rules.dart';
@@ -24,6 +25,13 @@ const int dietFitAmberFloor = 40;
 /// which Keton answers as it always has.
 bool needsDishFacts(Set<DietProfile> profiles) =>
     !setEquals(profiles, const <DietProfile>{DietProfile.keto});
+
+/// The preferences that are about carbs, which is all the drinks guide
+/// knows of a drink (#791).
+const Set<DietProfile> carbDietProfiles = <DietProfile>{
+  DietProfile.keto,
+  DietProfile.lowCarb,
+};
 
 /// One thing about a dish that decided its verdict, shown on its card.
 @immutable
@@ -222,6 +230,41 @@ DietMenuReport judgeByPreferences(
       schemaVersion: MenuAnalysed.currentSchemaVersion,
     ),
     byDish: Map<String, DietDishReport>.unmodifiable(byDish),
+  );
+}
+
+/// What every preference says of [menu]'s dishes, from [facts]: the tally
+/// a map pin carries (`menu_fit` in `backend/app/facts/fit.py`), made on
+/// this device from a menu it read itself (issue #779).
+///
+/// Counts the dishes the menu screen's tiles count, food alone (D21), so
+/// [MenuFit.countsFor] answers what [judgeByPreferences] shows there under
+/// any choice. Null when no food dish was read.
+MenuFit? menuFitOf(Menu menu, MenuFacts facts) {
+  final kinds = dishKindsOf(menu);
+  return MenuFit.tally([
+    for (final dish in menu.allDishes)
+      if (facts.dishes[dish.id] case final DishFacts record
+          when record.itemType != DishItemType.notADish &&
+              (kinds[dish.id] ?? DishKind.food).countsTowardScore)
+        _answersOf(record),
+  ]);
+}
+
+({Set<DietProfile> suits, Set<DietProfile> refuses}) _answersOf(
+  DishFacts facts,
+) {
+  final verdicts = <DietProfile, DietVerdict>{
+    for (final profile in DietProfile.values)
+      profile: dietVerdict(facts, profile).verdict,
+  };
+  Set<DietProfile> saying(DietVerdict verdict) => <DietProfile>{
+    for (final MapEntry(:key, :value) in verdicts.entries)
+      if (value == verdict) key,
+  };
+  return (
+    suits: saying(DietVerdict.suitable),
+    refuses: saying(DietVerdict.notSuitable),
   );
 }
 

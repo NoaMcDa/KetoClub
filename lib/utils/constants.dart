@@ -174,7 +174,7 @@ const String yellowWhyEn =
 
 /// Shown for a `DishVerdict.modifiable` (yellow) dish, Hebrew.
 const String yellowWhyHe =
-    'בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר '
+    'בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר '
     'פחמימות. בקשו את השינוי שמופיע כאן.';
 
 /// Shown for a `DishVerdict.nonKeto` (red) dish, English. `{base}` is
@@ -186,7 +186,7 @@ const String redWhyEn = 'Built on {base}, which cannot be made keto.';
 /// replaced by the matched trigger's display label (see
 /// [nonKetoBaseLabelsHe]). Grammatical for every label with no gender or
 /// number agreement needed: do not prefix the label with `ה`.
-const String redWhyHe = 'המנה מבוססת על {base}, ואי אפשר להפוך אותה לקטוגנית.';
+const String redWhyHe = 'המנה מבוססת על {base}, ואי אפשר להתאים אותה לקיטו.';
 
 // ---------------------------------------------------------------------------
 // Shareable menu card text (issue #54)
@@ -249,7 +249,7 @@ const Map<String, String> ketonWaiterLinesEn = <String, String>{
 /// order as [ketonWaiterLinesEn].
 const Map<String, String> ketonWaiterLinesHe = <String, String>{
   'in_bread': 'בלי הלחם, בצלחת',
-  'fixed_carb_side': 'להחליף את התוספת באופציה קיטוגנית',
+  'fixed_carb_side': 'להחליף את התוספת באחת שמתאימה לקיטו',
   'carb_choice': 'לבחור את האפשרות בלי פחמימה',
   'carb_base_or_topping': 'בלי המצע / בלי התוספת מעל',
   'sweet_sauce_separable': 'בלי הרוטב המתוק, או רוטב בצד',
@@ -309,11 +309,12 @@ const Map<String, String> ketonWhyEn = <String, String>{
   ketonUnsureKey: 'Not sure this dish is keto',
 };
 
-/// **Approved 2026-12-08.** Keton's `why` per rule code, Hebrew. Same keys
+/// **Approved 2026-12-08**, with the diet's name respelled `קיטו` on
+/// 2026-12-22 (issue #797). Keton's `why` per rule code, Hebrew. Same keys
 /// and order as [ketonWhyEn].
 const Map<String, String> ketonWhyHe = <String, String>{
-  'G1': 'מנה קיטוגנית כמו שהיא',
-  'G2': 'מטבל קיטוגני',
+  'G1': 'מתאימה לקיטו כמו שהיא',
+  'G2': 'מטבל שמתאים לקיטו',
   'G3': 'משקה בלי סוכר',
   'Y1': 'מגיעה עם תוספת פחמימתית',
   'Y2': 'מוגשת בתוך לחם',
@@ -324,10 +325,10 @@ const Map<String, String> ketonWhyHe = <String, String>{
   'R1': 'המנה עצמה פחמימה',
   'R2': 'מצופה בציפוי פחמימתי',
   'R3': 'מבושלת עם סוכר או עמילן',
-  'R4': 'בתוך לחם, בלי עיקר קיטוגני',
+  'R4': 'בתוך לחם, בלי עיקר שמתאים לקיטו',
   'R5': 'מטבל פחמימתי',
-  'R6': 'ארוחה משולבת בלי עיקר קיטוגני',
-  ketonUnsureKey: 'לא בטוח שהמנה קיטוגנית',
+  'R6': 'ארוחה משולבת בלי עיקר שמתאים לקיטו',
+  ketonUnsureKey: 'לא בטוח שהמנה מתאימה לקיטו',
 };
 
 /// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
@@ -3068,6 +3069,7 @@ final GuardWords _heCauliflowerLikeGuard = _heGuard(const [
   'קונגאק',
   'שיראטקי',
   'קטו',
+  'קיטו',
   'כרוב',
   'חומץ',
 ]);
@@ -3090,12 +3092,14 @@ final GuardWords _heNoodleGuard = _heGuard(const [
   'קונגאק',
   'שיראטקי',
   'קטו',
+  'קיטו',
 ]);
 
 /// See [ketoQualifierGuardsHe] — `פיצה`.
 final GuardWords _hePizzaGuard = _heGuard(const [
   'כרובית',
   'קטו',
+  'קיטו',
   'שקדים',
   'דלת פחמימות',
 ]);
@@ -3105,6 +3109,7 @@ final GuardWords _hePizzaGuard = _heGuard(const [
 const List<String> _heKetoDoughWords = <String>[
   'כרובית',
   'קטו',
+  'קיטו',
   'שקדים',
   'דל פחמימות',
 ];
@@ -3119,7 +3124,7 @@ const GuardWords _heDoughGuard = (
 );
 
 /// See [ketoQualifierGuardsHe] — `ריזוטו`.
-final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו']);
+final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו', 'קיטו']);
 
 /// See [ketoQualifierGuardsHe] — `צ'יפס`. The one Hebrew guard that is
 /// not fully bidirectional (see [_heGuard]): a vegetable or `קטו` rescues
@@ -3128,24 +3133,35 @@ final GuardWords _heRisottoGuard = _heGuard(const ['כרובית', 'קטו']);
 /// for truffle-parmesan fries, so a cheese after `צ'יפס` is a topping;
 /// "פרמזן צ'יפס" before it is the parmesan crisp.
 const GuardWords _heChipsGuard = (
-  before: <String>['קישואים', 'כרוב', 'פרמזן', 'גבינה', 'קייל', 'קטו'],
-  after: <String>['קישואים', 'כרוב', 'קייל', 'קטו'],
+  before: <String>['קישואים', 'כרוב', 'פרמזן', 'גבינה', 'קייל', 'קטו', 'קיטו'],
+  after: <String>['קישואים', 'כרוב', 'קייל', 'קטו', 'קיטו'],
 );
 
 /// See [ketoQualifierGuardsHe] — shared by `לחמנייה` and `לחם`.
 final GuardWords _heBreadGuard = _heGuard(const [
   'קטו',
+  'קיטו',
   'ענן',
   'שקדים',
   'דלת פחמימות',
 ]);
 
 /// See [ketoQualifierGuardsHe] — `טוסט`.
-final GuardWords _heToastGuard = _heGuard(const ['קטו', 'ענן', 'שקדים']);
+final GuardWords _heToastGuard = _heGuard(const [
+  'קטו',
+  'קיטו',
+  'ענן',
+  'שקדים',
+]);
 
 /// See [ketoQualifierGuardsHe] — the burger words (issue #190): wrapped
 /// in lettuce, or keto, and it already has no bun.
-final GuardWords _heBurgerGuard = _heGuard(const ['חסה', 'בחסה', 'קטו']);
+final GuardWords _heBurgerGuard = _heGuard(const [
+  'חסה',
+  'בחסה',
+  'קטו',
+  'קיטו',
+]);
 
 /// See [ketoQualifierGuardsHe] — `שמרים`: nutritional yeast is a keto
 /// seasoning, not a pastry.
@@ -3293,6 +3309,7 @@ final Map<String, GuardWords> ketoQualifierGuardsHe = <String, GuardWords>{
     'ללא סוכר',
     'ללא סוכרים',
     'קטו',
+    'קיטו',
     'מריר',
     'דל פחמימות',
     'רוטב',
@@ -3450,7 +3467,7 @@ const List<String> _heRicelessRollWords = <String>[
 ];
 
 /// The words that mark a whole Hebrew dish name as adapted (issue #273).
-const List<String> _heKetoNameWords = <String>['קטו', 'דלת פחמימות'];
+const List<String> _heKetoNameWords = <String>['קטו', 'קיטו', 'דלת פחמימות'];
 
 /// See [ketoSubstituteNameWordsHe] — the pizza bases.
 const List<String> _hePizzaNameWords = <String>[
@@ -3507,6 +3524,22 @@ const Map<String, List<String>> triggerSuppresses = <String, List<String>>{
   'דבש תמרים': ['דבש'],
   // Issue #274: the sauce sentence already names the cranberries.
   'רוטב חמוציות': ['חמוציות'],
+  // Issue #806: the bun sentence already swaps the fries.
+  'burger': ['fries'],
+  'burgers': ['fries'],
+  'hamburger': ['fries'],
+  'cheeseburger': ['fries'],
+  'bun': ['fries'],
+  'buns': ['fries'],
+  'burger bun': ['fries'],
+  'לחמנייה': ["צ'יפס"],
+  'לחמניה': ["צ'יפס"],
+  'לחמניות': ["צ'יפס"],
+  'לחמניית': ["צ'יפס"],
+  'לחמנית': ["צ'יפס"],
+  'המבורגר': ["צ'יפס"],
+  'בורגר': ["צ'יפס"],
+  "צ'יזבורגר": ["צ'יפס"],
 };
 
 // ---------------------------------------------------------------------------
@@ -3844,7 +3877,7 @@ const String dietaryRuleWhyEn =
 
 /// Shown for a dish a dietary rule alone made yellow, Hebrew (issue #56).
 const String dietaryRuleWhyHe =
-    'המנה מתאימה לקטו, אבל לא לאחד הכללים שהפעלתם '
+    'המנה מתאימה לקיטו, אבל לא לאחד הכללים שהפעלתם '
     'בהגדרות. בקשו את השינוי שמופיע כאן.';
 
 // ---------------------------------------------------------------------------

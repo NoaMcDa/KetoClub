@@ -108,6 +108,13 @@ def text_pdf(pages: Sequence[Sequence[TextLine]], alphabet: str = "") -> bytes:
     return bytes(out)
 
 
+def webp(width: int, height: int) -> bytes:
+    """The start of an extended WebP that says it is ``width`` x ``height``:
+    its header only, since nothing here decodes one."""
+    canvas = (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    return b"RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00" + bytes(4) + canvas
+
+
 def png(width: int, height: int, *, colour_type: int = 0, value: int = 255) -> bytes:
     """A PNG of one flat value: grey (type 0), RGB (2) or RGBA (6, fully
     opaque), 8 bits, every row with filter 0."""

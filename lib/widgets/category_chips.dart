@@ -5,7 +5,6 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
-import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The horizontal row of category chips above the dish list (issue #51):
 /// one chip per name in `MenuController.visibleCategories`, in menu order.
@@ -57,12 +56,9 @@ class CategoryChips extends StatelessWidget {
           // node carries it (issue #285): otherwise a screen reader
           // announces a button that a double-tap cannot press.
           onTap: () => onSelected(category),
-          child: FocusRing(
-            borderRadius: BorderRadius.circular(8),
-            child: ActionChip(
-              label: _label(category, ambient),
-              onPressed: () => onSelected(category),
-            ),
+          child: ActionChip(
+            label: _label(category, ambient),
+            onPressed: () => onSelected(category),
           ),
         ),
     ];

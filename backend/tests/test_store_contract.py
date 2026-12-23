@@ -8,6 +8,7 @@ stores cannot drift apart.
 """
 
 import asyncio
+import logging
 import math
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -16,8 +17,13 @@ from typing import Any
 import pytest
 
 from app.keto.models import MenuAnalysed
-from app.store import geohash
+from app.keto.score import VerdictCounts
+from app.services import menu_store
+from app.store import firestore_store, geohash
 from app.store.base import Area, MonthSpend, Pin, Store, restaurant_id
+from app.store.firestore_store import FirestoreStore
+from app.store.sql import SqlStore
+from app.store.uploads import UploadMode
 from tests.store_support import (
     ALL_GREEN,
     ALL_RED,
@@ -55,6 +61,7 @@ async def _put(
     address: str | None = None,
     place_id: str | None = None,
     menu_json: dict[str, Any] | None = None,
+    mode: UploadMode = "merge",
 ) -> Any:
     return await store.menus.upsert(
         source=source,
@@ -69,6 +76,7 @@ async def _put(
         address=address,
         place_id=place_id,
         origin=origin,
+        mode=mode,
     )
 
 
@@ -211,6 +219,219 @@ async def test_two_sources_of_one_place_are_two_menus(store: Store) -> None:
     assert (website.counts.green, scan.counts.green) == (3, 0)
 
 
+# --- what an upload may do to a restaurant on the map (D62) ----------------------
+
+PLACE = "place/osm:node/42"
+OTHER_MENU: dict[str, Any] = {**menu(), "categories": menu()["categories"][:1]}
+LATER = NOW + timedelta(hours=1)
+
+
+async def _map(store: Store) -> list[dict[str, Any]]:
+    """Every pin around Tel Aviv, Jaffa and Haifa."""
+    return [
+        pin.as_json()
+        for at in (TEL_AVIV, JAFFA, HAIFA)
+        for pin in await store.tiles.tile(_cell(at))
+    ]
+
+
+async def test_a_guarded_upload_puts_a_new_restaurant_on_the_map(store: Store) -> None:
+    result = await _put(store, PLACE, mode="guarded")
+
+    assert (result.created, result.refused, result.submission_count) == (True, False, 1)
+    assert len(await _map(store)) == 1
+
+
+@pytest.mark.parametrize("source", ["scan", "website"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"menu_json": OTHER_MENU},
+        {"venue_name": "Stranger"},
+        {"city": "visit evil.example"},
+        {"address": "Herzl 1"},
+        {"at": HAIFA},
+        {"place_id": "osm:node/43"},
+    ],
+    ids=lambda change: next(iter(change)),
+)
+async def test_a_guarded_upload_never_changes_a_restaurant_on_the_map(
+    store: Store, source: str, change: dict[str, Any]
+) -> None:
+    """#759: the restaurant is the place, so the same change is refused
+    under the source its menu has and under the other one."""
+    await _put(store, PLACE, source="website", origin="seed", address="Dizengoff 1")
+    before = await _map(store)
+
+    result = await _put(
+        store, PLACE, **{"source": source, "now": LATER, "mode": "guarded", **change}
+    )
+
+    assert (result.created, result.refused, result.submission_count) == (False, True, 1)
+    assert result.cells == frozenset()
+    assert await _map(store) == before
+    assert await store.menus.get("scan", PLACE) is None
+    record = await store.menus.get("website", PLACE)
+    assert record is not None
+    assert (record.city, record.last_seen_at) == ("Tel Aviv", NOW)
+
+
+@pytest.mark.parametrize("source", ["scan", "website"])
+async def test_the_same_menu_read_again_is_a_sighting_of_the_one_shown(
+    store: Store, source: str
+) -> None:
+    """#767: when it was read, and the ids it was read with, are not the
+    menu. Nothing the sender sent is stored: not the pin's mark either."""
+    await _put(store, PLACE, source="website", origin="seed")
+    stored = await store.menus.get("website", PLACE)
+    [pin] = await _map(store)
+    read_again = {**menu(), "fetchedAt": "2026-12-20T12:00:00.000Z"}
+    for category in read_again["categories"]:
+        for each in category["dishes"]:
+            each["id"] += "-again"
+
+    result = await _put(
+        store,
+        PLACE,
+        source=source,
+        menu_json=read_again,
+        analysis=ALL_GREEN,
+        origin="pdf",
+        place_id="osm:node/42",
+        now=LATER,
+        mode="guarded",
+    )
+
+    assert (result.created, result.refused, result.submission_count) == (
+        False,
+        False,
+        2,
+    )
+    assert await _map(store) == [pin]
+    assert pin["source"] == "seed"
+    record = await store.menus.get("website", PLACE)
+    assert record is not None and stored is not None
+    assert record.menu_json == stored.menu_json
+    assert record.analysis_json == stored.analysis_json
+    assert record.last_seen_at == LATER
+    assert await store.menus.get("scan", PLACE) is None
+
+
+async def test_a_sighting_brings_an_analysis_of_the_very_dishes(store: Store) -> None:
+    await _put(store, PLACE, analysis=None)
+
+    await _put(store, PLACE, analysis=ALL_GREEN, now=LATER, mode="guarded")
+
+    [pin] = await _map(store)
+    assert (pin["green"], pin["score"]) == (3, 10.0)
+
+
+@pytest.mark.parametrize("source", ["scan", "website"])
+async def test_a_replacement_is_the_menu_the_map_shows(
+    store: Store, source: str
+) -> None:
+    """#766: also with no analysis where one was stored, and with no
+    coordinates of its own; what it leaves out stays as the map had it."""
+    await _put(
+        store,
+        PLACE,
+        source="website",
+        origin="seed",
+        address="Dizengoff 1",
+        now=LATER,
+    )
+
+    result = await _put(
+        store,
+        PLACE,
+        source=source,
+        menu_json=OTHER_MENU,
+        analysis=None,
+        venue_name="Hamosad Bar",
+        city=None,
+        at=None,
+        now=NOW,  # a clock behind the shown menu's
+        mode="replace",
+    )
+
+    assert result.refused is False
+    [pin] = await _map(store)
+    assert (pin["name"], pin["score"], pin["green"]) == ("Hamosad Bar", None, 0)
+    assert (pin["lat"], pin["lng"]) == TEL_AVIV
+    assert pin["source"] == source
+    record = await store.menus.restaurant(source, PLACE)
+    assert record is not None
+    assert record.dish_count == 3
+    assert record.analysis_json is None
+    assert (record.city, record.address) == ("Tel Aviv", "Dizengoff 1")
+
+
+async def test_a_replacement_of_the_name_alone_keeps_the_analysis(
+    store: Store,
+) -> None:
+    await _put(store, PLACE, analysis=ALL_GREEN)
+
+    await _put(store, PLACE, analysis=None, venue_name="New", now=LATER, mode="replace")
+
+    [pin] = await _map(store)
+    assert (pin["name"], pin["green"]) == ("New", 3)
+
+
+async def test_a_replacement_elsewhere_names_every_cell_it_changed(
+    store: Store,
+) -> None:
+    """The pin leaves the other source's cell: the tile cache must forget
+    that one too."""
+    await _put(store, PLACE, source="website")
+
+    result = await _put(
+        store, PLACE, source="scan", at=HAIFA, now=LATER, mode="replace"
+    )
+
+    assert {_cell(TEL_AVIV), _cell(HAIFA)} <= result.cells
+    assert await store.tiles.tile(_cell(TEL_AVIV)) == []
+
+
+# --- the recount after a change of the keto code ----------------------------------
+
+
+async def _recount(store: Store) -> int:
+    if isinstance(store, SqlStore):
+        return menu_store.refresh_counts(store.engine)
+    assert isinstance(store, FirestoreStore)
+    return await store.menus.refresh_counts()
+
+
+async def test_one_menu_that_fails_does_not_stop_the_recount(
+    store: Store, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#773: with every page full of menus already met, too."""
+    monkeypatch.setattr(firestore_store, "REFRESH_PAGE", 2)
+    monkeypatch.setattr(menu_store, "counts_version", lambda: "old")
+    for index in range(5):
+        await _put(store, f"scan/{index}")
+    monkeypatch.setattr(menu_store, "counts_version", lambda: "new")
+    count, calls = menu_store.food_counts, 0
+
+    def failing(menu_json: str, analysis_json: str | None) -> VerdictCounts | None:
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            raise ValueError("a menu that does not read")
+        return count(menu_json, analysis_json)
+
+    monkeypatch.setattr(menu_store, "food_counts", failing)
+
+    with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
+        assert await _recount(store) == 3
+
+    assert calls == 5
+    assert any("ValueError" in record.getMessage() for record in caplog.records)
+    # The two that failed are still stale: the next start tries them again.
+    monkeypatch.setattr(menu_store, "food_counts", count)
+    assert await _recount(store) == 2
+
+
 # --- the area query (GET /v1/restaurants) ----------------------------------------
 
 
@@ -267,6 +488,25 @@ async def test_in_area_filters_and_pages(store: Store) -> None:
     everything = await area()
     assert await area(limit=2) == everything[:2]
     assert await area(limit=2, offset=2) == everything[2:4]
+
+
+async def test_in_area_lists_a_place_once_by_the_menu_shown(store: Store) -> None:
+    await _put(store, "place/p1", source="website", analysis=ALL_GREEN)
+    await _put(store, "place/p1", source="scan", analysis=MIXED, now=LATER)
+    # Shown where its newest menu says, though an older one is in the area.
+    await _put(store, "place/p2", source="website", analysis=ALL_GREEN)
+    await _put(store, "place/p2", source="scan", at=HAIFA, now=LATER)
+
+    async def area(**filters: Any) -> list[tuple[str, str]]:
+        query: dict[str, Any] = {"min_score": None, "verdict": None, "sources": ()}
+        found = await store.menus.in_area(
+            CENTRE, **{**query, **filters}, limit=10, offset=0
+        )
+        return [(summary.source, summary.platform_id) for summary in found]
+
+    assert await area() == [("scan", "place/p1")]
+    assert await area(verdict="modifiable") == [("scan", "place/p1")]
+    assert await area(sources=("website",)) == []
 
 
 # --- which preferences a menu's dishes suit (D64) --------------------------------

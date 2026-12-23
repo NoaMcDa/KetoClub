@@ -346,7 +346,7 @@ for issue #38, and `backend/README.md` the 10bis curl for issue #44.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Web: "A web browser cannot read Wolt menus" | no backend configured | run §2 and add the `--dart-define` (§3) |
-| "Keton is not available on this build or server" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
+| "These results are based on keywords only" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
 | "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
 | Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
 | Nearby search says "blocked by browser" | web without a backend | §3 |

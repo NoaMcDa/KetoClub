@@ -20,7 +20,8 @@ from app.moderation.contributions import (
     reviewed,
     submitted,
 )
-from app.store.documents import InMemoryDocuments
+from app.store.base import StoreFullError
+from app.store.documents import CountingDocuments, InMemoryDocuments
 from tests.store_support import STORE_KINDS, open_store
 
 NOW = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
@@ -84,6 +85,91 @@ async def test_the_queue_is_oldest_first(contributions: ContributionRepository) 
         early.id,
         middle.id,
     ]
+
+
+async def test_the_longest_waiting_come_first_however_many_wait(
+    contributions: ContributionRepository,
+) -> None:
+    """#771: a flagged one takes its place among the pending ones, and what
+    left the queue takes none."""
+    made = [await _add(contributions, at=NOW + timedelta(hours=n)) for n in range(5)]
+    await contributions.review(made[0].id, "reject", NOW)
+    await contributions.review(made[1].id, "approve", NOW)
+    await contributions.report(made[1].id, "spam", NOW + timedelta(hours=9), hide=False)
+
+    queue = await contributions.pending(limit=2)
+
+    assert [item.id for item in queue] == [made[2].id, made[3].id]
+    assert [item.id for item in await contributions.pending(limit=10)] == [
+        made[2].id,
+        made[3].id,
+        made[4].id,
+        made[1].id,
+    ]
+
+
+async def test_a_payload_is_read_only_when_asked_for(
+    contributions: ContributionRepository,
+) -> None:
+    payload = {"upload": {"menu": {"categories": ["עיקריות"]}}, "analysis": None}
+    made = await contributions.add(
+        kind="menuReplacement",
+        author_uid="u1",
+        target=PLACE,
+        content={"dish_count": 1},
+        now=NOW,
+        payload=payload,
+    )
+    plain = await _add(contributions, at=NOW + timedelta(hours=1))
+
+    [listed, _] = await contributions.pending(limit=10)
+    assert listed.content == {"dish_count": 1}
+    assert await contributions.payload(made.id) == payload
+    assert await contributions.payload(plain.id) is None
+    await contributions.review(made.id, "approve", NOW)
+    assert await contributions.payload(made.id) == payload
+
+
+async def test_a_persons_waiting_ones_of_a_kind_are_counted(
+    contributions: ContributionRepository,
+) -> None:
+    first = await _add(contributions)
+    await _add(contributions)
+    await _add(contributions, author="u2")
+
+    assert await contributions.pending_by("u1", "waiterLine", limit=10) == 2
+    assert await contributions.pending_by("u1", "waiterLine", limit=1) == 1
+    assert await contributions.pending_by("u1", "menuReplacement", limit=10) == 0
+    await contributions.review(first.id, "reject", NOW)
+    assert await contributions.pending_by("u1", "waiterLine", limit=10) == 1
+
+
+async def test_a_payload_over_a_document_is_refused_and_nothing_is_written() -> None:
+    """#768: Firestore holds 1 MiB a document."""
+    documents = InMemoryDocuments()
+
+    with pytest.raises(StoreFullError):
+        await DocumentContributionRepository(documents).add(
+            kind="menuReplacement",
+            author_uid="u1",
+            target=PLACE,
+            content={},
+            now=NOW,
+            payload={"upload": "א" * 600_000},
+        )
+
+    assert documents.documents == {}
+
+
+async def test_the_queue_costs_a_read_an_item_and_no_payload() -> None:
+    documents = CountingDocuments(InMemoryDocuments())
+    repository = DocumentContributionRepository(documents)
+    for _ in range(6):
+        await _add(repository)
+    documents.count.reads = 0
+
+    assert len(await repository.pending(limit=3)) == 3
+    assert documents.count.reads == 3
 
 
 async def test_a_missing_contribution_reads_as_none(
@@ -535,6 +621,7 @@ async def test_a_document_holds_no_install_id_and_no_name() -> None:
         "updated_at",
         "reviewed_at",
         "flagged",
+        "waiting_since",
     }
     [log] = [
         doc for path, doc in documents.documents.items() if "moderation_log" in path

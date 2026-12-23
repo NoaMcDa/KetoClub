@@ -50,18 +50,18 @@ Routes shipped so far:
 | `GET /v1/map/clusters/{cell4}` | D47 | **yes** (rate limiting only) | **yes** (the same bucket) | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
 | `POST /v1/confirmations` | #656 | **yes** (counted once per install, never stored) | **yes** (`CONFIRMATIONS_RATE_LIMIT_*`) | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | **yes** (rate limiting only) | **yes** (`CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE`) | How many diners each dish of that restaurant worked for (D54) |
-| `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
+| `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | A complete analysis of a menu the client holds (D25), see below |
 | `POST /v1/facts` | D64 | **yes** (rate limiting only) | **yes** (`FACTS_RATE_LIMIT_*`, only when the model is asked), and a monthly money cap | A menu's dishes as diet-neutral facts, read by a paid model; **off by default** (503 `notConfigured`), see "Dish facts" |
-| `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
-| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
+| `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | A pasted menu, read and analysed (D18, D25), see below |
+| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`; and `RULES_RATE_LIMIT_*` for a rules answer; empty → 429) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
 | `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
 The website route, `POST /v1/menus`, the two restaurant routes, the four
 D25 routes and the street search require `X-KetoClub-Install-Id`
-and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
-reading pages, and a rules answer, spend nothing). A missing or malformed
+and enforce a per-install limit (`/v1/scan` spends Keton's bucket or the
+rule engine's, and nothing for reading the pages). A missing or malformed
 install id is answered
 `400 {"reason":"badResponse"}`.
 
@@ -75,8 +75,8 @@ default ("Dish facts", D64). Only `app/facts_model/` may name a provider:
 nothing else in `app/`, `tools/` or `.env.example` does
 (`tests/test_no_gemini.py` pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
 table is dropped at startup (`app/services/cache_purge.py`,
-`drop_retired_tables`). Keton's bucket is the only analysis bucket; empty,
-it is the rules stamped `rateLimited` on every route, never a 429. A setting
+`drop_retired_tables`). Keton's bucket and, since #761, the rule engine's are the only analysis buckets; Keton's empty,
+it is the rules stamped `rateLimited` on every route. A setting
 an older release read, still in `.env`, is ignored at startup with one
 `ketoclub.config` warning naming it, never its value (see "Configuration").
 
@@ -199,7 +199,12 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   "0.4"}` (#514), or the rule engine's `{"kind": "rules", "reason": …}`:
   `notConfigured` (engine `off`, a source not listed, no bundle loaded),
   `rateLimited` (Keton's bucket empty) or `badResponse` (Keton failed). A
-  rules answer is never an error here. An app older than #514 cannot read
+  rules answer is never an error here. The rule engine works in worker
+  threads, 40 dishes at a time, and spends a bucket of its own
+  (`RULES_RATE_LIMIT_*`, #761): empty, the answer is 429 `rateLimited` and
+  the app judges the menu with the rule engine it carries
+  (`/v1/website-menu` answers the menu with `analysis: null` instead). A
+  menu with more than `CLASSIFY_MAX_DISHES` dishes is 413 `tooLarge`. An app older than #514 cannot read
   `kind: "model"`.
 - **Analysis cache** (`analysis_cache`, `ANALYSIS_CACHE_TTL_SECONDS`): keyed
   by `sha256(menuDigest|model|schemaVersion|netCarbLimitGrams|constraints)`,
@@ -226,7 +231,7 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `keton`, or `rules` (engine `keton` with the source unlisted or no bundle
   loaded). Keton spends its own bucket (`KETON_RATE_LIMIT_*`) just before an
   inference: empty, every route answers 200 with the rules stamped
-  `rateLimited`, never a 429 (#557; `/v1/classify` and `/v1/text-menu` used
+  `rateLimited`, not a 429 (#557; `/v1/classify` and `/v1/text-menu` used
   to answer 429). A dish whose Keton input does not
   validate (#544) takes the rule engine's verdict inside the Keton-stamped
   analysis; a menu with no valid dish, an inference error and an analysis
@@ -308,16 +313,26 @@ cache, Keton, then the rule engine.
 | 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
 | 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
 | 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
+| 503 `busy` | `SCAN_MAX_WAITING` scans wait for the reader already, or this one waited `SCAN_MAX_WAIT_SECONDS` (#764); the app reads it as the server being unavailable |
+| 504 `timeout` | `SCAN_DEADLINE_SECONDS` passed with no dish read (#764) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
-thread; a second waits its turn. A photographed page costs about 5 s of one
+thread; `SCAN_MAX_WAITING` more wait their turn, each holding its decoded
+pages only. A scan has `SCAN_DEADLINE_SECONDS`, its wait included: a read
+still going then stops and answers with the pages it has read (the others are
+in `unreadPages`), and a scan whose client has gone stops within about a
+second, a running Tesseract included. The files themselves are opened in a
+process of their own (`app/reading/pdf_worker.py`), with at most 768 MiB of
+memory and 30 s a file: 2.4 KB of PDF can ask PDFium for gigabytes. A PDF
+page holds at most 30,000 characters (one with more is unread) and a request
+150,000 (#760). A photographed page costs about 5 s of one
 desktop core with the `tessdata_best` models (the default since
 2026-12-16), and a dense page up to 19 s (#571, "Which models";
 `tessdata_fast` took about 3 s and 8 s). Reading spends no bucket; Keton's is spent only by a
 Keton inference, as for a paste. The route never writes `stored_menus`.
 Pages are dropped: nothing stores them, and the one log line,
-`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
-outcome=<...>`, carries counts only, never a word read from a page.
+`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> timedOut=<n>
+dishes=<n> outcome=<...>`, carries counts only, never a word read from a page.
 
 The answer may also carry `tooSmallPages` (#565: pages whose photograph was
 too small to read well; the app asks for them again) and `unreadPages` (pages
@@ -657,8 +672,9 @@ FACTS_ENGINE=model FACTS_MODEL=<its name in app/facts_model/prices.json> \
 
 The key is read from the process's environment when a request is sent, goes
 into one request header, and is in no log line, error, address or stored
-row. On Cloud Run nothing sets these yet: `deploy_service.sh` passes no
-`FACTS_*` setting and mounts no provider key.
+row. On Cloud Run `deploy_service.sh` passes the engine, the model and the
+month's cap, off by default, and mounts the key from Secret Manager
+(`docs/DEPLOY_CLOUD_RUN.md`, section 18).
 
 **How a menu is read** (`app/services/facts_extract.py`). Batches of
 `FACTS_BATCH_DISHES`, at most `FACTS_MAX_CONCURRENT_REQUESTS` at once, over
@@ -699,7 +715,9 @@ days**: facts about a dish's text do not go stale, so the time only decides
 how soon a menu nobody opens leaves, and a shorter one would pay again for
 the same words. A menu read in part is kept in part, and only the dishes that
 are worth another try are asked for when it is next opened; a dish the model
-answered badly twice in one opening stays unread until its entry expires.
+answered badly twice in one opening stays unread until its entry expires. A
+menu of which nothing at all could be read is remembered for **a day**
+(#765): it answers 502 `badResponse` and is not paid for again until then.
 
 **What is kept and logged.** The provider gets dish text, headings and
 options: no install id, address, venue name or place. The cache row holds a
@@ -1216,14 +1234,18 @@ hit, any rules answer (including the kill switch, an unlisted source, an
 empty bucket and a failed inference), a dish whose input did not validate,
 and a source listed in `PREDICTION_LOG_SKIP_SOURCES`.
 
-**It never slows down or fails a request.** `record` does no I/O: it starts
-one background task on the event loop (the SQL store writes on its own
-one-thread executor) and returns; its body cannot raise. Each write is
+**It never fails a request, and holds one for a moment only.** `record` does
+no I/O: it starts one task on the event loop (the SQL store writes on its own
+one-thread executor) and returns; its body cannot raise. The answer then
+waits for the write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most: Cloud Run
+gives an instance a CPU only while it answers a request, so a write left for
+after the answer was lost (#772). A slower one goes on behind it. Each write is
 bounded by `PREDICTION_LOG_TIMEOUT_SECONDS`; any error is one line
 `prediction_log outcome=failed error=<type name>` on `ketoclub.prediction_log`
 and the document is dropped. No line carries dish text, a dish id or an
 error's message. At most 64 writes wait; past that a write is dropped and
-counted (`outcome=dropped`). A write still waiting at shutdown is cancelled.
+counted (`outcome=dropped`). At shutdown the
+writes under way get the same wait, and what is left is cancelled.
 
 **Its outcomes are counted (#553)** in `GET /v1/admin/metrics`'s
 `prediction_log` block ("Classification counters" below): whether the log
@@ -1456,12 +1478,23 @@ The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
 "submission_count": n}`, keeps `first_seen_at` and moves `last_seen_at`.
 The menu and its analysis are replaced together, so a stored analysis always
-describes the stored menu (#688): an upload without an analysis replaces the
-menu only when the row has no served analysis either (a retired engine's,
-#557, is dropped with it), and otherwise only counts as a sighting. A null
-(or omitted) `venue_name`, `city`, `analysis`, coordinate pair, `address` or
-`place_id` never erases what an earlier upload stored.
-`submission_count` counts uploads, not distinct installs.
+describes the stored menu (#688). A null (or omitted) `venue_name`, `city`,
+`analysis`, coordinate pair, `address` or `place_id` never erases what an
+earlier upload stored. `submission_count` counts uploads, not distinct
+installs.
+
+**What an upload may change** (D62, #759, `app/store/uploads.py`) is decided
+inside the write, against the *restaurant*: a place's menus under every
+source are one restaurant, and the menu compared is the one the map shows.
+A first menu is stored. The same menu again (the dishes, prices and currency
+the same; fetch times, dish ids and spacing do not count), with no name,
+city, address, place id or coordinates that differ, is a sighting: it counts,
+moves `last_seen_at` and changes nothing the map shows. Anything else is not
+stored: **202** `{"queued": true}`, and it waits for the owner's review, or,
+from an account she marked trusted, it is stored at once and becomes the menu
+shown. One account may have 20 replacements waiting; the next is 429
+`rateLimited`. Only the operator's seed route still merges an upload into the
+row of its own source.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,
 platform_id, venue_name, city, menu, analysis, dish_count, score,
@@ -1523,6 +1556,11 @@ sources and `vocabulary.json`. A dish's kind is never stored.
 | `source` | Optional and repeatable, `scan` or `website` |
 | `limit` | 1–200, default 100 |
 | `offset` | 0–2000, default 0 |
+
+A box is clipped to Israel first (one wholly outside answers an empty list
+and reads nothing), and a place with menus under two sources is listed once,
+by the menu the map shows. On Firestore a box larger than about 140 by 80 km
+is answered for its middle (see "Reads" below).
 
 It answers `{restaurants: [...], next_offset}`, best score first, then
 restaurants with no score, newer first within a score; `next_offset` is
@@ -1647,9 +1685,12 @@ dish facts' cache and monthly bill (D64).
 **Reads, as Firestore bills them** (pinned by `tests/test_map_read_budget.py`
 with a read-counting wrapper): a tile 1, a cluster cell 1, opening the map
 (a 3 x 3 block of tiles) at most 9 and nothing again for 10 minutes, a
-restaurant page 2, a stored menu 1. `GET /v1/restaurants?bbox=` reads every
-restaurant in the box's latitude band (at most 5,000), so the map should use
-the tiles.
+restaurant page 2, a stored menu 1, an upload 4. `GET /v1/restaurants?bbox=`
+(#763) reads the box's cluster cells (at most 32), then the tiles that hold a
+pin (at most 64, nearest the middle first), filters and orders by what the
+pins say, and reads one document for each restaurant it answers: at most 297
+for a page of 200, whatever the map holds. Past either limit it logs one
+warning. The map uses the tiles, which cost less.
 
 **Tests.** `tests/test_store_contract.py` runs one suite against the SQL
 store, the Firestore store over an in-memory stand-in of Firestore's rules,
@@ -1699,14 +1740,14 @@ route takes too; every other route keeps `reject_authorization`, and
 - A write and the deletion (any method but `GET`) also ask Firebase whether
   the token was revoked or its user disabled or deleted (`check_revoked`,
   D52): 401 if so, 503 `identityUnavailable` if Google cannot answer (it
-  needs the same credentials as deleting a user). A `GET` keeps the local
-  check. The app signs the person out on any 401.
+  needs Application Default Credentials with `firebaseauth.users.get`, #762).
+  A `GET` keeps the local check. The app signs the person out on any 401.
 - `PUT` body `{"nickname": str | null, "anonymous": bool}`; nickname rules
   in `app/accounts/nickname.py` (422 `nicknameTooShort`, `nicknameTooLong`,
   `nicknameCharacters`, `nicknameReserved`, `nicknameRequired`).
 - `DELETE` deletes the row, then the Firebase Auth user (needs Application
-  Default Credentials with `roles/firebaseauth.admin`); 204, or 503
-  `identityUnavailable` with the row already gone, safe to repeat.
+  Default Credentials with `firebaseauth.users.delete`,
+  `docs/ACCOUNTS_SETUP.md` section 5); 204, or 503 `identityUnavailable` with the row already gone, safe to repeat.
 - `ACCOUNTS_ENABLED=false` unmounts the router (404).
 
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
@@ -1750,7 +1791,10 @@ in `app/moderation/contributions.py`: a `contributions` table and a
 `moderation_log` table on SQL, `contributions/{id}` and
 `moderation_log/{id}` documents on Firestore, behind
 `ContributionRepository` (`contribution_repository_for(store)`), outside
-the `Store` interface. The log holds what was done, by which action, and
+the `Store` interface. A queued menu is kept apart from its item
+(`contribution_payloads`, #768), so listing the queue never reads a menu:
+`GET /v1/admin/queue` shows the item's summary and
+`GET /v1/admin/contributions/{id}` the whole upload. The log holds what was done, by which action, and
 the operator's note, never a contribution's words or who sent it.
 
 - `POST /v1/reports` (no account; install id, App Check on writes): body
@@ -1783,6 +1827,8 @@ the operator's note, never a contribution's words or who sent it.
   Approving a restaurant's report takes the restaurant off the map: every
   menu of a `place/` key under every source, or the one menu otherwise
   (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  The diners' confirmation counts stay, for a restaurant that comes back
+  (#774).
   A `flagged` item (reported, still shown, D63) is kept with `approve` and
   taken down with `reject` or `remove`; what approval changes (a
   correction, a replacement menu) is applied only the first time.
@@ -1893,10 +1939,11 @@ buckets (D59), beside the per-install buckets: a light read
 `IP_RATE_LIMIT_PER_MINUTE` (120). Over either, `429
 {"reason":"rateLimited"}` with CORS headers, before any route runs
 (`app/services/ip_rate_limit.py`). A preflight spends nothing. The light
-reads are the map's tiles and clusters, `GET /v1/restaurants` and a
-restaurant, a stored menu (`GET /v1/menus/…`), a scan's status, `GET
+reads are the map's tiles and clusters, one restaurant (`GET
+/v1/restaurants/…`), a stored menu (`GET /v1/menus/…`), a scan's status, `GET
 /v1/me`, `GET /v1/suggestions` and `/mine`, the health check and the
-schema and docs pages; the heavy ones are the analyses (`/v1/classify`,
+schema and docs pages; the heavy ones are `GET /v1/restaurants?bbox=` (up to
+297 store reads, #763), the analyses (`/v1/classify`,
 `/v1/text-menu`), `/v1/scan`, the website routes, the street search,
 every write (`POST /v1/menus`, `POST /v1/reports`, `POST
 /v1/suggestions`, `PUT` and `DELETE /v1/me`), every operator route under
@@ -2146,7 +2193,8 @@ the full list with defaults and descriptions.
 | `FACTS_MAX_CONCURRENT_REQUESTS` | `6` | Requests to the model at once, across the server |
 | `PREDICTION_LOG_ENABLED` | `false` | `true`, with `CLASSIFIER_ENGINE=keton`, writes one document per fresh Keton answer to the store's `predictions` (#535, D47). Replaces `MONGODB_URI` |
 | `PREDICTION_LOG_RETENTION_DAYS` | `90` | Days a prediction document is kept (`expires_at`); Firestore's TTL policy or the SQL purge deletes it after |
-| `PREDICTION_LOG_TIMEOUT_SECONDS` | `5` | Longest one write may take; past it the document is dropped and counted as failed. A request never waits |
+| `PREDICTION_LOG_TIMEOUT_SECONDS` | `5` | Longest one write may take; past it the document is dropped and counted as failed |
+| `PREDICTION_LOG_WAIT_SECONDS` | `1` | Longest an answer waits for its document to be written (#772); `0` never waits, which loses documents on a host that stops the CPU between requests |
 | `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
 | `STORE_BACKEND` | `sql` | `sql` (SQLAlchemy over `DATABASE_URL`) or `firestore` (D47); see "The store" |
 | `FIRESTORE_PROJECT` | unset | The Google Cloud project holding the Firestore database; unset → the client library's default (the service's project on Cloud Run) |
@@ -2161,7 +2209,10 @@ the full list with defaults and descriptions.
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the `tessdata_best` pair (#571, the owner's decision of 2026-12-16) in `backend/tessdata_best/`, which `tools/fetch_tessdata.py` fills and the image holds as `/srv/tessdata_best`; if that folder lacks either file, the models Tesseract was installed with, logged once at startup. See "Which models" |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_best` the slowest page measured took 19 s on a quiet desktop core, so on a slower or shared core use `60` (#571) |
-| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
+| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn |
+| `SCAN_MAX_WAITING` | `2` | Scans that may wait for their turn; one more is 503 `busy` (#769). Each holds its pages, at most 18 MiB |
+| `SCAN_MAX_WAIT_SECONDS` | `30` | Longest a scan waits for its turn; past it 503 `busy` (#764) |
+| `SCAN_DEADLINE_SECONDS` | `75` | One scan's time, its wait included; the read then stops and answers with what it has read (#764). The app waits 120 s, and Keton comes after the read |
 | `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free place is shown to read a page within 10 minutes (#562, `docs/SURYA_HOSTING.md`); the licence was accepted on 2026-12-08 (#563) |
 | `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
 | `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
@@ -2182,6 +2233,8 @@ the full list with defaults and descriptions.
 | `CONFIRMATIONS_RATE_LIMIT_PER_MINUTE`, `CONFIRMATIONS_RATE_LIMIT_PER_DAY` | `10`, `60` | Dish confirmations per install id (D54) |
 | `CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE` | `60` | Confirmation-count reads per install id in any 60 s; no daily cap (D54) |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
+| `RULES_RATE_LIMIT_PER_MINUTE`, `RULES_RATE_LIMIT_PER_DAY` | `20`, `400` | Per install id, answers of the rule engine (#761): every analysis with `CLASSIFIER_ENGINE=off`, else those Keton could not give. Empty → 429 `rateLimited`, and the app's own rule engine answers |
+| `CLASSIFY_MAX_DISHES` | `2000` | Most dishes a menu may hold to be analysed (#761); more → 413 `tooLarge`. Pasted and website menus are cut at 1,000 before |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `TEXT_MENU_MAX_BODY_BYTES` | `1310720` | Largest `POST /v1/text-menu` body (1.25 MiB); over it → 413 `payloadTooLarge` (#689) |
 | `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch`, `/v1/website-menu` and `/v1/confirmations`, and of `PUT /v1/me` (read only after its token is checked); over it → 413 `payloadTooLarge` (#689) |

@@ -13,7 +13,9 @@ position (right to left when the word holds Hebrew), so it does not matter
 whether the PDF drew a Hebrew line in logical or in visual order.
 
 PDFium is not thread-safe: every call into it holds :data:`PDFIUM_LOCK`.
-Nothing here writes a file.
+Nothing here writes a file. A request's own files are never opened in the
+server's process: :mod:`app.reading.pdf_worker` runs this module in a
+process of its own, which can be ended (#760).
 """
 
 import ctypes
@@ -65,6 +67,9 @@ class TextPage:
     words: tuple[Word, ...]
     letters: int
     unreadable: int
+    chars: int = 0
+    """How many characters the layer holds, spaces included: what reading it
+    cost (#760)."""
 
     @property
     def usable(self) -> bool:
@@ -84,6 +89,14 @@ class GreyImage:
     width: int
     height: int
     pgm: bytes
+
+
+class TooManyCharacters(Exception):
+    """A page's text layer holds more characters than it may (#760)."""
+
+    def __init__(self, chars: int) -> None:
+        super().__init__(f"{chars} characters")
+        self.chars = chars
 
 
 @contextmanager
@@ -164,36 +177,42 @@ class _DisplayMap:
         return min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)
 
 
-def text_page(document: pdfium.PdfDocument, index: int) -> TextPage:
+def text_page(
+    document: pdfium.PdfDocument, index: int, max_chars: int | None = None
+) -> TextPage:
     """Page ``index`` (0-based) of ``document``'s text layer as words. The
-    caller holds :data:`PDFIUM_LOCK` (see :func:`open_pdf`)."""
+    caller holds :data:`PDFIUM_LOCK` (see :func:`open_pdf`). Raises
+    :class:`TooManyCharacters`, before any character is read, when the layer
+    holds more than ``max_chars``: each costs several calls into PDFium."""
     page = document[index]
     try:
         width, height = page.get_size()
         mapping = _DisplayMap(page, width, height)
         text = page.get_textpage()
         try:
-            chars, letters, unreadable = _chars(text.raw, mapping)
+            count = max(pdfium_c.FPDFText_CountChars(text.raw), 0)
+            if max_chars is not None and count > max_chars:
+                raise TooManyCharacters(count)
+            chars, letters, unreadable = _chars(text.raw, mapping, count)
         finally:
             text.close()
     finally:
         page.close()
     words = tuple(_words(chars))
-    return TextPage(width, height, words, letters, unreadable)
+    return TextPage(width, height, words, letters, unreadable, count)
 
 
 def _chars(
-    text_page: object, mapping: _DisplayMap
+    text_page: object, mapping: _DisplayMap, count: int
 ) -> tuple[list[_Char | None], int, int]:
-    """Every character of ``text_page`` with its display box, ``None`` for a
-    break (a space, a line end, a generated character); and how many were
-    letters and how many unreadable."""
-    count = pdfium_c.FPDFText_CountChars(text_page)
+    """Each of the ``count`` characters of ``text_page`` with its display
+    box, ``None`` for a break (a space, a line end, a generated character);
+    and how many were letters and how many unreadable."""
     name = ctypes.create_string_buffer(128)
     rect = pdfium_c.FS_RECTF()
     chars: list[_Char | None] = []
     letters = unreadable = 0
-    for index in range(max(count, 0)):
+    for index in range(count):
         code = pdfium_c.FPDFText_GetUnicode(text_page, index)
         char = chr(code) if 0 < code < 0x110000 else "�"
         if char.isspace() or pdfium_c.FPDFText_IsGenerated(text_page, index) == 1:

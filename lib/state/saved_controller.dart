@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
-import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/menu_fit.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
@@ -12,9 +12,9 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
+import 'package:ketoclub/state/kept_menu_fit.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/utils/menu_name.dart';
-import 'package:ketoclub/utils/verdict_counts.dart';
 
 /// One row of the Recent list (issue #313): a menu opened on this device
 /// ([visit], from the [VisitHistoryStore]) joined with its cached copy
@@ -60,8 +60,11 @@ final class RecentEntry {
   bool get isPinned => cached?.pinned ?? false;
 
   /// Whether this is a scanned or pasted menu whose only copy has gone
-  /// from the device: no platform can serve it again, so it cannot open.
-  bool get isGone => !isCached && ref.source == MenuSource.scan;
+  /// from the device: no platform can serve it again, so it cannot open. A
+  /// restaurant's on the map ([isPlaceRef]) is served again by the shared
+  /// menu store.
+  bool get isGone =>
+      !isCached && ref.source == MenuSource.scan && !isPlaceRef(ref);
 
   /// Whether the cached menu is written in a language no engine answers
   /// yet ([unservedMenuLanguages], D40): an English menu, which gets no
@@ -330,26 +333,10 @@ final class SavedController extends ChangeNotifier {
     final fits = <String, FitCounts>{};
     if (!needsDishFacts(profiles)) return fits;
     for (final entry in saved) {
-      final fit = await _fitOf(entry.ref, profiles);
-      if (fit != null) fits[entry.ref.cacheKey] = fit;
+      final fit = await keptMenuFit(_repository, _facts, entry.ref);
+      if (fit != null) fits[entry.ref.cacheKey] = fit.countsFor(profiles);
     }
     return fits;
-  }
-
-  /// The counts of the menu [ref] under [profiles], or null.
-  Future<FitCounts?> _fitOf(VenueRef ref, Set<DietProfile> profiles) async {
-    final menu = (await _repository.cached(ref))?.menu;
-    if (menu == null) return null;
-    // Without consent only what the device already keeps is answered.
-    final result = await _facts.factsOf(menu, consentGiven: false);
-    if (result is! MenuFactsRead) return null;
-    final report = judgeByPreferences(menu, result.facts, profiles);
-    final counts = VerdictCounts.of(menu, report.analysis);
-    return FitCounts(
-      suitable: counts.green,
-      withChange: counts.yellow,
-      notSuitable: counts.red,
-    );
   }
 
   /// Removes the menu [ref] from the Recent list (issue #640): its row

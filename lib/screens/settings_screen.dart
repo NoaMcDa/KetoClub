@@ -25,6 +25,7 @@ import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_card.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -507,18 +508,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             // Inside a grouped card the expansion tile's default top and
             // bottom divider lines would double the card's own edge.
-            ExpansionTile(
-              key: consentDisclosureKey,
-              controller: _consentExpansion,
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              expandedAlignment: AlignmentDirectional.centerStart,
-              shape: const Border(),
-              collapsedShape: const Border(),
-              title: Text(
-                l10n.settingsConsentTitle,
-                style: Theme.of(context).textTheme.titleSmall,
+            // The header is a node of its own, a button that says whether it
+            // is open (issue #802): left to merge upwards it became the
+            // whole card, the checkbox included, announced as a group.
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: ExpansionTile(
+                key: consentDisclosureKey,
+                controller: _consentExpansion,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                expandedAlignment: AlignmentDirectional.centerStart,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: ListenableBuilder(
+                  listenable: _consentExpansion,
+                  builder: (context, title) => Semantics(
+                    button: true,
+                    expanded: _consentExpansion.isExpanded,
+                    child: title,
+                  ),
+                  child: Text(
+                    l10n.settingsConsentTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                children: [_GroupNote(_consentBody(l10n))],
               ),
-              children: [_GroupNote(_consentBody(l10n))],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,
@@ -883,7 +899,7 @@ class _ThreeWayControl<T> extends StatelessWidget {
 /// the rows beside it, never scaled below.
 const double segmentLabelFontSize = 13;
 
-/// The one style of every segmented control on this screen: compact, with
+/// The one style of every segmented control on this screen:
 /// [segmentLabelFontSize] labels and padding tight enough that a two-word
 /// label wraps at a space, not mid-word, in a quarter of a 360px row.
 ///
@@ -891,8 +907,13 @@ const double segmentLabelFontSize = 13;
 /// app's face and its Hebrew fallback: a bare [TextStyle] here replaces the
 /// button's whole text style and drew the labels in the platform default.
 ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
-  visualDensity: VisualDensity.compact,
-  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  // No tap padding outside the outline: the framework sizes it for one
+  // line, so it was taken out of a two-line segment's own height, whose
+  // letters then touched the outline (#794). The outline is 40px high, as
+  // the padded control was.
+  visualDensity: VisualDensity.standard,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
   textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
     fontSize: segmentLabelFontSize,
     fontWeight: FontWeight.w600,
@@ -906,8 +927,9 @@ ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
 /// between words (R5 T16): at a large text size a word wider than its
 /// segment broke in the middle ("להזמי / ן"), and now the label is drawn
 /// just small enough for that word instead.
-Widget _segmentLabel(String text) =>
-    WordWrapLabel(text, textAlign: TextAlign.center);
+Widget _segmentLabel(String text) => FocusedSegmentLabel(
+  child: WordWrapLabel(text, textAlign: TextAlign.center),
+);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its

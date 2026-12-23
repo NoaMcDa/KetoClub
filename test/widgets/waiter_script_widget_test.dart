@@ -312,7 +312,7 @@ void main() {
         );
 
         // Act
-        await tester.tap(find.text('העתק טקסט'));
+        await tester.tap(find.text('העתקת הטקסט'));
         await tester.pump();
 
         // Assert

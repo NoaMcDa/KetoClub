@@ -46,6 +46,9 @@ enum VenueOpener {
 
   /// The Scan tab: its Website mode, a paste, a scan or a QR code.
   scan,
+
+  /// The Map tab: a restaurant's pin, card, row or page (issue #792).
+  map,
 }
 
 /// What a platform venue reads as when nothing names it (issue #695): a

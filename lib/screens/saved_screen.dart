@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
@@ -54,8 +55,11 @@ String? _sourceLabel(RecentEntry entry, String title, AppLocalizations l10n) =>
 /// Whether a Recent row's menu can be opened, and for how long it opens
 /// from this device (issue #313): kept, the cache countdown, expired, not
 /// on this device (opens online), or — for a scan, which no platform can
-/// serve again — gone.
-String _availabilityLabel(
+/// serve again — gone. Null when there is nothing true to say: a map
+/// restaurant's menu ([isPlaceRef]) is dated from the day it was stored on
+/// KetoClub's server, so one opened a moment ago would read as expired,
+/// and as it still would once refreshed (issue #786).
+String? _availabilityLabel(
   RecentEntry entry,
   DateTime now,
   AppLocalizations l10n,
@@ -64,6 +68,7 @@ String _availabilityLabel(
   if (cached == null) {
     return entry.isGone ? l10n.savedScanGone : l10n.savedNotOnDevice;
   }
+  if (isPlaceRef(entry.ref)) return cached.pinned ? l10n.savedKept : null;
   // A scan or paste has no platform to ask again, so the cache never
   // expires it and there is no countdown to show (#288); the row says why
   // (issue #591).
@@ -648,7 +653,8 @@ class _SavedEntryTile extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 4,
                     children: [
-                      Text(availability, style: theme.textTheme.bodySmall),
+                      if (availability != null)
+                        Text(availability, style: theme.textTheme.bodySmall),
                       if (pinnable) _keepButton(l10n, title),
                       // Only a scan is renamed, and a scan has no Keep
                       // button: the one slot holds either (issue #641).

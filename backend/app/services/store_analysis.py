@@ -33,6 +33,8 @@ fallback); the ``menus`` counters are for answers a client was shown.
 
 from datetime import UTC, datetime
 
+from starlette.concurrency import run_in_threadpool
+
 from app.keto.language import menu_language
 from app.keto.models import (
     AnalysisOptionsSnapshot,
@@ -42,7 +44,7 @@ from app.keto.models import (
 )
 from app.keto.vocabulary import vocabulary
 from app.model.runtime_state import ModelReady
-from app.services.classify import ClassifyContext, engine_plan
+from app.services.classify import ClassifyContext, RulesRateLimited, engine_plan
 
 
 def store_options() -> AnalysisOptionsSnapshot:
@@ -72,7 +74,7 @@ async def own_analysis(
     plan = engine_plan(
         context.settings,
         menu.venue_ref.source,
-        language=menu_language(menu),
+        language=await run_in_threadpool(menu_language, menu),
         bundle_loaded=isinstance(context.keton, ModelReady),
     )
     if plan != "keton":
@@ -82,8 +84,12 @@ async def own_analysis(
     # server that does not run Keton never imports them (#522).
     from app.services import keton_classify
 
-    result = await keton_classify.classify_with_keton(
-        menu, store_options(), context, now=now or datetime.now(UTC)
-    )
+    try:
+        result = await keton_classify.classify_with_keton(
+            menu, store_options(), context, now=now or datetime.now(UTC)
+        )
+    except RulesRateLimited:
+        # Only the rule engine could answer: nothing the store would keep.
+        return None
     analysis = result.analysis
     return analysis if counts_as_analysis(analysis.engine) else None

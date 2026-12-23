@@ -43,6 +43,12 @@ dishes that device confirmed, which the device already keeps in My places.
   (``app.store.firestore_store._restaurant_doc``), so a new menu keeps the
   counts.
 
+Counts outlive a take-down in both stores, as the marks do: a restaurant
+that comes back has its counts, and a diner counted before is not counted
+again (#774). While it is off the map the Firestore document holds the
+counts and no menu, and a confirmation of it is refused like one of a
+restaurant never stored.
+
 A restaurant counts at most :data:`MAX_DISH_COUNTS` dishes, so its
 document stays far inside Firestore's 1 MiB: a new dish past it is
 :class:`ConfirmationsFullError`.
@@ -379,7 +385,7 @@ class DocumentConfirmationRepository:
         async def body(transaction: Transaction) -> Confirmed:
             found = await transaction.get_many([rpath, dpath, mpath])
             restaurant = found[rpath]
-            if restaurant is None:
+            if restaurant is None or not restaurant.get("menus"):
                 raise RestaurantMissingError
             entries = _stats_of(restaurant)
             diners = _diners_of(restaurant)

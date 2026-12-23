@@ -484,6 +484,23 @@ void main() {
       expect(find.text(_en.scanScreenPagesHeading), findsNothing);
     });
 
+    testWidgets('where the camera cannot be opened, the introduction names '
+        'only the two pickers that are there (#803)', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        controller,
+        picker: FakePagePicker(canTakePhoto: false),
+      );
+
+      // Assert
+      expect(find.text(_en.scanScreenActionTakePhoto), findsNothing);
+      expect(_action(_en.scanScreenActionChoosePhotos), findsOneWidget);
+      expect(_action(_en.scanScreenActionChoosePdf), findsOneWidget);
+      expect(find.text(_en.scanScreenIntroNoCamera), findsOneWidget);
+      expect(find.text(_en.scanScreenIntro), findsNothing);
+    });
+
     testWidgets('each action calls its picker method and lists the pages', (
       tester,
     ) async {

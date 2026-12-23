@@ -412,6 +412,7 @@ ketoclub/
 │   │   ├── venue_search_controller.dart  # Explore: the pasted link and the Continue row (no search, D61)
 │   │   ├── restaurant_map_controller.dart # the map: area reads, filters, search, selection, place (D44); app-lifetime
 │   │   ├── restaurant_page_controller.dart # one restaurant's page (#661, D44)
+│   │   ├── kept_menu_fit.dart            # how a restaurant's menu kept on this device suits the preferences (#779)
 │   │   ├── menu_controller.dart
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
@@ -533,6 +534,8 @@ ketoclub/
 │   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
 │   │   ├── geohash.dart                  # geohash encode, bounds, neighbours, cover; pure (D48)
 │   │   ├── map_cells.dart                # MapCellPlan: which ≤12 cells a view reads, pins or bubbles (D48)
+│   │   ├── map_clusters.dart             # mergeOverlapping: count bubbles joined where they would overlap (#784)
+│   │   ├── mercator.dart                 # the web map's projection: how far apart two points are drawn (#784)
 │   │   ├── restaurant_route.dart         # /restaurant/{source}/{id} and back (#661, D44)
 │   │   └── keto_score.dart               # menu-level score from the dish verdicts, for KetoScoreBadge
 │   │
@@ -1478,7 +1481,10 @@ not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
 default, so a pasted menu, `scan`, is logged). A write never delays or fails
 a request: it is a background task bounded by
 `PREDICTION_LOG_TIMEOUT_SECONDS`, and is dropped on any error with one log
-line that carries no dish text. `backend/tools/prediction_stats.py` reads
+line that carries no dish text. **Amended 2026-12-22 (#772):** the answer
+waits for that write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most, because
+Cloud Run stops an instance's CPU once the answer is out and the write was
+lost. `backend/tools/prediction_stats.py` reads
 it, read-only, for accuracy statistics against our own labels. No real
 Firestore has received a prediction yet.
 
@@ -2406,7 +2412,8 @@ which is no longer true; it is left for the copy review, #558.)*
 and one source change. The "What the user sees" column above is the pre-D34
 wording: every AI phrasing now names what does the work (drafts for #558).
 `Analysis.notConfigured` is "Keton is not available on this build or server.
-Showing rule-based results."; `timeout` is "KetoClub's server took too long
+Showing rule-based results." *(2026-12-22, #795: "These results are based on
+keywords only. Double-check with your waiter.")*; `timeout` is "KetoClub's server took too long
 to answer…"; `rateLimited` is "This device has reached KetoClub's analysis
 limit for now…"; `badResponse` is "KetoClub's analysis failed ({detail})…";
 `unavailable` is "KetoClub's server is busy right now…"; `noDishesFound` is
@@ -4791,6 +4798,14 @@ announces.
 backend, and no real Keton result has reached a device (D31's "unverified
 beyond one laptop" still holds).
 
+**Amended 2026-12-22 (#761): the rule engine has a bucket too.** It ran on
+the server's event loop, so one legal menu stopped every route for seconds.
+It now works in worker threads, 40 dishes at a time, and spends
+`RULES_RATE_LIMIT_*` (20 a minute and 400 a day per install id). An empty one
+is 429 `rateLimited`, and a menu of more than `CLASSIFY_MAX_DISHES` (2,000)
+dishes 413 `tooLarge`; the app answers both with the rule engine it carries.
+An empty Keton bucket is still the server's rules, stamped `rateLimited`.
+
 ### D33 — Scans are read with no tokens: a PDF's text layer, else Tesseract
 
 *(Amends D15, D22, D25 and D32. Issues #506 and #507, built together on
@@ -4826,6 +4841,16 @@ it (empty by default) and `TESSDATA_DIR` its models. A page that needs it on
 a server without it is not read. Every call into PDFium holds one lock, and
 `SCAN_MAX_CONCURRENT_READS` (default 1) scans are read at once, in a worker
 thread.
+
+**Amended 2026-12-22 (#760, #764, #769).** A read is bounded. A request's
+files are opened in a process of their own (`app/reading/pdf_worker.py`, one
+a file, 768 MiB and 30 s at most, killed when the read must stop): 2.4 KB of
+PDF drawing one form forty times took PDFium 3.9 GiB inside one call that no
+deadline can reach. A PDF page holds at most 30,000 characters and a request
+150,000. A scan has `SCAN_DEADLINE_SECONDS` (75, its wait included) and then
+answers with the pages read; it waits for its turn at most
+`SCAN_MAX_WAIT_SECONDS` (30), behind at most `SCAN_MAX_WAITING` (2) others,
+else 503 `busy`; and it stops when its client has gone.
 
 **How words become a menu (`structure.py`, pure).** #505 found that the
 letters are the easy part and the paste parser loses the layout. The
@@ -6203,7 +6228,9 @@ it; a map read a tile at a time costs a read per tile.
    memory per cell, forgotten at once by an upload through the instance;
    400 `badResponse` for a cell that is not a geohash of the right length;
    the install id only for their own minute bucket. `/v1/restaurants?bbox=`
-   keeps working on both stores.
+   keeps working on both stores. *(Amended 2026-12-22, #770: the readers of
+   one cold cell share one read, and a read that an upload overlapped is
+   answered but not kept.)*
 5. **A pin's `source`** is the upload's optional `origin` (`paste` or `pdf`
    for a scan, `pdf` for a website) or the stored source; `seed` is written
    only through the store, by KetoClub's own script (D49), never accepted
@@ -6222,6 +6249,9 @@ it; a map read a tile at a time costs a read per tile.
    `firestore.indexes.json` (big fields not indexed, the counts refresh's
    collection-group index, TTL on `expires_at` for `analysis_cache` and
    `predictions`); `deploy_service.sh` sets `STORE_BACKEND=firestore`.
+   *Amended 2026-12-22 (#762): the service has a second project role,
+   `roles/firebaseauth.viewer`, granted by `setup.sh`: D52's check for a
+   revoked sign-in is a lookup of the user, and was refused without it.*
 9. **One contract suite** runs on the SQL store, the in-memory stand-in and
    the real client against the Firestore emulator (when
    `FIRESTORE_EMULATOR_HOST` is set; a CI job of its own).
@@ -6229,8 +6259,14 @@ it; a map read a tile at a time costs a read per tile.
 **Cost.** Two implementations of one interface to keep equal (the contract
 suite is what holds them together). On Firestore, `/v1/restaurants?bbox=`
 reads every restaurant in the box's latitude band (capped at 5,000), so a
-wide box is dear until the map uses tiles (D48). A tile holds about 6,000
-pins; past 800,000 bytes each write logs a warning and past 1 MiB the
+wide box is dear until the map uses tiles (D48). *(Amended 2026-12-22,
+#763: it now reads at most 32 cluster cells and the 64 occupied tiles
+nearest the box's middle, whose pins carry what the filters and the order
+need, and then one document for each restaurant it answers: at most 297
+reads for the largest page. A box is clipped to Israel, one past about 140
+by 80 km is answered for its middle with a warning in the log, and a place
+is listed once, by the menu the map shows, on both stores.)*
+A tile holds about 6,000 pins; past 800,000 bytes each write logs a warning and past 1 MiB the
 upload is refused, and **splitting a full tile into geohash6 is not built**.
 The cache is per instance (one instance, #666), so an upload through another
 instance would show within 10 minutes. Nothing has run against a real
@@ -6519,6 +6555,18 @@ further away than D44's pins. Nothing has run against a running backend:
 the client is proven against mocked HTTP, the cache against a temporary
 Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
 against fakes.
+
+*(Amended 2026-12-22, #784, #782, #783.)* Bubbles that would cover each
+other at the zoom shown are drawn as one with their total
+(`mergeOverlapping`, `utils/map_clusters.dart`), and tapping it opens the
+map to all of its cells. While bubbles show, the List's notice also carries
+"Go to the restaurants" (`RestaurantMapController.showRestaurants`), which
+moves the map to where most of them are, close enough for pins, and reads
+those at once; the controller remembers where the map looks
+(`viewpoint`), so it opens there again after the List or another tab. The
+filter sheet names no number while bubbles show, since it cannot count
+what no pin was read for.
+
 ### D51 — Support KetoClub: a personal tip jar, never offered unasked
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
@@ -6890,6 +6938,11 @@ and suggesting a change, so confirming a dish needs none.
    delegates to; the backend's normaliser is the golden-pinned port), so a
    count follows the dish across refreshes and ids.
 
+*(Amended 2026-12-22, #774: the counts outlive a take-down on Firestore, as
+they always did in SQL. The restaurant document then holds the counts and
+nothing else, because the marks stay and a diner counted once is never
+counted again.)*
+
 **Cost.** The marks carry no secret: anyone holding both the database and
 an install id could test whether that install confirmed a given dish. A
 confirmation cannot be taken back, and a repeat from a reinstalled app
@@ -7184,7 +7237,10 @@ store need the tighter number.
    `POST /v1/reports`, `POST /v1/suggestions`, `PUT` and `DELETE
    /v1/me`) and every operator route under `/v1/admin`, reads
    included: one person uses them and each request is a try at
-   `ADMIN_TOKEN`, so a guess spends the tighter bucket.
+   `ADMIN_TOKEN`, so a guess spends the tighter bucket. *(Amended
+   2026-12-22, #763: `GET /v1/restaurants`, the area list, is heavy: on
+   Firestore one request may read 297 documents. One restaurant stays
+   light.)*
 3. **Every route is classified by name**, in one table,
    `ROUTE_BUCKETS` (`backend/app/services/ip_rate_limit.py`), by method
    and path template. `tests/test_security_hardening.py` fails when a
@@ -7526,9 +7582,35 @@ D56) and the review queue (D57, D58):
 
 **Cost.** An upload is one or two more store reads (whether the place is on
 the map; the uploader's record when it is), so the map's read budget for an
-upload is six reads, not four. Every uploader needs an account, so a person
+upload is six reads, not four *(four again since the amendment below)*.
+Every uploader needs an account, so a person
 who never signs in contributes nothing to the map. A trusted account is
 trusted with everything it sends until the owner un-marks it.
+
+**Amended 2026-12-22 (#759, #766, #767, #768, #771, #775): the rule is
+decided once, against the restaurant, inside the write.** The first version
+asked, before the write, whether the upload differed from the menu stored
+under the upload's *own source*, and the write then followed older rules of
+its own. So a menu of a place under its other source went live unreviewed,
+two first uploads at once could both pass, a menu read again at another time
+counted as another menu, and an approved or trusted replacement could be
+dropped without a word when it had no analysis.
+
+- **One rule** (`app/store/uploads.py`, the same on both stores). A place
+  under any source is one restaurant, and an upload is compared with the
+  menu the map shows for it: dishes, prices and currency, and the name,
+  city, address, place id and coordinates the upload gives. Fetch times,
+  dish ids, pages and spacing are not a difference. The same menu is a
+  sighting and changes nothing shown; anything else is refused by the write
+  itself and queued.
+- **An approved or trusted replacement becomes the menu shown**, with its
+  own analysis or none. An approval whose queued analysis is missing asks
+  the server's engine for one again.
+- **A queued menu is kept apart from its queue item**
+  (`contribution_payloads`), so the queue is listed without reading a menu
+  and in the order the items began to wait, and **one account may have 20
+  replacements waiting**; the next is 429 `rateLimited`.
+- The operator's seed (D49) keeps the older merge rules.
 
 ### D63 — Reports and the 48-hour reminder email the owner; the map's tile provider is switched on the server
 
@@ -7819,6 +7901,13 @@ wire**: the phone ignores a tally of another version, so a change to the
 rules or to the list bumps it on both sides. A menu whose dishes change
 loses its tally until its facts are read again. The Recent tab counts from
 the facts the device keeps and asks for none.
+*(Amended 2026-12-22, #779, #780.)* A place whose menu this device keeps
+together with its facts is counted from those instead, on its pin, card,
+row and page (`keptMenuFit`, `Restaurant.withFit`), over the server's tally
+or over no tally: the numbers are the ones its menu just showed. They are
+read again when the map or the page is back on screen; nothing is asked or
+sent. "Fits me" says how many places it hides because nobody checked them,
+and offers to show them, and never says that none match on their account.
 
 **Verified.** `backend/check.sh`: the validator against the schema file
 and its own rules, every rule code and note, keto against `derive` on

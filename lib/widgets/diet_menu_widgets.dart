@@ -11,6 +11,21 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/diet_menu_copy.dart';
 import 'package:ketoclub/widgets/diet_profile_copy.dart';
 
+/// The [DietFitBadge]'s colours for [percent]: the map pin's own pairs,
+/// each tone's `on` on its `rail`. Not its `pill`, which for red is a tint
+/// that `on` cannot be read on (#778).
+({Color background, Color foreground}) dietFitBadgeColors(
+  int percent,
+  VerdictColors verdicts,
+) {
+  final tone = switch (percent) {
+    >= dietFitGreenFloor => verdicts.green,
+    >= dietFitAmberFloor => verdicts.amber,
+    _ => verdicts.red,
+  };
+  return (background: tone.rail, foreground: tone.on);
+}
+
 /// "60% FIT YOU", beside a menu's name: how many of its judged dishes suit
 /// the chosen preferences as they are (D64). It takes the keto score's
 /// place, since that score is about keto alone.
@@ -26,12 +41,10 @@ class DietFitBadge extends StatelessWidget {
     final percent = this.percent;
     if (percent == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final verdicts = VerdictColors.of(context);
-    final (background, foreground) = switch (percent) {
-      >= dietFitGreenFloor => (verdicts.green.pill, verdicts.green.on),
-      >= dietFitAmberFloor => (verdicts.amber.pill, verdicts.amber.on),
-      _ => (verdicts.red.pill, verdicts.red.on),
-    };
+    final (:background, :foreground) = dietFitBadgeColors(
+      percent,
+      VerdictColors.of(context),
+    );
     return Semantics(
       container: true,
       label: l10n.dietFitSemanticLabel(percent),

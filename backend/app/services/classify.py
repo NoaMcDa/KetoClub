@@ -12,11 +12,20 @@ network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
   engine stamped ``notConfigured``, and so is every menu when the bundle is
   missing or failed to load. :func:`engine_plan` decides which. Each dish
   of a fresh Keton answer is handed to the prediction log
-  (``ClassifyContext.prediction_log``, #535), which never delays or fails
-  the answer.
+  (``ClassifyContext.prediction_log``, #535), which never fails the answer
+  and holds it for ``PREDICTION_LOG_WAIT_SECONDS`` at most (#772).
 * ``off`` (the default, Keton's kill switch): the rule engine stamped
   ``notConfigured`` for every menu, with no cache read, no bucket and no
   bundle.
+
+**The rule engine runs off the event loop** (#761), in worker threads,
+:data:`RULES_PART_DISHES` dishes at a time and one part at a time across the
+server (``ClassifyContext.rules_slots``): a long menu neither stops the
+other routes nor holds back a short one. It spends a bucket of its own
+(``RULES_RATE_LIMIT_*``), and an empty one is :class:`RulesRateLimited`, a
+429, on which the app answers with the rule engine it carries. A menu with
+more than ``CLASSIFY_MAX_DISHES`` dishes is 413 ``tooLarge`` before
+anything reads it.
 
 A menu with no dish has nothing to classify: ``None``, and nothing else
 happens (no cache read, no bucket, no Keton run), under either order.
@@ -44,16 +53,18 @@ and never leaves these modules except as the limiter's key.
 
 import asyncio
 import logging
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
 from app.errors import BackendError
 from app.keto.heuristic import classify_heuristic
-from app.keto.language import MenuLanguage, menu_language, served_part
+from app.keto.language import MenuLanguage, ServedPart, menu_language, served_part
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
@@ -61,6 +72,7 @@ from app.keto.models import (
     AnalysisOptionsSnapshot,
     Menu,
     MenuAnalysed,
+    MenuCategory,
     RulesEngine,
     counts_as_analysis,
 )
@@ -77,6 +89,10 @@ if TYPE_CHECKING:
     from app.services.keton_classify import KetonTail
 
 logger = logging.getLogger("ketoclub.classify")
+
+RULES_PART_DISHES: Final = 40
+"""How many dishes the rule engine judges before another menu may have its
+turn (#761): about 0.1 s of work on a desktop core."""
 
 RulesReason = Literal["notConfigured", "timeout", "rateLimited", "badResponse"]
 """The reasons a server-side rules answer is stamped with, each one of the
@@ -112,6 +128,11 @@ class ClassifyContext:
     ``install_id``."""
     metrics: Metrics = field(default_factory=Metrics)
     """The process's counters (#539); never handed ``install_id``."""
+    rules_limiter: RateLimiter | None = None
+    """The rule engine's bucket (#761); ``None``: none is spent."""
+    rules_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
+    """Bounds how many parts of menus the rule engine judges at once
+    (#761)."""
 
     @classmethod
     def of(cls, request: Request, install_id: str) -> "ClassifyContext":
@@ -139,6 +160,8 @@ class ClassifyContext:
             keton_slots=state.keton_slots,
             prediction_log=state.prediction_log,
             metrics=state.metrics,
+            rules_limiter=state.rules_rate_limiter,
+            rules_slots=state.rules_slots,
         )
 
 
@@ -174,6 +197,14 @@ class UnsupportedLanguage(BackendError):
         )
 
 
+class RulesRateLimited(BackendError):
+    """The rule engine's bucket is empty (#761): 429 ``rateLimited``. The
+    app then judges the menu with its own rule engine."""
+
+    def __init__(self) -> None:
+        super().__init__(429, "rateLimited")
+
+
 def dart_now(now: datetime | None = None) -> str:
     """``now`` (default: the current UTC time) as the Dart
     ``toIso8601String()`` of a UTC ``DateTime`` at millisecond precision:
@@ -192,23 +223,35 @@ async def classify(
     """``menu`` classified under ``options``, or ``None`` when it has no dish.
 
     See the module docstring for the order of the steps. Never raises for a
-    Keton failure or an empty bucket: each is a rules answer stamped with
-    its reason (#557). Raises :class:`UnsupportedLanguage` for a menu in a
-    language no engine answers yet (D40). ``now`` stamps ``analysedAt``
-    (default: the clock) and measures the cache's TTL.
+    Keton failure or an empty Keton bucket: each is a rules answer stamped
+    with its reason (#557). Raises :class:`UnsupportedLanguage` for a menu in
+    a language no engine answers yet (D40), 413 ``tooLarge`` for one with
+    more than ``CLASSIFY_MAX_DISHES`` dishes and :class:`RulesRateLimited`
+    when the rule engine must answer and its bucket is empty. ``now`` stamps
+    ``analysedAt`` (default: the clock) and measures the cache's TTL.
 
     Every answer is counted in ``context.metrics`` (#539) by
     :func:`_count_answer`: a menu with no dish is not an answer and is not
     counted.
     """
+    dishes = sum(len(category.dishes) for category in menu.categories)
+    if dishes > context.settings.CLASSIFY_MAX_DISHES:
+        raise BackendError(413, "tooLarge")
     # A menu printed in Hebrew and then in English (#725): only its Hebrew
     # part goes to an engine, and so into the analysis cache's key.
-    part = served_part(menu)
-    result = await _classify(part.menu, options, context, now=now)
+    part, language = await run_in_threadpool(_served, menu)
+    result = await _classify(part.menu, language, options, context, now=now)
     if result is None:
         return None
     _count_answer(context.metrics, menu.venue_ref.source, result)
     return _with_withheld(result, menu, part.withheld)
+
+
+def _served(menu: Menu) -> tuple[ServedPart, MenuLanguage]:
+    """The part of ``menu`` an engine reads (#725), and its language (D40).
+    Both read every word: runs in a worker thread (#761)."""
+    part = served_part(menu)
+    return part, menu_language(part.menu)
 
 
 def _with_withheld(
@@ -271,6 +314,7 @@ _ENGINE_NAMES: Final[dict[str, str]] = {
 
 async def _classify(
     menu: Menu,
+    language: MenuLanguage,
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
     *,
@@ -281,7 +325,6 @@ async def _classify(
         return None
     moment = now or datetime.now(UTC)
     bundle_loaded = isinstance(context.keton, ModelReady)
-    language = menu_language(menu)
     plan = engine_plan(
         context.settings,
         menu.venue_ref.source,
@@ -305,7 +348,7 @@ async def _classify(
             "source_not_listed" if bundle_loaded else "no_bundle"
         )
     # "off" (the kill switch) is no Keton fallback: Keton was not asked.
-    return _rules(menu, options, "notConfigured", dart_now(moment))
+    return await rules_answer(menu, options, "notConfigured", context, now=moment)
 
 
 EnginePlan = Literal["unsupported", "off", "keton", "rules"]
@@ -372,27 +415,65 @@ def rules_analysis(
 ) -> MenuAnalysed:
     """The ported heuristic's analysis of ``menu``, stamped ``{"kind":
     "rules", "reason": reason}`` with ``options`` and ``schemaVersion`` 1:
-    ``RoutingMenuClassifier``'s ``_toRulesResult``. For a caller that needs
-    the rules without :func:`classify` (Keton's own fallbacks, say)."""
-    return _rules(menu, options, reason, dart_now(now)).analysis
-
-
-def _rules(
-    menu: Menu,
-    options: AnalysisOptionsSnapshot,
-    reason: RulesReason,
-    analysed_at: str,
-) -> Classified:
-    logger.info("classify engine=rules reason=%s", reason)
-    analysis = classify_heuristic(menu, options, analysed_at=analysed_at)
-    restamped = analysis.model_copy(
+    ``RoutingMenuClassifier``'s ``_toRulesResult``. Slow on a long menu: a
+    request takes :func:`rules_answer`."""
+    analysis = classify_heuristic(menu, options, analysed_at=dart_now(now))
+    return analysis.model_copy(
         update={
             "engine": RulesEngine(reason=reason),
             "options": options,
             "schema_version": ANALYSIS_SCHEMA_VERSION,
         }
     )
-    return Classified(analysis=restamped, cache="bypass")
+
+
+async def rules_answer(
+    menu: Menu,
+    options: AnalysisOptionsSnapshot,
+    reason: RulesReason,
+    context: ClassifyContext,
+    *,
+    now: datetime,
+) -> Classified:
+    """:func:`rules_analysis` as a request's answer, never cached: judged in
+    parts in worker threads (#761), each dish exactly as in one pass, since
+    a dish's verdict depends on its own text and its heading alone.
+
+    Raises :class:`RulesRateLimited`; a background classification (no
+    install id) spends no bucket.
+    """
+    limiter, install_id = context.rules_limiter, context.install_id
+    if limiter is not None and install_id is not None and not limiter.allow(install_id):
+        raise RulesRateLimited
+    logger.info("classify engine=rules reason=%s", reason)
+    parts: list[MenuAnalysed] = []
+    for part in menu_parts(menu, RULES_PART_DISHES):
+        async with context.rules_slots:
+            parts.append(
+                await run_in_threadpool(rules_analysis, part, options, reason, now=now)
+            )
+    dishes = [dish for part in parts for dish in part.dishes]
+    analysis = parts[0].model_copy(update={"dishes": dishes})
+    return Classified(analysis=analysis, cache="bypass")
+
+
+def menu_parts(menu: Menu, size: int) -> Iterator[Menu]:
+    """``menu`` as menus of at most ``size`` dishes, in order, each dish
+    under its own heading; a heading with no dish is left out."""
+    part: list[MenuCategory] = []
+    room = size
+    for category in menu.categories:
+        start = 0
+        while start < len(category.dishes):
+            taken = category.dishes[start : start + room]
+            part.append(category.model_copy(update={"dishes": taken}))
+            start += len(taken)
+            room -= len(taken)
+            if room == 0:
+                yield menu.model_copy(update={"categories": part})
+                part, room = [], size
+    if part:
+        yield menu.model_copy(update={"categories": part})
 
 
 def scrubbed(value: Any) -> Any:

@@ -400,6 +400,89 @@ void main() {
     });
   });
 
+  group('The answer bar (#781)', () {
+    /// Whether the whole of [finder] is inside the window, less [bottom].
+    bool onScreen(WidgetTester tester, Finder finder, {double bottom = 0}) {
+      final rect = tester.getRect(finder);
+      final size = tester.view.physicalSize;
+      return rect.top >= 0 && rect.bottom <= size.height - bottom;
+    }
+
+    for (final language in ['en', 'he']) {
+      for (final size in const [Size(390, 844), Size(360, 640)]) {
+        for (final scale in [1.0, 2.0]) {
+          testWidgets('$language at ${size.width.toInt()}x'
+              '${size.height.toInt()}, text x$scale: both answers are on '
+              'screen before any scroll, and after a safety choice', (
+            tester,
+          ) async {
+            // Arrange: a phone with a home indicator.
+            tester.platformDispatcher.localesTestValue = [Locale(language)];
+            addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+            tester.view.padding = const FakeViewPadding(bottom: 34);
+
+            // Act
+            await _pumpApp(
+              tester,
+              await _offered(),
+              size: size,
+              textScale: scale,
+            );
+
+            // Assert
+            final done = find.byKey(dietPreferencesDoneKey);
+            final skip = find.byKey(dietPreferencesSkipKey);
+            expect(tester.takeException(), isNull);
+            expect(onScreen(tester, done), isTrue);
+            expect(onScreen(tester, skip, bottom: 34), isTrue);
+
+            // Act
+            await _tapRow(tester, DietProfile.lactoseFree);
+
+            // Assert: the list still scrolls above the bar.
+            expect(tester.takeException(), isNull);
+            expect(onScreen(tester, done), isTrue);
+            expect(onScreen(tester, skip, bottom: 34), isTrue);
+            final row = find.byKey(dietProfileRowKey(DietProfile.lactoseFree));
+            expect(
+              tester.getRect(row).top,
+              lessThan(tester.getRect(done).top - 48),
+            );
+          });
+        }
+      }
+
+      testWidgets('$language from Settings: Save is on screen before any '
+          'scroll', (tester) async {
+        // Act
+        await _pumpApp(
+          tester,
+          await _offered(settings: AppSettings(languageTag: language)),
+          size: const Size(360, 640),
+          textScale: 2,
+        );
+        await _push(tester, dietPreferencesRoutePath);
+
+        // Assert
+        expect(tester.takeException(), isNull);
+        expect(onScreen(tester, find.byKey(dietPreferencesDoneKey)), isTrue);
+      });
+    }
+
+    testWidgets('on a wide window the buttons line up with the list', (
+      tester,
+    ) async {
+      // Act
+      await _pumpApp(tester, await _offered(), size: const Size(1280, 800));
+
+      // Assert
+      final button = tester.getRect(find.byKey(dietPreferencesDoneKey));
+      final card = tester.getRect(find.byType(Card).first);
+      expect(button.left, card.left);
+      expect(button.right, card.right);
+    });
+  });
+
   group('Reach (D64)', () {
     testWidgets('Hebrew is laid out right to left, checkbox on the left', (
       tester,

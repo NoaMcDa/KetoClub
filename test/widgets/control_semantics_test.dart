@@ -8,6 +8,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
@@ -24,6 +25,7 @@ final AppLocalizations _en = AppLocalizationsEn();
 /// Pumps [child] in a localised, scrollable app.
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
   MaterialApp(
+    theme: AppTheme.light(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('en'),
@@ -245,8 +247,15 @@ void main() {
           final here = focus == label;
           expect(_focused(label), here, reason: '$label, press $press');
           if (ringed.contains(label)) {
+            // A chip's ring is the theme's own (issue #790).
+            final chip = find.descendant(
+              of: control(label),
+              matching: find.byType(RawChip),
+            );
             expect(
-              focusRingShown(tester, control(label)),
+              chip.evaluate().isEmpty
+                  ? focusRingShown(tester, control(label))
+                  : chipRingShown(tester, control(label)),
               here,
               reason: '$label ring, press $press',
             );

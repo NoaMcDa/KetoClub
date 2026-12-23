@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
+import 'package:ketoclub/utils/constants.dart';
 
 /// The Hebrew messages, by key.
 Map<String, String> _hebrew() {
@@ -39,6 +40,23 @@ final RegExp _feminineProduct = RegExp(
 /// A placeholder followed by a Latin unit, as in "{kb} KB".
 final RegExp _numberAndUnit = RegExp(r'\{\w+\} ?(?:KB|MB|GB)');
 
+/// A message that opens with an order to one man ("שמור", "בחר מיקום").
+/// The words that also read as something else at the start of a sentence
+/// ("אפשר לבחור", "דווח 3 פעמים", "סגור") are not here.
+final RegExp _singularOrder = RegExp(
+  '^(?:בחר|בטל|ערוך|השתמש|הוסף|הסר|הסתר|הפסק|הצג|העתק|מחק|נקה|פתח|רענן'
+  r'|שלח|שמור|שתף|לחץ|הקש|נסה|חזור)(?!\p{L})',
+  unicode: true,
+);
+
+/// Any spelling of the diet but "קיטו": "קטו", with or without a letter in
+/// front ("לקטו"), and the adjectives "קטוגני" and "קיטוגנית". The product's
+/// own name, "קטוקלאב", and "לקטוז" are other words.
+final RegExp _otherKetoSpelling = RegExp(
+  r'קי?טוגני|(?<!\p{L})[ולבהמש]?קטו(?!\p{L})',
+  unicode: true,
+);
+
 /// U+2066 LEFT-TO-RIGHT ISOLATE, written by its code so no invisible
 /// direction mark sits in this file.
 final String _lri = String.fromCharCode(0x2066);
@@ -55,6 +73,41 @@ void main() {
     test('no Hebrew string says "נסה שוב": every retry is "נסו שוב"', () {
       expect(_offenders(hebrew, 'נסה שוב'), isEmpty);
       expect(hebrew['actionRetry'], 'נסו שוב');
+    });
+
+    test('no button gives an order to one man: a button is an action noun '
+        '("שמירה") or speaks to everyone ("נסו שוב") (issue #796)', () {
+      // The pattern finds the old forms, and passes the settled ones.
+      expect('שמור'.contains(_singularOrder), isTrue);
+      expect('בחר מיקום'.contains(_singularOrder), isTrue);
+      expect('בחרו תמונות'.contains(_singularOrder), isFalse);
+
+      expect(_offenders(hebrew, _singularOrder), isEmpty);
+      expect(hebrew['actionReport'], 'דיווח על התקלה');
+      expect(hebrew['settingsConsentAccept'], 'אישור ניתוח');
+    });
+
+    test('the diet is spelled "קיטו" wherever the app names it, in the '
+        "strings and in the rules' and Keton's own lines (issue #797)", () {
+      // The pattern finds the old forms, and passes the settled ones.
+      for (final old in ['ציון קטוגני', 'מנה קיטוגנית', 'מתאים לקטו']) {
+        expect(old.contains(_otherKetoSpelling), isTrue, reason: old);
+      }
+      for (final settled in ['מתאים לקיטו', 'קטוקלאב', 'ללא לקטוז']) {
+        expect(settled.contains(_otherKetoSpelling), isFalse, reason: settled);
+      }
+
+      expect(_offenders(hebrew, _otherKetoSpelling), isEmpty);
+      expect(hebrew['menuKetoScoreLabel'], 'ציון קיטו');
+      for (final line in [
+        yellowWhyHe,
+        redWhyHe,
+        dietaryRuleWhyHe,
+        ...ketonWaiterLinesHe.values,
+        ...ketonWhyHe.values,
+      ]) {
+        expect(line.contains(_otherKetoSpelling), isFalse, reason: line);
+      }
     });
 
     test('the product is "קטוקלאב" in every Hebrew string, never Latin', () {

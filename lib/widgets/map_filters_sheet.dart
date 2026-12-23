@@ -13,20 +13,22 @@ import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 /// Counts the restaurants a set of filters would show, for the sheet's
-/// apply button.
-typedef MapFilterCount = int Function(MapFilters filters);
+/// apply button; null when that is not known (issue #783).
+typedef MapFilterCount = int? Function(MapFilters filters);
 
 /// Opens the map's filter sheet (issue #654) on [initial] and completes
 /// with the filters to apply, or null when it was dismissed.
 ///
 /// [countFor] counts what each choice would show, so the apply button's
-/// number is right before anything is applied. [distanceAvailable] is
+/// number is right before anything is applied; while it answers null the
+/// button claims no number. [distanceAvailable] is
 /// whether a point is chosen to measure from; without one the distance
 /// choice is disabled and says why.
 Future<MapFilters?> showMapFiltersSheet(
@@ -289,7 +291,11 @@ class _MapFiltersSheetState extends State<MapFiltersSheet> {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(_draft),
-                    child: Text(l10n.mapFiltersApply(count)),
+                    child: Text(
+                      count == null
+                          ? l10n.mapFiltersApplyUncounted
+                          : l10n.mapFiltersApply(count),
+                    ),
                   ),
                 ),
               ],
@@ -402,8 +408,10 @@ class _Segments<T> extends StatelessWidget {
       child: SegmentedButton<T>(
         showSelectedIcon: false,
         style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          // As the Settings screen's segments: room for two lines (#794).
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -417,7 +425,12 @@ class _Segments<T> extends StatelessWidget {
               label: Semantics(
                 label: option.semantic,
                 excludeSemantics: option.semantic != null,
-                child: WordWrapLabel(option.label, textAlign: TextAlign.center),
+                child: FocusedSegmentLabel(
+                  child: WordWrapLabel(
+                    option.label,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
             ),
         ],

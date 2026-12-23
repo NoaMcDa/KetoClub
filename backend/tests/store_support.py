@@ -49,8 +49,12 @@ def emulator_documents() -> Documents:
     """The real client against the emulator, in a project of its own."""
     from app.store.firestore_documents import FirestoreDocuments
 
+    # Longer than production's: the emulator lets contending transactions wait
+    # on each other's locks, and one test makes eight contend (#809).
     return FirestoreDocuments(
-        project=f"demo-ketoclub-{uuid.uuid4().hex[:12]}", database="(default)"
+        project=f"demo-ketoclub-{uuid.uuid4().hex[:12]}",
+        database="(default)",
+        timeout_seconds=40.0,
     )
 
 

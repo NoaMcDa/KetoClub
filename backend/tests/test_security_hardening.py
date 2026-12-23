@@ -368,7 +368,7 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("GET", "/v1/map/clusters/sv8w", "light"),
         ("GET", "/v1/map/config", "light"),
         ("POST", "/v1/moderation/overdue-check", "heavy"),
-        ("GET", "/v1/restaurants", "light"),
+        ("GET", "/v1/restaurants", "heavy"),
         ("GET", "/v1/restaurants/website/example.com/menu", "light"),
         ("GET", "/v1/menus/scan/0a1b2c3d", "light"),
         ("GET", "/v1/scan/improvements/abc", "light"),

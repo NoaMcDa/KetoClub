@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/utils/geohash.dart';
+import 'package:ketoclub/utils/map_filters.dart';
 
 /// The most map tiles one screen asks for (architecture.md D48, the tiles
 /// contract): a dozen cells, a dozen cheap reads on the server.
@@ -96,3 +100,99 @@ final class MapCellPlan {
       'MapCellPlan(${clusters ? 'clusters' : 'pins'}, $cells'
       '${truncated ? ', truncated' : ''})';
 }
+
+/// Where the map looks: its middle and its zoom.
+typedef MapViewpoint = ({MapPoint centre, double zoom});
+
+/// Where a map showing [clusters] as count bubbles goes to show pins
+/// instead (issue #782): the widest view of the same size that is read as
+/// pins ([MapCellPlan]), placed to hold as many of the restaurants as it
+/// can, with the area it then shows.
+///
+/// [area] is what the map shows at [zoom]. [clusters] must not be empty.
+({MapViewpoint viewpoint, MapArea area}) closeUpOf(
+  List<MapCluster> clusters, {
+  required MapArea area,
+  required double zoom,
+}) {
+  var closer = math.max(mapClusterMaxZoom, zoom.floorToDouble()) + 1;
+  while (true) {
+    final scale = math.pow(2, zoom - closer);
+    final width = (area.east - area.west) * scale;
+    final height = (area.north - area.south) * scale;
+    final centre = _fullestCentre(clusters, width: width, height: height);
+    // A little more than the view is planned for: the map's own edges fall
+    // a hair elsewhere, which must not tip it back to bubbles.
+    final plan = MapCellPlan.of(
+      _around(centre, width: width * 1.05, height: height * 1.05),
+      zoom: closer,
+    );
+    if (!plan.clusters || closer >= _closestZoom) {
+      return (
+        viewpoint: (centre: centre, zoom: closer),
+        area: _around(centre, width: width, height: height),
+      );
+    }
+    closer++;
+  }
+}
+
+/// What a map showing [area] at [zoom] shows once it is moved to [centre]
+/// at the zoom [at].
+MapArea areaAround(
+  MapPoint centre, {
+  required MapArea area,
+  required double zoom,
+  required double at,
+}) {
+  final scale = math.pow(2, zoom - at);
+  return _around(
+    centre,
+    width: (area.east - area.west) * scale,
+    height: (area.north - area.south) * scale,
+  );
+}
+
+/// A street, past which going closer shows no more.
+const double _closestZoom = 18;
+
+/// The middle of the clusters that a view of [width] by [height] degrees
+/// holds the most restaurants of, looking around each cluster in turn.
+MapPoint _fullestCentre(
+  List<MapCluster> clusters, {
+  required double width,
+  required double height,
+}) {
+  var held = const <MapCluster>[];
+  var most = 0;
+  for (final middle in clusters) {
+    final around = <MapCluster>[
+      for (final cluster in clusters)
+        if ((cluster.longitude - middle.longitude).abs() <= width / 2 &&
+            (cluster.latitude - middle.latitude).abs() <= height / 2)
+          cluster,
+    ];
+    final count = around.fold<int>(0, (sum, cluster) => sum + cluster.count);
+    if (count > most) {
+      most = count;
+      held = around;
+    }
+  }
+  final latitudes = held.map((cluster) => cluster.latitude);
+  final longitudes = held.map((cluster) => cluster.longitude);
+  return (
+    latitude: (latitudes.reduce(math.min) + latitudes.reduce(math.max)) / 2,
+    longitude: (longitudes.reduce(math.min) + longitudes.reduce(math.max)) / 2,
+  );
+}
+
+MapArea _around(
+  MapPoint centre, {
+  required double width,
+  required double height,
+}) => MapArea(
+  west: centre.longitude - width / 2,
+  south: centre.latitude - height / 2,
+  east: centre.longitude + width / 2,
+  north: centre.latitude + height / 2,
+);

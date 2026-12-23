@@ -47,7 +47,8 @@ final class FitCounts {
 /// map pin (D64): how many dishes got each combination of answers. Made on
 /// KetoClub's server (`backend/app/facts/fit.py`, whose docstring has the
 /// encoding), so the phone can count a restaurant under any choice of
-/// preferences with no request.
+/// preferences with no request. A menu judged on this device has one of
+/// its own ([tally]).
 @immutable
 final class MenuFit {
   const new _(this._dishes);
@@ -67,6 +68,27 @@ final class MenuFit {
       dishes[answers] = value;
     }
     return MenuFit._(Map<int, int>.unmodifiable(dishes));
+  }
+
+  /// The tally of a menu judged on this device: one entry per food dish,
+  /// the preferences it suits as it is and those it does not suit. Null
+  /// with no dish to count, as the server sends none then.
+  static MenuFit? tally(
+    Iterable<({Set<DietProfile> suits, Set<DietProfile> refuses})> dishes,
+  ) {
+    final counts = <int, int>{};
+    for (final (:suits, :refuses) in dishes) {
+      var answers = 0;
+      for (final profile in suits) {
+        answers |= 1 << profile.index;
+      }
+      for (final profile in refuses) {
+        answers |= 1 << _bits + profile.index;
+      }
+      counts[answers] = (counts[answers] ?? 0) + 1;
+    }
+    if (counts.isEmpty) return null;
+    return MenuFit._(Map<int, int>.unmodifiable(counts));
   }
 
   /// The rules and the order of [DietProfile] this build reads a tally by:

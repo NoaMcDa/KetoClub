@@ -37,13 +37,16 @@ import json
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 from urllib.parse import quote
 
 from app.facts.fit import readable_fit
 from app.keto.models import MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.store import geohash
+
+if TYPE_CHECKING:
+    from app.store.uploads import UploadMode
 
 PinSource = Literal["scan", "paste", "website", "pdf", "seed"]
 """Where a pin's menu came from, as the map shows it: the stored source,
@@ -131,6 +134,10 @@ class Upserted:
     created: bool
     submission_count: int
     cells: frozenset[str] = frozenset()
+    refused: bool = False
+    """A ``guarded`` upload that would have changed what the map shows of
+    the restaurant (``app.store.uploads``, D62): nothing was written, and
+    ``submission_count`` is the shown menu's."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +153,12 @@ class Pin:
     green: int
     source: str
     fit: dict[str, Any] | None = None
+    # What ``GET /v1/restaurants`` filters and orders by, kept with the pin
+    # and never on the wire of a tile.
+    yellow: int = 0
+    seen: datetime | None = None
+    menu_source: str | None = None
+    """The stored source of the menu shown (``source`` may say it finer)."""
 
     def as_json(self) -> dict[str, Any]:
         """The pin as the route answers it; ``fit`` only when it has one."""
@@ -223,10 +236,14 @@ class MenuRepository(Protocol):
         address: str | None = None,
         place_id: str | None = None,
         origin: str | None = None,
+        mode: "UploadMode" = "merge",
     ) -> Upserted:
         """Insert or refresh one menu, and with it its restaurant's summary
-        and its pin on the map, in one transaction. ``ValueError`` for
-        NaN/Infinity; :class:`StoreFullError` past a document limit."""
+        and its pin on the map, in one transaction. ``mode`` says what the
+        upload may do to a restaurant already on the map
+        (``app.store.uploads``), decided in that same transaction.
+        ``ValueError`` for NaN/Infinity; :class:`StoreFullError` past a
+        document limit."""
         ...
 
     async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
@@ -250,8 +267,10 @@ class MenuRepository(Protocol):
         limit: int,
         offset: int,
     ) -> list[MenuSummary]:
-        """Menus inside ``area`` with coordinates, best food score first
-        (none last), then newest, then by key; ``GET /v1/restaurants``."""
+        """The menu shown of each restaurant whose pin is inside ``area``,
+        in :func:`listed`'s order; ``GET /v1/restaurants``. A store that is
+        billed by the read may answer only the middle of a wide area
+        (``app.store.firestore_store``)."""
         ...
 
     async def set_fit(
@@ -272,7 +291,8 @@ class MenuRepository(Protocol):
         """Takes the restaurant of ``(source, platform_id)`` off the map in
         one transaction (#660, an upheld report): every menu of a place
         (``place/<id>``, under every source), else that one menu, with its
-        restaurant and its pin. Nothing there: ``TakenDown(menus=0)``."""
+        restaurant and its pin. The diners' counts stay (#774). Nothing
+        there: ``TakenDown(menus=0)``."""
         ...
 
     async def correct_place(
@@ -538,7 +558,7 @@ def pin_source(summary: MenuSummary) -> str:
     return summary.source
 
 
-def chosen(summaries: Iterable[MenuSummary]) -> MenuSummary | None:
+def chosen[S: MenuSummary](summaries: Iterable[S]) -> S | None:
     """The menu a restaurant's pin shows: of those with coordinates, the
     one seen last, ties broken by the larger source name; None if none
     has coordinates."""
@@ -564,12 +584,23 @@ def pin_of(rid: str, summaries: Iterable[MenuSummary]) -> Pin | None:
         green=0 if summary.counts is None else summary.counts.green,
         source=pin_source(summary),
         fit=readable_fit(summary.fit),
+        yellow=0 if summary.counts is None else summary.counts.yellow,
+        seen=summary.last_seen_at,
+        menu_source=summary.source,
     )
 
 
 def tile_cell(pin: Pin) -> str:
     """The geohash5 cell a pin is filed under."""
     return geohash.encode(pin.lat, pin.lng, geohash.TILE_PRECISION)
+
+
+def pin_cells(pin: Pin | None) -> frozenset[str]:
+    """The tile and cluster cells that hold ``pin``; none without one."""
+    if pin is None:
+        return frozenset()
+    cell = tile_cell(pin)
+    return frozenset({cell, cell[: geohash.CLUSTER_PRECISION]})
 
 
 def cluster_of(cell: str, pins: Sequence[Pin]) -> Cluster | None:
@@ -593,36 +624,42 @@ def clusters_of(pins: Iterable[Pin]) -> list[Cluster]:
     return [entry for entry in entries if entry is not None]
 
 
-def summary_sort_key(summary: MenuSummary) -> tuple[Any, ...]:
-    """``in_area``'s order: a food score first (best first), then newest,
-    then by key."""
-    score = summary.food_score if summary.counts is not None else None
+def _listing_key(pin: Pin) -> tuple[Any, ...]:
     return (
-        score is None,
-        -(score or 0.0),
-        -summary.last_seen_at.timestamp(),
-        summary.source,
-        summary.platform_id,
+        pin.score is None,
+        -(pin.score or 0.0),
+        0.0 if pin.seen is None else -pin.seen.timestamp(),
+        pin.menu_source or "",
+        pin.id,
     )
 
 
-def matches(
-    summary: MenuSummary,
+def listed(
+    pins: Iterable[Pin],
+    area: Area,
     *,
     min_score: float | None,
     verdict: str | None,
     sources: Sequence[str],
-) -> bool:
-    """Whether a summary passes ``GET /v1/restaurants``'s filters."""
-    counts = summary.counts
-    score = summary.food_score if counts is not None else None
-    if min_score is not None and (score is None or score < min_score):
-        return False
-    if verdict == "orderAsIs" and (counts is None or counts.green <= 0):
-        return False
-    if verdict == "modifiable" and (counts is None or counts.yellow <= 0):
-        return False
-    return not (sources and summary.source not in sources)
+) -> list[Pin]:
+    """The pins ``GET /v1/restaurants`` lists, in its order: those inside
+    ``area`` that pass its filters, best food score first (none last), then
+    newest, then by source and id, so a page boundary is stable.
+
+    ``min_score`` keeps a food score at least it (so a restaurant with no
+    score is left out); ``verdict`` keeps one with a food dish of that
+    verdict (``orderAsIs``: green, ``modifiable``: yellow); ``sources``, when
+    not empty, keeps menus of those stored sources."""
+    kept = [
+        pin
+        for pin in pins
+        if area.holds(pin.lat, pin.lng)
+        and (min_score is None or (pin.score is not None and pin.score >= min_score))
+        and (verdict != "orderAsIs" or pin.green > 0)
+        and (verdict != "modifiable" or pin.yellow > 0)
+        and (not sources or pin.menu_source in sources)
+    ]
+    return sorted(kept, key=_listing_key)
 
 
 def utc(moment: datetime) -> datetime:

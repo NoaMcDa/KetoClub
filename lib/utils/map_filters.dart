@@ -65,7 +65,9 @@ enum MapFilterKind {
 /// agree, and a change shows at once with no request.
 @immutable
 final class MapFilters {
-  /// Creates filters; with no arguments, none is on.
+  /// Creates filters; with no arguments, none is on. [showUnchecked]
+  /// holds only beside a filter about what suits the person: with none on,
+  /// every restaurant shows anyway.
   const new({
     this.minScore,
     this.orderAsIsOnly = false,
@@ -73,7 +75,8 @@ final class MapFilters {
     this.source,
     this.fitsMeOnly = false,
     this.minFit,
-  });
+    bool showUnchecked = false,
+  }) : showUnchecked = showUnchecked && (fitsMeOnly || minFit != null);
 
   /// No filter on: every restaurant shows.
   static const MapFilters none = MapFilters();
@@ -94,14 +97,20 @@ final class MapFilters {
   final MenuSource? source;
 
   /// Whether only restaurants with at least one dish that suits the chosen
-  /// preferences show (D64). One whose dishes the server has not judged by
-  /// them is hidden while it is set.
+  /// preferences show (D64). One whose dishes nobody has judged by them is
+  /// hidden while it is set, unless [showUnchecked].
   final bool fitsMeOnly;
 
   /// The lowest share of dishes that suit the chosen preferences, one of
-  /// [mapFitFloors], or null for any. One whose dishes the server has not
-  /// judged by them is hidden while it is set.
+  /// [mapFitFloors], or null for any. One whose dishes nobody has judged
+  /// by them is hidden while it is set, unless [showUnchecked].
   final int? minFit;
+
+  /// Whether [fitsMeOnly] and [minFit] keep the restaurants whose dishes
+  /// nobody has judged by the preferences (issue #780): asked for on the
+  /// map, which says how many they hide. Not a filter of its own, so it is
+  /// not counted.
+  final bool showUnchecked;
 
   /// How many filters are on.
   int get activeCount =>
@@ -143,8 +152,12 @@ final class MapFilters {
     final fitFloor = minFit;
     if (fitsMeOnly || fitFloor != null) {
       final fit = restaurant.fit?.countsFor(preferences);
-      if (fit == null || fit.suitable == 0) return false;
-      if (fitFloor != null && (fit.percent ?? 0) < fitFloor) return false;
+      if (fit == null) {
+        if (!showUnchecked) return false;
+      } else {
+        if (fit.suitable == 0) return false;
+        if (fitFloor != null && (fit.percent ?? 0) < fitFloor) return false;
+      }
     }
     final floor = minScore;
     if (floor != null) {
@@ -180,6 +193,7 @@ final class MapFilters {
     MenuSource? source,
     bool? fitsMeOnly,
     int? minFit,
+    bool? showUnchecked,
   }) => MapFilters(
     minScore: minScore ?? this.minScore,
     orderAsIsOnly: orderAsIsOnly ?? this.orderAsIsOnly,
@@ -187,6 +201,7 @@ final class MapFilters {
     source: source ?? this.source,
     fitsMeOnly: fitsMeOnly ?? this.fitsMeOnly,
     minFit: minFit ?? this.minFit,
+    showUnchecked: showUnchecked ?? this.showUnchecked,
   );
 
   /// A copy with any score shown.
@@ -196,6 +211,7 @@ final class MapFilters {
     source: source,
     fitsMeOnly: fitsMeOnly,
     minFit: minFit,
+    showUnchecked: showUnchecked,
   );
 
   /// A copy with any distance shown.
@@ -205,6 +221,7 @@ final class MapFilters {
     source: source,
     fitsMeOnly: fitsMeOnly,
     minFit: minFit,
+    showUnchecked: showUnchecked,
   );
 
   /// A copy with every source shown.
@@ -214,6 +231,7 @@ final class MapFilters {
     radiusKm: radiusKm,
     fitsMeOnly: fitsMeOnly,
     minFit: minFit,
+    showUnchecked: showUnchecked,
   );
 
   /// A copy with any share of suitable dishes shown.
@@ -223,6 +241,7 @@ final class MapFilters {
     radiusKm: radiusKm,
     source: source,
     fitsMeOnly: fitsMeOnly,
+    showUnchecked: showUnchecked,
   );
 
   /// A copy with only the filters that apply under [preferences]: the keto
@@ -235,6 +254,7 @@ final class MapFilters {
           source: source,
           fitsMeOnly: fitsMeOnly,
           minFit: minFit,
+          showUnchecked: showUnchecked,
         )
       : MapFilters(
           minScore: minScore,
@@ -251,7 +271,8 @@ final class MapFilters {
       other.radiusKm == radiusKm &&
       other.source == source &&
       other.fitsMeOnly == fitsMeOnly &&
-      other.minFit == minFit;
+      other.minFit == minFit &&
+      other.showUnchecked == showUnchecked;
 
   @override
   int get hashCode => Object.hash(
@@ -261,13 +282,15 @@ final class MapFilters {
     source,
     fitsMeOnly,
     minFit,
+    showUnchecked,
   );
 
   @override
   String toString() =>
       'MapFilters(score: $minScore, asIs: $orderAsIsOnly, '
       'km: $radiusKm, source: ${source?.name}, '
-      'fitsMe: $fitsMeOnly, fit: $minFit)';
+      'fitsMe: $fitsMeOnly, fit: $minFit, '
+      'unchecked: $showUnchecked)';
 }
 
 /// The score band a pin is drawn in (issue #653): the bands the keto

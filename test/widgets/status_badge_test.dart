@@ -94,6 +94,34 @@ void main() {
       expect(find.text('לדלג'), findsOneWidget);
     });
 
+    testWidgets('in Hebrew no pill lays its label out a second time at its '
+        'own width, which in a browser broke "לא מתאים" in two (#800)', (
+      tester,
+    ) async {
+      for (final badge in [
+        for (final verdict in DishVerdict.values) ...[
+          StatusBadge(verdict: verdict),
+          StatusBadge.byPreferences(verdict: verdict),
+        ],
+        const HighProteinBadge(),
+        const UnclassifiedBadge(),
+        const ProvisionalBadge(),
+      ]) {
+        // Arrange and act
+        await _pump(tester, badge, locale: const Locale('he'));
+
+        // Assert: only a left-aligned text keeps the unbounded layout; a
+        // test's own fonts do not round, so the break itself cannot be
+        // seen here.
+        final label = tester.widget<Text>(find.byType(Text));
+        expect(label.textAlign, TextAlign.left, reason: label.data);
+        expect(
+          Directionality.of(tester.element(find.byType(Text))),
+          TextDirection.rtl,
+        );
+      }
+    });
+
     testWidgets('build carries a Semantics label naming the verdict for screen '
         'readers', (tester) async {
       // Arrange

@@ -9,6 +9,10 @@ A page becomes positioned words, and positioned words become dishes:
   with its page). Pure.
 * :mod:`app.reading.pdf`: a PDF's own text layer through pypdfium2, and the
   rendering of a page or a photograph to the greyscale image Tesseract reads.
+* :mod:`app.reading.pdf_process` and :mod:`app.reading.pdf_worker`: the
+  process a request's files are opened in, and its two sides (#760).
+* :mod:`app.reading.budget` and :mod:`app.reading.process`: how long a read
+  may go on, and running a page's process so that it can be ended.
 * :mod:`app.reading.images`: a photograph's header (size, orientation) and
   the one-page PDF that lets PDFium decode and scale it. Pure.
 * :mod:`app.reading.tesseract`: Tesseract 5 through its command line, its TSV

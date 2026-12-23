@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -472,6 +473,46 @@ void main() {
       expect(handled, isTrue);
       expect(find.byType(MenuScreen), findsOneWidget);
       expect(find.byType(SettingsScreen), findsNothing);
+    });
+  });
+
+  group('wide windows', () {
+    testWidgets("Explore's bar lines up with the page under it on a wide "
+        'window (#798)', (tester) async {
+      // Arrange
+      tester.view
+        ..physicalSize = const Size(1440, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(exploreRoutePath)
+          .ignore();
+      await tester.pumpAndSettle();
+
+      // Assert: the same column, and the page's content starts inside it.
+      final bar = tester.getRect(
+        find.ancestor(
+          of: find.text(_en.navExplore),
+          matching: find.byType(AppBar),
+        ),
+      );
+      final page = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(VenueSearchScreen),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      expect(bar.left, page.left);
+      expect(bar.right, page.right);
     });
   });
 
@@ -1086,9 +1127,8 @@ void main() {
     }
 
     for (final path in ['/nonsense', '/venue/foo/bar', '/venue/wolt']) {
-      testWidgets('a link to $path opens the not-found page over Explore', (
-        tester,
-      ) async {
+      testWidgets('a link to $path opens the not-found page, whose way home '
+          'is named for the map it opens (issue #792)', (tester) async {
         // Act
         await launchAt(tester, path);
 
@@ -1105,6 +1145,13 @@ void main() {
         // Assert
         expect(find.byType(NotFoundScreen), findsNothing);
         expect(find.byType(MapScreen), findsOneWidget);
+        for (final l10n in [_en, AppLocalizationsHe()]) {
+          expect(
+            l10n.notFoundAction.toLowerCase(),
+            contains(l10n.mapNavLabel.toLowerCase()),
+          );
+          expect(l10n.notFoundAction, isNot(contains(l10n.navExplore)));
+        }
       });
     }
 

@@ -15,6 +15,7 @@ from tests.reading_support import (
     png,
     text_pdf,
     tsv,
+    webp,
 )
 
 _MENU = text_pdf(
@@ -28,7 +29,7 @@ _MENU = text_pdf(
 )
 _SCANNED = text_pdf([[]])
 _PHOTO = png(300, 420)
-_WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 not decoded here"
+_WEBP = webp(600, 800)
 _ONE_LINE = tsv(ocr_line("Grilled salmon 68", 60, 120, 1))
 
 
@@ -98,6 +99,27 @@ def test_a_picture_that_cannot_be_wrapped_goes_to_tesseract_as_it_is() -> None:
     page = reading.pages[0]
     assert (page.width, page.height) == (440, 82)
     assert page.scale == 1.0
+
+
+@pytest.mark.parametrize(
+    "picture",
+    [
+        pytest.param(webp(8000, 6000), id="a WebP over the most pixels"),
+        pytest.param(b"RIFF\x00\x00\x00\x00WEBPVP8 no size", id="no size to read"),
+        pytest.param(b"II*\x00 a TIFF, sent as a JPEG", id="no picture we take"),
+    ],
+)
+def test_a_picture_that_could_unpack_to_anything_never_reaches_tesseract(
+    picture: bytes,
+) -> None:
+    """#807: Tesseract unpacks it with no bound of ours."""
+    reader, fake = _reader([_ONE_LINE])
+
+    reading = reader.read([picture])
+
+    assert fake.calls == []
+    assert reading.pages == ()
+    assert reading.unreadable == 1
 
 
 def test_pages_keep_their_scan_numbers_in_order() -> None:

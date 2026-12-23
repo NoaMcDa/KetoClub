@@ -320,6 +320,49 @@ void main() {
         find.text(_en.mapOpenMenuFailed(_en.mapFailureNotFound)),
         findsOneWidget,
       );
+      // Asking again for a menu that is gone would change nothing.
+      expect(find.byType(SnackBarAction), findsNothing);
+    });
+
+    testWidgets('an unreachable server is said without emptying the map, and '
+        'Retry opens the menu (issue #788)', (tester) async {
+      // Arrange
+      final harness = await _pump(tester);
+      harness.service.readFailure = const RestaurantMapFailed(
+        RestaurantMapFailureReason.backendUnreachable,
+      );
+      await tester.tap(_pin('8.6'));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.text(_en.mapOpenMenu));
+      await tester.pumpAndSettle();
+
+      // Assert: the pins are there, so nothing says they are not.
+      expect(
+        find.text(_en.mapOpenMenuFailed(_en.mapReadFailureUnreachable)),
+        findsOneWidget,
+      );
+      expect(_en.mapReadFailureUnreachable, isNot(contains('map')));
+      expect(find.byType(MapPin), findsWidgets);
+
+      // Act
+      final grill = _restaurants().first;
+      harness.service.details[grill.ref] = RestaurantDetail(
+        restaurant: grill,
+        menu: Menu(
+          venueRef: grill.ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026, 12),
+          categories: const <MenuCategory>[],
+        ),
+        analysis: null,
+      );
+      await tester.tap(find.text(_en.actionRetry));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(harness.pushed, [venueRoutePath(grill.ref)]);
     });
 
     testWidgets('About this place opens the restaurant page', (tester) async {
@@ -361,6 +404,15 @@ void main() {
 
       // Assert
       expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('the search field keeps its rounded surface', (tester) async {
+      // Act
+      await _pump(tester);
+
+      // Assert: the theme's fill is square, and drew over the corners.
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration!.filled, isFalse);
     });
 
     testWidgets('the search narrows the pins by name', (tester) async {

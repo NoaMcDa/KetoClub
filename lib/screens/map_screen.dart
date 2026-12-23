@@ -82,6 +82,9 @@ class _MapScreenState extends State<MapScreen> {
   late final TextEditingController _search;
   bool _opening = false;
 
+  /// Whether no other route covers the map.
+  bool _onTop = true;
+
   @override
   void initState() {
     super.initState();
@@ -90,11 +93,26 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(controller.load());
+      // The controller outlives a tab switch, during which a menu may have
+      // been opened and judged (issue #779).
+      unawaited(controller.refreshJudgedHere());
       // Where the tiles come from now (D63): asked once, as the map is
       // first drawn.
       final tiles = context.read<MapTileSourceController?>();
       if (tiles != null) unawaited(tiles.load());
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // Back from a menu or a restaurant's page: what was judged there shows
+    // on the pins at once (issue #779).
+    if (onTop && !_onTop) {
+      unawaited(context.read<RestaurantMapController>().refreshJudgedHere());
+    }
+    _onTop = onTop;
   }
 
   @override
@@ -109,7 +127,7 @@ class _MapScreenState extends State<MapScreen> {
     final chosen = await showMapFiltersSheet(
       context,
       initial: controller.filters,
-      countFor: (filters) => controller.restaurantsUnder(filters).length,
+      countFor: controller.countUnder,
       distanceAvailable: controller.point != null,
       onEditPreferences: () =>
           Navigator.pushNamed(context, dietPreferencesRoutePath),
@@ -167,6 +185,9 @@ class _MapScreenState extends State<MapScreen> {
         context,
         restaurant,
         () => controller.prepareMenu(restaurant),
+        onRetry: () {
+          if (mounted) unawaited(_openMenu(controller, restaurant));
+        },
       );
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -259,6 +280,7 @@ class _MapScreenState extends State<MapScreen> {
             selected: selected,
             tiles: tiles,
             point: controller.point,
+            viewpoint: controller.viewpoint,
             moveGeneration: controller.moveGeneration,
             initialCentre: controller.usesTiles
                 ? mapTilesDefaultCentre
@@ -311,7 +333,7 @@ class _MapScreenState extends State<MapScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 560),
-                        child: notice,
+                        child: _onMap(notice),
                       ),
                     ),
                   ),
@@ -467,6 +489,9 @@ class _MapScreenState extends State<MapScreen> {
                     controller.setQuery('');
                   },
                 ),
+          // The theme's fill is square without a border, and covered the
+          // rounded surface this field sits on.
+          filled: false,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -557,10 +582,24 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// [notice] over the map: a card of its own already, or on one, since
+  /// bare text cannot be read over the streets.
+  Widget _onMap(AppNotice notice) => notice.kind == AppNoticeKind.decision
+      ? notice
+      : Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: notice,
+          ),
+        );
+
   /// The one notice the area calls for, or null: no store, a failure, an
-  /// empty area, nothing matching, or too many to show. While the map
-  /// shows count bubbles (D48), the List ([inList]) says to zoom in.
-  Widget? _notice(
+  /// empty area, places hidden because nobody checked them (issue #780),
+  /// nothing matching, or too many to show. While the map
+  /// shows count bubbles (D48), the List ([inList]) says to zoom in, and
+  /// offers to (issue #782).
+  AppNotice? _notice(
     RestaurantMapController controller,
     AppLocalizations l10n, {
     required bool inList,
@@ -592,12 +631,17 @@ class _MapScreenState extends State<MapScreen> {
     }
     if (controller.phase != MapPhase.ready) return null;
     if (controller.showsClusters) {
+      final goTo = AppNoticeAction(
+        label: l10n.mapClustersGo,
+        onPressed: controller.showRestaurants,
+      );
       // Too wide a view counts only the cells near its middle: an empty
       // count there says nothing about the rest.
       if (controller.truncated) {
         return AppNotice.info(
           icon: Icons.zoom_in,
           message: l10n.mapClustersTruncated,
+          actions: [if (controller.clusters.isNotEmpty) goTo],
         );
       }
       if (controller.clusters.isNotEmpty) {
@@ -605,6 +649,7 @@ class _MapScreenState extends State<MapScreen> {
         return AppNotice.info(
           icon: Icons.zoom_in,
           message: l10n.mapClustersZoomIn(controller.clusterTotal),
+          actions: [goTo],
         );
       }
     }
@@ -614,6 +659,24 @@ class _MapScreenState extends State<MapScreen> {
         message: l10n.mapEmptyArea,
         actions: [
           AppNoticeAction(label: l10n.mapScanAction, onPressed: _openScan),
+        ],
+      );
+    }
+    final unchecked = controller.uncheckedUnder(controller.filters);
+    if (unchecked > 0) {
+      final checked = controller.restaurants.length > unchecked;
+      return AppNotice.info(
+        icon: Icons.help_outline,
+        message: checked && controller.visible.isEmpty
+            ? l10n.mapNoMatchesUnchecked(unchecked)
+            : l10n.mapUncheckedHidden(unchecked),
+        actions: [
+          AppNoticeAction(
+            label: l10n.mapUncheckedShow,
+            onPressed: () => controller.setFilters(
+              controller.filters.copyWith(showUnchecked: true),
+            ),
+          ),
         ],
       );
     }

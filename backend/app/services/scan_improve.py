@@ -58,9 +58,8 @@ from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.keto.vocabulary import vocabulary
 from app.reading.readable import Readability
 from app.reading.structure import ReadDish
-from app.schemas import ScanPage
 from app.services.metrics import Metrics
-from app.services.scan import Scanned
+from app.services.scan import PageContent, Scanned
 
 if TYPE_CHECKING:
     from app.config import Settings
@@ -568,7 +567,7 @@ class ImprovementQueue(_JobQueue):
 
     def offer(
         self,
-        pages: Sequence[ScanPage],
+        pages: Sequence[PageContent],
         scanned: Scanned,
         options: AnalysisOptionsSnapshot,
     ) -> str | None:

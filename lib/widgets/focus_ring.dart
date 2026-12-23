@@ -60,3 +60,64 @@ class _FocusRingState extends State<FocusRing> {
     );
   }
 }
+
+/// Outlines a segmented control's [child] label while a keyboard user has
+/// the focus on its segment (issue #790).
+///
+/// The theme rings the whole control; this says which segment of it Enter
+/// would press. It goes *inside* the segment, whose own button holds the
+/// focus, and is drawn in the segment's text colour, so it reads on a
+/// chosen segment's fill too. It is painted round the label, past its
+/// bounds, and so moves nothing.
+class FocusedSegmentLabel extends StatelessWidget {
+  /// Wraps a segment's label, [child].
+  const new({required this.child, super.key});
+
+  /// The label.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused =
+        (Focus.maybeOf(context)?.hasFocus ?? false) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    return CustomPaint(
+      foregroundPainter: focused
+          ? SegmentRingPainter(
+              DefaultTextStyle.of(context).style.color ??
+                  Theme.of(context).colorScheme.onSurface,
+            )
+          : null,
+      child: child,
+    );
+  }
+}
+
+/// Paints [FocusedSegmentLabel]'s ring: 2px of [color], a few pixels
+/// outside the label.
+@visibleForTesting
+class SegmentRingPainter extends CustomPainter {
+  /// Paints in [color].
+  const new(this.color);
+
+  /// The ring's colour.
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).inflate(3),
+        const Radius.circular(6),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(SegmentRingPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

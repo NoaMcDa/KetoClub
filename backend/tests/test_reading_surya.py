@@ -37,7 +37,7 @@ from app.reading.surya import (
 from app.reading.surya_blocks import SuryaBlock, SuryaPage
 from app.reading.tesseract import Tesseract
 from app.services.surya_server import HttpSuryaServer
-from tests.reading_support import FakeTesseract, ocr_line, ocr_line_rtl, png, tsv
+from tests.reading_support import FakeTesseract, ocr_line, ocr_line_rtl, png, tsv, webp
 
 SERVER = "http://surya.test:8094"
 COMPLETIONS = f"{SERVER}/v1/chat/completions"
@@ -546,10 +546,10 @@ def test_a_picture_surya_cannot_take_goes_to_tesseract_unsent(
     server: respx.MockRouter,
 ) -> None:
     route = server.post(COMPLETIONS).mock(return_value=completion(REPLY))
-    webp = b"RIFF\x00\x00\x00\x00WEBPVP8 "
+    picture = webp(600, 800)
     surya_reader, fake = reader([tsv(ocr_line("Tea 12", 10, 10, 1))])
 
-    read = surya_reader.read(1, webp)
+    read = surya_reader.read(1, picture)
 
     assert route.call_count == 0
     assert read.attempts == 0

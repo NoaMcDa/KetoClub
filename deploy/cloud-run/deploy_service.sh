@@ -16,6 +16,9 @@
 #   FIREBASE_PROJECT_ID the Firebase project (this project by default);
 #                       empty needs APP_CHECK_MODE=off
 #   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
+#   FACTS_ENGINE        off (the default) or model: dish facts from the paid
+#                       model FACTS_MODEL, FACTS_MONTHLY_BUDGET_USD a month at
+#                       most (D64); its key must be in Secret Manager
 #
 # A redeploy makes the service public again (--allow-unauthenticated): if
 # the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
@@ -39,6 +42,23 @@ esac
 if [[ "${APP_CHECK_MODE}" != "off" && -z "${FIREBASE_PROJECT_ID// /}" ]]; then
   die "APP_CHECK_MODE=${APP_CHECK_MODE} needs FIREBASE_PROJECT_ID; deploy with APP_CHECK_MODE=off to run without Firebase"
 fi
+facts_pairs=()
+case "${FACTS_ENGINE}" in
+off) ;;
+model)
+  [[ "${FACTS_MONTHLY_BUDGET_USD}" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
+    die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 10"
+  variables="$(facts_model_variables "${FACTS_MODEL}")" ||
+    die "FACTS_ENGINE=model needs FACTS_MODEL, a name in backend/app/facts_model/prices.json; '${FACTS_MODEL}' is not one"
+  for variable in ${variables}; do
+    secret="$(facts_secret_name "${variable}")"
+    secret_exists "${secret}" ||
+      die "FACTS_ENGINE=model needs the secret ${secret} (${variable}); docs/DEPLOY_CLOUD_RUN.md, section 18, says how to make it"
+    facts_pairs+=("${variable}=${secret}")
+  done
+  ;;
+*) die "FACTS_ENGINE must be off or model" ;;
+esac
 gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
   die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
@@ -113,17 +133,28 @@ trap 'rm -f "${env_file}"' EXIT
   # The map's tile source the app is told (D63); empty keeps the app's own.
   echo "MAP_TILE_URL_TEMPLATE: $(yaml_quote "${MAP_TILE_URL_TEMPLATE}")"
   echo "MAP_TILE_ATTRIBUTION: $(yaml_quote "${MAP_TILE_ATTRIBUTION}")"
+  # Dish facts from a paid model (D64); its key is a secret, below.
+  echo "FACTS_ENGINE: $(yaml_quote "${FACTS_ENGINE}")"
+  echo "FACTS_MODEL: $(yaml_quote "${FACTS_MODEL}")"
+  echo "FACTS_MONTHLY_BUDGET_USD: $(yaml_quote "${FACTS_MONTHLY_BUDGET_USD}")"
 } >"${env_file}"
 
 secrets=()
 # The prediction log needs no secret since D47: it is in Firestore.
-secret_pairs=("ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}")
+secret_pairs=("ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}" ${facts_pairs[@]+"${facts_pairs[@]}"})
 for pair in "${secret_pairs[@]}"; do
   secret="${pair#*=}"
   if secret_exists "${secret}"; then
-    gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
-      --member "serviceAccount:${RUNTIME_SA}" \
-      --role roles/secretmanager.secretAccessor --format none
+    # Granted once: the GitHub deploys' account may read a secret's policy,
+    # not change it (docs/DEPLOY_CLOUD_RUN.md section 17).
+    if ! gcloud secrets get-iam-policy "${secret}" --project "${PROJECT_ID}" \
+      --flatten 'bindings[].members' --format 'value(bindings.members)' \
+      --filter 'bindings.role=roles/secretmanager.secretAccessor' |
+      grep --fixed-strings --line-regexp --quiet "serviceAccount:${RUNTIME_SA}"; then
+      gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
+        --member "serviceAccount:${RUNTIME_SA}" \
+        --role roles/secretmanager.secretAccessor --format none
+    fi
     secrets+=("${pair}:latest")
   else
     echo "secret ${secret} not found: ${pair%%=*} keeps its default"
@@ -192,6 +223,16 @@ fi
 url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
   --region "${REGION}" --format 'value(status.url)')"
 say "health check (the first request starts an instance: allow a minute)"
-curl --silent --show-error --max-time 240 "${url}/v1/health" && echo
+# --fail: a refusal (a host missing from ALLOWED_HOSTS, a 503) stops here, so
+# neither a person nor the workflow takes it for a finished deploy (#776).
+# Asked again a few times first: public access takes a moment to reach
+# every Google front end after a first deploy.
+health="$(curl --silent --show-error --fail --max-time 240 \
+  --retry 5 --retry-delay 10 --retry-all-errors "${url}/v1/health")" ||
+  die "the revision is deployed and does not answer ${url}/v1/health; read its log: gcloud run services logs read ${SERVICE} --region ${REGION}"
+echo "${health}"
+if [[ "${image}" != *-nobundle && ! "${health}" =~ \"model_configured\":\ *true ]]; then
+  die "the revision is deployed without Keton (model_configured is not true), so every menu gets the rule engine; its log says why the bundle did not load"
+fi
 say "deployed: ${url}"
 echo "Build the app with --dart-define=KETOCLUB_BACKEND_URL=${url}"

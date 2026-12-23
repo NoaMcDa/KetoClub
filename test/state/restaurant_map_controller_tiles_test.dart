@@ -1,18 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 
 import '../fakes/fake_location_service.dart';
 import '../fakes/fake_map_tile_service.dart';
+import '../fakes/fake_menu_facts_service.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_restaurant_map_service.dart';
 import '../fakes/fake_settings_store.dart';
@@ -397,5 +403,235 @@ void main() {
         expect(service.areaCalls, hasLength(1));
       },
     );
+  });
+
+  group('From the bubbles to the restaurants (issue #782)', () {
+    test('moves to them and reads their pins at once', () async {
+      // Arrange
+      const region = MapArea(west: 34.3, south: 31.7, east: 35.2, north: 32.5);
+      controller.setArea(region, zoom: 9);
+      await _settle();
+      expect(controller.clusterTotal, 4);
+      expect(controller.viewpoint?.zoom, 9);
+      final moves = controller.moveGeneration;
+
+      // Act
+      controller.showRestaurants();
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isFalse);
+      expect(controller.moveGeneration, moves + 1);
+      expect(controller.viewpoint!.zoom, greaterThan(mapClusterMaxZoom));
+      expect(controller.viewpoint!.centre.longitude, closeTo(34.78, 0.01));
+      expect(controller.restaurants.map((r) => r.name), contains('Grill'));
+    });
+
+    test('stays where it is with no bubble to go to', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      final moves = controller.moveGeneration;
+      final viewpoint = controller.viewpoint;
+
+      // Act
+      controller.showRestaurants();
+
+      // Assert
+      expect(controller.moveGeneration, moves);
+      expect(controller.viewpoint, viewpoint);
+    });
+
+    test('remembers where the map was left', () async {
+      // Act
+      controller.setArea(_streets, zoom: 15);
+
+      // Assert
+      final viewpoint = controller.viewpoint!;
+      expect(viewpoint.zoom, 15);
+      expect(viewpoint.centre.latitude, closeTo(32.08, 0.0001));
+      expect(viewpoint.centre.longitude, closeTo(34.78, 1e-9));
+      expect(controller.moveGeneration, 0);
+    });
+  });
+
+  test('a place chosen from the List fills it, with no map to ask', () async {
+    // Arrange: a phone showing the List has no map to report its area.
+    controller.setArea(
+      const MapArea(west: 34.95, south: 32.75, east: 35.05, north: 32.85),
+      zoom: 14,
+    );
+    await _settle();
+    expect(controller.restaurants.map((r) => r.name), isNot(contains('Grill')));
+    controller.setView(MapView.list);
+
+    // Act
+    await controller.choosePlace(knownPlaceById('tel-aviv')!);
+    await _settle();
+
+    // Assert
+    expect(controller.restaurants.map((r) => r.name), contains('Grill'));
+  });
+
+  group('A menu judged on this device (issue #779)', () {
+    const vegan = <DietProfile>{DietProfile.vegan};
+    late FakeMenuFactsService facts;
+
+    /// The stored menu of `place_1`, as opening it from its pin keeps it.
+    Menu keptMenu({MenuSource source = MenuSource.scan}) => Menu(
+      venueRef: VenueRef(source: source, platformId: 'place/1'),
+      currency: 'ILS',
+      fetchedAt: DateTime.utc(2026, 12),
+      categories: <MenuCategory>[
+        MenuCategory(
+          id: 'c',
+          name: 'עיקריות',
+          dishes: <Dish>[
+            for (final id in ['a', 'b'])
+              Dish(
+                id: id,
+                name: 'מנה $id',
+                description: '',
+                price: 0,
+                options: const <DishOption>[],
+              ),
+          ],
+        ),
+      ],
+    );
+
+    int? percentOf(String name) => controller.restaurants
+        .firstWhere((restaurant) => restaurant.name == name)
+        .fit
+        ?.countsFor(controller.preferences)
+        .percent;
+
+    setUp(() async {
+      controller.dispose();
+      facts = FakeMenuFactsService(
+        MenuFactsRead(
+          menuFacts({
+            'a': dishFacts(),
+            'b': dishFacts(groups: {FactGroup.meat: FactRole.core}),
+          }),
+        ),
+      );
+      tiles.heldPins = <TilePin>[
+        samplePin('place_1', name: 'Grill'),
+        TilePin(
+          id: 'place_2',
+          name: 'Pasta',
+          latitude: 32.08,
+          longitude: 34.78,
+          green: 0,
+          source: PinSource.scan,
+          fit: fitOf(vegan, suitable: 1, notSuitable: 4),
+        ),
+      ];
+      controller =
+          RestaurantMapController(
+              service,
+              FakeSettingsStore(),
+              FakeLocationService(),
+              repository,
+              debounce: Duration.zero,
+              tiles: tiles,
+              facts: facts,
+            )
+            ..judgeBy(vegan)
+            ..setArea(_streets, zoom: 15);
+      await _settle();
+    });
+
+    test('shows on its pin once it is, with no request', () async {
+      // Arrange
+      expect(percentOf('Grill'), isNull);
+      expect(controller.restaurants.first.name, 'Pasta');
+      controller.select(controller.restaurants.last);
+      final asked = tiles.pinCalls.length;
+
+      // Act
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      await controller.refreshJudgedHere();
+
+      // Assert: its number, its place in the order, and the open card.
+      expect(percentOf('Grill'), 50);
+      expect(controller.restaurants.first.name, 'Grill');
+      expect(controller.selected?.fit?.countsFor(vegan).suitable, 1);
+      expect(facts.calls.map((call) => call.consentGiven), everyElement(false));
+      expect(tiles.pinCalls, hasLength(asked));
+      expect(service.reads, isEmpty);
+    });
+
+    test("is shown over the server's own tally, and under either source the "
+        "place's menu is kept by", () async {
+      // Arrange
+      final menu = keptMenu(source: MenuSource.website);
+      repository.seedCache(
+        CachedMenu(
+          menu: Menu(
+            venueRef: const VenueRef(
+              source: MenuSource.website,
+              platformId: 'place/2',
+            ),
+            currency: menu.currency,
+            fetchedAt: menu.fetchedAt,
+            categories: menu.categories,
+          ),
+        ),
+      );
+      expect(percentOf('Pasta'), 20);
+
+      // Act
+      await controller.refreshJudgedHere();
+
+      // Assert
+      expect(percentOf('Pasta'), 50);
+    });
+
+    test('follows a change of preferences, and is there in the next '
+        'area read', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      await controller.refreshJudgedHere();
+
+      // Act
+      controller.judgeBy({DietProfile.dairyFree});
+
+      // Assert
+      expect(percentOf('Grill'), 100);
+
+      // Act
+      controller.setArea(_nextStreets, zoom: 15);
+      await _settle();
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(percentOf('Grill'), 100);
+    });
+
+    test('is not read under keto alone, and is once another preference '
+        'is chosen', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      controller.judgeBy({DietProfile.keto});
+      await _settle();
+      facts.calls.clear();
+
+      // Act
+      await controller.refreshJudgedHere();
+
+      // Assert
+      expect(facts.calls, isEmpty);
+      expect(controller.restaurants.first.score, 7.5);
+
+      // Act
+      controller.judgeBy(vegan);
+      await _settle();
+
+      // Assert
+      expect(percentOf('Grill'), 50);
+    });
   });
 }

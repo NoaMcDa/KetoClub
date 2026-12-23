@@ -79,6 +79,13 @@ Future<void> _openVenue(WidgetTester tester) async {
   await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 }
 
+/// Brings [text] into view: on a short window the cards above the dishes
+/// push them below the fold.
+Future<void> _scrollTo(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text, skipOffstage: false));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -115,6 +122,7 @@ void main() {
 
         // Assert: the card says it is the usual order here.
         expect(find.byType(DishFeedbackSheet), findsNothing);
+        await _scrollTo(tester, _en.myPlacesDishUsual);
         expect(find.text(_en.myPlacesDishUsual), findsOneWidget);
 
         // Act: leave and reopen the same menu.
@@ -126,9 +134,11 @@ void main() {
         expect(find.byTooltip(_en.myPlacesUnlikeAction), findsOneWidget);
         expect(find.byKey(const ValueKey('myPlacesLastTime')), findsOne);
         expect(find.text(_en.myPlacesLastTimeWorked(_dishName)), findsOne);
+        await _scrollTo(tester, _en.myPlacesDishUsual);
         expect(find.text(_en.myPlacesDishUsual), findsOneWidget);
 
         // Act: show it as a waiter card.
+        await _scrollTo(tester, _en.myPlacesShowUsualCard);
         await tapAndSettle(tester, find.text(_en.myPlacesShowUsualCard));
 
         // Assert: the card hands the waiter the saved line.

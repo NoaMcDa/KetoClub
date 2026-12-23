@@ -20,10 +20,17 @@ from app.services import menu_store
 from app.store import firestore_store, geohash
 from app.store.base import (
     MAX_DOCUMENT_ID_BYTES,
+    Area,
     StoreFullError,
     restaurant_id,
 )
-from app.store.documents import Document, InMemoryDocuments, Page, Query
+from app.store.documents import (
+    CountingDocuments,
+    Document,
+    InMemoryDocuments,
+    Page,
+    Query,
+)
 from app.store.factory import build_store
 from app.store.firestore_documents import FirestoreDocuments
 from app.store.firestore_store import (
@@ -333,35 +340,52 @@ async def test_a_refresh_skips_a_vanished_menu(
     assert await other.menus.refresh_counts() == 0
 
 
-async def test_in_area_reads_in_pages(
-    store: FirestoreStore, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(firestore_store, "AREA_PAGE", 2)
-    for index in range(5):
-        await _put(store, f"scan/{index}", now=NOW + timedelta(minutes=index))
-    area = firestore_store.Area(west=34.0, south=31.0, east=35.0, north=33.0)
-
+async def _listed(store: FirestoreStore, area: Area, limit: int = 50) -> list[str]:
     found = await store.menus.in_area(
-        area, min_score=None, verdict=None, sources=(), limit=50, offset=0
+        area, min_score=None, verdict=None, sources=(), limit=limit, offset=0
+    )
+    return [summary.platform_id for summary in found]
+
+
+async def test_an_area_costs_its_cells_and_what_it_answers() -> None:
+    """#763: it read every restaurant of the box's latitude band."""
+    documents = CountingDocuments(InMemoryDocuments())
+    store = FirestoreStore(documents, store_settings())
+    for index in range(40):
+        await _put(store, f"scan/{index}", at=(TEL_AVIV[0], 34.6 + index / 100))
+    around = Area(west=34.77, south=32.07, east=34.79, north=32.09)
+    empty = Area(west=35.5, south=32.07, east=35.6, north=32.09)
+    whole = Area(west=34.2, south=29.4, east=35.9, north=33.4)
+
+    documents.count.reads = 0
+    assert len(await _listed(store, around)) == 3
+    assert documents.count.reads <= 2 + 2 + 3
+
+    documents.count.reads = 0
+    assert await _listed(store, empty) == []
+    assert documents.count.reads <= 2
+
+    documents.count.reads = 0
+    assert len(await _listed(store, whole, limit=2)) == 2
+    assert documents.count.reads <= (
+        firestore_store.AREA_MAX_CLUSTERS + firestore_store.AREA_MAX_TILES + 2
     )
 
-    assert len(found) == 5
 
-
-async def test_in_area_stops_at_its_read_cap(
-    store: FirestoreStore, monkeypatch: pytest.MonkeyPatch
+async def test_a_wide_area_answers_the_tiles_nearest_its_middle(
+    store: FirestoreStore,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    monkeypatch.setattr(firestore_store, "AREA_PAGE", 2)
-    monkeypatch.setattr(firestore_store, "AREA_MAX_READS", 2)
-    for index in range(5):
-        await _put(store, f"scan/{index}")
-    area = firestore_store.Area(west=34.0, south=31.0, east=35.0, north=33.0)
+    monkeypatch.setattr(firestore_store, "AREA_MAX_TILES", 1)
+    await _put(store, "scan/middle", at=(32.08, 34.78))
+    await _put(store, "scan/edge", at=(32.08, 34.95))
+    area = Area(west=34.6, south=31.9, east=34.96, north=32.26)
 
-    found = await store.menus.in_area(
-        area, min_score=None, verdict=None, sources=(), limit=50, offset=0
-    )
+    with caplog.at_level(logging.INFO, logger="ketoclub.store"):
+        assert await _listed(store, area) == ["scan/middle"]
 
-    assert len(found) == 2
+    assert any("area wide" in record.getMessage() for record in caplog.records)
 
 
 # --- the analysis cache never fails an answer ---------------------------------------

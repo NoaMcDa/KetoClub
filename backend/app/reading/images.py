@@ -18,7 +18,8 @@ worse):
 
 Anything else (WebP, an interlaced or 16-bit-alpha PNG, an unknown format)
 gives ``None``, and the caller hands the bytes to Tesseract as they are,
-unscaled.
+unscaled, unless :func:`too_large_to_hand_over` says what they would unpack
+to is too much (#807).
 
 Pure: no I/O; every function returns ``None`` rather than raise on bytes it
 cannot read.
@@ -43,6 +44,11 @@ MAX_RENDER_SIDE: Final = 7000
 MAX_DECODED_PIXELS: Final = 12_000_000
 """The most pixels a PNG with alpha is decoded here; a larger one goes to
 Tesseract unscaled."""
+
+
+MAX_RAW_PIXELS: Final = 40_000_000
+"""The most pixels a picture handed to Tesseract as it is may have (#807):
+Tesseract unpacks it itself, four bytes a pixel, with no bound of ours."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +88,52 @@ def sniff(data: bytes) -> str | None:
     if data.lstrip()[:5] == b"%PDF-":
         return "pdf"
     return None
+
+
+def picture_size(data: bytes) -> tuple[int, int] | None:
+    """The width and height a JPEG, PNG or WebP says it has; ``None`` for
+    anything else and for a header that does not read."""
+    match sniff(data):
+        case "jpeg":
+            info = jpeg_info(data)
+            return None if info is None else (info.width, info.height)
+        case "png":
+            if len(data) < 24 or data[12:16] != b"IHDR":
+                return None
+            width, height = struct.unpack(">II", data[16:24])
+            return width, height
+        case "webp":
+            return _webp_size(data)
+        case _:
+            return None
+
+
+def _webp_size(data: bytes) -> tuple[int, int] | None:
+    """The size in the first chunk of the WebP ``data``: the canvas of an
+    extended one (``VP8X``), else the lossless or the lossy frame's own."""
+    kind, body = data[12:16], data[20:30]
+    if len(body) < 10:
+        return None
+    if kind == b"VP8X":
+        return (
+            int.from_bytes(body[4:7], "little") + 1,
+            int.from_bytes(body[7:10], "little") + 1,
+        )
+    if kind == b"VP8L" and body[0] == 0x2F:
+        bits = int.from_bytes(body[1:5], "little")
+        return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+    if kind == b"VP8 " and body[3:6] == b"\x9d\x01\x2a":
+        width, height = struct.unpack("<HH", body[6:10])
+        return width & 0x3FFF, height & 0x3FFF
+    return None
+
+
+def too_large_to_hand_over(data: bytes) -> bool:
+    """Whether the picture ``data`` may not go to Tesseract as it is: it says
+    it has more than :data:`MAX_RAW_PIXELS`, or it does not say how large it
+    is, which no picture Tesseract could read does (#807)."""
+    size = picture_size(data)
+    return size is None or size[0] * size[1] > MAX_RAW_PIXELS
 
 
 def image_pdf(data: bytes) -> ImagePdf | None:

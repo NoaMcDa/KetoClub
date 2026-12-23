@@ -49,6 +49,11 @@ jobs:
       # own. Set both repository variables and run this workflow to switch.
       MAP_TILE_URL_TEMPLATE: ${{ vars.MAP_TILE_URL_TEMPLATE }}
       MAP_TILE_ATTRIBUTION: ${{ vars.MAP_TILE_ATTRIBUTION }}
+      # Dish facts from a paid model (D64); empty is off. The model's key is
+      # in Secret Manager, never here (docs/DEPLOY_CLOUD_RUN.md, section 18).
+      FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
+      FACTS_MODEL: ${{ vars.FACTS_MODEL }}
+      FACTS_MONTHLY_BUDGET_USD: ${{ vars.FACTS_MONTHLY_BUDGET_USD }}
     steps:
       - uses: actions/checkout@v7
         with:

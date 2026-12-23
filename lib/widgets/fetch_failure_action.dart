@@ -135,7 +135,7 @@ class FetchFailureAction extends StatelessWidget {
       };
 
   /// The tab [onBack] goes to (issue #623): the way back reads "Back to
-  /// Explore" or "Back to Scan" after it.
+  /// Explore", "Back to Scan" or "Go to the map" after it.
   final VenueOpener opener;
 
   @override
@@ -226,11 +226,11 @@ class FetchFailureAction extends StatelessWidget {
   /// The way back, named for the tab it goes to: the page's main action
   /// when [filled], else one beside it.
   Widget _back(AppLocalizations l10n, {bool filled = true}) {
-    final label = Text(
-      opener == VenueOpener.scan
-          ? l10n.actionBackToScan
-          : l10n.actionBackToExplore,
-    );
+    final label = Text(switch (opener) {
+      VenueOpener.explore => l10n.actionBackToExplore,
+      VenueOpener.scan => l10n.actionBackToScan,
+      VenueOpener.map => l10n.notFoundAction,
+    });
     return filled
         ? FilledButton(onPressed: onBack, child: label)
         : OutlinedButton(onPressed: onBack, child: label);

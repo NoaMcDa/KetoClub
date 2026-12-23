@@ -157,6 +157,21 @@ void main() {
       );
     });
 
+    test('places nobody checked are kept when asked for, and only beside '
+        'a filter about what suits the person (issue #780)', () {
+      const filters = MapFilters(fitsMeOnly: true, showUnchecked: true);
+
+      expect(filters.passes(unknown, preferences: dairyFree), isTrue);
+      expect(filters.passes(fitting, preferences: dairyFree), isTrue);
+      expect(filters.passes(none, preferences: dairyFree), isFalse);
+      expect(filters, isNot(const MapFilters(fitsMeOnly: true)));
+      expect(filters.activeCount, 1);
+      expect(filters.withoutRadius().showUnchecked, isTrue);
+      expect(filters.suitedTo(dairyFree), filters);
+      expect(filters.suitedTo(keto), MapFilters.none);
+      expect(filters.copyWith(fitsMeOnly: false), MapFilters.none);
+    });
+
     test('suitedTo keeps only the filters that apply', () {
       const every = MapFilters(
         minScore: 7,
