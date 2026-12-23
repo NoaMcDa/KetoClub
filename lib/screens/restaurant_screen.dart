@@ -10,6 +10,7 @@ import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -253,10 +254,20 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 icon: Icons.cloud_off_outlined,
                 message: restaurantReadFailureCopy(failure, l10n),
                 actions: [
-                  AppNoticeAction(
-                    label: l10n.actionRetry,
-                    onPressed: controller.retry,
-                  ),
+                  // One that has left the map does not come back by asking
+                  // again: a shared link to it needs a way on.
+                  if (failure == RestaurantMapFailureReason.notFound)
+                    AppNoticeAction(
+                      label: l10n.notFoundAction,
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pushNamedAndRemoveUntil('/', (_) => false),
+                    )
+                  else
+                    AppNoticeAction(
+                      label: l10n.actionRetry,
+                      onPressed: controller.retry,
+                    ),
                 ],
               ),
             ],
