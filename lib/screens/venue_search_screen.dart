@@ -16,15 +16,13 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/komeet_mark.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:ketoclub/widgets/website_keyboard.dart';
 import 'package:provider/provider.dart';
 
-/// The launcher icon the logo mark shows (declared in `pubspec.yaml`).
-const String _logoAsset = 'assets/icon/icon.png';
-
 /// The logo mark's side, in logical pixels.
-const double _logoSize = 28;
+const double _logoSize = 32;
 
 /// The widest Explore's content grows, in logical pixels (issue #222):
 /// the width its three-column venue grid had before D61 took the list
@@ -419,22 +417,12 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     );
   }
 
-  /// The app's only branding (issue #232): the launcher icon at 28px, read
-  /// as [appName] by a screen reader. Decoded at four times its size, not at
-  /// the asset's 1024px.
+  /// The app's only branding (issue #232): the logo mark, read as [appName]
+  /// by a screen reader.
   Widget _logoMark() {
-    return Align(
+    return const Align(
       alignment: AlignmentDirectional.centerStart,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
-        child: Image.asset(
-          _logoAsset,
-          width: _logoSize,
-          height: _logoSize,
-          cacheWidth: (_logoSize * 4).round(),
-          semanticLabel: appName,
-        ),
-      ),
+      child: KomeetMark(size: _logoSize, semanticLabel: appName),
     );
   }
 

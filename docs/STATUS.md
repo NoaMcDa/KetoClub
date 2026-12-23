@@ -47,8 +47,8 @@ the launch is GitHub epic #851.
   placeholder.
 - Restaurant ratings, points and a list of top contributors (#661, #663).
 - A privacy policy page (#659).
-- The app ids and store product ids are not settled for a release, and neither are
-  the logo and the loading animation (D66, #844, #846).
+- The app ids and store product ids are not settled for a release (D66, #844).
+- Nobody has searched for logos similar to the new one (D79, #869).
 
 **Hosting**
 

@@ -48,6 +48,7 @@ import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/komeet_mark.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
@@ -118,6 +119,7 @@ void main() {
       // Assert: the logo mark (#232) carries the name as its label.
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel(appName), findsOneWidget);
+      expect(find.byType(KomeetMark), findsOneWidget);
       handle.dispose();
     });
 

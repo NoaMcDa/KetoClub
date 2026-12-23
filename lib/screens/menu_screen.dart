@@ -690,7 +690,7 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// [LoadPhase.fetching] (issues #63, #451): a [KetoLoaderStrip] saying
-  /// [l10n]'s `menuLoading` ("Reading the menu…"), the small orbit and a
+  /// [l10n]'s `menuLoading` ("Reading the menu…"), the small loader and a
   /// line of kitchen talk beside it, over three [DishCardSkeleton]s shaped
   /// like the dishes about to load, a light sweeping across them.
   ///

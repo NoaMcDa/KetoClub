@@ -368,7 +368,7 @@ ketoclub/
 │   ├── theme/                            # design tokens as the app theme (rank 4, see below)
 │   │   ├── app_tokens.dart               # raw sRGB constants converted from the artboard's oklch tokens
 │   │   ├── verdict_colors.dart           # ThemeExtension<VerdictColors>: green/amber/red tones
-│   │   ├── loader_colors.dart            # ThemeExtension<LoaderColors>: the loaders' foods, ring, sweep (D29)
+│   │   ├── loader_colors.dart            # ThemeExtension<LoaderColors>: the comet, its amber, the plate, the skeletons' sweep (D79)
 │   │   ├── app_typography.dart           # TextTheme over the bundled fonts, with Hebrew fallbacks
 │   │   └── app_theme.dart                # AppTheme.light() / AppTheme.dark()
 │   │
@@ -385,8 +385,9 @@ ketoclub/
 │   │   ├── offline_banner.dart           # persistent offline banner (issue #68)
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
-│   │   ├── keto_foods.dart               # the steak, egg and lettuce drawings the loaders circle (#450, D29)
-│   │   ├── keto_loader.dart              # KetoOrbit, KetoLoaderStrip, KitchenTalk, EstimateProgress (D29; KetoLoader deleted, D61)
+│   │   ├── komeet_mark.dart              # KomeetMark, the logo: a comet that is a map pin (#869, D79)
+│   │   ├── comet_landing.dart            # CometLanding, the loading animation: the comet lands, the table is laid (#846, D79)
+│   │   ├── keto_loader.dart              # KetoLoaderStrip, KitchenTalk (D29)
 │   │   ├── menu_search_field.dart        # search within a loaded menu (#140)
 │   │   ├── note_editor_sheet.dart        # personal, local-only notes on a dish (#131)
 │   │   ├── rules_reason_banner.dart      # why a menu fell back to the rule engine (#125)
@@ -2768,7 +2769,7 @@ earlier text: the file is the record of why.
 | D26 | [Discovery looks around a place the user chooses, and filters by distance](docs/decisions/D26.md) | Partly replaced by [D44](docs/decisions/D44.md), [D61](docs/decisions/D61.md) |
 | D27 | [The Discovery list is built lazily](docs/decisions/D27.md) | Replaced by [D61](docs/decisions/D61.md) |
 | D28 | [A street as the custom location, found by a geocoder on an explicit tap](docs/decisions/D28.md) | Partly replaced by [D61](docs/decisions/D61.md) |
-| D29 | [Loading states are one designed family: three foods in orbit](docs/decisions/D29.md) | Partly replaced by [D61](docs/decisions/D61.md) |
+| D29 | [Loading states are one designed family: three foods in orbit](docs/decisions/D29.md) | Partly replaced by [D61](docs/decisions/D61.md) and [D79](docs/decisions/D79.md) |
 | D30 | [The rule engine reads a drink's heading and skips upsell groups](docs/decisions/D30.md) | In force |
 | D31 | [Keton answers text menus on the backend](docs/decisions/D31.md) | Partly replaced by [D32](docs/decisions/D32.md), [D38](docs/decisions/D38.md), [D43](docs/decisions/D43.md), [D47](docs/decisions/D47.md), [D59](docs/decisions/D59.md) |
 | D32 | [No Gemini](docs/decisions/D32.md) | Partly replaced by [D33](docs/decisions/D33.md), [D64](docs/decisions/D64.md) |
@@ -2821,6 +2822,7 @@ earlier text: the file is the record of why.
 | D76 | [Premium cannot appear in a web build or a released build](docs/decisions/D76.md) | In force |
 | D77 | [One model request a dish, and a table in code for what a menu does not write](docs/decisions/D77.md) | In force, amended by D80; off by default with the facts engine |
 | D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80; off by default with the facts engine |
+| D79 | [The logo is a comet that is also a map pin, and the loader is its landing](docs/decisions/D79.md) | In force |
 | D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force; off by default with the facts engine |
 
 ---

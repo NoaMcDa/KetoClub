@@ -3,82 +3,47 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 
-/// The colours of the loaders (issues #450, #451): the three foods that
-/// circle while Komeet waits — a steak, a fried egg and a lettuce leaf —
-/// the dashed ring they circle, and the highlight that sweeps across a
-/// loading placeholder.
+/// The colours of Komeet's mark and its loaders (issues #846, #869,
+/// architecture.md D79): the comet that is a map pin, the amber of its eye,
+/// its streaks and the cutlery they become, the plate, and the highlight
+/// that sweeps across a loading placeholder.
 ///
 /// A [ThemeExtension] like `NeutralSurfaces`, so a widget reads
 /// [LoaderColors.of] and both themes stay correct with no colour of its
 /// own (`test/architecture/theme_tokens_test.dart`).
 @immutable
 final class LoaderColors extends ThemeExtension<LoaderColors> {
-  /// Creates loader colours from explicit values.
+  /// Creates the colours from explicit values.
   const new({
-    required this.meat,
-    required this.meatFat,
-    required this.bone,
-    required this.eggWhite,
-    required this.eggEdge,
-    required this.yolk,
-    required this.leaf,
-    required this.vein,
-    required this.ring,
+    required this.comet,
+    required this.glow,
+    required this.plate,
     required this.sweep,
   });
 
   /// The light theme's loader colours.
   const new light()
-    : meat = AppTokens.lightMeat,
-      meatFat = AppTokens.lightMeatFat,
-      bone = AppTokens.lightBone,
-      eggWhite = AppTokens.lightEggWhite,
-      eggEdge = AppTokens.lightEggEdge,
-      yolk = AppTokens.lightYolk,
-      leaf = AppTokens.lightLeaf,
-      vein = AppTokens.lightVein,
-      ring = AppTokens.lightRing,
+    : comet = AppTokens.lightComet,
+      glow = AppTokens.lightCometGlow,
+      plate = AppTokens.lightPlate,
       sweep = AppTokens.lightSweep;
 
   /// The dark theme's loader colours.
   const new dark()
-    : meat = AppTokens.darkMeat,
-      meatFat = AppTokens.darkMeatFat,
-      bone = AppTokens.darkBone,
-      eggWhite = AppTokens.darkEggWhite,
-      eggEdge = AppTokens.darkEggEdge,
-      yolk = AppTokens.darkYolk,
-      leaf = AppTokens.darkLeaf,
-      vein = AppTokens.darkVein,
-      ring = AppTokens.darkRing,
+    : comet = AppTokens.darkComet,
+      glow = AppTokens.darkCometGlow,
+      plate = AppTokens.darkPlate,
       sweep = AppTokens.darkSweep;
 
-  /// The steak.
-  final Color meat;
+  /// The comet's body, and the plate's rim.
+  final Color comet;
 
-  /// The steak's marbling.
-  final Color meatFat;
+  /// The comet's eye and streaks, the fork, the knife and the food on the
+  /// plate.
+  final Color glow;
 
-  /// The steak's bone.
-  final Color bone;
-
-  /// The egg white.
-  final Color eggWhite;
-
-  /// The hairline round the egg white.
-  final Color eggEdge;
-
-  /// The yolk.
-  final Color yolk;
-
-  /// The lettuce leaf.
-  final Color leaf;
-
-  /// The leaf's veins.
-  final Color vein;
-
-  /// The dashed ring the foods circle.
-  final Color ring;
+  /// The plate the comet's eye becomes.
+  final Color plate;
 
   /// The highlight that sweeps across a loading placeholder.
   final Color sweep;
@@ -92,27 +57,15 @@ final class LoaderColors extends ThemeExtension<LoaderColors> {
 
   @override
   LoaderColors copyWith({
-    Color? meat,
-    Color? meatFat,
-    Color? bone,
-    Color? eggWhite,
-    Color? eggEdge,
-    Color? yolk,
-    Color? leaf,
-    Color? vein,
-    Color? ring,
+    Color? comet,
+    Color? glow,
+    Color? plate,
     Color? sweep,
   }) {
     return LoaderColors(
-      meat: meat ?? this.meat,
-      meatFat: meatFat ?? this.meatFat,
-      bone: bone ?? this.bone,
-      eggWhite: eggWhite ?? this.eggWhite,
-      eggEdge: eggEdge ?? this.eggEdge,
-      yolk: yolk ?? this.yolk,
-      leaf: leaf ?? this.leaf,
-      vein: vein ?? this.vein,
-      ring: ring ?? this.ring,
+      comet: comet ?? this.comet,
+      glow: glow ?? this.glow,
+      plate: plate ?? this.plate,
       sweep: sweep ?? this.sweep,
     );
   }
@@ -122,15 +75,9 @@ final class LoaderColors extends ThemeExtension<LoaderColors> {
     if (other is! LoaderColors) return this;
     Color mix(Color a, Color b) => Color.lerp(a, b, t) ?? a;
     return LoaderColors(
-      meat: mix(meat, other.meat),
-      meatFat: mix(meatFat, other.meatFat),
-      bone: mix(bone, other.bone),
-      eggWhite: mix(eggWhite, other.eggWhite),
-      eggEdge: mix(eggEdge, other.eggEdge),
-      yolk: mix(yolk, other.yolk),
-      leaf: mix(leaf, other.leaf),
-      vein: mix(vein, other.vein),
-      ring: mix(ring, other.ring),
+      comet: mix(comet, other.comet),
+      glow: mix(glow, other.glow),
+      plate: mix(plate, other.plate),
       sweep: mix(sweep, other.sweep),
     );
   }
@@ -138,28 +85,11 @@ final class LoaderColors extends ThemeExtension<LoaderColors> {
   @override
   bool operator ==(Object other) =>
       other is LoaderColors &&
-      other.meat == meat &&
-      other.meatFat == meatFat &&
-      other.bone == bone &&
-      other.eggWhite == eggWhite &&
-      other.eggEdge == eggEdge &&
-      other.yolk == yolk &&
-      other.leaf == leaf &&
-      other.vein == vein &&
-      other.ring == ring &&
+      other.comet == comet &&
+      other.glow == glow &&
+      other.plate == plate &&
       other.sweep == sweep;
 
   @override
-  int get hashCode => Object.hash(
-    meat,
-    meatFat,
-    bone,
-    eggWhite,
-    eggEdge,
-    yolk,
-    leaf,
-    vein,
-    ring,
-    sweep,
-  );
+  int get hashCode => Object.hash(comet, glow, plate, sweep);
 }
