@@ -7,10 +7,9 @@ paid model.
 2. A menu with no dish: 422 ``noDishesFound``. A menu in a language no engine
    answers: :class:`~app.services.classify.UnsupportedLanguage`, by the rule
    of ``/v1/classify`` (D40).
-3. **The facts cache** (``store.facts_cache``): answers with no key, no
-   bucket and no budget.
-4. No key: 503 ``notConfigured``. An empty ``FACTS_RATE_LIMIT_*`` bucket: 429
-   ``rateLimited``.
+3. **The facts cache** (``store.facts_cache``): answers with no key and
+   no budget.
+4. No key: 503 ``notConfigured``.
 5. The extractor (:mod:`app.services.facts_extract`), which holds the month's
    money before each request. When it reads no dish at all: 503
    ``budgetSpent``, 504 ``timeout`` or 502 ``badResponse``.
@@ -33,9 +32,6 @@ costs nothing until then.
 
 **One menu at a time.** Two requests for one menu at once would pay for it
 twice, so the second waits for the first and reads what it kept.
-
-The install id keys the bucket and nothing else (D24): it is not in the
-request to the model, the cache or a log line.
 """
 
 import asyncio
@@ -68,10 +64,17 @@ from app.services.facts_extract import (
     FactsRecord,
 )
 from app.services.metrics import FactsRefusal, Metrics
-from app.services.rate_limit import RateLimiter
-from app.store.base import FactsCacheRepository
+from app.store.base import FACTS_CACHE_TTL_SECONDS, FactsCacheRepository
 
 logger = logging.getLogger("ketoclub.facts")
+
+FACTS_MAX_DISHES: Final = 300
+"""The most dishes of one menu the model reads, in menu order; the rest are
+"unread". It bounds what one menu can cost."""
+
+FACTS_DEADLINE_SECONDS: Final = 100.0
+"""The longest one answer may take, under the app's 120 s wait. What is not
+read by then is "unread" and asked for when the menu is opened again."""
 
 MAX_DISH_CHARS: Final = 8_000
 """The longest dish text the model is sent. A longer one is "unread" rather
@@ -83,7 +86,6 @@ shorter than facts are kept: it may have been the model's bad day."""
 
 _STATUS: Final[Mapping[FactsRefusal, int]] = {
     "notConfigured": 503,
-    "rateLimited": 429,
     "budgetSpent": 503,
     "timeout": 504,
     "badResponse": 502,
@@ -110,17 +112,14 @@ class FactsContext:
 
     extractor: FactsExtractor
     cache: FactsCacheRepository
-    limiter: RateLimiter
     locks: MenuLocks
     metrics: Metrics
-    install_id: str
-    """Keys :attr:`limiter` and nothing else."""
     max_dishes: int
     ttl_seconds: int
     deadline_seconds: float
 
     @classmethod
-    def of(cls, request: Request, install_id: str) -> "FactsContext":
+    def of(cls, request: Request) -> "FactsContext":
         """The context of one request. 503 ``notConfigured`` while the engine
         is off, so a route builds it before it reads the body."""
         state = request.app.state
@@ -130,13 +129,11 @@ class FactsContext:
         return cls(
             extractor=state.facts_extractor,
             cache=state.store.facts_cache,
-            limiter=state.facts_rate_limiter,
             locks=state.facts_locks,
             metrics=state.metrics,
-            install_id=install_id,
-            max_dishes=state.settings.FACTS_MAX_DISHES,
-            ttl_seconds=state.settings.FACTS_CACHE_TTL_SECONDS,
-            deadline_seconds=state.settings.FACTS_DEADLINE_SECONDS,
+            max_dishes=FACTS_MAX_DISHES,
+            ttl_seconds=FACTS_CACHE_TTL_SECONDS,
+            deadline_seconds=FACTS_DEADLINE_SECONDS,
         )
 
 
@@ -253,8 +250,6 @@ async def _records(
     reason: FactsRefusal
     if not context.extractor.ready:
         reason = "notConfigured"
-    elif not context.limiter.allow(context.install_id):
-        reason = "rateLimited"
     else:
         found = await context.extractor.extract(pending, deadline=deadline)
         if found.failure is None:

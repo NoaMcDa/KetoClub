@@ -19,7 +19,6 @@ its value, and the server starts.
 """
 
 import importlib.util
-import json
 import logging
 import re
 from collections.abc import Iterator
@@ -37,7 +36,6 @@ from tests.analysis_support import (
     client,
     keton_settings,
     settings,
-    steak_and_salad_menu,
 )
 
 # These menus are English and their subject is not the menu's language:
@@ -238,13 +236,12 @@ def test_a_typo_of_a_live_setting_is_named_and_does_not_apply(
     """A misspelt name is ignored like an old one: the warning names it,
     the server starts, and the setting it meant keeps its default."""
     env = tmp_path / ".env"
-    env.write_text("KETON_SORCES=wolt\n", encoding="utf-8")
+    env.write_text("FACTS_ENGIN=on\n", encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
         built = Settings(_env_file=env)  # type: ignore[call-arg]
 
-    assert "KETON_SORCES" in caplog.text
-    assert "website" not in caplog.text
-    assert built.KETON_SOURCES == Settings.model_fields["KETON_SOURCES"].default
+    assert "FACTS_ENGIN" in caplog.text
+    assert built.FACTS_ENGINE == Settings.model_fields["FACTS_ENGINE"].default
 
 
 def test_settings_with_nothing_unread_log_no_warning(
@@ -280,33 +277,6 @@ def test_chat_is_gone(google: respx.Route) -> None:
     assert not google.called
 
 
-def test_no_analysis_route_answers_429_for_a_model_bucket(
-    keton_bundle: Path,
-) -> None:
-    """An empty Keton bucket is the rule engine stamped ``rateLimited``
-    (#557), never a 429: only the rule engine's own bucket is one (#761)."""
-    one = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
-    body = {
-        "menu": steak_and_salad_menu(),
-        "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
-    }
-    other = json.loads(json.dumps(body))
-    other["menu"]["categories"][0]["dishes"][0]["name"] = "Another steak"
-
-    with client(one) as test_client:
-        answers = [
-            test_client.post("/v1/classify", json=each, headers=HEADERS)
-            for each in (body, other)
-        ]
-
-    assert [answer.status_code for answer in answers] == [200, 200]
-    assert [answer.json()["analysis"]["engine"]["kind"] for answer in answers] == [
-        "model",
-        "rules",
-    ]
-    assert answers[1].json()["analysis"]["engine"]["reason"] == "rateLimited"
-
-
 def _menu() -> dict[str, object]:
     return {
         "venueRef": {"source": "website", "platformId": "venue-1"},
@@ -335,7 +305,7 @@ def test_no_analysis_route_reaches_googles_host(
     keton_bundle: Path, google: respx.Route, engine: str
 ) -> None:
     app_settings = (
-        keton_settings(keton_bundle, KETON_SOURCES="website,scan")
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website", "scan"}))
         if engine == "keton"
         else settings()
     )

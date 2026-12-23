@@ -227,8 +227,6 @@ def main(
     if args.step == "read":
         settings = reader_settings(
             bundle=args.bundle,
-            delay_seconds=args.delay,
-            contact_url=args.contact_url,
             **(settings_overrides or {}),
         )
         pacer = Pacer(
@@ -245,7 +243,11 @@ def main(
 
         async def run() -> tuple[str | None, int]:
             async with WebsiteReader(
-                settings, pacer, work / "menus", resolve_host=resolve_host
+                settings,
+                pacer,
+                work / "menus",
+                contact_url=args.contact_url,
+                resolve_host=resolve_host,
             ) as reader:
                 problem = reader.model_problem
                 if problem:

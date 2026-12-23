@@ -10,7 +10,6 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Reads a restaurant website's complete menu, and usually its analysis,
 /// from Komeet's backend in one request (architecture.md D19, D25, D73).
@@ -39,9 +38,8 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 /// (`improvement`, `kind: "dishes"`, D38), the job's id rides on
 /// [MenuFetched.dishesJob].
 ///
-/// **No credentials.** The only identifying value sent is the anonymous
-/// install id, as `X-KetoClub-Install-Id`; never an `Authorization`
-/// header.
+/// **No credentials.** Nothing about the person or the install is sent, and
+/// never an `Authorization` header.
 ///
 /// **A server that cannot answer is not a site that cannot be read.** No
 /// answer, a timeout, or an answer outside the route contract (an older
@@ -73,7 +71,6 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     required Future<ClassificationOptions> Function() readOptions,
     this.timeout = const Duration(seconds: 25),
     Connectivity? connectivity,
@@ -82,18 +79,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     // ignore: prefer_initializing_formals
     : _client = client,
        // Same reason: a private field, a public parameter name.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore,
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
        _readOptions = readOptions,
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
        _connectivity = connectivity;
-
-  /// The header carrying the anonymous install id (`backend_plan.md`
-  /// §3.4).
-  static const String installIdHeader = 'X-KetoClub-Install-Id';
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -105,7 +96,6 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   MenuSource get source => MenuSource.website;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
   final Future<ClassificationOptions> Function() _readOptions;
   final Connectivity? _connectivity;
 
@@ -120,10 +110,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
 
     final options = await _readOptions();
     if (!options.estimationConsentGiven) return _noConsent;
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      installIdHeader: await _installIdStore.id(),
-    };
+    final headers = <String, String>{'Accept': 'application/json'};
     final http.Response response;
     try {
       response = await _client

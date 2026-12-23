@@ -68,6 +68,19 @@ from app.services.metrics import FactsRequestOutcome, Metrics
 
 logger = logging.getLogger("ketoclub.facts")
 
+FACTS_BATCH_DISHES: Final = 25
+"""Dishes in one request. Every request carries the instructions again (about
+6,500 tokens), so fewer dishes cost more a dish; more take longer, and a reply
+cut off at :data:`FACTS_MAX_OUTPUT_TOKENS` loses them all. A guess until the
+chosen model is measured, like the two below."""
+
+FACTS_MAX_OUTPUT_TOKENS: Final = 16_000
+"""The output cap of one request, thinking included. All of it is held from
+the month's budget while the request runs."""
+
+FACTS_MAX_CONCURRENT_REQUESTS: Final = 6
+"""Requests to the model at once, across the server."""
+
 MAX_BATCH_CHARS: Final = 40_000
 """The most dish text one request carries, whatever the number of dishes: it
 bounds what a request is held at, and keeps it under the prompt length past
@@ -422,8 +435,8 @@ def extractor_for(
         entry,
         cap,
         client,
-        batch_dishes=settings.FACTS_BATCH_DISHES,
-        max_output_tokens=settings.FACTS_MAX_OUTPUT_TOKENS,
-        max_concurrent=settings.FACTS_MAX_CONCURRENT_REQUESTS,
+        batch_dishes=FACTS_BATCH_DISHES,
+        max_output_tokens=FACTS_MAX_OUTPUT_TOKENS,
+        max_concurrent=FACTS_MAX_CONCURRENT_REQUESTS,
         metrics=metrics,
     )

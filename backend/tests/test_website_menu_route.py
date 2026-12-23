@@ -240,7 +240,9 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
     caplog.set_level(logging.DEBUG)
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "website"})
+    )
     with _client(app_settings) as test_client:
         first = _post(test_client)
         second = _post(test_client)
@@ -276,25 +278,6 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
     assert not google.called
 
 
-def test_an_empty_keton_bucket_keeps_the_menu_with_the_rules(
-    keton_bundle: Path, web: respx.MockRouter
-) -> None:
-    web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(
-        keton_bundle, KETON_SOURCES="wolt,website", KETON_RATE_LIMIT_PER_MINUTE=0
-    )
-    with _client(app_settings) as test_client:
-        response = _post(test_client)
-
-    assert response.status_code == 200
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "rateLimited",
-    }
-    assert not google.called
-
-
 def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
@@ -311,9 +294,9 @@ def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
     assert _stored(app_client) == []
 
 
-def test_the_menu_store_is_not_written_when_disabled(web: respx.MockRouter) -> None:
+def test_the_menu_store_is_not_written_past_its_cap(web: respx.MockRouter) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    with _client(settings(MENU_STORE_ENABLED=False)) as test_client:
+    with _client(settings(MENU_STORE_WRITES_PER_HOUR=0)) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -393,14 +376,14 @@ def test_a_linked_page_is_never_followed_further(
     assert len(web.calls) == 3  # robots.txt, the page, the linked page
 
 
-def test_every_fetch_spends_the_install_website_budget(
+def test_every_fetch_spends_the_sites_pace(
     web: respx.MockRouter,
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("menu_link.html")))
     web.get(f"{_SITE}/food/menu/").mock(
         return_value=_html(_page("menu_page_inline_prices.html"))
     )
-    with _client(settings(WEBSITE_RATE_LIMIT_PER_MINUTE=3)) as test_client:
+    with _client(settings(WEBSITE_HOST_RATE_LIMIT_PER_MINUTE=3)) as test_client:
         first = _post(test_client)
         # One fetch left: the page, then the link hop is refused, and the
         # page has no text of its own to fall back on.
@@ -408,8 +391,8 @@ def test_every_fetch_spends_the_install_website_budget(
         third = _post(test_client)
 
     assert first.status_code == 200
-    assert second.json() == {"reason": "rateLimited", "status_code": 429}
-    assert third.json() == {"reason": "rateLimited", "status_code": 429}
+    assert second.json() == {"reason": "siteRateLimited", "status_code": 429}
+    assert third.json() == {"reason": "siteRateLimited", "status_code": 429}
 
 
 def test_the_link_hop_spends_the_site_budget_too(web: respx.MockRouter) -> None:
@@ -570,7 +553,9 @@ def test_a_pasted_pdf_is_classified_by_keton_and_stored(
 ) -> None:
     web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf(_MENU_PDF))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "website"})
+    )
     with _client(app_settings) as test_client:
         first = _post(test_client, url=f"{_SITE}/menu.pdf")
         second = _post(test_client, url=f"{_SITE}/menu.pdf")
@@ -593,7 +578,9 @@ def test_a_pdf_menu_is_classified_under_website_not_scan(
     and ``website`` not is the rules."""
     web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
     web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "scan"})
+    )
     with _client(app_settings) as test_client:
         response = _post(test_client)
 
@@ -826,12 +813,8 @@ def test_a_url_that_is_no_public_website_is_400_before_any_fetch(
 
 @pytest.mark.parametrize(
     "headers",
-    [
-        {},
-        {"X-KetoClub-Install-Id": "NOT-HEX"},
-        {**HEADERS, "Authorization": "Bearer x"},
-    ],
-    ids=["missing_install_id", "malformed_install_id", "authorization_header"],
+    [{**HEADERS, "Authorization": "Bearer x"}],
+    ids=["authorization_header"],
 )
 def test_a_refused_header_is_400(
     app_client: TestClient, web: respx.MockRouter, headers: dict[str, str]
@@ -885,7 +868,9 @@ def test_with_website_unlisted_a_website_menu_is_the_rules(
     """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    with _client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    with _client(
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"wolt"}))
+    ) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 

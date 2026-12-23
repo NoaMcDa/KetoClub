@@ -36,7 +36,6 @@ from app.services.metrics import (
     VERDICTS,
     Metrics,
 )
-from app.services.rate_limit import RateLimiter
 from tests.test_classify_keton import (
     FakeRuntime,
     _context,
@@ -102,7 +101,6 @@ def test_every_label_set_is_closed_and_named() -> None:
         "source_not_listed",
         "no_converter",
         "no_bundle",
-        "rate_limited",
         "invalid_input",
         "inference_error",
         "invalid_analysis",
@@ -401,7 +399,7 @@ def _fallbacks(context: classify.ClassifyContext) -> dict[str, int]:
 def test_each_fallback_from_keton_is_counted_by_cause(
     db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    website_only = _settings(KETON_SOURCES="website")
+    website_only = _settings(KETON_SOURCES=frozenset({"website"}))
     unlisted = _context(db, keton=FakeRuntime(), settings=website_only)
     _run(_menu("scan"), unlisted)
     assert _fallbacks(unlisted) == {"source_not_listed": 1}
@@ -411,16 +409,12 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     assert _fallbacks(no_bundle) == {"no_bundle": 1}
 
     no_converter = _context(
-        db, keton=FakeRuntime(), settings=_settings(KETON_SOURCES="website,tabit")
+        db,
+        keton=FakeRuntime(),
+        settings=_settings(KETON_SOURCES=frozenset({"website", "tabit"})),
     )
     _run(_menu("tabit"), no_converter)
     assert _fallbacks(no_converter) == {"no_converter": 1}
-
-    limited = _context(
-        db, keton=FakeRuntime(), keton_limiter=RateLimiter(per_minute=0, per_day=0)
-    )
-    _run(_menu(), limited)
-    assert _fallbacks(limited) == {"rate_limited": 1}
 
     invalid = _context(db, keton=FakeRuntime())
     _run(_menu_of("website", [(" ", [("d0", "Bread")])]), invalid)
@@ -522,20 +516,6 @@ def test_an_empty_menu_is_not_counted(db: Engine) -> None:
     assert asyncio.run(classify.classify(empty, _OPTIONS, context, now=_NOW)) is None
 
     assert _zero(_snapshot(context))
-
-
-def test_an_empty_keton_bucket_is_counted_as_a_rules_answer(db: Engine) -> None:
-    """Never a refused request since #557: a rules answer like any other."""
-    context = _context(
-        db, keton=FakeRuntime(), keton_limiter=RateLimiter(per_minute=0, per_day=0)
-    )
-
-    _run(_menu(), context)
-
-    s = _snapshot(context)
-    assert s["menus"]["rules"]["website"] == 1
-    assert s["rules_reasons"]["rateLimited"] == 1
-    assert _fallbacks(context) == {"rate_limited": 1}
 
 
 def test_a_counting_failure_never_fails_the_answer(

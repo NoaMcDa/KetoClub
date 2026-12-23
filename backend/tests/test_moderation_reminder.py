@@ -18,6 +18,7 @@ from app.moderation.contributions import Contribution, Target
 from app.routers.moderation_admin import already_applied
 from app.routers.moderation_reminder import OVERDUE_ALERT_TEXT, ReminderClock
 from app.routers.reports import REPORT_ALERT_TEXT
+from tests.constants import settings_with
 
 _ADMIN_TOKEN = "a-test-admin-token-of-at-least-32-characters"
 _ROUTE = "/v1/moderation/overdue-check"
@@ -30,7 +31,7 @@ def _settings(**overrides: Any) -> Settings:
         "ADMIN_TOKEN": _ADMIN_TOKEN,
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 @pytest.fixture
@@ -114,12 +115,10 @@ async def test_the_clock_lets_a_check_through_once_the_interval_passes() -> None
     assert await clock.due(3600, 3600.0)
 
 
-def test_the_route_refuses_authorization_and_is_off_with_moderation(
+def test_the_route_refuses_authorization(
     client: TestClient,
 ) -> None:
     assert client.post(_ROUTE, headers={"Authorization": "Bearer x"}).status_code == 400
-    with TestClient(create_app(settings=_settings(MODERATION_ENABLED=False))) as off:
-        assert off.post(_ROUTE).status_code == 404
 
 
 def _config_value(name: str) -> str:

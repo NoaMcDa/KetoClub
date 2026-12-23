@@ -79,7 +79,6 @@ void main() {
             requests.add(request);
             return http.Response('unexpected', 599);
           }),
-          installIdStore: FlowFakeInstallIdStore(),
           heuristic: HeuristicMenuClassifier(clock: fakes.clock),
           connectivity: fakes.connectivity,
         );

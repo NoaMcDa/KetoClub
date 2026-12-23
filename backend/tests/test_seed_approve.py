@@ -21,7 +21,6 @@ from app.seed.approve import (
     approve,
     load_saved_menus,
     upload_body,
-    work_install_id,
 )
 from app.seed.candidates import PLATFORM_WEBSITE, Candidate
 from app.seed.report import COLUMNS
@@ -237,7 +236,7 @@ def test_approved_rows_are_uploaded_spaced_and_logged(tmp_path: Path) -> None:
     for call in store.calls:
         request = call.request
         assert request.headers["authorization"] == f"Bearer {_TOKEN}"
-        assert request.headers["X-KetoClub-Install-Id"] == work_install_id(tmp_path)
+        assert "X-KetoClub-Install-Id" not in request.headers
         sent = json.loads(request.content)
         assert sent["source"] == "website"
         assert "wolt" not in json.dumps(sent)
@@ -352,13 +351,6 @@ def test_a_dry_run_sends_nothing(tmp_path: Path) -> None:
         assert not router.calls
 
     assert [o.status for o in outcomes] == ["dryRun"]
-
-
-def test_the_install_id_is_made_once_per_work_folder(tmp_path: Path) -> None:
-    first = work_install_id(tmp_path)
-
-    assert first == work_install_id(tmp_path)
-    assert len(first) == 32 and int(first, 16) >= 0
 
 
 def test_saved_menus_are_found_by_website(tmp_path: Path) -> None:

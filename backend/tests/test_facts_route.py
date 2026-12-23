@@ -339,17 +339,6 @@ def test_a_spent_budget_sends_nothing(upstream: respx.MockRouter) -> None:
     assert not route.called
 
 
-def test_an_empty_bucket_is_429_for_that_install_alone(
-    upstream: respx.MockRouter,
-) -> None:
-    upstream.post(URL).mock(side_effect=FakeModel())
-
-    with client(facts_settings(FACTS_RATE_LIMIT_PER_MINUTE=1)) as test_client:
-        assert post(test_client, numbered_menu(1)).status_code == 200
-        assert_error(post(test_client, numbered_menu(2)), 429, "rateLimited")
-        assert post(test_client, numbered_menu(2), "0" * 32).status_code == 200
-
-
 @pytest.mark.parametrize(
     "answer",
     [
@@ -413,15 +402,13 @@ def test_a_body_over_the_cap(upstream: respx.MockRouter) -> None:
         assert_error(post(test_client, numbered_menu(50)), 413, "payloadTooLarge")
 
 
-def test_the_install_id_is_needed_and_a_token_refused() -> None:
+def test_an_authorization_header_is_refused() -> None:
     with client(facts_settings()) as test_client:
-        bare = test_client.post("/v1/facts", json={"menu": numbered_menu(1)})
         signed = test_client.post(
             "/v1/facts",
             json={"menu": numbered_menu(1)},
             headers={**HEADERS, "Authorization": "Bearer x"},
         )
-    assert bare.status_code == 400
     assert signed.status_code == 400
 
 
@@ -742,7 +729,7 @@ def test_a_cached_menu_costs_nothing_for_anyone(
     assert len(model.requests) == 1
 
 
-def test_a_cached_menu_answers_with_no_money_no_key_and_no_bucket(
+def test_a_cached_menu_answers_with_no_money_and_no_key(
     upstream: respx.MockRouter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upstream.post(URL).mock(side_effect=FakeModel())
@@ -753,7 +740,6 @@ def test_a_cached_menu_answers_with_no_money_no_key_and_no_bucket(
     broke = facts_settings(
         DATABASE_URL=url,
         FACTS_MONTHLY_BUDGET_USD=0,
-        FACTS_RATE_LIMIT_PER_MINUTE=1,
     )
     with client(broke) as test_client:
         assert_error(post(test_client, numbered_menu(4)), 503, "budgetSpent")

@@ -15,15 +15,11 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 import '../../../fakes/fake_connectivity.dart';
-import '../../../fakes/fake_install_id_store.dart';
 import '../../../fakes/fake_transport_exceptions.dart';
 import '../platform_menu_adapter_contract.dart';
 
 /// The backend every adapter under test talks to.
 final Uri _base = Uri.parse('http://localhost:8000');
-
-/// The install id the fake store answers with.
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 const VenueRef _woltRef = VenueRef(
   source: MenuSource.wolt,
@@ -103,14 +99,12 @@ BackendMenuAdapter _adapter({
   required http.Client client,
   Uri? baseUrl,
   bool noBase = false,
-  FakeInstallIdStore? installIdStore,
   ClassificationOptions options = _allowed,
   Duration timeout = const Duration(seconds: 25),
   Connectivity? connectivity,
 }) => BackendMenuAdapter(
   client: client,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: installIdStore ?? FakeInstallIdStore(installId: _installId),
   readOptions: () async => options,
   timeout: timeout,
   connectivity: connectivity,
@@ -170,35 +164,27 @@ void main() {
   });
 
   group('fetch without I/O', () {
-    test(
-      'no backend: websiteNoServer, no request, no install id (D73)',
-      () async {
-        final requests = <http.Request>[];
-        final store = FakeInstallIdStore();
-        final adapter = _adapter(
-          client: _answering('', 200, requests),
-          noBase: true,
-          installIdStore: store,
-        );
-
-        final result = await adapter.fetch(_websiteRef);
-
-        expect(
-          result,
-          const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoServer),
-        );
-        expect(requests, isEmpty);
-        expect(store.calls, 0);
-      },
-    );
-
-    test('without the analysis consent: websiteNoConsent, no request, no '
-        'install id (D73)', () async {
+    test('no backend: websiteNoServer, no request (D73)', () async {
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore();
       final adapter = _adapter(
         client: _answering('', 200, requests),
-        installIdStore: store,
+        noBase: true,
+      );
+
+      final result = await adapter.fetch(_websiteRef);
+
+      expect(
+        result,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoServer),
+      );
+      expect(requests, isEmpty);
+    });
+
+    test('without the analysis consent: websiteNoConsent, no '
+        'request (D73)', () async {
+      final requests = <http.Request>[];
+      final adapter = _adapter(
+        client: _answering('', 200, requests),
         options: const ClassificationOptions(),
       );
 
@@ -209,7 +195,6 @@ void main() {
         const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoConsent),
       );
       expect(requests, isEmpty);
-      expect(store.calls, 0);
     });
 
     test('a ref of another source is unsupportedSource, no request', () async {
@@ -264,7 +249,6 @@ void main() {
       expect(request.method, 'POST');
       expect(request.url.toString(), 'http://localhost:8000/v1/website-menu');
       expect(request.headers['Content-Type'], startsWith('application/json'));
-      expect(request.headers[BackendMenuAdapter.installIdHeader], _installId);
       expect(
         request.headers.keys.map((key) => key.toLowerCase()),
         isNot(contains('authorization')),

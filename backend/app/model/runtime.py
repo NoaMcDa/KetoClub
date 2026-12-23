@@ -40,6 +40,10 @@ from app.model.decision import HEADS, CardError, CardSettings, read_card
 from app.model.dish_text import TEXT_FORMAT_VERSION
 from app.model.runtime_state import ModelNotConfigured, ModelReady, ModelState
 
+MODEL_BATCH_SIZE: Final = 1
+"""Dishes in one ONNX Runtime run. 1, measured by #532: on the CPU one dish a
+run was the fastest and the leanest (a batch of 32 peaked at 3.5 GiB)."""
+
 BUNDLE_FILES: Final[tuple[str, ...]] = (
     "model.onnx",
     "tokenizer.json",

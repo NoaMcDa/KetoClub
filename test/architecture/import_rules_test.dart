@@ -48,7 +48,7 @@ const serviceRank = <String, int>{
   // The restaurant map's stored restaurants (issue #653).
   'restaurant': 0,
   // Accounts for contributors (architecture.md D50): sign-in and the
-  // profile's client. Reads the install id from storage, of equal rank.
+  // profile's client.
   'account': 0,
   // Support Komeet's tip jar (issue #676, D51).
   'support': 0,
@@ -393,9 +393,19 @@ const _boundaries = <_Boundary>[
     'di.dart',
     'services/account/firebase_config.dart',
   }),
-  // Every client of Komeet's backend sends the install id and never an
-  // `Authorization` header (D12, D25), except the account client, which
-  // sends a Firebase ID token to `/v1/me` alone (D50): the header's
+  // The install id goes out with a dish confirmation alone, so that one
+  // install counts once (D74): the header, and the store that holds the id,
+  // are named by that client.
+  _Boundary('X-KetoClub-Install-Id', {
+    'services/community/dish_confirmation_client.dart',
+  }),
+  _Boundary('InstallIdStore', {
+    'di.dart',
+    'services/community/dish_confirmation_client.dart',
+    'services/storage/install_id_store.dart',
+  }),
+  // No client of Komeet's backend sends an `Authorization` header (D25),
+  // except the account client, which sends a Firebase ID token to `/v1/me` alone (D50): the header's
   // name as a literal appears in that one file.
   // The operator's review queue (issue #660) is the second: its routes
   // take the operator's token as `Bearer`.

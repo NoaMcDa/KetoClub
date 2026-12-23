@@ -20,14 +20,13 @@ stores the menus behind the route. The body is the app's own shape:
 
 Nothing from Wolt, 10bis, Tabit or Ontopo is ever sent: a row whose website
 or saved menu points at one is refused here, before any request. The
-operator route spends no install's rate limit; uploads are still spaced
+operator route spends no write cap; uploads are still spaced
 ``interval`` seconds apart, and a 429 waits a minute. A 401 or 503 (wrong
 or unset token) stops the run.
 """
 
 import csv
 import json
-import secrets
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -123,18 +122,6 @@ def upload_body(
     }
 
 
-def work_install_id(work: Path) -> str:
-    """The work folder's own install id (32 random hex characters), made
-    once and kept in ``work/install_id``."""
-    path = work / "install_id"
-    if path.exists():
-        return path.read_text(encoding="utf-8").strip()
-    value = secrets.token_hex(16)
-    work.mkdir(parents=True, exist_ok=True)
-    path.write_text(value, encoding="utf-8")
-    return value
-
-
 def _detail(response: httpx.Response) -> str:
     try:
         body = response.json()
@@ -170,10 +157,8 @@ def approve(
     ``notSent``.
     """
     by_id = {candidate.id: candidate for candidate in candidates}
-    install_id = work_install_id(work)
     url = backend_url.rstrip("/") + SEED_ROUTE
     headers = {
-        "X-KetoClub-Install-Id": install_id,
         "Authorization": f"Bearer {admin_token}",
     }
     outcomes: list[UploadOutcome] = []

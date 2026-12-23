@@ -16,7 +16,6 @@ import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Why a [ScanImprovementClient.check] learned nothing about the job
 /// (issue #568). Each is distinct; none of them is shown to the user.
@@ -192,9 +191,8 @@ final class NoScanImprovementClient implements ScanImprovementClient {
 /// [ScanImprovementClient] backed by Komeet's backend: one
 /// `GET /v1/scan/improvements/{id}` per [check] (issue #568).
 ///
-/// The request carries the anonymous install id as
-/// [backendInstallIdHeader], exactly as `POST /v1/scan` does, and never a
-/// key or an `Authorization` header. It sends no page and no dish: only
+/// The request carries nothing about the person or the install, and never
+/// a key or an `Authorization` header. It sends no page and no dish: only
 /// the job's opaque id, in the path.
 ///
 /// The answer is `{"state": "queued" | "running" | "done" | "failed"}`,
@@ -208,16 +206,13 @@ final class NoScanImprovementClient implements ScanImprovementClient {
 /// before using it. A 404 is [ScanImprovementUnknown].
 @immutable
 final class BackendScanImprovementClient implements ScanImprovementClient {
-  /// Creates a client asking [baseUrl] through `client`, identifying the
-  /// install with `installIdStore`'s id.
+  /// Creates a client asking [baseUrl] through `client`.
   ///
   /// A null [baseUrl] means this build has no backend: every [check] is
-  /// then [ScanImprovementCheckFailure.notConfigured] without any I/O,
-  /// not even reading the install id.
+  /// then [ScanImprovementCheckFailure.notConfigured] without any I/O.
   const new({
     required this._client,
     required this.baseUrl,
-    required this._installIdStore,
     this.timeout = defaultTimeout,
   });
 
@@ -235,7 +230,6 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   @override
   Future<ScanImprovementStatus> check(String id) async {
@@ -247,12 +241,8 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
     }
     final http.Response response;
     try {
-      final installId = await _installIdStore.id();
       response = await _client
-          .get(
-            backendRouteUri(baseUrl, '$path/${Uri.encodeComponent(id)}'),
-            headers: <String, String>{backendInstallIdHeader: installId},
-          )
+          .get(backendRouteUri(baseUrl, '$path/${Uri.encodeComponent(id)}'))
           .timeout(timeout);
     } on TimeoutException {
       return const ScanImprovementCheckFailed(

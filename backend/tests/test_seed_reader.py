@@ -18,7 +18,7 @@ from app.seed.polite import PAGE_BUDGET_SPENT, Pacer
 from app.seed.reader import (
     ENGLISH_MENU,
     KETON,
-    KETON_BUSY,
+    KETON_TIMEOUT,
     MODEL_UNAVAILABLE,
     NO_DISHES,
     ReadResult,
@@ -105,10 +105,9 @@ def test_the_user_agent_names_ketoclub_and_a_contact_page_not_an_email() -> None
 
     assert agent.startswith("KomeetBot/1.0 (+https://example.org/seed;")
     assert "@" not in user_agent()
-    settings = reader_settings(bundle=None, delay_seconds=3.0)
-    assert settings.WEBSITE_USER_AGENT == user_agent()
-    assert settings.MENU_STORE_ENABLED is False
-    assert settings.KETON_SOURCES == "website"
+    settings = reader_settings(bundle=None)
+    # The reading run keeps nothing in its own store.
+    assert settings.MENU_STORE_WRITES_PER_DAY == 0
 
 
 async def test_a_menu_is_read_and_reported_unclassified_without_a_model(
@@ -355,12 +354,12 @@ def _rules(reason: str) -> MenuAnalysed:
 def test_judge_names_a_pdf_a_busy_keton_and_an_empty_menu() -> None:
     menu = _menu([{"id": "d", "name": "סטייק"}], page=1)
 
-    busy = judge(_SITE, menu, _rules("rateLimited"), model_problem=None)
+    busy = judge(_SITE, menu, _rules("timeout"), model_problem=None)
     empty = judge(_SITE, _menu([]), None, model_problem=None)
     other = judge(_SITE, _menu([{"id": "d", "name": "Борщ"}]), None, model_problem=None)
 
     assert busy.menu_from == "pdf"
-    assert busy.classification == KETON_BUSY
+    assert busy.classification == KETON_TIMEOUT
     assert empty.classification == NO_DISHES
     assert empty.found is False and empty.reason == "noDishesFound"
     assert other.classification == "otherLanguage"

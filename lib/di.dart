@@ -418,15 +418,10 @@ const ScanBudget _scanBudget = ScanBudget(
 MenuClassifier menuClassifierFor({
   required Uri? backendBase,
   required http.Client client,
-  required InstallIdStore installIdStore,
   required MenuClassifier heuristic,
   required Connectivity connectivity,
 }) => RoutingMenuClassifier(
-  BackendMenuClassifier(
-    client: client,
-    baseUrl: backendBase,
-    installIdStore: installIdStore,
-  ),
+  BackendMenuClassifier(client: client, baseUrl: backendBase),
   heuristic,
   connectivity,
 );
@@ -441,7 +436,6 @@ MenuFactsService menuFactsFor({
   required Uri? backendBase,
   required String? provider,
   required http.Client client,
-  required InstallIdStore installIdStore,
   required Connectivity connectivity,
   required Clock clock,
 }) => !enabled || backendBase == null
@@ -452,7 +446,6 @@ MenuFactsService menuFactsFor({
             : BackendMenuFactsService(
                 client: client,
                 baseUrl: backendBase,
-                installIdStore: installIdStore,
                 provider: provider,
               ),
         HiveMenuFactsCache(
@@ -479,7 +472,6 @@ MenuFactsService menuFactsFor({
 ScannedMenuClassifier scannedClassifierFor({
   required Uri? backendBase,
   required http.Client client,
-  required InstallIdStore installIdStore,
   required Connectivity connectivity,
 }) => backendBase == null
     ? const UnavailableScannedMenuClassifier()
@@ -487,7 +479,6 @@ ScannedMenuClassifier scannedClassifierFor({
         reader: BackendScannedMenuClassifier(
           client: client,
           baseUrl: backendBase,
-          installIdStore: installIdStore,
         ),
         connectivity: connectivity,
       );
@@ -503,7 +494,6 @@ ScannedMenuClassifier scannedClassifierFor({
 PlaceSearchService placeSearchFor({
   required Uri? backendBase,
   required http.Client client,
-  required InstallIdStore installIdStore,
 }) {
   final direct = PhotonPlaceSearchService(client: client);
   return backendBase == null
@@ -512,7 +502,6 @@ PlaceSearchService placeSearchFor({
           primary: BackendPlaceSearchService(
             client: client,
             baseUrl: backendBase,
-            installIdStore: installIdStore,
           ),
           fallback: direct,
         );
@@ -560,10 +549,8 @@ AppDependencies buildDependencies() {
   final client = http.Client();
   const clock = SystemClock();
   final connectivity = DeviceConnectivity(plus.Connectivity());
-  // Passed to every client of Komeet's own backend: the install id is
-  // sent nowhere but the `X-KetoClub-Install-Id` header on a request to it
-  // (`backend_plan.md` §3.4), which rate-limits its routes by it. With no
-  // backend configured nothing reads it.
+  // For a dish confirmation alone, so that one install counts once (D74).
+  // With no backend configured nothing reads it.
   final installIdStore = PrefsInstallIdStore(
     load: SharedPreferences.getInstance,
   );
@@ -606,7 +593,6 @@ AppDependencies buildDependencies() {
   final scannedMenuClassifier = scannedClassifierFor(
     backendBase: backendBase,
     client: client,
-    installIdStore: installIdStore,
     connectivity: connectivity,
   );
   // `screen_brightness` has no web implementation; the no-op is a
@@ -627,11 +613,10 @@ AppDependencies buildDependencies() {
 
   // The map's restaurants (issue #653): the backend's stored menus with
   // coordinates; with no backend URL it answers `notConfigured` with no
-  // I/O. The constructor reads no install id and sends nothing.
+  // I/O. The constructor sends nothing.
   final restaurantMapService = BackendRestaurantMapService(
     client: client,
     baseUrl: backendBase,
-    installIdStore: installIdStore,
   );
 
   final adapters = <PlatformMenuAdapter>[
@@ -650,7 +635,6 @@ AppDependencies buildDependencies() {
     BackendMenuAdapter(
       client: client,
       baseUrl: backendBase,
-      installIdStore: installIdStore,
       readOptions: readOptions,
       timeout: backendMenuTimeout,
       connectivity: connectivity,
@@ -677,7 +661,6 @@ AppDependencies buildDependencies() {
     menuClassifier: menuClassifierFor(
       backendBase: backendBase,
       client: client,
-      installIdStore: installIdStore,
       heuristic: heuristic,
       connectivity: connectivity,
     ),
@@ -724,11 +707,10 @@ AppDependencies buildDependencies() {
     // [_configuredBackendUrl]): the menu store is the backend's alone.
     // Sends only with the user's analysis consent (MenuController.open),
     // never a personal setting, and nothing at all when no backend is
-    // configured. The constructor reads no install id and sends nothing.
+    // configured. The constructor sends nothing.
     menuStoreClient: BackendMenuStoreClient(
       client: client,
       baseUrl: backendBase,
-      installIdStore: installIdStore,
       logger: logger,
       authService: authService,
       appCheck: appCheck,
@@ -737,25 +719,20 @@ AppDependencies buildDependencies() {
     // the consent and scan disclosures follow it (issue #330).
     backendConfigured: backendBase != null,
     // Sends only on the picker's explicit "Search streets" tap (D28); the
-    // constructors read no install id and send nothing.
+    // constructors send nothing.
     placeSearchService: placeSearchFor(
       backendBase: backendBase,
       client: client,
-      installIdStore: installIdStore,
     ),
     // Sends only on the "Which restaurant is this?" step's explicit search
     // (issue #651, the D28 rule); Photon straight from the device, on every
     // platform. The constructor sends nothing.
     restaurantSearchService: PhotonRestaurantSearchService(client: client),
     // Follows the second pass over a long menu's dishes (D38); the
-    // constructor reads no install id and sends nothing.
+    // constructor sends nothing.
     scanImprovementClient: backendBase == null
         ? const NoScanImprovementClient()
-        : BackendScanImprovementClient(
-            client: client,
-            baseUrl: backendBase,
-            installIdStore: installIdStore,
-          ),
+        : BackendScanImprovementClient(client: client, baseUrl: backendBase),
     // Opened on first use, like the visit history; it never leaves the
     // device (issue #655).
     myPlaces: HiveMyPlacesStore(
@@ -770,13 +747,9 @@ AppDependencies buildDependencies() {
     // on the device and revalidated with their ETag. With no backend URL
     // the client answers `notConfigured` with no I/O, and the map behaves
     // as before. The box is opened on first use; the constructors send
-    // nothing and read no install id.
+    // nothing.
     mapTileService: CachedMapTileService(
-      client: BackendMapTileClient(
-        client: client,
-        baseUrl: backendBase,
-        installIdStore: installIdStore,
-      ),
+      client: BackendMapTileClient(client: client, baseUrl: backendBase),
       cache: HiveMapTileCache(
         openBox: () async {
           await Hive.initFlutter();
@@ -813,13 +786,12 @@ AppDependencies buildDependencies() {
     // Accounts for contributors (D50). The only client that sends an
     // `Authorization` header, to `/v1/me` alone and only while someone is
     // signed in; with no backend URL it answers `notConfigured`. None of
-    // the three constructors reads a preference, a token or the install id.
+    // the three constructors reads a preference or a token.
     authService: authService,
     accountClient: BackendAccountClient(
       client: client,
       baseUrl: backendBase,
       authService: authService,
-      installIdStore: installIdStore,
       appCheck: appCheck,
     ),
     accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
@@ -842,7 +814,7 @@ AppDependencies buildDependencies() {
     // "I ordered this and it worked", as a count (issue #656): sends only
     // when the person shares a dish that worked, and reads counts only of
     // a menu on the map. No account, and never an `Authorization` header.
-    // The constructor reads no install id and sends nothing.
+    // The constructor sends nothing.
     dishConfirmations: backendBase == null
         ? const NoDishConfirmationClient()
         : BackendDishConfirmationClient(
@@ -859,7 +831,6 @@ AppDependencies buildDependencies() {
     reportClient: BackendReportClient(
       client: client,
       baseUrl: backendBase,
-      installIdStore: installIdStore,
       appCheck: appCheck,
       // A signed-in diner's report of a contribution carries their token,
       // so the backend can tell a trusted reporter (D63); read on Send.
@@ -869,15 +840,13 @@ AppDependencies buildDependencies() {
       client: client,
       baseUrl: backendBase,
     ),
-    // Suggestions (issue #662): sending one carries the Firebase ID token,
-    // the install id and an App Check token, read on the sheet's Send; the
-    // restaurant page's read carries the install id alone. The constructor
-    // reads nothing.
+    // Suggestions (issue #662): sending one carries the Firebase ID token
+    // and an App Check token, read on the sheet's Send; the restaurant
+    // page's read carries neither. The constructor reads nothing.
     suggestionClient: BackendSuggestionClient(
       client: client,
       baseUrl: backendBase,
       authService: authService,
-      installIdStore: installIdStore,
       appCheck: appCheck,
     ),
     // The dietary preferences (D64): off unless the build asks. The value is
@@ -893,7 +862,6 @@ AppDependencies buildDependencies() {
       backendBase: backendBase,
       provider: factsProvider,
       client: client,
-      installIdStore: installIdStore,
       connectivity: connectivity,
       clock: clock,
     ),

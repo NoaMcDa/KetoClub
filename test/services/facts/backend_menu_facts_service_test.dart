@@ -11,7 +11,6 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_menu_facts_service.dart';
 
 final Menu _menu = Menu(
@@ -40,7 +39,6 @@ BackendMenuFactsService _service(
 ) => BackendMenuFactsService(
   client: MockClient(answer),
   baseUrl: Uri.parse('https://api.ketoclub.test/'),
-  installIdStore: FakeInstallIdStore(installId: 'install-1'),
   provider: 'Example AI',
 );
 
@@ -59,7 +57,7 @@ Future<MenuFactsFailureReason?> _reason(
 
 void main() {
   group('BackendMenuFactsService', () {
-    test('posts the menu with the install id and no Authorization, and '
+    test('posts the menu with no Authorization, and '
         'reads the facts', () async {
       final facts = menuFacts({'d1': dishFacts()});
       late http.Request sent;
@@ -72,7 +70,6 @@ void main() {
       expect((result as MenuFactsRead).facts, facts);
       expect(sent.method, 'POST');
       expect(sent.url.toString(), 'https://api.ketoclub.test/v1/facts');
-      expect(sent.headers['X-KetoClub-Install-Id'], 'install-1');
       expect(
         sent.headers.keys.map((name) => name.toLowerCase()),
         isNot(contains('authorization')),

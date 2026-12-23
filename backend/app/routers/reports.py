@@ -21,12 +21,12 @@ The body names exactly one thing, and why:
 shown to report (a pending, rejected or removed contribution is as if it
 did not exist).
 
-No account is needed: app stores require that anyone can report what an
-app shows. A signed-in diner's app may send ``Authorization: Bearer <Firebase
-ID token>`` with a contribution's report; it is checked only after the rate
-limit, only to ask whether the account is trusted, and a missing, bad or
-uncheckable token is an anonymous report, never a refusal. The uid is not
-stored with the report, logged or answered.
+No account is needed: app stores require that anyone can report what an app
+shows. A signed-in diner's app may send ``Authorization: Bearer <Firebase ID
+token>`` with a contribution's report; it is checked only to ask whether the
+account is trusted, and a missing, bad or uncheckable token is an anonymous
+report, never a refusal. The uid is not stored with the report, logged or
+answered.
 
 **The owner is told of every report** (D63): one ``WARNING`` line,
 :data:`REPORT_ALERT_TEXT` with the target, its kind, the reason and whether
@@ -34,13 +34,10 @@ it was hidden, which the Cloud Monitoring log-match alert of
 ``deploy/cloud-run/alerts_setup.sh`` emails her (at most one email in five
 minutes). It names no restaurant, words, author or sender.
 
-``X-KetoClub-Install-Id`` spends the report limiter
-(``REPORT_RATE_LIMIT_PER_MINUTE`` and ``_PER_DAY``) after the body
-validates, and is then dropped: no report, queue item or log line holds it
-(D24). The body is read under ``QUERY_MAX_BODY_BYTES`` (#689). A report is a
-write: under ``APP_CHECK_MODE=enforce-writes`` it needs a valid App Check
-token (D52). ``create_app`` mounts this router only when
-``MODERATION_ENABLED`` is true.
+A report that reaches the store spends the server-wide write cap, as a write
+with no account (429 ``storeRateLimited``, D74). The body is read under
+``QUERY_MAX_BODY_BYTES`` (#689). A report is a write: under
+``APP_CHECK_MODE=enforce-writes`` it needs a valid App Check token (D52).
 """
 
 import logging
@@ -61,9 +58,8 @@ from app.moderation.contributions import (
 )
 from app.schemas import ErrorResponse, MenuStoreSource, PlatformId
 from app.services.app_check import check_app_check
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
+from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 
 router = APIRouter()
@@ -124,21 +120,12 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
 )
 async def report(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     authorization: Annotated[str | None, Depends(optional_authorization)],
 ) -> ReportReceived:
     """Puts one report in the review queue (module docstring)."""
-    settings = request.app.state.settings
-    raw = await read_capped_body(request, settings.QUERY_MAX_BODY_BYTES)
+    raw = await read_query_body(request)
     body = parse_body(ReportRequest, raw)
-    limiter: RateLimiter = request.app.state.report_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("report rate limited")
-        raise BackendError(429, "rateLimited")
-    # From here on the install id is out of scope: nothing below can store,
-    # log or answer it.
-    del install_id
-
+    cap: StoreWriteCap = request.app.state.store_write_cap
     contributions: ContributionRepository = request.app.state.contributions
     now = datetime.now(UTC)
     if body.restaurant is not None:
@@ -150,6 +137,7 @@ async def report(
         if shown is None:
             logger.info("report target=restaurant found=False")
             raise BackendError(404, "restaurantNotFound")
+        cap.spend_or_refuse(anonymous=True)
         await contributions.report_restaurant(
             target,
             body.reason,
@@ -176,6 +164,7 @@ async def report(
     ):
         logger.info("report target=contribution found=False")
         raise BackendError(404, "contributionNotFound")
+    cap.spend_or_refuse(anonymous=True)
     hide = await _reporter_trusted(request, authorization)
     del authorization
     await contributions.report(current.id, body.reason, now, hide=hide)

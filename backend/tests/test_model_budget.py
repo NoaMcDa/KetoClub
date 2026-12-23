@@ -29,7 +29,7 @@ import pytest
 
 from app.config import Settings
 from app.model.dish_text import dish_text
-from app.model.runtime import KetonRuntime, load_bundle
+from app.model.runtime import MODEL_BATCH_SIZE, KetonRuntime, load_bundle
 from tests.keton_bundle import build_bundle, example_card
 from tools.model_bench import classify_menu, dish_inputs, generate_menu
 
@@ -71,7 +71,7 @@ def runtime(folder: Path, request: pytest.FixtureRequest) -> KetonRuntime:
     """The stand-in bundle at the default batch size, and at 8 so the
     sorting and per-batch padding are seen with several rows a batch."""
     settings = Settings()
-    size = settings.MODEL_BATCH_SIZE if request.param == "default" else request.param
+    size = MODEL_BATCH_SIZE if request.param == "default" else request.param
     return load_bundle(folder, batch_size=size, threads=settings.MODEL_THREADS)
 
 
@@ -137,7 +137,7 @@ def test_the_real_bundle_stays_within_three_times_the_recorded_median() -> None:
     settings = Settings()
     real = load_bundle(
         Path(_BUNDLE),
-        batch_size=settings.MODEL_BATCH_SIZE,
+        batch_size=MODEL_BATCH_SIZE,
         threads=settings.MODEL_THREADS,
     )
     menu = generate_menu(60, seed=532)

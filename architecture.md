@@ -426,7 +426,7 @@ ketoclub/
 │   │   │   └── qr_scanner.dart           # interface QrScanner { scan() → String? } + NoQrScanner (#182)
 │   │   ├── storage/                      # rank 0 (api_key_store.dart deleted, D32)
 │   │   │   ├── install_id_store.dart     # interface + PrefsInstallIdStore; replaces key_store.dart (D12);
-│   │   │   │                             # installIdHeader, the header venue and place search send (D32)
+│   │   │   │                             # read by the dish confirmation's client alone (D74)
 │   │   │   ├── map_tile_cache.dart       # interface + HiveMapTileCache: the map's cells, `map_tiles` box (D48)
 │   │   │   ├── menu_cache.dart           # interface + HiveMenuCache
 │   │   │   ├── notes_store.dart          # interface + PrefsNotesStore: personal, local-only dish notes (#131)
@@ -578,8 +578,8 @@ ketoclub/
     ├── app/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
     │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D39; D31:
-    │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*; D47:
-    │   │                                 # STORE_BACKEND, FIRESTORE_*, PREDICTION_LOG_*, MAP_TILES_*)
+    │   │                                 # CLASSIFIER_ENGINE, MODEL_BUNDLE_*, MODEL_THREADS; at most 30, D74; D47:
+    │   │                                 # STORE_BACKEND, FIRESTORE_*, PREDICTION_LOG_ENABLED)
     │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
     │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
@@ -1115,13 +1115,10 @@ value fails at startup), and one function decides the path for each menu,
   `wolt` before it; an unknown name fails at
   startup): the analysis cache, **Keton**, then the rule engine
   (`backend/app/services/keton_classify.py`). No step on this path calls
-  Gemini, falls back to Gemini or reads the Gemini key. Keton spends its own
-  per-install bucket (`KETON_RATE_LIMIT_PER_MINUTE`/`_PER_DAY`, 3 and 180,
-  measured in #552), never the analysis bucket. An inference error, a
+  Gemini, falls back to Gemini or reads the Gemini key. Keton has no quota per
+  caller since D74. An inference error, a
   menu with no valid dish, or an analysis that does not validate is the rules
-  stamped `badResponse`; an empty Keton bucket is 429 on `/v1/classify` and
-  `/v1/text-menu` and the rules stamped `rateLimited` on the routes that also
-  fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
+  stamped `badResponse`. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
   Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
@@ -1395,8 +1392,8 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MapTileCache` | `hive` (`map_tiles` box) | each map cell's last body, `ETag` and when the server last answered for it (D48): restaurant pins and counts every caller gets alike, nothing about the person | an entry not confirmed for 7 days is dropped; at most 400 entries, the oldest confirmed removed first |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
-only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
-rate limiter (§6.2 rule 2 note, `backend_plan.md` §3.4) — never to a restaurant
+only as `X-KetoClub-Install-Id` to Komeet's own backend, with a dish confirmation
+alone, so that one install counts once (D54, D74) — never to a restaurant
 platform, never to Google. There is no device-side secret store any more: D12
 removed the one thing (`KeyStore`) that needed one.
 
@@ -1446,8 +1443,7 @@ Keton row.
 per `(source, platform_id)` that a consenting device opened: the menu, its
 language-model analysis without `options`, the venue name and city, and
 first/last-seen times with an upload count. It has no expiry and no install-id
-column; the id `POST /v1/menus` requires spends the rate limiter and is
-deleted before anything is stored or logged. *(D31: "language-model analysis"
+column, and `POST /v1/menus` reads no install id (D74). *(D31: "language-model analysis"
 now reads "an analysis that counts": an `llm` or a Keton (`model`) analysis is
 stored, by the server's own write on `/v1/venue-menus` and `/v1/website-menu`
 and by the device's upload alike (`counts_as_analysis` /
@@ -1471,7 +1467,7 @@ verdict after the green guard and whether it was unsure. A menu of more
 than 200 dishes is several documents. It holds **no install id, IP
 address, header, request or venue reference**, and nothing that identifies
 a user. Not logged: a cache hit, any rules answer, a dish whose input did
-not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
+not validate, an answer past the store's write cap (D74), and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
 default, so a pasted menu, `scan`, is logged). A write never delays or fails
 a request: it is a background task bounded by
 `PREDICTION_LOG_TIMEOUT_SECONDS`, and is dropped on any error with one log
@@ -1916,16 +1912,16 @@ fields and are not modelled until then.
 | **Ontopo** | `POST https://ontopo.com/api/loginAnonymously` → `GET https://ontopo.com/api/venue/{venueId}` | anonymous bearer | Phase 4 | Returns PDF/image links, needs the OCR path |
 | **KetoClub backend — Wolt proxy** | `GET {KETOCLUB_BACKEND_URL}/v1/proxy/wolt/venues/slug/{slug}/assortment` | none | Phase 3 (D11), path moved in #168 | Allow-listed passthrough only — Wolt's status, body and `Content-Type` unchanged, 1 h server cache of non-empty `2xx` bodies; used only by the web build with a backend configured |
 | **Restaurant website** (D19) | `GET` the pasted URL, then at most one linked menu page or PDF, plus `/robots.txt` | none; logged out, `KetoClubBot/1.0 (+contact URL)` | Phase 4 (#181) | The server alone fetches it, for `/v1/website-menu` (D73). `robots.txt`, `noai` and TDM reservations honoured; size-capped |
-| **KetoClub backend — website fetch** | `POST {KETOCLUB_BACKEND_URL}/v1/website/fetch` `{"url"}` | `X-KetoClub-Install-Id` | Phase 4 (D19) | No caller in the app since D73. Fetches one public page or PDF: `{kind, content_type, body, final_url}` or a distinct `{reason, status_code}`; public hosts only, per-host and per-install limits, nothing cached |
+| **KetoClub backend — website fetch** | `POST {KETOCLUB_BACKEND_URL}/v1/website/fetch` `{"url"}` | none since D74 | Phase 4 (D19) | No caller in the app since D73. Fetches one public page or PDF: `{kind, content_type, body, final_url}` or a distinct `{reason, status_code}`; public hosts only, a pace per site, nothing cached |
 | ~~**KetoClub backend — chat**~~ | ~~`POST {KETOCLUB_BACKEND_URL}/v1/chat`~~ | — | Phase 3 (D12); **removed by D32** | Forwarded one completion per menu to Google Gemini. The route no longer exists and nothing under `lib/` names it |
 | **KetoClub backend — venue menus** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venue-menus/{wolt\|tenbis}/{id}?classify=true&netCarbLimitGrams=N&constraints=…` | `X-KetoClub-Install-Id` (analysis bucket); no `Authorization` | D25 (#333, #327) | The platform's menu mapped to a `Menu` and, with `classify`, its `MenuAnalysed`: `{menu, analysis \| null, fromCache, fetchedAt}`. Reads the menu proxy's own cache. 404 `notFound`, 502 `platformChanged`/`offline`, 504 `timeout`. Upserts `stored_menus`. With Keton on (D31) the analysis is Keton's, or the rules when Keton could not answer (see the classify row) |
-| **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | as above | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). With `CLASSIFIER_ENGINE=off`, a Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429. With `keton` (D31), the answer is Keton's (`{kind: model}`) or a 200 with rules stamped `notConfigured` (no bundle, or the source not in `KETON_SOURCES`) or `badResponse` (no valid dish, or inference or validation failed); an empty Keton bucket is 429 here and the rules stamped `rateLimited` on the routes that also fetch a menu. Gemini is never called with Keton on. Never writes `stored_menus`. *D32: no value calls Gemini; `off` answers the rule engine stamped `notConfigured`, and an empty Keton bucket is a 200 with the rules stamped `rateLimited` here and on `/v1/text-menu`* |
+| **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | none since D74 | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). With `CLASSIFIER_ENGINE=off`, a Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429. With `keton` (D31), the answer is Keton's (`{kind: model}`) or a 200 with rules stamped `notConfigured` (no bundle, or the source not in `KETON_SOURCES`) or `badResponse` (no valid dish, or inference or validation failed); an empty Keton bucket is 429 here and the rules stamped `rateLimited` on the routes that also fetch a menu. Gemini is never called with Keton on. Never writes `stored_menus`. *D32: no value calls Gemini; `off` answers the rule engine stamped `notConfigured`, and an empty Keton bucket is a 200 with the rules stamped `rateLimited` here and on `/v1/text-menu`* |
 | **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
-| **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
+| **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | none since D74; a pace per site | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
-| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
+| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | a Firebase ID token on the POST (D62); no install id since D74 | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
 | **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
-| **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | `X-KetoClub-Install-Id`, for its own minute bucket only | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
+| **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | none since D74 | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
@@ -2518,10 +2514,7 @@ menu store, venue search and prediction-log bullets are unchanged.
     the device normalised it, its analysis when the language model made it
     (without `options`, so no net-carb limit or dietary toggle), and the
     venue's name and city (Wolt's, or what the user typed when renaming a
-    scan). Never a position. The install id goes in the same request for the
-    rate limiter only and is deleted before anything is stored or logged:
-    `stored_menus` has no column for it and no log line puts it beside the
-    content. The consent copy in Settings and the Scan tab's disclosure, on
+    scan). Never a position, and no install id since D74. The consent copy in Settings and the Scan tab's disclosure, on
     both builds, says what is stored. *(D55: what leaves the device is
     unchanged, but the server stores its own analysis of the menu, never
     the one sent.)*
@@ -2543,8 +2536,8 @@ menu store, venue search and prediction-log bullets are unchanged.
     verdict, the bundle version, the menu's source name and a UTC time, in
     the store (Firestore in the cloud), deleted 90 days on (`expires_at`, a
     TTL policy). **No install id, IP address, header, request or venue
-    reference, and nothing that identifies a user**: the install id keys
-    Keton's rate-limit bucket and is never handed to the log. The record is
+    reference, and nothing that identifies a user**: an analysis
+    reads no install id (D74). The record is
     the dish, not the person, so the rule is the D24 rule: never put the
     install id beside content. A pasted menu is logged unless
     `PREDICTION_LOG_SKIP_SOURCES` lists `scan`; whether that is the right
@@ -2552,6 +2545,10 @@ menu store, venue search and prediction-log bullets are unchanged.
     not rounded; whether it should be rounded is open too. The operator's
     counters (`GET /v1/admin/metrics`, #539) hold counts by closed-set names
     only, no dish and no id.
+  - To Komeet's server, when a person shares that a dish worked (D54, D74): the
+    restaurant, the dish and the anonymous install id, so that one install
+    counts once. The server keeps a one-way mark and never the id. This is the
+    only request that carries it.
   - Nowhere else. There is no telemetry.
 - **Consent (D16, issue #167; D42, issue #604).** Analysis is **on by
   default** on a fresh install: `AppSettings.estimationConsentGiven`
@@ -2794,11 +2791,11 @@ earlier text: the file is the record of why.
 | D49 | [Seeding the map from restaurants' own websites](docs/decisions/D49.md) | In force |
 | D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
-| D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md) |
+| D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
 | D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default) |
-| D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | In force |
+| D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | Partly replaced by [D74](docs/decisions/D74.md) |
 | D55 | [The shared store keeps the server's own analysis, never the uploader's](docs/decisions/D55.md) | In force |
-| D56 | [A server-wide cap on menu-store writes](docs/decisions/D56.md) | Partly replaced by [D60](docs/decisions/D60.md) |
+| D56 | [A server-wide cap on menu-store writes](docs/decisions/D56.md) | Partly replaced by [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
 | D57 | [One review queue: diners report, the owner decides within 48 hours](docs/decisions/D57.md) | Partly replaced by [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md) |
 | D58 | [Suggest a change: signed-in diners suggest, the owner approves](docs/decisions/D58.md) | Partly replaced by [D62](docs/decisions/D62.md) |
 | D59 | [Two limits for the cloud: the per-IP limit in two buckets, and Keton's first pass reads more dishes](docs/decisions/D59.md) | In force |
@@ -2816,6 +2813,7 @@ earlier text: the file is the record of why.
 | D71 | [One command sets up the cloud, and the spending limit comes first](docs/decisions/D71.md) | In force |
 | D72 | [The map's restaurants ship in a file beside the web app](docs/decisions/D72.md) | In force |
 | D73 | [Only the server reads a restaurant's website](docs/decisions/D73.md) | In force |
+| D74 | [Five limits and at most 30 settings](docs/decisions/D74.md) | In force |
 
 ---
 

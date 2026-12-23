@@ -17,6 +17,8 @@ from sqlalchemy import inspect
 from app.accounts.identity import IdentityUnavailable, InvalidToken
 from app.config import Settings
 from app.main import create_app
+from app.services.request_body import QUERY_MAX_BODY_BYTES
+from tests.constants import settings_with
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _TOKEN = "header.payload.signature"
@@ -65,7 +67,7 @@ def _settings(**overrides: Any) -> Settings:
         "FIREBASE_PROJECT_ID": "ketoclub-test",
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 @contextmanager
@@ -229,17 +231,17 @@ def test_an_unknown_field_is_refused(
     assert response.status_code == 422
 
 
-def _oversized_profile(settings: Settings) -> bytes:
+def _oversized_profile() -> bytes:
     """A valid profile padded past ``QUERY_MAX_BODY_BYTES``."""
     raw = b'{"anonymous": true}'
-    return raw + b" " * (settings.QUERY_MAX_BODY_BYTES + 1 - len(raw))
+    return raw + b" " * (QUERY_MAX_BODY_BYTES + 1 - len(raw))
 
 
 def test_an_oversized_profile_body_is_413(
     account: tuple[TestClient, FakeIdentity],
 ) -> None:
     client, _ = account
-    raw = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+    raw = _oversized_profile()
 
     def chunks() -> Iterator[bytes]:
         for start in range(0, len(raw), 16_384):
@@ -258,20 +260,16 @@ def test_the_body_is_read_only_after_every_check(
     account: tuple[TestClient, FakeIdentity],
 ) -> None:
     """A body FastAPI parsed for the route was parsed whole before the
-    install id, the rate limit or the token were looked at: a malformed or
+    token was looked at: a malformed or
     oversized body with no credential at all was read. Now each check
     answers first, and only a signed-in sender's body is read."""
     client, identity = account
     malformed = b"{not json"
-    oversized = _oversized_profile(client.app.state.settings)  # type: ignore[attr-defined]
+    oversized = _oversized_profile()
     json_type = {"Content-Type": "application/json"}
-    no_token = {**json_type, "X-KetoClub-Install-Id": _INSTALL_ID}
 
     for body in (malformed, oversized):
-        no_install_id = client.put("/v1/me", content=body, headers=json_type)
-        assert no_install_id.status_code == 400
-        assert no_install_id.json() == {"reason": "badResponse", "status_code": 400}
-        unsigned = client.put("/v1/me", content=body, headers=no_token)
+        unsigned = client.put("/v1/me", content=body, headers=json_type)
         assert unsigned.status_code == 401
         assert unsigned.json() == {"reason": "unauthorized", "status_code": 401}
     signed_in = client.put(
@@ -407,22 +405,6 @@ def test_the_scheme_is_read_in_any_case(
     assert client.get("/v1/me", headers=headers).status_code == 200
 
 
-@pytest.mark.parametrize(
-    "install_id", [None, "nope", _INSTALL_ID.upper()], ids=["missing", "bad", "caps"]
-)
-def test_an_install_id_is_needed(
-    account: tuple[TestClient, FakeIdentity], install_id: str | None
-) -> None:
-    client, identity = account
-    headers = {"Authorization": f"Bearer {_TOKEN}"}
-    if install_id is not None:
-        headers["X-KetoClub-Install-Id"] = install_id
-    response = client.get("/v1/me", headers=headers)
-
-    assert response.status_code == 400
-    assert identity.verified == []
-
-
 def test_the_identity_service_being_down_is_503(
     account: tuple[TestClient, FakeIdentity],
 ) -> None:
@@ -441,30 +423,6 @@ def test_no_firebase_project_is_503_not_configured() -> None:
     assert response.status_code == 503
     assert response.json() == {"reason": "notConfigured", "status_code": 503}
     assert identity.verified == []
-
-
-def test_the_limit_is_spent_before_the_token_is_checked() -> None:
-    with _client(_settings(ACCOUNT_RATE_LIMIT_PER_MINUTE=2)) as (client, identity):
-        bad = {**_HEADERS, "Authorization": "Bearer wrong"}
-        assert client.get("/v1/me", headers=bad).status_code == 401
-        assert client.get("/v1/me", headers=_HEADERS).status_code == 200
-        limited = client.get("/v1/me", headers=_HEADERS)
-        other = client.get(
-            "/v1/me", headers={**_HEADERS, "X-KetoClub-Install-Id": "f" * 32}
-        )
-
-    assert limited.status_code == 429
-    assert limited.json()["reason"] == "rateLimited"
-    assert other.status_code == 200
-    assert identity.verified == ["wrong", _TOKEN, _TOKEN]
-
-
-def test_disabled_accounts_are_404() -> None:
-    with _client(_settings(ACCOUNTS_ENABLED=False)) as (client, _):
-        response = client.get("/v1/me", headers=_HEADERS)
-
-    assert response.status_code == 404
-    assert "reason" not in response.json()
 
 
 # --- the Authorization header stays refused everywhere else -------------------

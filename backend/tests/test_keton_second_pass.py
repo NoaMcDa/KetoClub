@@ -129,11 +129,7 @@ def test_off_answers_exactly_as_before(db: Engine) -> None:
 
 
 def test_the_setting_defaults_on() -> None:
-    settings = Settings()
-    assert settings.KETON_BACKGROUND_TAIL is True
-    assert settings.KETON_TAIL_MAX_QUEUE == 20
-    assert settings.KETON_TAIL_JOB_TIMEOUT_SECONDS == 1800
-    assert settings.KETON_TAIL_RESULT_TTL_SECONDS == 3600
+    assert Settings().KETON_BACKGROUND_TAIL is True
 
 
 def test_a_cached_answer_still_holding_rules_dishes_carries_its_tail(

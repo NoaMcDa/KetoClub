@@ -1,27 +1,26 @@
-"""The per-address rate limits (D52, control 2; split in two by D59).
+"""Requests per address: the one limit on how much one client may ask
+(D52, control 2; two buckets since D59, no per-install ones since D74).
 
-Two buckets beside the per-install ones: the install id is chosen by the
-client, so a script can mint a new one for every request, while its
-network address it cannot choose freely. Every request that reaches the
-routes spends one hit of one of its address's two buckets, the same for
-every user:
+A client cannot choose its network address freely, as it could an install
+id. Every request that reaches the routes spends one hit of one of its
+address's two buckets, the same for every user:
 
-- **light**, ``IP_LIGHT_RATE_LIMIT_PER_MINUTE`` in any 60 s (600 by
-  default): the cheap reads a person browsing the map makes many of, the
-  map's tiles and clusters, a restaurant or a stored menu, a scan's
-  status, the health check (:data:`ROUTE_BUCKETS`);
-- **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120 by default): everything
+- **light**, ``IP_LIGHT_RATE_LIMIT_PER_MINUTE`` in any 60 s (600): the cheap
+  reads a person browsing the map makes many of, the map's tiles and clusters,
+  a restaurant or a stored menu, a scan's status, the health check
+  (:data:`ROUTE_BUCKETS`);
+- **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120): everything
   else, which is an analysis, a scan, a website read, a
   street search, an area's list of restaurants (it reads the store many
-  times), a write or one of the operator's ``/v1/admin`` routes,
+  times), a restaurant's suggestions (likewise), a write or one of the
+  operator's ``/v1/admin`` routes,
   and any request no route answers.
 
 Each route's bucket is written down once, in :data:`ROUTE_BUCKETS`, by
 method and path template; ``tests/test_security_hardening.py`` fails when
 a mounted route is missing from it, so a new route is put in a bucket on
 purpose, never by default. Over a bucket the request is answered ``429
-{"reason": "rateLimited"}``, the body every per-install bucket answers,
-which the app already handles.
+{"reason": "rateLimited"}``.
 
 The address is read by ``app.services.client_ip`` (``X-Forwarded-For`` as
 Cloud Run passes it, else the socket peer) and kept only as a keyed digest,
@@ -46,6 +45,14 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.services.client_ip import request_client_key
 from app.services.rate_limit import WindowLimiter
 
+IP_LIGHT_RATE_LIMIT_PER_MINUTE: Final = 600
+"""Light requests from one address in any 60 s: a screen of the map asks for
+up to 12 cells. Many phones behind one carrier NAT share an address, so both
+numbers are well above one person's use."""
+
+IP_RATE_LIMIT_PER_MINUTE: Final = 120
+"""Every other request from one address in any 60 s."""
+
 Bucket = Literal["light", "heavy"]
 """Which per-address bucket a request spends."""
 
@@ -60,8 +67,6 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/menus/{source}/{platform_id:path}"): "light",
     ("GET", "/v1/scan/improvements/{job_id}"): "light",
     ("GET", "/v1/me"): "light",
-    ("GET", "/v1/suggestions"): "light",
-    ("GET", "/v1/suggestions/mine"): "light",
     ("GET", "/v1/confirmations/{source}/{platform_id:path}"): "light",
     ("GET", "/openapi.json"): "light",
     ("GET", "/docs"): "light",
@@ -80,6 +85,10 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/menus"): "heavy",
     # An area's list: up to a few hundred store reads (#763).
     ("GET", "/v1/restaurants"): "heavy",
+    # What everyone sees of a restaurant's suggestions, and a person's own:
+    # up to 100 documents and their authors.
+    ("GET", "/v1/suggestions"): "heavy",
+    ("GET", "/v1/suggestions/mine"): "heavy",
     ("POST", "/v1/reports"): "heavy",
     # The owner's daily reminder (D63): reads the queue, at most hourly.
     ("POST", "/v1/moderation/overdue-check"): "heavy",

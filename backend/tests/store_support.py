@@ -25,6 +25,7 @@ from app.store.base import Store
 from app.store.documents import Documents, InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
 from app.store.sql import SqlStore
+from tests.constants import settings_with
 
 STORE_KINDS: Final = ("sql", "firestore-memory", "firestore-emulator")
 
@@ -42,7 +43,7 @@ HAIFA: Final = (32.79, 34.99)
 def store_settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {"DATABASE_URL": "sqlite:///:memory:"}
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 def emulator_documents() -> Documents:
@@ -69,13 +70,13 @@ async def open_store(
         store = SqlStore(resolved)
         await store.open()
     elif kind == "firestore-memory":
-        store = FirestoreStore(InMemoryDocuments(), resolved)
+        store = FirestoreStore(InMemoryDocuments())
     elif kind == "firestore-emulator":
         if not EMULATOR:
             if os.environ.get("FIRESTORE_EMULATOR_REQUIRED"):
                 pytest.fail("FIRESTORE_EMULATOR_REQUIRED but no emulator host")
             pytest.skip("FIRESTORE_EMULATOR_HOST is not set (no emulator)")
-        store = FirestoreStore(emulator_documents(), resolved)
+        store = FirestoreStore(emulator_documents())
     else:  # pragma: no cover - a typo in a test
         raise ValueError(kind)
     try:

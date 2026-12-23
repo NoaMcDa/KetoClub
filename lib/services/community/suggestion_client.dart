@@ -8,7 +8,6 @@ import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Suggestions from signed-in diners (issue #662): send one, list one's
 /// own, and read what approved ones show about a restaurant.
@@ -101,18 +100,17 @@ final class SuggestionFailed<T> extends SuggestionResult<T> {
 /// [SuggestionClient] over Komeet's backend's suggestion routes.
 ///
 /// Sending and listing one's own are signed in: the Firebase ID token as
-/// `Authorization: Bearer`, beside the install id, as the account client
+/// `Authorization: Bearer`, as the account client
 /// sends it; sending also carries the App Check token (a write, D52). The
-/// public read sends the install id only, never `Authorization`.
+/// public read sends neither.
 final class BackendSuggestionClient implements SuggestionClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
-  /// with tokens from [authService] and [appCheck] and the install id
-  /// from [installIdStore], each read per request.
+  /// with tokens from [authService] and [appCheck], each read per
+  /// request.
   new({
     required http.Client client,
     required this.baseUrl,
     required AuthService authService,
-    required InstallIdStore installIdStore,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     this.timeout = const Duration(seconds: 20),
   })
@@ -122,9 +120,6 @@ final class BackendSuggestionClient implements SuggestionClient {
        // Same reason as above.
        // ignore: prefer_initializing_formals
        _authService = authService,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore,
        // Same reason as above.
        // ignore: prefer_initializing_formals
        _appCheck = appCheck;
@@ -137,7 +132,6 @@ final class BackendSuggestionClient implements SuggestionClient {
 
   final http.Client _client;
   final AuthService _authService;
-  final InstallIdStore _installIdStore;
   final AppCheckTokenProvider _appCheck;
 
   /// The routes' path, named once.
@@ -250,14 +244,12 @@ final class BackendSuggestionClient implements SuggestionClient {
           bearer = value;
       }
     }
-    final installId = await _installIdStore.id();
     final appCheckToken = signedIn && body != null
         ? await _appCheck.token()
         : null;
     final request = http.Request(method, _uri(base, path, query))
       ..headers.addAll(<String, String>{
         'Accept': 'application/json',
-        installIdHeader: installId,
         if (bearer != null) 'Authorization': 'Bearer $bearer',
         appCheckHeader: ?appCheckToken,
       });

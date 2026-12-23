@@ -159,8 +159,8 @@ readonly MIN_INSTANCES=0
 readonly CPU=1
 readonly MEMORY=2Gi
 # Requests one instance takes at once. Keton itself runs one menu at a time
-# (MODEL_MAX_CONCURRENT_INFERENCES=1) and queues the rest in the process
-# until KETON_DEADLINE_SECONDS; the light routes (health, places, website)
+# and queues the rest in the process for up to 45 s (constants in
+# backend/app/services/classify.py, D74); the light routes (health, places, website)
 # run beside it. 8 bounds the request bodies held in memory: 8 scans of
 # 24 MiB are 192 MiB on top of Keton's peak. A scan holds its body or its
 # decoded pages, never both, and at most two wait for the reader (#769).

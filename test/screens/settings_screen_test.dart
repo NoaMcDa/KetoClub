@@ -1109,15 +1109,15 @@ void main() {
         expect(body, isNot(contains('נשמרים')));
       }
       expect(_en.termsMenusKept, contains('choose to share it'));
-      // The install id, and no claim that nothing is collected while the
-      // server may keep dish text.
+      // The install id goes out with a confirmation alone (D74), and no claim
+      // that nothing is collected while the server may keep dish text.
       expect(
         _en.settingsConsentBody,
-        contains('used only to limit how often one device can ask'),
+        contains('used only to count each device once'),
       );
       expect(
         _he.settingsConsentBody,
-        contains('רק להגבלת מספר הבקשות ממכשיר אחד'),
+        contains('רק כדי לספור כל מכשיר פעם אחת'),
       );
       expect(_he.settingsConsentBody, isNot(contains('אין איסוף נתונים')));
     });

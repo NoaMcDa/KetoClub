@@ -15,8 +15,7 @@ most once each ``MODERATION_REMINDER_MIN_INTERVAL_SECONDS`` (an hour) in
 each instance; a call inside that window does nothing. Reading the queue
 is a few store reads, so the worst a caller can spend is that, once an
 hour. It is in the heavy per-address bucket (``ROUTE_BUCKETS``). An
-``Authorization`` header is refused. Mounted with the queue
-(``MODERATION_ENABLED``). The line names no contribution, words, author
+``Authorization`` header is refused. The line names no contribution, words, author
 or restaurant.
 """
 
@@ -28,7 +27,7 @@ from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.moderation.contributions import ContributionRepository
+from app.moderation.contributions import REVIEW_HOURS, ContributionRepository
 from app.schemas import ErrorResponse
 from app.services.auth import reject_authorization
 
@@ -40,6 +39,9 @@ OVERDUE_ALERT_TEXT: Final = "moderation overdue items"
 """The start of the line the owner's reminder alert matches
 (``ALERT_OVERDUE_TEXT`` in ``deploy/cloud-run/config.sh`` must stay equal;
 a test pins it)."""
+
+MODERATION_REMINDER_MIN_INTERVAL_SECONDS: Final = 3600
+"""How often, at most, one instance reads the queue for the reminder."""
 
 _QUEUE_READ: Final = 500
 """The most queue items one check reads (the store's own query cap)."""
@@ -87,14 +89,11 @@ async def check_overdue(
 )
 async def overdue_check(request: Request) -> Response:
     """Logs the reminder line when anything is overdue (module docstring)."""
-    settings = request.app.state.settings
     clock: ReminderClock = request.app.state.moderation_reminder_clock
-    if await clock.due(
-        settings.MODERATION_REMINDER_MIN_INTERVAL_SECONDS, time.monotonic()
-    ):
+    if await clock.due(MODERATION_REMINDER_MIN_INTERVAL_SECONDS, time.monotonic()):
         count, oldest_hours = await check_overdue(
             request.app.state.contributions,
-            settings.MODERATION_REVIEW_HOURS,
+            REVIEW_HOURS,
             datetime.now(UTC),
         )
         if count:

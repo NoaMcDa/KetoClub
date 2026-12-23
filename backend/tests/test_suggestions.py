@@ -13,6 +13,7 @@ from app.config import Settings
 from app.main import create_app
 from app.moderation.kinds import ContentProblem, clean_content
 from app.store import geohash
+from tests.constants import settings_with
 from tests.store_support import MIXED, TEL_AVIV, menu
 from tests.test_accounts import FakeIdentity
 
@@ -36,7 +37,7 @@ def _settings(**overrides: Any) -> Settings:
         "FIREBASE_PROJECT_ID": "ketoclub-test",
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 def _open(settings: Settings | None = None) -> TestClient:
@@ -186,19 +187,12 @@ def test_an_unknown_kind_is_422(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_suggestions_are_rate_limited_per_install() -> None:
-    with _open(_settings(SUGGESTION_RATE_LIMIT_PER_MINUTE=2)) as client:
+def test_suggestions_spend_the_stores_write_cap() -> None:
+    with _open(_settings(MENU_STORE_WRITES_PER_HOUR=2)) as client:
         body = {"kind": "newRestaurant", "content": {"name": "Cafe Keto"}}
         codes = [_suggest(client, body).status_code for _ in range(3)]
 
     assert codes == [201, 201, 429]
-
-
-def test_without_accounts_there_are_no_suggestion_routes() -> None:
-    with _open(_settings(ACCOUNTS_ENABLED=False)) as client:
-        response = client.get("/v1/suggestions", params=_PLACE, headers=_PUBLIC)
-
-    assert response.status_code == 404
 
 
 # --- what approval changes ---------------------------------------------------------

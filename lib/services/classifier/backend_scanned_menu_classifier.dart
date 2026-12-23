@@ -16,7 +16,6 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 /// [ScannedMenuClassifier] backed by Komeet's backend (architecture.md
@@ -48,8 +47,8 @@ import 'package:ketoclub/utils/constants.dart';
 ///
 /// **Pages leave the device only here.** Each page is sent as
 /// `{mimeType, data}` with `data` the page's bytes in base64; nothing of
-/// them is logged, cached or kept. The request carries the anonymous
-/// install id as [backendInstallIdHeader] and never an `Authorization`
+/// them is logged, cached or kept. The request carries
+/// nothing about the person or the install, and never an `Authorization`
 /// header. Calling the route is the consent (`backend_plan.md` §3.3), so
 /// this class must sit behind a router that asks for consent first, as
 /// `RoutingScannedMenuClassifier` does.
@@ -73,16 +72,14 @@ import 'package:ketoclub/utils/constants.dart';
 @immutable
 final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/scan` through
-  /// `client`, identifying the install with `installIdStore`'s id.
+  /// `client`.
   ///
   /// A null [baseUrl] means this build has no backend configured: every
   /// [classify] call then resolves to
-  /// [MenuAnalysisFailureReason.notConfigured] without any I/O at all —
-  /// not even reading the install id.
+  /// [MenuAnalysisFailureReason.notConfigured] without any I/O at all.
   const new({
     required this._client,
     required this.baseUrl,
-    required this._installIdStore,
     this.timeout = analysisRequestTimeout,
   });
 
@@ -96,7 +93,6 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   @override
   Future<ScannedMenuResult> classify(
@@ -117,14 +113,10 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     }
     final http.Response response;
     try {
-      final installId = await _installIdStore.id();
       response = await _client
           .post(
             backendRouteUri(baseUrl, path),
-            headers: <String, String>{
-              'Content-Type': 'application/json',
-              backendInstallIdHeader: installId,
-            },
+            headers: <String, String>{'Content-Type': 'application/json'},
             body: jsonEncode(<String, Object?>{
               'pages': <Object?>[
                 for (final page in scan.pages)

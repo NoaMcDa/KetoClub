@@ -2,16 +2,13 @@
 
 ``POST /menus`` stores one menu a user opened, keyed by
 ``(source, platform_id)``; ``GET /menus/{source}/{platform_id}`` reads it
-back. Rows are keyed by venue, never by install id (D12, #164): the
-``X-KetoClub-Install-Id`` the POST requires spends the per-install rate
-limiter and is then dropped. It is never logged here, not even truncated
-through ``log_safe``, and never passed to the store (``app.store``, D47).
+back. Rows are keyed by venue, never by who sent them (D12, #164).
 
 The POST body is read by hand rather than declared as a parameter, so its
 size is checked (``Content-Length`` first, then the bytes actually read)
 before anything parses it: over ``MENU_STORE_MAX_BODY_BYTES`` is a 413
 ``payloadTooLarge``. A body that does not validate is FastAPI's usual 422
-and spends no quota. So is a menu in a language no engine answers yet
+and spends nothing. So is a menu in a language no engine answers yet
 (D40: English): 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
 Hebrew nor English, #632), nothing stored. The ``menu`` and ``analysis``
 are read as the Dart wire models (#688): a malformed one, a menu that is not
@@ -51,14 +48,12 @@ the one the map shows, analysed or not. A first menu of a place is stored;
 the same menu again, whenever it was read, is a sighting of the one shown
 and stores nothing the sender sent (``app.store.uploads``). The uid keys the
 queue item's author and nothing else; it is never logged.
-``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
-otherwise both routes are a plain 404.
 """
 
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
@@ -94,8 +89,6 @@ from app.services.classify import (
     serves_language,
 )
 from app.services.diet_fit import fit_from_cache
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
 from app.services.write_cap import StoreWriteCap
 from app.store.base import Store, StoreFullError, Upserted
 from app.store.uploads import UploadMode
@@ -107,6 +100,9 @@ logger = logging.getLogger("ketoclub.menus")
 _POST_ERRORS: dict[int | str, dict[str, Any]] = {
     status_code: {"model": ErrorResponse} for status_code in (400, 413, 422, 429)
 }
+
+MENU_STORE_MAX_BODY_BYTES: Final = 1024 * 1024
+"""The largest ``POST /v1/menus`` body."""
 
 StoreAnalysis = Callable[[Menu, ClassifyContext], Awaitable[MenuAnalysed | None]]
 """``app.state.store_analysis``: what the store keeps as an upload's
@@ -197,37 +193,26 @@ async def _unserved_language(menu: Menu) -> MenuLanguage | None:
 async def store_menu(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> MenuStoredResponse:
     """Insert (201), refresh (200) or queue for review (202, D62) the stored
     menu for the body's venue."""
-    settings = request.app.state.settings
-    raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
+    raw = await _read_capped_body(request, MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
     unserved = await _unserved_language(body.menu)
     if unserved is not None:
         logger.info("menus store source=%s refused=unsupportedLanguage", body.source)
         raise UnsupportedLanguage(unserved)
 
-    limiter: RateLimiter = request.app.state.rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("menus store rate limited")
-        raise BackendError(429, "rateLimited")
-    # Every client's uploads together (D56): a new install id per request
-    # cannot step around it.
+    # Every client's writes together (D56).
     cap: StoreWriteCap = request.app.state.store_write_cap
     check = cap.spend()
     if not check.allowed:
         logger.info("menus store refused=storeRateLimited window=%s", check.refused_by)
         raise BackendError(429, "storeRateLimited")
-    # The server's own analysis, never the upload's (D55). The install id
-    # keys Keton's bucket in there and nothing else.
+    # The server's own analysis, never the upload's (D55).
     analyse: StoreAnalysis = request.app.state.store_analysis
-    analysis = await analyse(body.menu, ClassifyContext.of(request, install_id))
-    # From here on the install id is out of scope: nothing below can store
-    # or log it.
-    del install_id
+    analysis = await analyse(body.menu, ClassifyContext.of(request))
 
     # D62: an upload that would change what the map shows of a restaurant
     # waits in the review queue, unless its sender is trusted; the menu on
@@ -383,16 +368,14 @@ def _stored(
 )
 async def store_seed_menu(request: Request, response: Response) -> MenuStoredResponse:
     """The operator's seed (D49): one restaurant's own website menu, stored
-    exactly as ``POST /v1/menus`` stores it but with its pin marked
-    ``seed``, "added by Komeet" (#649). Guarded by ``ADMIN_TOKEN``
-    (:func:`app.routers.admin.require_admin`), so no public upload can
-    claim the mark; it takes no install id and spends no install's rate
-    limit, nor the server-wide write cap (D56). Only a ``website`` menu with
-    no ``origin`` of its own is taken: the seed reads restaurants' own
-    sites, never a platform's. Unlike a public upload, its analysis is
-    stored as sent (D55): only the operator can send one."""
-    settings = request.app.state.settings
-    raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
+    exactly as ``POST /v1/menus`` stores it but with its pin marked ``seed``,
+    "added by Komeet" (#649). Guarded by ``ADMIN_TOKEN``
+    (:func:`app.routers.admin.require_admin`), so no public upload can claim
+    the mark; it does not spend the server-wide write cap (D56). Only a
+    ``website`` menu with no ``origin`` of its own is taken: the seed reads
+    restaurants' own sites, never a platform's. Unlike a public upload, its
+    analysis is stored as sent (D55): only the operator can send one."""
+    raw = await _read_capped_body(request, MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
     if body.source != "website":
         raise _body_error(("body", "source"), "a seed menu is a website menu")

@@ -1,8 +1,7 @@
 """The paid model's monthly money cap (D64).
 
 ``FACTS_MONTHLY_BUDGET_USD`` in one UTC calendar month, for every caller
-together. An install id is whatever a client says, so the per-install
-bucket stops nobody who wants to spend the owner's money; this does.
+together: the only limit on what the model costs.
 
 **Hold first, then settle.** Before a request is sent, the most it can cost
 (:func:`app.facts_model.cost.ceiling_usd`) is held in the store in one

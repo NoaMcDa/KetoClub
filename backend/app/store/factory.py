@@ -17,9 +17,7 @@ def build_store(settings: Settings) -> Store:
             FirestoreDocuments(
                 project=settings.FIRESTORE_PROJECT,
                 database=settings.FIRESTORE_DATABASE,
-                timeout_seconds=settings.FIRESTORE_TIMEOUT_SECONDS,
-            ),
-            settings,
+            )
         )
     from app.store.sql import SqlStore
 

@@ -31,6 +31,7 @@ from app.services.model_bundle import (
     BundleResult,
     ensure_bundle,
 )
+from tests.constants import settings_with
 from tests.keton_bundle import build_bundle, seal_bundle
 from tools.fetch_model_bundle import EXIT_CODES, describe, main
 
@@ -81,7 +82,7 @@ def _settings(target: Path, digest: str, **overrides: Any) -> Settings:
         "MODEL_BUNDLE_URL": SOURCE,
     }
     fields.update(overrides)
-    return Settings(**fields)
+    return settings_with(**fields)
 
 
 async def _ensure(settings: Settings) -> BundleResult:

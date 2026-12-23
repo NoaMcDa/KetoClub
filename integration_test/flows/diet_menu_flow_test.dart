@@ -120,7 +120,6 @@ final MenuFacts _facts = MenuFacts(
         return answer();
       }),
       baseUrl: Uri.parse(flowBackendUrl),
-      installIdStore: FlowFakeInstallIdStore(),
       provider: 'Example AI',
     )
     ..repository.stub(_ref, MenuFetched(menu: _menu));

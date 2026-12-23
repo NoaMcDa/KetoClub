@@ -75,8 +75,9 @@ says Komeet, in Latin letters in Hebrew too.
 
 **Privacy**
 
-- The install id is for rate limiting only. Never store it or log it beside
-  content (D24).
+- The install id leaves the device with a dish confirmation only, so that one
+  install counts once. No other route reads it. Never store it or log it (D24,
+  D74).
 - No log line and no stored record holds an IP address, an install id, a token
   or an email. A Firebase uid is in no log line and no answer. Only a
   contributor's profile and contributions keep it.
@@ -84,6 +85,15 @@ says Komeet, in Latin letters in Hebrew too.
 - A route refuses an `Authorization` header unless it needs one. The routes that
   read it are `/v1/me`, `/v1/admin/*`, an upload to `/v1/menus`, sending or
   listing one's own `/v1/suggestions`, and `/v1/reports`. A test holds the list.
+
+**Limits and settings (D74)**
+
+- The server has five limits: requests per address, the paid model's money, what
+  people write to the store, wrong admin passwords, and the pace of asking one
+  outside site. Do not add a sixth, and never one that counts an install id: a
+  caller can make one up.
+- It has at most 30 settings, all in `backend/.env.example`. Any other number is a
+  constant beside the code that uses it.
 
 **Data and versions**
 

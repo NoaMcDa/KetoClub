@@ -53,7 +53,6 @@ import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
 import 'fakes/fake_clock.dart';
 import 'fakes/fake_connectivity.dart';
-import 'fakes/fake_install_id_store.dart';
 import 'fakes/fake_menu_classifier.dart';
 import 'fakes/fake_tip_store.dart';
 
@@ -235,7 +234,6 @@ void main() {
       final classifier = menuClassifierFor(
         backendBase: null,
         client: network.client,
-        installIdStore: FakeInstallIdStore(),
         heuristic: heuristic,
         connectivity: FakeConnectivity(),
       );
@@ -261,7 +259,6 @@ void main() {
       final classifier = menuClassifierFor(
         backendBase: _base,
         client: network.client,
-        installIdStore: FakeInstallIdStore(),
         heuristic: heuristic,
         connectivity: FakeConnectivity(),
       );
@@ -296,7 +293,6 @@ void main() {
       final classifier = scannedClassifierFor(
         backendBase: null,
         client: network.client,
-        installIdStore: FakeInstallIdStore(),
         connectivity: FakeConnectivity(),
       );
       final result = await classifier.classify(scan, options: consent);
@@ -321,7 +317,6 @@ void main() {
       final classifier = scannedClassifierFor(
         backendBase: _base,
         client: network.client,
-        installIdStore: FakeInstallIdStore(),
         connectivity: FakeConnectivity(),
       );
       final result = await classifier.classify(scan, options: consent);
@@ -341,34 +336,23 @@ void main() {
   group('placeSearchFor (issue #449, D28)', () {
     test('with no backend is Photon alone', () {
       // Act
-      final service = placeSearchFor(
-        backendBase: null,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-      );
+      final service = placeSearchFor(backendBase: null, client: http.Client());
 
       // Assert
       expect(service, isA<PhotonPlaceSearchService>());
     });
 
-    test('with a backend asks it first and Photon second, reading no '
-        'install id while it is built', () {
+    test('with a backend asks it first and Photon second', () {
       // Arrange
-      final store = FakeInstallIdStore();
 
       // Act
-      final service = placeSearchFor(
-        backendBase: _base,
-        client: http.Client(),
-        installIdStore: store,
-      );
+      final service = placeSearchFor(backendBase: _base, client: http.Client());
 
       // Assert
       final fallback = service as FallbackPlaceSearchService;
       final primary = fallback.primary as BackendPlaceSearchService;
       expect(primary.baseUrl, _base);
       expect(fallback.fallback, isA<PhotonPlaceSearchService>());
-      expect(store.calls, 0);
     });
   });
 
@@ -724,7 +708,6 @@ void main() {
             enabled: enabled,
             backendBase: backendBase,
             client: _UnreachableNetwork().client,
-            installIdStore: FakeInstallIdStore(),
             connectivity: FakeConnectivity(),
             clock: FakeClock(DateTime.utc(2026, 12, 22)),
           );
@@ -769,7 +752,6 @@ void main() {
         backendBase: Uri.parse('https://api.ketoclub.test'),
         provider: null,
         client: network.client,
-        installIdStore: FakeInstallIdStore(),
         connectivity: FakeConnectivity(),
         clock: FakeClock(DateTime.utc(2026, 12, 23)),
       );

@@ -33,6 +33,7 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.places import ISRAEL_BBOX
+from tests.constants import settings_with
 from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -122,11 +123,9 @@ _ALL_RED = _analysis("nonKeto", "nonKeto", "nonKeto", "orderAsIs")
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "RATE_LIMIT_PER_MINUTE": 1000,
-        "RATE_LIMIT_PER_DAY": 10000,
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 @contextmanager
@@ -567,54 +566,9 @@ def test_the_israel_box_is_the_street_search_box() -> None:
 # --- install id, Authorization, rate limit, switch -----------------------------
 
 
-@pytest.mark.parametrize(
-    "headers", [pytest.param({}, id="missing"), {"X-KetoClub-Install-Id": "nope"}]
-)
-def test_both_routes_need_an_install_id(
-    client: TestClient, headers: dict[str, str]
-) -> None:
-    _store(client, "scan/abc")
-
-    assert _area(client, headers=headers).status_code == 400
-    detail = client.get("/v1/restaurants/scan/scan/abc", headers=headers)
-    assert detail.status_code == 400
-    assert detail.json()["reason"] == "badResponse"
-
-
 def test_an_authorization_header_is_400(client: TestClient) -> None:
     response = _area(client, headers={**_HEADERS, "Authorization": "Bearer x"})
     assert response.status_code == 400
-
-
-def test_the_limiter_is_shared_by_both_routes_and_answers_429() -> None:
-    with _client(_settings(RESTAURANTS_RATE_LIMIT_PER_MINUTE=2)) as client:
-        _store(client, "scan/abc")
-        assert _area(client).status_code == 200
-        assert (
-            client.get("/v1/restaurants/scan/scan/abc", headers=_HEADERS).status_code
-            == 200
-        )
-        limited = _area(client)
-        other = _area(client, headers={"X-KetoClub-Install-Id": "f" * 32})
-
-    assert limited.status_code == 429
-    assert limited.json()["reason"] == "rateLimited"
-    assert other.status_code == 200
-
-
-def test_a_bad_bbox_spends_no_quota() -> None:
-    with _client(_settings(RESTAURANTS_RATE_LIMIT_PER_MINUTE=1)) as client:
-        assert _area(client, "nope").status_code == 422
-        assert _area(client).status_code == 200
-
-
-def test_disabled_restaurants_are_404() -> None:
-    with _client(_settings(RESTAURANTS_ENABLED=False)) as client:
-        _store(client, "scan/abc")
-        assert _area(client).status_code == 404
-        detail = client.get("/v1/restaurants/scan/scan/abc", headers=_HEADERS)
-        assert detail.status_code == 404
-        assert "reason" not in detail.json()
 
 
 # --- privacy: the install id reaches no response, log or column -----------------
@@ -625,14 +579,13 @@ def test_the_install_id_is_in_no_response_log_or_column(
 ) -> None:
     with (
         caplog.at_level(logging.DEBUG),
-        _client(_settings(RESTAURANTS_RATE_LIMIT_PER_MINUTE=3)) as client,
+        _client(_settings()) as client,
     ):
         _store(client, "scan/abc")
         responses = [
             _area(client),
             client.get("/v1/restaurants/scan/scan/abc", headers=_HEADERS),
             client.get("/v1/restaurants/scan/nope", headers=_HEADERS),
-            _area(client),  # rate limited
         ]
         engine = _engine(client)
         with engine.connect() as connection:
@@ -641,12 +594,10 @@ def test_the_install_id_is_in_no_response_log_or_column(
                     for value in row:
                         assert _INSTALL_ID[:8] not in str(value)
 
-    assert [r.status_code for r in responses] == [200, 200, 404, 429]
+    assert [r.status_code for r in responses] == [200, 200, 404]
     for response in responses:
         assert _INSTALL_ID[:8] not in response.text
         assert "install" not in response.text.lower()
-    lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.restaurants"]
-    assert "restaurants rate limited" in lines
     for record in caplog.records:
         rendered = record.getMessage() + " " + json.dumps(record.__dict__, default=str)
         assert _INSTALL_ID[:8] not in rendered

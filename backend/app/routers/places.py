@@ -6,9 +6,10 @@ this backend, so the provider sees the server rather than the user's
 device. The mapping lives in ``app.services.places``.
 
 Nothing is stored and nothing is cached: the query, the labels and the
-coordinates never reach a log line or a table. The install id keys the
-per-install limiter only, which has no daily cap. When
-``PLACE_SEARCH_ENABLED`` is false this router is not mounted (404).
+coordinates never reach a log line or a table. Photon is asked at most
+``PLACE_SEARCHES_PER_MINUTE`` times a minute for everyone together, by the
+same pace that spares restaurants' own sites (D74); past it, 429, on which
+the app asks Photon itself.
 
 Errors are ``{reason, status_code}``: 429 ``rateLimited``; 502 ``offline``
 (Photon could not be reached); 502 ``providerChanged`` (a non-2xx status,
@@ -16,7 +17,7 @@ or a body that is not the expected GeoJSON); 504 ``timeout``.
 """
 
 import logging
-from typing import Annotated, Any
+from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, Request
@@ -24,18 +25,21 @@ from fastapi import APIRouter, Depends, Request
 from app.errors import BackendError
 from app.schemas import PlaceResponse, PlaceSearchRequest, PlacesResponse
 from app.services.auth import reject_authorization
-from app.services.install_id import require_install_id
 from app.services.places import (
+    GEOCODER_BASE_URL,
+    GEOCODER_HOST,
     GEOCODER_TIMEOUT,
+    GEOCODER_USER_AGENT,
+    PLACE_SEARCHES_PER_MINUTE,
     geocoder_params,
     geocoder_url,
     map_photon_places,
 )
-from app.services.rate_limit import RateLimiter
+from app.services.rate_limit import WindowLimiter
 from app.services.request_body import (
     json_body_openapi,
     parse_body,
-    read_capped_body,
+    read_query_body,
 )
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
@@ -46,29 +50,25 @@ logger = logging.getLogger("ketoclub.places")
 @router.post("/places/search", openapi_extra=json_body_openapi(PlaceSearchRequest))
 async def search_places(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> PlacesResponse:
     """At most six Israeli streets or addresses matching ``body.query``. The
     body is read under ``QUERY_MAX_BODY_BYTES``: over it is 413
     ``payloadTooLarge`` (#689)."""
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(PlaceSearchRequest, raw)
-    limiter: RateLimiter = request.app.state.place_search_rate_limiter
-    if not limiter.allow(install_id):
+    pace: WindowLimiter = request.app.state.site_pace
+    if not pace.allow(GEOCODER_HOST, limit=PLACE_SEARCHES_PER_MINUTE):
         logger.info("places outcome=rateLimited")
         raise BackendError(429, "rateLimited")
 
-    settings = request.app.state.settings
     http_client: httpx.AsyncClient = request.app.state.http_client
     try:
         upstream = await http_client.get(
-            geocoder_url(settings.GEOCODER_BASE_URL),
+            geocoder_url(GEOCODER_BASE_URL),
             params=geocoder_params(body.query, body.language),
             headers={
                 "Accept": "application/json",
-                "User-Agent": settings.GEOCODER_USER_AGENT,
+                "User-Agent": GEOCODER_USER_AGENT,
             },
             timeout=GEOCODER_TIMEOUT,
         )

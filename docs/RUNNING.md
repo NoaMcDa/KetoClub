@@ -104,10 +104,7 @@ D25 routes and Keton.
 local SQLite file (`backend/ketoclub.db`, gitignored) holding the
 menu, search and analysis caches and, since #310, the `stored_menus` table: the
 anonymous shared store of opened menus behind `POST /v1/menus`, keyed by
-venue and never by install id. Two variables govern it:
-`MENU_STORE_ENABLED` (default `true`; `false` unmounts the routes, which then
-answer 404) and `MENU_STORE_MAX_BODY_BYTES` (default `1048576`; a larger
-upload is refused with 413). The tables are created on startup, so an
+venue and never by who sent them. The tables are created on startup, so an
 existing `ketoclub.db` gains `stored_menus` the next time the backend starts.
 `backend/README.md` documents every route, error and cache.
 
@@ -115,13 +112,9 @@ The location picker's street search (D28, #449) needs no client
 configuration: a build with `KETOCLUB_BACKEND_URL` asks the backend's
 `POST /v1/places/search` first and Photon directly when the backend cannot
 answer, and a build without it asks Photon (`photon.komoot.io`) directly, on
-every platform. The backend's side is governed by its own settings,
-documented in `backend/README.md` and `.env.example`: `GEOCODER_BASE_URL`
-(the Photon instance it asks), `PLACE_SEARCH_ENABLED` (whether the route is
-served) and `PLACE_SEARCH_RATE_LIMIT_PER_MINUTE` (per install id). A backend
-without the route answers 404, and the app then asks Photon directly, so
-an older backend or one with the route switched off still gets street
-search.
+every platform. The backend asks Photon at most 60
+times a minute for everyone together (D74). Past that, or from a backend
+without the route, the app asks Photon directly.
 
 ### Run the backend with Keton
 
@@ -152,7 +145,6 @@ or to leave empty: since D32 no code reads one.
    MODEL_BUNDLE_VERSION=0.5.1                  # the card's version
    MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f
    CLASSIFIER_ENGINE=keton
-   KETON_SOURCES=scan,website      # the default; list fewer to narrow it
    ```
 
    `sha256sum model_card.json` gives the digest. A bundle that does not match

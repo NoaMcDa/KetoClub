@@ -8,9 +8,7 @@ import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 final Uri _base = Uri.parse('http://localhost:8000');
@@ -39,12 +37,10 @@ BackendRestaurantMapService _service(
   http.Client client, {
   Uri? baseUrl,
   bool noBase = false,
-  FakeInstallIdStore? store,
   Duration timeout = const Duration(seconds: 15),
 }) => BackendRestaurantMapService(
   client: client,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: store ?? FakeInstallIdStore(),
   timeout: timeout,
 );
 
@@ -82,11 +78,9 @@ void main() {
         'id and no key', () async {
       // Arrange
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore();
       final service = _service(
         _answering(200, _page(<Object?>[]), requests),
         baseUrl: Uri.parse('http://localhost:8000/'),
-        store: store,
       );
 
       // Act
@@ -101,12 +95,10 @@ void main() {
         'limit': '50',
         'offset': '100',
       });
-      expect(request.headers[installIdHeader], isNotEmpty);
       expect(
         request.headers.keys.map((k) => k.toLowerCase()),
         isNot(contains('authorization')),
       );
-      expect(store.calls, 1);
     });
 
     test('clamps the limit and the offset to what the route takes', () async {
@@ -180,14 +172,12 @@ void main() {
     test('without a backend answers notConfigured with no I/O', () async {
       // Arrange
       var calls = 0;
-      final store = FakeInstallIdStore();
       final service = _service(
         MockClient((_) async {
           calls++;
           return http.Response('', 200);
         }),
         noBase: true,
-        store: store,
       );
 
       // Act
@@ -205,7 +195,6 @@ void main() {
         RestaurantMapFailureReason.notConfigured,
       );
       expect(calls, 0);
-      expect(store.calls, 0);
     });
 
     for (final (label, status, body, reason)
@@ -304,7 +293,6 @@ void main() {
         requests.single.url.toString(),
         'http://localhost:8000/v1/restaurants/website/a%20b%2Fc',
       );
-      expect(requests.single.headers[installIdHeader], isNotEmpty);
       final detail = (result as RestaurantRead).detail;
       expect(detail.restaurant.ref.platformId, 'a b/c');
       expect(detail.menu, isNull);

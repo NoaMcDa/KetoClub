@@ -12,12 +12,12 @@ language model (D34).
   server, which kept it under the menu's digest (``analysis_cache``, 7
   days), so an honest upload costs no inference: the cached Keton analysis
   is stored, exactly what the app was shown (minus its ``options``).
-* **Else one Keton inference**, under the uploader's Keton bucket, slot and
-  deadline (``KETON_*``), as any route's. The cache then keeps it, so a
+* **Else one Keton inference**, under Keton's slot and deadline, as any
+  route's. The cache then keeps it, so a
   menu is classified at most once per ``ANALYSIS_CACHE_TTL_SECONDS``
   however often it is uploaded.
 * **Else nothing.** When only the rule engine could answer (Keton off or
-  not loaded, a source Keton does not read, the bucket empty, no slot
+  not loaded, a source Keton does not read, no slot
   before the deadline, a failure), the menu is stored with no analysis, as
   a rules-only menu always was (D24): a rules result never counts.
 
@@ -31,6 +31,7 @@ It counts in ``app.state.metrics`` only what Keton did (an inference, a
 fallback); the ``menus`` counters are for answers a client was shown.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from starlette.concurrency import run_in_threadpool
@@ -44,7 +45,7 @@ from app.keto.models import (
 )
 from app.keto.vocabulary import vocabulary
 from app.model.runtime_state import ModelReady
-from app.services.classify import ClassifyContext, RulesRateLimited, engine_plan
+from app.services.classify import ClassifyContext, engine_plan
 
 
 def store_options() -> AnalysisOptionsSnapshot:
@@ -65,8 +66,7 @@ async def own_analysis(
     """The server's own analysis of ``menu`` for the shared store, or
     ``None`` when the server has none that counts (module docstring).
 
-    ``context`` is the upload's: its install id keys Keton's bucket and
-    nothing else. Never raises for an engine failure; makes no network
+    Never raises for an engine failure; makes no network
     request. ``now`` stamps a fresh analysis and measures the cache's TTL.
     """
     if not menu.all_dishes():
@@ -84,12 +84,12 @@ async def own_analysis(
     # server that does not run Keton never imports them (#522).
     from app.services import keton_classify
 
-    try:
-        result = await keton_classify.classify_with_keton(
-            menu, store_options(), context, now=now or datetime.now(UTC)
-        )
-    except RulesRateLimited:
-        # Only the rule engine could answer: nothing the store would keep.
-        return None
+    result = await keton_classify.classify_with_keton(
+        menu,
+        store_options(),
+        # The upload has spent the store's write cap itself (D56, D74).
+        replace(context, write_cap=None),
+        now=now or datetime.now(UTC),
+    )
     analysis = result.analysis
     return analysis if counts_as_analysis(analysis.engine) else None

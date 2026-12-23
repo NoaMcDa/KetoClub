@@ -26,7 +26,6 @@ from app.seed.polite import PAGE_BUDGET_SPENT
 from app.seed.reader import (
     ENGLISH_MENU,
     KETON,
-    KETON_BUSY,
     KETON_FAILED,
     KETON_TIMEOUT,
     MODEL_UNAVAILABLE,
@@ -88,7 +87,6 @@ CLASSIFIED: Final[dict[str, str]] = {
     ENGLISH_MENU: "not classified: English menu (D40)",
     OTHER_LANGUAGE: "not classified: menu in another language",
     NO_DISHES: "not classified: no dishes",
-    KETON_BUSY: "not classified: Keton's budget ran out",
     KETON_TIMEOUT: "not classified: Keton timed out",
     KETON_FAILED: "not classified: Keton failed",
 }

@@ -24,7 +24,7 @@ only from its own website.
   `backend/.env`). Without it those PDFs are reported "the PDF has no text
   layer and no Tesseract is set up".
 - For the approve step only: the address of a running Komeet backend
-  that has the menu store on (`MENU_STORE_ENABLED`, the default).
+  that has the menu store.
 
 ## The four steps
 

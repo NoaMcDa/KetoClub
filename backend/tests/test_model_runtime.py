@@ -35,6 +35,7 @@ from app.model.runtime_state import (
     ModelNotConfigured,
     ModelReady,
 )
+from tests.constants import settings_with
 from tests.keton_bundle import (
     MAX_LENGTH,
     build_bundle,
@@ -515,14 +516,14 @@ def _settings(**overrides: Any) -> Settings:
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)
-    return Settings(**fields)
+    return settings_with(**fields)
 
 
-def test_the_three_settings_default_to_off_and_the_measured_numbers() -> None:
+def test_the_defaults_are_off_and_the_measured_numbers() -> None:
     settings = Settings()
     assert settings.MODEL_BUNDLE_PATH == ""
     # Measured by #532: one dish a run and one thread.
-    assert settings.MODEL_BATCH_SIZE == 1
+    assert runtime_module.MODEL_BATCH_SIZE == 1
     assert settings.MODEL_THREADS == 1
 
 

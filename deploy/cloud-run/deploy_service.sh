@@ -104,10 +104,9 @@ trap 'rm -f "${env_file}"' EXIT
     echo "MODEL_BUNDLE_VERSION: $(yaml_quote "${BUNDLE_VERSION}")"
     echo "MODEL_BUNDLE_SHA256: $(yaml_quote "${BUNDLE_SHA256}")"
   fi
-  # One vCPU: one thread, one dish a run, one inference at a time (#532, #552).
+  # One vCPU: one thread (#532). One dish a run and one inference at a time
+  # are constants of the backend (#552, D74).
   echo "MODEL_THREADS: '1'"
-  echo "MODEL_BATCH_SIZE: '1'"
-  echo "MODEL_MAX_CONCURRENT_INFERENCES: '1'"
   # The second pass (D38) runs after the answer is sent; with CPU only
   # during requests it would barely run, so it is off here. Open decision.
   echo "KETON_BACKGROUND_TAIL: 'false'"
@@ -122,10 +121,6 @@ trap 'rm -f "${env_file}"' EXIT
   echo "MENU_STORE_WRITES_PER_HOUR: '${MENU_STORE_WRITES_PER_HOUR}'"
   echo "MENU_STORE_WRITES_PER_DAY: '${MENU_STORE_WRITES_PER_DAY}'"
   echo "TESSERACT_CMD: 'tesseract'"
-  # tessdata_best's slowest page took 19 s on a quiet desktop core (#571);
-  # a Cloud Run vCPU is likely slower, so a page may take 60 s here (the
-  # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
-  echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
   # The web build on Firebase Hosting and its custom domain (D65).
   echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"

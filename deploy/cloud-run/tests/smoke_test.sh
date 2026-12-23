@@ -200,7 +200,6 @@ expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
 expect "menu-store writes capped by the hour (D56)" "^MENU_STORE_WRITES_PER_HOUR: '500'$"
 expect "and by Firestore's free writes a day (D60)" "^MENU_STORE_WRITES_PER_DAY: '3300'$"
-expect "a photographed page may take a minute on a vCPU (#571)" "^OCR_PAGE_TIMEOUT_SECONDS: '60'$"
 expect "Cloud Run's request log is never stored (#706)" "^gcloud logging sinks update _Default .*--add-exclusion name=ketoclub-no-request-log,filter=resource.type=\"cloud_run_revision\" AND log_id\(\"run.googleapis.com/requests\"\)"
 if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
   echo "  FAILED: a MongoDB or SQL setting is still deployed"

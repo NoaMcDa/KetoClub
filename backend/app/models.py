@@ -8,8 +8,8 @@ tables here against ``app.db.Base`` — ``venues`` and
 ``ratings``/``dish_feedback`` (#105, #106), ``submissions`` (#107) — so one
 ``Base.metadata.create_all`` call in the lifespan creates every table.
 
-No table holds an install id (D12, #164): the id keys the in-memory rate
-limiter and nothing else. ``stored_menus`` in particular is keyed by venue.
+No table holds an install id (D12, #164, D74). ``stored_menus`` in particular
+is keyed by venue.
 """
 
 from datetime import datetime
@@ -36,9 +36,7 @@ class StoredMenu(Base):
     (``"scan"``, ``"website"``; never ``"wolt"`` or ``"tenbis"``, D39, nor
     ``"tabit"`` or ``"ontopo"``, #603) and its own id there — so a row
     describes a venue's menu, never who opened it. There is deliberately no
-    install-id column: the id that ``POST /v1/menus`` requires keys the rate limiter
-    only (D12, #164), and it never reaches this table or a log line beside
-    its content.
+    install-id column (D12, #164): the route reads none (D74).
 
     ``menu_json`` is the client's normalised menu as JSON text, replaced on
     every upload. ``analysis_json`` is the client's analysis, replaced only
@@ -117,7 +115,7 @@ class AnalysisCache(Base):
     ``MenuAnalysed`` JSON, options snapshot included: dish ids, verdicts and
     their text, never an install id. ``created_at`` is a naive UTC timestamp: a
     row older than
-    ``Settings.ANALYSIS_CACHE_TTL_SECONDS`` is a miss and is replaced.
+    ``ANALYSIS_CACHE_TTL_SECONDS`` is a miss and is replaced.
     """
 
     __tablename__ = "analysis_cache"
@@ -157,7 +155,7 @@ class FactsCache(Base):
 
     ``facts_json`` holds fact records by dish id and the ids the model gave
     up on: no install id, address, venue or menu name. ``created_at`` is naive
-    UTC; a row older than ``Settings.FACTS_CACHE_TTL_SECONDS`` is a miss
+    UTC; a row older than ``FACTS_CACHE_TTL_SECONDS`` is a miss
     and is purged.
     """
 

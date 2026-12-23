@@ -13,21 +13,13 @@ is 404 ``notFound``.
 
 The route is named for the photo reader it first served (D36, deleted by
 D68). ``pagesDone`` and ``pagesTotal`` are left from it and are always 0.
-
-The install id is required as on ``/v1/scan``, and spends only this
-route's own minute bucket (``SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE``,
-no daily cap; past it 429 ``rateLimited``); it never reaches the job store.
 """
-
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 
 from app.errors import BackendError
 from app.schemas import ErrorResponse, ScanImprovementStatus, ScannedMenuResponse
 from app.services.auth import reject_authorization
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
 from app.services.scan_improve import MenuImprovementQueue
 
 router = APIRouter()
@@ -42,12 +34,8 @@ router = APIRouter()
 async def scan_improvement(
     job_id: str,
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> ScanImprovementStatus:
     """Where the job ``job_id`` is, and its result once it is done."""
-    limiter: RateLimiter = request.app.state.scan_improve_limiter
-    if not limiter.allow(install_id):
-        raise BackendError(429, "rateLimited")
     menus: MenuImprovementQueue = request.app.state.menu_improvements
     status = menus.status(job_id)
     if status is None:

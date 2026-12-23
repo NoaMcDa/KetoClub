@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/geohash.dart';
 
 /// The map tiles routes of Komeet's backend (architecture.md D48):
@@ -11,13 +10,11 @@ import 'package:ketoclub/utils/geohash.dart';
 /// `GET /v1/map/clusters/{cell4}` for one 4-character cell's count
 /// bubbles, each revalidated with `If-None-Match`.
 ///
-/// Sends Komeet's install id header (the routes' rate-limit key) and
-/// never a key or an `Authorization` header.
+/// Never sends a key or an `Authorization` header.
 ///
 /// Failure mapping:
 ///
-/// - [baseUrl] null: [MapTileFailureReason.notConfigured], with no I/O,
-///   not even reading the install id.
+/// - [baseUrl] null: [MapTileFailureReason.notConfigured], with no I/O.
 /// - A cell that is not a geohash of the route's length:
 ///   [MapTileFailureReason.badResponse], with nothing sent (the server
 ///   would refuse it with a 400).
@@ -32,21 +29,15 @@ import 'package:ketoclub/utils/geohash.dart';
 final class BackendMapTileClient implements MapTileClient {
   /// Creates a client that sends its requests through [client] to
   /// [baseUrl]; a null [baseUrl] means this build has no backend.
-  ///
-  /// [installIdStore] is read per request, never at construction.
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     this.timeout = const Duration(seconds: 15),
   })
     // The fields are private and the parameters are not, so initializing
     // formals are not available.
     // ignore: prefer_initializing_formals
-    : _client = client,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore;
+    : _client = client;
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -55,7 +46,6 @@ final class BackendMapTileClient implements MapTileClient {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   /// The pins route, named once.
   static const String _tilesRoute = '/v1/map/tiles/';
@@ -87,7 +77,6 @@ final class BackendMapTileClient implements MapTileClient {
     if (cell.length != length || !isGeohash(cell)) {
       return const MapTileFailed(MapTileFailureReason.badResponse);
     }
-    final installId = await _installIdStore.id();
     final http.Response response;
     try {
       response = await _client
@@ -95,7 +84,6 @@ final class BackendMapTileClient implements MapTileClient {
             _uri(base, '$route$cell'),
             headers: <String, String>{
               'Accept': 'application/json',
-              installIdHeader: installId,
               'If-None-Match': ?etag,
             },
           )

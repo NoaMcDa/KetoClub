@@ -157,7 +157,15 @@ def parse_tsv(tsv: str) -> list[Word]:
     return words
 
 
-def configured(command: str, tessdata_dir: str, timeout: float) -> Tesseract | None:
+OCR_PAGE_TIMEOUT_SECONDS: Final = 60.0
+"""How long Tesseract may take over one page. A page past it adds nothing to
+the menu. The slowest measured took 19 s on a desktop core (#571); a hosted
+core is slower and shared."""
+
+
+def configured(
+    command: str, tessdata_dir: str, timeout: float = OCR_PAGE_TIMEOUT_SECONDS
+) -> Tesseract | None:
     """The :class:`Tesseract` the settings name, or ``None`` when
     ``command`` is empty or names nothing that can be run (logged once):
     photographed pages then cannot be read. Its models' folder is

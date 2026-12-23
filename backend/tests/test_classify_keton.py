@@ -12,6 +12,7 @@ import logging
 import threading
 import time
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -44,9 +45,11 @@ from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
 from app.services import analysis_cache, classify, keton_classify
 from app.services.classify import Classified, ClassifyContext
-from app.services.rate_limit import RateLimiter
+from app.services.write_cap import StoreWriteCap
+from app.store.base import ANALYSIS_CACHE_TTL_SECONDS
 from app.store.sql import SqlAnalysisCache
 from tests.analysis_support import database_text
+from tests.constants import settings_with
 from tests.keton_bundle import example_card
 
 # These menus are English and their subject is not the menu's language:
@@ -153,7 +156,7 @@ def _settings(**overrides: object) -> Settings:
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 def _context(
@@ -161,17 +164,13 @@ def _context(
     *,
     keton: ModelState | FakeRuntime,
     settings: Settings | None = None,
-    keton_limiter: RateLimiter | None = None,
     slots: int = 1,
 ) -> ClassifyContext:
     state = ModelReady(cast(Any, keton)) if isinstance(keton, FakeRuntime) else keton
-    roomy = RateLimiter(per_minute=100, per_day=1000)
     return ClassifyContext(
         settings=settings or _settings(),
         analysis_cache=SqlAnalysisCache(lambda: db),
-        install_id=_INSTALL_ID,
         keton=state,
-        keton_limiter=roomy if keton_limiter is None else keton_limiter,
         keton_slots=asyncio.Semaphore(slots),
     )
 
@@ -237,6 +236,27 @@ def _verdicts(analysis: MenuAnalysed) -> dict[str, str]:
 _KETON_04 = ModelEngine(model="keton", version="0.4")
 
 
+# --- what an answer writes ----------------------------------------------------
+
+
+def test_an_answer_past_the_write_cap_is_given_and_not_kept(db: Engine) -> None:
+    """Keton answers need no account, so they fill half of the cap (D74)."""
+    cap = StoreWriteCap(per_hour=2, per_day=100)
+    runtime = FakeRuntime()
+    context = replace(_context(db, keton=runtime), write_cap=cap)
+    first, second = _menu(), _menu(dishes=[("d1", "Lamb chops")])
+
+    assert _run(first, context).analysis.engine == _KETON_04
+    assert (cap.used("hour"), _rows(db)) == (1, 1)
+    assert _run(first, context).cache == "hit"
+    assert (cap.used("hour"), _rows(db)) == (1, 1)
+
+    assert _run(second, context).analysis.engine == _KETON_04
+    assert _run(second, context).cache == "miss"
+    assert (cap.used("hour"), _rows(db)) == (1, 1)
+    assert len(runtime.calls) == 3
+
+
 # --- the setting ------------------------------------------------------------
 
 
@@ -255,22 +275,15 @@ def test_any_other_value_fails_at_startup(
         Settings()
 
 
-def test_at_least_one_inference_slot_is_required() -> None:
-    with pytest.raises(ValidationError):
-        Settings(MODEL_MAX_CONCURRENT_INFERENCES=0)
-
-
 def test_off_is_the_rules_not_configured_even_with_a_bundle_loaded(
     db: Engine,
 ) -> None:
     """The kill switch is the rule engine, never a language model (#557)."""
     runtime = FakeRuntime()
-    spent = RateLimiter(per_minute=0, per_day=0)
     context = _context(
         db,
         keton=runtime,
         settings=_settings(CLASSIFIER_ENGINE="off"),
-        keton_limiter=spent,
     )
 
     result = _run(_menu(), context)
@@ -319,18 +332,15 @@ def test_two_option_sets_take_one_inference_and_each_answer_has_its_own(
     db: Engine,
 ) -> None:
     # #552: the options change no Keton verdict (#526), so they are not in
-    # the key; the second answer is the first one's row, no bucket spent.
+    # the key; the second answer is the first one's row.
     runtime = FakeRuntime()
     strict = AnalysisOptionsSnapshot(
         net_carb_limit_grams=1,
         dietary_constraints=sorted(known_dietary_constraints()),
     )
-    spent = RateLimiter(per_minute=0, per_day=0)
 
     plain = _run(_menu(), _context(db, keton=runtime))
-    tight = _run(
-        _menu(), _context(db, keton=runtime, keton_limiter=spent), options=strict
-    )
+    tight = _run(_menu(), _context(db, keton=runtime), options=strict)
 
     assert len(runtime.calls) == 1
     assert (plain.cache, tight.cache) == ("miss", "hit")
@@ -443,12 +453,11 @@ def test_the_invalid_dish_keeps_its_place_in_menu_order(db: Engine) -> None:
 # --- the cache --------------------------------------------------------------
 
 
-def test_a_hit_spends_no_bucket_and_runs_no_inference(db: Engine) -> None:
+def test_a_hit_runs_no_inference(db: Engine) -> None:
     runtime = FakeRuntime()
     first = _run(_menu(), _context(db, keton=runtime))
-    spent = RateLimiter(per_minute=0, per_day=0)
 
-    second = _run(_menu(), _context(db, keton=runtime, keton_limiter=spent))
+    second = _run(_menu(), _context(db, keton=runtime))
 
     assert first.cache == "miss"
     assert second.cache == "hit"
@@ -587,40 +596,11 @@ def test_an_expired_row_is_a_miss(db: Engine) -> None:
     runtime = FakeRuntime()
     _run(_menu(), _context(db, keton=runtime))
 
-    later = _NOW + timedelta(seconds=_settings().ANALYSIS_CACHE_TTL_SECONDS + 1)
+    later = _NOW + timedelta(seconds=ANALYSIS_CACHE_TTL_SECONDS + 1)
     result = _run(_menu(), _context(db, keton=runtime), now=later)
 
     assert result.cache == "miss"
     assert len(runtime.calls) == 2
-
-
-# --- the buckets ------------------------------------------------------------
-
-
-def test_keton_spends_its_own_bucket_once_per_inference(db: Engine) -> None:
-    bucket = RateLimiter(per_minute=1, per_day=10)
-    runtime = FakeRuntime()
-
-    first = _run(_menu(), _context(db, keton=runtime, keton_limiter=bucket))
-    other = _menu(dishes=(("d5", "Grilled fish"),))
-    second = _run(other, _context(db, keton=runtime, keton_limiter=bucket))
-
-    assert first.analysis.engine == _KETON_04
-    assert second.analysis.engine == RulesEngine(reason="rateLimited")
-    assert len(runtime.calls) == 1
-
-
-def test_an_empty_keton_bucket_is_the_rules_rate_limited(db: Engine) -> None:
-    """Never a 429, on any route (#557)."""
-    runtime = FakeRuntime()
-    empty = RateLimiter(per_minute=0, per_day=0)
-
-    result = _run(_menu(), _context(db, keton=runtime, keton_limiter=empty))
-
-    assert result.analysis.engine == RulesEngine(reason="rateLimited")
-    assert result.cache == "bypass"
-    assert runtime.calls == []
-    assert _rows(db) == 0
 
 
 # --- the rules reasons ------------------------------------------------------
@@ -631,7 +611,7 @@ def test_a_source_not_listed_is_the_rules_not_configured(
     source: str, db: Engine
 ) -> None:
     runtime = FakeRuntime()
-    website_only = _settings(KETON_SOURCES="website")
+    website_only = _settings(KETON_SOURCES=frozenset({"website"}))
 
     result = _run(_menu(source), _context(db, keton=runtime, settings=website_only))
 
@@ -659,7 +639,9 @@ def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
     source: str, db: Engine
 ) -> None:
     """A menu of a platform's that a phone still keeps gets the rules (D69)."""
-    settings = _settings(KETON_SOURCES="website,wolt,tenbis,tabit")
+    settings = _settings(
+        KETON_SOURCES=frozenset({"website", "wolt", "tenbis", "tabit"})
+    )
 
     result = _run(_menu(source), _context(db, keton=FakeRuntime(), settings=settings))
 
@@ -667,18 +649,8 @@ def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
 
 
 def test_the_default_allow_list_admits_every_source_with_a_converter() -> None:
-    settings = _settings()
-    assert settings.keton_sources == frozenset(CONVERTERS)
-    for source in ("scan", "website"):
-        assert keton_classify.keton_reads(source, settings) is True
-    for source in ("wolt", "tenbis", "tabit", "ontopo"):
-        assert keton_classify.keton_reads(source, settings) is False
-
-
-def test_the_allow_list_is_the_setting() -> None:
-    settings = _settings(KETON_SOURCES="scan")
-    assert keton_classify.keton_reads("scan", settings) is True
-    assert keton_classify.keton_reads("website", settings) is False
+    assert frozenset(CONVERTERS) == classify.KETON_SOURCES
+    assert frozenset({"scan", "website"}) == classify.KETON_SOURCES
 
 
 def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
@@ -689,7 +661,11 @@ def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
         keton_classify.classify_with_keton(
             _menu("scan"),
             _OPTIONS,
-            _context(db, keton=runtime, settings=_settings(KETON_SOURCES="website")),
+            _context(
+                db,
+                keton=runtime,
+                settings=_settings(KETON_SOURCES=frozenset({"website"})),
+            ),
             now=_NOW,
         )
     )
@@ -818,9 +794,8 @@ class HeldRuntime(FakeRuntime):
 
 
 def _deadline(seconds: float) -> Settings:
-    """Keton's settings with a deadline below the 1 s floor: a test patch,
-    past the validation a real setting gets."""
-    return _settings().model_copy(update={"KETON_DEADLINE_SECONDS": seconds})
+    """Keton's settings, its deadline set to ``seconds``."""
+    return _settings(KETON_DEADLINE_SECONDS=seconds)
 
 
 def _classify(
@@ -958,35 +933,13 @@ def test_a_menu_at_the_cap_goes_to_keton_whole(db: Engine) -> None:
 # --- the settings (#552) ----------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("name", "value"),
-    [
-        ("KETON_DEADLINE_SECONDS", 0),
-        ("KETON_DEADLINE_SECONDS", 0.5),
-        ("KETON_DEADLINE_SECONDS", -1),
-        ("KETON_MAX_DISHES", 0),
-        ("KETON_MAX_DISHES", -5),
-    ],
-)
-def test_the_deadline_and_the_cap_are_at_least_one(name: str, value: float) -> None:
-    with pytest.raises(ValidationError):
-        Settings(**{name: value})  # type: ignore[arg-type]
-
-
-def test_the_floor_itself_is_accepted() -> None:
-    assert Settings(KETON_DEADLINE_SECONDS=1).KETON_DEADLINE_SECONDS == 1
-    assert Settings(KETON_MAX_DISHES=1).KETON_MAX_DISHES == 1
-
-
 def test_the_measured_defaults() -> None:
     # docs/KETON_BUDGET.md, "Decisions (#552)", gives each one's reason;
     # the dish cap's is D59's (docs/DEPLOY_CLOUD_RUN.md, section 14).
-    settings = Settings()
-    assert settings.MODEL_MAX_CONCURRENT_INFERENCES == 1
-    assert settings.KETON_DEADLINE_SECONDS == 45
-    assert settings.KETON_MAX_DISHES == 110
-    assert settings.KETON_RATE_LIMIT_PER_MINUTE == 3
-    assert settings.KETON_RATE_LIMIT_PER_DAY == 180
+    measured = classify.KetonPass()
+    assert measured.inferences == 1
+    assert measured.deadline_seconds == 45
+    assert measured.max_dishes == 110
 
 
 # --- privacy ----------------------------------------------------------------

@@ -55,6 +55,20 @@ DUPLICATE_DEGREES: Final = 0.003
 # Israel, as minLon,minLat,maxLon,maxLat (Photon's bbox order).
 ISRAEL_BBOX: Final = "34.2,29.4,35.9,33.4"
 
+GEOCODER_HOST: Final = "photon.komoot.io"
+GEOCODER_BASE_URL: Final = f"https://{GEOCODER_HOST}"
+"""Photon's public instance. Never taken from a request."""
+
+GEOCODER_USER_AGENT: Final = (
+    "Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)"
+)
+"""Names the caller and a contact address, so Photon's operators can see who
+is calling."""
+
+PLACE_SEARCHES_PER_MINUTE: Final = 60
+"""How often everyone together may ask Photon in any 60 s (D74): it is a free
+public service that asks for a reasonable volume."""
+
 GEOCODER_TIMEOUT: Final = httpx.Timeout(10.0)
 
 PlaceLanguage = Literal["he", "en"]

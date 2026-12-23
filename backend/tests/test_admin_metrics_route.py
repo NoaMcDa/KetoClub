@@ -211,7 +211,7 @@ def test_a_keton_answer_and_a_cache_hit_are_counted(upstream: respx.MockRouter) 
 
 def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None:
     upstream.route(host="generativelanguage.googleapis.com").respond(500)
-    with client(_keton_app(KETON_SOURCES="website")) as test_client:
+    with client(_keton_app(KETON_SOURCES=frozenset({"website"}))) as test_client:
         _fake_keton(test_client, FakeRuntime())
         _classify(test_client, _menu("scan"))  # source_not_listed
         test_client.app.state.keton = NO_BUNDLE  # type: ignore[attr-defined]
@@ -232,21 +232,6 @@ def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None
     assert m["rules_reasons"]["badResponse"] == 1
     assert sum(m["dishes"]["rules"].values()) == 6
     _assert_nothing_personal(body)
-
-
-def test_an_empty_keton_bucket_is_a_rate_limited_fallback(
-    upstream: respx.MockRouter,
-) -> None:
-    upstream.route(host="generativelanguage.googleapis.com").respond(500)
-    with client(_keton_app(KETON_RATE_LIMIT_PER_MINUTE=0)) as test_client:
-        _fake_keton(test_client, FakeRuntime())
-        response = _classify(test_client, _menu())
-        body = _metrics(test_client)
-
-    assert response.json()["analysis"]["engine"]["reason"] == "rateLimited"
-    assert _fallbacks(body) == {"rate_limited": 1}
-    assert body["metrics"]["rules_reasons"]["rateLimited"] == 1
-    assert "venue-secret-42" not in json.dumps(body)
 
 
 def test_a_scan_is_counted_under_scan_like_a_paste(
@@ -326,8 +311,8 @@ def test_the_prediction_log_block_counts_its_writes(
     google = upstream.route(host=GOOGLE_HOST).respond(500)
     app_settings = _keton_app(
         PREDICTION_LOG_ENABLED=True,
-        KETON_SOURCES="website,scan",
-        PREDICTION_LOG_SKIP_SOURCES="scan",
+        KETON_SOURCES=frozenset({"website", "scan"}),
+        PREDICTION_LOG_SKIP_SOURCES=frozenset({"scan"}),
     )
     # Other dishes: the cache key names the dishes, not the source.
     pasted = _menu("scan")

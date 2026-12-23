@@ -7,7 +7,7 @@
   ``app.accounts.nickname`` (422 with its reason). Anonymous keeps a
   nickname the user had, unused. The body is read by hand, under
   ``QUERY_MAX_BODY_BYTES`` (413 ``payloadTooLarge`` past it), and only
-  after the install id, the rate limit, App Check and the token have
+  after App Check and the token have
   passed: a body FastAPI parsed for the route would be read and parsed
   whole before any of them, so anyone could make the server hold an
   oversized JSON document in memory with no credential at all.
@@ -28,8 +28,7 @@ These are the only routes that accept an ``Authorization`` header, and only
 ``Bearer <Firebase ID token>`` (``require_user``); every route that existed
 before D50 still refuses one with ``reject_authorization``. The answer
 names no uid, email or real name, and is ``Cache-Control: no-store``. No
-log line carries the token or the uid. ``create_app`` mounts this router
-only when ``ACCOUNTS_ENABLED`` is true.
+log line carries the token or the uid.
 """
 
 import logging
@@ -48,7 +47,7 @@ from app.errors import BackendError
 from app.moderation.contributions import ContributionRepository
 from app.schemas import ErrorResponse
 from app.services.app_check import check_app_check
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
 
 router = APIRouter()
 
@@ -115,9 +114,7 @@ async def put_me(
     """Sets the nickname and whether contributions show as anonymous. The
     body is read only now, every check passed, under
     ``QUERY_MAX_BODY_BYTES``."""
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(ProfileUpdate, raw)
     nickname: str | None = None
     if body.nickname is not None and body.nickname.strip():
@@ -127,6 +124,7 @@ async def put_me(
         nickname = cleaned
     if not body.anonymous and nickname is None:
         raise BackendError(422, "nicknameRequired")
+    request.app.state.store_write_cap.spend_or_refuse()
     record = await _users(request).save_profile(
         user.uid, nickname, body.anonymous, datetime.now(UTC)
     )

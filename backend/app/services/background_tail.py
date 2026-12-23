@@ -1,13 +1,12 @@
 """Keton's second pass, run from a worker thread (D38).
 
-:class:`app.services.scan_improve.MenuImprovementQueue` runs a job in a
-worker thread, but Keton's slots are an ``asyncio.Semaphore`` of the app's
-loop, and its bucket is keyed by an install id the job must never hold
-(D24). So :class:`BackgroundTail` schedules
+:class:`app.services.scan_improve.MenuImprovementQueue` runs a job in a worker
+thread, but Keton's slots are an ``asyncio.Semaphore`` of the app's loop. So
+:class:`BackgroundTail` schedules
 :func:`app.services.keton_classify.finish_tail` on the loop
 (``asyncio.run_coroutine_threadsafe``) with
-:meth:`ClassifyContext.background`: no install id, so no bucket is spent,
-and a Keton slot is taken only when one is free and no live request waits
+:meth:`ClassifyContext.from_state`, and a Keton slot is taken only when one is
+free and no live request waits
 (``app.services.keton_classify.slot_when_idle``). A live ``/v1/scan`` or
 ``/v1/classify`` request is therefore never queued behind a background one.
 
@@ -37,7 +36,7 @@ class BackgroundTail:
     Built with ``app.state`` when the app is; :meth:`bind` gives it the
     loop the lifespan runs (before any job can start). The context is made
     on the loop at each call, from the state the lifespan filled (the
-    database, Keton and its slots), with no install id.
+    database, Keton and its slots).
     """
 
     def __init__(self, state: Any) -> None:
@@ -82,4 +81,4 @@ class BackgroundTail:
         # Imported here: Keton's modules import numpy (#522).
         from app.services.keton_classify import finish_tail
 
-        return await finish_tail(tail, ClassifyContext.background(self._state))
+        return await finish_tail(tail, ClassifyContext.from_state(self._state))

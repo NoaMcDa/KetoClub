@@ -34,7 +34,6 @@ from tests.store_support import (
     TEL_AVIV,
     menu,
     open_store,
-    store_settings,
 )
 
 _NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
@@ -257,7 +256,7 @@ def test_marks_are_one_way_and_apart() -> None:
 
 async def test_a_firestore_mark_is_empty_and_counts_sit_on_the_restaurant() -> None:
     documents = InMemoryDocuments()
-    store = FirestoreStore(documents, store_settings())
+    store = FirestoreStore(documents)
     await store.menus.upsert(
         source="scan",
         platform_id=_KEY,
@@ -293,7 +292,7 @@ async def test_firestore_refuses_a_restaurant_taken_down_and_keeps_only_counts()
     None
 ):
     documents = InMemoryDocuments()
-    store = FirestoreStore(documents, store_settings())
+    store = FirestoreStore(documents)
     for key in (_KEY, "place/osm:node/2"):
         await store.menus.upsert(
             source="scan",

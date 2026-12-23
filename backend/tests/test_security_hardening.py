@@ -31,9 +31,15 @@ from app.services.client_ip import (
     client_key,
     forwarded_for_entries,
 )
-from app.services.ip_rate_limit import ROUTE_BUCKETS, bucket_for
+from app.services.ip_rate_limit import (
+    IP_LIGHT_RATE_LIMIT_PER_MINUTE,
+    IP_RATE_LIMIT_PER_MINUTE,
+    ROUTE_BUCKETS,
+    bucket_for,
+)
 from app.services.rate_limit import WindowLimiter
 from app.services.security_headers import SECURITY_HEADERS
+from tests.constants import settings_with
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _ADMIN_TOKEN = "an-admin-token-that-is-long-enough-for-d52"
@@ -58,7 +64,7 @@ def _settings(**overrides: Any) -> Settings:
         "FIREBASE_PROJECT_ID": "",
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 @pytest.fixture
@@ -373,8 +379,8 @@ def test_the_light_bucket_holds_only_reads() -> None:
         ("GET", "/v1/menus/scan/0a1b2c3d", "light"),
         ("GET", "/v1/scan/improvements/abc", "light"),
         ("GET", "/v1/me", "light"),
-        ("GET", "/v1/suggestions", "light"),
-        ("GET", "/v1/suggestions/mine", "light"),
+        ("GET", "/v1/suggestions", "heavy"),
+        ("GET", "/v1/suggestions/mine", "heavy"),
         ("GET", "/v1/confirmations/{source}/{platform_id:path}", "light"),
         ("POST", "/v1/classify", "heavy"),
         ("POST", "/v1/facts", "heavy"),
@@ -445,10 +451,8 @@ def test_an_unknown_path_spends_the_heavy_bucket() -> None:
 
 
 def test_the_defaults_are_the_owners() -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:")
-
-    assert settings.IP_LIGHT_RATE_LIMIT_PER_MINUTE == 600
-    assert settings.IP_RATE_LIMIT_PER_MINUTE == 120
+    assert IP_LIGHT_RATE_LIMIT_PER_MINUTE == 600
+    assert IP_RATE_LIMIT_PER_MINUTE == 120
 
 
 # --- the client address ------------------------------------------------------

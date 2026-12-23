@@ -4,7 +4,7 @@ request (D19, D25; #334).
 The body is ``WebsiteMenuRequest {url, options}``. The route runs
 the only website reader (``app.website``, D73), with every fetch going through
 ``app.services.website_fetch.fetch_document`` (public hosts only, robots.txt,
-the AI opt-out headers, size caps, the install and per-site budgets: the
+the AI opt-out headers, size caps, the pace per site: the
 ``/v1/website/fetch`` rules) and every reading through the port of the Dart
 reader (``app.website.adapter``), in a worker thread under
 ``WEBSITE_PARSE_BUDGET_SECONDS`` (#268):
@@ -17,13 +17,11 @@ reader (``app.website.adapter``), in a worker thread under
    it is a PDF. When the link yields nothing, the page's own text is the
    last resort and the link's failure the answer only when there is none
    (``finish_after_link``).
-3. The menu, from a page or a PDF, is addressed to the site and analysed
-   by ``app.services.classify.classify`` under source ``website``: an empty
-   Keton bucket keeps the menu and answers the rules stamped
-   ``rateLimited``; a menu with no dish answers ``analysis: null``, and so
-   does a menu in a language no engine answers yet (D40: English), which
-   is also never stored. The app reads the language from the menu itself
-   and shows its notice.
+3. The menu, from a page or a PDF, is addressed to the site and analysed by
+   ``app.services.classify.classify`` under source ``website``; a menu with no
+   dish answers ``analysis: null``, and so does a menu in a language no engine
+   answers yet (D40: English), which is also never stored. The app reads the
+   language from the menu itself and shows its notice.
 
 Since D33 (#506) a PDF is read with no tokens: its text layer, else
 Tesseract on its pixels. A PDF whose
@@ -32,32 +30,31 @@ pages need Tesseract when the server has none answers 502
 ``WEBSITE_MAX_PDF_BYTES``, 32 MiB) is read, within the reader's page caps
 (D35); one over that cap is the fetch's 413 ``tooLarge``.
 
-The menu is addressed ``website/<normalised url>``, the ref the app gives
-the same paste (``app.website.ref``). A returned analysis is also written to
-the shared menu store (``stored_menus``, D24) when it is enabled: the menu
-and the analysis without its ``options``, keyed by that ref, never by
-install id; a store failure is logged and never fails the request. The
-write spends the server-wide cap on menu-store writes (D56): once it is
-full, the menu is answered and not stored.
+The menu is addressed ``website/<normalised url>``, the ref the app gives the
+same paste (``app.website.ref``). A returned analysis is also written to the
+shared menu store (``stored_menus``, D24): the menu and the analysis without
+its ``options``, keyed by that ref; a store failure is logged and never fails
+the request. The write spends the server-wide cap on menu-store writes (D56):
+once it is full, the menu is answered and not stored.
 
 Errors are ``{reason, status_code}`` bodies the client's
 ``BackendMenuAdapter.websiteReasonFor`` maps: every ``/v1/website/fetch``
 reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 ``aiReserved`` (a ``<meta>`` opt-out too), 404 ``notFound``, 413
 ``tooLarge``, 415 ``unsupportedContent``, 422 ``jsOnlyPage``, 429
-``siteRateLimited`` (the site's budget) / ``rateLimited`` (this install's),
+``siteRateLimited`` (the site's pace),
 502 ``offline`` / ``upstreamStatus`` (no answer) / ``siteRefused`` (the
 site turned the reader away, #617), 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
 a PDF that could not be read, 502 with the ``/v1/scan`` reason
 (``notConfigured``) or 422 ``noDishesFound``, or 422 ``otherLanguage``
 for a PDF written in another script (Russian, Arabic). The URL travels in the body
-and no log line carries it, nor the install id.
+and no log line carries it.
 """
 
 import logging
 from datetime import UTC, datetime
-from typing import Annotated, Any, Final
+from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -80,14 +77,12 @@ from app.services.auth import reject_authorization
 from app.services.classify import (
     Classified,
     ClassifyContext,
-    RulesRateLimited,
     UnsupportedLanguage,
     classify,
     dart_now,
     scrubbed,
 )
-from app.services.install_id import require_install_id
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
 from app.services.scan import ScanReader, read_menu
 from app.services.website_fetch import (
     WebsiteDocument,
@@ -136,26 +131,22 @@ def _reading_error(failed: Failed) -> BackendError:
 
 
 class _Context:
-    """What one request's reading needs: the request, the install id (for
-    the budgets only), the options and the one clock reading."""
+    """What one request's reading needs: the request, the options and the
+    one clock reading."""
 
     def __init__(
         self,
         request: Request,
-        install_id: str,
         options: AnalysisOptionsSnapshot,
         now: datetime,
     ) -> None:
         self.request = request
-        self.install_id = install_id
         self.options = options
         self.now = now
         self.now_text = dart_now(now)
 
     async def fetch(self, url: str) -> WebsiteDocument:
-        return await fetch_document(
-            self.request, url, self.install_id, judge_page=False
-        )
+        return await fetch_document(self.request, url, judge_page=False)
 
     async def read_pdf(self, document: WebsiteDocument) -> Menu:
         """``WebsiteMenuAdapter._readPdf``: the PDF read by the scan path's
@@ -241,17 +232,15 @@ def _stamped(ref: VenueRef, menu: Menu, now_text: str) -> Menu:
 
 
 async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
-    """Upsert the shared menu store's row for ``menu`` (D24), when enabled.
+    """Upsert the shared menu store's row for ``menu`` (D24).
 
     The analysis goes in without its ``options``, as the client's own upload
-    sends it; nothing here can carry the install id. A failure is logged and
+    sends it. A failure is logged and
     swallowed: the store is a side effect, never the answer. So is a write
     the server-wide cap refuses (D56): the menu is answered, not stored.
     """
-    if not request.app.state.settings.MENU_STORE_ENABLED:
-        return
     cap: StoreWriteCap = request.app.state.store_write_cap
-    check = cap.spend()
+    check = cap.spend(anonymous=True)
     if not check.allowed:
         logger.info(
             "website_menu store refused=storeRateLimited window=%s",
@@ -294,13 +283,10 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
 async def read_website_menu(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> WebsiteMenuResponse:
     """The menu on the body's site, and its analysis. The body is read under
     ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689)."""
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(WebsiteMenuRequest, raw)
     url = body.url.strip()
     ref = website_ref(url)
@@ -308,7 +294,7 @@ async def read_website_menu(
         raise BackendError(400, "invalidUrl")
     now = datetime.now(UTC)
     options = body.options.snapshot()
-    context = _Context(request, install_id, options, now)
+    context = _Context(request, options, now)
 
     try:
         found = await _read(context, await context.fetch(ref.platform_id))
@@ -325,15 +311,11 @@ async def read_website_menu(
         result = await classify(
             menu,
             options,
-            ClassifyContext.of(request, install_id),
+            ClassifyContext.of(request),
             now=now,
         )
     except UnsupportedLanguage:
         # The menu still goes back, unanalysed and unstored (D40).
-        result = None
-    except RulesRateLimited:
-        # So it does when the rule engine's bucket is empty (#761): the app
-        # judges a menu that comes with no analysis itself.
         result = None
     analysis = None if result is None else result.analysis
     response.headers["X-KetoClub-Cache"] = "bypass" if result is None else result.cache

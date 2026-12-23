@@ -68,6 +68,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from app.config import Settings
+from app.keto.models import MenuSourceName
 from app.services.metrics import Metrics
 
 if TYPE_CHECKING:
@@ -90,6 +91,20 @@ DISH_KEYS: Final[tuple[str, ...]] = ("key", "input", "output", "verdict", "unsur
 
 VERDICTS: Final[tuple[str, ...]] = ("orderAsIs", "modifiable", "nonKeto", "notADish")
 """A dish's ``verdict``: Keton's colour after the green guard."""
+
+PREDICTION_LOG_RETENTION_DAYS: Final = 90
+"""How many days a document is kept (the owner's decision in #649)."""
+
+PREDICTION_LOG_TIMEOUT_SECONDS: Final = 5.0
+"""The longest one write may take; a slower one is dropped and counted."""
+
+PREDICTION_LOG_WAIT_SECONDS: Final = 1.0
+"""The longest an answer waits for its write (#772); a slower write goes on
+behind it."""
+
+PREDICTION_LOG_SKIP_SOURCES: Final[frozenset[MenuSourceName]] = frozenset()
+"""Sources whose predictions are not logged. None: a pasted menu is logged
+like any other until the owner decides otherwise (#535)."""
 
 MAX_PENDING: Final = 64
 """The most writes (one per document) that may wait at once; more are
@@ -356,12 +371,12 @@ def prediction_log_for(
     ``metrics`` (the app's counters, #553) is where the writer counts its
     documents and is marked ``configured``; the null log leaves it alone,
     so it reads ``configured: false``."""
-    if not (settings.prediction_log_configured and settings.keton_selected):
+    if not (settings.PREDICTION_LOG_ENABLED and settings.keton_selected):
         return NULL_PREDICTION_LOG
     return PredictionLog(
         writer,
         metrics=metrics,
-        retention_days=settings.PREDICTION_LOG_RETENTION_DAYS,
-        timeout_seconds=settings.PREDICTION_LOG_TIMEOUT_SECONDS,
-        wait_seconds=settings.PREDICTION_LOG_WAIT_SECONDS,
+        retention_days=PREDICTION_LOG_RETENTION_DAYS,
+        timeout_seconds=PREDICTION_LOG_TIMEOUT_SECONDS,
+        wait_seconds=PREDICTION_LOG_WAIT_SECONDS,
     )

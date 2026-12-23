@@ -64,7 +64,7 @@ abstract interface class NotesStore {
 ///
 /// Namespaced separately from [VenueRef.cacheKey] (which already includes
 /// the platform and its own `/`) so a notes entry can never collide with
-/// `PrefsSettingsStore`'s or `PrefsInstallIdStore`'s single-key storage.
+/// `PrefsSettingsStore`'s single-key storage.
 String _notesKey(VenueRef ref) => 'ketoclub_notes_${ref.cacheKey}';
 
 /// A [NotesStore] over `shared_preferences`.
@@ -73,7 +73,7 @@ String _notesKey(VenueRef ref) => 'ketoclub_notes_${ref.cacheKey}';
 /// in `di.dart`, a test double elsewhere — is invoked lazily and at most
 /// once: `di.dart` must not perform plugin I/O while building the
 /// dependency graph, so the resolved instance is memoised the same way
-/// `PrefsSettingsStore` and `PrefsInstallIdStore` memoise it.
+/// `PrefsSettingsStore` memoises it.
 final class PrefsNotesStore implements NotesStore {
   /// Creates a store whose backing preferences are obtained by calling
   /// [load] on first use.

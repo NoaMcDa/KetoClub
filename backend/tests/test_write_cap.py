@@ -2,8 +2,9 @@
 
 The unit tests drive :class:`app.services.write_cap.StoreWriteCap` with a
 fake clock. The route tests show what the security review of 2026-12-16
-found: uploads that each carry a new install id, which the per-install
-bucket never sees twice, all stopped at the cap, while reads go on.
+found: uploads that look like many clients, all stopped at the cap, while reads
+go on (D74: every contribution counts, and one with no account may take
+only half).
 """
 
 import logging
@@ -20,6 +21,7 @@ from app.config import Settings
 from app.main import create_app
 from app.services.metrics import Metrics
 from app.services.write_cap import StoreWriteCap
+from tests.constants import settings_with
 from tests.server_engine import sign_in
 
 _HOUR = 3600.0
@@ -165,9 +167,9 @@ def test_the_defaults_are_the_owners_figures() -> None:
 @pytest.mark.parametrize(
     "setting", ["MENU_STORE_WRITES_PER_HOUR", "MENU_STORE_WRITES_PER_DAY"]
 )
-def test_a_cap_below_one_fails_at_startup(setting: str) -> None:
+def test_a_cap_below_zero_fails_at_startup(setting: str) -> None:
     with pytest.raises(ValueError, match=setting):
-        Settings(DATABASE_URL="sqlite:///:memory:", **{setting: 0})  # type: ignore[arg-type]
+        Settings(DATABASE_URL="sqlite:///:memory:", **{setting: -1})  # type: ignore[arg-type]
 
 
 # --- POST /v1/menus ----------------------------------------------------------------
@@ -176,7 +178,7 @@ def test_a_cap_below_one_fails_at_startup(setting: str) -> None:
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {"DATABASE_URL": "sqlite:///:memory:"}
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 @contextmanager
@@ -312,21 +314,6 @@ def test_a_refused_upload_spends_no_analysis() -> None:
     assert len(asked) == 1
 
 
-def test_an_upload_the_install_bucket_refuses_spends_no_cap() -> None:
-    install = {"X-KetoClub-Install-Id": "fedcba9876543210fedcba9876543210"}
-    with _client(RATE_LIMIT_PER_MINUTE=1, MENU_STORE_WRITES_PER_HOUR=2) as client:
-        body = {"source": "scan", "platform_id": "scan/a", "menu": _menu("scan/a")}
-        install = {**install, **sign_in(client)}
-        first = client.post("/v1/menus", json=body, headers=install)
-        again = client.post("/v1/menus", json=body, headers=install)
-        app: Any = client.app
-        used = app.state.store_write_cap.used("hour")
-
-    assert (first.status_code, again.status_code) == (201, 429)
-    assert again.json()["reason"] == "rateLimited"
-    assert used == 1
-
-
 def test_the_seed_does_not_spend_the_cap() -> None:
     token = "a-test-admin-token-that-is-long-enough-0123456789"
     with _client(ADMIN_TOKEN=token, MENU_STORE_WRITES_PER_HOUR=1) as client:
@@ -361,3 +348,70 @@ def test_the_metrics_count_the_cap() -> None:
         "near_cap": {"hour": 1, "day": 0},
         "refused": {"hour": 2, "day": 0},
     }
+
+
+# --- what spends it (D74) ---------------------------------------------------------
+
+
+def test_a_write_with_no_account_stops_at_half_of_a_window() -> None:
+    cap, _clock, _metrics = _cap(per_hour=5)
+
+    assert [cap.spend(anonymous=True).allowed for _ in range(4)] == [
+        True,
+        True,
+        True,
+        False,
+    ]
+    # The rest is for signed-in people, whatever the others sent.
+    assert _allowed(cap, 3) == [True, True, False]
+
+
+def test_a_cap_of_zero_refuses_every_write_and_no_read() -> None:
+    with _client(MENU_STORE_WRITES_PER_HOUR=0) as client:
+        refused = _upload(client, 0)
+        read = client.get("/v1/menus/scan/scan/00000000")
+
+    assert refused.json() == {"reason": "storeRateLimited", "status_code": 429}
+    assert read.status_code == 404
+
+
+def test_every_kind_of_contribution_spends_the_one_cap() -> None:
+    key = {"source": "scan", "platform_id": "scan/00000000"}
+    with _client(MENU_STORE_WRITES_PER_HOUR=100) as client:
+        cap: StoreWriteCap = client.app.state.store_write_cap  # type: ignore[attr-defined]
+        signed = sign_in(client)
+        spent = []
+
+        def noted(response: httpx.Response) -> None:
+            assert response.status_code < 300, response.text
+            spent.append(cap.used("hour"))
+
+        noted(_upload(client, 0))
+        noted(client.put("/v1/me", json={"anonymous": True}, headers=signed))
+        noted(
+            client.post(
+                "/v1/suggestions",
+                json={"kind": "newRestaurant", "content": {"name": "Cafe Keto"}},
+                headers=signed,
+            )
+        )
+        noted(
+            client.post("/v1/reports", json={"restaurant": key, "reason": "spam"}),
+        )
+        menu = client.get("/v1/menus/scan/scan/00000000").json()["menu"]
+        category = menu["categories"][0]
+        dish = {
+            "category": category["name"],
+            "dish": category["dishes"][0]["name"],
+        }
+        noted(
+            client.post(
+                "/v1/confirmations",
+                json={**key, **dish},
+                headers={"X-KetoClub-Install-Id": "0123456789abcdef" * 2},
+            )
+        )
+        # Deleting an account is never refused, so it spends nothing.
+        noted(client.delete("/v1/me", headers=signed))
+
+    assert spent == [1, 2, 3, 4, 5, 5]

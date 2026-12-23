@@ -3,7 +3,7 @@
 /// (architecture.md D25, `backend_plan.md` §3.3; issue #328).
 ///
 /// Also home to the wire helpers both D25 classifiers share — the route
-/// address, the install-id header and the error-body mapping — so
+/// address and the error-body mapping — so
 /// `backend_scanned_menu_classifier.dart` reads an error exactly as this
 /// file does. Each route's path is named only in its own file, as the
 /// network-boundary test in `test/architecture/import_rules_test.dart`
@@ -20,13 +20,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
-
-/// The header carrying the anonymous install id on every D25 analysis
-/// route (`backend_plan.md` §3.4). The only identifying value either
-/// backend classifier sends; neither ever sends `Authorization`.
-const String backendInstallIdHeader = 'X-KetoClub-Install-Id';
 
 /// The only [MenuAnalysisFailureReason] values Komeet's backend sends as
 /// the `reason` of an error body on its analysis routes (`backend_plan.md`
@@ -77,7 +71,7 @@ Object? decodeBackendBody(http.Response response) {
 /// The statuses that mean the backend did not take the request at all,
 /// whatever their body says (issue #471): 404, a backend without the
 /// route (one checked out before D25, or a route not mounted); 400, a
-/// refused request such as a missing install id.
+/// refused request.
 ///
 /// A 413 is not one of them (architecture.md D35): the server answered,
 /// and the request is too large for it, which is
@@ -157,9 +151,9 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// [ClassificationOptions.onDishesJobQueued], and the analysis returned is
 /// the first answer, the rule engine's verdicts for those dishes in it.
 ///
-/// **No credentials, and no consent check.** The request carries the
-/// anonymous install id as [backendInstallIdHeader] and never an
-/// `Authorization` header. Calling the route *is* the consent
+/// **No credentials, and no consent check.** The request carries
+/// nothing about the person or the install, and never an `Authorization`
+/// header. Calling the route *is* the consent
 /// (`backend_plan.md` §3.3), so this class must sit behind a router that
 /// asks for consent first, as `RoutingMenuClassifier` does for its
 /// backend slot.
@@ -172,16 +166,14 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 @immutable
 final class BackendMenuClassifier implements MenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/classify` through
-  /// `client`, identifying the install with `installIdStore`'s id.
+  /// `client`.
   ///
   /// A null [baseUrl] means this build has no backend configured: every
   /// [classify] call then resolves to
-  /// [MenuAnalysisFailureReason.notConfigured] without any I/O at all —
-  /// not even reading the install id.
+  /// [MenuAnalysisFailureReason.notConfigured] without any I/O at all.
   const new({
     required this._client,
     required this.baseUrl,
-    required this._installIdStore,
     this.timeout = analysisRequestTimeout,
   });
 
@@ -195,7 +187,6 @@ final class BackendMenuClassifier implements MenuClassifier {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   @override
   Future<MenuAnalysis> classify(
@@ -210,14 +201,10 @@ final class BackendMenuClassifier implements MenuClassifier {
     }
     final http.Response response;
     try {
-      final installId = await _installIdStore.id();
       response = await _client
           .post(
             backendRouteUri(baseUrl, path),
-            headers: <String, String>{
-              'Content-Type': 'application/json',
-              backendInstallIdHeader: installId,
-            },
+            headers: <String, String>{'Content-Type': 'application/json'},
             body: jsonEncode(<String, Object?>{
               'menu': menu.toJson(),
               'options': backendOptionsJson(options),

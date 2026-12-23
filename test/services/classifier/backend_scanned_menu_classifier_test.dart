@@ -16,16 +16,12 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/utils/constants.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 import 'scanned_menu_classifier_contract.dart';
 
 /// The backend base every test uses unless it is exercising the URL
 /// composition itself.
 final Uri _base = Uri.parse('https://api.ketoclub.test');
-
-/// The install id the fake store answers with in every test.
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// When the fake server says it read a scan.
 final DateTime _readAt = DateTime.utc(2026, 10, 8, 12);
@@ -128,12 +124,10 @@ BackendScannedMenuClassifier _build(
   http.Client transport, {
   Uri? baseUrl,
   bool noBase = false,
-  FakeInstallIdStore? store,
   Duration timeout = const Duration(seconds: 120),
 }) => BackendScannedMenuClassifier(
   client: transport,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   timeout: timeout,
 );
 
@@ -172,7 +166,6 @@ void main() {
     test('no backend: notConfigured, no I/O, no announcement', () async {
       // Arrange
       var requests = 0;
-      final store = FakeInstallIdStore();
       final heard = <ClassifyingEngine>[];
       final classifier = _build(
         MockClient((_) async {
@@ -180,7 +173,6 @@ void main() {
           return http.Response('{}', 200);
         }),
         noBase: true,
-        store: store,
       );
 
       // Act
@@ -199,21 +191,18 @@ void main() {
         ),
       );
       expect(requests, equals(0));
-      expect(store.calls, equals(0));
       expect(heard, isEmpty);
     });
 
     test('an empty scan: noDishesFound, no I/O, no announcement', () async {
       // Arrange
       var requests = 0;
-      final store = FakeInstallIdStore();
       final heard = <ClassifyingEngine>[];
       final classifier = _build(
         MockClient((_) async {
           requests++;
           return http.Response('{}', 200);
         }),
-        store: store,
       );
 
       // Act
@@ -232,7 +221,6 @@ void main() {
         ),
       );
       expect(requests, equals(0));
-      expect(store.calls, equals(0));
       expect(heard, isEmpty);
     });
   });
@@ -292,7 +280,7 @@ void main() {
       );
     });
 
-    test('sends the install id and JSON content type, never '
+    test('sends the JSON content type and never '
         'Authorization', () async {
       // Arrange
       final requests = <http.Request>[];
@@ -303,7 +291,6 @@ void main() {
 
       // Assert
       final headers = requests.single.headers;
-      expect(headers['X-KetoClub-Install-Id'], equals(_installId));
       expect(headers['Content-Type'], startsWith('application/json'));
       expect(
         headers.keys.map((key) => key.toLowerCase()),
@@ -659,7 +646,7 @@ void main() {
       "FastAPI's 422 detail": ('{"detail": []}', 422),
       'a non-JSON 404': ('<html>Not Found</html>', 404),
       'a missing route (404 detail)': ('{"detail": "Not Found"}', 404),
-      'a refused install id (400)': (_errorBody('badResponse', 400), 400),
+      'a refused request (400)': (_errorBody('badResponse', 400), 400),
     };
     for (final MapEntry(key: label, value: (body, status))
         in untrusted.entries) {
@@ -782,7 +769,6 @@ void main() {
       final classifier = BackendScannedMenuClassifier(
         client: MockClient(_echo),
         baseUrl: _base,
-        installIdStore: FakeInstallIdStore(),
       );
 
       // Assert

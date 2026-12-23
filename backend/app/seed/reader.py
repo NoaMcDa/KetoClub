@@ -4,13 +4,13 @@ by the backend's own ``POST /v1/website-menu``, run in this process (D49).
 Nothing is reimplemented. :class:`WebsiteReader` builds the FastAPI app
 (``app.main.create_app``) with settings made for a batch run
 (:func:`reader_settings`), starts its lifespan, wraps the website client in
-:class:`app.seed.polite.PoliteClient` and posts each website to the route
-over an in-process ASGI transport. So the menu is found exactly as a
-pasted link finds it (the D19 reader: JSON-LD, the page's own text, one
-menu link, a PDF read by the scan reader, D33) and classified exactly as
-the route classifies it (``app.services.classify.classify``: Keton, under
-source ``website``). The in-process app stores nothing (the menu store is
-off): a restaurant reaches the map only through the ``approve`` step.
+:class:`app.seed.polite.PoliteClient` and posts each website to the route over
+an in-process ASGI transport. So the menu is found exactly as a pasted link
+finds it (the D19 reader: JSON-LD, the page's own text, one menu link, a PDF
+read by the scan reader, D33) and classified exactly as the route classifies
+it (``app.services.classify.classify``: Keton, under source ``website``). The
+in-process app stores nothing (its write cap is 0): a restaurant reaches the
+map only through the ``approve`` step.
 
 Keton comes from the bundle at ``MODEL_BUNDLE_PATH`` (or ``--bundle``).
 Without one, or when it fails to load, every menu is reported "not
@@ -43,11 +43,9 @@ from app.main import create_app
 from app.model.runtime_state import ModelReady
 from app.seed.candidates import Candidate
 from app.seed.polite import Pacer, PoliteClient
-from app.services.website_fetch import MAX_REDIRECTS
-
-INSTALL_ID: Final = "5eed5eed5eed5eed5eed5eed5eed5eed"
-"""The in-process route's install id: it keys only that app's own
-(roomy) budgets and never leaves this process."""
+from app.services.classify import KetonPass
+from app.services.rate_limit import WindowLimiter
+from app.services.website_fetch import MAX_REDIRECTS, SiteVisitor
 
 DEFAULT_OPTIONS: Final = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 """The options every app build classifies under since D37."""
@@ -62,12 +60,10 @@ MODEL_UNAVAILABLE: Final = "modelUnavailable"
 ENGLISH_MENU: Final = "englishMenu"
 OTHER_LANGUAGE: Final = "otherLanguage"
 NO_DISHES: Final = "noDishes"
-KETON_BUSY: Final = "ketonBusy"
 KETON_TIMEOUT: Final = "ketonTimeout"
 KETON_FAILED: Final = "ketonFailed"
 
 _RULES_REASONS: Final = {
-    "rateLimited": KETON_BUSY,
     "timeout": KETON_TIMEOUT,
     "badResponse": KETON_FAILED,
     "notConfigured": MODEL_UNAVAILABLE,
@@ -83,40 +79,24 @@ def user_agent(contact_url: str = DEFAULT_CONTACT_URL) -> str:
 def reader_settings(
     *,
     bundle: str | None,
-    delay_seconds: float,
-    contact_url: str = DEFAULT_CONTACT_URL,
     **overrides: Any,
 ) -> Settings:
     """Settings for the in-process app.
 
     The environment and ``.env`` still supply what they name (the bundle's
     pin, ``TESSERACT_CMD`` for a PDF with no text layer); these override:
-    an in-memory database, the menu store, the map routes, the place
-    search and the prediction log off, Keton on for ``website`` with
-    ``bundle`` (``None`` keeps ``MODEL_BUNDLE_PATH``), the seed's
-    User-Agent, budgets too roomy to bind (the seed's own pacing binds),
-    every dish to Keton in one pass with a long deadline, and a fetch
-    deadline that leaves room for the pacing of every redirect hop.
+    an in-memory database, nothing written to the menu store or the
+    prediction log, and Keton on with ``bundle`` (``None`` keeps
+    ``MODEL_BUNDLE_PATH``).
     """
     fields: dict[str, Any] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "MENU_STORE_ENABLED": False,
-        "RESTAURANTS_ENABLED": False,
-        "PLACE_SEARCH_ENABLED": False,
-        "MONGODB_URI": "",
+        "MENU_STORE_WRITES_PER_DAY": 0,
         "ADMIN_TOKEN": "",
         "ALLOWED_HOSTS": "localhost",
         "CLASSIFIER_ENGINE": "keton",
-        "KETON_SOURCES": "website",
-        "KETON_RATE_LIMIT_PER_MINUTE": 10**6,
-        "KETON_RATE_LIMIT_PER_DAY": 10**9,
-        "KETON_MAX_DISHES": 1000,
         "KETON_BACKGROUND_TAIL": False,
-        "KETON_DEADLINE_SECONDS": 900,
-        "WEBSITE_USER_AGENT": user_agent(contact_url),
-        "WEBSITE_HOST_RATE_LIMIT_PER_MINUTE": 10**6,
-        "WEBSITE_RATE_LIMIT_PER_MINUTE": 10**6,
-        "WEBSITE_FETCH_DEADLINE_SECONDS": 60 + delay_seconds * (MAX_REDIRECTS + 2),
+        "PREDICTION_LOG_ENABLED": False,
     }
     if bundle is not None:
         fields["MODEL_BUNDLE_PATH"] = bundle
@@ -225,8 +205,10 @@ class WebsiteReader(AbstractAsyncContextManager["WebsiteReader"]):
         pacer: Pacer,
         menus_dir: Path,
         *,
+        contact_url: str = DEFAULT_CONTACT_URL,
         resolve_host: ResolveHost | None = None,
     ) -> None:
+        self._contact_url = contact_url
         self._settings = settings
         self._pacer = pacer
         self._menus_dir = menus_dir
@@ -237,6 +219,15 @@ class WebsiteReader(AbstractAsyncContextManager["WebsiteReader"]):
 
     async def __aenter__(self) -> Self:
         app = create_app(settings=self._settings)
+        # The seed's own pacing binds, not the server's; every dish goes to
+        # Keton in one pass; and a fetch leaves room for the pacing of every
+        # redirect hop.
+        app.state.site_pace = WindowLimiter(limit=10**6)
+        app.state.site_visitor = SiteVisitor(
+            user_agent=user_agent(self._contact_url),
+            deadline_seconds=60 + self._pacer.delay_seconds * (MAX_REDIRECTS + 2),
+        )
+        app.state.keton_pass = KetonPass(max_dishes=1000, deadline_seconds=900)
         if self._resolve_host is not None:
             app.state.resolve_host = self._resolve_host
         lifespan = app.router.lifespan_context(app)
@@ -280,7 +271,6 @@ class WebsiteReader(AbstractAsyncContextManager["WebsiteReader"]):
         response = await self._client.post(
             "/v1/website-menu",
             json={"url": website, "options": DEFAULT_OPTIONS},
-            headers={"X-KetoClub-Install-Id": INSTALL_ID},
         )
         refusal = self._pacer.take_refusal()
         if response.status_code != 200:

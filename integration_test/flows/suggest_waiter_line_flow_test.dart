@@ -4,7 +4,7 @@
 // for review under Settings' "My suggestions". The sign-in is a fake (no
 // Firebase, no provider window); the suggestion goes through the real
 // BackendSuggestionClient to a faked backend, so the flow also proves
-// what reaches the server: the ID token and the install id on the
+// what reaches the server: the ID token on the
 // signed-in calls, and never the token on the restaurant page's read.
 
 import 'dart:convert';
@@ -208,13 +208,11 @@ void main() {
           client: server.client,
           baseUrl: _backend,
           authService: auth,
-          installIdStore: FlowFakeInstallIdStore(),
         )
         ..suggestionClient = BackendSuggestionClient(
           client: server.client,
           baseUrl: _backend,
           authService: auth,
-          installIdStore: FlowFakeInstallIdStore(),
         );
       await pumpApp(tester, fakes);
       await tester.pump(const Duration(milliseconds: 400));
@@ -247,15 +245,11 @@ void main() {
       await tester.pumpAndSettle();
       await tapAndSettle(tester, find.byKey(suggestSendKey));
 
-      // Assert: received, with the token and the install id.
+      // Assert: received, with the token.
       expect(find.byType(SuggestSheet), findsNothing);
       expect(find.text(_en.suggestSent), findsOneWidget);
       final post = server.requests.singleWhere((r) => r.method == 'POST');
       expect(post.headers['Authorization'], 'Bearer flow-token');
-      expect(
-        post.headers['X-KetoClub-Install-Id'],
-        FlowFakeInstallIdStore.fixedId,
-      );
       expect(jsonDecode(post.body), <String, Object?>{
         'kind': 'waiterLine',
         'restaurant': <String, Object?>{

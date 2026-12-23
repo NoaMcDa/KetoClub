@@ -15,7 +15,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import Settings
+from app.services.request_body import QUERY_MAX_BODY_BYTES
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"Content-Type": "application/json", "X-KetoClub-Install-Id": _INSTALL_ID}
@@ -26,13 +26,13 @@ _ROUTES = [
     pytest.param(
         "/v1/places/search",
         {"query": "Herzl", "language": "he"},
-        "QUERY_MAX_BODY_BYTES",
+        QUERY_MAX_BODY_BYTES,
         id="places-search",
     ),
     pytest.param(
         "/v1/website/fetch",
         {"url": "https://cafe.example/"},
-        "QUERY_MAX_BODY_BYTES",
+        QUERY_MAX_BODY_BYTES,
         id="website-fetch",
     ),
     pytest.param(
@@ -43,13 +43,13 @@ _ROUTES = [
             "category": "Mains",
             "dish": "Steak",
         },
-        "QUERY_MAX_BODY_BYTES",
+        QUERY_MAX_BODY_BYTES,
         id="confirmations",
     ),
     pytest.param(
         "/v1/website-menu",
         {"url": "https://cafe.example/", "options": _OPTIONS},
-        "QUERY_MAX_BODY_BYTES",
+        QUERY_MAX_BODY_BYTES,
         id="website-menu",
     ),
 ]
@@ -71,18 +71,18 @@ def _assert_too_large(response: httpx.Response) -> None:
 
 @pytest.mark.parametrize(("path", "body", "cap"), _ROUTES)
 def test_a_declared_oversized_body_is_413(
-    client: TestClient, settings: Settings, path: str, body: dict[str, object], cap: str
+    client: TestClient, path: str, body: dict[str, object], cap: int
 ) -> None:
-    size = getattr(settings, cap) + 1
+    size = cap + 1
     response = client.post(path, content=_padded(body, size), headers=_HEADERS)
     _assert_too_large(response)
 
 
 @pytest.mark.parametrize(("path", "body", "cap"), _ROUTES)
 def test_a_streamed_oversized_body_is_413(
-    client: TestClient, settings: Settings, path: str, body: dict[str, object], cap: str
+    client: TestClient, path: str, body: dict[str, object], cap: int
 ) -> None:
-    raw = _padded(body, getattr(settings, cap) + 1)
+    raw = _padded(body, cap + 1)
 
     def chunks() -> Iterator[bytes]:
         for start in range(0, len(raw), 65_536):
@@ -93,10 +93,10 @@ def test_a_streamed_oversized_body_is_413(
 
 
 def test_junk_fields_on_places_search_are_413_not_forwarded(
-    client: TestClient, settings: Settings
+    client: TestClient,
 ) -> None:
     """The issue's reproduction: a valid query padded with junk fields."""
-    junk = "x" * settings.QUERY_MAX_BODY_BYTES
+    junk = "x" * QUERY_MAX_BODY_BYTES
     body = {"query": "Herzl", "junk": junk}
     response = client.post(
         "/v1/places/search", content=json.dumps(body), headers=_HEADERS
@@ -129,18 +129,14 @@ def test_an_invalid_body_under_the_cap_is_still_422(
     assert response.json()["detail"][0]["loc"][0] == "body"
 
 
-def test_the_longest_escaped_url_fits_under_the_query_cap(
-    settings: Settings,
-) -> None:
+def test_the_longest_escaped_url_fits_under_the_query_cap() -> None:
     """The query cap admits a 2,048-character URL, every character escaped."""
     url = "\U0001f969" * 2048
     raw = json.dumps({"url": url, "options": _OPTIONS}, ensure_ascii=True)
-    assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
+    assert len(raw.encode()) <= QUERY_MAX_BODY_BYTES
 
 
-def test_the_longest_escaped_confirmation_fits_under_the_query_cap(
-    settings: Settings,
-) -> None:
+def test_the_longest_escaped_confirmation_fits_under_the_query_cap() -> None:
     """The query cap admits the longest confirmation (#656): a 512-character
     key and two 300-character names, every character escaped."""
     long = "\U0001f969"
@@ -153,7 +149,7 @@ def test_the_longest_escaped_confirmation_fits_under_the_query_cap(
         },
         ensure_ascii=True,
     )
-    assert len(raw.encode()) <= settings.QUERY_MAX_BODY_BYTES
+    assert len(raw.encode()) <= QUERY_MAX_BODY_BYTES
 
 
 def test_no_route_lets_fastapi_parse_its_body() -> None:

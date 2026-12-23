@@ -1214,12 +1214,10 @@ void wireScanServer(
     ..scanImprovementClient = BackendScanImprovementClient(
       client: server.client,
       baseUrl: backendBaseUrl(flowBackendUrl),
-      installIdStore: FlowFakeInstallIdStore(),
     )
     ..scannedClassifierOverride = scannedClassifierFor(
       backendBase: backendBaseUrl(flowBackendUrl),
       client: server.client,
-      installIdStore: FlowFakeInstallIdStore(),
       connectivity: connectivity ?? fakes.connectivity,
     );
 }
@@ -1609,7 +1607,6 @@ void wireBackendBuild(
   String backendUrl = flowBackendUrl,
 }) {
   final base = backendBaseUrl(backendUrl);
-  final installIds = FlowFakeInstallIdStore();
   fakes
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
@@ -1618,7 +1615,6 @@ void wireBackendBuild(
         BackendMenuAdapter(
           client: client,
           baseUrl: base,
-          installIdStore: installIds,
           readOptions: () async => ClassificationOptions.fromSettings(
             await fakes.settingsStore.read(),
           ),
@@ -1632,7 +1628,6 @@ void wireBackendBuild(
     ..classifierOverride = menuClassifierFor(
       backendBase: base,
       client: client,
-      installIdStore: installIds,
       heuristic: HeuristicMenuClassifier(clock: fakes.clock),
       connectivity: fakes.connectivity,
     );

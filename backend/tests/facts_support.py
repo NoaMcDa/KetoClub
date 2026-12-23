@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings
+from tests.constants import settings_with
 from tests.fact_bakeoff_support import (
     ANTHROPIC_URL,
     ENV,
@@ -36,11 +37,9 @@ def facts_settings(**overrides: object) -> Settings:
         "DATABASE_URL": "sqlite:///:memory:",
         "FACTS_ENGINE": "model",
         "FACTS_MODEL": MODEL,
-        "FACTS_RATE_LIMIT_PER_MINUTE": 100,
-        "FACTS_RATE_LIMIT_PER_DAY": 1000,
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 def dish(dish_id: str, name: str, description: str = "") -> dict[str, Any]:

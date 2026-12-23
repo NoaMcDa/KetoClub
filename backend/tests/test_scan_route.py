@@ -34,6 +34,7 @@ from app.models import AnalysisCache, StoredMenu
 from app.reading.reader import PageReader
 from app.reading.tesseract import Tesseract
 from app.routers.scan import max_scan_body_bytes
+from app.services.scan import SCAN_MAX_PAGE_BYTES, SCAN_MAX_PAGES
 from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
@@ -221,30 +222,14 @@ def test_a_pdf_is_classified_by_keton_and_cached(
 def test_with_scan_unlisted_a_scan_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
+    with client(
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website"}))
+    ) as test_client:
         _use_reader(test_client, None)
         response = _post_pdf(test_client)
 
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"] == _RULES
-    assert response.headers["X-KetoClub-Cache"] == "bypass"
-
-
-def test_an_empty_keton_bucket_is_the_rules_rate_limited(
-    keton_bundle: Path, google: respx.Route
-) -> None:
-    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
-    with client(app_settings) as test_client:
-        _use_reader(test_client, None)
-        assert _post_pdf(test_client).status_code == 200
-        other = text_pdf([[TextLine("Caesar salad with chicken and parmesan", 72, 80)]])
-        response = _post(test_client, pages=_pages(("application/pdf", _b64(other))))
-
-    assert response.status_code == 200
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "rateLimited",
-    }
     assert response.headers["X-KetoClub-Cache"] == "bypass"
 
 
@@ -617,7 +602,6 @@ def test_a_tesseract_cmd_that_runs_is_used() -> None:
     app_settings = settings(
         TESSERACT_CMD=sys.executable,
         TESSDATA_DIR="models",
-        OCR_PAGE_TIMEOUT_SECONDS=12,
     )
     app: Any = create_app(settings=app_settings)
 
@@ -625,7 +609,7 @@ def test_a_tesseract_cmd_that_runs_is_used() -> None:
     assert tesseract is not None
     assert Path(tesseract.command).samefile(sys.executable)
     assert tesseract.tessdata_dir == "models"
-    assert tesseract.timeout_seconds == 12
+    assert tesseract.timeout_seconds == 60
 
 
 # --- the request ------------------------------------------------------------
@@ -678,7 +662,7 @@ def test_a_page_over_the_page_cap_is_413_too_large(google: respx.Route) -> None:
 
 def test_a_body_larger_than_any_valid_scan_is_413(google: respx.Route) -> None:
     app_settings = settings(SCAN_MAX_PAGES=1, SCAN_MAX_PAGE_BYTES=30)
-    cap = max_scan_body_bytes(app_settings)
+    cap = max_scan_body_bytes()
     huge = base64.b64encode(b"x" * cap).decode()
     with client(app_settings) as test_client:
         response = _post(test_client, pages=_pages(("image/png", huge)))
@@ -689,9 +673,8 @@ def test_a_body_larger_than_any_valid_scan_is_413(google: respx.Route) -> None:
 
 
 def test_the_body_cap_fits_the_largest_valid_scan() -> None:
-    app_settings = settings()
-    pages = min(app_settings.SCAN_MAX_PAGES, 6)
-    page = base64.b64encode(b"x" * app_settings.SCAN_MAX_PAGE_BYTES).decode()
+    pages = SCAN_MAX_PAGES
+    page = base64.b64encode(b"x" * SCAN_MAX_PAGE_BYTES).decode()
     body = json.dumps(
         {
             "pages": [{"mimeType": "application/pdf", "data": page}] * pages,
@@ -707,7 +690,7 @@ def test_the_body_cap_fits_the_largest_valid_scan() -> None:
             },
         }
     )
-    assert len(body.encode()) <= max_scan_body_bytes(app_settings)
+    assert len(body.encode()) <= max_scan_body_bytes()
 
 
 def test_unknown_options_are_422(app_client: TestClient, google: respx.Route) -> None:
@@ -723,12 +706,8 @@ def test_unknown_options_are_422(app_client: TestClient, google: respx.Route) ->
 
 @pytest.mark.parametrize(
     "headers",
-    [
-        {},
-        {"X-KetoClub-Install-Id": "not-an-install-id"},
-        {**HEADERS, "Authorization": "Bearer someone-elses-key"},
-    ],
-    ids=["missing_install_id", "malformed_install_id", "authorization_header"],
+    [{**HEADERS, "Authorization": "Bearer someone-elses-key"}],
+    ids=["authorization_header"],
 )
 def test_a_refused_header_is_400(
     app_client: TestClient, google: respx.Route, headers: dict[str, str]

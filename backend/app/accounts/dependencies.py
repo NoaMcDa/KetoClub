@@ -7,10 +7,6 @@ accepts exactly one form, ``Authorization: Bearer <Firebase ID token>``.
 
 In order, a request is refused with:
 
-* 400 ``badResponse``: no valid ``X-KetoClub-Install-Id`` (it keys the rate
-  limit, as on every other route, and is dropped);
-* 429 ``rateLimited``: past ``ACCOUNT_RATE_LIMIT_PER_MINUTE`` for that
-  install, spent before the token is checked;
 * 503 ``notConfigured``: the server has no ``FIREBASE_PROJECT_ID``;
 * 401 ``unauthorized``: no bearer token, or one that is malformed, expired,
   for another project or of a disabled user; and on a write or an account
@@ -27,13 +23,11 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Annotated, Final
 
-from fastapi import Depends, Header, Request
+from fastapi import Header, Request
 from starlette.concurrency import run_in_threadpool
 
 from app.accounts.identity import IdentityProvider, IdentityUnavailable, InvalidToken
 from app.errors import BackendError
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
 
 READ_METHODS: Final = frozenset({"GET", "HEAD"})
 """Methods whose token is checked locally only; every other method is a
@@ -64,13 +58,9 @@ def bearer_token(authorization: str | None) -> str | None:
 
 async def require_user(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> SignedInUser:
     """The signed-in user, or the refusal the module docstring lists."""
-    limiter: RateLimiter = request.app.state.account_rate_limiter
-    if not limiter.allow(install_id):
-        raise BackendError(429, "rateLimited")
     identity: IdentityProvider | None = request.app.state.identity
     if identity is None:
         raise BackendError(503, "notConfigured")
@@ -97,7 +87,7 @@ def optional_authorization(
 ) -> str | None:
     """The raw ``Authorization`` header of a route where an account is
     optional (``POST /v1/reports``, D63), for :func:`optional_user` to
-    check after the route's own rate limit. Reading it is this route's
+    check. Reading it is this route's
     choice: every other route refuses the header or requires an account."""
     return authorization
 

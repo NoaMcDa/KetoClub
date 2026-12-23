@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// The signed-in contributor's own profile on Komeet's backend
 /// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`.
@@ -131,14 +130,12 @@ final class NoAccountClient implements AccountClient {
 ///   body of another shape: [AccountFailureReason.badResponse].
 final class BackendAccountClient implements AccountClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
-  /// with tokens from [authService], the install id from
-  /// [installIdStore] and, on a [save], an App Check token from
-  /// [appCheck] (none by default), each read per request.
+  /// with tokens from [authService] and, on a [save], an App Check
+  /// token from [appCheck] (none by default), each read per request.
   new({
     required http.Client client,
     required this.baseUrl,
     required AuthService authService,
-    required InstallIdStore installIdStore,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     this.timeout = const Duration(seconds: 20),
   })
@@ -150,10 +147,7 @@ final class BackendAccountClient implements AccountClient {
        _appCheck = appCheck,
        // Same reason as above.
        // ignore: prefer_initializing_formals
-       _authService = authService,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore;
+       _authService = authService;
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -163,7 +157,6 @@ final class BackendAccountClient implements AccountClient {
 
   final http.Client _client;
   final AuthService _authService;
-  final InstallIdStore _installIdStore;
   final AppCheckTokenProvider _appCheck;
 
   /// The route's path, named once.
@@ -238,12 +231,10 @@ final class BackendAccountClient implements AccountClient {
       case IdToken(:final value):
         bearer = value;
     }
-    final installId = await _installIdStore.id();
     final appCheckToken = proveApp ? await _appCheck.token() : null;
     final request = http.Request(method, _uri(base))
       ..headers.addAll(<String, String>{
         'Accept': 'application/json',
-        installIdHeader: installId,
         'Authorization': 'Bearer $bearer',
         appCheckHeader: ?appCheckToken,
       });

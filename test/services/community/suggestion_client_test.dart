@@ -13,7 +13,6 @@ import 'package:ketoclub/services/community/suggestion_client.dart';
 
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_auth_service.dart';
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 /// Signed in, but no token can be had, for [reason].
@@ -47,8 +46,6 @@ final class _NoTokenAuth implements AuthService {
 
 final Uri _base = Uri.parse('https://api.ketoclub.test/');
 
-const String _installId = '0123456789abcdef0123456789abcdef';
-
 const VenueRef _place = VenueRef(
   source: MenuSource.scan,
   platformId: 'place/osm:node/42',
@@ -79,13 +76,11 @@ BackendSuggestionClient _build(
   MockClient transport, {
   bool noBase = false,
   AuthService? auth,
-  FakeInstallIdStore? store,
   FakeAppCheckTokenProvider? appCheck,
 }) => BackendSuggestionClient(
   client: transport,
   baseUrl: noBase ? null : _base,
   authService: auth ?? _signedIn(),
-  installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   timeout: const Duration(seconds: 1),
 );
@@ -115,7 +110,7 @@ Future<SuggestionResult<MySuggestion>> _sendLine(
 
 void main() {
   test('a suggestion posts its kind, restaurant and content once, signed '
-      'in, with the install id and App Check', () async {
+      'in, with App Check', () async {
     // Arrange
     final requests = <http.Request>[];
     final client = _build(
@@ -151,7 +146,6 @@ void main() {
       },
     });
     expect(request.headers['Authorization'], 'Bearer fake-id-token');
-    expect(request.headers['X-KetoClub-Install-Id'], _installId);
     expect(request.headers['X-Firebase-AppCheck'], 'app-check-token');
   });
 
@@ -200,8 +194,7 @@ void main() {
     expect(sent, 0);
   });
 
-  test('with no backend it sends nothing and reads no install id', () async {
-    final store = FakeInstallIdStore();
+  test('with no backend it sends nothing', () async {
     var sent = 0;
     final client = _build(
       MockClient((_) async {
@@ -209,7 +202,6 @@ void main() {
         return http.Response('{}', 201);
       }),
       noBase: true,
-      store: store,
     );
 
     final results = <SuggestionResult<Object>>[
@@ -226,7 +218,6 @@ void main() {
     }
     expect(client.isConfigured, isFalse);
     expect(sent, 0);
-    expect(store.calls, 0);
   });
 
   test(
@@ -258,48 +249,44 @@ void main() {
     },
   );
 
-  test(
-    'the public read sends the install id alone, never Authorization',
-    () async {
-      final requests = <http.Request>[];
-      final client = _build(
-        MockClient((request) async {
-          requests.add(request);
-          return _json(<String, Object?>{
-            'waiter_lines': <Object?>[
-              <String, Object?>{
-                'id': 'c1',
-                'dish_id': 'd1',
-                'dish_name': 'Entrecote',
-                'text': 'Salad instead of fries',
-                'author': 'Noa',
-              },
-            ],
-            'outdated': <String, Object?>{
-              'count': 2,
-              'since': '2026-12-10T08:00:00Z',
+  test('the public read sends no Authorization and no App Check', () async {
+    final requests = <http.Request>[];
+    final client = _build(
+      MockClient((request) async {
+        requests.add(request);
+        return _json(<String, Object?>{
+          'waiter_lines': <Object?>[
+            <String, Object?>{
+              'id': 'c1',
+              'dish_id': 'd1',
+              'dish_name': 'Entrecote',
+              'text': 'Salad instead of fries',
+              'author': 'Noa',
             },
-          }, 200);
-        }),
-      );
+          ],
+          'outdated': <String, Object?>{
+            'count': 2,
+            'since': '2026-12-10T08:00:00Z',
+          },
+        }, 200);
+      }),
+    );
 
-      final result = await client.shownFor(_place);
+    final result = await client.shownFor(_place);
 
-      final shown = (result as SuggestionDone<RestaurantSuggestions>).value;
-      expect(shown.waiterLines.single.author, 'Noa');
-      expect(shown.outdatedSince, DateTime.utc(2026, 12, 10, 8));
-      final request = requests.single;
-      expect(request.url.path, '/v1/suggestions');
-      expect(request.url.queryParameters, <String, String>{
-        'source': 'scan',
-        'platform_id': 'place/osm:node/42',
-      });
-      expect(request.headers['X-KetoClub-Install-Id'], _installId);
-      final names = request.headers.keys.map((name) => name.toLowerCase());
-      expect(names, isNot(contains('authorization')));
-      expect(names, isNot(contains('x-firebase-appcheck')));
-    },
-  );
+    final shown = (result as SuggestionDone<RestaurantSuggestions>).value;
+    expect(shown.waiterLines.single.author, 'Noa');
+    expect(shown.outdatedSince, DateTime.utc(2026, 12, 10, 8));
+    final request = requests.single;
+    expect(request.url.path, '/v1/suggestions');
+    expect(request.url.queryParameters, <String, String>{
+      'source': 'scan',
+      'platform_id': 'place/osm:node/42',
+    });
+    final names = request.headers.keys.map((name) => name.toLowerCase());
+    expect(names, isNot(contains('authorization')));
+    expect(names, isNot(contains('x-firebase-appcheck')));
+  });
 
   test('maps every failure to its own reason', () async {
     final cases = <BackendSuggestionClient, SuggestionFailureReason>{

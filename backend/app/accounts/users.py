@@ -6,8 +6,7 @@ show as anonymous, and whether the owner marked them a trusted contributor
 (D62: ``trusted_at``, set and cleared by hand on the admin page; a trusted
 account's suggestions and menu replacements skip the review queue). No
 email, no real name, no photo and no install id
-(D24's rule still holds for the install id: it keys the rate limiter and
-nothing else). Deleting an account deletes its row.
+(D24). Deleting an account deletes its row.
 
 :class:`UserRepository` is the interface. :class:`SqlUserRepository` keeps
 the rows in the ``user_accounts`` table, beside the server's other tables

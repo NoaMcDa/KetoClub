@@ -1,6 +1,6 @@
 # The backend (`backend/`)
 
-Read `/CLAUDE.md` first. `backend/README.md` describes every route and setting.
+Read `/CLAUDE.md` first. `backend/README.md` describes every route, limit and setting.
 The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
 
 ## A new route
@@ -12,7 +12,8 @@ The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
 - It needs an entry in `ROUTE_BUCKETS` (`app/services/ip_rate_limit.py`), or
   `tests/test_security_hardening.py` fails. "Light" is only for a cheap public
   `GET` (D59).
-- A write that strangers can make also takes App Check and a limiter of its own.
+- A write that strangers can make also takes App Check, and spends the store's
+  write cap with `anonymous=True`. It gets no limit of its own (D74).
 - Heavy work leaves the event loop: the rule engine, PDF reading and Tesseract
   run in worker threads or processes, with a limit on how much and how long
   (#760, #761).
@@ -37,8 +38,9 @@ The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
   encoded place id. Decode it. Never split it on `_`.
 - A column added to an existing SQL table must allow null and have no default
   (`add_missing_columns`). There are no migrations.
-- Every write to the shared menus spends the cap for the whole server first:
-  `app.state.store_write_cap.spend()` (D56).
+- What a request writes spends the cap for the whole server first:
+  `app.state.store_write_cap` (D56, D74). A fresh Keton answer asks
+  `ClassifyContext.may_keep_answer()`.
 
 ## The shared menus
 
@@ -55,8 +57,8 @@ The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
 
 ## Privacy
 
-- The install id keys the limiters and nothing else. A background job never holds
-  one, and neither does the prediction log. A new key in that log is added to
+- Only `POST /v1/confirmations` reads the install id, to count one install once,
+  and it keeps one-way marks, never the id (D54, D74). A new key in that log is added to
   `RECORD_KEYS` and `prediction_record` (`app/services/prediction_log.py`) and to
   the privacy text in `architecture.md` section 11.
 - A log line carries counts, statuses and type names. It never carries a dish's

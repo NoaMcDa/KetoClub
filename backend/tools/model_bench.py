@@ -655,20 +655,37 @@ def _free_port() -> int:
 
 def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]:
     """The environment a bench backend starts with: this process's, then
-    Keton on for websites with the bundle at ``bundle``, no prediction log, a
-    database of its own at ``database`` and buckets no bench run empties;
-    ``settings`` (setting name to value) last."""
+    Keton on with the bundle at ``bundle``, no prediction log and a database
+    of its own at ``database``; ``settings`` (a setting, or one of
+    :func:`bench_app`'s names, to its value) last."""
     return {
         **os.environ,
         "MODEL_BUNDLE_PATH": str(bundle.resolve()),
         "CLASSIFIER_ENGINE": "keton",
-        "KETON_SOURCES": "website",
         "PREDICTION_LOG_ENABLED": "false",
         "DATABASE_URL": f"sqlite:///{database}",
-        "KETON_RATE_LIMIT_PER_MINUTE": "1000",
-        "KETON_RATE_LIMIT_PER_DAY": "1000",
         **settings,
     }
+
+
+def bench_app() -> Any:
+    """The backend a bench run starts: the server's own app, with the Keton
+    pass that ``BENCH_SLOTS``, ``BENCH_DEADLINE`` and ``BENCH_MAX_DISHES``
+    in the environment name, and no pace per address for this machine."""
+    from app.main import create_app
+    from app.services.classify import KetonPass
+
+    usual = KetonPass()
+    app = create_app()
+    app.state.ip_rate_limiter.limit = 10**6
+    app.state.keton_pass = KetonPass(
+        max_dishes=int(os.environ.get("BENCH_MAX_DISHES", usual.max_dishes)),
+        deadline_seconds=float(
+            os.environ.get("BENCH_DEADLINE", usual.deadline_seconds)
+        ),
+        inferences=int(os.environ.get("BENCH_SLOTS", usual.inferences)),
+    )
+    return app
 
 
 def _start_backend(
@@ -682,7 +699,8 @@ def _start_backend(
             sys.executable,
             "-m",
             "uvicorn",
-            "app.main:app",
+            "tools.model_bench:bench_app",
+            "--factory",
             "--host",
             "127.0.0.1",
             "--port",
@@ -735,7 +753,6 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
             a.bundle,
             Path(folder) / "bench.db",
             MODEL_THREADS=str(a.threads),
-            MODEL_BATCH_SIZE=str(a.batch_size),
         )
         server, base = _start_backend(env, log)
         try:
@@ -841,7 +858,6 @@ def _health_run(
                     "/v1/classify",
                     content=body,
                     headers={
-                        "X-KetoClub-Install-Id": "0" * 32,
                         "Content-Type": "application/json",
                     },
                 )
@@ -976,7 +992,6 @@ def _classify_body(menu: Menu) -> bytes:
 
 
 _HEADERS: Final = {
-    "X-KetoClub-Install-Id": "0" * 32,
     "Content-Type": "application/json",
 }
 
@@ -1051,10 +1066,9 @@ def concurrent(a: argparse.Namespace, out: TextIO) -> int:
                     a.bundle,
                     Path(folder) / "bench.db",
                     MODEL_THREADS=str(threads),
-                    MODEL_BATCH_SIZE="1",
-                    MODEL_MAX_CONCURRENT_INFERENCES=str(slots),
-                    KETON_DEADLINE_SECONDS=str(a.deadline),
-                    KETON_MAX_DISHES=str(a.max_dishes),
+                    BENCH_SLOTS=str(slots),
+                    BENCH_DEADLINE=str(a.deadline),
+                    BENCH_MAX_DISHES=str(a.max_dishes),
                 )
                 server, base = _start_backend(env, log)
                 try:
@@ -1323,8 +1337,7 @@ def first_pass(a: argparse.Namespace, out: TextIO) -> int:
     ``MODEL_BUNDLE_SHA256`` and ``MODEL_BUNDLE_VERSION`` are in the
     environment) is reported too. With ``--url``: a running backend, such
     as the deployed one, whose own cap and threads apply; requests start
-    ``--interval`` seconds apart so its per-install Keton bucket (3 a
-    minute) is never emptied. Either way one 5-dish warm-up first, and
+    ``--interval`` seconds apart. Either way one 5-dish warm-up first, and
     every dish id carries this run's tag (:func:`tagged_menu`), so no
     request is a cache hit, a rerun on the same backend included."""
     import httpx
@@ -1354,11 +1367,9 @@ def first_pass(a: argparse.Namespace, out: TextIO) -> int:
                         a.bundle,
                         Path(folder) / "bench.db",
                         MODEL_THREADS=str(a.threads),
-                        MODEL_BATCH_SIZE="1",
-                        MODEL_MAX_CONCURRENT_INFERENCES="1",
-                        KETON_MAX_DISHES=str(dishes),
+                        BENCH_MAX_DISHES=str(dishes),
+                        BENCH_DEADLINE="3600",
                         KETON_BACKGROUND_TAIL="false",
-                        KETON_DEADLINE_SECONDS="3600",
                     )
                     started = time.perf_counter()
                     server, base, pinned = _start_pinned(env, log, a.cpus)
@@ -1458,7 +1469,6 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     h = sub.add_parser("health", help="GET /v1/health during a classify")
     common(h)
     h.add_argument("--threads", type=int, default=1)
-    h.add_argument("--batch-size", type=int, default=8)
     h.add_argument("--requests", type=int, default=5)
     h.add_argument(
         "--server-log",
@@ -1482,13 +1492,13 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         "--deadline",
         type=float,
         default=3600.0,
-        help="KETON_DEADLINE_SECONDS (default: long enough to cut nothing off)",
+        help="the longest wait for a slot (default: long enough to cut nothing off)",
     )
     c.add_argument(
         "--max-dishes",
         type=int,
         default=100_000,
-        help="KETON_MAX_DISHES (default: high enough to cap nothing)",
+        help="dishes Keton reads (default: high enough to cap nothing)",
     )
     c.add_argument("--timeout", type=float, default=900.0, help="client seconds")
     c.add_argument("--json-out", type=Path)

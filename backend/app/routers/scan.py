@@ -33,8 +33,7 @@ engine answers yet (D40, English) are 422 ``unsupportedLanguage``
 (``otherLanguage`` in neither Hebrew nor English, #632). A reader with no
 room or no time is 503 ``busy`` or 504 ``timeout`` (#764,
 ``app.services.scan``). Nothing is sent
-anywhere (Keton spends this install's Keton bucket, as for a paste), and
-the pages are never stored. This route never
+anywhere, and the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
 
 An analysis that left dishes past ``KETON_MAX_DISHES`` to the rule engine
@@ -43,23 +42,21 @@ kind: "dishes"}`` (D38), polled at ``GET /v1/scan/improvements/{id}``
 (``app.routers.scan_improvements``). The key is absent otherwise.
 """
 
-from typing import Annotated, Any, Final
+from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
 
-from app.config import Settings
 from app.errors import BackendError
 from app.schemas import (
-    MAX_SCAN_PAGES,
     ErrorResponse,
     ScanImprovementTicket,
     ScanRequest,
     ScanResponse,
 )
+from app.services import scan as limits
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
-from app.services.install_id import require_install_id
 from app.services.request_body import parse_body, read_capped_body
 from app.services.scan import ScanReader, scan
 
@@ -81,13 +78,15 @@ _OPENAPI: dict[str, Any] = {
 }
 
 
-def max_scan_body_bytes(settings: Settings) -> int:
+def max_scan_body_bytes() -> int:
     """The largest body a valid scan can be: every allowed page at
     ``SCAN_MAX_PAGE_BYTES``, base64-encoded (4 characters per 3 bytes,
     padded), plus the JSON around it."""
-    pages = min(settings.SCAN_MAX_PAGES, MAX_SCAN_PAGES)
-    encoded_page = 4 * -(-settings.SCAN_MAX_PAGE_BYTES // 3)
-    return pages * (encoded_page + _PAGE_OVERHEAD_BYTES) + _BODY_OVERHEAD_BYTES
+    encoded_page = 4 * -(-limits.SCAN_MAX_PAGE_BYTES // 3)
+    return (
+        limits.SCAN_MAX_PAGES * (encoded_page + _PAGE_OVERHEAD_BYTES)
+        + _BODY_OVERHEAD_BYTES
+    )
 
 
 @router.post(
@@ -102,22 +101,20 @@ def max_scan_body_bytes(settings: Settings) -> int:
 async def scan_menu(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> ScanResponse:
     """The menu the body's pages show, its analysis, and the job judging
     its dishes past ``KETON_MAX_DISHES`` when one was queued (D38)."""
-    settings: Settings = request.app.state.settings
     # The body, then its base64, are let go as soon as they are read: a scan
     # that waits for its turn holds its decoded pages alone (#769).
-    raw = await read_capped_body(request, max_scan_body_bytes(settings))
+    raw = await read_capped_body(request, max_scan_body_bytes())
     body = parse_body(ScanRequest, raw)
     del raw
-    if any(page.decoded_size > settings.SCAN_MAX_PAGE_BYTES for page in body.pages):
+    if any(page.decoded_size > limits.SCAN_MAX_PAGE_BYTES for page in body.pages):
         # The server answered, and the page is too large for it: never read
         # as "could not be reached" (D35).
         raise BackendError(413, "tooLarge")
     violation = body.page_bound_violation(
-        settings.SCAN_MAX_PAGES, settings.SCAN_MAX_PAGE_BYTES
+        limits.SCAN_MAX_PAGES, limits.SCAN_MAX_PAGE_BYTES
     )
     if violation is not None:
         # FastAPI's own 422 shape; the message names the bound, never a page.
@@ -136,7 +133,7 @@ async def scan_menu(
     options = body.options.snapshot()
     del body
     result = await scan(
-        pages, options, ClassifyContext.of(request, install_id), ScanReader.of(request)
+        pages, options, ClassifyContext.of(request), ScanReader.of(request)
     )
     response.headers["X-KetoClub-Cache"] = result.cache
     return ScanResponse(

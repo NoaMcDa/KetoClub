@@ -12,9 +12,9 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from app.config import Settings
 from app.main import create_app
 from app.services.places import map_photon_places
+from tests.constants import settings_with
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _PATH = "/v1/places/search"
@@ -97,7 +97,7 @@ def photon() -> Iterator[respx.MockRouter]:
 
 
 def _client(**overrides: Any) -> TestClient:
-    settings = Settings(
+    settings = settings_with(
         DATABASE_URL="sqlite:///:memory:",
         ADMIN_TOKEN="",
         **overrides,
@@ -442,40 +442,23 @@ def test_a_timeout_is_504(client: TestClient, photon: respx.MockRouter) -> None:
 # --- the request ------------------------------------------------------------
 
 
-def test_the_twenty_first_search_in_a_minute_is_429(photon: respx.MockRouter) -> None:
+def test_searches_past_the_pace_are_429_whoever_asks(
+    photon: respx.MockRouter,
+) -> None:
+    """One pace for every sender together: Photon is a free service (D74)."""
     route = photon.get(_UPSTREAM).mock(
         return_value=httpx.Response(200, json=_collection())
     )
-    with _client() as client:
-        statuses = [_search(client).status_code for _ in range(20)]
+    with _client(PLACE_SEARCHES_PER_MINUTE=3) as client:
+        statuses = [_search(client).status_code for _ in range(3)]
         refused = _search(client)
         other = _search(client, headers=_headers("f" * 32))
 
-    assert statuses == [200] * 20
-    assert refused.status_code == 429
-    assert refused.json() == {"reason": "rateLimited", "status_code": 429}
-    assert other.status_code == 200
-    assert route.call_count == 21
-
-
-def test_the_limit_is_configurable(photon: respx.MockRouter) -> None:
-    photon.get(_UPSTREAM).mock(return_value=httpx.Response(200, json=_collection()))
-    with _client(PLACE_SEARCH_RATE_LIMIT_PER_MINUTE=1) as client:
-        assert _search(client).status_code == 200
-        assert _search(client).status_code == 429
-
-
-@pytest.mark.parametrize("install_id", [None, "short", "0123456789ABCDEF" * 2])
-def test_a_missing_or_malformed_install_id_is_400(
-    client: TestClient, photon: respx.MockRouter, install_id: str | None
-) -> None:
-    route = photon.get(_UPSTREAM)
-
-    response = _search(client, headers=_headers(install_id))
-
-    assert response.status_code == 400
-    assert response.json() == {"reason": "badResponse", "status_code": 400}
-    assert not route.called
+    assert statuses == [200] * 3
+    for response in (refused, other):
+        assert response.status_code == 429
+        assert response.json() == {"reason": "rateLimited", "status_code": 429}
+    assert route.call_count == 3
 
 
 def test_an_authorization_header_is_400(
@@ -520,11 +503,6 @@ def test_the_query_bounds_are_inclusive(
 
     assert _search(client, {"query": " ab "}).status_code == 200
     assert _search(client, {"query": "x" * 120}).status_code == 200
-
-
-def test_disabled_is_404(photon: respx.MockRouter) -> None:
-    with _client(PLACE_SEARCH_ENABLED=False) as client:
-        assert _search(client).status_code == 404
 
 
 # --- privacy ----------------------------------------------------------------
