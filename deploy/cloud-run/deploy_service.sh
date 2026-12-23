@@ -8,8 +8,8 @@
 #
 # Optional environment (defaults in config.sh):
 #   WEB_DOMAIN          the web build's custom domain; the browser origins
-#                       admitted are then the Cloudflare Pages site
-#                       (PAGES_PROJECT, its previews) and this domain (D60)
+#                       admitted are then the Firebase Hosting site
+#                       (WEB_PROJECT) and this domain (D65)
 #   CORS_ORIGIN_REGEX   replaces those origins whole
 #   APP_CHECK_MODE      monitor (the default at launch, D60), enforce-writes
 #                       or off
@@ -127,7 +127,7 @@ trap 'rm -f "${env_file}"' EXIT
   # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
   echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
-  # The web build on Cloudflare Pages and its custom domain (D60).
+  # The web build on Firebase Hosting and its custom domain (D65).
   echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
   # Sign-in and App Check tokens are checked against this project (D50,
   # D52); App Check counts at launch and refuses nothing (D60).

@@ -6725,8 +6725,8 @@ purpose: a flood can still slow the one instance (Cloud Armor is not
 free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting. *(D60: App Check launches in `monitor` and is
-enforced about two weeks later; the web build is hosted on Cloudflare
-Pages with a CSP, #707.)*
+enforced about two weeks later; the web build is hosted on static
+hosting with a CSP, #707; Firebase Hosting since D65.)*
 
 ### D53 — KetoClub Premium: the groundwork, off until the owner turns it on
 
@@ -7341,7 +7341,8 @@ the rule; a bill she cannot pay stays the first threat (D52).
    thresholds (at least 50 writes, `missing` + `invalid` at most 2%) and
    the one-line switch. `docs/RELEASE.md` carries the dates.
    `backend/.env.example` keeps `off` for a local backend.
-3. **The web build is served by Cloudflare Pages.**
+3. *(Since D65: Firebase Hosting, and the files are in
+   `deploy/firebase-hosting/`.)* **The web build is served by Cloudflare Pages.**
    `deploy/cloudflare-pages/build.sh` is the build command (it installs
    the pinned Flutter when the build image has none, and builds with
    `--csp --no-web-resources-cdn`), and `web_headers.py` writes the
@@ -7685,7 +7686,7 @@ are free only within their usage policy, needed an app update.
    repository variables of the same names), so switching is setting them
    and deploying the backend again. On the web the build's
    Content-Security-Policy must name the new host first
-   (`KETOCLUB_MAP_TILE_ALT_URLS`, `deploy/cloudflare-pages/web_headers.py`),
+   (`KETOCLUB_MAP_TILE_ALT_URLS`, `deploy/firebase-hosting/web_headers.py`),
    so a switch there is a headers redeploy, still no app update.
 
 **Cost.** Nothing a month: log-match policies reference no metric and
@@ -7948,7 +7949,7 @@ backend by itself after every green run on `main`.
 **What was decided.**
 
 1. **A deploy starts by hand and waits for her approval.**
-   `deploy-backend.yml` has one trigger, `workflow_dispatch`; it runs for the
+   `deploy.yml` has one trigger, `workflow_dispatch`; it runs for the
    repository's owner only, refuses when CI has not passed on that exact
    commit, and refuses when the `production` environment has no required
    reviewer. Google enforces the same: the identity provider accepts only a
@@ -7965,11 +7966,25 @@ backend by itself after every green run on `main`.
    (`docs/DEPLOY_CLOUD_RUN.md` section 18). Google reports costs hours late,
    so $10 can still be passed by a little.
 
+3. **The web app is on Google Firebase Hosting, not Cloudflare Pages**, in a
+   Google project of its own with **no billing account**. One company and one
+   sign-in to look after; and since the project has no card, no visit and no
+   attack can produce a bill: past 10 GB sent in a month (roughly 2,000 first
+   visits, an estimate from a local build) the site stops until the next
+   month. It is not in the server's project, which has a card: the kill
+   switch there does not cover hosting. `web_headers.py` now writes
+   `firebase.json`; the policy and the other headers are D60's, unchanged.
+   `deploy.yml` deploys the server, the web app or both, one approval each.
+   The cost of this choice: Cloudflare has no traffic limit, so a popular
+   web app would have to move back or take a card.
+
 **Rejected.** Keeping the automatic run behind the reviewer alone: every
 merge would then ask her for an approval, and one careless click is a deploy.
 
 **Not verified.** No run has reached GitHub's button (it appears once the
-file is on `main`) or Google.
+file is on `main`) or Google. The web app's own project does not exist yet;
+how `firebase-tools` signs in with the workflow's keyless token, and whether
+`roles/firebasehosting.admin` is enough for it, are read from the documents.
 
 ---
 
@@ -8300,8 +8315,8 @@ default the implementation follows until answered.
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
    device engines. *(D60: when it is hosted, the backend runs on Cloud Run
-   under a $10 budget that shuts it down, and the web build on Cloudflare
-   Pages.)*
+   under a $10 budget that shuts it down, and the web build on Firebase
+   Hosting, D65.)*
 7. **Does the consent copy still describe where a position goes?** *(Answered
    by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
    and the terms page says so per build; Settings no longer carries a

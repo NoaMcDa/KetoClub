@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs build.sh against a stand-in flutter (tests/fakes/) and checks what it
-# builds with and the _headers it writes (#707, D60). No Flutter, no
+# builds with and the firebase.json it writes (#707, D65). No Flutter, no
 # network. Runs in a copy of the scripts and pubspec.yaml in a temporary
 # folder, so this checkout's build/ is left alone.
 set -euo pipefail
@@ -9,13 +9,13 @@ source_dir="$(cd "${here}/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 repo="${work}/repo"
-scripts="${repo}/deploy/cloudflare-pages"
+scripts="${repo}/deploy/firebase-hosting"
 mkdir -p "${scripts}"
 cp "${source_dir}/build.sh" "${source_dir}/web_headers.py" "${scripts}/"
 cp "${source_dir}/../../pubspec.yaml" "${repo}/"
 export PATH="${here}/fakes:${PATH}"
 export FAKE_LOG="${work}/calls.log"
-headers="${repo}/build/web/_headers"
+headers="${repo}/build/firebase.json"
 failures=0
 
 check() {
@@ -58,9 +58,9 @@ check "the backend reaches the app" "${FAKE_LOG}" \
 check "a define with spaces stays one argument" "${FAKE_LOG}" \
   "--dart-define=KETOCLUB_MAP_ATTRIBUTION=© OpenStreetMap contributors"
 lacks "an unset value is not defined" "${FAKE_LOG}" "KETOCLUB_FIREBASE"
-check "writes _headers beside the app" "${headers}" "^/\*$"
+check "writes firebase.json beside the app" "${headers}" '^    "public": "web",$'
 check "the policy names the backend's origin" "${headers}" \
-  "^  Content-Security-Policy: .*connect-src 'self' https://api.ketoclub.example "
+  "connect-src 'self' https://api.ketoclub.example "
 lacks "no Firebase: no Google in the policy" "${headers}" "google"
 
 : >"${FAKE_LOG}"

@@ -5,21 +5,25 @@ import re
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
-_WORKFLOW = (_REPO / ".github/workflows/deploy-backend.yml").read_text("utf-8")
+_WORKFLOW = (_REPO / ".github/workflows/deploy.yml").read_text("utf-8")
 
 
 def test_the_deploy_workflow_has_no_trigger_but_the_button() -> None:
     triggers = re.search(r"^on:\n((?:  .*\n)+)", _WORKFLOW, re.M)
 
     assert triggers is not None
-    assert triggers.group(1).split() == ["workflow_dispatch:"]
+    assert re.findall(r"^  (\w+):", triggers.group(1), re.M) == ["workflow_dispatch"]
 
 
-def test_the_deploy_job_waits_for_the_checks_and_the_approval() -> None:
-    deploy = _WORKFLOW[_WORKFLOW.index("\n  deploy:\n") :]
+def test_each_deploy_job_waits_for_the_checks_and_the_approval() -> None:
+    jobs = re.split(
+        r"^  (\w+):\n", _WORKFLOW[_WORKFLOW.index("\njobs:\n") :], flags=re.M
+    )
 
-    assert "needs: check" in deploy
-    assert "environment: production" in deploy
+    assert jobs[1::2] == ["check", "web", "server"]
+    for deploy in jobs[4::2]:
+        assert "needs: check" in deploy
+        assert "environment: production" in deploy
     assert "github.actor == github.repository_owner" in _WORKFLOW
     assert "required_reviewers" in _WORKFLOW
 
@@ -33,10 +37,15 @@ def test_google_trusts_the_approved_environment_not_a_branch() -> None:
 
 def test_no_other_workflow_can_reach_google() -> None:
     folder = _REPO / ".github/workflows"
-    others = [f for f in folder.glob("*.yml") if f.name != "deploy-backend.yml"]
+    others = [f for f in folder.glob("*.yml") if f.name != "deploy.yml"]
 
     assert others
     for workflow in others:
         text = workflow.read_text("utf-8")
         assert "id-token: write" not in text
         assert "google-github-actions/auth" not in text
+
+
+def test_the_web_app_goes_to_a_project_that_cannot_be_billed() -> None:
+    assert '"${WEB_PROJECT_ID}" == "${{ vars.GCP_PROJECT_ID }}"' in _WORKFLOW
+    assert "deploy --only hosting" in _WORKFLOW

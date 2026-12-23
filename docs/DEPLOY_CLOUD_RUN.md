@@ -18,7 +18,7 @@ the scripts' defaults: a budget of **$10 a month**, and a kill switch that
 **shuts the service down** when it is reached (reversible, billing stays
 linked; section 1); **App Check in `monitor`** at launch and
 `enforce-writes` about two weeks later (section 15); and the web build on
-**Cloudflare Pages**, whose origins the backend's CORS admits
+**Firebase Hosting** (D65), whose origins the backend's CORS admits
 (`docs/DEPLOY_WEB.md`). Each stays overridable from the environment.
 
 ## 1. How the cap works, in short
@@ -98,7 +98,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
 | `OCR_PAGE_TIMEOUT_SECONDS` | **60** (Cloud Run only; the code's default stays 30) | How long Tesseract may spend on one page; a page past it adds nothing to the scan. With `tessdata_best`, now the default reader (#571, #729), the slowest page measured took **19 s on a quiet desktop core**, and under load 7 of 232 page reads passed 30 s. A Cloud Run vCPU is likely slower than a desktop core (not measured), so 30 would drop dense pages here. The app waits 120 s for a whole scan, so a scan with several slow pages can still run out of the app's time first |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
-| `CORS_ORIGIN_REGEX` | `^https://([a-z0-9-]+\.)?ketoclub\.pages\.dev$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Cloudflare Pages (D60, `docs/DEPLOY_WEB.md`): its site, its previews and its custom domain. `PAGES_PROJECT` is the Pages project's subdomain (`ketoclub` unless Cloudflare gave another); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
+| `CORS_ORIGIN_REGEX` | `^https://ketoclub-web\.(web\.app|firebaseapp\.com)$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Firebase Hosting (D65, `docs/DEPLOY_WEB.md`): its two addresses and its custom domain. `WEB_PROJECT` is the web app's own Google project (`ketoclub-web` unless Google gave another id); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
@@ -382,13 +382,13 @@ idle starts an instance, so allow a minute. It stops with an error when
 that answer is a refusal, or says the bundle did not load (#776): the new
 revision is then serving, but not as it should.
 
-The web build's origins are admitted by default: the Cloudflare Pages site
-`ketoclub.pages.dev` and its previews (`docs/DEPLOY_WEB.md`). Once the web
+The web build's origins are admitted by default: `ketoclub-web.web.app` and
+`ketoclub-web.firebaseapp.com` (`docs/DEPLOY_WEB.md`). Once the web
 build has its own domain: `WEB_DOMAIN=app.ketoclub.example
 deploy/cloud-run/deploy_service.sh` (the domain is a placeholder until the
 owner picks one; set it in `config.sh` in a reviewed commit so every later
-deploy keeps it). If Cloudflare named the Pages project otherwise, set
-`PAGES_PROJECT` the same way. For the backend's own custom domain:
+deploy keeps it). If Google named the web app's project otherwise, set
+`WEB_PROJECT` the same way. For the backend's own custom domain:
 `EXTRA_ALLOWED_HOSTS=api.example.com`.
 
 App Check starts in `monitor` (D60): `/v1/health` answers as before, and
@@ -461,7 +461,7 @@ check the topic connection (step 7).
 
 Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
 (`docs/RUNNING.md`). Per-flavour URLs are #174. The web build is built and
-served by Cloudflare Pages with that URL as a variable: `docs/DEPLOY_WEB.md`.
+served by Firebase Hosting with that URL as a variable: `docs/DEPLOY_WEB.md`.
 
 ### Step 11. Measure Keton's first pass on Cloud Run (D59)
 
@@ -1093,9 +1093,10 @@ back.
 
 ## 17. Deploys from GitHub, each one approved by the owner (D65)
 
-`.github/workflows/deploy-backend.yml` builds the image and runs
-`deploy_service.sh` **only when the owner starts it** (Actions → Deploy
-backend → Run workflow, on the branch to deploy) **and then approves it**.
+`.github/workflows/deploy.yml` deploys the server (it builds the image and
+runs `deploy_service.sh`), the web app (`docs/DEPLOY_WEB.md`) or both,
+**only when the owner starts it** (Actions → Deploy → Run workflow, on the
+branch to deploy, choosing what) **and then approves it**.
 No push or merge deploys anything. The run stops by itself when CI has not
 passed on that exact commit (a branch's merge commit has no run of its own:
 start the CI workflow on the branch first), or when the `production`
@@ -1162,6 +1163,7 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 | `GCP_WIF_PROVIDER` | the line the last command printed |
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
 | `MODEL_BUNDLE_URL` | as for step 4 |
+| `WEB_PROJECT_ID`, `KETOCLUB_*` | the web app's, `docs/DEPLOY_WEB.md` section 1 |
 
 and Settings → Environments → **production** (the job names it): add
 yourself under **Required reviewers**, leave "Prevent self-review" off (you

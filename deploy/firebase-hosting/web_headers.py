@@ -1,11 +1,12 @@
-"""Writes the web build's ``_headers`` for Cloudflare Pages (#707, D60).
+"""Writes the web build's ``firebase.json`` for Firebase Hosting (#707, D65).
 
-    python3 deploy/cloudflare-pages/web_headers.py --out build/web/_headers
+    python3 deploy/firebase-hosting/web_headers.py --out build/firebase.json
 
-``build.sh`` runs it after ``flutter build web``. Cloudflare Pages reads
-``_headers`` from the build's output folder and sends its headers with every
+``build.sh`` runs it after ``flutter build web``, and ``firebase deploy
+--config build/firebase.json`` reads it: which folder to upload, that an
+unknown path is the app's own (path URLs), and the headers sent with every
 file. The Content-Security-Policy allows exactly what this build needs, so
-it is written per build from the same ``KETOCLUB_*`` values ``build.sh``
+the file is written per build, never committed, from the same ``KETOCLUB_*`` values ``build.sh``
 passes to Flutter as ``--dart-define``s:
 
 ``KETOCLUB_BACKEND_URL``
@@ -50,8 +51,7 @@ loads it at every start, but the web build signs in with Firebase's popup
 and never uses it, so a browser reports it blocked once per page load
 (docs/DEPLOY_WEB.md, "What the policy allows").
 
-Standard library only: Cloudflare's build image has Python 3 and nothing
-else this needs.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -321,26 +321,44 @@ def _unique(sources: list[str]) -> list[str]:
     return seen
 
 
-def headers_file(env: Mapping[str, str], script_hashes: list[str]) -> str:
-    """The whole ``_headers`` file."""
+CACHE_CONTROL = "public, max-age=0, must-revalidate"
+"""Every file is asked for again and answered 304 when it has not changed.
+Flutter's files keep their names between builds, so a longer life would mix
+two builds in one page; Firebase Hosting's own default is one hour."""
+
+
+def headers(env: Mapping[str, str], script_hashes: list[str]) -> dict[str, str]:
+    """Every header sent with every file of the build."""
     csp_name = (
         "Content-Security-Policy-Report-Only"
         if _value(env, "KETOCLUB_CSP_REPORT_ONLY").lower() == "true"
         else "Content-Security-Policy"
     )
-    lines = [
-        "# Written by deploy/cloudflare-pages/web_headers.py for this build",
-        "# (#707, architecture.md D60). Edit the script, not this file.",
-        "/*",
-        f"  {csp_name}: {policy(env, script_hashes)}",
-        *(f"  {name}: {value}" for name, value in OTHER_HEADERS),
-    ]
-    text = "\n".join(lines) + "\n"
-    # Cloudflare Pages: a header value may be at most 2,000 characters.
-    for line in lines:
-        if len(line) > 2000:
-            raise ConfigError("a header is longer than Cloudflare's 2,000 characters")
-    return text
+    return {
+        csp_name: policy(env, script_hashes),
+        **dict(OTHER_HEADERS),
+        "Cache-Control": CACHE_CONTROL,
+    }
+
+
+def config_file(env: Mapping[str, str], script_hashes: list[str]) -> str:
+    """The whole ``firebase.json``, for a file beside the ``web`` folder."""
+    sent = headers(env, script_hashes)
+    config = {
+        "hosting": {
+            "public": "web",
+            "ignore": ["**/.*", "firebase.json"],
+            # A file that exists is served; any other path is the app's.
+            "rewrites": [{"source": "**", "destination": "/index.html"}],
+            "headers": [
+                {
+                    "source": "**",
+                    "headers": [{"key": k, "value": v} for k, v in sent.items()],
+                }
+            ],
+        }
+    }
+    return json.dumps(config, indent=2) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -356,7 +374,7 @@ def main(argv: list[str] | None = None) -> int:
     env = dict(os.environ)
     try:
         hashes = flutterfire_hashes(args.package_config) if firebase_on(env) else []
-        text = headers_file(env, hashes)
+        text = config_file(env, hashes)
     except ConfigError as error:
         print(f"web_headers.py: {error}", file=sys.stderr)
         return 1
