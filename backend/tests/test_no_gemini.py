@@ -64,6 +64,7 @@ of 2026-12-22; see the module docstring)."""
 _HOST_FILES = {
     "googleapis": {"app/facts_model/prices.json"},
     "publishers/google": {"app/facts_model/providers.py"},
+    "publishers/anthropic": {"app/facts_model/providers.py"},
     "metadata.google": {"app/facts_model/providers.py"},
 }
 """The one file that may name each part of Google's model address and of the

@@ -21,7 +21,8 @@ the launch is GitHub epic #851.
 
 - The app side and the server route are built and off. No model has been chosen to
   read the dish facts, and no paid request has been made. `docs/FACT_BAKEOFF.md` is
-  the comparison that will choose one.
+  the comparison that will choose one. Claude Haiku can be asked through the
+  server's own Google project too, also off (D81).
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
@@ -84,6 +85,10 @@ the launch is GitHub epic #851.
   Google's emulator, which checks no security rules, indexes, expiry or quotas (D47).
 - **No real Firebase project has been used** (D50, D52). No real sign-in, account
   deletion, App Check token or token check has run.
+- **No model has been asked through the Google project** (D75, D81). Not known:
+  whether the project may use structured outputs with Claude, what Claude's terms
+  and quota are there, and whether the $10 budget sees its cost. `docs/decisions/D81.md`
+  has the owner's list.
 - The container image has never held the real Keton bundle. Its size, its start-up
   time and Keton's speed in it are unmeasured.
 
