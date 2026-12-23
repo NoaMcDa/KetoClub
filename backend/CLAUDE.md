@@ -104,7 +104,8 @@ write `test/fixtures/diet/`, which the Dart port replays. The specification is
 rules, or to the list of diets or its order, raises `FIT_VERSION` here and
 `MenuFit.version` in the app together.
 
-`app/facts_model/` is the only folder that may name a model provider. It is off
+`app/facts_model/` is the only folder that may name a model provider, and only the
+files listed in `tests/test_no_gemini.py` may hold Google's addresses (D75). It is off
 (`FACTS_ENGINE=off`), and it costs money when it is on: `/CLAUDE.md` says who
 decides. Every request goes through `SpendCap` (`app/services/facts_budget.py`)
 first.

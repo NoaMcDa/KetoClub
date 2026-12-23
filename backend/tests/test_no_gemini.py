@@ -9,6 +9,12 @@ folder: :data:`_PROVIDER_PACKAGE`, which holds the providers' request shapes
 and the price table and is shared by that route and the bake-off tool. It is
 off until an operator turns it on.
 
+On 2026-12-23 she chose to reach a model through the server's own Google Cloud
+project, with no key (D75, #835). That address contains ``googleapis``, so
+inside the folder the hosts are guarded too, file by file
+(:data:`_HOST_FILES`): the price table alone holds a Google model address, and
+the provider file alone the address of the server's identity.
+
 Everything else is guarded as before: no other file of the server, its tools
 or ``.env.example`` names Gemini, Google's generative-language host or its
 key header, no setting turns a language model on by default, ``/v1/chat`` no
@@ -55,6 +61,16 @@ _SECRET = "AIza-a-key-nobody-should-ever-see"
 _PROVIDER_PACKAGE = "app/facts_model/"
 """The one folder that may name a model provider (D64, the owner's decision
 of 2026-12-22; see the module docstring)."""
+
+
+_HOST_FILES = {
+    "googleapis": {"app/facts_model/prices.json"},
+    "publishers/google": {"app/facts_model/providers.py"},
+    "metadata.google": {"app/facts_model/providers.py"},
+}
+"""The one file that may name each part of Google's model address and of the
+server's identity (D75). Any other file that does could reach a paid model
+past the spending cap."""
 
 
 def _shipped_files() -> list[Path]:
@@ -147,6 +163,24 @@ def test_no_shipped_file_names_googles_model_host_or_key_header(
         if needle in path.read_bytes().decode("utf-8", "replace").lower()
     ]
     assert named == []
+
+
+@pytest.mark.parametrize(("needle", "allowed"), _HOST_FILES.items())
+def test_one_file_names_each_part_of_the_model_address(
+    needle: str, allowed: set[str]
+) -> None:
+    package = [
+        path
+        for path in (_BACKEND / _PROVIDER_PACKAGE).rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    ]
+    assert package
+    named = {
+        path.relative_to(_BACKEND).as_posix()
+        for path in [*package, *_shipped_files()]
+        if needle in path.read_bytes().decode("utf-8", "replace").lower()
+    }
+    assert named == allowed
 
 
 @pytest.mark.parametrize(

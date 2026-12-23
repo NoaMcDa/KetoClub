@@ -102,7 +102,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
-| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`; a model of this project has none (D75). Section 18 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -1235,6 +1235,24 @@ limit in the company's own console too.
    request. The server answers `notConfigured` and sends nothing when the
    request names another company or none (#812), so changing to another
    company's model needs a new build first.
+
+**With no key, through this project (D75).** The models whose `provider` is
+`google-cloud` in `prices.json` need neither step 2 nor a $3 budget: Google
+bills them in this project, inside the $10. **Turning one on needs the owner's
+yes, with the cost and the monthly maximum stated first.** Do step 3 once by
+hand from Cloud Shell, with that name as `FACTS_MODEL`. The script then
+enables `aiplatform.googleapis.com` and gives the service's identity a role of
+its own, `ketoclubModelCaller`, with the single permission
+`aiplatform.endpoints.predict`; no key is mounted. Later deploys, GitHub's
+included, find the role and change nothing. In step 4 the company is `Google`.
+The global endpoint answers, so Google does not promise the country. To take
+the permission back:
+
+```bash
+gcloud projects remove-iam-policy-binding <project> --condition None \
+  --member "serviceAccount:ketoclub-backend@<project>.iam.gserviceaccount.com" \
+  --role projects/<project>/roles/ketoclubModelCaller
+```
 
 To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
 

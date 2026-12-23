@@ -120,8 +120,10 @@ MAP_TILE_ATTRIBUTION="${MAP_TILE_ATTRIBUTION:-}"
 # Restaurant dish text leaves the server then. Its key is never here:
 # deploy_service.sh mounts it from Secret Manager, from the secret named
 # after the variable the price table gives (facts_secret_name in lib.sh),
-# and stops when that secret does not exist. Set these three here or in the
-# deploy workflow's repository variables of the same names, and deploy again.
+# and stops when that secret does not exist. A model this project itself
+# reaches (google-cloud in the price table) has no key (D75). Set these three
+# here or in the deploy workflow's repository variables of the same names,
+# and deploy again.
 FACTS_ENGINE="${FACTS_ENGINE:-off}"
 FACTS_MODEL="${FACTS_MODEL:-}"
 # The most the model may cost in a calendar month (UTC), in US dollars. The

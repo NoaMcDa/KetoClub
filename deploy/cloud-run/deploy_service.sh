@@ -18,7 +18,8 @@
 #   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
 #   FACTS_ENGINE        off (the default) or model: dish facts from the paid
 #                       model FACTS_MODEL, FACTS_MONTHLY_BUDGET_USD a month at
-#                       most (D64); its key must be in Secret Manager
+#                       most (D64); its key must be in Secret Manager,
+#                       unless this project itself reaches it (D75)
 #
 # A redeploy makes the service public again (--allow-unauthenticated): if
 # the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
@@ -65,6 +66,19 @@ esac
 gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
   die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
+if [[ "${FACTS_ENGINE}" == "model" ]] && facts_model_in_project "${FACTS_MODEL}"; then
+  # No key: the service signs with its own identity, which gets one
+  # permission (D75). Granted once, by hand: the GitHub deploys' account may
+  # read the project's roles, not change them (section 17).
+  caller_role="projects/${PROJECT_ID}/roles/ketoclubModelCaller"
+  if ! has_role "serviceAccount:${RUNTIME_SA}" "${caller_role}" \
+    projects get-iam-policy "${PROJECT_ID}"; then
+    say "the service may ask a hosted model, and nothing else of it (ketoclubModelCaller)"
+    gcloud services enable --project "${PROJECT_ID}" aiplatform.googleapis.com
+    caller_role="$(ensure_model_caller_role "${PROJECT_ID}")"
+    grant_project_role "serviceAccount:${RUNTIME_SA}" "${caller_role}"
+  fi
+fi
 
 # The hosts the backend's Host check admits (ALLOWED_HOSTS, #271): the
 # deterministic run.app URL, every URL the service already has, and any
@@ -136,7 +150,7 @@ trap 'rm -f "${env_file}"' EXIT
   # The map's tile source the app is told (D63); empty keeps the app's own.
   echo "MAP_TILE_URL_TEMPLATE: $(yaml_quote "${MAP_TILE_URL_TEMPLATE}")"
   echo "MAP_TILE_ATTRIBUTION: $(yaml_quote "${MAP_TILE_ATTRIBUTION}")"
-  # Dish facts from a paid model (D64); its key is a secret, below.
+  # Dish facts from a paid model (D64); its key, if it has one, is a secret, below.
   echo "FACTS_ENGINE: $(yaml_quote "${FACTS_ENGINE}")"
   echo "FACTS_MODEL: $(yaml_quote "${FACTS_MODEL}")"
   echo "FACTS_MONTHLY_BUDGET_USD: $(yaml_quote "${FACTS_MONTHLY_BUDGET_USD}")"
