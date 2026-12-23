@@ -110,6 +110,27 @@ void main() {
       },
     );
 
+    test('after a recheck every kept cell is asked once more, however lately '
+        'it was confirmed (issue #830)', () async {
+      // Arrange
+      client.queue
+        ..add(const MapTileBody(_tileBody, etag: '"v1"'))
+        ..add(const MapTileBody(_newerBody, etag: '"v2"'));
+      await service.pins('sv8wr');
+
+      // Act
+      clock.advance(const Duration(seconds: 1));
+      service.recheck();
+      clock.advance(const Duration(seconds: 1));
+      final changed = await service.pins('sv8wr');
+      final again = await service.pins('sv8wr');
+
+      // Assert: asked with its etag, once; then from the device as before.
+      expect((changed as PinTileRead).tile.pins.single.score, 8.1);
+      expect((again as PinTileRead).tile.pins.single.score, 8.1);
+      expect(client.calls.map((call) => call.etag), [null, '"v1"']);
+    });
+
     test('past two minutes the cell is asked with its etag, and a 304 '
         'reuses the kept pins', () async {
       // Arrange

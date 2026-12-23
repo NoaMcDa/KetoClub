@@ -27,10 +27,12 @@ enum ModerationPhase {
 /// screen closes or the backend refuses it, so a person who picks up the
 /// device later finds the queue locked.
 class ModerationController extends ChangeNotifier {
-  /// A controller over `client`.
-  new({required this._client});
+  /// A controller over `client`, telling `onMapChanged` after an approval,
+  /// which can take a restaurant off the map or change its menu or name.
+  new({required this._client, this._onMapChanged});
 
   final ModerationClient _client;
+  final VoidCallback? _onMapChanged;
 
   String? _token;
   ModerationPhase _phase = ModerationPhase.locked;
@@ -148,6 +150,7 @@ class ModerationController extends ChangeNotifier {
       case ModerationDone(:final value):
         _replace(item.id, value);
         done = true;
+        if (action == ReviewAction.approve) _onMapChanged?.call();
       case ModerationFailed(:final reason) when _refusesToken(reason):
         _refuse(reason);
         done = false;

@@ -18,6 +18,8 @@ const Duration mapTileRevalidateAfter = Duration(minutes: 2);
 ///
 /// - A cell confirmed within [revalidateAfter] is answered from the
 ///   device, with no request.
+/// - After [recheck] every cell is asked once more, however lately it was
+///   confirmed: the person has just changed the map (issue #830).
 /// - When the request fails for want of an answer (a timeout, the server
 ///   unreachable or busy) and the device holds the cell, its last pins are
 ///   answered, marked stale; [mapTileCacheMaxAge] bounds how old those
@@ -28,7 +30,8 @@ const Duration mapTileRevalidateAfter = Duration(minutes: 2);
 ///   [MapTileFailureReason.badResponse] and is not kept.
 ///
 /// Never throws.
-final class CachedMapTileService implements MapTileService {
+final class CachedMapTileService
+    implements MapTileService, RecheckableMapTiles {
   /// Creates the service over [client] and [cache], telling the time by
   /// [clock].
   new({
@@ -55,6 +58,9 @@ final class CachedMapTileService implements MapTileService {
   final MapTileCache _cache;
   final Clock _clock;
 
+  /// When [recheck] was last called; a cell confirmed no later is asked.
+  DateTime? _recheckedAt;
+
   /// What a load with neither a tile nor a failure answers; [_load] never
   /// returns one.
   static const MapTileFailed _unread = MapTileFailed(
@@ -63,6 +69,9 @@ final class CachedMapTileService implements MapTileService {
 
   @override
   bool get isConfigured => _client.isConfigured;
+
+  @override
+  void recheck() => _recheckedAt = _clock.now();
 
   @override
   Future<PinTileResult> pins(String cell) async {
@@ -125,8 +134,10 @@ final class CachedMapTileService implements MapTileService {
     final heldTile = held == null ? null : read(held.body);
     if (heldTile == null) held = null;
     final now = _clock.now();
+    final recheckedAt = _recheckedAt;
     if (held != null &&
         heldTile != null &&
+        (recheckedAt == null || held.checkedAt.isAfter(recheckedAt)) &&
         now.difference(held.checkedAt) < revalidateAfter) {
       return (tile: heldTile, stale: false, failure: null);
     }

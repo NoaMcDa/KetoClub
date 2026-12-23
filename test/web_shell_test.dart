@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,49 @@ void main() {
 
     test('the manifest does not lock the orientation', () {
       expect(manifest.containsKey('orientation'), isFalse);
+    });
+
+    test('the web app installs on a home screen as Komeet, in a window of its '
+        'own, opening on the map (issue #829)', () {
+      expect(manifest['name'], 'Komeet');
+      expect(manifest['short_name'], 'Komeet');
+      expect(manifest['display'], 'standalone');
+      expect(manifest['id'], '/');
+      expect(manifest['start_url'], '.');
+      expect(manifest['scope'], '.');
+      expect(manifest['prefer_related_applications'], isFalse);
+      expect(
+        index,
+        contains('name="apple-mobile-web-app-title" content="Komeet"'),
+      );
+      expect(
+        index,
+        contains(
+          'name="apple-mobile-web-app-status-bar-style" content="default"',
+        ),
+      );
+      expect(index, contains('rel="apple-touch-icon"'));
+    });
+
+    test('every icon the manifest names is there, in the size it says, plain '
+        'and maskable (issue #829)', () {
+      final icons = (manifest['icons']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      final offered = <String>{};
+      for (final icon in icons) {
+        final png = File('web/${icon['src']}').readAsBytesSync();
+        // A PNG's width and height: two 4-byte numbers from byte 16.
+        final header = ByteData.sublistView(png, 16, 24);
+        final size = '${header.getUint32(0)}x${header.getUint32(4)}';
+        expect(icon['sizes'], size, reason: '${icon['src']}');
+        offered.add('$size ${icon['purpose'] ?? 'any'}');
+      }
+      expect(offered, {
+        '192x192 any',
+        '512x512 any',
+        '192x192 maskable',
+        '512x512 maskable',
+      });
     });
 
     test('the splash uses the background tokens and names the app', () {

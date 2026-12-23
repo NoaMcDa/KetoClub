@@ -493,6 +493,15 @@ final class RestaurantMapController extends ChangeNotifier {
     await _read(area);
   }
 
+  /// Reads the current area again because this device has just changed the
+  /// map: a menu shared, or an item approved in the review queue (issue
+  /// #830). A cell the device read moments ago is asked too, so the new
+  /// restaurant is there when the person looks for it.
+  Future<void> readAfterChange() async {
+    if (_tiles case final RecheckableMapTiles tiles) tiles.recheck();
+    await retry();
+  }
+
   /// Sets [filters], closing the card of a restaurant they hide.
   void setFilters(MapFilters filters) {
     if (filters == _filters) return;
