@@ -20,6 +20,7 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/komeet_mark.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:provider/provider.dart';
 
@@ -146,6 +147,7 @@ void main() {
         // Assert: the brand is a logo mark, not a text label (#232).
         final handle = tester.ensureSemantics();
         expect(find.bySemanticsLabel(appName), findsOneWidget);
+        expect(find.byType(KomeetMark), findsOneWidget);
         expect(find.text(appName), findsNothing);
         handle.dispose();
         expect(find.text(l10n.discoveryTitle), findsOneWidget);

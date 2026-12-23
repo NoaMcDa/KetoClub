@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
+import 'package:ketoclub/theme/loader_colors.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
@@ -269,5 +270,29 @@ void main() {
       expect(ratio, closeTo(6.88, 0.05));
       expect(ratio, greaterThanOrEqualTo(_aaMinimum));
     });
+  });
+
+  // The mark and the loader (issues #846, #869). Not text: WCAG 1.4.11 asks
+  // 3:1 of a graphic's own shape. The comet carries it; the amber eye,
+  // streaks and cutlery are decoration on top of it.
+  group('the comet clears 3:1 on every ground it is drawn on', () {
+    for (final (name, colors, grounds) in [
+      (
+        'light',
+        const LoaderColors.light(),
+        [AppTokens.lightBg, AppTokens.lightSurface],
+      ),
+      (
+        'dark',
+        const LoaderColors.dark(),
+        [AppTokens.darkBg, AppTokens.darkSurface],
+      ),
+    ]) {
+      test(name, () {
+        for (final ground in grounds) {
+          expect(_contrastRatio(colors.comet, ground), greaterThanOrEqualTo(3));
+        }
+      });
+    }
   });
 }

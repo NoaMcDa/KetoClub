@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
-import 'package:ketoclub/widgets/keto_loader.dart' show loaderMotionReduced;
+import 'package:ketoclub/widgets/comet_landing.dart' show loaderMotionReduced;
 
 /// How long one sweep across a placeholder block takes, rest included
 /// (the loading-states design canvas, issue #451).

@@ -7,6 +7,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
+import 'package:ketoclub/widgets/comet_landing.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 
 /// The English strings a test reads expected copy from.
@@ -45,13 +46,13 @@ void main() {
         await _pump(tester, AnalysisProgressRow(phase: phase));
 
         // Assert
-        expect(find.byType(KetoOrbit), findsNothing);
+        expect(find.byType(CometLanding), findsNothing);
         expect(find.byType(Text), findsNothing);
       });
     }
 
     testWidgets('a row that was waiting leaves nothing behind once the '
-        'answer is in: no orbit, no status and no semantics label (issue '
+        'answer is in: no loader, no status and no semantics label (issue '
         '#626)', (tester) async {
       // Arrange: the rules are running. A loader never settles, so single
       // frames are pumped while it shows.
@@ -72,7 +73,7 @@ void main() {
 
       // Assert
       expect(find.byType(KetoLoaderStrip), findsNothing);
-      expect(find.byType(KetoOrbit), findsNothing);
+      expect(find.byType(CometLanding), findsNothing);
       expect(find.text(_en.menuProgressApplyingRules), findsNothing);
       expect(
         find.bySemanticsLabel(_en.menuProgressApplyingRules),
@@ -86,14 +87,14 @@ void main() {
       LoadPhase.classifyingRules: _en.menuProgressApplyingRules,
     };
     for (final entry in expectedCopy.entries) {
-      testWidgets('build shows the orbit and "${entry.value}" for '
+      testWidgets('build shows the loader and "${entry.value}" for '
           '${entry.key.name}, announced once, with kitchen talk under it '
           '(issue #451)', (tester) async {
         // Arrange
         await _pump(tester, AnalysisProgressRow(phase: entry.key));
 
         // Assert
-        expect(find.byType(KetoOrbit), findsOneWidget);
+        expect(find.byType(CometLanding), findsOneWidget);
         expect(find.byType(KitchenTalk), findsOneWidget);
         expect(find.text(entry.value), findsOneWidget);
         expect(find.bySemanticsLabel(entry.value), findsOneWidget);

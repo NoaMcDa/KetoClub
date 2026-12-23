@@ -128,7 +128,9 @@ holds the names of removed classes that may not come back.
   browser's history from the names of the open pages (D67). A sheet, a dialog or
   a page with no name gets no step. Never give `MaterialApp` a route or set
   `reportsRouteUpdateToEngine`: Forward stops working.
-- The loader's food shapes are drawn twice, in `widgets/keto_foods.dart` and in
-  `web/index.html` with `web/splash.css`. Change both (D29).
+- The loader is drawn twice, in `widgets/comet_landing.dart` and in
+  `web/index.html` with `web/splash.css`. Change both (D79). The logo is drawn
+  twice too, in `widgets/komeet_mark.dart` and in `assets/icon/komeet_mark.svg`,
+  which every icon file is made from (`tool/generate_brand_assets.cjs`).
 - Tips and Premium never share a prompt, and the app never asks for a tip on its
   own (D51, D53). A Premium gate goes in `utils/premium_gates.dart`.

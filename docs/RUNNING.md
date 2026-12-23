@@ -273,7 +273,8 @@ pasted deep link is a 404.
 
 Two more web-only touches, checked by hand because no test drives a browser:
 
-- **Loading splash.** `web/index.html` paints the app name on the `--bg`
+- **Loading splash.** `web/index.html` paints the comet's landing (D79) and
+  the app name on the `--bg`
   cream (dark `--bg` under a dark system theme) straight away and removes it
   on Flutter's `flutter-first-frame` event. Manual check: open DevTools
   Network, throttle to "Slow 3G", hard-reload; the name shows while
