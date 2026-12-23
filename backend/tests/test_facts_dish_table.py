@@ -25,6 +25,7 @@ from tests.test_diet_profiles_table import TABLE
 from tests.test_diet_rules_fixture import _random_record
 
 WHEAT = ("gluten", "grains", "refined_grain")
+SEA = ("fish_seafood", "shellfish")
 
 
 def _ids(name: str, description: str = "", category: str = "") -> set[str]:
@@ -41,7 +42,7 @@ def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
 
 
 def test_the_table_is_well_formed() -> None:
-    assert 40 <= len(ROWS) <= 55
+    assert 40 <= len(ROWS) <= 70
     assert len({row.id for row in ROWS}) == len(ROWS)
     for row in ROWS:
         assert row.reason.endswith("."), row.id
@@ -67,6 +68,10 @@ def test_only_a_few_rows_say_core() -> None:
         "nachos",
         "cakes, tarts and pies",
         "the white flour of a cake",
+        "French toast",
+        "falafel is legumes",
+        "onion rings",
+        "papaya salad",
         "milk chocolate, spreads and mascarpone",
     }
 
@@ -836,3 +841,82 @@ def test_every_row_alone_only_adds_caution_and_adds_something() -> None:
         name = row.hebrew.split("|")[0]
         assert row.id in _ids(name), row.id
         assert any([_check(given, {"name": name}) for given in plain]), row.id
+
+
+# --- The rows of the third check (2026-12-24) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("dish", "added"),
+    [
+        (("פילה מוסר", "על ריזוטו כמהין"), {"dairy": "possible", "meat": "possible"}),
+        (("ארנצ'יני תרד",), {"dairy": "possible", "meat": "possible"}),
+        (("Spinach arancini",), {"dairy": "possible", "meat": "possible"}),
+        (("פרנץ' טוסט",), {"dairy": "possible", "egg": "core"}),
+        (("French toast", "berries"), {"dairy": "possible", "egg": "core"}),
+        (("ביצים מקושקשות",), {"dairy": "possible"}),
+        (("סלט אבוקדו", "עם שברי נאצ'וס"), {"deep_fried": "possible"}),
+        (("Avocado salad", "crushed nachos"), {"deep_fried": "possible"}),
+        (("סביח בצלחת",), {"egg": "possible"}),
+        (("דלעת צלויה", "בקארי אדום"), dict.fromkeys(SEA, "possible")),
+        (("Roast pumpkin", "red curry"), dict.fromkeys(SEA, "possible")),
+        (("עוגיית אגוזים", "שוקולד"), {"dairy": "possible"}),
+        (("Pear", "chocolate"), {"dairy": "possible"}),
+    ],
+)
+def test_a_dish_asks_about_what_it_usually_hides(
+    dish: tuple[str, ...], added: dict[str, str]
+) -> None:
+    fixed = _groups(facts(), **dict(zip(("name", "description"), dish, strict=False)))
+    assert added.items() <= fixed.items()
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        # Milk in an omelette is not flagged (docs/DIET_PROFILES.md 4.1).
+        ("חביתת עשבים",),
+        ("Herb omelette",),
+        ("Pear", "dark chocolate"),
+        ("אגס", "שוקולד מריר"),
+        ("סלט עגבניות", "טבעות בצל סגול"),
+        ("סלט עגבניות עם טבעות בצל סגול",),
+        ("Tomato salad with red onion rings",),
+        # What only comes beside it is not what the dish is.
+        ("סלט ירוק עם פלאפל",),
+        ("Green salad with falafel",),
+        ("פלאפל דג",),
+    ],
+)
+def test_what_a_dish_does_not_hide_is_not_asked_about(dish: tuple[str, ...]) -> None:
+    fixed = _groups(facts(), **dict(zip(("name", "description"), dish, strict=False)))
+    assert {"dairy", "deep_fried", "legumes"}.isdisjoint(fixed)
+
+
+@pytest.mark.parametrize("name", ["פלאפל בפיתה", "Falafel plate"])
+def test_falafel_is_legumes(name: str) -> None:
+    assert _groups(facts(legumes="possible"), name=name)["legumes"] == "core"
+
+
+@pytest.mark.parametrize("name", ["סלט פפאיה", "Green papaya salad", "סום טאם"])
+def test_a_papaya_salad_is_pounded_with_fish_sauce(name: str) -> None:
+    fixed = _groups(facts(fish_seafood="possible"), name=name)
+    assert (fixed["fish_seafood"], fixed["shellfish"]) == ("core", "possible")
+    marked = _groups(
+        facts(), name=f"{name} ({'vegan' if name.isascii() else 'טבעוני'})"
+    )
+    assert "fish_seafood" not in marked
+
+
+def test_onion_rings_are_fried_and_may_have_flour() -> None:
+    fixed = _groups(facts(), name="טבעות בצל")
+    assert fixed["deep_fried"] == "core"
+    assert {fixed[group] for group in WHEAT} == {"possible"}
+    beside = _groups(facts(meat="core"), name="Steak with onion rings")
+    assert beside["deep_fried"] == beside["gluten"] == "possible"
+
+
+@pytest.mark.parametrize("crumbs", ["בציפוי פירורים זהובים", "מצופה פירורי עשבים"])
+def test_a_coating_of_crumbs_may_have_egg(crumbs: str) -> None:
+    fixed = _groups(facts(), name="כרובית", description=crumbs)
+    assert (fixed.get("egg") == "possible") is ("פירורי " in crumbs)
