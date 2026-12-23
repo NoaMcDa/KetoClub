@@ -27,6 +27,7 @@ import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
+import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -285,6 +286,51 @@ void main() {
       expect(find.byType(DietChosenRow), findsNothing);
       expect(find.byType(DietReasons), findsNothing);
       expect(rig.facts.calls, isEmpty);
+    });
+
+    testWidgets('keto alone from the facts keeps its score, and says why '
+        'and what to ask as any preference does (D82)', (tester) async {
+      final rig = _Rig(profiles: {DietProfile.keto});
+      rig.facts
+        ..answersKeto = true
+        ..result = MenuFactsRead(
+          menuFacts({
+            for (final id in ['ok', 'top']) id: dishFacts(),
+            'ask': dishFacts(
+              carbFacts: {CarbFact.ketoCore, CarbFact.inBread},
+              bread: DishBread.askForPlate,
+            ),
+            'no': dishFacts(
+              groups: {
+                FactGroup.gluten: FactRole.core,
+                FactGroup.grains: FactRole.core,
+              },
+              carbFacts: {CarbFact.inBread},
+              carbLoad: CarbLoad.high,
+              bread: DishBread.isTheDish,
+            ),
+          }),
+        );
+
+      await rig.pump(tester);
+
+      expect(
+        tester.widget<KetoScoreBadge>(find.byType(KetoScoreBadge).first).score,
+        6.3,
+      );
+      expect(find.byType(DietFitBadge), findsNothing);
+      expect(find.byType(DietChosenRow), findsNothing);
+      expect(_badge(_en.dietVerdictSuitable), findsNWidgets(2));
+      expect(_badge(_en.dietVerdictAskFirst), findsOneWidget);
+      expect(find.text('יש את זה בצלחת?'), findsOneWidget);
+      expect(find.text(_en.dietBreadIsTheDish), findsOneWidget);
+      // The tiles speak as the badges do.
+      expect(
+        tester
+            .widget<VerdictCounterTiles>(find.byType(VerdictCounterTiles))
+            .byPreferences,
+        isTrue,
+      );
     });
 
     testWidgets('without facts, the dishes are shown with no verdict and a '

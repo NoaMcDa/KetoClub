@@ -1368,7 +1368,7 @@ is in no record and costs nothing. The rules:
 - The counts on a restaurant's pin stay as they are. "With a change" and "ask
   first" are counted together.
 - With keto chosen alone the app shows Keton's own analysis, which does not
-  read this line.
+  read this line, unless the build reads dish facts (D82).
 
 ---
 
@@ -1403,7 +1403,7 @@ part of the dish. Look for a similar salad or plate on the menu.", "הלחם ה�
 חלק מהמנה. אפשר לחפש בתפריט סלט או צלחת דומים." It is shown when the bread
 alone refuses the dish for every chosen preference that refuses it, because a
 salad with the same bacon would not help a vegetarian. Keto chosen alone shows
-Keton's own analysis, and no hint.
+Keton's own analysis, and no hint, unless the build reads dish facts (D82).
 
 **On a menu that makes no changes** (section 11) each change is a question.
 **Draft, not approved** (`dietMayBeWithoutEn` and the lines after it in

@@ -1232,7 +1232,9 @@ limit in the company's own console too.
    The app then names it in its privacy text and terms, and in each
    request. The server answers `notConfigured` and sends nothing when the
    request names another company or none (#812), so changing to another
-   company's model needs a new build first.
+   company's model needs a new build first. Such a build asks for the facts
+   for a person who eats keto alone too (D82), so the cost the owner approves
+   must count them.
 
 **With no key, through this project (D75).** The models whose `provider` is
 `google-cloud` in `prices.json` need neither step 2 nor a $3 budget: Google

@@ -30,7 +30,10 @@ the launch is GitHub epic #851.
   the English of the bread line and of the bread hint; the Hebrew is the owner's
   (D80).
 - With keto chosen alone, the app shows Keton's own analysis, which does not follow
-  the bread rule (D80).
+  the bread rule (D80). A build that reads dish facts answers keto from them (D82).
+  It is off, it has run against stand-ins only, and three things wait for the choice
+  of the model: its keto numbers beside Keton's, the expected cost, and the owner's
+  yes to both (#847). The sentence that names the company is a draft.
 
 **Keton**
 

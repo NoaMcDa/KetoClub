@@ -1013,7 +1013,7 @@ class _MenuScreenState extends State<MenuScreen> {
           greenCount: controller.greenCount,
           yellowCount: controller.yellowCount,
           redCount: controller.redCount,
-          byPreferences: controller.judgedByPreferences,
+          byPreferences: controller.answeredFromFacts,
           filter: controller.filter,
           onFilterChanged: controller.setFilter,
         ),
@@ -1749,7 +1749,7 @@ class _MenuScreenState extends State<MenuScreen> {
         .where((row) => !controller.countsTowardTiles(row.dish))
         .length;
     final dishes = shown.length - extras;
-    final diet = controller.judgedByPreferences;
+    final diet = controller.answeredFromFacts;
     return switch (controller.filter) {
       MenuFilter.greenOnly =>
         diet ? l10n.dietShowingSuitable : l10n.menuShowingGreen,
@@ -1910,8 +1910,11 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     if (watcher == null) return null;
-    // Those are keto's verdicts, and none of them is on screen (D64).
-    if (controller.judgedByPreferences) return null;
+    // Those are the classifier's verdicts, and none of them is on screen
+    // (D64, D82).
+    if (controller.judgedByPreferences || controller.answeredFromFacts) {
+      return null;
+    }
     final checking = controller.stillCheckingCount;
     final waiting = checking > 0
         ? l10n.menuImprovingCount(checking)

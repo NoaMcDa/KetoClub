@@ -313,7 +313,8 @@ const bool kDietPreferencesEnabled = bool.fromEnvironment(
 /// issue #812), as the privacy text names it:
 /// `--dart-define=KETOCLUB_FACTS_PROVIDER=…`, the `company` of the server's
 /// model in its price table. Empty, the default, means no dish is read by
-/// anyone else, and nothing asks.
+/// anyone else, and nothing asks. With a name, keto chosen alone is
+/// answered from the facts too (D82), so every menu opened is a paid read.
 const String _configuredFactsProvider = String.fromEnvironment(
   'KETOCLUB_FACTS_PROVIDER',
 );
@@ -866,7 +867,8 @@ AppDependencies buildDependencies() {
     // the default only in a build, such as this analysis, without the define.
     // ignore: avoid_redundant_argument_values
     dietPreferencesEnabled: kDietPreferencesEnabled,
-    // What each dish holds, for the preferences other than keto (D64):
+    // What each dish holds, for the preferences (D64), keto too when the
+    // build names who reads the dishes (D82):
     // kept on the device, then the backend, with consent. The box is
     // opened on first use; the constructors send and read nothing.
     factsProvider: factsProvider,

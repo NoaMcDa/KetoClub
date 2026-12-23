@@ -27,6 +27,9 @@ final class KeptMenuFactsService implements MenuFactsService {
   final Connectivity _connectivity;
 
   @override
+  bool get answersKeto => _source.answersKeto;
+
+  @override
   Future<MenuFactsResult> factsOf(
     Menu menu, {
     required bool consentGiven,
