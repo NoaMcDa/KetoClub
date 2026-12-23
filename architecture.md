@@ -1647,9 +1647,9 @@ by replacing the whole stack with the new tab root
 (`pushNamedAndRemoveUntil`) rather than an `IndexedStack`, so the stack never
 grows — Settings pushed over a menu leaves no menu beneath the next tab (audit
 G8) — and each visit to a tab rebuilds its controller from scratch. Back from a
-lone tab root other than Explore — the browser's Back button, which a
-`Router`-less `Navigator` turns into a pop, or Android's — switches to Explore
-instead of leaving the app; Back from Explore leaves it (issue #262). `Scan`
+lone tab root other than the Map (Android's Back) switches to the Map
+instead of leaving the app; Back from the Map leaves it (issue #262). The
+browser's Back and Forward walk the pages visited (D67). `Scan`
 and `SavedScreen` are stateless placeholders with localized copy explaining what
 is missing, not stubs left silently blank; `MenuScreen` (reached from a search
 result, not a tab) and `WaiterCardSheet` (a modal) sit outside the shell.
@@ -2815,6 +2815,7 @@ earlier text: the file is the record of why.
 | D64 | [Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference](docs/decisions/D64.md) | Partly replaced by [D65](docs/decisions/D65.md); off by default |
 | D65 | [The owner's cloud answers: nothing deploys without her](docs/decisions/D65.md) | In force |
 | D66 | [The app is called Komeet](docs/decisions/D66.md) | In force |
+| D67 | [Browser Back and Forward](docs/decisions/D67.md) | In force |
 
 ---
 

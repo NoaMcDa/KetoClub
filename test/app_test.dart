@@ -447,6 +447,67 @@ void main() {
       expect(navigator.canPop(), isFalse);
     });
 
+    testWidgets("the browser's Forward opens a menu again as it was opened, "
+        'and is given its address alone (issue #644)', (tester) async {
+      // Arrange: what the app tells the browser of each page.
+      final states = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel = SystemChannels.navigation;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'routeInformationUpdated') {
+          states.add((call.arguments as Map<Object?, Object?>)['state']);
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      // What the engine sends when the browser lands on a history entry.
+      Future<void> land(String location, Object? state) async {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('pushRouteInformation', <String, Object?>{
+              'location': location,
+              'state': state,
+            }),
+          ),
+          (_) {},
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+      final map = states.last;
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(
+            '/venue/wolt/inventa',
+            arguments: const VenueOpenHint(name: 'Inventa', city: 'Tel Aviv'),
+          );
+      await tester.pumpAndSettle();
+      final menu = states.last;
+
+      // Act / Assert: Back, then Forward.
+      await land('/', map);
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(find.byType(MenuScreen), findsNothing);
+      await land('/venue/wolt/inventa', menu);
+      final screen = tester.widget<MenuScreen>(find.byType(MenuScreen));
+      expect(
+        screen.hint,
+        const VenueOpenHint(name: 'Inventa', city: 'Tel Aviv'),
+      );
+
+      // Assert
+      expect(menu, <String, Object?>{
+        'index': 2,
+        'pages': ['/', '/venue/wolt/inventa'],
+      });
+    });
+
     testWidgets("Back from the menu's Settings returns to the menu", (
       tester,
     ) async {
@@ -1871,7 +1932,7 @@ void main() {
       expect(fakes.qrScanner.scanCallCount, 1);
     });
 
-    testWidgets('MaterialApp uses the navigator key from the dependencies '
+    testWidgets('the navigator uses the key from the dependencies '
         '(issue #182)', (tester) async {
       // Arrange
       final key = GlobalKey<NavigatorState>();
