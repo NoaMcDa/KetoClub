@@ -9,8 +9,8 @@ the launch is GitHub epic #851.
 
 **Menus**
 
-- English menus get no verdicts (D40). A menu in another language than Hebrew does
-  not either.
+- English menus get no verdicts (D40). They are planned, after a small check
+  (D86). A menu in another language than Hebrew does not either.
 - Tabit and Ontopo menus cannot be read. A table's QR code that leads to Tabit
   says so (#176). Wolt and 10bis are left out on purpose (D39, D61).
 - Nothing on the device reads photos or PDFs. A build with no backend, or a backend
@@ -20,9 +20,9 @@ the launch is GitHub epic #851.
 **The dietary preferences other than keto (D64)**
 
 - The app side and the server route are built and off. No model has been chosen to
-  read the dish facts, and no paid request has been made. `docs/FACT_BAKEOFF.md` is
-  the comparison that will choose one. Claude Haiku can be asked through the
-  server's own Google project too, also off (D81).
+  read the dish facts. Small checks of models ran outside the app on 2026-12-23 and
+  none passed (#836). The app and its server have never sent a paid request. Claude
+  Haiku can be asked through the server's own Google project too, also off (D81).
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
@@ -48,6 +48,11 @@ the launch is GitHub epic #851.
 - A privacy policy page (#659).
 - The app ids and store product ids are not settled for a release, and neither are
   the logo and the loading animation (D66, #844, #846).
+
+**Simplifications that are decided and not built**
+
+- Firestore as the only database (D84), and one engine on the server (D85). Which
+  engine stays is not decided.
 
 **Hosting**
 
