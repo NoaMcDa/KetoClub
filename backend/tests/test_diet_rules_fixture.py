@@ -18,7 +18,7 @@ What the file holds:
 * ``combinations``: the preferences chosen together that the rows answer;
 * ``tree``: Keton's tree and its consistency rules over **every**
   combination of the twelve facts;
-* ``dishes``: the ninety-one dishes of the unit table;
+* ``dishes``: the ninety-six dishes of the unit table;
 * ``edges`` and ``generated``: records at the edge of the validator, and
   seeded random ones, all valid;
 * ``invalid``: records the validator refuses, each with its reasons. A break
@@ -29,7 +29,8 @@ A row's answer is its rule code alone, or ``[code, groups, notes, actions]``
 when it has any of the three; an action is ``kind:group:evidence``. In
 ``delivery`` an answer equal to the restaurant's is ``null``. A combined
 answer is ``[combination, restaurant, delivery]``, each of the last
-two ``[code, profile, groups, notes]``.
+two ``[code, profile, groups, notes]``. ``onlyBread`` names the profiles that
+refuse the dish for its bread alone, and is left out when there are none.
 """
 
 import json
@@ -43,6 +44,7 @@ from typing import Any, Final
 
 from app.facts.names import (
     SUBSETS,
+    Bread,
     CarbLoad,
     DairyKind,
     Group,
@@ -57,6 +59,7 @@ from app.facts.profiles import (
     STARCH_ACTIONS,
     CombinedVerdict,
     combined_verdict,
+    only_the_bread,
     verdict,
     waiter_actions,
 )
@@ -131,8 +134,10 @@ def _row(record: Mapping[str, Any], combinations: Iterable[int]) -> dict[str, An
     facts = parse(record)
     restaurant = [_answer(facts, profile, False) for profile in Profile]
     delivery = [_answer(facts, profile, True) for profile in Profile]
+    bread = [p for p in Profile if only_the_bread(facts, verdict(facts, p))]
     return {
         "record": record,
+        **({"onlyBread": bread} if bread else {}),
         "restaurant": restaurant,
         "delivery": [
             None if there == here else there
@@ -276,6 +281,15 @@ def _random_record(rng: Random) -> dict[str, Any]:
         record["also_dairy_kind"] = _pick(rng, dict.fromkeys(names, 1))
     if rng.random() < 0.15:
         record["potato"] = True
+    # And what it says of the bread and of the menu's mark (D80).
+    if "in_bread" in record["carb_facts"] and rng.random() < 0.6:
+        built_in = (
+            groups["grains"] == "core" and "keto_core" not in record["carb_facts"]
+        )
+        record["bread"] = (Bread.IS_THE_DISH if built_in else Bread.ASK_FOR_PLATE).value
+    if "missing_info" in record["carb_facts"] and rng.random() < 0.5:
+        absent = [name for name, role in groups.items() if role == "none"]
+        record["ruled_out"] = [name for name in absent if rng.random() < 0.9]
     # An optional key that says nothing may be left out.
     for key in OPTIONAL_KEYS:
         if record[key] in ({}, [], "none") and rng.random() < 0.3:
@@ -359,6 +373,7 @@ def _edges() -> list[dict[str, Any]]:
         _base(evidence={"dairy": "\n גבינה \t"}),
         # The server's own keys, saying nothing and saying something.
         _base(also_possible=[], also_dairy_kind="none", potato=False),
+        _base(bread="none", ruled_out=[]),
         _base(also_possible=["dairy"], also_dairy_kind="butter", potato=True),
         # The order of a list means nothing.
         _base(carb_facts=["keto_option_exists", "carb_choice", "keto_core"]),
@@ -436,6 +451,7 @@ def _document() -> dict[str, Any]:
             "carb_load": list(CarbLoad),
             "dairy_kind": list(DairyKind),
             "sugar_kind": list(SugarKind),
+            "bread": list(Bread),
             "carb_facts": list(FACTS),
             "carb_flags": list(FLAGS),
             "profile": list(Profile),
@@ -446,6 +462,7 @@ def _document() -> dict[str, Any]:
                 "choose",
                 "ask",
                 "ask_contents",
+                "ask_for_plate",
                 *(kind for kind, _ in STARCH_ACTIONS),
             ],
         },

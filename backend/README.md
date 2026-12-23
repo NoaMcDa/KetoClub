@@ -597,7 +597,9 @@ the package the bake-off uses (`app/facts_model/`: instructions, request
 shapes, reply reading, prices). A dish goes out as its heading, name,
 description and options under an id made up for the request (`d1`…); an
 answer for any other id is dropped. Every record must pass
-`app.facts.record.validate`. Bad, missing and lost answers are asked for in
+`app.facts.record.validate`, and is then corrected from the menu's own words and
+by the bread rule (D80) and given what such a dish usually hides (D77), all in
+`app/facts/reading.py`. Bad, missing and lost answers are asked for in
 one more request, at most one batch; what is still missing is `unread`, and
 so is a dish past `FACTS_MAX_DISHES` or longer than 8,000 characters, which
 is never sent.
@@ -623,7 +625,8 @@ month=2026-12 used_usd=5.61 cap_usd=7.00`. Two things it is not:
 
 **The cache** (`facts_cache`). Keyed by the dishes' ids and text, the record's
 schema version, the model and a fingerprint of its instructions, schema and
-settings; so a changed dish, prompt or model is read again and nothing else
+settings, and of the word lists the server corrects records with; so a changed
+dish, prompt, word list or model is read again and nothing else
 is. It is read before the key and the budget, so a menu read once
 costs nothing for anyone, even in a month whose money is gone. Kept **90
 days**: facts about a dish's text do not go stale, so the time only decides

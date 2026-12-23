@@ -14,8 +14,9 @@ no dish id, install id, venue name, address or place is ever in a request.
 
 **Every record is checked.** An answer counts only for an id the batch asked
 about, exactly once. :func:`app.facts.repair.repair` mends what has one
-careful reading, :func:`app.facts.dish_table.with_usual` adds what such a dish
-usually hides (D77), and the record counts only when
+careful reading, :func:`app.facts.reading.as_kept` then corrects it from the
+menu's own words, reads its bread by the owner's rule (D80) and adds what such
+a dish usually hides (D77), and the record counts only when
 :func:`app.facts.repair.answer_errors` then finds nothing wrong with it.
 Dishes with no such answer are asked for once more, in one retry batch; a
 dish that fails there too is given up on.
@@ -45,7 +46,8 @@ from typing import Any, Final, Literal, Protocol
 import httpx
 
 from app.config import Settings
-from app.facts.dish_table import TABLE_FINGERPRINT, with_usual
+from app.facts.menu_words import MenuLine
+from app.facts.reading import READING_FINGERPRINT, as_kept
 from app.facts.repair import answer_errors, repair
 from app.facts_model.cost import ceiling_usd, request_usd
 from app.facts_model.parse import parse_reply
@@ -233,12 +235,12 @@ class ModelExtractor:
 
     @property
     def fingerprint(self) -> str:
-        """The sha256 of a request with no dishes in it and of the table
-        that is applied to its answers (D77). The output cap is
+        """The sha256 of a request with no dishes in it and of what the server
+        does with its answers (D77, D80). The output cap is
         left out: it decides whether an answer fits, not what it says."""
         body = self._body("", max_output=0)
         text = json.dumps(body, ensure_ascii=False, sort_keys=True)
-        return hashlib.sha256((text + TABLE_FINGERPRINT).encode("utf-8")).hexdigest()
+        return hashlib.sha256((text + READING_FINGERPRINT).encode("utf-8")).hexdigest()
 
     @property
     def ready(self) -> bool:
@@ -373,14 +375,17 @@ def served(
     facts: FactsRecord, dish: KetonDishInput, *, dish_table: bool = True
 ) -> FactsRecord:
     """A model's record of ``dish`` as the server would keep it: tidied,
-    mended and, unless ``dish_table`` is off (only the bake-off turns it
-    off), with what such a dish usually hides."""
-    record = repair(tidied(facts))
+    mended and, unless ``dish_table`` is off (only the bake-off turns it off),
+    corrected from the dish's words (:mod:`app.facts.reading`)."""
     if not dish_table:
-        return record
-    return with_usual(
-        record, name=dish.name, description=dish.description, category=dish.category
+        return repair(tidied(facts))
+    line = MenuLine(
+        name=dish.name,
+        description=dish.description,
+        category=dish.category,
+        options=tuple(value.name for group in dish.options for value in group.values),
     )
+    return as_kept(tidied(facts), line)
 
 
 def tidied(facts: FactsRecord) -> FactsRecord:

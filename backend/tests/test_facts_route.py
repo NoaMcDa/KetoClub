@@ -127,7 +127,7 @@ def test_the_price_table_chooses_the_model(
     with client(facts_settings(FACTS_MODEL=model)) as test_client:
         response = post(
             test_client,
-            menu(dish("a", "סטייק")),
+            menu(dish("a", "סלט ירוק")),
             provider=load_prices()[model].company,
         )
 

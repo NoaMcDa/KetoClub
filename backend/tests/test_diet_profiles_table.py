@@ -1,6 +1,6 @@
 """The unit table of dish facts and diet profiles (D64; version 3).
 
-Ninety-one **invented** dishes of the kind Israeli restaurants serve, each
+Ninety-six **invented** dishes of the kind Israeli restaurants serve, each
 with its full fact record and the rule code every profile must give it, in
 restaurant mode and, where it differs, in delivery mode, and the notes that
 go with a verdict. No dish, price or wording here comes from a real menu.
@@ -16,7 +16,7 @@ The expected codes and notes were written by hand from the specification,
 not copied from the code's output: a difference between the two is a
 finding. Version 2 re-derived every row after the research of
 ``docs/DIET_RESEARCH.md``; version 3 follows the owner's answers, those of
-2026-12-23 (D78) included.
+2026-12-23 (D78, D80) included.
 """
 
 from dataclasses import dataclass
@@ -25,7 +25,10 @@ from typing import Any
 
 import pytest
 
+from app.facts.bread import with_bread
+from app.facts.menu_words import MenuLine
 from app.facts.names import (
+    Bread,
     CarbLoad,
     DairyKind,
     Group,
@@ -89,6 +92,10 @@ class Row:
     """The kind of dairy that may hide there; ``none`` when none does."""
     potato: bool
     """Whether the dish names a potato (the server's)."""
+    bread: str
+    """What the bread is to the dish (the server's)."""
+    ruled_out: list[str]
+    """What the menu's mark says is not in it (the server's)."""
     note: str
     """Why a boundary case is decided the way it is; may be empty."""
 
@@ -99,6 +106,8 @@ class Row:
             "also_possible": list(self.also),
             "also_dairy_kind": self.also_kind,
             "potato": self.potato,
+            "bread": self.bread,
+            "ruled_out": list(self.ruled_out),
         }
         return {
             "item_type": self.item_type,
@@ -139,6 +148,8 @@ def _row(
     also: str = "",
     also_kind: str = "none",
     potato: bool = False,
+    bread: str = "none",
+    ruled_out: str = "",
     note: str = "",
 ) -> Row:
     """A :class:`Row` from the compact notation the table is written in.
@@ -151,7 +162,7 @@ def _row(
     ``expect`` is thirteen codes in :class:`Profile`'s order; ``delivery`` is
     ``profile=code`` items for the profiles whose code differs in delivery
     mode; ``notes`` is ``profile=note,note`` items; ``also`` is the groups that
-    may hide in a second part.
+    may hide in a second part, and ``ruled_out`` those the menu's mark excludes.
     """
     roles: dict[str, str] = {}
     evidence: dict[str, str] = {}
@@ -191,6 +202,8 @@ def _row(
         also=also.split(),
         also_kind=also_kind,
         potato=potato,
+        bread=bread,
+        ruled_out=ruled_out.split(),
         note=note,
     )
 
@@ -278,9 +291,10 @@ TABLE: tuple[Row, ...] = (
         delivery="low_carb=LX3 gluten_free=X2",
         notes="low_carb=low_carb_legumes",
         also="gluten grains refined_grain",
+        bread="ask_for_plate",
         note=(
-            "The pita is a container filled at assembly: order the plate "
-            "version. This menu line offers none, so delivery mode refuses. "
+            "Falafel is sold on a plate in many places: ask for it (D80). "
+            "This menu line offers none, so delivery mode refuses. "
             "Flour in the falafel mix is usual too: the pita is removable, "
             "and the mix is a question of its own."
         ),
@@ -470,10 +484,11 @@ TABLE: tuple[Row, ...] = (
         expect="R4 LX1 S0 P2 X1 S0 X1 S0 S0 S0 X1 X1 X1",
         notes="lactose_free=low_lactose",
         note=(
-            "The bread is cooked with the cheese, not filled at assembly: "
-            "built in. A sandwich whose bread is built in is a high carb "
-            "load."
+            "The bread is the dish, as in every sandwich, and here it is "
+            "cooked with the cheese too. Bread that is the dish is a high "
+            "carb load."
         ),
+        bread="is_the_dish",
     ),
     _row(
         "סביח בפיתה",
@@ -486,8 +501,9 @@ TABLE: tuple[Row, ...] = (
         carb="keto_core in_bread | check_coating",
         expect="Y2 LM2 S0 P2 S0 S0 M1 S0 S0 S0 M1 M1 M1",
         delivery="keto=R7 low_carb=LX3 gluten_free=X2 vegan=X2 paleo=X2 whole_food=X2",
+        bread="ask_for_plate",
         note=(
-            "A sabich salad is the same dish without bread. Leaving the "
+            "A sabich plate is the same dish without bread: ask for it. Leaving the "
             "egg out is reasoning only: no source was read for it. How the "
             "aubergine was fried is not written: possible."
         ),
@@ -1122,21 +1138,18 @@ TABLE: tuple[Row, ...] = (
         "Smoked salmon bagel",
         text="גבינת שמנת, בצל סגול, צלפים",
         groups="dairy=removable:גבינת שמנת; "
-        + _BREAD.format("בייגל")
+        + _DOUGH.format("בייגל")
         + "; fish_seafood=core:סלמון מעושן",
         kind="other",
         protein="medium",
-        load="trace",
-        carb="keto_core in_bread",
-        expect="Y2 LM2 S0 P2 M1 M1 M1 X1 S0 S0 X1 M1 M1",
-        delivery=(
-            "keto=R7 low_carb=LX3 dairy_free=X2 lactose_free=X2 "
-            "gluten_free=X2 paleo=X2 whole_food=X2"
-        ),
+        load="high",
+        carb="in_bread",
+        expect="R4 LX1 S0 P2 M1 M1 X1 X1 S0 S0 X1 X1 X1",
+        delivery="dairy_free=X2 lactose_free=X2",
+        bread="is_the_dish",
         note=(
-            "Smoked fish is fish_seafood, never processed_meat. A bagel "
-            "filled to order is a container; one sold ready from a display "
-            "case would be built in."
+            "Smoked fish is fish_seafood, never processed_meat. The bagel is "
+            "the dish (D80); the cream cheese in it can still be left out."
         ),
     ),
     _row(
@@ -1243,6 +1256,7 @@ TABLE: tuple[Row, ...] = (
             "The meat is cooked inside the pita, so the pita is built in: "
             "there is no plate version to suggest."
         ),
+        bread="is_the_dish",
     ),
     _row(
         "שווארמה עוף בפיתה",
@@ -1404,17 +1418,15 @@ TABLE: tuple[Row, ...] = (
         "כריך פסטרמה",
         "Pastrami sandwich",
         text="פסטרמה, חרדל, חסה ועגבנייה",
-        groups=_BREAD.format("כריך") + "; meat=core:פסטרמה; processed_meat=core:פסטרמה",
+        groups=_DOUGH.format("כריך") + "; meat=core:פסטרמה; processed_meat=core:פסטרמה",
         protein="high",
-        load="trace",
-        carb="keto_core in_bread",
-        expect="Y2 LM2 S0 P1 S0 S0 M1 X1 X1 S0 X1 M1 X1",
-        delivery="keto=R7 low_carb=LX3 gluten_free=X2 paleo=X2",
-        notes="paleo=paleo_processed_meat",
+        load="high",
+        carb="in_bread",
+        expect="R4 LX1 S0 P1 S0 S0 X1 X1 X1 S0 X1 X1 X1",
+        bread="is_the_dish",
         note=(
-            "A sandwich filled when it is ordered is its filling on a "
-            "plate: the bread is removable. A toastie (row 16) and a ready "
-            "sandwich keep theirs."
+            "The owner's rule of 2026-12-23 (D80): the bread of a sandwich is "
+            "the dish and does not come off, whenever it was filled."
         ),
     ),
     _row(
@@ -1652,6 +1664,77 @@ TABLE: tuple[Row, ...] = (
             "note that says it has a little."
         ),
     ),
+    _row(
+        "טורטיית עוף",
+        "Chicken wrap",
+        text="חזה עוף, אבוקדו, חסה",
+        groups=_DOUGH.format("טורטיית") + "; meat=core:חזה עוף",
+        protein="high",
+        load="high",
+        carb="in_bread",
+        expect="R4 LX1 S0 P1 S0 S0 X1 X1 X1 S0 X1 X1 X1",
+        bread="is_the_dish",
+        note="A filled tortilla is a sandwich (D80): nothing else is refused.",
+    ),
+    _row(
+        "טאקו דג",
+        "Fish taco",
+        text="טורטיית תירס, דג לבן, סלסה",
+        groups="grains=core:טורטיית תירס; fish_seafood=core:דג לבן",
+        protein="high",
+        load="high",
+        carb="in_bread",
+        expect="R4 LX1 S0 P1 S0 S0 S0 X1 S0 S0 X1 X1 S0",
+        bread="is_the_dish",
+        note=(
+            "Corn is a grain and has no gluten: a corn taco is refused for its "
+            "carbs and its grain, and judged for gluten by its own flour."
+        ),
+    ),
+    _row(
+        "ברוסקטה עגבניות",
+        "Tomato bruschetta",
+        text="עגבניות, שום, שמן זית",
+        groups=_DOUGH.format("ברוסקטה"),
+        protein="low",
+        load="high",
+        carb="in_bread",
+        expect="R4 LX1 S0 P3 S0 S0 X1 S0 S0 S0 S0 X1 X1",
+        bread="is_the_dish",
+        note="The name itself is the bread, so the bread is the dish.",
+    ),
+    _row(
+        "סלמון צלוי על מצע בריוש",
+        "Roasted salmon on brioche",
+        groups="dairy=possible:בריוש; "
+        + _BREAD.format("בריוש")
+        + "; fish_seafood=core:סלמון; egg=possible:בריוש",
+        kind="other",
+        protein="high",
+        load="trace",
+        carb="keto_core in_bread",
+        expect="Y2 LM2 S0 P1 M2 M2 M1 X1 S0 S0 X1 M1 M1",
+        delivery="keto=R7 low_carb=LX3 gluten_free=X2 paleo=X2 whole_food=X2",
+        note=(
+            "The bread is only what the salmon lies on, and the name is not a "
+            "bread's: it comes off."
+        ),
+    ),
+    _row(
+        "תבשיל היום",
+        "Stew of the day",
+        text="טבעוני",
+        protein="unknown",
+        load="unknown",
+        carb="missing_info",
+        expect="Y5 LM3 M3 P4 S0 S0 M3 S0 S0 S0 S0 M3 M3",
+        ruled_out="dairy meat fish_seafood shellfish egg honey processed_meat gelatin",
+        note=(
+            "What is in it is not written, and the menu's own mark says what "
+            "is not: every preference that avoids only animal foods is "
+            "answered (D80), and the others ask."
+        ),
+    ),
 )
 
 # --- What a code means, written apart from the code under test --------------
@@ -1702,6 +1785,12 @@ def test_every_row_is_a_valid_record(row: Row) -> None:
 def test_evidence_is_copied_from_the_dish(row: Row) -> None:
     dish_text = f"{row.name}\n{row.text}"
     assert [w for w in row.evidence.values() if w not in dish_text] == []
+
+
+@pytest.mark.parametrize("row", TABLE, ids=lambda row: row.gloss)
+def test_the_bread_of_every_row_is_what_the_code_reads_in_its_words(row: Row) -> None:
+    record = row.record()
+    assert with_bread(record, MenuLine(row.name, row.text)) == record
 
 
 @pytest.mark.parametrize(("row", "profile", "delivery"), _CASES)
@@ -1756,6 +1845,7 @@ def test_the_table_covers_every_value_of_the_new_facts() -> None:
     assert {row.load for row in TABLE} == set(CarbLoad)
     assert {row.dairy_kind for row in TABLE} == set(DairyKind)
     assert {row.sugar_kind for row in TABLE} == set(SugarKind)
+    assert {row.bread for row in TABLE} == set(Bread)
     noted = {n for row in TABLE for listed in row.notes.values() for n in listed}
     assert noted == set(Note)
 
@@ -1800,6 +1890,10 @@ def _groups_cell(row: Row) -> str:
         parts.append(f"may also hide: {names}{kind}")
     if row.potato:
         parts.append("a potato")
+    if row.bread != "none":
+        parts.append(f"bread `{row.bread}`")
+    if row.ruled_out:
+        parts.append("ruled out: " + ", ".join(f"`{g}`" for g in row.ruled_out))
     return "; ".join(parts) or "none"
 
 
@@ -1814,8 +1908,9 @@ def render() -> str:
         "",
         "A group that is not listed is `none`. The words in brackets are the",
         'evidence. "option" means the group is in `option_exists`, and "kind"',
-        'is the dish\'s `dairy_kind` or `sugar_kind`. "May also hide" and "a',
-        'potato" are the keys the server adds. "Load" is `carb_load`.',
+        'is the dish\'s `dairy_kind` or `sugar_kind`. "May also hide", "a',
+        'potato", "bread" and "ruled out" are the keys the server adds. "Load"',
+        "is `carb_load`.",
         "",
         "| # | Dish | Type | Groups | Protein | Load | Carb facts | Flags |",
         "|---|---|---|---|---|---|---|---|",

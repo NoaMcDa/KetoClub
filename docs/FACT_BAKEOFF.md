@@ -181,7 +181,7 @@ On PowerShell write each command on one line, without the `\`.
 |---|---|---|
 | `--models a,b` | none | Names from `--list-models`, in the order to run |
 | `--truth FILE` | none | Scores the answers. Without it: validity, cost, speed and agreement only |
-| `--no-dish-table` | off | Scores without the table of what dishes usually hide (D77). The server uses the table |
+| `--no-dish-table` | off | Scores without the table of what dishes usually hide (D77), and without the bread rule and the corrections of D80. The server uses them all |
 | `--max-usd N` | 2.00 | The spending limit of the whole run |
 | `--max-requests N` | 30 | The most requests one provider ever gets, over every run, retries included |
 | `--max-dishes-per-request N` | 60 | A longer menu is split into parts |
@@ -240,7 +240,8 @@ treat them like the menus themselves.
 **Did the answers come, and were they valid.** Every dish ends in exactly
 one of four states; none is dropped, and the predictions file keeps each
 record as the model wrote it. For the scores below, a valid record is first
-mended as the server mends it, and given what such a dish usually hides (D77,
+mended as the server mends it, corrected from the menu's own words and by the
+bread rule (D80), and given what such a dish usually hides (D77; all of it
 unless `--no-dish-table`):
 
 - *answered*: a record that is valid against the schema.
