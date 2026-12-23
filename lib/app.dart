@@ -455,6 +455,7 @@ Route<void>? generateRoute(
             showSupport: dependencies.tipJar != null,
             showMySuggestions: dependencies.suggestionClient.isConfigured,
             showDietPreferences: dependencies.dietPreferencesEnabled,
+            factsProvider: dependencies.factsProvider,
           ),
         ),
       ),
@@ -509,7 +510,10 @@ Route<void>? generateRoute(
       builder: (context) => AppShell(
         currentIndex: AppShell.settingsIndex,
         pageTitle: AppLocalizations.of(context)!.termsTitle,
-        child: TermsScreen(backendConfigured: dependencies.backendConfigured),
+        child: TermsScreen(
+          backendConfigured: dependencies.backendConfigured,
+          factsProvider: dependencies.factsProvider,
+        ),
       ),
     );
   }

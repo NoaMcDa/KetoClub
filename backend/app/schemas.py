@@ -454,6 +454,9 @@ class FactsRequest(WireModel):
     """``POST /v1/facts``: a menu the client already holds, to read (D64)."""
 
     menu: Menu
+    provider: Annotated[str, Field(max_length=40)] | None = None
+    """The company the app's privacy text names as the one that reads the
+    dishes (#812); nothing is read unless it is the one that would."""
 
 
 class MenuFactsBody(WireModel):

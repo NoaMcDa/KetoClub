@@ -240,6 +240,10 @@ talk to a backend — any platform, since D25.
 preferences (D64, `docs/DIET_APP_PLAN.md`): the question on a fresh install,
 `/preferences` and Settings' "My preferences" card. It is off by default and
 must stay off in a release until the menu and the map follow the choice.
+With it, `--dart-define=KETOCLUB_FACTS_PROVIDER=<company>` names the company
+whose model reads the dishes (the `company` of the server's `FACTS_MODEL` in
+`backend/app/facts_model/prices.json`): the privacy text and the terms say
+it, and with none, or another than the server's, no dish is read (#812).
 
 A **release** build (`--release`) takes a public backend only over
 `https://` (#171): `http://` to a public host is treated as no backend at

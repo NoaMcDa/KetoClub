@@ -21,7 +21,14 @@ from app.facts.record import parse
 from app.services.write_cap import CapCheck
 from tests.analysis_support import HEADERS, INSTALL_ID, client, database_text
 from tests.fact_bakeoff_support import ENV, facts
-from tests.facts_support import URL, FakeModel, dish, facts_settings, menu
+from tests.facts_support import (
+    PROVIDER,
+    URL,
+    FakeModel,
+    dish,
+    facts_settings,
+    menu,
+)
 from tests.server_engine import sign_in, stand_in_engine
 from tests.test_diet_profiles_table import TABLE
 from tests.test_diet_rules_fixture import COMBINATIONS, FIXTURE
@@ -161,7 +168,9 @@ def _upload(server: TestClient, body: dict[str, Any] = MENU, **changes: Any) -> 
 
 
 def _read_facts(server: TestClient, body: dict[str, Any] = MENU) -> None:
-    response = server.post("/v1/facts", json={"menu": body}, headers=HEADERS)
+    response = server.post(
+        "/v1/facts", json={"menu": body, "provider": PROVIDER}, headers=HEADERS
+    )
     assert response.status_code == 200
 
 

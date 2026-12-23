@@ -125,8 +125,13 @@ class SettingsScreen extends StatefulWidget {
     this.showSupport = false,
     this.showMySuggestions = false,
     this.showDietPreferences = false,
+    this.factsProvider,
     super.key,
   });
+
+  /// The company the consent text names as the one whose model reads the
+  /// dishes for the preferences (D64, issue #812); null names none.
+  final String? factsProvider;
 
   /// Reads the app's version and build number (issue #258).
   final AppInfo appInfo;
@@ -533,7 +538,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
-                children: [_GroupNote(_consentBody(l10n))],
+                children: [
+                  _GroupNote(_consentBody(l10n)),
+                  if (widget.factsProvider case final provider?)
+                    _GroupNote(l10n.factsProviderNote(provider)),
+                ],
               ),
             ),
             CheckboxListTile(

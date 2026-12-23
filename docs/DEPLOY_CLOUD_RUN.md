@@ -88,7 +88,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
-| Identity | `ketoclub-backend@…` with **two project roles, `roles/datastore.user`** (D47) and **`roles/firebaseauth.viewer`** (#762; not with `FIREBASE_PROJECT_ID=''`) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings), look up a signed-in user (to see whether the sign-in was revoked) and read the secrets below. Deleting an account needs one more grant: `docs/ACCOUNTS_SETUP.md`, section 5 |
+| Identity | `ketoclub-backend@…` with **three project roles, `roles/datastore.user`** (D47), **`roles/firebaseauth.viewer`** (#762) and **`ketoclubAccountDeleter`**, a role of ours that holds `firebaseauth.users.delete` alone (#811; neither of the last two with `FIREBASE_PROJECT_ID=''`) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings), look up a signed-in user (to see whether the sign-in was revoked) and read the secrets below. It can delete a sign-in, which it does only when its owner deletes the account |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
@@ -308,7 +308,8 @@ deploy/cloud-run/setup.sh
 Enables the APIs, creates the image repository in me-west1 with a cleanup
 policy (keep the two newest images), and the service's own identity, which
 may look up a signed-in user in the Firebase project
-(`roles/firebaseauth.viewer`). Safe to run again.
+(`roles/firebaseauth.viewer`) and delete one (`ketoclubAccountDeleter`, a
+custom role the script makes, #811). Safe to run again.
 
 ### Step 3b. Firestore
 
@@ -1194,6 +1195,19 @@ provider's own console as well.
    the three in `config.sh` in a reviewed commit, or as repository variables
    of the same names for the automatic deploys (section 17). The deploy
    account must be able to see the secret, as it does the admin token.
+
+4. Build the app with the company that receives the dishes, the `company`
+   of the model's entry in `prices.json`:
+
+   ```bash
+   flutter build ... --dart-define=KETOCLUB_DIET_PREFERENCES=true \
+     --dart-define=KETOCLUB_FACTS_PROVIDER=<company>
+   ```
+
+   The app then names it in its privacy text and terms, and in each
+   request. The server answers `notConfigured` and sends nothing when the
+   request names another company or none (#812), so changing to another
+   company's model needs a new build first.
 
 To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
 

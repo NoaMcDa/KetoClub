@@ -60,7 +60,17 @@ expect "keeps two images" "set-cleanup-policies ketoclub .*--no-dry-run"
 expect "creates the service's identity" "iam service-accounts create ketoclub-backend"
 expect "enables Firebase Authentication's API (#762)" "services enable --project test-project identitytoolkit.googleapis.com"
 expect "the service may look a signed-in user up (#762)" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role roles/firebaseauth.viewer "
-absent "and may not change one" "roles/firebaseauth.admin"
+absent "and is no administrator of them" "roles/firebaseauth.admin"
+expect "a role that may delete a sign-in and nothing else (#811)" "iam roles create ketoclubAccountDeleter --project test-project .*--permissions firebaseauth.users.delete --format none"
+expect "the service has it" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubAccountDeleter "
+fresh
+FAKE_ROLE=False "${scripts}/setup.sh" >/dev/null
+absent "the role is made once" "iam roles (create|undelete)"
+expect "and granted again" "--role projects/test-project/roles/ketoclubAccountDeleter "
+fresh
+FAKE_ROLE=True "${scripts}/setup.sh" >/dev/null
+expect "a deleted role is brought back" "iam roles undelete ketoclubAccountDeleter --project test-project"
+absent "not made anew" "iam roles create"
 fresh
 FIREBASE_PROJECT_ID=other-project "${scripts}/setup.sh" >/dev/null
 expect "in the project the sign-ins are in" "projects add-iam-policy-binding other-project .*--role roles/firebaseauth.viewer "

@@ -40,6 +40,7 @@ final class BackendMenuFactsService implements MenuFactsService {
     required this._client,
     required this.baseUrl,
     required this._installIdStore,
+    required this.provider,
     this.timeout = analysisRequestTimeout,
   });
 
@@ -48,6 +49,11 @@ final class BackendMenuFactsService implements MenuFactsService {
 
   /// KetoClub's backend.
   final Uri baseUrl;
+
+  /// The company this build's privacy text names as the one whose model
+  /// reads the dishes (issue #812). Sent with each request: the backend
+  /// refuses, and sends nothing on, unless it is the one it would ask.
+  final String provider;
 
   /// How long the request is given before it is abandoned.
   final Duration timeout;
@@ -73,7 +79,10 @@ final class BackendMenuFactsService implements MenuFactsService {
               'Content-Type': 'application/json',
               backendInstallIdHeader: installId,
             },
-            body: jsonEncode(<String, Object?>{'menu': menu.toJson()}),
+            body: jsonEncode(<String, Object?>{
+              'menu': menu.toJson(),
+              'provider': provider,
+            }),
           )
           .timeout(timeout);
     } on TimeoutException {

@@ -179,6 +179,7 @@ class AppDependencies {
     this.moderationClient = const NoModerationClient(),
     this.suggestionClient = const NoSuggestionClient(),
     this.dietPreferencesEnabled = false,
+    this.factsProvider,
     this.menuFacts = const NoMenuFactsService(),
   });
 
@@ -362,6 +363,11 @@ class AppDependencies {
   /// Whether this build lets a person choose dietary preferences (D64).
   /// False until the menu and the map are judged by them.
   final bool dietPreferencesEnabled;
+
+  /// The company whose model reads the dishes for those preferences, which
+  /// the privacy text and the terms name (issue #812); null when no dish is
+  /// sent to one.
+  final String? factsProvider;
 
   /// Reads what each dish of a menu holds, for the preferences other than
   /// keto (D64).

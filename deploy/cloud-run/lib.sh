@@ -51,6 +51,24 @@ grant_project_role() {
     --format none
 }
 
+# Makes the custom role that may delete a sign-in and nothing else, unless
+# the project named by $1 has it (#811), and prints its full name. A role
+# deleted in the last 7 days is brought back, since its id cannot be reused.
+ensure_account_deleter_role() {
+  local project="$1" id=ketoclubAccountDeleter deleted
+  if deleted="$(gcloud iam roles describe "${id}" --project "${project}" \
+    --format 'value(deleted)' 2>/dev/null)"; then
+    if [[ "${deleted}" == "True" ]]; then
+      gcloud iam roles undelete "${id}" --project "${project}" --format none >&2 || return 1
+    fi
+  else
+    gcloud iam roles create "${id}" --project "${project}" \
+      --title "KetoClub account deletion" \
+      --permissions firebaseauth.users.delete --format none >&2 || return 1
+  fi
+  echo "projects/${project}/roles/${id}"
+}
+
 # True when the secret exists in Secret Manager.
 secret_exists() {
   gcloud secrets describe "$1" --project "${PROJECT_ID}" >/dev/null 2>&1

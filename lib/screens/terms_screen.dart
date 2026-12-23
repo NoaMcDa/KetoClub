@@ -25,12 +25,16 @@ const String termsRoutePath = '/terms';
 /// reaches every paragraph without the list building it first.
 class TermsScreen extends StatelessWidget {
   /// Creates the page for a build with or without a KetoClub backend
-  /// ([backendConfigured]).
-  const new({this.backendConfigured = false, super.key});
+  /// ([backendConfigured]), naming the [factsProvider] when it has one.
+  const new({this.backendConfigured = false, this.factsProvider, super.key});
 
   /// Whether this build has a KetoClub backend (issue #330, D32): menus go
   /// to its server to be analysed, or every menu stays on the device.
   final bool backendConfigured;
+
+  /// The company whose model reads the dishes for the preferences (D64,
+  /// issue #812); null when no dish is sent to one.
+  final String? factsProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,7 @@ class TermsScreen extends StatelessWidget {
               for (final paragraph in termsMenuParagraphs(
                 l10n,
                 backendConfigured: backendConfigured,
+                factsProvider: factsProvider,
               ))
                 _Paragraph(paragraph),
               _Heading(l10n.termsLocationHeading),
@@ -67,13 +72,17 @@ class TermsScreen extends StatelessWidget {
 /// The menus section's paragraphs for a build (D42). With a backend: what
 /// is sent to KetoClub's server to be analysed (D25, D32), what it keeps
 /// (D24, D31, D39), the install id (D12, D24) and what turning analysis off
-/// in Settings does. Without one: every menu stays on the device.
+/// in Settings does, and, in a build that names a [factsProvider], who
+/// reads the dishes for the preferences (issue #812). Without one: every
+/// menu stays on the device.
 List<String> termsMenuParagraphs(
   AppLocalizations l10n, {
   required bool backendConfigured,
+  String? factsProvider,
 }) => backendConfigured
     ? [
         l10n.termsMenusServer,
+        if (factsProvider != null) l10n.factsProviderNote(factsProvider),
         l10n.termsMenusKept,
         l10n.termsMenusInstallId,
         l10n.termsMenusTurnOff(l10n.settingsAiPrivacy),

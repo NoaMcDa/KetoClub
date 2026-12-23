@@ -41,6 +41,7 @@ BackendMenuFactsService _service(
   client: MockClient(answer),
   baseUrl: Uri.parse('https://api.ketoclub.test/'),
   installIdStore: FakeInstallIdStore(installId: 'install-1'),
+  provider: 'Example AI',
 );
 
 http.Response _json(Object? body, [int status = 200]) => http.Response.bytes(
@@ -78,6 +79,8 @@ void main() {
       );
       expect(jsonDecode(sent.body), {
         'menu': jsonDecode(jsonEncode(_menu.toJson())),
+        // What the privacy text names (issue #812).
+        'provider': 'Example AI',
       });
     });
 

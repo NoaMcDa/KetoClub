@@ -1247,7 +1247,9 @@ final class MenuController extends ChangeNotifier {
   /// menu is uploaded at once, keyed by the place, with the analysis only
   /// when it counts, and the answer is the store's: [PlaceNamedAndShared]
   /// or [PlaceShareFailed]. From then on [open] sends it again whenever
-  /// it has a newer analysis that counts. Never throws.
+  /// it has a newer analysis that counts. A menu the store took is kept
+  /// on the device under the place too, so its pin says at once how it
+  /// suits the user (issue #810). Never throws.
   Future<PlaceNamingOutcome> namePlace(
     RestaurantPlace place, {
     required bool share,
@@ -1282,11 +1284,14 @@ final class MenuController extends ChangeNotifier {
     }
     if (kept != null) return PlaceNamedOnDevice(kept);
 
-    final pending = _menuStore.upload(
-      _placeUpload(ref, menu, place, _countedAnalysis),
-    );
+    final analysis = _countedAnalysis;
+    final pending = _menuStore.upload(_placeUpload(ref, menu, place, analysis));
     _lastUpload = pending.then((_) {});
-    return switch (await pending) {
+    final result = await pending;
+    // Only now is the menu on the map this very one: a menu waiting for
+    // review is not (D62).
+    if (result is MenuStored) await _keepAsPlaced(menu, place, analysis);
+    return switch (result) {
       MenuStored(:final created) => PlaceNamedAndShared(created: created),
       MenuQueuedForReview() => const PlaceSentForReview(),
       // D62: with nobody signed in nothing was sent; the name is kept.
@@ -1294,6 +1299,36 @@ final class MenuController extends ChangeNotifier {
         const PlaceNamedOnDevice(PlaceKeptReason.signedOut),
       MenuStoreFailed(:final reason) => PlaceShareFailed(reason),
     };
+  }
+
+  /// Keeps [menu], which the map now shows at [place], as opening it from
+  /// its pin would (issue #810): under the place's own reference, with its
+  /// [analysis], pinned when the one it replaces was.
+  Future<void> _keepAsPlaced(
+    Menu menu,
+    RestaurantPlace place,
+    MenuAnalysed? analysis,
+  ) async {
+    final ref = VenueRef(
+      source: menu.venueRef.source,
+      platformId: place.storeKey,
+    );
+    final kept = (await _repository.savedMenus()).where(
+      (entry) => entry.ref == ref,
+    );
+    await _repository.restore(
+      CachedMenu(
+        menu: Menu(
+          venueRef: ref,
+          currency: menu.currency,
+          fetchedAt: menu.fetchedAt,
+          categories: menu.categories,
+          venueName: place.name,
+        ),
+        analysis: analysis,
+      ),
+      pinned: kept.any((entry) => entry.pinned),
+    );
   }
 
   /// Whether the open menu is a scanned one, whose name and city the user

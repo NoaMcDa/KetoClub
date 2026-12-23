@@ -46,6 +46,10 @@ class ModelEntry:
     label: str
     """The name the report shows."""
 
+    company: str
+    """Who receives the text sent, as the app's privacy text names them
+    (#812): not always the maker of the model."""
+
     provider: Provider
     """Which kind of API serves it."""
 
@@ -154,6 +158,7 @@ def _entry(raw: object, position: int) -> ModelEntry:
     return ModelEntry(
         name=name,
         label=_text(raw, "label", name),
+        company=_text(raw, "company", name),
         provider=cast(Provider, provider),
         model=_text(raw, "model", name),
         id_unverified=raw.get("id_unverified") is True,

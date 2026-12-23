@@ -121,6 +121,7 @@ final MenuFacts _facts = MenuFacts(
       }),
       baseUrl: Uri.parse(flowBackendUrl),
       installIdStore: FlowFakeInstallIdStore(),
+      provider: 'Example AI',
     )
     ..repository.stub(_ref, MenuFetched(menu: _menu));
   return (fakes: fakes, requests: requests);

@@ -108,6 +108,11 @@ class FactsExtractor(Protocol):
         ...
 
     @property
+    def company(self) -> str:
+        """Who receives the dish text (#812)."""
+        ...
+
+    @property
     def fingerprint(self) -> str:
         """Changes when the same dish could be answered differently: the
         model, its settings, the instructions or the schema."""
@@ -204,6 +209,10 @@ class ModelExtractor:
     @property
     def name(self) -> str:
         return self._entry.name
+
+    @property
+    def company(self) -> str:
+        return self._entry.company
 
     @property
     def fingerprint(self) -> str:

@@ -653,7 +653,7 @@ cache alone answered; `miss`, that the model read something of it just now.
 
 | Answer | When |
 |---|---|
-| 503 `notConfigured` | `FACTS_ENGINE=off` (answered before the body is read), or the model's key is not set and the menu is not cached |
+| 503 `notConfigured` | `FACTS_ENGINE=off` (answered before the body is read), or the model's key is not set and the menu is not cached, or the body's `provider` is not the `company` of `FACTS_MODEL` in `prices.json` (#812: the app has not told its user who reads the dishes) |
 | 503 `budgetSpent` | The month's money is used up and nothing could be read |
 | 429 `rateLimited` | The install's `FACTS_RATE_LIMIT_*` bucket is empty |
 | 502 `badResponse` | The model answered nothing usable |
