@@ -3771,6 +3771,17 @@ class AppLocalizationsHe extends AppLocalizations {
       'נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך.';
 
   @override
+  String get dietNotePaleoPotato => 'תפוח אדמה: תלוי בגרסת הפליאו שלך.';
+
+  @override
+  String dietNoteLowLactose(String food) {
+    return '$food: מעט לקטוז';
+  }
+
+  @override
+  String get dietNoteLowLactoseCheese => 'גבינה';
+
+  @override
   String get dietFactsNotConfigured =>
       'בינתיים האפליקציה יודעת לשפוט תפריטים רק לפי קיטו, ולכן התפריט הזה מוצג בלי תוצאות.';
 

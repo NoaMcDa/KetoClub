@@ -22,7 +22,8 @@ The rule codes, each defined in ``docs/DIET_PROFILES.md``:
 * an avoidance profile: ``X1`` a core group, ``X2`` (delivery only) a
   removable group the menu offers no way round, ``M1`` a removable group,
   ``M2`` a possible group, ``M3`` nothing known about the dish, ``S0``
-  suitable.
+  suitable. A group that is written in one part of the dish and usually
+  hidden in another (``also_possible``, D78) counts as both.
 * high protein: ``P1`` high, ``P2`` medium, ``P3`` low, ``P4`` unknown, and
   ``P0`` for a drink or a dip, which is not judged.
 
@@ -30,6 +31,10 @@ A note (:class:`app.facts.names.Note`) never changes a verdict. It says
 that the published versions of a diet disagree about something in the dish,
 or adds a soft caution, and it is given only with a dish the profile does
 not refuse.
+
+A dish the menu says too little about (``missing_info``) is never suitable
+for an avoidance profile or low carb. What its text does state is said to
+the waiter first, and the question what the dish contains after it.
 
 Pure: no I/O, no clock, no network.
 """
@@ -79,6 +84,7 @@ the order Keton's tree reads them."""
 
 _REFUSED: Final = frozenset({Verdict.NOT_SUITABLE, Verdict.NOT_A_DISH})
 _SOFT_ROLES: Final = frozenset({Role.POSSIBLE, Role.REMOVABLE})
+_WRITTEN_ROLES: Final = frozenset({Role.REMOVABLE, Role.CORE})
 _EVERY_DAIRY: Final = frozenset(DairyKind)
 _EVERY_SUGAR: Final = frozenset(SugarKind)
 _COOKING_FATS: Final = frozenset({DairyKind.CLARIFIED, DairyKind.BUTTER})
@@ -158,9 +164,9 @@ def _low_carb(facts: DishFacts, delivery: bool) -> Answer:
     cooked_in = _having(facts, SWEETENERS, Role.CORE)
     if cooked_in:
         return Verdict.NOT_SUITABLE, "LX2", cooked_in
-    if "missing_info" in facts.carb_facts:
-        return Verdict.MODIFIABLE, "LM3", ()
     sweet = _having(facts, SWEETENERS, Role.REMOVABLE)
+    if "missing_info" in facts.carb_facts:
+        return Verdict.MODIFIABLE, "LM3", sweet
     starch = bool(facts.carb_facts & SEPARABLE_STARCH)
     if sweet or starch:
         offered = "keto_option_exists" in facts.carb_facts
@@ -202,7 +208,19 @@ def avoid_set(facts: DishFacts, profile: Profile) -> frozenset[Group]:
     return avoided
 
 
-def _avoidance(facts: DishFacts, avoid: frozenset[Group], delivery: bool) -> Answer:
+def _also_hidden(facts: DishFacts, profile: Profile) -> frozenset[Group]:
+    """The groups ``profile`` avoids that the dish writes in one part and
+    usually hides in another. A sugar that is only usual is of kind
+    ``other``, which everyone who avoids added sugar avoids."""
+    avoided = AVOID_SETS[profile]
+    if facts.also_dairy_kind not in DAIRY_KINDS_AVOIDED.get(profile, _EVERY_DAIRY):
+        avoided -= {Group.DAIRY}
+    return avoided & facts.also_possible
+
+
+def _avoidance(facts: DishFacts, profile: Profile, delivery: bool) -> Answer:
+    avoid = avoid_set(facts, profile)
+    hidden = _also_hidden(facts, profile)
     core = _having(facts, avoid, Role.CORE)
     if core:
         return Verdict.NOT_SUITABLE, "X1", core
@@ -210,15 +228,22 @@ def _avoidance(facts: DishFacts, avoid: frozenset[Group], delivery: bool) -> Ans
     stuck = tuple(g for g in removable if g not in facts.option_exists)
     if delivery and stuck:
         return Verdict.NOT_SUITABLE, "X2", stuck
+    asked = {*_having(facts, avoid, Role.POSSIBLE), *hidden}
     if removable:
-        soft = _having(facts, avoid, Role.REMOVABLE, Role.POSSIBLE)
+        soft = tuple(g for g in Group if g in asked or g in removable)
         return Verdict.MODIFIABLE, "M1", soft
-    possible = _having(facts, avoid, Role.POSSIBLE)
+    possible = tuple(g for g in Group if g in asked)
     if possible:
         return Verdict.MODIFIABLE, "M2", possible
     if "missing_info" in facts.carb_facts:
         return Verdict.MODIFIABLE, "M3", ()
     return Verdict.SUITABLE, "S0", ()
+
+
+def _speaks_of_lactose(words: str) -> bool:
+    """Whether the menu's own words say it: a milk "ללא לקטוז" needs no
+    note that it has a little."""
+    return "לקטוז" in words or "lactose" in words.lower()
 
 
 def _notes(facts: DishFacts, profile: Profile) -> tuple[Note, ...]:
@@ -243,6 +268,11 @@ def _notes(facts: DishFacts, profile: Profile) -> tuple[Note, ...]:
         and facts.sugar_kind is SugarKind.SYRUP,
         Note.PALEO_PROCESSED_MEAT: profile is Profile.PALEO
         and has(Group.PROCESSED_MEAT),
+        Note.PALEO_POTATO: profile is Profile.PALEO and facts.potato,
+        Note.LOW_LACTOSE: profile is Profile.LACTOSE_FREE
+        and dairy in _WRITTEN_ROLES
+        and facts.dairy_kind is DairyKind.LOW_LACTOSE
+        and not _speaks_of_lactose(facts.evidence.get(Group.DAIRY, "")),
     }
     return tuple(note for note in Note if found[note])
 
@@ -265,7 +295,7 @@ def verdict(
     elif chosen is Profile.HIGH_PROTEIN:
         answer = _high_protein(facts)
     else:
-        answer = _avoidance(facts, avoid_set(facts, chosen), delivery)
+        answer = _avoidance(facts, chosen, delivery)
     notes = () if answer[0] in _REFUSED else _notes(facts, chosen)
     return ProfileVerdict(chosen, *answer, notes)
 
@@ -302,6 +332,21 @@ def combined_verdict(
     )
 
 
+def _group_actions(
+    facts: DishFacts, profile: Profile, group: Group
+) -> list[WaiterAction]:
+    """What to say about one responsible group: the change for the part that
+    is written, and the question for the part that may hide."""
+    if profile is Profile.LOW_CARB:
+        return [_group_action(facts, group)]
+    actions = []
+    if group in avoid_set(facts, profile):
+        actions.append(_group_action(facts, group))
+    if group in _also_hidden(facts, profile):
+        actions.append(WaiterAction("ask", group, ""))
+    return actions
+
+
 def _group_action(facts: DishFacts, group: Group) -> WaiterAction:
     if facts.groups[group] is Role.POSSIBLE:
         kind = "ask"
@@ -317,22 +362,28 @@ def waiter_actions(
     profile or of low carb, in the order the waiter should hear it.
 
     An avoidance profile gives one action per responsible group, in
-    :class:`Group`'s order. Low carb gives the sweet sauce first, then one
-    action per separable starch (:data:`STARCH_ACTIONS`). Empty for any
-    other answer: keto's lines are Keton's own (:mod:`app.model.templates`)
-    and high protein's one line is fixed.
+    :class:`Group`'s order, and a question after the change for a group that
+    may also hide elsewhere in the dish. Low carb gives the sweet sauce
+    first, then one action per separable starch (:data:`STARCH_ACTIONS`). A
+    dish the menu says too little about ends with ``ask_contents``. Empty for
+    any other answer: keto's lines are Keton's own
+    (:mod:`app.model.templates`) and high protein's one line is fixed.
     """
     if answer.verdict is not Verdict.MODIFIABLE:
         return ()
-    if answer.rule in {"M3", "LM3"}:
-        return (WaiterAction("ask_contents", None, ""),)
     if answer.profile is not Profile.LOW_CARB and answer.profile not in AVOID_SETS:
         return ()
-    actions = [_group_action(facts, group) for group in answer.groups]
+    actions = [
+        action
+        for group in answer.groups
+        for action in _group_actions(facts, answer.profile, group)
+    ]
     if answer.profile is Profile.LOW_CARB:
         actions += [
             WaiterAction(kind, None, "")
             for kind, named in STARCH_ACTIONS
             if facts.carb_facts & named
         ]
+    if answer.rule == "LM3" or "missing_info" in facts.carb_facts:
+        actions.append(WaiterAction("ask_contents", None, ""))
     return tuple(actions)

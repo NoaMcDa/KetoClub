@@ -121,6 +121,11 @@ def parser() -> argparse.ArgumentParser:
         default=100,
         help="the dry run's guess of output per dish (default 100)",
     )
+    p.add_argument(
+        "--no-dish-table",
+        action="store_true",
+        help="score without the table of what dishes usually hide (D77)",
+    )
     p.add_argument("--dry-run", action="store_true", help="send nothing; estimate")
     p.add_argument(
         "--show-payload",
@@ -309,9 +314,10 @@ def main(
         "max_usd": args.max_usd,
         "usd_spent": sum(r.usd for run in runs for r in run.requests),
         "max_output_tokens": args.max_output_tokens,
+        "dish_table": not args.no_dish_table,
         "prompt_sha256": hashlib.sha256(system.encode("utf-8")).hexdigest(),
     }
-    report = build_report(runs, schema, truth, header)
+    report = build_report(runs, dishes, schema, truth, header)
     _write(args.out, runs, dishes, report)
     for run in runs:
         if run.halted:

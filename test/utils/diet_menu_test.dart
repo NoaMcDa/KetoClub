@@ -40,9 +40,10 @@ Menu _menu(Map<String, String> names, {String category = 'עיקריות'}) => M
   DishFacts facts,
   Set<DietProfile> profiles, {
   String name = 'סלט עוף',
+  String category = 'עיקריות',
 }) {
   final report = judgeByPreferences(
-    _menu({'d': name}),
+    _menu({'d': name}, category: category),
     menuFacts({'d': facts}),
     profiles,
   );
@@ -260,6 +261,182 @@ void main() {
       );
 
       expect(report?.notes, [DietNote.paleoHoney]);
+    });
+
+    group('a dish the menu says too little about (D78)', () {
+      const unread = {CarbFact.missingInfo, CarbFact.fixedCarbSide};
+
+      test('is asked about after what the menu does say', () {
+        final (:dish, :report) = _judge(
+          dishFacts(
+            groups: {FactGroup.deepFried: FactRole.removable},
+            evidence: {FactGroup.deepFried: "צ'יפס"},
+            carbFacts: unread,
+            carbLoad: CarbLoad.unknown,
+          ),
+          {DietProfile.wholeFood},
+          name: "ספיישל השף עם צ'יפס",
+        );
+
+        expect(dish?.verdict, DishVerdict.modifiable);
+        final lines = dish!.modification!.split('\n');
+        expect(lines, hasLength(2));
+        expect(lines.first, "בלי צ'יפס");
+        expect(report?.askFirst, isTrue);
+        expect(report?.reasons, [
+          const IngredientReason(FactGroup.deepFried, evidence: "צ'יפס"),
+          isA<UnknownContentsReason>(),
+        ]);
+      });
+
+      test('keeps its starch for low carb', () {
+        final (:dish, :report) = _judge(
+          dishFacts(carbFacts: unread, carbLoad: CarbLoad.unknown),
+          {DietProfile.lowCarb},
+        );
+
+        expect(dish?.modification?.split('\n').first, dietSwapSideHe);
+        expect(report?.askFirst, isTrue);
+        expect(report?.reasons, [
+          isA<CarbsReason>(),
+          isA<UnknownContentsReason>(),
+        ]);
+      });
+
+      test('says only that when the menu says nothing else', () {
+        final (dish: _, :report) = _judge(
+          dishFacts(
+            carbFacts: {CarbFact.missingInfo},
+            carbLoad: CarbLoad.unknown,
+          ),
+          {DietProfile.lowCarb},
+        );
+
+        expect(report?.reasons.single, isA<UnknownContentsReason>());
+        expect(report?.askFirst, isTrue);
+      });
+    });
+
+    test('what is written here and hidden there is said twice: the change, '
+        'then the question (D78)', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          groups: {FactGroup.gluten: FactRole.removable},
+          evidence: {FactGroup.gluten: 'פיתה'},
+          carbFacts: {CarbFact.carbBody, CarbFact.inBread},
+          carbLoad: CarbLoad.moderate,
+          alsoPossible: {FactGroup.gluten},
+        ),
+        {DietProfile.glutenFree},
+        name: 'פלאפל בפיתה',
+      );
+
+      expect(dish?.verdict, DishVerdict.modifiable);
+      expect(dish?.modification?.split('\n'), [
+        'בלי פיתה',
+        dietGroupQuestionsHe['gluten'],
+      ]);
+      expect(report?.askFirst, isFalse);
+      expect(report?.reasons, const [
+        IngredientReason(FactGroup.gluten, evidence: 'פיתה'),
+        IngredientReason(FactGroup.gluten, possible: true),
+      ]);
+    });
+
+    test('mozzarella suits lactose-free, with a note that names it '
+        '(D78)', () {
+      final (:dish, :report) = _judge(
+        dishFacts(
+          groups: {FactGroup.dairy: FactRole.core},
+          dairyKind: DairyKind.lowLactose,
+          evidence: {FactGroup.dairy: 'מוצרלה'},
+        ),
+        {DietProfile.lactoseFree},
+      );
+
+      expect(dish?.verdict, DishVerdict.orderAsIs);
+      expect(report?.notes, [DietNote.lowLactose]);
+      expect(report?.dairyWords, 'מוצרלה');
+    });
+
+    group('a menu that makes no changes (D78)', () {
+      const heading = 'עיקריות (ללא שינויים)';
+
+      test('turns a change into a question, asked first', () {
+        final facts = dishFacts(
+          groups: {
+            FactGroup.dairy: FactRole.removable,
+            FactGroup.gluten: FactRole.possible,
+          },
+          evidence: {FactGroup.dairy: 'פרמזן'},
+        );
+        const both = {DietProfile.dairyFree, DietProfile.glutenFree};
+
+        final (:dish, :report) = _judge(facts, both, category: heading);
+
+        expect(dish?.verdict, DishVerdict.modifiable);
+        expect(dish?.modification?.split('\n'), [
+          'אפשר לקבל את המנה בלי פרמזן?',
+          dietGroupQuestionsHe['gluten'],
+        ]);
+        expect(report?.askFirst, isTrue);
+        expect(_judge(facts, both).dish?.modification, startsWith('בלי פרמזן'));
+        expect(
+          _judge(
+            facts,
+            {DietProfile.dairyFree},
+            name: 'Chicken salad',
+            category: 'Mains (no substitutions)',
+          ).dish?.modification,
+          'Could I have it without פרמזן?',
+        );
+      });
+
+      test('leaves a dish that suits, and one that does not, as they '
+          'are', () {
+        final suits = _judge(dishFacts(), {
+          DietProfile.vegan,
+        }, category: heading);
+        expect(suits.dish?.verdict, DishVerdict.orderAsIs);
+        expect(suits.dish?.modification, isNull);
+
+        final refused = _judge(
+          dishFacts(groups: {FactGroup.meat: FactRole.core}),
+          {DietProfile.vegan},
+          category: heading,
+        );
+        expect(refused.dish?.verdict, DishVerdict.nonKeto);
+        expect(refused.dish?.modification, isNull);
+      });
+
+      test('every line of every preference is a question', () {
+        for (final profile in DietProfile.values) {
+          for (final fact in CarbFact.values) {
+            for (final offered in [false, true]) {
+              final facts = dishFacts(
+                groups: {
+                  for (final group in FactGroup.values)
+                    group: FactRole.removable,
+                },
+                optionExists: {if (offered) ...FactGroup.values},
+                carbFacts: {fact},
+                carbLoad: CarbLoad.moderate,
+                proteinLevel: ProteinLevel.medium,
+              );
+              final (:dish, :report) = _judge(facts, {
+                profile,
+              }, category: heading);
+              if (dish?.verdict != DishVerdict.modifiable) continue;
+              expect(report?.askFirst, isTrue, reason: '$profile $fact');
+              // Keton's own checks are requests to ask already.
+              if (profile == DietProfile.keto) continue;
+              for (final line in dish!.modification!.split('\n')) {
+                expect(line, endsWith('?'), reason: '$profile $fact: $line');
+              }
+            }
+          }
+        }
+      });
     });
 
     test('a dish that was not read, or is not a dish, has no verdict', () {

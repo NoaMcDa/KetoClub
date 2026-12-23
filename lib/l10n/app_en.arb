@@ -1875,6 +1875,19 @@
   "@dietNotePaleoProcessedMeat": {
     "description": "A remark on a dish that does not change its verdict."
   },
+  "dietNotePaleoPotato": "Potato: it depends on your version of paleo.",
+  "@dietNotePaleoPotato": {
+    "description": "A remark on a dish that does not change its verdict (approved by the owner, issue #843)."
+  },
+  "dietNoteLowLactose": "{food}: a little lactose",
+  "@dietNoteLowLactose": {
+    "description": "A remark on a dish that suits lactose-free: its cheese has a little lactose. {food} is the menu's own word for it, such as Mozzarella (approved by the owner, issue #843).",
+    "placeholders": { "food": { "type": "String" } }
+  },
+  "dietNoteLowLactoseCheese": "Cheese",
+  "@dietNoteLowLactoseCheese": {
+    "description": "Stands for {food} in dietNoteLowLactose when the menu gave no word of its own. DRAFT until the owner approves it."
+  },
   "dietFactsNotConfigured": "For now the app can judge menus for keto only, so this one is shown without verdicts.",
   "@dietFactsNotConfigured": {
     "description": "Why a menu shows no verdicts under the chosen dietary preferences. The build or the server cannot read dishes for other preferences."

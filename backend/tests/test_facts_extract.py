@@ -231,6 +231,17 @@ async def test_a_record_is_mended_before_it_is_judged(
     assert found.given_up == {"id-1"}
 
 
+async def test_a_record_gets_what_such_a_dish_usually_hides(
+    upstream: respx.MockRouter,
+) -> None:
+    model = FakeModel()
+    upstream.post(URL).mock(side_effect=model)
+    found, _ = await _extract([_input("סטייק"), _input("מוסקה")], model)
+    assert found.records["id-0"] == facts()
+    assert found.records["id-1"]["groups"]["dairy"] == "possible"
+    assert found.records["id-1"]["dairy_kind"] == "other"
+
+
 def test_only_blank_evidence_is_dropped_from_a_record() -> None:
     given = facts(meat="core", evidence={"meat": "סטייק\ud800", "dairy": "  "})
     assert tidied(given) == facts(meat="core", evidence={"meat": "סטייק\ufffd"})

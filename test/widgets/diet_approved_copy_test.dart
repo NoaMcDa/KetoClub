@@ -17,7 +17,8 @@ import '../fakes/fake_menu_facts_service.dart';
 /// One approved text, English and Hebrew.
 typedef _Copy = (String en, String he);
 
-/// Every text below was approved by the owner on 2026-12-23 (issue #841).
+/// Every text below was approved by the owner on 2026-12-23 (issue #841,
+/// and #843 for [_laterNotes]).
 /// Do not change one to make a test pass: a new wording is hers to give.
 
 /// What leaves out an ingredient the menu gave no words for.
@@ -182,6 +183,16 @@ const Map<DietNote, _Copy> _notes = {
     'Sausage or cured meat: it depends on your version of paleo.',
     'נקניק או בשר מעובד: תלוי בגרסת הפליאו שלך.',
   ),
+};
+
+/// The two remarks approved with the owner's answers on the rules (issue
+/// #843). The second names the menu's own cheese.
+const Map<DietNote, _Copy> _laterNotes = {
+  DietNote.paleoPotato: (
+    'Potato: it depends on your version of paleo.',
+    'תפוח אדמה: תלוי בגרסת הפליאו שלך.',
+  ),
+  DietNote.lowLactose: ('Mozzarella: a little lactose', 'מוצרלה: מעט לקטוז'),
 };
 
 /// The short reasons.
@@ -407,10 +418,22 @@ void main() {
     });
 
     test('the remarks', () {
-      // A remark added later has its own approval, so it is not in _notes.
       for (final MapEntry(key: note, value: copy) in _notes.entries) {
         expect((dietNoteText(_en, note), dietNoteText(_he, note)), copy);
       }
+    });
+
+    test('the remarks approved with the rules (issue #843)', () {
+      for (final MapEntry(key: note, value: copy) in _laterNotes.entries) {
+        expect((
+          dietNoteText(_en, note, dairy: 'mozzarella'),
+          dietNoteText(_he, note, dairy: 'מוצרלה'),
+        ), copy);
+      }
+    });
+
+    test('every remark is approved', () {
+      expect({..._notes.keys, ..._laterNotes.keys}, DietNote.values.toSet());
     });
 
     test('the short reasons', () {

@@ -16,14 +16,21 @@ The rules beyond the schema, each named in ``docs/DIET_PROFILES.md``:
 * ``sugar_kind`` is ``none`` (or left out) exactly when ``added_sugar`` is
   ``none``;
 * an item that is not a dish has no group, evidence, option, dairy kind,
-  sugar kind, protein level, carb load or carb tag;
+  sugar kind, protein level, carb load, carb tag or potato;
 * ``refined_grain`` is never stronger than ``grains``, ``processed_meat``
   than ``meat``, nor ``shellfish`` than ``fish_seafood``
   (:data:`app.facts.names.SUBSETS`);
+* ``also_possible`` names only groups whose role is ``removable`` or
+  ``core``, and ``also_dairy_kind`` is given only when it names ``dairy``;
 * the item type, carb facts and carb flags pass Keton's own nine checks;
 * ``carb_load`` and the two sweetener groups agree with Keton's carb facts
   (:func:`carb_consistency`), which is what keeps low carb from ever being
   stricter than keto.
+
+**Three keys are the server's own** (:data:`SERVER_KEYS`, D78). They are not
+in the schema file, so no model is asked for them and none may write them:
+:mod:`app.facts.dish_table` adds them to a record that was read. A record
+without them is complete.
 
 Pure: no I/O, no clock, no network.
 """
@@ -65,6 +72,9 @@ OPTIONAL_KEYS: Final[tuple[str, ...]] = (
 )
 """The keys a record may leave out; a missing one reads as empty or none."""
 
+SERVER_KEYS: Final[tuple[str, ...]] = ("also_possible", "also_dairy_kind", "potato")
+"""The keys the server adds in code (module docstring)."""
+
 _GROUP_NAMES: Final = frozenset(Group)
 _ROLE_NAMES: Final = frozenset(Role)
 _SOLID_LOADS: Final = frozenset({CarbLoad.MODERATE, CarbLoad.HIGH})
@@ -105,6 +115,13 @@ class DishFacts:
     """Which dairy is in the dish; ``none`` when there is none."""
     sugar_kind: SugarKind = SugarKind.NONE
     """Which added sugar is in the dish; ``none`` when there is none."""
+    also_possible: frozenset[Group] = frozenset()
+    """The written groups that such a dish usually hides in another part
+    too: the flour of a falafel mix, in a pita."""
+    also_dairy_kind: DairyKind = DairyKind.NONE
+    """Which dairy hides there, when :attr:`also_possible` names it."""
+    potato: bool = False
+    """Whether the dish's words name a potato, which is in no group."""
 
 
 def _enum_error(key: str, value: object, allowed: frozenset[str]) -> list[str]:
@@ -161,17 +178,20 @@ _ENUM_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("sugar_kind", frozenset(SugarKind)),
     ("protein_level", frozenset(ProteinLevel)),
     ("carb_load", frozenset(CarbLoad)),
+    ("also_dairy_kind", frozenset(DairyKind)),
 )
 _LIST_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("option_exists", _GROUP_NAMES),
     ("carb_facts", frozenset(FACTS)),
     ("carb_flags", frozenset(FLAGS)),
+    ("also_possible", _GROUP_NAMES),
 )
 
 
 def _shape_errors(record: Mapping[str, object]) -> list[str]:
-    """What ``dish_facts.schema.json`` itself refuses."""
-    known = {*REQUIRED_KEYS, *OPTIONAL_KEYS}
+    """What ``dish_facts.schema.json`` itself refuses, and the same for
+    :data:`SERVER_KEYS`."""
+    known = {*REQUIRED_KEYS, *OPTIONAL_KEYS, *SERVER_KEYS}
     errors = [f"missing key: {key}" for key in REQUIRED_KEYS if key not in record]
     errors += [f"unknown key: {key!r}" for key in record if key not in known]
     for key, allowed in _ENUM_KEYS:
@@ -184,6 +204,8 @@ def _shape_errors(record: Mapping[str, object]) -> list[str]:
     for key, allowed in _LIST_KEYS:
         if key in record:
             errors += _name_list_errors(key, record[key], allowed)
+    if not isinstance(record.get("potato", False), bool):
+        errors.append("potato: not true or false")
     return errors
 
 
@@ -192,6 +214,9 @@ def _build(record: Mapping[str, object]) -> DishFacts:
     groups = cast(Mapping[str, str], record["groups"])
     evidence = cast(Mapping[str, str], record.get("evidence", {}))
     options = cast(list[str], record.get("option_exists", []))
+    also = frozenset(map(Group, cast(list[str], record.get("also_possible", []))))
+    # Dairy of an unknown kind is the kind that everyone who avoids it avoids.
+    also_kind = "other" if Group.DAIRY in also else "none"
     return DishFacts(
         item_type=cast(str, record["item_type"]),
         groups=MappingProxyType({group: Role(groups[group]) for group in Group}),
@@ -205,6 +230,11 @@ def _build(record: Mapping[str, object]) -> DishFacts:
         option_exists=frozenset(Group(name) for name in options),
         dairy_kind=DairyKind(cast(str, record.get("dairy_kind", "none"))),
         sugar_kind=SugarKind(cast(str, record.get("sugar_kind", "none"))),
+        also_possible=also,
+        also_dairy_kind=DairyKind(
+            cast(str, record.get("also_dairy_kind", also_kind)),
+        ),
+        potato=cast(bool, record.get("potato", False)),
     )
 
 
@@ -255,6 +285,8 @@ def _not_a_dish_errors(facts: DishFacts) -> list[str]:
         or facts.sugar_kind is not SugarKind.NONE
     ):
         errors.append("not_a_dish with a carb load, a dairy kind or a sugar kind")
+    if facts.potato:
+        errors.append("not_a_dish with a potato")
     return errors
 
 
@@ -294,6 +326,16 @@ def _rule_errors(record: Mapping[str, object]) -> list[str]:
         for group in Group
         if group in facts.option_exists and facts.groups[group] is not Role.REMOVABLE
     ]
+    errors += [
+        f"also_possible.{group}: the group is not written in the dish"
+        for group in Group
+        if group in facts.also_possible
+        and facts.groups[group] not in (Role.REMOVABLE, Role.CORE)
+    ]
+    if (facts.also_dairy_kind is not DairyKind.NONE) != (
+        Group.DAIRY in facts.also_possible
+    ):
+        errors.append("also_dairy_kind: given exactly when dairy may also hide")
     errors += _kind_errors(facts)
     errors += _not_a_dish_errors(facts)
     errors += [
