@@ -17,8 +17,8 @@
 # round-robin in sorted order (LC_ALL=C), so a shard's set is stable and the
 # shards stay within one file of each other. The entry sits beside the flows
 # and imports them by bare file name: `flutter drive` roots the compile at the
-# target's own directory (CLAUDE.md, "A web flow test's imports"). Generated
-# entries are ignored by git and never edited by hand.
+# target's own directory (integration_test/CLAUDE.md, "A web flow test's
+# imports"). Generated entries are ignored by git and never edited by hand.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -117,7 +117,7 @@ Assign issues to one of the four project phases:
 - **Phase 3**: Community database, user reviews, restaurant submissions
 - **Phase 4**: OCR/vision, configurable dietary rules
 
-See `feature_prioratization` and `CLAUDE.md` for phase details.
+See `feature_prioratization` and `MILESTONE_CONVENTIONS.md` for phase details.
 
 ## Priority Labels
 
