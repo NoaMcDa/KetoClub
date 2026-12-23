@@ -51,10 +51,10 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
+import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
-import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -1593,44 +1593,33 @@ void wireUnreadPlatforms(FakeAppDependencies fakes, {MenuCache? cache}) {
 }
 
 /// Wires [fakes] the way `di.dart` wires a build compiled with
-/// [flowBackendUrl] (architecture.md D25, D39, D61; issue #331), over
-/// [client]: the same selectors, a real `CachedMenuRepository` over
-/// [flowUnreadPlatformAdapters] and [websiteMenuAdapterFor] (the website's
-/// PDF read by [FakeAppDependencies.scannedClassifier]); and
-/// [menuClassifierFor], the backend's classify route in front of the real
-/// rule engine (D32). Nothing fetches Wolt or 10bis (D39, D61).
-void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
-  final base = backendBaseUrl(flowBackendUrl);
+/// [backendUrl] (architecture.md D25, D39, D61, D73; issue #331), over
+/// [client]: a real `CachedMenuRepository` over [flowUnreadPlatformAdapters]
+/// and the [BackendMenuAdapter], the only reader of a restaurant's website;
+/// and [menuClassifierFor], the backend's classify route in front of the
+/// real rule engine (D32). An empty [backendUrl] is a build with no
+/// backend. Nothing fetches Wolt or 10bis (D39, D61).
+void wireBackendBuild(
+  FakeAppDependencies fakes,
+  http.Client client, {
+  String backendUrl = flowBackendUrl,
+}) {
+  final base = backendBaseUrl(backendUrl);
   final installIds = FlowFakeInstallIdStore();
-  final proxyBase = menuProxyBase(
-    runsInBrowser: false,
-    configured: flowBackendUrl,
-  );
-  Future<ClassificationOptions> readOptions() async =>
-      ClassificationOptions.fromSettings(await fakes.settingsStore.read());
   fakes
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
       adapters: <PlatformMenuAdapter>[
         ...flowUnreadPlatformAdapters,
-        websiteMenuAdapterFor(
-          backendBase: base,
+        BackendMenuAdapter(
           client: client,
+          baseUrl: base,
           installIdStore: installIds,
-          readOptions: readOptions,
-          // A restaurant's own website (D19), read on the device only when
-          // the backend's `/v1/website-menu` cannot answer (issue #547).
-          direct: WebsiteMenuAdapter(
-            fetcher: websiteFetcherFor(
-              client: client,
-              proxyBase: proxyBase,
-              installIdStore: installIds,
-              connectivity: fakes.connectivity,
-            ),
-            scannedClassifier: fakes.scannedClassifier,
-            readOptions: readOptions,
-            clock: fakes.clock,
+          readOptions: () async => ClassificationOptions.fromSettings(
+            await fakes.settingsStore.read(),
           ),
+          timeout: backendMenuTimeout,
+          connectivity: fakes.connectivity,
         ),
       ],
       cache: FlowMemoryMenuCache(),

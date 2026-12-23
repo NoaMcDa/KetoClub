@@ -40,7 +40,7 @@ Routes shipped so far:
 | Route | Issue | Install id? | Limiter? | What it does |
 |---|---|---|---|---|
 | `GET /v1/health` | #94 | no | no | `{status, version, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
-| `POST /v1/website/fetch` | #181 | **yes** | **yes** (`WEBSITE_RATE_LIMIT_PER_MINUTE`, and per host) | One restaurant page or PDF for the web build, fetched politely (D19), see below |
+| `POST /v1/website/fetch` | #181 | **yes** | **yes** (`WEBSITE_RATE_LIMIT_PER_MINUTE`, and per host) | One restaurant page or PDF, fetched politely (D19); no caller in the app since D73, see below |
 | `POST /v1/menus` | #310 | **yes** (rate limiting only) | **yes** (`RATE_LIMIT_*`) | Stores one opened menu in the anonymous shared store, see below |
 | `GET /v1/menus/{source}/{platform_id}` | #310 | no | no | Reads one stored menu back, see below |
 | `GET /v1/restaurants?bbox=…` | #652 | **yes** (rate limiting only) | **yes** (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`) | The stored menus inside a box that have coordinates, with a food-only score and counts, for a map, see below |
@@ -82,12 +82,9 @@ an older release read, still in `.env`, is ignored at startup with one
 ## The website fetch route
 
 `POST /v1/website/fetch` (#181, `architecture.md` D19) fetches **one**
-restaurant page or PDF for the web build, which cannot read another site
-itself (no CORS). Finding the menu on the page — JSON-LD, a `/menu` /
-`תפריט` / `.pdf` link, or the page's own text — is the app's job, on every
-platform (`lib/services/menu/website/`); this route only fetches, politely.
-Phones fetch sites directly under the same rules (D17), so the two must be
-kept in step.
+restaurant page or PDF, politely, and does not look for the menu in it. The
+app does not call it since D73: `POST /v1/website-menu` fetches under the same
+rules and reads the menu too.
 
 - **Request:** `{"url": "https://…"}` (at most 2048 characters) with the
   `X-KetoClub-Install-Id` header. The URL travels in the body so the request
@@ -98,7 +95,7 @@ kept in step.
   standard base64 for `pdf`; `final_url` is the URL
   after redirects, the base the app resolves relative links against.
 - **Failures,** each `{"reason", "status_code"}` with its own reason, which
-  the app maps one to one (`BackendWebsiteFetcher.reasonFor`):
+  the app maps one to one (`websiteReasonFor`):
 
   | Status | `reason` | When |
   |---|---|---|
@@ -444,7 +441,7 @@ uv run python tools/ocr_eval.py --served --units ../ml/eval_505/units.json \
 
 ## `POST /v1/website-menu` (#334)
 
-`{url, options}`. The server does what the app's `WebsiteMenuAdapter` does:
+`{url, options}`. The server is the only reader of a website (D73):
 it fetches the pasted URL through the `/v1/website/fetch` rules (public hosts
 only, checked by the connection too, robots.txt and the AI opt-outs, size and
 decompression caps, the fetch deadline, the per-install and per-site budgets,

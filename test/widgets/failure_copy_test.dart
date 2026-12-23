@@ -229,10 +229,6 @@ void main() {
 
       // Act & Assert
       expect(
-        fetchFailureTitle(MenuFetchFailureReason.blockedByBrowser, en),
-        en.fetchFailedBlockedByBrowserTitle,
-      );
-      expect(
         fetchFailureTitle(MenuFetchFailureReason.scanNotSaved, en),
         en.fetchFailedScanNotSavedTitle,
       );
@@ -265,27 +261,32 @@ void main() {
     }
   });
 
-  group('in a browser (issue #604)', () {
+  group('a website nothing was sent for (D73)', () {
     for (final locale in _locales) {
-      test('the copy names no phone app and keeps the Scan tab and the '
-          'website in ${locale.languageCode}', () {
-        // Arrange
-        final l10n = lookupAppLocalizations(locale);
-        final he = locale.languageCode == 'he';
+      for (final reason in [
+        MenuFetchFailureReason.websiteNoServer,
+        MenuFetchFailureReason.websiteNoConsent,
+      ]) {
+        test('$reason names the site and offers pasting its text, never a '
+            'photograph, in ${locale.languageCode}', () {
+          // Arrange
+          final l10n = lookupAppLocalizations(locale);
+          final he = locale.languageCode == 'he';
 
-        // Act
-        final message = fetchFailureMessage(
-          MenuFetchFailureReason.blockedByBrowser,
-          l10n,
-          platform: 'ember.co.il',
-        );
+          // Act
+          final message = fetchFailureMessage(
+            reason,
+            l10n,
+            platform: 'ember.co.il',
+          );
 
-        // Assert: no released phone app to point to.
-        expect(message, isNot(contains(he ? 'אפליקציה' : 'phone app')));
-        expect(message, isNot(contains(he ? 'בטלפון' : 'phone')));
-        expect(message, contains(he ? 'בלשונית הסריקה' : 'Scan tab'));
-        expect(message, contains(he ? 'האתר של' : 'website'));
-      });
+          // Assert: a photograph needs the server and the consent too.
+          expect(message, contains('ember.co.il'));
+          expect(message, contains(he ? 'הדביקו' : 'Paste'));
+          expect(message, contains(he ? 'בלשונית הסריקה' : 'Scan tab'));
+          expect(message, isNot(contains(he ? 'צלמו' : 'hotograph')));
+        });
+      }
     }
   });
 

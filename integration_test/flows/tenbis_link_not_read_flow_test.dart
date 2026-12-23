@@ -44,7 +44,7 @@ void _expectNotReadPage() {
     findsOneWidget,
   );
   expect(find.text(_en.fetchFailedPlatformNotRead('10bis')), findsOneWidget);
-  expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsNothing);
+  expect(find.text(_en.websiteNoServerTitle), findsNothing);
   expect(find.text(_en.fetchFailedNotFound('10bis')), findsNothing);
   expect(find.text(_en.actionRetry), findsNothing);
 }

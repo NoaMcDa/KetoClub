@@ -31,8 +31,8 @@ says, D25: see §2 and §3.) What each platform can reach with no backend:
 
 | Platform | Menus (Wolt, 10bis) | Nearby / by-name search | Analysis | Scan tab (camera, photos, PDF, QR codes) |
 |---|---|---|---|---|
-| iOS, Android | direct calls to the platform | direct calls to Wolt | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site whose menu is only a PDF says "Reading PDF menus is not available yet."), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
-| Web (Chrome) | **blocked by CORS** — paste-a-link shows "Not available in a browser", with the Scan tab and the restaurant's website as the way out | blocked by CORS | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
+| iOS, Android | none (D61), and no restaurant website either: only the backend reads one (D73) | none (D61) | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens a page that says it was not read, a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
+| Web (Chrome) | the same as a phone: a website link shows "Websites not available" and offers pasting | none (D61) | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git

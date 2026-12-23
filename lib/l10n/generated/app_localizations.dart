@@ -446,7 +446,7 @@ abstract class AppLocalizations {
   /// Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.
   ///
   /// In en, this message translates to:
-  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan are not read; Komeet\'s own rules judge menus on this device instead.'**
+  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.'**
   String termsMenusTurnOff(String section);
 
   /// Terms of use, a build with no server (D32).
@@ -754,18 +754,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connection, so the menu could not be read.'**
   String get fetchFailedOffline;
-
-  /// No description provided for @fetchFailedBlockedByBrowserTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available in a browser'**
-  String get fetchFailedBlockedByBrowserTitle;
-
-  /// A restaurant's own website opened in a web browser with no Komeet server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).
-  ///
-  /// In en, this message translates to:
-  /// **'Komeet cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
-  String fetchFailedBlockedByBrowser(String platform);
 
   /// No description provided for @fetchFailedPlatformNotReadTitle.
   ///
@@ -2483,7 +2471,7 @@ abstract class AppLocalizations {
   /// **'Read a moment ago'**
   String get websiteRateLimitedTitle;
 
-  /// The titles above, from fetchFailedOfflineTitle to this one (fetchFailedBlockedByBrowserTitle, fetchFailedScanNotSavedTitle and fetchFailedPlatformNotReadTitle sit beside their messages): the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
+  /// The titles above, from fetchFailedOfflineTitle to this one (fetchFailedScanNotSavedTitle and fetchFailedPlatformNotReadTitle sit beside their messages): the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
   ///
   /// In en, this message translates to:
   /// **'PDF menu not read'**
@@ -3046,6 +3034,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Komeet read {site} a moment ago. Wait a minute, then try again.'**
   String websiteRateLimited(String site);
+
+  /// No description provided for @websiteNoServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Websites not available'**
+  String get websiteNoServerTitle;
+
+  /// A restaurant's website opened in a build with no Komeet server (architecture.md D73). Only the server reads a website; nothing was sent. Names pasting only, since a photograph needs the server too.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Komeet is not connected to Komeet\'s server, which reads restaurant websites, so {site} was not read. Paste the menu\'s text in the Scan tab instead.'**
+  String websiteNoServer(String site);
+
+  /// No description provided for @websiteNoConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is off'**
+  String get websiteNoConsentTitle;
+
+  /// A restaurant's website opened while analysis is off in Settings (architecture.md D73): Komeet's server reads and analyses it in one request, so nothing is sent without the consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is off, so nothing was sent and {site} was not read. Paste the menu\'s text in the Scan tab, or allow analysis in Settings.'**
+  String websiteNoConsent(String site);
 
   /// No description provided for @websitePdfUnread.
   ///

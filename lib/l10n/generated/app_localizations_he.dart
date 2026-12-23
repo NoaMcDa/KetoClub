@@ -208,7 +208,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String termsMenusTurnOff(String section) {
-    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של Komeet לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של Komeet מנתחים את התפריטים על המכשיר הזה.';
+    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של Komeet לניתוח או לשמירה, ועמודים שאתם סורקים ואתרים של מסעדות לא נקראים; במקום זה, הכללים של Komeet מנתחים את התפריטים על המכשיר הזה.';
   }
 
   @override
@@ -398,14 +398,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get fetchFailedOffline =>
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
-
-  @override
-  String get fetchFailedBlockedByBrowserTitle => 'לא זמין בדפדפן';
-
-  @override
-  String fetchFailedBlockedByBrowser(String platform) {
-    return 'Komeet לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
-  }
 
   @override
   String get fetchFailedPlatformNotReadTitle => 'לא זמין ב-Komeet';
@@ -2089,6 +2081,22 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String websiteRateLimited(String site) {
     return 'Komeet קרא את ⁦$site⁩ לפני רגע. חכו דקה ונסו שוב.';
+  }
+
+  @override
+  String get websiteNoServerTitle => 'אתרים לא זמינים';
+
+  @override
+  String websiteNoServer(String site) {
+    return 'הגרסה הזאת לא מחוברת לשרת של Komeet, שקורא אתרים של מסעדות, ולכן ⁦$site⁩ לא נקרא. במקום זה הדביקו את הטקסט של התפריט בלשונית הסריקה.';
+  }
+
+  @override
+  String get websiteNoConsentTitle => 'הניתוח כבוי';
+
+  @override
+  String websiteNoConsent(String site) {
+    return 'הניתוח כבוי, ולכן שום דבר לא נשלח ו־⁦$site⁩ לא נקרא. הדביקו את הטקסט של התפריט בלשונית הסריקה, או אשרו ניתוח בהגדרות.';
   }
 
   @override

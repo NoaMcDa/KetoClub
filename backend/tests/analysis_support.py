@@ -68,6 +68,32 @@ def golden_entry(name: str, entry: str) -> dict[str, Any]:
     return found
 
 
+_WEBSITE = Path(__file__).parent / "fixtures" / "website"
+
+
+def website_pages() -> list[dict[str, Any]]:
+    """Every website page the reader is pinned on (D73).
+
+    One entry per page: its ``name``, the ``baseUrl`` it was fetched from,
+    its ``html`` (``fixtures/website/pages/``) and every reading the reader
+    must make of it (``fixtures/website/readings.json``).
+    """
+    readings: list[dict[str, Any]] = json.loads(
+        (_WEBSITE / "readings.json").read_text(encoding="utf-8")
+    )
+    return [{**entry, "html": _website_html(entry["name"])} for entry in readings]
+
+
+def website_page(name: str) -> dict[str, Any]:
+    """The entry of :func:`website_pages` named ``name``."""
+    return next(entry for entry in website_pages() if entry["name"] == name)
+
+
+def _website_html(name: str) -> str:
+    file = name if name.endswith(".html") else f"{name}.html"
+    return (_WEBSITE / "pages" / file).read_bytes().decode("utf-8")
+
+
 GOOGLE_HOST = "generativelanguage.googleapis.com"
 """Gemini's old host: a test routes every request to it and asserts none was
 made (#527, #557)."""

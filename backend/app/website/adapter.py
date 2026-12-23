@@ -1,7 +1,6 @@
-"""The pure decision steps of ``WebsiteMenuAdapter`` (D19, #326).
+"""The pure decision steps of a website read (D19, #326).
 
-The Dart adapter fetches the pasted page, then decides what it holds; this
-module is that deciding without the fetching. The route that does the I/O
+What a fetched page holds, decided without the fetching. The route that does the I/O
 calls :func:`read_page` on the page it fetched and acts on the answer:
 
 * :class:`Located`: the menu is in the page itself (JSON-LD markup, or the
@@ -17,7 +16,7 @@ calls :func:`read_page` on the page it fetched and acts on the answer:
 
 A link's fetch can still fail, or turn out to hold nothing: both carry the
 page's own text read (``fallback``) as the last resort, and
-:func:`finish_after_link` applies Dart's rule (the linked result when it
+:func:`finish_after_link` applies one rule (the linked result when it
 worked, else the page's text, else the link's own failure).
 
 Any text read from a page is rejected as ``menuNotFound`` when
@@ -53,7 +52,7 @@ MENU_NOT_FOUND: Final = "menuNotFound"
 
 
 def looks_character_reversed(text: str) -> bool:
-    """Whether ``text`` reads as character-reversed Hebrew (``hebrew_order.dart``).
+    """Whether ``text`` reads as character-reversed Hebrew.
 
     A text layer extracted from a Hebrew PDF, or an old "visual Hebrew" page,
     can come out with every word's letters backwards. Hebrew writes a
@@ -75,7 +74,7 @@ class Located:
     categories: list[MenuCategory]
 
     def to_menu(self, ref: VenueRef, *, now: datetime | str) -> Menu:
-        """The ``Menu`` ``WebsiteMenuAdapter._stamp`` builds for ``ref``."""
+        """The ``Menu`` made for ``ref``."""
         return Menu(
             venue_ref=ref,
             currency=_CURRENCY,
@@ -121,7 +120,7 @@ def read_page(
     now: datetime | str,
     uncategorised_name: str | None = None,
 ) -> PageReading:
-    """``WebsiteMenuAdapter._fromPage`` without the fetching.
+    """What the pasted page holds, without fetching anything more.
 
     ``final_url`` is the page's URL after redirects (a string is parsed and
     may raise :class:`~app.website.html.UriFormatError`). ``now`` only stamps
@@ -158,7 +157,7 @@ def read_linked_page(
     now: datetime | str,
     uncategorised_name: str | None = None,
 ) -> Located | Failed:
-    """``WebsiteMenuAdapter._followLink`` for a page: read for JSON-LD or
+    """What a followed menu page holds: read for JSON-LD or
     text, never followed further."""
     if reserves_ai(html):
         return Failed(DISALLOWED_BY_ROBOTS)

@@ -1,6 +1,6 @@
-"""Website menus to Keton dish inputs (#547), over the synthetic golden pages.
+"""Website menus to Keton dish inputs (#547), over the synthetic pages.
 
-Every entry of ``fixtures/golden/website.json`` is read with ``read_page``;
+Every entry of ``fixtures/website/`` is read with ``read_page``;
 each page that yields a menu, directly or as the fallback of a menu-page or
 PDF link, is converted and every dish must validate. No page is fetched.
 
@@ -10,9 +10,7 @@ text, when the PDF link carries one as its ``fallback``, becomes a website
 menu here.
 """
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 from app.keto.models import Dish, DishOption, Menu, MenuCategory, VenueRef
@@ -20,9 +18,9 @@ from app.model.dish_input import InvalidDishInput, KetonDishInput
 from app.model.sources import CONVERTERS, converter_for
 from app.model.sources.website import dish_inputs
 from app.website.adapter import Located, NeedsFetch, PdfLink, read_page
+from tests.analysis_support import website_pages
 
-_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
-_ENTRIES: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
+_ENTRIES = website_pages()
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 

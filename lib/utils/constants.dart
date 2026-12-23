@@ -28,9 +28,9 @@ const Duration menuCacheTtl = Duration(hours: 24);
 /// out maps to `timeout`, never to `offline`.
 const Duration analysisRequestTimeout = Duration(seconds: 120);
 
-/// The most dishes a pasted or website menu keeps (`TextMenuSource`,
-/// `JsonLdMenuMapper`); the backend's readers keep the same number,
-/// through the golden vocabulary (D25).
+/// The most dishes a pasted or website menu keeps (`TextMenuSource`, and
+/// the backend's readers, which take the number from the golden vocabulary,
+/// D25).
 ///
 /// A sanity bound, not a menu size: real Israeli Wolt venues list many
 /// hundreds of dishes (a supermarket), so it sits well above any real menu
@@ -4256,41 +4256,3 @@ const int scanPageUnknown = 0;
 /// not kept (every scanned dish has price 0 and none is shown), and
 /// Komeet only serves Israeli venues, so this is only ever stored.
 const String scannedMenuCurrency = 'ILS';
-
-// ---------------------------------------------------------------------------
-// Website menus (architecture.md D19; issue #181)
-// ---------------------------------------------------------------------------
-
-/// The largest HTML page a website fetch reads: 2 MiB. A PDF is capped at
-/// [websiteMaxPdfBytes] instead. The backend's `WEBSITE_MAX_HTML_BYTES` is
-/// the same number.
-const int websiteMaxHtmlBytes = 2 * 1024 * 1024;
-
-/// The largest PDF menu a website fetch downloads: 32 MiB (architecture.md
-/// D35). Nothing is uploaded at this size: the server reads a website's
-/// PDF itself, within its reader's page caps, and a phone that reads one
-/// shrinks it to [maxScanPageBytes] before it is sent to be read. The
-/// backend's `WEBSITE_MAX_PDF_BYTES` is the same number.
-const int websiteMaxPdfBytes = 32 * 1024 * 1024;
-
-/// The most of a site's `robots.txt` a phone reads: 512 KiB, the backend's
-/// `WEBSITE_MAX_ROBOTS_BYTES`. A longer file is not refused: its first
-/// 512 KiB are parsed, as the backend parses them (RFC 9309 §2.5).
-const int websiteMaxRobotsBytes = 512 * 1024;
-
-/// How long one request to a restaurant's site may take, direct or
-/// through the backend's own per-hop budget.
-const Duration websiteFetchTimeout = Duration(seconds: 15);
-
-/// How long the web build waits for the backend's website route, which may
-/// follow redirects and read `robots.txt` before answering.
-const Duration websiteBackendTimeout = Duration(seconds: 60);
-
-/// The name of the category a website menu read from page text is filed
-/// under before its first header: `TextMenuSource.parse`'s
-/// `uncategorisedName`, in the menu's language like
-/// [scannedCategoryNameEn].
-const String websiteCategoryNameEn = 'Menu';
-
-/// [websiteCategoryNameEn] for a menu with any Hebrew dish name.
-const String websiteCategoryNameHe = 'תפריט';

@@ -110,7 +110,8 @@ the launch is GitHub epic #851.
   seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a
   local web build showed them on its map (`docs/SEED_FROM_WEBSITES.md`). The lists
   from OpenStreetMap and Overture have not been read end to end, and the app itself
-  has never read a site in a browser or on a phone.
+  has never opened a site's menu in a browser or on a phone. Only the server reads
+  sites (D73), so a build with no server opens none.
 - The rules for the other diets were checked against dishes written by hand by their
   own author. No dietitian and no diner has read them (D64).
   Only the golden documents and Keton's tools read them, since no app calls either.

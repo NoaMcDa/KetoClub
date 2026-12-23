@@ -76,10 +76,15 @@ answers a menu. Do not add a second.
 
 ## The Python copy of the Dart rules
 
-`app/keto` and `app/website` are ports, proven equal to the Dart
-code by the 10 golden documents in `tests/fixtures/golden/` (D25). Change the Dart
-code first, then run the golden steps in `/CLAUDE.md`. `app/keto` imports no web,
-HTTP or database code.
+`app/keto` is a port, proven equal to the Dart code by the 9 golden documents in
+`tests/fixtures/golden/` (D25). Change the Dart code first, then run the golden
+steps in `/CLAUDE.md`. `app/keto` imports no web, HTTP or database code.
+
+`app/website` is the only website reader (D73). `tests/test_website_pages.py`
+holds its cases: a page in `tests/fixtures/website/pages/`, and what the reader
+must answer in `readings.json` beside it, changed by hand. Its words are the
+`website` section of `app/keto/vocabulary.json`. Edit them there, then run the
+golden steps, which copy that section as it is.
 
 Python must copy Dart's behaviour, not its own habits. The list is in the notes at
 the top of the files in `app/keto`. The ones that cost time:

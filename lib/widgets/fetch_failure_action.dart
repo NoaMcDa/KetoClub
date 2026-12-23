@@ -33,7 +33,10 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] is a
 ///   cause that passes, or unknown): retry first. Each may
 ///   already have cleared by the time the user taps the button; the rest
-///   sit beside it, since the server or the site may stay down.
+///   sit beside it, since the server or the site may stay down. **For a
+///   website ([website]) the first four put "Paste or scan a menu" first**
+///   and Try again beside it: only the server reads a website, so the menu
+///   the user has in front of them is the surer way (D73).
 /// - [MenuFetchFailureReason.notFound],
 ///   [MenuFetchFailureReason.platformChanged],
 ///   [MenuFetchFailureReason.unsupportedSource],
@@ -60,8 +63,8 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   asking again gets the same answer: no dishes in the PDF, no reader
 ///   on this server, too large, a language Komeet does not read, or no
 ///   consent (issue #637)),
-///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
-///   will ever succeed, issue #575),
+///   [MenuFetchFailureReason.websiteNoServer] and
+///   [MenuFetchFailureReason.websiteNoConsent] (nothing was sent, D73),
 ///   [MenuFetchFailureReason.platformNotRead] (Wolt and 10bis, read on no
 ///   device, D61), and a map restaurant's menu the store no longer holds
 ///   ([MenuFetchFailureReason.placeMenuNotFound]) or a build with no store
@@ -89,6 +92,7 @@ class FetchFailureAction extends StatelessWidget {
     this.onCopyLink,
     this.pdfFailure,
     this.opener = VenueOpener.explore,
+    this.website = false,
     super.key,
   });
 
@@ -138,6 +142,11 @@ class FetchFailureAction extends StatelessWidget {
   /// Explore", "Back to Scan" or "Go to the map" after it.
   final VenueOpener opener;
 
+  /// Whether the menu is a restaurant website's, which only Komeet's
+  /// server reads (D73): a server that cannot answer then puts "Paste or
+  /// scan a menu" before Try again.
+  final bool website;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -171,6 +180,15 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.websitePdfUnread
           when !pdfRetryMayHelp(pdfFailure) =>
         scanFirst,
+      // The server is a website's only reader (D73).
+      MenuFetchFailureReason.offline ||
+      MenuFetchFailureReason.backendUnreachable ||
+      MenuFetchFailureReason.backendUnavailable ||
+      MenuFetchFailureReason.backendRateLimited when website => <Widget>[
+        scanFirst.first,
+        OutlinedButton(onPressed: onRetry, child: Text(l10n.actionRetry)),
+        ...scanFirst.skip(1),
+      ],
       MenuFetchFailureReason.offline ||
       MenuFetchFailureReason.backendUnreachable ||
       MenuFetchFailureReason.backendUnavailable ||
@@ -209,7 +227,8 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.jsOnlyPage ||
       MenuFetchFailureReason.websiteTooLarge ||
       MenuFetchFailureReason.websitePageNotFound ||
-      MenuFetchFailureReason.blockedByBrowser ||
+      MenuFetchFailureReason.websiteNoServer ||
+      MenuFetchFailureReason.websiteNoConsent ||
       MenuFetchFailureReason.platformNotRead ||
       MenuFetchFailureReason.placeMenuNotFound ||
       MenuFetchFailureReason.placeMenuNoServer => scanFirst,

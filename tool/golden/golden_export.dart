@@ -3,11 +3,9 @@
 /// port of the menu logic byte-equal to the Dart source of truth.
 ///
 /// [buildGoldens] runs the real Dart code — the normaliser, the rule
-/// engine, the heuristic classifier, the pasted-menu reader, the website
-/// locator, dish kinds, the keto score and a menu's
-/// language (D40) — over the
-/// inputs in `golden_corpus.dart`,
-/// the vocabulary in `constants.dart` and the fixtures in
+/// engine, the heuristic classifier, the pasted-menu reader, dish kinds, the
+/// keto score and a menu's language (D40) — over the inputs in
+/// `golden_corpus.dart`, the vocabulary in `constants.dart` and the fixtures in
 /// `test/fixtures/`, and returns one JSON document per file.
 /// `test/golden/golden_drift_test.dart` compares them with the committed
 /// files, or rewrites those with `--dart-define=UPDATE_GOLDEN=true`.
@@ -27,17 +25,12 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
-import 'package:ketoclub/services/menu/website/json_ld_menu_mapper.dart';
-import 'package:ketoclub/services/menu/website/website_html.dart';
-import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
-import 'package:ketoclub/utils/hebrew_order.dart';
 import 'package:ketoclub/utils/keto_score.dart';
 import 'package:ketoclub/utils/menu_language.dart';
-import 'package:ketoclub/utils/platform_hosts.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -45,6 +38,10 @@ import 'golden_corpus.dart';
 
 /// Where the golden files live, relative to the repository root.
 const String goldenDirectory = 'backend/tests/fixtures/golden';
+
+/// The vocabulary the server reads: `vocabulary.json`'s copy, and the
+/// source of its `website` section (D73).
+const String backendVocabulary = 'backend/app/keto/vocabulary.json';
 
 /// Every file [buildGoldens] writes, in a fixed order.
 const List<String> goldenFileNames = <String>[
@@ -54,7 +51,6 @@ const List<String> goldenFileNames = <String>[
   'rules.json',
   'heuristic.json',
   'text_menu.json',
-  'website.json',
   'dish_kind.json',
   'score.json',
   'menu_language.json',
@@ -88,7 +84,6 @@ Future<Map<String, Object?>> buildGoldens() async {
     'rules.json': _rules(),
     'heuristic.json': await _heuristic(inputs),
     'text_menu.json': _textMenu(),
-    'website.json': _website(),
     'dish_kind.json': _dishKinds(inputs),
     'score.json': await _scores(inputs),
     'menu_language.json': _menuLanguages(inputs),
@@ -425,26 +420,10 @@ Map<String, Object?> _vocabulary() {
       // The words a line about how a dish is served starts with (#629).
       'servingLineWords': servingLineWords,
     },
-    'website': <String, Object?>{
-      'websiteCategoryNameEn': websiteCategoryNameEn,
-      'websiteCategoryNameHe': websiteCategoryNameHe,
-      'menuWords': WebsiteMenuLocator.menuWords,
-      // A link's language marks (#716).
-      'languageCodes': WebsiteMenuLocator.languageCodes,
-      'languageNames': _pairs(WebsiteMenuLocator.languageNames),
-      'languageParameters': WebsiteMenuLocator.languageParameters,
-      'imageExtensions': WebsiteMenuLocator.imageExtensions,
-      // The documents a link may name that are never a menu (#717).
-      'nonMenuDocumentWords': WebsiteMenuLocator.nonMenuDocumentWords,
-      'minPricedLines': WebsiteMenuLocator.minPricedLines,
-      'dishNameMaxWords': WebsiteMenuLocator.dishNameMaxWords,
-      'dishDescriptionMaxChars': WebsiteMenuLocator.dishDescriptionMaxChars,
-      'ratingMax': WebsiteMenuLocator.ratingMax,
-      'jsOnlyTextChars': WebsiteHtml.jsOnlyTextChars,
-      'jsOnlyNoscriptTextChars': WebsiteHtml.jsOnlyNoscriptTextChars,
-      // The platforms the website reader never fetches (#603).
-      'platformHosts': platformHosts,
-    },
+    // The website reader's own words and limits: the server alone reads a
+    // website (D73), so they are its, edited in [backendVocabulary] and
+    // carried over as they stand.
+    'website': _readJson(backendVocabulary)['website'],
     'ketoScoreWeights': <String, Object?>{
       // Private to `utils/keto_score.dart`; read back from the formula.
       'yellow':
@@ -753,7 +732,7 @@ List<Object?> _textMenu() {
   final cases = <(String, String)>[
     for (final text in pastedTexts) (text, 'Pasted menu'),
     ('Steak 89', 'תפריט שהודבק'),
-    ('Steak\nSalmon', websiteCategoryNameHe),
+    ('Steak\nSalmon', 'תפריט'),
     (
       <String>[
         for (var i = 0; i < maxAnalysedDishes + 3; i++) 'Dish number $i x',
@@ -773,90 +752,6 @@ List<Object?> _textMenu() {
         )?.toJson(),
       },
   ];
-}
-
-// ---------------------------------------------------------------------------
-// website.json
-// ---------------------------------------------------------------------------
-
-/// A [MenuLocation] as `{kind, ...}`.
-Map<String, Object?> _location(MenuLocation location) => switch (location) {
-  JsonLdMenuFound(:final categories) => <String, Object?>{
-    'kind': 'jsonLd',
-    'categories': <Object?>[
-      for (final category in categories) category.toJson(),
-    ],
-  },
-  final MenuLinkFound link => <String, Object?>{
-    'kind': 'link',
-    'uri': link.uri.toString(),
-    'isPdf': link.isPdf,
-    'ownTextFirst': link.ownTextFirst,
-  },
-  NoMenuLink() => <String, Object?>{'kind': 'none'},
-};
-
-final RegExp _hebrewLetter = RegExp('[א-ת]');
-
-List<Object?> _website() {
-  final cases = <WebsiteCase>[
-    for (final MapEntry(key: name, value: base) in websiteFixtureBases.entries)
-      (name: name, html: _read('test/fixtures/website/$name'), baseUrl: base),
-    ...websiteInlineCases,
-  ];
-  return <Object?>[for (final page in cases) _websiteEntry(page)];
-}
-
-Map<String, Object?> _websiteEntry(WebsiteCase page) {
-  final base = Uri.parse(page.baseUrl);
-  final blocks = WebsiteHtml.jsonLdBlocks(page.html);
-  final menuText = WebsiteMenuLocator.menuText(page.html);
-  final textMenu = menuText == null
-      ? null
-      : TextMenuSource.parse(
-          menuText,
-          now: goldenNow,
-          uncategorisedName: _hebrewLetter.hasMatch(menuText)
-              ? websiteCategoryNameHe
-              : websiteCategoryNameEn,
-        );
-  final jsonLdCategories = JsonLdMenuMapper.categoriesFrom(blocks);
-  final read = jsonLdCategories ?? textMenu?.categories;
-  final links = WebsiteHtml.links(page.html, base);
-  final languages = WebsiteMenuLocator.linkLanguages(links);
-  return <String, Object?>{
-    'name': page.name,
-    'html': page.html,
-    'baseUrl': page.baseUrl,
-    'located': _location(WebsiteMenuLocator.locate(page.html, base)),
-    'jsonLdBlocks': blocks,
-    'jsonLdCategories': jsonLdCategories == null
-        ? null
-        : <Object?>[for (final c in jsonLdCategories) c.toJson()],
-    'jsonLdMenuUrl': JsonLdMenuMapper.menuUrlFrom(blocks, base)?.toString(),
-    'links': <Object?>[
-      for (final (index, link) in links.indexed)
-        <String, Object?>{
-          'uri': link.uri.toString(),
-          'text': link.text,
-          'hreflang': link.hreflang,
-          'language': languages[index],
-        },
-    ],
-    'pageLanguage': WebsiteMenuLocator.pageLanguage(page.html),
-    'lines': WebsiteHtml.lines(page.html),
-    'menuText': menuText,
-    'textMenu': textMenu?.toJson(),
-    'isJavaScriptOnly': WebsiteHtml.isJavaScriptOnly(page.html),
-    'reservesAi': WebsiteHtml.reservesAi(page.html),
-    'anyCharacterReversed': read
-        ?.expand((category) => category.dishes)
-        .any(
-          (dish) =>
-              looksCharacterReversed(dish.name) ||
-              looksCharacterReversed(dish.description),
-        ),
-  };
 }
 
 // ---------------------------------------------------------------------------

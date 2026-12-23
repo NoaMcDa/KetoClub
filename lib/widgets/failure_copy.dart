@@ -9,7 +9,6 @@ import 'package:ketoclub/state/name_place_controller.dart';
 ///
 /// [platform] names the source platform (e.g. "Wolt") and is required by
 /// [MenuFetchFailureReason.notFound],
-/// [MenuFetchFailureReason.blockedByBrowser],
 /// [MenuFetchFailureReason.platformNotRead] and
 /// [MenuFetchFailureReason.platformChanged], and — as the site's host —
 /// by every website reason (architecture.md D19); [statusCode] is required
@@ -32,9 +31,6 @@ String fetchFailureMessage(
   MenuAnalysisFailureReason? pdfFailure,
 }) => switch (reason) {
   MenuFetchFailureReason.offline => l10n.fetchFailedOffline,
-  MenuFetchFailureReason.blockedByBrowser => l10n.fetchFailedBlockedByBrowser(
-    platform ?? '',
-  ),
   MenuFetchFailureReason.notFound => l10n.fetchFailedNotFound(platform ?? ''),
   MenuFetchFailureReason.platformChanged => l10n.fetchFailedPlatformChanged(
     platform ?? '',
@@ -85,6 +81,12 @@ String fetchFailureMessage(
   MenuFetchFailureReason.placeMenuNoServer => l10n.fetchFailedPlaceMenuNoServer,
   MenuFetchFailureReason.placeMenuUnreadable =>
     l10n.fetchFailedPlaceMenuUnreadable,
+  MenuFetchFailureReason.websiteNoServer => l10n.websiteNoServer(
+    platform ?? '',
+  ),
+  MenuFetchFailureReason.websiteNoConsent => l10n.websiteNoConsent(
+    platform ?? '',
+  ),
 };
 
 /// The title of the page a menu-fetch failure leaves (issues #606, #623):
@@ -99,8 +101,6 @@ String fetchFailureTitle(
   AppLocalizations l10n,
 ) => switch (reason) {
   MenuFetchFailureReason.offline => l10n.fetchFailedOfflineTitle,
-  MenuFetchFailureReason.blockedByBrowser =>
-    l10n.fetchFailedBlockedByBrowserTitle,
   MenuFetchFailureReason.notFound => l10n.fetchFailedNotFoundTitle,
   MenuFetchFailureReason.platformChanged =>
     l10n.fetchFailedPlatformChangedTitle,
@@ -132,6 +132,8 @@ String fetchFailureTitle(
     l10n.fetchFailedPlaceMenuNoServerTitle,
   MenuFetchFailureReason.placeMenuUnreadable =>
     l10n.fetchFailedPlaceMenuUnreadableTitle,
+  MenuFetchFailureReason.websiteNoServer => l10n.websiteNoServerTitle,
+  MenuFetchFailureReason.websiteNoConsent => l10n.websiteNoConsentTitle,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per

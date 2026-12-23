@@ -91,8 +91,9 @@ says Komeet, in Latin letters in Hebrew too.
   and a Firestore version and one shared test suite (D47).
 - The menu rules exist twice, in Dart and in Python, and **Dart is the source
   of truth**. After a change to the keto vocabulary, the text normaliser, the
-  rules, the pasted-text reader or the website reader, run the golden steps below. For
-  the diet rules (D64) Python is the source of truth.
+  rules or the pasted-text reader, run the golden steps below. For the diet rules
+  (D64) Python is the source of truth. The website reader exists in Python only
+  (D73).
 - `MenuAnalysed.currentSchemaVersion` and the server's `ANALYSIS_SCHEMA_VERSION`
   are the same number. A new field on `Menu` or `Dish` never needs a new
   version. Raising it throws away every stored analysis (D22, D25).

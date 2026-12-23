@@ -1,10 +1,9 @@
 """Pure readings of one HTML page for the website menu source (D19, #326).
 
-The Python twin of ``WebsiteHtml`` in
-``lib/services/menu/website/website_html.dart``: a page's visible lines,
+A page's visible lines,
 links and JSON-LD blocks, and the two signals that stop a read (an AI opt-out
 and a page that renders only with JavaScript). Regular expressions, not a
-DOM, exactly as in Dart, and nothing here raises on any ``str``.
+DOM, and nothing here raises on any ``str``.
 
 Two Dart behaviours are reproduced on purpose and are the reason this module
 is longer than a handful of regexes:

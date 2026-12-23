@@ -1,24 +1,18 @@
 """The website reader's rules added after the Tel Aviv seed re-read (#716).
 
-Each section is one issue, mirrored in ``website_menu_locator_test.dart``;
-the golden ``website.json`` pins the port to Dart on top.
+Each section is one issue; ``test_website_pages.py`` pins whole pages on top.
 """
 
-import json
 import time
-from pathlib import Path
-from typing import Any
 
 import pytest
 
 from app.website.adapter import Located, NeedsFetch, read_page
 from app.website.html import DartUri
 from app.website.locator import MenuLinkFound, NoMenuLink, locate, menu_text
+from tests.analysis_support import website_pages
 
-_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
-_ENTRIES: dict[str, dict[str, Any]] = {
-    entry["name"]: entry for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
-}
+_ENTRIES = {entry["name"]: entry for entry in website_pages()}
 _HOME = DartUri.parse("https://cafe-noir.example/")
 _NOW = "2026-01-01T00:00:00.000Z"
 

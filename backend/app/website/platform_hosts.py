@@ -1,12 +1,12 @@
 """The delivery and reservation platforms the website reader leaves alone
 (D39, #603).
 
-The Python twin of ``lib/utils/platform_hosts.dart``. Wolt's, 10bis's,
+Wolt's, 10bis's,
 Tabit's and Ontopo's terms forbid copying their content, so while it looks
 for a restaurant's menu the reader never requests a page on one of their
 hosts: a link there is skipped as if the page did not have it. The hosts are
-the golden vocabulary's ``website.platformHosts``, so both sides skip the
-same links. Pure: no I/O and nothing raises.
+``website.platformHosts`` in ``app/keto/vocabulary.json``. Pure: no I/O and
+nothing raises.
 """
 
 from app.keto.dart_text import dart_lower

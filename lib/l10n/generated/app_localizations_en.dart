@@ -208,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String termsMenusTurnOff(String section) {
-    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan are not read; Komeet\'s own rules judge menus on this device instead.';
+    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.';
   }
 
   @override
@@ -400,14 +400,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
-
-  @override
-  String get fetchFailedBlockedByBrowserTitle => 'Not available in a browser';
-
-  @override
-  String fetchFailedBlockedByBrowser(String platform) {
-    return 'Komeet cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
-  }
 
   @override
   String get fetchFailedPlatformNotReadTitle => 'Not available in Komeet';
@@ -2079,6 +2071,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String websiteRateLimited(String site) {
     return 'Komeet read $site a moment ago. Wait a minute, then try again.';
+  }
+
+  @override
+  String get websiteNoServerTitle => 'Websites not available';
+
+  @override
+  String websiteNoServer(String site) {
+    return 'This version of Komeet is not connected to Komeet\'s server, which reads restaurant websites, so $site was not read. Paste the menu\'s text in the Scan tab instead.';
+  }
+
+  @override
+  String get websiteNoConsentTitle => 'Analysis is off';
+
+  @override
+  String websiteNoConsent(String site) {
+    return 'Analysis is off, so nothing was sent and $site was not read. Paste the menu\'s text in the Scan tab, or allow analysis in Settings.';
   }
 
   @override

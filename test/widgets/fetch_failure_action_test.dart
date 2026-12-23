@@ -28,6 +28,15 @@ const _retryable = <MenuFetchFailureReason>[
   MenuFetchFailureReason.websitePdfUnread,
 ];
 
+/// The reasons that say Komeet's server, a website's only reader, could
+/// not answer (D73).
+const _serverCannotAnswer = <MenuFetchFailureReason>[
+  MenuFetchFailureReason.offline,
+  MenuFetchFailureReason.backendUnreachable,
+  MenuFetchFailureReason.backendUnavailable,
+  MenuFetchFailureReason.backendRateLimited,
+];
+
 /// The reasons whose link itself was the problem.
 const _wrongLink = <MenuFetchFailureReason>[
   MenuFetchFailureReason.notFound,
@@ -46,7 +55,8 @@ const _scanFirst = <MenuFetchFailureReason>[
   MenuFetchFailureReason.jsOnlyPage,
   MenuFetchFailureReason.websiteTooLarge,
   MenuFetchFailureReason.websitePageNotFound,
-  MenuFetchFailureReason.blockedByBrowser,
+  MenuFetchFailureReason.websiteNoServer,
+  MenuFetchFailureReason.websiteNoConsent,
   MenuFetchFailureReason.platformNotRead,
   MenuFetchFailureReason.placeMenuNotFound,
   MenuFetchFailureReason.placeMenuNoServer,
@@ -139,6 +149,74 @@ void main() {
         expect(tapped, ['retry', 'scan', 'copy', 'back']);
       });
     }
+
+    for (final reason in _serverCannotAnswer) {
+      testWidgets('$reason, for a website, offers "Paste or scan a menu" '
+          'first and Try again beside it: only the server reads a website '
+          '(D73)', (tester) async {
+        // Arrange
+        final tapped = <String>[];
+
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: reason,
+            website: true,
+            onRetry: () => tapped.add('retry'),
+            onBack: () => tapped.add('back'),
+            onOpenScan: () => tapped.add('scan'),
+            onCopyLink: () => tapped.add('copy'),
+          ),
+        );
+
+        // Assert
+        expect(_labels(tester), [
+          _en.actionOpenScan,
+          _en.actionRetry,
+          _en.actionCopyLink,
+          _en.actionBackToExplore,
+        ]);
+        expect(
+          find.widgetWithText(FilledButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+        expect(find.byType(FilledButton), findsOneWidget);
+
+        // Act
+        for (final label in _labels(tester)) {
+          await tester.tap(find.text(label));
+        }
+        await tester.pump();
+
+        // Assert
+        expect(tapped, ['scan', 'retry', 'copy', 'back']);
+      });
+    }
+
+    testWidgets('a website opened from the Scan tab goes back there first '
+        'when the server cannot answer, in Hebrew (D73)', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.backendUnreachable,
+          website: true,
+          opener: VenueOpener.scan,
+          onRetry: () {},
+          onBack: () {},
+          onOpenScan: () {},
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Assert
+      expect(_labels(tester), [_he.actionBackToScan, _he.actionRetry]);
+      expect(
+        find.widgetWithText(FilledButton, _he.actionBackToScan),
+        findsOneWidget,
+      );
+    });
 
     for (final reason in _wrongLink) {
       testWidgets('$reason offers the way back first, never a retry, with '
@@ -358,7 +436,7 @@ void main() {
       ) async {
         for (final reason in [
           MenuFetchFailureReason.menuNotFound,
-          MenuFetchFailureReason.blockedByBrowser,
+          MenuFetchFailureReason.websiteNoServer,
           MenuFetchFailureReason.notFound,
         ]) {
           // Act
@@ -496,7 +574,7 @@ void main() {
       await _pump(
         tester,
         FetchFailureAction(
-          reason: MenuFetchFailureReason.blockedByBrowser,
+          reason: MenuFetchFailureReason.websiteNoServer,
           onBack: () {},
           onOpenScan: () {},
           onCopyLink: () {},

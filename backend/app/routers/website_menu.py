@@ -1,9 +1,8 @@
 """``POST /website-menu``: a restaurant's own site, read and analysed in one
 request (D19, D25; #334).
 
-The body is ``WebsiteMenuRequest {url, options}``. The route does what the
-app's ``WebsiteMenuAdapter`` (``lib/services/menu/website/
-website_adapter.dart``) does, with every fetch going through
+The body is ``WebsiteMenuRequest {url, options}``. The route runs
+the only website reader (``app.website``, D73), with every fetch going through
 ``app.services.website_fetch.fetch_document`` (public hosts only, robots.txt,
 the AI opt-out headers, size caps, the install and per-site budgets: the
 ``/v1/website/fetch`` rules) and every reading through the port of the Dart

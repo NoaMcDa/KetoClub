@@ -33,15 +33,10 @@ import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
-import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/stored_menu_adapter.dart';
 import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
-import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
-import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
-import 'package:ketoclub/services/menu/website/website_adapter.dart';
-import 'package:ketoclub/services/menu/website/website_fetcher.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
@@ -118,11 +113,11 @@ const String _menuFactsBoxName = 'menu_facts';
 /// **D25 amends D17: every platform, phones included, asks the backend
 /// first when this is set** (issue #331). A restaurant website's menu
 /// arrives with its analysis from its complete-result route
-/// ([websiteMenuAdapterFor]), and a menu the app already holds and a
+/// ([BackendMenuAdapter]), and a menu the app already holds and a
 /// scan's pages are classified there ([menuClassifierFor],
-/// [scannedClassifierFor]). The website menu keeps the device's own
-/// reader as its fallback, so the backend stays an accelerator, never a
-/// dependency (D11).
+/// [scannedClassifierFor]). Only the backend reads a website (D73): with no
+/// address the app says so and offers pasting the menu, which still works
+/// (D11).
 ///
 /// **Nothing fetches Wolt or 10bis (D39, D61).** The backend stopped
 /// under D39, and since D61 a phone does what a browser does: a Wolt or
@@ -373,47 +368,8 @@ Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
   return uri;
 }
 
-/// Whether the device's own website reader ([websiteFetcherFor]) should
-/// fetch a restaurant's site through Komeet's website route instead of
-/// directly, and at what address (`backend_plan.md` §3.3, §4.1, D19).
-///
-/// Only a browser needs it — native HTTP has no CORS problem to route
-/// around — and only when [configured] is a usable [backendBaseUrl].
-/// Wolt and 10bis are read nowhere (D39, D61).
-///
-/// A pure, top-level function rather than a private helper so
-/// `di_test.dart` can cover every branch without a `--dart-define` of its
-/// own.
-Uri? menuProxyBase({required bool runsInBrowser, required String configured}) =>
-    runsInBrowser ? backendBaseUrl(configured) : null;
-
-/// How a restaurant's own website is fetched (architecture.md D19): through
-/// Komeet's backend when [proxyBase] is set — the web build with a
-/// backend, see [menuProxyBase] — and straight from the site otherwise.
-/// On a phone that is the rule (D17); in a browser with no backend the
-/// direct fetch meets the site's cross-origin block and says so
-/// (`blockedByBrowser`). Constructing either performs no I/O.
-///
-/// A pure, top-level function so `di_test.dart` can cover both branches.
-///
-/// [connectivity] lets the direct fetcher tell a site that does not
-/// answer from a device that is offline (issue #284).
-WebsiteFetcher websiteFetcherFor({
-  required http.Client client,
-  required Uri? proxyBase,
-  required InstallIdStore installIdStore,
-  Connectivity? connectivity,
-}) => proxyBase != null
-    ? BackendWebsiteFetcher(
-        client: client,
-        proxyBase: proxyBase,
-        installIdStore: installIdStore,
-        connectivity: connectivity,
-      )
-    : DirectWebsiteFetcher(client: client, connectivity: connectivity);
-
-/// What keeps every scanned page, and a website's PDF, under the scan
-/// upload limit (architecture.md D35): photographs re-encoded, PDFs
+/// What keeps every scanned page under the scan upload limit
+/// (architecture.md D35): photographs re-encoded, PDFs
 /// rewritten in pure Dart to keep what the server's reader reads, off the
 /// UI thread where the platform has one to spare.
 const ScanBudget _scanBudget = ScanBudget(
@@ -486,7 +442,7 @@ MenuFactsService menuFactsFor({
       );
 
 /// The Scan tab's reader of photographed and PDF pages (architecture.md
-/// D15, D25, D32), also used for a website's PDF menu (D19).
+/// D15, D25, D32).
 ///
 /// With a [backendBase] it is a `RoutingScannedMenuClassifier` — consent,
 /// then [connectivity] — in front of a [BackendScannedMenuClassifier]
@@ -543,43 +499,6 @@ PlaceSearchService placeSearchFor({
 /// (`analysisRequestTimeout`'s value), since the server fetches, reads and
 /// classifies in that one request.
 const Duration backendMenuTimeout = Duration(seconds: 120);
-
-/// The adapter a restaurant website's menu is read through
-/// (architecture.md D19, D25).
-///
-/// With a [backendBase] it is a [FallbackMenuAdapter] asking a
-/// [BackendMenuAdapter] there first — the menu and its analysis in one
-/// request, under the options [readOptions] answers — and [direct], the
-/// device's own `WebsiteMenuAdapter`, when the backend could not serve it.
-/// The backend is asked only while those options carry the user's
-/// analysis consent: its route analyses what it reads, so without it the
-/// device reads the menu its own way. Without a [backendBase] the answer
-/// is [direct] itself. [connectivity] lets the backend adapter tell a
-/// device that looks offline from a server that is down (issue #637). Constructing either performs no I/O.
-PlatformMenuAdapter websiteMenuAdapterFor({
-  required Uri? backendBase,
-  required http.Client client,
-  required InstallIdStore installIdStore,
-  required Future<ClassificationOptions> Function() readOptions,
-  required PlatformMenuAdapter direct,
-  Connectivity? connectivity,
-}) {
-  if (backendBase == null) return direct;
-  Future<bool> consentGiven() async =>
-      (await readOptions()).estimationConsentGiven;
-  return FallbackMenuAdapter(
-    primary: BackendMenuAdapter(
-      client: client,
-      baseUrl: backendBase,
-      installIdStore: installIdStore,
-      readOptions: readOptions,
-      timeout: backendMenuTimeout,
-      connectivity: connectivity,
-    ),
-    fallback: direct,
-    usePrimary: consentGiven,
-  );
-}
 
 /// The QR scanner behind the Scan tab's "Scan QR code" action (issue #182),
 /// or one that says it is unavailable when this build has no camera scanner.
@@ -652,24 +571,19 @@ AppDependencies buildDependencies() {
   const heuristic = HeuristicMenuClassifier(clock: clock);
   final settingsStore = PrefsSettingsStore(load: SharedPreferences.getInstance);
   // The options the menu screen builds from Settings, read on use: the
-  // backend's menu routes and a website's PDF read classify under them, so
-  // the analysis either caches is one the menu screen reuses.
+  // backend's website route classifies under them, so the analysis it
+  // answers is one the menu screen reuses.
   Future<ClassificationOptions> readOptions() async =>
       ClassificationOptions.fromSettings(await settingsStore.read());
   // The scan path (issue #89, D15, D32): the backend's reader behind
   // consent and the connectivity pre-check, or nothing at all without a
   // backend. No rules fallback: a photograph has no text for the rule
-  // engine. Constructing any of it does no I/O. A website's PDF menu is
-  // read through it too (D19).
+  // engine. Constructing any of it does no I/O.
   final scannedMenuClassifier = scannedClassifierFor(
     backendBase: backendBase,
     client: client,
     installIdStore: installIdStore,
     connectivity: connectivity,
-  );
-  final proxyBase = menuProxyBase(
-    runsInBrowser: kIsWeb,
-    configured: _configuredBackendUrl,
   );
   // `screen_brightness` has no web implementation; the no-op is a
   // deliberate composition choice for that platform, not a fallback from a
@@ -706,30 +620,16 @@ AppDependencies buildDependencies() {
     // platformNotRead, on a phone as in a browser, and send nothing.
     const UnreadPlatformAdapter(MenuSource.wolt),
     const UnreadPlatformAdapter(MenuSource.tenbis),
-    // Any other restaurant URL (D19): through the backend first when there
-    // is one (D25). A PDF menu is read by the scan path under the options
-    // the menu screen would build, so the analysis it caches is the one
-    // the screen reuses.
-    websiteMenuAdapterFor(
-      backendBase: backendBase,
+    // Any other restaurant URL (D19, D73): the backend alone reads it, with
+    // the analysis consent. With no backend URL it says so, and sends
+    // nothing.
+    BackendMenuAdapter(
       client: client,
+      baseUrl: backendBase,
       installIdStore: installIdStore,
       readOptions: readOptions,
+      timeout: backendMenuTimeout,
       connectivity: connectivity,
-      direct: WebsiteMenuAdapter(
-        fetcher: websiteFetcherFor(
-          client: client,
-          proxyBase: proxyBase,
-          installIdStore: installIdStore,
-          connectivity: connectivity,
-        ),
-        scannedClassifier: scannedMenuClassifier,
-        readOptions: readOptions,
-        clock: clock,
-        // A website PDF over the scan upload limit is shrunk before it is
-        // sent (D35); pure Dart and const, nothing runs until one is.
-        scanBudget: _scanBudget,
-      ),
     ),
   ];
   final menuCache = HiveMenuCache(

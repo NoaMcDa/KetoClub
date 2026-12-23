@@ -241,12 +241,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/confirmations', {
     'services/community/dish_confirmation_client.dart',
   }),
-  // A restaurant's own website (architecture.md D19): the web build asks
-  // the backend's fetch route, a phone fetches directly with the named
-  // User-Agent. Each lives in exactly one file.
-  _Boundary('/v1/website/fetch', {
-    'services/menu/website/backend_website_fetcher.dart',
-  }),
+  // Only the server reads a restaurant's website (architecture.md D73): the
+  // app asks `/v1/website-menu` below, and nothing under lib/ may fetch a
+  // page, through the backend's raw fetch route or as the named crawler.
+  _Boundary('/v1/website/fetch', <String>{}),
   // The thin client's complete-result routes (architecture.md D25, issue
   // #321), each pinned to the one Backend* service that calls it. The
   // backend's Wolt and 10bis routes are gone (D39): no part of the app may
@@ -308,11 +306,8 @@ const _boundaries = <_Boundary>[
   _Boundary('photon.komoot.io', {
     'services/place/photon/photon_place_search_service.dart',
   }),
-  _Boundary('KomeetBot/', {
-    'services/menu/website/direct_website_fetcher.dart',
-  }),
+  _Boundary('KomeetBot', <String>{}),
   _Boundary('github.com/NoaMcDa', {
-    'services/menu/website/direct_website_fetcher.dart',
     // The User-Agent a phone sends to Photon (issue #449, D28).
     'services/place/photon/photon_place_search_service.dart',
     // The issue tracker "Report a problem" opens (issue #258).

@@ -1,16 +1,13 @@
 """A page's priced lines must be evidence of a menu before it reads as one (#577).
 
-The golden corpus pins the Python port to Dart's ``WebsiteMenuLocator`` on
-the four synthetic pages shaped like the sites QA round 1 reported (an events
-calendar, a magazine's headlines, a review widget, a table of contents) and
-on one case per rule; these tests pin what the website reader answers for
-them, and the rules' edges, which the corpus does not.
+``test_website_pages.py`` pins the reader on the four synthetic pages shaped
+like the sites QA round 1 reported (an events calendar, a magazine's
+headlines, a review widget, a table of contents) and on one case per rule;
+these tests pin what the website reader answers for them, and the rules'
+edges, which those pages do not.
 """
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -24,11 +21,9 @@ from app.website.adapter import (
     read_page,
 )
 from app.website.locator import menu_text
+from tests.analysis_support import website_pages
 
-_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
-_ENTRIES: dict[str, dict[str, Any]] = {
-    entry["name"]: entry for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
-}
+_ENTRIES = {entry["name"]: entry for entry in website_pages()}
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 _HOME = "https://cafe-noir.example/"
 

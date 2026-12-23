@@ -3,8 +3,8 @@ results.
 
 Two kinds of test. Differential ones replay thousands of random tag soups
 through the old regexes (copied here verbatim, the reference) and through
-their linear stand-ins, and require identical output; the D25 goldens
-(``test_golden_website.py``) still pin the port to Dart on top. Timing ones
+their linear stand-ins, and require identical output; the pages of
+``test_website_pages.py`` still pin the reader on top. Timing ones
 are the issue's reproductions: a 2 MB page of unclosed ``<script>`` and a
 12-star robots.txt pattern, each of which took from minutes to half an hour
 before, must finish well under a second.

@@ -4,23 +4,17 @@
 // one word is no menu, and one that is a website's address opens that
 // site's menu (issue #580).
 
-import 'dart:convert';
-
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:ketoclub/di.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
-import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/menu/menu_repository.dart';
-import 'package:ketoclub/services/menu/website/website_adapter.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
@@ -51,64 +45,32 @@ const String _withHeadings =
 /// form the website reader stores it under.
 const String _siteMenu = 'https://cafe-noir.example/menu';
 
-/// The page at [_siteMenu]: prices end each dish line.
-final String _siteMenuHtml = <String>[
-  '<html><body><h2>Mains</h2><table>',
-  '<tr><td>Grilled salmon</td><td>96 ₪</td></tr>',
-  '<tr><td>Entrecote steak</td><td>128 ₪</td></tr>',
-  '<tr><td>Caesar salad</td><td>52 ₪</td></tr>',
-  '</table></body></html>',
-].join();
-
-/// Wires the website reader the way a web build with a backend has it,
-/// over a faked backend whose `/v1/website/fetch` serves [_siteMenuHtml]
-/// at [_siteMenu] and nothing else (as `website_paste_flow_test.dart`).
-void _serveSiteMenu(FakeAppDependencies fakes) {
-  final backend = MockClient((request) async {
-    final url = request.url.path == '/v1/website/fetch'
-        ? (jsonDecode(request.body) as Map<String, Object?>)['url']
-        : null;
-    if (url != _siteMenu) {
-      return http.Response(
-        jsonEncode({'reason': 'notFound', 'status_code': 404}),
-        404,
-      );
-    }
-    return http.Response.bytes(
-      utf8.encode(
-        jsonEncode({
-          'kind': 'html',
-          'content_type': 'text/html; charset=utf-8',
-          'body': _siteMenuHtml,
-          'final_url': url,
-        }),
-      ),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
-  });
-  fakes.repositoryOverride = CachedMenuRepository(
-    adapters: [
-      WebsiteMenuAdapter(
-        fetcher: websiteFetcherFor(
-          client: backend,
-          proxyBase: menuProxyBase(
-            runsInBrowser: true,
-            configured: 'http://localhost:8000',
+/// The menu Komeet's server reads at [_siteMenu] (D73).
+final Menu _siteDishes = Menu(
+  venueRef: const VenueRef(source: MenuSource.website, platformId: _siteMenu),
+  currency: 'ILS',
+  fetchedAt: DateTime.utc(2026),
+  categories: <MenuCategory>[
+    MenuCategory(
+      id: 'c1',
+      name: 'עיקריות',
+      dishes: <Dish>[
+        for (final (index, name) in [
+          'סלמון על הגריל',
+          'סטייק אנטריקוט',
+          'סלט ירוק עם גבינה',
+        ].indexed)
+          Dish(
+            id: 'p${index + 1}',
+            name: name,
+            description: '',
+            price: 0,
+            options: const <DishOption>[],
           ),
-          installIdStore: FlowFakeInstallIdStore(),
-        ),
-        scannedClassifier: fakes.scannedClassifier,
-        readOptions: () async => ClassificationOptions.fromSettings(
-          await fakes.settingsStore.read(),
-        ),
-        clock: fakes.clock,
-      ),
-    ],
-    cache: FlowForgetfulMenuCache(),
-    clock: fakes.clock,
-  );
-}
+      ],
+    ),
+  ],
+);
 
 /// The Analyse button on the Scan tab.
 Finder get _analyse => find.widgetWithText(FilledButton, _en.scanAnalyse);
@@ -258,10 +220,10 @@ void main() {
 
     testWidgets("a pasted website address opens that site's menu, not a "
         'one-dish menu of the address (#580)', (tester) async {
-      // Setup: the website reader over a faked backend.
+      // Setup: a build whose server reads the site.
       _useTallSurface(tester);
       final fakes = FakeAppDependencies();
-      _serveSiteMenu(fakes);
+      wireBackendBuild(fakes, FlowBackendNetwork(menu: _siteDishes).client);
       await pumpApp(tester, fakes);
       await tapAndSettle(tester, navDestination(_en.navScan));
       await tapAndSettle(tester, find.text(_en.scanScreenModePaste));
@@ -277,8 +239,8 @@ void main() {
 
       // Assert: the site's dishes, classified; the address is no dish.
       expect(find.byType(VerdictCounterTiles), findsOneWidget);
-      expect(find.text('Grilled salmon'), findsOneWidget);
-      expect(find.text('Entrecote steak'), findsOneWidget);
+      expect(find.text('סלמון על הגריל'), findsOneWidget);
+      expect(find.text('סטייק אנטריקוט'), findsOneWidget);
       expect(find.byType(DishCard), findsNWidgets(3));
       expect(find.text(_siteMenu), findsNothing);
     });

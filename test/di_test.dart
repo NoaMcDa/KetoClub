@@ -26,12 +26,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
-import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
-import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
-import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
@@ -60,7 +55,6 @@ import 'fakes/fake_clock.dart';
 import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_install_id_store.dart';
 import 'fakes/fake_menu_classifier.dart';
-import 'fakes/fake_platform_menu_adapter.dart';
 import 'fakes/fake_tip_store.dart';
 
 /// The backend address every "with a URL" case configures.
@@ -228,37 +222,6 @@ void main() {
     });
   });
 
-  group('websiteFetcherFor (architecture.md D19)', () {
-    test('goes through the backend when a proxy base is set', () {
-      // Act
-      final fetcher = websiteFetcherFor(
-        client: http.Client(),
-        proxyBase: Uri.parse('http://localhost:8000'),
-        installIdStore: FakeInstallIdStore(),
-      );
-
-      // Assert
-      expect(fetcher, isA<BackendWebsiteFetcher>());
-      expect(
-        (fetcher as BackendWebsiteFetcher).proxyBase,
-        Uri.parse('http://localhost:8000'),
-      );
-    });
-
-    test('fetches the site directly with no proxy base', () {
-      // Act
-      final fetcher = websiteFetcherFor(
-        client: http.Client(),
-        proxyBase: null,
-        installIdStore: FakeInstallIdStore(),
-      );
-
-      // Assert: the test VM is not a browser, so it names itself.
-      expect(fetcher, isA<DirectWebsiteFetcher>());
-      expect((fetcher as DirectWebsiteFetcher).runsInBrowser, isFalse);
-    });
-  });
-
   group('menuClassifierFor (architecture.md D32)', () {
     const consent = ClassificationOptions(estimationConsentGiven: true);
 
@@ -406,115 +369,6 @@ void main() {
       expect(primary.baseUrl, _base);
       expect(fallback.fallback, isA<PhotonPlaceSearchService>());
       expect(store.calls, 0);
-    });
-  });
-
-  group('websiteMenuAdapterFor (D19, D25, D39)', () {
-    const websiteRef = VenueRef(
-      source: MenuSource.website,
-      platformId: 'https://bistro.example/menu',
-    );
-    late FakePlatformMenuAdapter direct;
-
-    setUp(() {
-      direct = FakePlatformMenuAdapter(source: MenuSource.website);
-    });
-
-    test('with no backend is the direct adapter itself', () {
-      // Act
-      final adapter = websiteMenuAdapterFor(
-        backendBase: null,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        readOptions: () async => const ClassificationOptions(),
-        direct: direct,
-      );
-
-      // Assert
-      expect(identical(adapter, direct), isTrue);
-    });
-
-    test('with a backend puts the website route in front of the direct '
-        'adapter, with the long timeout', () {
-      // Act
-      final adapter = websiteMenuAdapterFor(
-        backendBase: _base,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        readOptions: () async => const ClassificationOptions(),
-        direct: direct,
-      );
-
-      // Assert
-      final chain = adapter as FallbackMenuAdapter;
-      final primary = chain.primary as BackendMenuAdapter;
-      expect(identical(chain.fallback, direct), isTrue);
-      expect(primary.source, MenuSource.website);
-      expect(primary.baseUrl, _base);
-      expect(primary.timeout, backendMenuTimeout);
-      // Longer than the backend's own 110 s analysis timeout.
-      expect(backendMenuTimeout, greaterThan(const Duration(seconds: 110)));
-    });
-
-    test('the backend is asked only with the AI-analysis consent', () async {
-      // Arrange
-      var consent = false;
-      final adapter = websiteMenuAdapterFor(
-        backendBase: _base,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        readOptions: () async =>
-            ClassificationOptions(estimationConsentGiven: consent),
-        direct: direct,
-      );
-      final chain = adapter as FallbackMenuAdapter;
-
-      // Act & Assert
-      expect(await chain.usePrimary(), isFalse);
-      consent = true;
-      expect(await chain.usePrimary(), isTrue);
-    });
-
-    test('without consent a fetch never reaches the backend', () async {
-      // Arrange
-      final network = _UnreachableNetwork();
-      final adapter = websiteMenuAdapterFor(
-        backendBase: _base,
-        client: network.client,
-        installIdStore: FakeInstallIdStore(),
-        readOptions: () async => const ClassificationOptions(),
-        direct: direct,
-      );
-
-      // Act
-      await adapter.fetch(websiteRef);
-
-      // Assert
-      expect(network.requests, isEmpty);
-      expect(direct.fetchCalls, <VenueRef>[websiteRef]);
-    });
-
-    test('with consent an unreachable backend falls back to the direct '
-        'adapter', () async {
-      // Arrange
-      final network = _UnreachableNetwork();
-      direct.queueFailed(MenuFetchFailureReason.menuNotFound);
-      final adapter = websiteMenuAdapterFor(
-        backendBase: _base,
-        client: network.client,
-        installIdStore: FakeInstallIdStore(),
-        readOptions: () async =>
-            const ClassificationOptions(estimationConsentGiven: true),
-        direct: direct,
-      );
-
-      // Act
-      final result = await adapter.fetch(websiteRef);
-
-      // Assert: the backend was tried, then the device's own reader.
-      expect(network.targets, <String>['localhost/v1/website-menu']);
-      expect(direct.fetchCalls, <VenueRef>[websiteRef]);
-      expect(result, isA<MenuFetchFailed>());
     });
   });
 
@@ -717,47 +571,6 @@ void main() {
 
       // Assert
       expect(base, equals(Uri.parse('http://api.example.test')));
-    });
-  });
-
-  group('menuProxyBase', () {
-    test('returns the parsed base in a browser with a configured url', () {
-      // Act
-      final base = menuProxyBase(
-        runsInBrowser: true,
-        configured: 'http://localhost:8000',
-      );
-
-      // Assert
-      expect(base, equals(Uri.parse('http://localhost:8000')));
-    });
-
-    test('returns null in a browser with no configured url', () {
-      // Act
-      final base = menuProxyBase(runsInBrowser: true, configured: '');
-
-      // Assert
-      expect(base, isNull);
-    });
-
-    test('returns null outside a browser even with a configured url', () {
-      // Act: native HTTP has no CORS problem to route around, so a
-      // mobile build never uses the proxy even if one is configured.
-      final base = menuProxyBase(
-        runsInBrowser: false,
-        configured: 'http://localhost:8000',
-      );
-
-      // Assert
-      expect(base, isNull);
-    });
-
-    test('returns null outside a browser with no configured url', () {
-      // Act
-      final base = menuProxyBase(runsInBrowser: false, configured: '');
-
-      // Assert
-      expect(base, isNull);
     });
   });
 

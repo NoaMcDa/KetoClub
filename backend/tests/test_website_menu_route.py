@@ -1,11 +1,10 @@
 """Tests for ``POST /v1/website-menu`` (D19, D25, #334, #557).
 
-The pages are the golden website corpus (``website.json``, exported from the
-Dart reader over ``test/fixtures/website/``); every site and robots.txt is a
-respx route nested inside the autouse network block from ``conftest``, and
-DNS is a stub table. Nothing leaves the sandbox. No language model is behind
-the route (#557): a menu is Keton's or the rule engine's. A PDF menu is read
-with no tokens (D33, #506): the PDFs here are built by hand
+The pages are the reader's own (``fixtures/website/``, D73); every site and
+robots.txt is a respx route nested inside the autouse network block from
+``conftest``, and DNS is a stub table. Nothing leaves the sandbox. No language
+model is behind the route (#557): a menu is Keton's or the rule engine's. A PDF
+menu is read with no tokens (D33, #506): the PDFs here are built by hand
 (``tests/reading_support.py``) and no test needs Tesseract.
 """
 
@@ -39,9 +38,9 @@ from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
     database_text,
-    golden_entry,
     keton_settings,
     settings,
+    website_page,
 )
 from tests.reading_support import FakeTesseract, TextLine, text_pdf, tsv
 
@@ -110,7 +109,7 @@ def app_client() -> Iterator[TestClient]:
 
 
 def _page(name: str) -> str:
-    return str(golden_entry("website.json", name)["html"])
+    return str(website_page(name)["html"])
 
 
 def _html(body: str, **headers: str) -> httpx.Response:
@@ -219,7 +218,7 @@ def test_a_json_ld_menu_is_read_and_classified_by_the_rules_with_keton_off(
     assert response.status_code == 200
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", "jsonld_menu.html")
+    entry = website_page("jsonld_menu.html")
     assert body["menu"]["categories"] == entry["located"]["categories"]
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
     assert body["menu"]["currency"] == "ILS"
@@ -375,7 +374,7 @@ def test_a_menu_link_is_followed_once_and_its_page_read(
     assert linked.call_count == 1
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", "menu_page_inline_prices.html")
+    entry = website_page("menu_page_inline_prices.html")
     assert body["menu"]["categories"] == entry["textMenu"]["categories"]
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
     assert body["analysis"]["engine"] == _NOT_CONFIGURED
@@ -433,7 +432,7 @@ def test_a_failed_link_falls_back_to_the_pages_own_text(
     response = _post(app_client)
 
     assert response.status_code == 200
-    entry = golden_entry("website.json", "menu_page_separate_prices.html")
+    entry = website_page("menu_page_separate_prices.html")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
 
 
@@ -517,7 +516,7 @@ def test_a_menu_link_to_a_platform_is_skipped_and_the_page_read(
     assert not platform.called
     assert len(web.calls) == 2  # robots.txt and the page, nothing else
     assert response.status_code == 200
-    entry = golden_entry("website.json", "inline_currency_words")
+    entry = website_page("inline_currency_words")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
 
 
@@ -672,7 +671,7 @@ def test_a_failed_pdf_link_falls_back_to_the_pages_own_text(
     response = _post(app_client)
 
     assert response.status_code == 200
-    entry = golden_entry("website.json", "menu_page_inline_prices.html")
+    entry = website_page("menu_page_inline_prices.html")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
     assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
 
@@ -911,7 +910,7 @@ def test_a_text_page_is_answered_by_keton_by_default(
     assert response.status_code == 200
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", page)
+    entry = website_page(page)
     assert body["menu"]["categories"] == entry["textMenu"]["categories"]
     menu = Menu.model_validate(body["menu"])
     # Dishes read from the page's text, not from JSON-LD.

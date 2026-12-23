@@ -93,12 +93,18 @@ String _okBody(Menu menu, {Object? analysis}) => jsonEncode(<String, Object?>{
 String _errorBody(String reason, int status) =>
     jsonEncode(<String, Object?>{'reason': reason, 'status_code': status});
 
+/// The default options, with the analysis consent a website read needs
+/// (D73).
+const ClassificationOptions _allowed = ClassificationOptions(
+  estimationConsentGiven: true,
+);
+
 BackendMenuAdapter _adapter({
   required http.Client client,
   Uri? baseUrl,
   bool noBase = false,
   FakeInstallIdStore? installIdStore,
-  ClassificationOptions options = const ClassificationOptions(),
+  ClassificationOptions options = _allowed,
   Duration timeout = const Duration(seconds: 25),
   Connectivity? connectivity,
 }) => BackendMenuAdapter(
@@ -150,9 +156,10 @@ void main() {
       expect(adapter.canHandle(_tenbisRef), isFalse);
     });
 
-    test('is false for every ref when no backend is configured', () {
+    test('is true with no backend too: the adapter then says why nothing '
+        'was read (D73)', () {
       final adapter = _adapter(client: _echoClient(_websiteRef), noBase: true);
-      expect(adapter.canHandle(_websiteRef), isFalse);
+      expect(adapter.canHandle(_websiteRef), isTrue);
     });
 
     test('is false for a scan ref', () {
@@ -163,20 +170,43 @@ void main() {
   });
 
   group('fetch without I/O', () {
-    test('no backend: unsupportedSource, no request, no install id', () async {
+    test(
+      'no backend: websiteNoServer, no request, no install id (D73)',
+      () async {
+        final requests = <http.Request>[];
+        final store = FakeInstallIdStore();
+        final adapter = _adapter(
+          client: _answering('', 200, requests),
+          noBase: true,
+          installIdStore: store,
+        );
+
+        final result = await adapter.fetch(_websiteRef);
+
+        expect(
+          result,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoServer),
+        );
+        expect(requests, isEmpty);
+        expect(store.calls, 0);
+      },
+    );
+
+    test('without the analysis consent: websiteNoConsent, no request, no '
+        'install id (D73)', () async {
       final requests = <http.Request>[];
       final store = FakeInstallIdStore();
       final adapter = _adapter(
         client: _answering('', 200, requests),
-        noBase: true,
         installIdStore: store,
+        options: const ClassificationOptions(),
       );
 
       final result = await adapter.fetch(_websiteRef);
 
       expect(
         result,
-        const MenuFetchFailed(reason: MenuFetchFailureReason.unsupportedSource),
+        const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoConsent),
       );
       expect(requests, isEmpty);
       expect(store.calls, 0);
@@ -218,6 +248,7 @@ void main() {
     test('POSTs the URL and the options as camelCase JSON', () async {
       final requests = <http.Request>[];
       const options = ClassificationOptions(
+        estimationConsentGiven: true,
         netCarbLimitGrams: 10,
         dietaryConstraints: <String>[carnivoreOnlyConstraint],
       );
@@ -272,6 +303,7 @@ void main() {
 
     test('carries an analysis made under the same options', () async {
       const options = ClassificationOptions(
+        estimationConsentGiven: true,
         netCarbLimitGrams: 8,
         dietaryConstraints: <String>[dairyFreeConstraint],
       );
@@ -311,7 +343,10 @@ void main() {
           200,
         ),
         // The analysis is dropped under other options, so is its job.
-        options: const ClassificationOptions(netCarbLimitGrams: 12),
+        options: const ClassificationOptions(
+          estimationConsentGiven: true,
+          netCarbLimitGrams: 12,
+        ),
       ).fetch(_websiteRef);
 
       expect((dishes as MenuFetched).dishesJob, 'job-4');
@@ -372,7 +407,10 @@ void main() {
           ),
           200,
         ),
-        options: const ClassificationOptions(netCarbLimitGrams: 12),
+        options: const ClassificationOptions(
+          estimationConsentGiven: true,
+          netCarbLimitGrams: 12,
+        ),
       );
 
       final result = await adapter.fetch(_websiteRef);
@@ -393,6 +431,7 @@ void main() {
           200,
         ),
         options: const ClassificationOptions(
+          estimationConsentGiven: true,
           dietaryConstraints: <String>[seedOilFreeConstraint],
         ),
       );
@@ -497,10 +536,6 @@ void main() {
       expect(
         result,
         const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
-      );
-      expect(
-        BackendMenuAdapter.shouldFallBack(MenuFetchFailureReason.offline),
-        isTrue,
       );
     });
 
@@ -656,22 +691,6 @@ void main() {
           statusCode: 404,
         ),
       );
-    });
-  });
-
-  group('shouldFallBack', () {
-    test('is true for backendUnreachable, backendUnavailable, '
-        'backendRateLimited and offline only', () {
-      for (final reason in MenuFetchFailureReason.values) {
-        expect(
-          BackendMenuAdapter.shouldFallBack(reason),
-          reason == MenuFetchFailureReason.backendUnreachable ||
-              reason == MenuFetchFailureReason.backendUnavailable ||
-              reason == MenuFetchFailureReason.backendRateLimited ||
-              reason == MenuFetchFailureReason.offline,
-          reason: reason.name,
-        );
-      }
     });
   });
 }
