@@ -118,8 +118,9 @@ final class MenuController extends ChangeNotifier {
   /// sends nothing; the app passes the backend's (issue #312, D24).
   ///
   /// The optional [MenuFactsService] and [DietPreferencesController] are
-  /// what judges a menu by other preferences than keto (D64). Without the
-  /// second the choice is keto alone and the first is never asked.
+  /// what judges a menu by the person's preferences (D64). Without the
+  /// second the choice is keto alone, for which the first is asked only
+  /// where it answers keto too ([MenuFactsService.answersKeto], D82).
   ///
   /// No `Clock` is injected. Every timestamp this controller exposes comes
   /// from the result it was read from — [cachedAt] and [fetchedAt] from
@@ -171,9 +172,6 @@ final class MenuController extends ChangeNotifier {
   DietMenuReport? _dietReport;
 
   MenuFactsFailureReason? _factsFailure;
-
-  /// Whether the last answer for [menu] was sought by the preferences.
-  bool _answeredByPreferences = false;
 
   /// The name the visit history holds for the open venue; see
   /// [historyName].
@@ -242,10 +240,26 @@ final class MenuController extends ChangeNotifier {
   Set<DietProfile> get dietProfiles =>
       _preferences?.profiles ?? AppSettings.defaultDietProfiles;
 
-  /// Whether the verdicts are the phone's own, worked out from the dishes'
-  /// facts (D64): any choice but keto alone, which is answered as it
-  /// always was. A menu judged so shows no keto verdict and no keto score.
+  /// Whether only the dishes' facts can answer what the person chose (D64):
+  /// any choice but keto alone. Such a menu shows no keto score, and with no
+  /// facts no verdict.
   bool get judgedByPreferences => needsDishFacts(dietProfiles);
+
+  /// Whether the facts are asked first: under any choice [judgedByPreferences]
+  /// covers, and for keto alone where they answer it too (D82). Keto then
+  /// falls back to the classifier when there are none.
+  bool get _asksFacts => judgedByPreferences || _facts.answersKeto;
+
+  /// Whether the verdicts shown are the phone's own, worked out from the
+  /// dishes' facts, whatever was chosen.
+  bool get answeredFromFacts => engine is FactsEngine;
+
+  /// Whether [analysis], or [factsFailure] in its place, answers
+  /// [dietProfiles]: what was sought under another choice may not.
+  bool get _answersTheChoice {
+    if (_analysis == null) return judgedByPreferences;
+    return answeredFromFacts ? _asksFacts : !judgedByPreferences;
+  }
 
   /// Why [menu] has no verdicts under [dietProfiles], or null.
   MenuFactsFailureReason? get factsFailure =>
@@ -1148,7 +1162,7 @@ final class MenuController extends ChangeNotifier {
     final analysis = _analysis;
     // The history's score is keto's: verdicts by other preferences leave
     // the last one it recorded alone (D64).
-    final counts = analysis is MenuAnalysed && analysis.engine is! FactsEngine
+    final counts = analysis is MenuAnalysed && !judgedByPreferences
         ? VerdictCounts.of(menu, analysis)
         : null;
     // The store's name for a map restaurant's menu names it only when
@@ -1412,9 +1426,9 @@ final class MenuController extends ChangeNotifier {
     if (!judged.dishes.every((dish) => ids.contains(dish.dishId))) {
       return false;
     }
-    if (judgedByPreferences) {
-      // Keto's verdicts, for the day keto is chosen again: what is on
-      // screen is judged by the preferences and does not change (D64).
+    if (judgedByPreferences || answeredFromFacts) {
+      // The classifier's verdicts, for the day keto needs them: what is on
+      // screen is judged from the facts and does not change (D64, D82).
       final kept = (await _repository.cached(ref))?.analysis;
       await _repository.saveAnalysis(
         ref,
@@ -1571,8 +1585,7 @@ final class MenuController extends ChangeNotifier {
         _staleReason = reason;
         _isFromCache = true;
         // The choice may have changed while the request ran.
-        if (previousMenu != null &&
-            _answeredByPreferences != judgedByPreferences) {
+        if (previousMenu != null && !_answersTheChoice) {
           final options = _optionsFrom(await _settings.read());
           if (!_isCurrent(generation)) return;
           await _judge(currentRef, previousMenu, options);
@@ -1585,12 +1598,14 @@ final class MenuController extends ChangeNotifier {
   }
 
   /// Answers for [menu], already assigned to [menu] by the caller, by what
-  /// the person chose: keto alone through [_classify], anything else
-  /// through [_readFacts] (D64). Returns whether keto's classifier ran.
+  /// the person chose: through [_readFacts] when the facts are asked
+  /// (D64), and keto alone through [_classify] when they are not or gave
+  /// none (D82). Returns whether keto's classifier ran.
   ///
-  /// Keto's [arrived] analysis is used when it can be, and with [reuse] the
-  /// cached one after it. A choice that changes while an answer is on its
-  /// way is answered next, so what is shown is never the other kind.
+  /// The classifier's [arrived] analysis is used when it can be, and with
+  /// [reuse] the cached one after it. A choice that changes while an answer
+  /// is on its way is answered next, so what is shown is never the other
+  /// kind.
   Future<bool> _judge(
     VenueRef ref,
     Menu menu,
@@ -1601,11 +1616,11 @@ final class MenuController extends ChangeNotifier {
     final generation = _generation;
     var classified = false;
     do {
-      _answeredByPreferences = judgedByPreferences;
       classified = false;
-      if (_answeredByPreferences) {
+      if (_asksFacts) {
         await _readFacts(menu);
-        continue;
+        if (!_isCurrent(generation)) return false;
+        if (_answersTheChoice) continue;
       }
       var reusable = _arrivedReusable(arrived, menu, options);
       if (reusable == null && reuse) {
@@ -1620,14 +1635,14 @@ final class MenuController extends ChangeNotifier {
         await _classify(ref, menu, options);
         classified = true;
       }
-    } while (_isCurrent(generation) &&
-        _answeredByPreferences != judgedByPreferences);
+    } while (_isCurrent(generation) && !_answersTheChoice);
     return classified;
   }
 
   /// Reads what [menu]'s dishes hold and judges them by [dietProfiles]
   /// (D64), or sets [factsFailure]: the menu then has no verdicts, and
-  /// never keto's under another preference's name.
+  /// never keto's under another preference's name. For keto alone the wait
+  /// goes on instead: the classifier answers next.
   ///
   /// Clears [analysis] first and moves [phase] as [_classify] does.
   Future<void> _readFacts(Menu menu) async {
@@ -1647,7 +1662,7 @@ final class MenuController extends ChangeNotifier {
       case MenuFactsFailed(:final reason):
         _factsFailure = reason;
     }
-    _settle();
+    if (_answersTheChoice) _settle();
   }
 
   void _judgeFacts(Menu menu, MenuFacts facts) {
@@ -1663,7 +1678,7 @@ final class MenuController extends ChangeNotifier {
     final ref = _ref;
     if (_disposed || menu == null || ref == null) return;
     final facts = _menuFacts;
-    if (judgedByPreferences && facts != null) {
+    if (_asksFacts && facts != null) {
       _judgeFacts(menu, facts);
       notifyListeners();
       return;

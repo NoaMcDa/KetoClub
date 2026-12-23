@@ -56,9 +56,10 @@ Future<MapFilters?> showMapFiltersSheet(
 /// lowest share of dishes that fit in place of the keto score and of
 /// "order as-is", which say nothing about them.
 ///
-/// "Open now", the kind of restaurant, "confirmed by diners" and "places
-/// I liked" are not offered: the map's restaurants carry no opening hours
-/// or kind, and the other two need features that do not exist yet.
+/// Four filters are not built yet (issue #654). "Open now" and the kind of
+/// restaurant have no data: the map's restaurants carry no opening hours
+/// or kind. "Confirmed by diners" and "places I liked" could be built: the
+/// counts (D54) and My places (D45) exist, but no pin carries them.
 class MapFiltersSheet extends StatefulWidget {
   /// Creates the sheet.
   const new({

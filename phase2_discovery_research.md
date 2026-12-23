@@ -1,5 +1,9 @@
 # Phase 2 Discovery chain: research and completion plan
 
+> **Overtaken.** Finding restaurants through Wolt was built from this research and then
+> removed ([D39](docs/decisions/D39.md), [D61](docs/decisions/D61.md)). The map of shared
+> restaurants took its place ([D44](docs/decisions/D44.md)). The findings are kept.
+
 Written 2026-09-23, after Phase 2 run 1 merged everything except the
 Discovery chain. That chain — #37, #38, #39, #40, #41, #42, #43, #50, #63,
 #64 and #123 — was deferred because #38 (find Wolt's venue-search endpoint)

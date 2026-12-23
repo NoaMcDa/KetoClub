@@ -82,33 +82,49 @@ void main() {
       expect(css, contains('background: ${_hex(AppTokens.darkBg)}'));
     });
 
-    test('the splash draws the steak, the egg and the lettuce in the loader '
-        'tokens of both themes (issue #450)', () {
-      expect(index, contains('kc-steak'));
-      expect(index, contains('kc-egg'));
-      expect(index, contains('kc-lettuce'));
+    test('the splash draws the comet, the fork, the knife and the plate in '
+        'the loader colours of both themes (issue #846)', () {
+      for (final part in ['kc-orbit', 'kc-fork', 'kc-knife', 'kc-plate']) {
+        expect(index, contains('class="$part"'), reason: part);
+      }
       for (final token in [
-        AppTokens.lightMeat,
-        AppTokens.lightYolk,
-        AppTokens.lightLeaf,
-        AppTokens.lightVein,
-        AppTokens.darkMeat,
-        AppTokens.darkYolk,
-        AppTokens.darkLeaf,
-        AppTokens.darkVein,
+        AppTokens.lightComet,
+        AppTokens.lightCometGlow,
+        AppTokens.lightPlate,
+        AppTokens.darkComet,
+        AppTokens.darkCometGlow,
+        AppTokens.darkPlate,
       ]) {
         expect(css, contains(_hex(token)), reason: _hex(token));
       }
     });
 
-    test('the splash orbits, and holds still under reduced motion '
-        '(issue #450)', () {
-      expect(css, contains('@keyframes kc-spin'));
-      expect(css, contains('prefers-reduced-motion: reduce'));
+    test('no food is shown to everyone: the steak, the egg and the lettuce '
+        'are gone (issue #846)', () {
+      for (final food in ['steak', 'egg', 'lettuce', 'leaf']) {
+        expect(index, isNot(contains(food)));
+        expect(css, isNot(contains(food)));
+      }
+    });
+
+    test('the splash moves, and holds the finished picture still under '
+        'reduced motion (issue #846)', () {
+      expect(css, contains('@keyframes kc-orbit'));
       final reduced = css.substring(
         css.indexOf('prefers-reduced-motion: reduce'),
       );
-      expect(reduced, contains('animation: none'));
+      expect(reduced, contains('.kc-stage * { animation: none; }'));
+    });
+
+    test('the favicon is offered at 16px and at 32px (issue #869)', () {
+      for (final (size, file) in [
+        (16, 'favicon.png'),
+        (32, 'icons/favicon-32.png'),
+      ]) {
+        expect(index, contains('sizes="${size}x$size" href="$file"'));
+        final png = File('web/$file').readAsBytesSync();
+        expect(ByteData.sublistView(png, 16, 20).getUint32(0), size);
+      }
     });
 
     test('the splash makes no request of its own and announces itself '

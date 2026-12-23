@@ -121,12 +121,12 @@ print("\n".join(name for name in names if name))
 }
 
 # True when the model $1 is asked through this project with the service's own
-# identity, so there is no key to mount (D75).
+# identity, so there is no key to mount (D75, D81).
 facts_model_in_project() {
   python3 -c '
 import json, sys
 table = json.load(open(sys.argv[1], encoding="utf-8"))
-sys.exit(not any(e["name"] == sys.argv[2] and e["provider"] == "google-cloud" for e in table["models"]))
+sys.exit(not any(e["name"] == sys.argv[2] and e["provider"] in ("google-cloud", "google-cloud-anthropic") for e in table["models"]))
 ' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
 }
 

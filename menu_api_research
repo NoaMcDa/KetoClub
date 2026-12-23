@@ -1,3 +1,5 @@
+History. Komeet reads nothing from Wolt or 10bis (docs/decisions/D39.md and D61.md), and Tabit and Ontopo are not built. Do not build a reader from these notes. The findings are kept.
+
 Restaurant Menu API & Data Extraction Research
 
 1. Executive Summary

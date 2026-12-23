@@ -187,6 +187,45 @@ void main() {
       expect(rig.controller.entries.single.fit?.suitable, 1);
     });
 
+    test('keto alone keeps the score of its visit while facts do not '
+        'answer it', () async {
+      final rig = await _rig(profiles: {DietProfile.keto});
+
+      await rig.controller.load();
+
+      expect(rig.controller.entries.single.score, 9.1);
+      expect(rig.facts.calls, isEmpty);
+    });
+
+    test('keto alone is counted from the kept facts where they answer it, '
+        'and from the visit where none are kept (D82)', () async {
+      final rig = await _rig(profiles: {DietProfile.keto});
+      rig.facts
+        ..answersKeto = true
+        ..result = MenuFactsRead(
+          menuFacts({
+            'fish': dishFacts(),
+            'salad': dishFacts(carbFacts: {CarbFact.carbBody}),
+          }),
+        );
+
+      await rig.controller.load();
+
+      final entry = rig.controller.entries.single;
+      expect(entry.score, 5);
+      expect(entry.greenCount, 1);
+      expect(entry.yellowCount, 0);
+      expect(entry.redCount, 1);
+      expect(entry.engine, isNull);
+      expect(entry.fit, isNull);
+
+      rig.facts.result = const MenuFactsFailed(
+        MenuFactsFailureReason.consentWithheld,
+      );
+      await rig.controller.load();
+      expect(rig.controller.entries.single.score, 9.1);
+    });
+
     testWidgets('a row shows what fits, and no keto number', (tester) async {
       final rig = await _rig();
 

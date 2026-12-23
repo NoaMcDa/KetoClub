@@ -18,7 +18,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/widgets/keto_foods.dart';
+import 'package:ketoclub/widgets/comet_landing.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 
@@ -62,8 +62,8 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Loading states flow', () {
-    testWidgets('while a menu is read the foods circle with what is '
-        'happening, and its dishes replace them', (tester) async {
+    testWidgets('while a menu is read the comet lands with what is '
+        'happening, and its dishes replace it', (tester) async {
       // Setup: a menu that answers only when the flow says so.
       final fakes = FakeAppDependencies();
       final gate = Completer<void>();
@@ -72,7 +72,7 @@ void main() {
         ..stub(_ref, MenuFetched(menu: _menu));
       await pumpAppOnExplore(tester, fakes);
 
-      // Act: open the website, and wait on its menu. The orbit repeats
+      // Act: open the website, and wait on its menu. The landing repeats
       // forever, so single frames are pumped while it shows (D29).
       await enterText(tester, _site);
       await tester.tap(find.byTooltip(_en.venueSearchOpenLink));
@@ -80,10 +80,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Assert: the orbit and its three foods, the status, kitchen talk,
+      // Assert: the landing, the status, kitchen talk,
       // and the placeholder dishes under them.
-      expect(find.byType(KetoOrbit), findsOneWidget);
-      expect(find.byType(KetoFoodIcon), findsNWidgets(3));
+      expect(find.byType(CometLanding), findsOneWidget);
       expect(find.text(_en.menuLoading), findsOneWidget);
       expect(find.text(_en.loadingTalkCarbs), findsOneWidget);
       expect(
@@ -105,7 +104,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: the dish, and no loader left behind.
-      expect(find.byType(KetoOrbit), findsNothing);
+      expect(find.byType(CometLanding), findsNothing);
       expect(find.byType(DishCardSkeleton), findsNothing);
       expect(find.text(_dishName), findsOneWidget);
     });

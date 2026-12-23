@@ -8,8 +8,8 @@ import 'package:ketoclub/state/menu_controller.dart' show LoadPhase;
 import 'package:ketoclub/widgets/keto_loader.dart';
 
 /// The "what is happening now" row shown above an unjudged menu while it
-/// is being classified (issue #65): a [KetoLoaderStrip] — the small orbit
-/// of a steak, an egg and a lettuce leaf (issue #451) — reading
+/// is being classified (issue #65): a [KetoLoaderStrip] — the small comet
+/// landing on its map (issues #451, #846) — reading
 /// "Analysing the menu…", or "Applying the rules…" once the device's rule
 /// engine has started, with a line of kitchen talk under it while the
 /// wait goes on.

@@ -59,6 +59,9 @@ final class BackendMenuFactsService implements MenuFactsService {
   final http.Client _client;
 
   @override
+  bool get answersKeto => true;
+
+  @override
   Future<MenuFactsResult> factsOf(
     Menu menu, {
     required bool consentGiven,

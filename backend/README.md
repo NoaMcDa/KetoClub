@@ -583,8 +583,8 @@ row. On Cloud Run `deploy_service.sh` passes the engine, the model and the
 month's cap, off by default, and mounts the key from Secret Manager
 (`docs/DEPLOY_CLOUD_RUN.md`, section 18).
 
-**A model with no key (D75).** Two entries, `gemini-3.1-flash-lite-cloud` and
-`gemini-3.5-flash-lite-cloud`, are asked through the Google Cloud project the
+**A model with no key (D75, D81).** Three entries, `gemini-3.1-flash-lite-cloud`,
+`gemini-3.5-flash-lite-cloud` and `claude-haiku-5-5-cloud`, are asked through the Google Cloud project the
 server runs in. For each request, after its cost is held, the server asks the
 instance's metadata server for the project's id and a short-lived token, and
 keeps neither. There is no key and no new setting. It works on Google Cloud

@@ -27,8 +27,8 @@ from tests.test_diet_rules_fixture import _random_record
 WHEAT = ("gluten", "grains", "refined_grain")
 
 
-def _ids(name: str, description: str = "") -> set[str]:
-    return {row.id for row, _ in rows_for(name, description)}
+def _ids(name: str, description: str = "", category: str = "") -> set[str]:
+    return {row.id for row, _ in rows_for(name, description, category)}
 
 
 def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
@@ -65,6 +65,8 @@ def test_only_a_few_rows_say_core() -> None:
         "stuffed vine leaves",
         "makhani",
         "nachos",
+        "cakes, tarts and pies",
+        "the white flour of a cake",
         "milk chocolate, spreads and mascarpone",
     }
 
@@ -166,8 +168,8 @@ def test_an_option_the_menu_offers_is_left_alone() -> None:
 @pytest.mark.parametrize(
     ("dish", "asked"),
     [
-        ({"name": "עוגת גזר"}, WHEAT),
-        ({"name": "Lemon tart"}, WHEAT),
+        ({"name": "עוגת גבינה"}, WHEAT),
+        ({"name": "Almond cake"}, WHEAT),
         ({"name": "חצ'פורי"}, ("dairy",)),
         ({"name": "רביולי בטטה"}, ("dairy",)),
         ({"name": "צ'וריסו בגריל"}, WHEAT),
@@ -189,6 +191,186 @@ def test_more_dishes_that_hide_something(
 )
 def test_a_cake_with_no_flour_is_not_asked_about_it(name: str) -> None:
     assert with_usual(facts(), name=name)["groups"]["gluten"] == "none"
+
+
+# --- Cakes, tarts and pies (the owner, 2026-12-23) --------------------------------
+
+
+def _baked(**changes: Any) -> dict[str, Any]:
+    """A sweet as a model that asks about its flour writes it."""
+    base: dict[str, Any] = {
+        **dict.fromkeys(WHEAT, "possible"),
+        "added_sugar": "core",
+        "sugar_kind": "other",
+        "carb_facts": ["carb_body"],
+        "carb_load": "high",
+    }
+    return facts(**{**base, **changes})
+
+
+def _flour(name: str, description: str = "", category: str = "") -> set[str]:
+    """The roles of the three flour groups, for a model that saw none."""
+    given = _baked(**dict.fromkeys(WHEAT, "none"))
+    dish = {"name": name, "description": description, "category": category}
+    fixed = with_usual(given, **dish)
+    assert answer_errors(fixed) == []
+    return {fixed["groups"][group] for group in WHEAT}
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        ("עוגת גזר",),
+        ("עוגה חמה",),
+        ("הבראוני שלנו", "עם קרם מסקרפונה"),
+        ("עוגיות שוקולד צ'יפס",),
+        ("עוגיית טחינה",),
+        ("טארט לימון",),
+        ("פאי פקאן",),
+        ("פאי תפוחים ואגוזים",),
+        ("אקלר פיסטוק",),
+        ("פחזניות וניל",),
+        ("קרואסון שקדים",),
+        ("פנקייק מייפל",),
+        ("וופל בלגי",),
+        # What is in it, or beside it, does not make it another sweet.
+        ("עוגת שוקולד ושקדים",),
+        ("עוגת שוקולד עם פיסטוק",),
+        ("עוגת שוקולד", "עם גלידת וניל"),
+        ("עוגת שוקולד", "פצפוצי אורז ומוס וניל"),
+        ("Chocolate cake",),
+        ("Carrot cake", "cream cheese and walnuts"),
+        ("Pecan pie",),
+        ("Apple and pear pie",),
+        ("Steak & ale pie",),
+        ("Apple pie with ice cream",),
+        ("Brownie & ice cream",),
+        ("Fudge brownie",),
+        ("Oatmeal cookies",),
+        ("Lemon tart",),
+        ("Chocolate éclair",),
+        ("Sweet potato pie",),
+    ],
+)
+def test_a_cake_has_flour_even_when_the_menu_does_not_write_it(
+    dish: tuple[str, ...],
+) -> None:
+    assert _flour(*dish) == {"core"}
+    name, *rest = dish
+    asked = with_usual(_baked(), name=name, description="".join(rest))
+    for profile in ("gluten_free", "paleo", "whole_food"):
+        assert verdict(parse(asked), profile).verdict is Verdict.NOT_SUITABLE
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        ("עוגת גבינה",),
+        ("עוגת גבינה אפויה",),
+        ("צ'יזקייק פירורים",),
+        ("סופלה שוקולד",),
+        ("פונדנט שוקולד",),
+        ("פאדג' שוקולד",),
+        ("עוגת מוס שוקולד",),
+        ("עוגת גלידה",),
+        ("עוגת ביסקוויטים קרה",),
+        ("גלידת עוגיות",),
+        ("עוגת שקדים",),
+        ("עוגת קוקוס",),
+        ("עוגיות שקדים",),
+        ("טארט לימון", "תחתית פיסטוק"),
+        ("טארט שוקולד", "על בסיס אגוזים"),
+        ("עוגת תפוזים מקמח שקדים",),
+        ("עוגת שוקולד", "קמח אורז"),
+        ("עוגת שוקולד קיטו",),
+        ("בראוני", "", "קינוחים קטוגניים"),
+        ("Cheesecake",),
+        ("Chocolate soufflé",),
+        ("Chocolate fondant",),
+        ("Ice cream cake",),
+        ("Cookie dough ice cream",),
+        ("Almond cake",),
+        ("Lemon tart", "almond crust"),
+        ("Orange cake", "a base of ground almonds"),
+        ("Keto brownie",),
+        # An offer, and bread or ice cream beside it, is not the cake.
+        ("עוגת שוקולד", "אפשר ללא גלוטן"),
+        ("עוגת שוקולד", "עם גלידה ללא גלוטן"),
+        ("עוגת שוקולד", "ללא קמח חיטה"),
+        ("Chocolate cake", "gluten free option"),
+    ],
+)
+def test_a_sweet_that_may_have_no_flour_is_asked_about(dish: tuple[str, ...]) -> None:
+    assert _flour(*dish) == {"possible"}
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        ("עוגת שוקולד ללא קמח",),
+        ("עוגת שוקולד", "ללא קמח"),
+        ("עוגת תפוזים ללא גלוטן",),
+        ("בראוני", "", "קינוחים ללא גלוטן"),
+        ("Flourless cake",),
+        ("Gluten-free brownie",),
+        ("Chocolate cake", "flourless"),
+        ("פאי רועים",),
+        ("Shepherd's pie",),
+        ("Cottage pie",),
+        ("עוגת אורז",),
+        ("Crispy rice cakes",),
+        ("עוגת תפוחי אדמה",),
+        ("Potato cakes",),
+        # The cake is beside the dish, in its description or in the heading.
+        ("קפה ועוגה",),
+        ("גלידה עם עוגיות",),
+        ("Coffee and cake",),
+        ("Coffee & apple pie",),
+        ("Ice cream with a brownie",),
+        ("סלט פירות", "", "עוגות"),
+        ("קינוח היום", "עוגת שוקולד"),
+        # Words that only look like one.
+        ("Tart cherry salad",),
+        ("Waffle fries",),
+        ("סטייק טרטר",),
+        ("פאייה",),
+    ],
+)
+def test_what_is_no_cake_of_flour_is_left_alone(dish: tuple[str, ...]) -> None:
+    assert _flour(*dish) == {"none"}
+
+
+@pytest.mark.parametrize(
+    "dish", [("עוגת גזר מקמח מלא",), ("Carrot cake", "whole wheat"), ("עוגת כוסמין",)]
+)
+def test_flour_that_is_not_white_is_still_gluten(dish: tuple[str, ...]) -> None:
+    given = _baked(**dict.fromkeys(WHEAT, "none"))
+    fixed = with_usual(given, name=dish[0], description="".join(dish[1:]))
+    assert [fixed["groups"][group] for group in WHEAT] == ["core", "core", "possible"]
+
+
+@pytest.mark.parametrize(
+    "name", ["Crab cakes", "Fishcakes", "Salmon & dill cakes", "עוגת בשר"]
+)
+def test_a_cake_of_fish_or_meat_is_a_patty(name: str) -> None:
+    assert "patties and dumplings in broth" in _ids(name)
+    assert not {i for i in _ids(name) if "cake" in i}
+    assert _groups(facts(), name=name)["gluten"] == "possible"
+
+
+def test_a_cake_whose_starch_no_fact_places_still_has_gluten() -> None:
+    # A grain that is "core" in no known place would be refused.
+    assert _groups(facts(), name="עוגת גזר") == {
+        "gluten": "core",
+        "grains": "possible",
+        "refined_grain": "possible",
+    }
+
+
+def test_a_cake_that_the_menu_also_makes_without_gluten_keeps_its_offer() -> None:
+    given = _baked(gluten="removable", option_exists=["gluten"])
+    dish = {"name": "עוגת שוקולד", "description": "ניתן ללא גלוטן"}
+    assert with_usual(given, **dish)["groups"]["gluten"] == "removable"
 
 
 def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
@@ -557,6 +739,8 @@ DISHES = [
     {"name": "טירמיסו ומוס שוקולד"},
     {"name": "אייס קפה ומילקשייק"},
     {"name": "ריזוטו, פירה וקרבונרה"},
+    {"name": "עוגת שוקולד"},
+    {"name": "Cheesecake"},
     {"name": "קובה, מפרום וגפילטע פיש", "description": "רוטב הבית ודמי גלאס"},
 ]
 

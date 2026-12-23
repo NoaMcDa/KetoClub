@@ -115,6 +115,9 @@ final RestaurantDetail _unjudgedDetail = RestaurantDetail(
 /// them: without consent only a kept answer is given. Three of the four
 /// dishes hold no dairy.
 final class _FlowFakeMenuFactsService implements MenuFactsService {
+  @override
+  bool get answersKeto => false;
+
   /// The requests that reached the server.
   int requests = 0;
 
