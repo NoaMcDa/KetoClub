@@ -224,7 +224,6 @@ def test_a_dish_called_a_steak_is_meat(name: str, cut: bool) -> None:
     [
         MenuLine("סטייק כרובית"),
         MenuLine("סטייק סלרי"),
-        MenuLine("סטייק טונה"),
         MenuLine("סטייק דג"),
         MenuLine("שניצל טופו"),
         MenuLine("שניצל טבעוני"),
@@ -238,7 +237,15 @@ def test_a_dish_called_a_steak_is_meat(name: str, cut: bool) -> None:
         MenuLine("סלט עם סטייק"),
         MenuLine("צ'יפס ברוטב סטייק"),
         MenuLine("Cauliflower steak"),
-        MenuLine("Salmon steak"),
+        MenuLine("סטייק אבטיח", "על הגריל"),
+        MenuLine("סטייק קולרבי"),
+        MenuLine("שניצל ברוקולי"),
+        MenuLine('שניצל תפו"א'),
+        MenuLine("שווארמה ירקות שורש"),
+        MenuLine("שניצל סול"),
+        MenuLine("Watermelon steak"),
+        MenuLine("Leek shawarma"),
+        MenuLine("Mahi steak"),
         MenuLine("Plant-based schnitzel"),
         MenuLine("Vegan shawarma"),
         MenuLine("Steak fries"),
@@ -257,6 +264,12 @@ def test_a_steak_of_something_else_stays_as_it_was(line: MenuLine) -> None:
         (MenuLine("סטייק ברוטב פטל"), "סטייק"),
         (MenuLine("סטייק טחון"), "סטייק"),
         (MenuLine("סטייק הבית"), "סטייק הבית"),
+        (MenuLine("סטייק קצוץ"), "סטייק"),
+        (MenuLine("סטייק", "עם טבעות בצל"), "סטייק"),
+        (MenuLine("סטייק עם צ'יפס"), "סטייק"),
+        (MenuLine("Salisbury steak"), "steak"),
+        (MenuLine("Steak frites"), "Steak"),
+        (MenuLine("Chicken fried steak"), "steak"),
         (MenuLine("שניצל"), "שניצל"),
         (MenuLine("Steak in gravy"), "steak"),
         (MenuLine("Crispy steak"), "steak"),
@@ -304,7 +317,9 @@ def test_what_may_hold_wheat_is_a_question(line: MenuLine, words: str) -> None:
     ("line", "words"),
     [
         (MenuLine("עוף טריאקי", "רוטב סויה"), "רוטב סויה"),
-        (MenuLine("סלמון בגלייז סויה"), "סויה"),
+        (MenuLine("עוף בגלייז סויה"), "סויה"),
+        (MenuLine("באו עוף", "רוטב סויה"), "רוטב סויה"),
+        (MenuLine("Udon", "soy sauce, ginger"), "soy sauce"),
         (MenuLine("עוף ברוטב סויה"), "רוטב סויה"),
         (MenuLine("עוף", "רוטב סויה, נודלס"), "רוטב סויה"),
         (MenuLine("עוף", "רוטב סויה, קמח"), "רוטב סויה, קמח"),
@@ -357,11 +372,106 @@ def test_a_coconuts_milk_is_no_dairy(line: MenuLine, words: str) -> None:
         (MenuLine("Smoothie", "almond milk, yogurt"), "almond milk"),
         (MenuLine("Waffle", "peanut butter, milk chocolate"), "peanut butter"),
         (MenuLine("מרק", "חלב"), "חלב"),
+        # Goat is no oat.
+        (MenuLine("Beet salad", "goat yogurt"), "goat yogurt"),
+        (MenuLine("Panna cotta", "goat milk"), "goat milk"),
+        # Butter, sugar, eggs and almonds; and a fish fried in butter.
+        (MenuLine("קרואסון", "קרם שקדים"), "קרם שקדים"),
+        (MenuLine("Pear tart", "almond cream"), "almond cream"),
+        (MenuLine("מוסר בחמאת שקדים"), "חמאת שקדים"),
+        (MenuLine("Trout in almond butter"), "almond butter"),
+        (MenuLine("Coconut cream pie"), "coconut cream"),
+        # A cheese that is named beside the coconut, known here or not.
+        (MenuLine("קארי", "פניר בחלב קוקוס"), "פניר, חלב קוקוס"),
+        (MenuLine("Curry", "raita, coconut milk"), "raita, coconut milk"),
+        (MenuLine("קארי", "גבינצ'ולה, חלב קוקוס"), "גבינצ'ולה, חלב קוקוס"),
+        (MenuLine("Curry", "quark-ish, coconut milk"), "quark-ish, coconut milk"),
         (MenuLine("תפריט חלבי"), "חלבי"),
     ],
 )
 def test_another_dairy_word_keeps_the_dairy(line: MenuLine, words: str) -> None:
     assert _before(line, _dairy(words))["groups"]["dairy"] == "removable"
+
+
+def test_the_milk_of_a_plant_is_still_no_dairy() -> None:
+    for line, words in (
+        (MenuLine("Smoothie", "banana, peanut butter, oat milk"), "oat milk"),
+        (MenuLine("שייק תמרים", "חלב שקדים"), "חלב שקדים"),
+        (MenuLine("גלידת קוקוס", "קרם קוקוס, ליים"), "קרם קוקוס"),
+        (MenuLine("Satay", "peanut butter and coconut milk"), "Peanut butter"),
+    ):
+        assert _before(line, _dairy(words))["groups"]["dairy"] == "none", line
+
+
+# --- A fish or a meat that a model may misread ----------------------------------
+
+FISH = {"fish_seafood": "core"}
+SEAFOOD = {"fish_seafood": "core", "shellfish": "core"}
+MEAT = {"meat": "core"}
+
+
+def _animals(line: MenuLine, **given: Any) -> dict[str, str]:
+    groups = _before(line, facts(**given))["groups"]
+    return {g: role for g, role in groups.items() if g in ANIMAL and role != "none"}
+
+
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        (MenuLine("דניס"), FISH),
+        (MenuLine("דניס בגריל", "תפוחי אדמה"), FISH),
+        (MenuLine("הלברק של סבתא"), FISH),
+        (MenuLine("לברק או דניס"), FISH),
+        (MenuLine("מוסר ים צלוי", "אפשר טבעוני"), FISH),
+        (MenuLine("Trout amandine"), FISH),
+        (MenuLine("קלמרי", "עם איולי טבעוני"), SEAFOOD),
+        (MenuLine("Seared scallops", "corn puree"), SEAFOOD),
+        (MenuLine("פרגית במרינדה"), MEAT),
+        (MenuLine("שקדי עגל"), MEAT),
+        (MenuLine("Picanha"), MEAT),
+        # A part of the dish, or one of two.
+        (MenuLine("פסטה", "שרימפס, שום"), dict.fromkeys(SEAFOOD, "removable")),
+        (MenuLine("שיפודים", "פרגית, פלפל"), {"meat": "removable"}),
+        (MenuLine("פורל / טופו"), {"fish_seafood": "removable"}),
+        (MenuLine("סלט", "חסה בתוספת אנשובי"), {"fish_seafood": "removable"}),
+    ],
+)
+def test_a_named_fish_or_cut_is_in_the_dish(
+    line: MenuLine, found: dict[str, str]
+) -> None:
+    assert _animals(line) == found
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("שרימפס טבעוני"),
+        MenuLine("קלמרי (טבעוני)"),
+        MenuLine("קלמרי", "", "צמחוני וטבעוני"),
+        MenuLine("טופו בסגנון שרימפס"),
+        MenuLine("חטיף בטעם שרימפס"),
+        MenuLine("סלט (ללא טונה)"),
+        MenuLine("סלט", "ניתן להוסיף שרימפס"),
+        MenuLine("סלט", "תוספת סינטה 20"),
+        MenuLine("השקשוקה של דניס"),
+        MenuLine("דניס קינמון", "", "מאפים"),
+        MenuLine("קרואסון שקדים"),
+        MenuLine("סטייק סינטה כרובית"),
+        MenuLine("Mushroom scallops"),
+        MenuLine("Watermelon tuna"),
+        MenuLine("Vegan shrimp"),
+        MenuLine("Scalloped potatoes"),
+        MenuLine("קוד קופון"),
+    ],
+)
+def test_a_word_that_only_looks_like_one_adds_nothing(line: MenuLine) -> None:
+    assert _animals(line) == {}
+
+
+def test_a_name_is_only_a_floor() -> None:
+    given = {"fish_seafood": "removable", "evidence": {"fish_seafood": "דניס"}}
+    assert _animals(MenuLine("דניס"), **given) == {"fish_seafood": "removable"}
+    assert _animals(MenuLine("דניס"), fish_seafood="possible") == FISH
 
 
 # --- Facts that contradict each other -------------------------------------------
@@ -471,6 +581,9 @@ def _curry(**changes: Any) -> dict[str, Any]:
         "ניתן להכין טבעוני",
         "אפשר לקבל גם בגרסה טבעונית",
         "קיים גם בטבעוני",
+        "יש גם טבעוני",
+        "אין אגוזים, אפשר טבעוני",
+        "vegan on request",
         "vegan option available",
         "can be made vegan",
     ],
@@ -487,6 +600,13 @@ def test_a_vegan_version_is_a_change(description: str) -> None:
         "אפשר גבינה טבעונית",
         "ניתן להוסיף רוטב טבעוני",
         "אופציה לקציצה טבעונית",
+        "אין אפשרות טבעונית",
+        "לא ניתן להכין טבעוני",
+        "אי אפשר להכין טבעוני",
+        "No vegan option",
+        "Vegan option not available",
+        "קינוח: אופציה טבעונית",
+        "vegan option for dessert",
         "vegan cheese available",
         "",
     ],

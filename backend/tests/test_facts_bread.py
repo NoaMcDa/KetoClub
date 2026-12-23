@@ -531,3 +531,96 @@ def test_the_server_reads_the_bread_before_the_table() -> None:
     assert fixed["bread"] == "ask_for_plate"
     assert fixed["also_possible"] == list(WHEAT), "the flour in the mix is asked too"
     assert _said(fixed, Profile.GLUTEN_FREE) == ["ask_for_plate", "ask"]
+
+
+# --- What is not about the bread (the D80 review) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("כריך ביצים", "חסה"),
+        MenuLine("סנדוויץ' כרובית", "טחינה"),
+        MenuLine("טאקו ביצים", "סלסה"),
+        MenuLine("כריך כרוב כבוש", "חרדל"),
+        MenuLine("Egg wrap", "chives"),
+    ],
+)
+def test_a_filling_is_not_the_bread(line: MenuLine) -> None:
+    given = _filled(egg="core", meat="none")
+    fixed = _read(line, given)
+    assert fixed["groups"]["grains"] == fixed["groups"]["gluten"] == "core"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("לחם כרובית", "ביצה"),
+        MenuLine("טאקו בעלי כרוב", "עוף"),
+        MenuLine("כריך של כרובית", "עוף"),
+        MenuLine("ראפ חסה", "עוף"),
+        MenuLine("Cauliflower bun", "beef"),
+        MenuLine("Lettuce wrap", "chicken"),
+    ],
+)
+def test_a_bread_made_of_a_vegetable_is_not_read(line: MenuLine) -> None:
+    fixed = _read(line, _filled())
+    assert fixed["groups"]["gluten"] == "removable"
+
+
+@pytest.mark.parametrize(
+    ("description", "gluten"),
+    [
+        ("אין לחם ללא גלוטן", "core"),
+        ("אין אפשרות ללחם ללא גלוטן", "core"),
+        ("לא ניתן ללא גלוטן", "core"),
+        ("Gluten free bread not available", "core"),
+        ("איולי ללא גלוטן", "core"),
+        ("House chips (gluten free)", "core"),
+        ("בלחם ללא גלוטן", "removable"),
+        ("אפשר ללא גלוטן", "removable"),
+        ("gluten free sourdough bread", "removable"),
+    ],
+)
+def test_only_a_bread_without_gluten_is_a_way_round_it(
+    description: str, gluten: str
+) -> None:
+    fixed = _read(MenuLine("כריך עוף", description), _filled())
+    assert fixed["groups"]["gluten"] == gluten
+
+
+@pytest.mark.parametrize(
+    ("description", "refined"),
+    [
+        ("בלחם מלא", "none"),
+        ("בלחם מלא, 30% חלבון", "none"),
+        ("100% whole wheat bread", "none"),
+        ("בלחם מלא או לבן", "removable"),
+        ("בלחם מלא / לבן", "removable"),
+        ("whole wheat or white bread", "removable"),
+        ("בלחם חצי מלא", "core"),
+        ("לחם מלא 70%", "core"),
+    ],
+)
+def test_whole_bread_that_is_one_of_two_is_an_offer(
+    description: str, refined: str
+) -> None:
+    fixed = _read(MenuLine("כריך עוף", description), _filled())
+    assert fixed["groups"]["refined_grain"] == refined
+
+
+def test_corn_beside_the_bread_is_no_corn_tortilla() -> None:
+    forgot = _filled(gluten="none", refined_grain="none")
+    for line in (
+        MenuLine("טאקו עוף", "סלסת תירס"),
+        MenuLine("בוריטו עוף", "אורז, תירס"),
+        MenuLine("Chicken taco", "corn salsa"),
+    ):
+        fixed = _read(line, forgot)
+        assert fixed["groups"]["gluten"] == fixed["groups"]["refined_grain"] == "core"
+    for line in (
+        MenuLine("טאקו עוף", "טורטייה רכה מתירס"),
+        MenuLine("טאקו עוף", "", "", ("תירס",)),
+        MenuLine("Chicken taco", "blue corn tortillas"),
+    ):
+        assert _read(line, forgot)["groups"]["gluten"] == "none"

@@ -29,8 +29,8 @@ offer names the whole group ("ניתן ללא גלוטן"). A dish the menu mark
 sugar) is not asked about the groups the mark rules out. "אופציה טבעונית" (a
 vegan option), "לא טבעוני" and "גבינה טבעונית" (one part of the dish) are not
 such marks.
-One exception (D78): a dish marked vegan that itself names honey or fish sauce
-is asked about it.
+One exception (D78): a dish marked vegan that itself names honey, fish sauce,
+oyster sauce or shrimp paste is asked about it.
 
 **It never breaks a record.** A record that
 :func:`~app.facts.repair.answer_errors` refuses is returned as it came. Each
@@ -61,6 +61,7 @@ from app.facts.menu_words import (
     anywhere,
     called,
     find,
+    heard,
     offers,
     ruled_out,
     uses,
@@ -774,6 +775,16 @@ _NAMED_ANYWAY: Final[tuple[tuple[Group, str, str, str], ...]] = (
         "fish sauce",
         "רוטב דגים טבעוני|vegan fish sauce",
     ),
+    *(
+        (
+            group,
+            "רוטב צדפות|(?:מחית|ממרח|משחת) שרימפס",
+            "oyster sauce|shrimp paste",
+            "רוטב צדפות (?:טבעוני|צמחוני|פטריות|מפטריות)"
+            "|(?:vegan|vegetarian|mushroom) oyster sauce|vegan shrimp paste",
+        )
+        for group in (Group.FISH_SEAFOOD, Group.SHELLFISH)
+    ),
 )
 """The foods, Hebrew and English, that a dish marked vegan is asked about when
 its own words name them, and what only looks like them. Date honey is a
@@ -909,13 +920,26 @@ def _named_anyway(
 
 _VEGAN_VERSION: Final = re.compile(
     r"(?<![א-ת])(?:יש |קיימת |ישנה )?(?:אופצי[הת]|אפשרות|אפשר\w*|ניתן|גרס[הת])"
-    r"[^.,;:*\n]{0,25}(?<![א-ת])[בלכ]?ה?טבעוני(?:ת)?(?![א-ת])"
-    r"(?:\s*(?::|עם |של |-|–)[^.;*\n]*|[^.,;:*\n]*)"
-    r"|\bvegan (?:option|version)\b(?:\s*(?::|with |of |-|–)[^.;*\n]*|[^.,;:*\n]*)",
+    r"[^.,;:*|()\[\]\n]{0,25}(?<![א-ת])[בלכ]?ה?טבעוני(?:ת)?(?![א-ת])"
+    r"(?P<he>\s*(?::|עם |של )[^.;*|()\[\]\n]*|(?:(?!\s[-–—])[^.,;:*|()\[\]\n])*)"
+    r"|\bvegan (?:option|version)\b"
+    r"(?P<en>\s*(?::|with |of )[^.;*|()\[\]\n]*|(?:(?!\s[-–—])[^.,;:*|()\[\]\n])*)",
     re.IGNORECASE,
 )
 """The menu's offer of a vegan version, and what it says is in it. After a
-comma alone the words are again about the dish as it comes."""
+comma alone, a dash or the end of the bracket the words are again about the dish
+as it comes."""
+
+
+def _as_it_comes(description: str) -> str:
+    """``description`` without what is only in the vegan version. An offer that
+    opens it leaves no other words for the dish, so its own are kept."""
+    first = len(description) - len(description.lstrip(" ([*•-"))
+
+    def less(hit: re.Match[str]) -> str:
+        return (hit["he"] or hit["en"] or " ") if hit.start() <= first else " "
+
+    return _VEGAN_VERSION.sub(less, description)
 
 
 _TWO_IN_ONE: Final = re.compile(
@@ -952,7 +976,7 @@ def rows_for(
     name: str, description: str = "", category: str = ""
 ) -> list[tuple[Row, str]]:
     """The rows a dish matches, each with the dish's own words that did."""
-    text = f"{name}\n{_VEGAN_VERSION.sub(' ', description)}"
+    text = f"{name}\n{_as_it_comes(description)}"
     found: list[tuple[Row, str]] = []
     for row in ROWS:
         hit = find(row.hebrew, row.english).search(
@@ -973,6 +997,7 @@ def with_usual(
         return fixed
     if fixed["item_type"] == "not_a_dish":
         return fixed
+    name, description, category = heard(name), heard(description), heard(category)
     text = f"{name}\n{description}"
     off = ruled_out(name, description, category)
     for row, words in rows_for(name, description, category):
@@ -984,7 +1009,7 @@ def with_usual(
     return fixed
 
 
-_LOGIC_VERSION: Final = 4
+_LOGIC_VERSION: Final = 5
 """Raise it when the code above changes what the same table adds."""
 
 TABLE_WORDS: Final = repr(

@@ -397,6 +397,11 @@ def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
         ("ירקות בטמפורה", True),
         ("ירקות בטמפורה, אפשר טבעוני", True),
         ("גבינה טבעונית בטמפורה", True),
+        ("(אפשר טבעוני) ירקות בטמפורה", True),
+        ("אופציה טבעונית | ירקות בטמפורה", True),
+        ("ירקות. אפשרות טבעונית - ירקות בטמפורה", True),
+        ("ניתן להזמין טבעוני עם אורז, ירקות בטמפורה", True),
+        ("(vegan option) tempura vegetables", True),
     ],
 )
 def test_a_row_does_not_read_what_the_vegan_version_holds(
@@ -553,6 +558,16 @@ def test_what_only_sounds_like_a_potato_is_none(dish: dict[str, str]) -> None:
             "רוטב דגים",
         ),
         ({"name": "Tofu (vegan)", "description": "honey glaze"}, "honey", "honey"),
+        (
+            {"name": "כרוב טבעוני", "description": "ברוטב צדפות"},
+            "shellfish",
+            "רוטב צדפות",
+        ),
+        (
+            {"name": "Cabbage (vegan)", "description": "oyster sauce"},
+            "shellfish",
+            "oyster sauce",
+        ),
     ],
 )
 def test_a_vegan_dish_that_names_one_is_asked(
@@ -575,6 +590,8 @@ def test_a_vegan_dish_that_names_one_is_asked(
         {"name": "Vegan salad", "description": "no dairy, eggs or honey"},
         {"name": "Vegan salad", "description": "honey-free dressing"},
         {"name": "Vegan salad", "description": "vegan fish sauce"},
+        {"name": "Vegan salad", "description": "mushroom oyster sauce"},
+        {"name": "סלט טבעוני", "description": "רוטב צדפות טבעוני"},
         # With no mark the menu's own label is not in doubt: the model says
         # what the honey is.
         {"name": "סלט ברוטב דבש"},

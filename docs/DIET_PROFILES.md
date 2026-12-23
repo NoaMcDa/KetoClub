@@ -482,7 +482,8 @@ Then the server looks the dish up in a table of what such dishes usually hide
 (`backend/app/facts/dish_table.py`, D77). A moussaka usually has a white
 sauce, so its `dairy` and `gluten` become at least `possible`. The table only
 raises roles and adds questions. It also adds the first three keys of 3.5, and
-asks about honey or fish sauce that a dish marked vegan names itself (D78).
+asks about honey, fish sauce, oyster sauce or shrimp paste that a dish marked
+vegan names itself (D78, D80).
 
 Around the table, two more steps read the menu's own words (D80):
 
@@ -492,13 +493,17 @@ Around the table, two more steps read the menu's own words (D80):
   names no starch hides no flour and no sugar. A dish that the menu also makes
   vegan can lose its animal foods. Teff, oats and a soy sauce that seasons are
   a question about gluten and not a refusal. Coconut milk and peanut butter
-  are no dairy. A body of starch is recorded as one in the carb facts too. A
+  are no dairy. A named fish, seafood or cut of meat ("דניס", "קלמרי", "סינטה") is in
+  the dish, whatever the model made of the word. A body of starch is recorded as one in the carb facts too. A
   dessert is low in protein.
 - **The bread rule** (`backend/app/facts/bread.py`).
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
-the gluten of a bread.
+the gluten of a bread. **A doubt keeps the caution** (2026-12-24): a mark that
+is one value of a choice ("chicken / vegan"), about one part ("gluten-free bun"),
+or shared by a heading of two kinds ("vegetarian / vegan") is not the dish's.
+(V) and (VG) are read as vegetarian, because menus differ on them.
 
 ---
 
@@ -791,7 +796,7 @@ into a sausage. Always inside `meat`.
 | A dish laid on bread | `removable`. `core` when the name is bruschetta, toast, crostini or an open sandwich. | **Owner's decision** (D80). |
 | A toastie, a panini, a melt, a quesadilla, burekas, a ready or packed sandwich | the bread is `core` | Cooked together, or made ahead (**sourced** for ready items, Mashed). |
 | Sushi rice | `core` | The roll is built on it. Removable only if the menu offers a roll without rice. |
-| The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. One exception (2026-12-23): a dish marked vegan that itself names honey or fish sauce is asked about it. "Without honey" is not that. "Vegan" also wins over a cheese that is named beside it: the owner kept this on 2026-12-23. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
+| The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. One exception (2026-12-23): a dish marked vegan that itself names honey, fish sauce, oyster sauce or shrimp paste is asked about it. "Without honey" is not that. "Vegan" also wins over a cheese that is named beside it: the owner kept this on 2026-12-23. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
 | Milk chocolate, plain "chocolate" | `added_sugar` core. `dairy`: core for milk chocolate, `possible` for plain "chocolate". | Dark chocolate may have no milk. |
 | A choice of milk in a coffee | every milk's group is `removable` with an option | Each is one option of a mandatory choice. Oat milk brings `gluten` and `grains`. |
 
