@@ -50,8 +50,9 @@ holds the names of removed classes that may not come back.
 - An analysis from the backend is untrusted input. `MenuAnalysed.tryFrom` answers
   null for one it cannot read, and never throws. The device then judges the menu
   itself.
-- `Connectivity` is a hint. It decides whether to try a request, never what the
-  result means (D10).
+- Nothing asks `Connectivity` before a request: the request is the probe (D10,
+  D11). Only a request that got no answer asks it, to say "offline" rather than
+  "the server is down". The offline banner asks it too.
 - A Wolt or 10bis link answers `platformNotRead`: Komeet does not read the
   platform on any device (D61).
 

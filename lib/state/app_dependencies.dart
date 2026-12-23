@@ -209,8 +209,8 @@ class AppDependencies {
 
   /// Whether the device currently appears to have a route to the network
   /// (architecture.md §14 D10). A hint, never a verdict — see
-  /// [Connectivity]'s own doc comment — used both by the classifier
-  /// router and by the persistent offline banner (issue #68).
+  /// [Connectivity]'s own doc comment — asked by the persistent offline
+  /// banner (issue #68), and by a service whose request got no answer.
   final Connectivity connectivity;
 
   /// Raises and restores the screen brightness while the Waiter Card is

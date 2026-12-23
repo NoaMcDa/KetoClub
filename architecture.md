@@ -395,7 +395,7 @@ ketoclub/
 │   │   ├── platform/                     # rank 0 — abstractions over the device/runtime
 │   │   │   ├── clock.dart                # abstract Clock { DateTime now(); }  (cache freshness, tests)
 │   │   │   ├── app_logger.dart           # abstract AppLogger; never sees the key or an upstream body
-│   │   │   ├── connectivity.dart         # abstract Connectivity { Future<bool> isOnline(); } — a hint, never a verdict (§14 D10)
+│   │   │   ├── connectivity.dart         # abstract Connectivity { Future<bool> isOnline(); } — asked by the banner, and after a request got no answer (§14 D10)
 │   │   │   ├── screen_brightness.dart    # raises brightness for the Waiter Card, restores it on close
 │   │   │   └── qr_scanner.dart           # interface QrScanner { scan() → String? } + NoQrScanner (#182)
 │   │   ├── storage/                      # rank 0 (api_key_store.dart deleted, D32)
@@ -460,12 +460,12 @@ ketoclub/
 │   │   │   └── ontopo/                   # Phase 4 (PDF links only), not built
 │   │   └── classifier/                   # rank 1 — may import storage/ and platform/
 │   │       ├── menu_classifier.dart      # interface only
-│   │       ├── classifier_router.dart    # RoutingMenuClassifier: consent, connectivity, the backend, then rules
+│   │       ├── classifier_router.dart    # RoutingMenuClassifier: consent, the backend, then rules
 │   │       ├── backend_menu_classifier.dart # POST `/v1/classify` — the ONLY file naming it (D25, #328)
 │   │       ├── backend_scanned_menu_classifier.dart # POST `/v1/scan` — the ONLY file naming it (D25, #328)
 │   │       ├── heuristic_menu_classifier.dart
 │   │       ├── scanned_menu_classifier.dart   # the scan path's sibling interface (D15) + UnavailableScannedMenuClassifier
-│   │       └── scanned_classifier_router.dart # consent + connectivity, no rules fallback (#89)
+│   │       └── scanned_classifier_router.dart # consent, then the backend; no rules fallback (#89)
 │   │                                     # D32 deleted: llm_menu_classifier, vision_menu_classifier,
 │   │                                     # fallback_classifiers, and the menu-question files;
 │   │                                     # D34 deleted: menu_analysis_prompt, menu_response_parser
@@ -667,7 +667,7 @@ literal.
 | ~~`flutter_secure_storage`~~ | Removed by D32: it held only the user's own Gemini key on iOS and Android (D17). Dropped by D12, reinstated by D17, removed again by D32. |
 | `flutter_localizations` + `intl` | Hebrew and English UI, RTL, number formatting. |
 | `url_launcher` | Open the venue on the source platform. |
-| `connectivity_plus` | Backs `Connectivity`, the pre-flight hint `RoutingMenuClassifier` consults before spending a backend request (§6.2, §8, §14 D10 — reinstated in Phase 1, extended to the backend by D11; since D32 the request is `/v1/classify`). |
+| `connectivity_plus` | Backs `Connectivity`: the offline banner, and the question whether the device is offline once a request got no answer (§6.2, §8, §14 D10). Nothing asks it before a request (#845). |
 
 Dev dependencies: `flutter_test` and `integration_test` (SDK), `very_good_analysis`
 (lints, §18.3). Add `fake_async` when the first timeout is under test (§18.4).
@@ -875,7 +875,7 @@ on a fixture dish, drop it and keep only the compound forms `מיץ תפוזים
 (the §6.3 exception), never in ARB.
 
 **`RoutingMenuClassifier`** — decides, per call, in this order (revised by D12,
-D17 and D32; the router itself checks only consent and connectivity). *Since
+D17 and D32; the router itself checks only consent). *Since
 D32 rule 3's engine is `BackendMenuClassifier` on every platform — Keton or the
 server's own rules answer — and rule 4's list has no key reasons:
 `apiKeyMissing` and `apiKeyRejected` are deleted. With no backend URL rule 3
@@ -886,20 +886,11 @@ answers `notConfigured` without I/O, so the menu is the rule engine's, stamped
    `engine = rules(reason: consentWithheld)`. This is client-only — fixable by
    the user in Settings without needing the server — and its copy must not
    mention the backend.
-2. `Connectivity.isOnline()` answers false → heuristic, with
-   `engine = rules(reason: offline)`, and the backend is never called. This is
-   the same pre-check D10 (reinstated) describes; D11 extends it unchanged to
-   the backend call: the pre-check exists solely to avoid spending a request —
-   and the per-install rate-limit quota (§6.4 backend notes) — on a call that
-   cannot succeed. `isOnline()` is a hint, not a verdict (documented on the
-   interface itself), so this rule only ever produces a false *negative*: it can
-   skip a call that would have worked, but never claims a call will fail when it
-   would not have. A false positive (`isOnline()` says true, the call fails
-   anyway) is simply rule 4 below, which stamps the exact same `offline` reason
-   — the UI's copy cannot tell the two paths apart. Per D11 "the call is the
-   probe": nothing pre-checks whether the *backend itself* is reachable: a
-   `ClientException` posting to `/v1/chat` is simply `backendUnreachable`,
-   handled by rule 4 like any other LLM-path failure.
+2. *(Removed by #845: `Connectivity` was asked here, before the request.)*
+   Nothing pre-checks whether the device is online or the backend is up. The
+   call is the probe (D11). A call that got no answer (`backendUnreachable` or
+   `timeout`) is named `offline` when `Connectivity` then says that the device
+   is offline, and falls back by rule 4 (§14 D10).
 3. Otherwise → the LLM path. With no backend URL: `GeminiChatClient` on a phone
    or `BackendChatClient` on web (D17). With one (D25): a `FallbackMenuClassifier`
    asking a `BackendMenuClassifier` (`POST /v1/classify`) first and that same
@@ -925,7 +916,7 @@ answers `notConfigured` without I/O, so the menu is the rule engine's, stamped
 
 `RoutingMenuClassifier` receives both engines and `Connectivity` through its
 constructor — no `KeyStore` any more, since D12 removed it entirely; `di.dart` is
-where the concrete engines and the connectivity check are built and handed to it
+where the concrete engines and `Connectivity` are built and handed to it
 (constraint 4, §18.1). Consent arrives per call in `ClassificationOptions`, not
 as a dependency.
 
@@ -936,7 +927,7 @@ instead of to a device model.)* `RoutingMenuClassifier` is
 unchanged: its "LLM engine" slot is now, with a backend URL,
 `FallbackMenuClassifier(primary: BackendMenuClassifier, fallback:
 LlmMenuClassifier)` (`fallback_classifiers.dart`; built by `llmClassifierFor` in
-`di.dart`). Consent and connectivity are still checked by the router *before*
+`di.dart`). Consent is still checked by the router *before*
 anything leaves the device, so withheld consent sends nothing to the backend
 either. The chain, in order:
 
@@ -997,7 +988,9 @@ value fails at startup), and one function decides the path for each menu,
   Gemini, falls back to Gemini or reads the Gemini key. Keton has no quota per
   caller since D74. An inference error, a
   menu with no valid dish, or an analysis that does not validate is the rules
-  stamped `badResponse`. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
+  stamped `badResponse`. While the bundle is still loading, just after the
+  server started, the menu waits for it inside the same deadline (D88). At most
+  `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
   Keton reads a menu's first `KETON_MAX_DISHES` (110 since D59; 100 before) dishes and the rule
@@ -1074,7 +1067,7 @@ is shrunk on the device before it is added, never refused for its size (D35).
 and `FallbackScannedMenuClassifier` are deleted. `scannedClassifierFor` in
 `di.dart` builds, with a backend URL,
 `RoutingScannedMenuClassifier(vision: BackendScannedMenuClassifier, connectivity)`
-— consent, connectivity, then `POST /v1/scan`, with no device fallback — and,
+— consent, then `POST /v1/scan`, with no device fallback — and,
 with none, `UnavailableScannedMenuClassifier`, which answers `notConfigured`
 and sends nothing. Until a token-free reader lands (#505, #506/#507) the
 server answers `/v1/scan` with 503 `notConfigured`. The Scan tab says so
@@ -1101,7 +1094,7 @@ connectivity)`, over the **same** `LlmChatClient` instance the text
 `FallbackScannedMenuClassifier(BackendScannedMenuClassifier, VisionMenuClassifier)`
 — `POST /v1/scan {pages: [{mimeType, data}], options}` first, the device's own
 vision call under the same four fall-through reasons second. The router in front
-still applies consent and connectivity before any page leaves the device. The
+still applies consent before any page leaves the device. The
 server's `/v1/scan` has **no rules fallback** either: a Gemini failure is
 its chat status and reason, an empty analysis bucket is 429, and every scan
 spends the bucket because images are never cached.)*
@@ -1129,10 +1122,11 @@ then the text path) was rejected: checking provenance against a transcript
 the model wrote checks the model against itself, and spends two of the day's
 calls.
 
-**`RoutingScannedMenuClassifier`** applies the text router's first two rules
-and nothing else: consent withheld → `consentWithheld` with the chat client
-never called (no page leaves the device); `Connectivity.isOnline()` false →
-`offline`; otherwise the vision result as it is. **There is no rules
+**`RoutingScannedMenuClassifier`** applies the text router's consent rule
+and nothing else: consent withheld → `consentWithheld` with the reader never
+called (no page leaves the device); otherwise the reader's result as it is,
+except that a request that got no answer from an offline device is `offline`
+(#845). **There is no rules
 fallback for a photograph** — the heuristic needs dish text the pages do not
 have — so every failure reaches the Scan tab as a `ScannedMenuFailed`, whose
 copy `failure_copy.dart` already carries.
@@ -1805,7 +1799,8 @@ fields and are not modelled until then.
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
 (true only with `CLASSIFIER_ENGINE=keton` and a bundle loaded) and
-`model_version` (the card's version then, else null; never a path). Nothing
+`model_version` (the card's version then, else null; never a path). D88 added
+`model_loading`, true while the bundle loads. Nothing
 under `lib/` reads them.
 
 All restaurant endpoints are undocumented internal APIs discovered by network
@@ -1819,11 +1814,10 @@ inspection (`menu_api_research`). Each adapter therefore:
 
 **One local dependency, not an external endpoint.** `Connectivity`
 (`services/platform/connectivity.dart`, backed by `connectivity_plus` — §5) checks
-the device's own network status before `RoutingMenuClassifier` calls the backend
-(§6.2, §14 D10 — reinstated, and extended to the backend call by D11). It
-contacts no host, needs no auth, and is not another row in the table above:
-nothing about it ever leaves the device. It is listed here because it exists only
-to gate the rows above that do.
+the device's own network status, for the offline banner, and to tell an offline
+device from a server that is down once a request got no answer (§6.2, §14 D10).
+It gates no request (#845). It contacts no host, needs no auth, and is not
+another row in the table above: nothing about it ever leaves the device.
 
 ---
 
@@ -1940,7 +1934,7 @@ languages. Collapsing reasons is a bug.
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
 | ~~`Analysis.apiKeyRejected`~~ | **removed by D32** (was: phones only, Google refused the saved key, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
-| `Analysis.offline` | router / client, no route: any exception sending to or reading from Google on a phone — a `ClientException`, a TLS handshake failure or a socket closed mid-body, caught as `Exception` since `services/` cannot name `dart:io` types (#278) — or on web the backend's own 502 (Gemini unreachable) | rules result + "Offline. Showing rule-based results." | retry |
+| `Analysis.offline` | router, since #845: the request to the backend got no answer (`backendUnreachable` or `timeout`) and `Connectivity` says that the device is offline. Before D32: router / client, no route: any exception sending to or reading from Google on a phone — a `ClientException`, a TLS handshake failure or a socket closed mid-body, caught as `Exception` since `services/` cannot name `dart:io` types (#278) — or on web the backend's own 502 (Gemini unreachable) | rules result + "Offline. Showing rule-based results." | retry |
 | `Analysis.timeout` | client, > 120 s for the whole call (on a phone the schema retry, which also drops `thinkingConfig`, shares that one deadline, #278), Google's own 504 to a phone, or the backend's 504 (Gemini did not answer within its own budget) | rules result + "The AI model was too slow. Showing rule-based results." | retry |
 | `Analysis.rateLimited` | client, 429 — on a phone, the user's own key's Gemini quota; on web, Gemini's limit or the backend's per-install limiter | rules result + "Daily AI limit reached." | wait |
 | `Analysis.backendUnreachable` | client, any exception posting to `/v1/chat`, `/v1/classify` or `/v1/scan` or reading the reply (a `ClientException`, a TLS or mid-body socket error, #278) (D11's "the call is the probe": nothing pre-checks the backend); and from `/v1/classify` or `/v1/scan`, a 400 or 404, or any other non-5xx error body naming no wire reason — a backend without the route or refusing the request did not answer it, so the fallback chain tries the device (#471) | rules result + "KetoClub's server could not be reached. Showing rule-based results." | retry |
@@ -2241,7 +2235,7 @@ earlier text: the file is the record of why.
 | D7 | [Hebrew and English, Israel first](docs/decisions/D07.md) | Partly replaced by [D40](docs/decisions/D40.md) |
 | D8 | [Nothing about the user is stored](docs/decisions/D08.md) | Partly replaced by [D50](docs/decisions/D50.md) |
 | D9 | [Web is a first-class target for classification and a second-class target for live fetching, until a CORS proxy exists (§13)](docs/decisions/D09.md) | Partly replaced by [D11](docs/decisions/D11.md), [D39](docs/decisions/D39.md), [D61](docs/decisions/D61.md) |
-| D10 | [Connectivity pre-check, reinstated](docs/decisions/D10.md) | In force |
+| D10 | [Connectivity pre-check, reinstated](docs/decisions/D10.md) | Replaced: the check is removed (#845), and [D11](docs/decisions/D11.md)'s "the call is the probe" is the rule |
 | D11 | [A backend exists, as an accelerator](docs/decisions/D11.md) | Partly replaced by [D25](docs/decisions/D25.md), [D32](docs/decisions/D32.md), [D39](docs/decisions/D39.md) |
 | D12 | [The backend serves Google Gemini; the bring-your-own-key path is removed](docs/decisions/D12.md) | Replaced by [D32](docs/decisions/D32.md) |
 | D13 | [Venue cards show only numbers already computed](docs/decisions/D13.md) | Replaced by [D61](docs/decisions/D61.md) |
@@ -2318,6 +2312,7 @@ earlier text: the file is the record of why.
 | D84 | [One database: Firestore only](docs/decisions/D84.md) | Decided, not built |
 | D85 | [One engine on the server; which one is still open](docs/decisions/D85.md) | Decided, not built; the engine is not chosen |
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
+| D88 | [The server answers before Keton is loaded](docs/decisions/D88.md) | In force; [D85](docs/decisions/D85.md) may end it |
 
 ---
 

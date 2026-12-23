@@ -98,23 +98,51 @@ void main() {
       expect(requests, isEmpty);
     });
 
-    test('offline: offline, and the page reader is never asked', () async {
+    test('a request that got no answer is offline on a device that looks '
+        'offline, and backendUnreachable on one that does not', () async {
       // Arrange
-      final vision = FakeScannedMenuClassifier();
-      final router = RoutingScannedMenuClassifier(
-        reader: vision,
-        connectivity: FakeConnectivity(online: false),
-      );
+      final requests = <http.Request>[];
+      Future<http.Response> down(http.Request _) async =>
+          throw http.ClientException('no route');
 
       // Act
-      final result = await router.classify(_onePage(), options: _consented);
+      final offline = await _overServer(
+        requests: requests,
+        server: down,
+        online: false,
+      ).classify(_onePage(), options: _consented);
+      final online = await _overServer(
+        requests: requests,
+        server: down,
+      ).classify(_onePage(), options: _consented);
+
+      // Assert
+      expect(
+        offline,
+        const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline),
+      );
+      expect(
+        online,
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.backendUnreachable,
+        ),
+      );
+      expect(requests, hasLength(2));
+    });
+
+    test('an answer the server gave keeps its name on a device that looks '
+        'offline', () async {
+      // Act
+      final result = await _overServer(online: false)
+          .classify(_onePage(), options: _consented);
 
       // Assert
       expect(
         result,
-        const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline),
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.notConfigured,
+        ),
       );
-      expect(vision.calls, isEmpty);
     });
 
     test('online with consent: the reader result, as it is', () async {

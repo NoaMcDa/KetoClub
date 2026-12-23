@@ -177,6 +177,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
 
 def test_the_bundle_version_is_the_loaded_bundles(keton_bundle: Path) -> None:
     with client(keton_settings(keton_bundle, ADMIN_TOKEN=_TOKEN)) as test_client:
+        test_client.get("/v1/health?wait_for_model=true")
         body = _metrics(test_client)
 
     assert body["bundle_version"] == "0.4"

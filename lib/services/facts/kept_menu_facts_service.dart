@@ -16,8 +16,9 @@ import 'package:ketoclub/services/storage/menu_facts_cache.dart';
 ///
 /// In order: a menu in a language nothing reads yet is refused (D40),
 /// kept facts are answered whatever the consent, as a kept analysis is
-/// (issue #641), and only then are consent and the connection asked and
-/// the request made.
+/// (issue #641), and only then is consent asked and the request made. A
+/// request that got no answer from a device that looks offline is
+/// [MenuFactsFailureReason.offline] (issue #845).
 final class KeptMenuFactsService implements MenuFactsService {
   /// Creates a service that keeps the answers of [_source].
   const new(this._source, this._cache, this._connectivity);
@@ -47,12 +48,18 @@ final class KeptMenuFactsService implements MenuFactsService {
     if (!consentGiven) {
       return const MenuFactsFailed(MenuFactsFailureReason.consentWithheld);
     }
-    if (!await _connectivity.isOnline()) {
-      return const MenuFactsFailed(MenuFactsFailureReason.offline);
-    }
     final result = await _source.factsOf(menu, consentGiven: consentGiven);
-    if (result case MenuFactsRead(:final facts)) {
-      await _cache.write(menu, facts);
+    switch (result) {
+      case MenuFactsRead(:final facts):
+        await _cache.write(menu, facts);
+      case MenuFactsFailed(
+            reason: MenuFactsFailureReason.backendUnreachable ||
+                MenuFactsFailureReason.timeout,
+          )
+          when !await _connectivity.isOnline():
+        return const MenuFactsFailed(MenuFactsFailureReason.offline);
+      case MenuFactsFailed():
+        break;
     }
     return result;
   }

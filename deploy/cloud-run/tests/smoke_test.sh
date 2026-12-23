@@ -191,6 +191,7 @@ IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
 expect "at most one instance" "run deploy .*--max-instances 1 .*--max 1 "
 expect "none when idle" "run deploy .*--min-instances 0 "
 expect "CPU only during requests" "run deploy .*--cpu-throttling "
+expect "waits for Keton in one open request (D88)" "curl .*/v1/health\?wait_for_model=true$"
 expect "1 vCPU, 2 GiB" "run deploy .*--cpu 1 --memory 2Gi "
 expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f'$"
 expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"

@@ -39,7 +39,7 @@ Routes shipped so far:
 
 | Route | Issue | What it does |
 |---|---|---|
-| `GET /v1/health` | #94 | `{status, version, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
+| `GET /v1/health` | #94 | `{status, version, model_configured, model_version, model_loading}`; `model_configured` and `model_version` are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path; `model_loading` is `true` while the bundle loads (D88), and `?wait_for_model=true` answers once that is over (45 s at most) |
 | `POST /v1/website/fetch` | #181 | One restaurant page or PDF, fetched politely (D19); no caller in the app since D73, see below |
 | `POST /v1/menus` | #310 | Stores one opened menu in the anonymous shared store, see below |
 | `GET /v1/menus/{source}/{platform_id}` | #310 | Reads one stored menu back, see below |
@@ -242,7 +242,9 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once; a request waits
   for one only until `KETON_DEADLINE_SECONDS` after its Keton step began,
   then answers 200 with the rules stamped `timeout` (not cached, counted as
-  `queue_timeout`; a running inference is never cut off).
+  `queue_timeout`; a running inference is never cut off). A request that comes
+  while the bundle is still loading waits for it inside the same deadline (D88);
+  past it the answer is the same, counted as `load_timeout`.
   Only a menu's first `KETON_MAX_DISHES` dishes go to Keton; the rest take
   the rule engine's verdict inside the Keton analysis, as a dish whose input
   did not validate does (#552). With `KETON_BACKGROUND_TAIL` on (the
@@ -811,10 +813,10 @@ tampered card no longer matches the pin. Pinning the card rather than each
 file keeps one setting, and the card cannot drift from the files it
 describes.
 
-At startup, with `CLASSIFIER_ENGINE=keton`, a path and a pin, the lifespan
-verifies the bundle before `open_bundle` opens anything; the whole of
-`_load_keton` (verification and load) runs in a worker thread, off the event
-loop. Hashing the real 563 MB graph took 1.1-1.2 s on a development laptop
+At startup, with `CLASSIFIER_ENGINE=keton`, a path and a pin, `_load_keton`
+verifies the bundle before `open_bundle` opens anything. All of it (verification
+and load) runs in a worker thread, and the server answers meanwhile (D88): no
+menu reaches Keton until it is over. Hashing the real 563 MB graph took 1.1-1.2 s on a development laptop
 (Windows, a warm file cache). A bundle that fails is soft, like every other
 load failure: the server starts, `/v1/health` reports
 `model_configured: false`, one `ketoclub.model` warning names the reason and
@@ -1265,7 +1267,7 @@ reads headers. The reply is `Cache-Control: no-store`:
   "keton": {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0,
             "over_max_dishes": 0,
             "fallbacks": {"source_not_listed": 0, "no_converter": 0,
-                          "no_bundle": 0, "rate_limited": 0,
+                          "no_bundle": 0, "load_timeout": 0,
                           "invalid_input": 0, "inference_error": 0,
                           "invalid_analysis": 0, "queue_timeout": 0},
             "inference_seconds": {"buckets": {"0.25": 0, "0.5": 0, "1": 0,
@@ -1290,7 +1292,8 @@ reads headers. The reply is `Cache-Control: no-store`:
   (`over_max_dishes`, #552; both kinds count as `rules` dishes too); a cache
   hit adds none of those. A menu meant for Keton that the rule engine
   answered adds one fallback by cause; `queue_timeout` is a request that
-  found no inference slot before `KETON_DEADLINE_SECONDS` (#552). A menu
+  found no inference slot before `KETON_DEADLINE_SECONDS` (#552), and
+  `load_timeout` one whose bundle was still loading then (D88). A menu
   with no dish is not counted; since #507 a scan is counted under source
   `scan`, as a paste is.
 - **Inference time** is Keton's inference and decision for one menu, measured
@@ -2120,8 +2123,8 @@ once.
    ```
 3. **Health check.**
    ```bash
-   curl -sS localhost:8000/v1/health
-   # {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.4"}
+   curl -sS 'localhost:8000/v1/health?wait_for_model=true'
+   # {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.4","model_loading":false}
    ```
    `model_configured` must read `true` and `model_version` the card's
    version — if not, the bundle was not loaded (the `ketoclub.model` warning

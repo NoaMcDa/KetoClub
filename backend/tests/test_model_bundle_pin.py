@@ -425,8 +425,8 @@ def test_a_pinned_bundle_is_verified_off_the_event_loop_then_loaded(
         folder, MODEL_BUNDLE_SHA256=pin.card_sha256, MODEL_BUNDLE_VERSION="0.4"
     )
     with TestClient(create_app(settings=settings)) as test_client:
+        health = test_client.get("/v1/health?wait_for_model=true").json()
         assert isinstance(test_client.app.state.keton, ModelReady)  # type: ignore[attr-defined]
-        health = test_client.get("/v1/health").json()
     assert on_loop == [False, False]
     assert health["model_configured"] is True
     assert health["model_version"] == "0.4"
@@ -442,8 +442,8 @@ def test_a_bundle_that_fails_its_pin_starts_the_server_with_one_line(
     )
     with caplog.at_level(logging.WARNING, logger="ketoclub.model"):
         with TestClient(create_app(settings=settings)) as test_client:
+            health = test_client.get("/v1/health?wait_for_model=true").json()
             assert test_client.app.state.keton.status == "notConfigured"  # type: ignore[attr-defined]
-            health = test_client.get("/v1/health").json()
     assert health["model_configured"] is False
     lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.model"]
     assert lines == [
@@ -460,6 +460,7 @@ def test_a_half_pin_is_refused_at_startup(
     settings = _app_settings(folder, MODEL_BUNDLE_VERSION="0.4")
     with caplog.at_level(logging.WARNING, logger="ketoclub.model"):
         with TestClient(create_app(settings=settings)) as test_client:
+            test_client.get("/v1/health?wait_for_model=true")
             assert test_client.app.state.keton.status == "notConfigured"  # type: ignore[attr-defined]
     assert any(
         "MODEL_BUNDLE_VERSION is set but MODEL_BUNDLE_SHA256 is not" in r.getMessage()
@@ -472,6 +473,7 @@ def test_with_no_pin_nothing_is_hashed_at_startup(
 ) -> None:
     folder, _ = sealed
     with TestClient(create_app(settings=_app_settings(folder))) as test_client:
+        test_client.get("/v1/health?wait_for_model=true")
         assert isinstance(test_client.app.state.keton, ModelReady)  # type: ignore[attr-defined]
     assert hashed == []
 
