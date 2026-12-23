@@ -157,8 +157,10 @@ commit of their own once the project exists:
 
 - Set `FIREBASE_PROJECT_ID=<project-id>` on the server (`backend/.env`, or
   the Cloud Run service's environment). A read of the caller's own profile
-  needs nothing more: firebase-admin checks the ID token against Google's
-  public certificates.
+  needs no permission: firebase-admin checks the ID token against Google's
+  public certificates. It does need credentials to be there at all, or it
+  answers `503 identityUnavailable`: Cloud Run has them, and a local server
+  needs the login below.
 - **Contributing** (a menu upload, a suggestion, a profile save) also asks
   Firebase whether the sign-in was revoked (D52), which is a lookup of the
   user and needs credentials: the permission `firebaseauth.users.get`. On

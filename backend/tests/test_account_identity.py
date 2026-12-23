@@ -11,6 +11,7 @@ from typing import Any
 import firebase_admin
 import pytest
 from firebase_admin import auth, exceptions
+from google.auth.exceptions import DefaultCredentialsError, TransportError
 
 from app.accounts.identity import (
     FIREBASE_APP_NAME,
@@ -162,10 +163,17 @@ def test_claims_with_no_uid_are_invalid(
         FirebaseIdentityProvider("ketoclub-test").verify("token")
 
 
-def test_unfetchable_certificates_are_unavailable(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    "error",
+    [
+        auth.CertificateFetchError("down", cause=None),
+        DefaultCredentialsError("none"),
+        TransportError("no metadata server"),
+    ],
+)
+def test_unfetchable_certificates_or_credentials_are_unavailable(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
-    error = auth.CertificateFetchError("down", cause=None)
     monkeypatch.setattr(auth, "verify_id_token", _verify_returning(error))
 
     with pytest.raises(IdentityUnavailable):
