@@ -2437,6 +2437,9 @@ class AppLocalizationsHe extends AppLocalizations {
       'המפה הוזזה הרבה פעמים ברצף. כדאי לחכות רגע ולנסות שוב.';
 
   @override
+  String get mapMayBeOutdated => 'ייתכן שהרשימה המוצגת אינה מעודכנת.';
+
+  @override
   String get mapFailureNotFound => 'המסעדה הזו כבר לא במפה.';
 
   @override

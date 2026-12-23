@@ -2428,6 +2428,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The map was moved many times in a row. Wait a moment, then try again.';
 
   @override
+  String get mapMayBeOutdated => 'The list shown may be out of date.';
+
+  @override
   String get mapFailureNotFound => 'This restaurant is no longer on the map.';
 
   @override

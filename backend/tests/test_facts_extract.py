@@ -214,6 +214,23 @@ async def test_no_more_requests_run_at_once_than_allowed(
     assert most == 2
 
 
+async def test_a_record_is_mended_before_it_is_judged(
+    upstream: respx.MockRouter,
+) -> None:
+    coated = facts(
+        carb_load="moderate",
+        carb_facts=["keto_core", "coated"],
+        carb_flags=["check_coating"],
+    )
+    # Cabbage rolls: the rice is in no carb fact, so nobody is told it fits.
+    stuffed = facts(grains="core", carb_facts=["keto_core"])
+    model = FakeModel(lambda _id, text: coated if "פריך" in text else stuffed)
+    upstream.post(URL).mock(side_effect=model)
+    found, _ = await _extract([_input("עוף פריך"), _input("כרוב ממולא")], model)
+    assert found.records == {"id-0": {**coated, "carb_flags": []}}
+    assert found.given_up == {"id-1"}
+
+
 def test_only_blank_evidence_is_dropped_from_a_record() -> None:
     given = facts(meat="core", evidence={"meat": "סטייק\ud800", "dairy": "  "})
     assert tidied(given) == facts(meat="core", evidence={"meat": "סטייק\ufffd"})

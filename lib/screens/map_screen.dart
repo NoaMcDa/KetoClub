@@ -639,7 +639,10 @@ class _MapScreenState extends State<MapScreen> {
     if (controller.phase == MapPhase.failed && failure != null) {
       return AppNotice.info(
         icon: Icons.cloud_off_outlined,
-        message: restaurantMapFailureCopy(failure, l10n),
+        message: controller.showsSaved
+            ? '${restaurantMapFailureCopy(failure, l10n)} '
+                  '${l10n.mapMayBeOutdated}'
+            : restaurantMapFailureCopy(failure, l10n),
         actions: [
           AppNoticeAction(label: l10n.actionRetry, onPressed: controller.retry),
         ],

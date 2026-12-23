@@ -963,6 +963,19 @@ class FirestoreTiles:
             for cell in sorted(children)
         ]
 
+    async def every_pin(self) -> list[Pin]:
+        """One read per non-empty tile, a page at a time."""
+        pins: list[Pin] = []
+        query = Query(TILES, limit=REFRESH_PAGE)
+        cursor: Any = None
+        while True:
+            page = await self._documents.query(query, cursor)
+            for _path, document in page.documents:
+                pins += [_pin_from(entry) for entry in document.get("pins", [])]
+            if page.cursor is None:
+                return sorted(pins, key=lambda pin: pin.id)
+            cursor = page.cursor
+
 
 class FirestoreAnalysisCache:
     """:class:`app.store.base.AnalysisCacheRepository`: one read a lookup.

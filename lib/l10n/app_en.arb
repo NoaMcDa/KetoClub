@@ -1211,6 +1211,8 @@
   "mapFailureTimeout": "The map's restaurants took too long to arrive.",
   "mapFailureUnreachable": "Komeet's server could not be reached, so restaurants may be missing from the map.",
   "mapFailureRateLimited": "The map was moved many times in a row. Wait a moment, then try again.",
+  "mapMayBeOutdated": "The list shown may be out of date.",
+  "@mapMayBeOutdated": {"description": "Follows a sentence saying why the server did not answer, when the map shows the restaurants saved with the app (issue #823)."},
   "mapFailureNotFound": "This restaurant is no longer on the map.",
   "mapFailureBadResponse": "Komeet's server sent something the app cannot read.",
   "mapReadFailureTimeout": "Komeet's server took too long to answer.",

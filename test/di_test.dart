@@ -475,6 +475,33 @@ void main() {
     });
   });
 
+  group('mapFileUrl (D72)', () {
+    test('a path is on the address of the page, whatever page is open', () {
+      expect(
+        mapFileUrl(
+          '/map_restaurants.json',
+          page: Uri.parse('https://web.example/menu/scan/1?a=b'),
+        ),
+        Uri.parse('https://web.example/map_restaurants.json'),
+      );
+    });
+
+    test('a phone needs the whole https address', () {
+      const address = 'https://web.example/map_restaurants.json';
+      expect(mapFileUrl(address), Uri.parse(address));
+      expect(mapFileUrl('/map_restaurants.json'), isNull);
+      expect(
+        mapFileUrl('http://web.example/m.json', releaseBuild: true),
+        isNull,
+      );
+    });
+
+    test('empty means no file, in a browser too', () {
+      expect(mapFileUrl(''), isNull);
+      expect(mapFileUrl('', page: Uri.parse('https://web.example/')), isNull);
+    });
+  });
+
   group('backendBaseUrl', () {
     test('returns the parsed base for an http url', () {
       // Act

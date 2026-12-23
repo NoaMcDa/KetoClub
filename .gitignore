@@ -200,6 +200,10 @@ backend/tools/seed_sources/
 backend/tools/**/*.csv
 tool/**/*.csv
 
+# The map's restaurants for the web app (D72), made at each deploy by
+# backend/tools/export_map_file.py. It names real restaurants.
+map_restaurants.json*
+
 # Keton's training code (#513). Everything under ml/ is ignored -- menus,
 # labels, training rows, runs, weights, the virtualenv -- and only the files
 # below are re-included, one by one, so a new data file is never added by
