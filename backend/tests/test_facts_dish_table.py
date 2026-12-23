@@ -1,0 +1,359 @@
+"""The table of what a dish usually hides (D77). Every dish is invented."""
+
+import copy
+from random import Random
+from typing import Any
+
+import pytest
+
+from app.facts.dish_table import INFERENCE, ROWS, rows_for, with_usual
+from app.facts.names import (
+    ROLE_STRENGTH,
+    SEVERITY,
+    SUBSETS,
+    Group,
+    Profile,
+    Role,
+    Verdict,
+)
+from app.facts.profiles import verdict
+from app.facts.record import parse
+from app.facts.repair import answer_errors
+from app.model.decision import FLAGS
+from tests.fact_bakeoff_support import facts
+from tests.test_diet_profiles_table import TABLE
+from tests.test_diet_rules_fixture import _random_record
+
+WHEAT = ("gluten", "grains", "refined_grain")
+
+
+def _ids(name: str, description: str = "") -> set[str]:
+    return {row.id for row, _ in rows_for(name, description)}
+
+
+def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
+    fixed = with_usual(record, **dish)
+    assert answer_errors(fixed) == []
+    return {g: r for g, r in fixed["groups"].items() if r != "none"}
+
+
+# --- The table itself -----------------------------------------------------------
+
+
+def test_the_table_is_well_formed() -> None:
+    assert 30 <= len(ROWS) <= 45
+    assert len({row.id for row in ROWS}) == len(ROWS)
+    for row in ROWS:
+        assert row.reason.endswith("."), row.id
+        assert "\n" not in row.reason
+        assert row.source == INFERENCE or row.source.startswith("https://"), row.id
+        assert set(row.flags) <= set(FLAGS)
+        raised = dict(row.raises)
+        assert len(raised) == len(row.raises) > 0
+        assert set(raised.values()) <= {Role.POSSIBLE, Role.CORE}, row.id
+        for narrow, wide in SUBSETS:
+            if narrow in raised and wide in raised:
+                assert ROLE_STRENGTH[raised[narrow]] <= ROLE_STRENGTH[raised[wide]], (
+                    row.id
+                )
+
+
+def test_only_a_few_rows_say_core() -> None:
+    assert {row.id for row in ROWS if Role.CORE in dict(row.raises).values()} == {
+        "egg roll and wheat dumplings",
+        "spring roll",
+        "stuffed vine leaves",
+        "makhani",
+    }
+
+
+# --- What it adds ---------------------------------------------------------------
+
+
+def test_a_moussaka_asks_about_its_white_sauce() -> None:
+    given = facts(meat="core", protein_level="high", carb_facts=["keto_core"])
+    before = copy.deepcopy(given)
+    fixed = with_usual(given, name="מוסקה של סבתא", description="בשר טחון וחצילים")
+    assert given == before, "the record that was given is left as it is"
+    assert fixed["groups"] == {
+        **given["groups"],
+        **dict.fromkeys(("dairy", "egg", *WHEAT), "possible"),
+    }
+    assert fixed["dairy_kind"] == "other"
+    assert fixed["carb_flags"] == ["check_sugar_or_starch"]
+    assert fixed["evidence"]["dairy"] == "מוסקה"
+    dish = parse(fixed)
+    for profile in ("dairy_free", "gluten_free", "keto", "vegan"):
+        assert verdict(parse(given), profile).verdict is not Verdict.MODIFIABLE
+    for profile in ("dairy_free", "gluten_free", "keto"):
+        assert verdict(dish, profile).verdict is Verdict.MODIFIABLE
+
+
+def test_a_stronger_role_and_its_words_stay() -> None:
+    given = facts(
+        dairy="core",
+        dairy_kind="butter",
+        meat="removable",
+        evidence={"dairy": "חמאה"},
+    )
+    fixed = with_usual(given, name="ריזוטו פטריות")
+    assert fixed == given
+
+
+def test_a_guess_about_the_same_role_takes_the_heavier_dairy() -> None:
+    given = facts(dairy="possible", dairy_kind="butter")
+    assert with_usual(given, name="מוסקה")["dairy_kind"] == "other"
+    heavy = facts(dairy="possible", dairy_kind="other")
+    assert with_usual(heavy, name="ריזוטו")["dairy_kind"] == "other"
+
+
+def test_core_is_used_where_the_dish_cannot_be_without_it() -> None:
+    rice = facts(carb_facts=["carb_body"], carb_load="high")
+    assert _groups(rice, name="עלי גפן ממולאים") == {
+        "grains": "core",
+        "refined_grain": "core",
+    }
+    assert _groups(rice, name="אגרול ירקות") == dict.fromkeys(WHEAT, "core")
+    assert _groups(facts(), name="דאל מקאני") == {"dairy": "core"}
+
+
+def test_a_core_that_would_break_the_record_becomes_a_question() -> None:
+    # No carb fact says where the rice is, so "core" would be refused.
+    given = facts(carb_facts=["keto_core"])
+    assert _groups(given, name="עלי גפן ביתיים") == {
+        "grains": "possible",
+        "refined_grain": "possible",
+    }
+
+
+def test_a_record_that_is_refused_is_returned_as_it_came() -> None:
+    given = facts(honey="core")
+    assert answer_errors(given) != []
+    assert with_usual(given, name="מוסקה") == given
+
+
+def test_what_is_not_a_dish_gets_nothing() -> None:
+    given = facts(item_type="not_a_dish", protein_level="unknown", carb_load="unknown")
+    assert with_usual(given, name="מוסקה") == given
+
+
+def test_a_row_is_about_its_own_item_types() -> None:
+    drink = facts(item_type="drink")
+    assert with_usual(drink, name="קובה ליברה") == drink
+    assert _groups(drink, name="אייס קפה") == {"added_sugar": "possible"}
+
+
+def test_an_option_the_menu_offers_is_left_alone() -> None:
+    given = facts(
+        dairy="removable",
+        dairy_kind="other",
+        option_exists=["dairy"],
+        carb_facts=["keto_core"],
+    )
+    fixed = with_usual(given, name="דאל מקאני")
+    assert fixed["groups"]["dairy"] == "removable"
+    assert fixed["option_exists"] == ["dairy"]
+
+
+# --- The words ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "row"),
+    [
+        ("מוסקה", "moussaka"),
+        ("המוסקה שלנו", "moussaka"),
+        ("Moussaka", "moussaka"),
+        ("סלט קיסר", "caesar"),
+        ('סלט "קיסר"', "caesar"),
+        ("קיש בצל", "quiche"),
+        ("צ'יזקייק פירורים", "set desserts"),
+        ("ציזקייק פירורים", "set desserts"),
+        ("פאד-תאי טופו", "pad thai"),
+        ("Pad Thai", "pad thai"),
+        ("דג לבן ופירה", "creamy sides and sauces"),
+        ("נתחי עוף בטריאקי", "teriyaki and hoisin"),
+        ("מרק היום", "soup"),
+        ("פילה בטמפורה", "breaded and battered"),
+        ("קובה סלק", "kubbeh"),
+        ("קבב טלה", "kebab, sausage and falafel"),
+        ("קציצות פראסה", "patties and dumplings in broth"),
+        ("שייק פירות ומילקשייק", "iced coffee, shakes and chai"),
+    ],
+)
+def test_a_dish_is_found_with_particles_and_spellings(name: str, row: str) -> None:
+    assert row in _ids(name)
+
+
+@pytest.mark.parametrize(
+    ("name", "row"),
+    [
+        ("מוסקט", "moussaka"),
+        ("חומוס", "set desserts"),
+        ("דאל מקאני", "crab sticks"),
+        ("מוסקה", "set desserts"),
+        ("סלט פירות", "creamy sides and sauces"),
+        ("קישואים צלויים", "quiche"),
+        ("קרפצ'יו בקר", "cakes, custards and ice cream"),
+        ("קרפיון", "cakes, custards and ice cream"),
+        ("דג קיסריה", "caesar"),
+        ("פילה דניס", "burekas and Yemenite pastry"),
+        ("ירקות מוקפצים", "wok noodles and fried rice"),
+        ("פאדל", "Thai stir-fry"),
+        ("padron peppers", "Thai stir-fry"),
+        ("סטייק טרטר", "mayonnaise sauces"),
+        ("עוגת גבינה אפויה", "set desserts"),
+        ("דג עטוף בעלי גפן", "stuffed vine leaves"),
+        ("גיוזה בדפי אורז", "egg roll and wheat dumplings"),
+        ("טאבולה קינואה", "bulgur salads and mujaddara"),
+        ("מרק מיסו", "soup"),
+        ("עוף ללא רוטב הבית", "sweetened sauces"),
+        ("המרקיד", "soup"),
+    ],
+)
+def test_a_near_miss_is_not_found(name: str, row: str) -> None:
+    assert row not in _ids(name)
+
+
+def test_a_description_counts_only_where_the_row_says_so() -> None:
+    assert "caesar" in _ids("סלט הבית", "חסה ברוטב קיסר")
+    assert "moussaka" not in _ids("צלחת ים תיכונית", "מוגש ליד מוסקה")
+
+
+# --- The restaurant's own mark --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        {"name": "מוסקה טבעונית"},
+        {"name": "מוסקה (טבעוני)"},
+        {"name": "מוסקה - vegan"},
+        {"name": "מוסקה", "description": "חצילים ועדשים. טבעוני."},
+        {"name": "מוסקה", "description": "עדשים, מנה טבעונית"},
+        {"name": "מוסקה", "category": "מנות טבעוניות"},
+        {"name": "מוסקה טבעונית", "description": "ניתן להוסיף אורז"},
+    ],
+)
+def test_a_vegan_mark_switches_off_animal_foods_only(dish: dict[str, str]) -> None:
+    assert _groups(facts(), **dish) == dict.fromkeys(WHEAT, "possible")
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        {"name": "מוסקה", "description": "אופציה טבעונית"},
+        {"name": "מוסקה (אופציה טבעונית)"},
+        {"name": "מוסקה", "description": "ניתן להזמין, טבעוני"},
+        {"name": "מוסקה", "description": "אפשר גם טבעוני"},
+        {"name": "מוסקה", "description": "קיימת גרסה, טבעונית"},
+        {"name": "מוסקה לא טבעונית"},
+        {"name": "מוסקה", "description": "לא טבעוני"},
+        {"name": "Moussaka, not vegan"},
+        {"name": "Moussaka", "description": "vegan option available"},
+        {"name": "מוסקה עם גבינה טבעונית"},
+        {"name": "מוסקה ברוטב טבעוני"},
+        {"name": "מוסקה", "description": "חצילים ברוטב טבעוני"},
+        {"name": "מוסקה", "category": "צמחוני וטבעוני"},
+        {"name": "מוסקה טבעונאית"},
+    ],
+)
+def test_an_option_a_negation_or_one_part_is_not_a_mark(dish: dict[str, str]) -> None:
+    found = _groups(facts(), **dish)
+    assert found["dairy"] == found["egg"] == "possible"
+
+
+@pytest.mark.parametrize(
+    ("dish", "asked"),
+    [
+        ({"name": "מוסקה ללא גלוטן"}, False),
+        ({"name": "מוסקה", "description": "gluten-free"}, False),
+        ({"name": "מוסקה", "description": "ללא גלוטן וללא סוכר"}, False),
+        ({"name": "מוסקה", "description": "ניתן ללא גלוטן"}, True),
+        ({"name": "מוסקה", "description": "אפשרות ללא גלוטן"}, True),
+        ({"name": "מוסקה בלחם ללא גלוטן"}, True),
+    ],
+)
+def test_a_gluten_free_mark_switches_off_gluten(
+    dish: dict[str, str], asked: bool
+) -> None:
+    found = _groups(facts(), **dish)
+    assert ("gluten" in found) is asked
+    assert found["dairy"] == "possible"
+
+
+def test_the_other_marks() -> None:
+    assert "meat" not in _groups(facts(), name="מרק כתום צמחוני")
+    # Fish sauce is what a "vegetarian" pad thai hides.
+    assert "fish_seafood" in _groups(facts(), name="פאד תאי צמחוני")
+    assert _groups(facts(), name="פירה ללא חלב") == {}
+    assert _groups(facts(), name="סושי", description="ללא סוכר") == {}
+
+
+# --- It only ever adds caution ----------------------------------------------------
+
+DISHES = [
+    {"name": "מוסקה"},
+    {"name": "עלי גפן ממולאים"},
+    {"name": "אגרול וקציצות", "description": "ברוטב טריאקי, פונזו וקימצ'י"},
+    {"name": "דאל מקאני עם נאן"},
+    {"name": "מרק מיסו וראמן"},
+    {"name": "פאד תאי מוקפץ", "description": "קאני בטמפורה"},
+    {"name": "סלט קיסר ללא גלוטן", "description": "טבעוני"},
+    {"name": "טירמיסו ומוס שוקולד"},
+    {"name": "אייס קפה ומילקשייק"},
+    {"name": "ריזוטו, פירה וקרבונרה"},
+    {"name": "קובה, מפרום וגפילטע פיש", "description": "רוטב הבית ודמי גלאס"},
+]
+
+
+def _severities(record: dict[str, Any]) -> list[int]:
+    dish = parse(record)
+    return [
+        SEVERITY[verdict(dish, profile, delivery).verdict]
+        for profile in Profile
+        for delivery in (False, True)
+    ]
+
+
+def _check(given: dict[str, Any], dish: dict[str, str]) -> bool:
+    fixed = with_usual(given, **dish)
+    assert answer_errors(fixed) == [], (dish, given)
+    for group in Group:
+        before, now = given["groups"][group], fixed["groups"][group]
+        assert ROLE_STRENGTH[now] >= ROLE_STRENGTH[before]
+    assert set(given["carb_flags"]) <= set(fixed["carb_flags"])
+    assert given.get("option_exists", []) == [
+        g for g in fixed.get("option_exists", []) if g in given["option_exists"]
+    ]
+    assert given.get("evidence", {}).items() <= fixed.get("evidence", {}).items()
+    for key in ("item_type", "protein_level", "carb_load", "carb_facts"):
+        assert fixed[key] == given[key]
+    assert all(
+        now >= before
+        for before, now in zip(_severities(given), _severities(fixed), strict=True)
+    ), (dish, given)
+    assert with_usual(fixed, **dish) == fixed
+    return fixed != given
+
+
+def test_no_profile_ever_answers_better() -> None:
+    rng = Random(20261223)
+    seen = changed = 0
+    while seen < 400:
+        given = _random_record(rng)
+        if answer_errors(given):
+            continue
+        seen += 1
+        for dish in DISHES:
+            changed += _check(given, dish)
+    assert changed > 2000
+
+
+def test_every_row_alone_only_adds_caution_and_adds_something() -> None:
+    plain = [facts(), facts(item_type="drink"), *(row.record() for row in TABLE)]
+    for row in ROWS:
+        # The row's first Hebrew spelling is a dish of its own.
+        name = row.hebrew.split("|")[0]
+        assert row.id in _ids(name), row.id
+        assert any([_check(given, {"name": name}) for given in plain]), row.id
