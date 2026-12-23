@@ -561,6 +561,17 @@ stood still meanwhile (D88). These menus are analysed like any
 other: they land in the analysis cache and, with `PREDICTION_LOG_ENABLED`,
 in the prediction log (invented text, nothing personal).
 
+**How long it takes to wake (#838).** `tools/wake_bench.py` leaves the
+service alone for an hour, times the first answer, and does so five times
+each for the health route, the map and a pasted menu: 15 hours in all. It
+keeps each measurement in the file as it is made, so stop it when you like
+and run it again to go on. Each wake is a few billed seconds. Let nobody else
+use the service meanwhile.
+
+```bash
+uv run python tools/wake_bench.py --url "$URL" --out "$HOME/wake.jsonl"
+```
+
 **What to do with the numbers.** With the slowest 110-dish request as
 *C* (section 14 chose the cap on the slowest, doubled) and the cold start
 as *S*:
@@ -724,6 +735,27 @@ Added 2026-12-23 (D71, #834):
   web project with a card refused, the provider's condition, "no" at each of
   the seven questions, a step that breaks and is taken up again, and a second
   run that changes nothing.
+
+Added 2026-12-23 (#837's walk, rehearsed on one Linux machine, no Google
+project): the image, with no Keton bundle, run on 1 vCPU and 2 GiB with the
+environment `deploy_service.sh` writes, against the Firestore and Firebase
+Auth emulators.
+
+- Walked over HTTP: health, the map and its ready-made file, a pasted menu, a
+  menu of 300 dishes, a website and a PDF on it from a local stand-in, a
+  photograph, a PDF with text and one without, uploads, the review queue, a
+  wrong host, CORS for the web app's two addresses, every limit's refusal,
+  and a restart, after which the map, the profile and the queue were there.
+  No log line held an address, an install id, a token or a dish.
+- **It found that no photograph could be read on one vCPU**: each waited 30 s
+  and was answered 500. Fixed in the same change.
+- From `docker run` to the first health answer: **2.2 to 2.7 s**, five
+  starts. Memory: 97 MiB idle, **310 to 370 MiB** at most with five scans of
+  six photographs sent at once (three read, two answered `busy`) beside a
+  300-dish menu. Six photographs took about 12 s. This is that machine's
+  core, not Cloud Run's, and without Keton.
+- Tesseract was built from its 5.3.0 source, Debian's version, because
+  Debian's mirror was not reachable there. CI installs Debian's own package.
 
 Added 2026-12-23, each step read against Google's, Firebase's and GitHub's
 own pages, and the scripts corrected where they differed. Still a reading, not

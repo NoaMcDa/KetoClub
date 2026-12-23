@@ -188,6 +188,44 @@ def test_a_process_is_killed_when_the_budget_is_spent() -> None:
     assert (raised.value.output or b"").strip() == b"hi"
 
 
+def test_a_process_slow_to_start_still_gets_its_whole_file() -> None:
+    # Slower to its first read than POLL_SECONDS, and sent more than a pipe
+    # holds: a photograph on a server with one busy core.
+    late = "import sys, time; time.sleep(0.8); print(len(sys.stdin.buffer.read()))"
+
+    done = process.run(
+        [sys.executable, "-c", late],
+        input=b"x" * 2_000_000,
+        timeout=20,
+        env=dict(os.environ),
+    )
+
+    assert (done.returncode, done.stdout.strip()) == (0, b"2000000")
+
+
+def test_a_process_that_never_reads_its_file_is_killed_at_its_timeout() -> None:
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        process.run(
+            _sleeper(), input=b"x" * 2_000_000, timeout=0.5, env=dict(os.environ)
+        )
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize("output", [b"", b'{"width":1', b'{"width":1}\n'])
+def test_a_picture_whose_process_took_too_long_is_unreadable(
+    monkeypatch: pytest.MonkeyPatch, output: bytes
+) -> None:
+    def run(arguments: list[str], **_: Any) -> Any:
+        raise subprocess.TimeoutExpired(arguments, 1, output=output)
+
+    monkeypatch.setattr(process, "run", run)
+
+    with pytest.raises(pdf_process.Unreadable):
+        pdf_process.photo(_PHOTO, ReadBudget())
+    assert pdf_process.pdf_page(b"", ReadBudget(), 0, 1.0) is None
+
+
 def test_a_process_is_killed_at_its_timeout() -> None:
     started = time.monotonic()
 

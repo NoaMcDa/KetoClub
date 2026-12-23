@@ -10,7 +10,8 @@ A path that carries a secret is logged with the secret replaced
 to its result for ``KETON_TAIL_RESULT_TTL_SECONDS``, so
 ``/v1/scan/improvements/<id>`` is logged as ``/v1/scan/improvements/{id}``,
 here and in uvicorn's own access log (:class:`_AccessLogRedactor`), which
-also drops the client's address (D52).
+also drops the client's address (D52) and the query: ``GET /v1/restaurants``
+names in it the area somebody is looking at.
 """
 
 import logging
@@ -47,13 +48,13 @@ CLIENT_REDACTED: Final = "-"
 
 class _AccessLogRedactor(logging.Filter):
     """Redacts uvicorn's access log line, whose arguments are ``(client,
-    method, path, http version, status)``: the path, and the client's
-    ``address:port`` (D52: no address in any log line)."""
+    method, path, http version, status)``: the path, which loses its query,
+    and the client's ``address:port`` (D52: no address in any log line)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
             args = [
-                redacted_path(arg) if isinstance(arg, str) else arg
+                redacted_path(arg.partition("?")[0]) if isinstance(arg, str) else arg
                 for arg in record.args
             ]
             if args:
