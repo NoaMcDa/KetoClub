@@ -83,17 +83,30 @@ void main() {
       expect(source.calls, hasLength(1));
     });
 
-    test('sends nothing without consent, and nothing offline', () async {
+    test('sends nothing without consent, and names a request that got no '
+        'answer offline when the device is', () async {
       expect(
         _reasonOf(await service.factsOf(_menu('סטייק'), consentGiven: false)),
         MenuFactsFailureReason.consentWithheld,
       );
-      connectivity.online = false;
-      expect(
-        _reasonOf(await service.factsOf(_menu('סטייק'), consentGiven: true)),
-        MenuFactsFailureReason.offline,
-      );
       expect(source.calls, isEmpty);
+      for (final reason in [
+        MenuFactsFailureReason.backendUnreachable,
+        MenuFactsFailureReason.timeout,
+      ]) {
+        source.result = MenuFactsFailed(reason);
+        connectivity.online = true;
+        expect(
+          _reasonOf(await service.factsOf(_menu('סטייק'), consentGiven: true)),
+          reason,
+        );
+        connectivity.online = false;
+        expect(
+          _reasonOf(await service.factsOf(_menu('סטייק'), consentGiven: true)),
+          MenuFactsFailureReason.offline,
+        );
+      }
+      expect(source.calls, hasLength(4));
     });
 
     test('a menu in a language nothing reads yet is never sent', () async {

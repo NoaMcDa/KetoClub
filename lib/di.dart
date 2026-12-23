@@ -415,16 +415,14 @@ const ScanBudget _scanBudget = ScanBudget(
 
 /// The menu screen's classifier (architecture.md §6.2, D25, D32): a
 /// `RoutingMenuClassifier` with a [BackendMenuClassifier] for [backendBase]
-/// in its remote slot and [heuristic] as its fallback, pre-checking
-/// [connectivity].
+/// in its remote slot and [heuristic] as its fallback.
 ///
-/// The router asks for consent and connectivity before anything leaves
-/// the device, then sends the menu to the backend's classify route,
-/// which answers with Keton or its own rule engine; any failure but
-/// `noDishesFound` falls back to [heuristic], stamped with the reason.
-/// With no [backendBase] the backend classifier answers `notConfigured`
-/// without I/O, so every menu is the rule engine's. Constructing it
-/// performs no I/O.
+/// The router asks for consent before anything leaves the device, then
+/// sends the menu to the backend's classify route, which answers with
+/// Keton or its own rule engine; any failure but `noDishesFound` falls
+/// back to [heuristic], stamped with the reason. With no [backendBase]
+/// the backend classifier answers `notConfigured` without I/O, so every
+/// menu is the rule engine's. Constructing it performs no I/O.
 MenuClassifier menuClassifierFor({
   required Uri? backendBase,
   required http.Client client,
@@ -471,8 +469,8 @@ MenuFactsService menuFactsFor({
 /// The Scan tab's reader of photographed and PDF pages (architecture.md
 /// D15, D25, D32).
 ///
-/// With a [backendBase] it is a `RoutingScannedMenuClassifier` — consent,
-/// then [connectivity] — in front of a [BackendScannedMenuClassifier]
+/// With a [backendBase] it is a `RoutingScannedMenuClassifier` — consent
+/// first — in front of a [BackendScannedMenuClassifier]
 /// there: the backend's scan route, which answers 503 `notConfigured`
 /// until the server has a reader that needs no tokens (#506, #507).
 /// Nothing on the device reads a page, so there is no fallback. Without
@@ -597,7 +595,7 @@ AppDependencies buildDependencies() {
   Future<ClassificationOptions> readOptions() async =>
       ClassificationOptions.fromSettings(await settingsStore.read());
   // The scan path (issue #89, D15, D32): the backend's reader behind
-  // consent and the connectivity pre-check, or nothing at all without a
+  // consent, or nothing at all without a
   // backend. No rules fallback: a photograph has no text for the rule
   // engine. Constructing any of it does no I/O.
   final scannedMenuClassifier = scannedClassifierFor(

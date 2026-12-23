@@ -9,6 +9,13 @@ final class FakeConnectivity implements Connectivity {
   /// a test can flip it mid-scenario, exactly like `FakeClock.advance`.
   bool online;
 
+  /// How often [isOnline] was asked: 0 for a request that was answered
+  /// (issue #845).
+  int asked = 0;
+
   @override
-  Future<bool> isOnline() async => online;
+  Future<bool> isOnline() async {
+    asked++;
+    return online;
+  }
 }
