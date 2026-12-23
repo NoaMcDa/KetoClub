@@ -127,7 +127,7 @@ of the rule leave open is **inference**:
 | A burger in a tortilla | A wrap. |
 | Whole bread, or bread without gluten, as a choice | With a change, for whole food or for gluten free. |
 | Arayes, a quesadilla, a toastie | Cooked with the bread, so the bread is the dish. As before. |
-| A burger that names no bun | Its flour is asked about. |
+| A burger that names no bun | Judged as a burger in a bun (D89, 2026-12-24). |
 | A bread for a name, and no filling written | The bread is refused, and every other preference asks. |
 
 **Four more answers, at 23:37 the same evening** (issue #872).
@@ -138,6 +138,22 @@ of the rule leave open is **inference**:
 | The gluten of an injera roll | Ask. Its bread is still the dish for keto, low carb, paleo and whole food | Section 5 |
 | The question lines of a menu that makes no changes, the English on bread, and the safety text of every mix | Approved as they stand | Sections 12 and 13 |
 | "Vegan" on the menu, beside a cheese that it names | The menu's word still wins, as before | Section 5 |
+
+**Nine more answers, in the night of 2026-12-24**, and seventeen smaller gaps
+settled with them (decision D89). Where one of the seventeen disagreed with a
+row of the unit table, the row won.
+
+| Question | Her answer |
+|---|---|
+| A side with no name ("with a side") | Ask: keto, low carb, paleo and whole food |
+| A sauce or a side to choose, and one of them fits | It fits with a change: choose that one. When none fits, the dish is judged as if it is there |
+| A sandwich whose filling only the description names | The filling is the dish, and cannot be left out |
+| Gnocchi, tiramisu, pani puri | Wheat flour is in them, as in a cake, unless the menu says gluten free. (Gnocchi is still to be checked with the nutrition expert.) |
+| An Asian sauce, dressing or marinade that is not described | Ask: vegetarian, vegan, no shellfish |
+| Polenta and purées of other vegetables | Ask about butter and milk, as for mashed potato |
+| A liqueur or a sweet vermouth in a cocktail | It is added sugar |
+| Calamari with no word on how; taramasalata; a panko coating | Ask: about flour in the first two, about egg in the third |
+| A sausage | Keto and low carb fit. Gluten free and no added sugar ask |
 
 Later the same day she answered the eleven questions that were open (issue
 #843, decision D78). Section 16.1 lists her answers. Six changed a rule: what
@@ -485,7 +501,7 @@ raises roles and adds questions. It also adds the first three keys of 3.5, and
 asks about honey, fish sauce, oyster sauce or shrimp paste that a dish marked
 vegan names itself (D78, D80).
 
-Around the table, two more steps read the menu's own words (D80):
+Around the table, three more steps read the menu's own words (D80):
 
 - **What the menu says** (`backend/app/facts/menu_says.py`). A dish called a
   steak, a schnitzel or a shawarma is meat. A mark such as "vegan" or
@@ -497,6 +513,9 @@ Around the table, two more steps read the menu's own words (D80):
   the dish, whatever the model made of the word. A body of starch is recorded as one in the carb facts too. A
   dessert is low in protein.
 - **The bread rule** (`backend/app/facts/bread.py`).
+- **The rulings of 2026-12-24** (`backend/app/facts/rulings.py`, D89): a side
+  with no name, a sauce to choose, a filling that only the description names, and
+  the other cases that a row of the table cannot say.
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
@@ -530,9 +549,10 @@ sugar, and lactose-free milk is still dairy (Monash University).
 | Does not count | eggs, mayonnaise, coconut milk or cream, soy, oat or almond "milk", cocoa butter, peanut butter, tahini |
 | Hebrew | חלב, שמנת, שמנת חמוצה, חמאה, גהי, יוגורט, לבנה, גבינה, פטה, מוצרלה, פרמזן, חלומי, קוטג', גלידה, רוטב רוזה, אלפרדו |
 | English | milk, cream, butter, ghee, yogurt, labneh, cheese, feta, mozzarella, parmesan, halloumi, ice cream, Alfredo |
-| Hidden, `possible` | Mashed potato (butter or milk). Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Malawach ("either butter, clarified butter, or margarine if pareve", https://en.wikipedia.org/wiki/Malawach): kind `butter`. The dough of a pie, a tart or a quiche ("lard, shortening, butter or traditional margarine", https://en.wikipedia.org/wiki/Shortcrust_pastry): kind `butter`. A North Indian curry that names no dairy (masala, korma, makhani, tikka, rogan josh: "others add yoghurt", https://en.wikipedia.org/wiki/Rogan_josh): kind `other`. Another curry is flagged only when its text names dairy. Plain "chocolate". |
+| `core` by name | Crème brûlée, panna cotta (cream). A pizza, a Margherita and a caprese (cheese). Pancakes, waffles, crepes and French toast (milk in the batter) (D89). |
+| Hidden, `possible` | Mashed potato, polenta and a purée of another vegetable (butter or milk). A pizza whose whole list of toppings names no cheese. Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Malawach ("either butter, clarified butter, or margarine if pareve", https://en.wikipedia.org/wiki/Malawach): kind `butter`. The dough of a pie, a tart or a quiche ("lard, shortening, butter or traditional margarine", https://en.wikipedia.org/wiki/Shortcrust_pastry): kind `butter`. A North Indian curry that names no dairy (masala, korma, makhani, tikka, rogan josh: "others add yoghurt", https://en.wikipedia.org/wiki/Rogan_josh): kind `other`. Another curry is flagged only when its text names dairy. Plain "chocolate". |
 | Not in Israel | An Israeli schnitzel is fried in oil, shawarma comes with tahini, challah is parve: dairy is `none` (**sourced**, Wikipedia). |
-| Not flagged | Butter on a grilled steak that the menu does not write: FARE warns of it, and the owner decided to flag only written butter, because menus here usually write it (decision 19). Butter on fish, vegetables or rice, and milk in an omelette: **unknown**, no source was read, so `none`. |
+| Not flagged | Butter on a grilled steak that the menu does not write: FARE warns of it, and the owner decided to flag only written butter, because menus here usually write it (decision 19). Butter on fish, vegetables or rice: **unknown**, no source was read, so `none`. Milk in an omelette, in scrambled or in fried eggs: only when written (D89). |
 
 The kind of dairy is its own fact (3.3).
 
@@ -551,6 +571,8 @@ Foundation.
 | A Hebrew trap | כוסמין (spelt) is wheat. כוסמת (buckwheat) is not. |
 | Hidden, `possible` | Falafel (flour in the mix; two recipes read). Kebab, meatballs and patties (a breadcrumb binder; two recipes read). Sausages and processed meats. Fries (a flour coating). Fried food whose coating is not named. Oats and granola. A dish seasoned with soy sauce. Injera ("some restaurants may combine teff flour with a more economical flour such as barley or wheat", https://gluten.org/2021/09/29/embark-on-an-exploration-of-ethiopian-food/). A cheesecake, a soufflé, a fondant, a cake of nuts (https://en.wikipedia.org/wiki/Cheesecake). |
 | Cakes | `core`, also when no flour is written: a cake, tart, pie, cookie, brownie, éclair or another sweet of batter or pastry (https://en.wikipedia.org/wiki/Cake, https://en.wikipedia.org/wiki/Tart). **Owner's decision** (2026-12-23). The exceptions are in section 5. |
+| Gnocchi, tiramisu, pani puri | `core`, as a cake (**owner's decision**, 2026-12-24). |
+| Sausages, calamari with no word on how, taramasalata, fattoush | `possible` (D89). |
 | Soy sauce | `possible` as a seasoning. `core` when the sauce is what the dish is: teriyaki, a soy glaze. The role is an **inference**, and the owner's decision 6. |
 | Oats | `possible`, not `none`. **Sourced**: sources disagree; ordinary oats are contaminated (Coeliac UK; Celiac Disease Foundation). |
 | Not flagged | Omelettes, cream soups, dressings and marinades are named as hidden sources by the Celiac Disease Foundation, and are not flagged here: it would mark most of a menu "ask". The owner's decision 20. Gluten in miso: **unknown**. |
@@ -580,7 +602,7 @@ from it. Always inside `grains`.
 | Does not count | brown rice, whole-wheat bread or pasta, bulgur, freekeh, wheat berries, oats, quinoa, buckwheat, corn kernels |
 | Hebrew | קמח לבן, לחם לבן, פיתה, לחמנייה, פסטה, אורז, אורז לבן, פירורי לחם, בצק. לא נחשב: מלא, מחיטה מלאה, אורז מלא |
 | English | white flour, white bread, pasta, white rice, breadcrumbs, dough. Not counted: whole wheat, wholemeal, brown rice |
-| Hard cases | **The default is refined.** Bread, pasta and rice are refined unless the menu says whole ("מלא"). |
+| Hard cases | **The default is refined.** Bread, pasta and rice are refined unless the menu says whole ("מלא"). So are a tortilla and an injera, unless the menu says whole, teff or corn (D89); an injera that is the plate under vegetable stews stays as row 81 has it. Polenta is not refined. |
 
 ### 4.5 `legumes`
 
@@ -622,7 +644,7 @@ made from them.
 | Does not count | seaweed, plant-based "fish" |
 | Hebrew | דג, סלמון, טונה, דניס, לברק, מושט, בקלה, אנשובי, מטיאס, שרימפס, קלמרי, מולים, איקרה, רוטב דגים, רוטב צדפות, דאשי |
 | English | fish, salmon, tuna, sea bream, cod, anchovy, herring, shrimp, calamari, mussels, roe, fish sauce, oyster sauce, dashi, bonito |
-| Hidden, `possible` | Thai and Vietnamese dishes (fish sauce, shrimp paste, dried shrimp). Miso soup and other Japanese soups and sauces (dashi, bonito). An Asian stir-fry sauce (oyster sauce). Caesar dressing (anchovy, Worcestershire). Kimchi. |
+| Hidden, `possible` | Thai and Vietnamese dishes (fish sauce, shrimp paste, dried shrimp). Miso soup and other Japanese soups and sauces (dashi, bonito). An Asian stir-fry sauce (oyster sauce). Caesar dressing (anchovy, Worcestershire). Kimchi. An Asian sauce, dressing or marinade with no description (D89). |
 | Sources | **Sourced**: The Takeout (fish sauce, oyster sauce, shrimp paste, dashi); VRG (fish paste in a Thai curry "will not be noted in the menu item"); https://en.wikipedia.org/wiki/Miso_soup (dashi of dried sardines, kelp, bonito or shiitake; "Kelp or shiitake dashi give a vegetarian soup stock"); https://en.wikipedia.org/wiki/Caesar_salad ("Contemporary recipes typically include anchovies"). |
 | Pescatarian | Needs none of these flags: fish and shellfish are fine. |
 | Not flagged | Anchovy in puttanesca and tapenade, fish broth in ramen: **unknown**. |
@@ -653,7 +675,7 @@ never stronger.
 | Hebrew | ביצה, ביצת עין, ביצה קשה, חביתה, שקשוקה, מיונז, איולי, מרנג |
 | English | egg, fried egg, omelette, shakshuka, mayonnaise, aioli, hollandaise, meringue |
 | `core` by recipe | A schnitzel: "coated with beaten egg and breadcrumbs" (**sourced**, Wikipedia: Israeli schnitzel). Challah: eggs in the dough and an egg wash; a "water challah" has none (**sourced**, Wikipedia: Challah). |
-| Hidden, `possible` | Fresh pasta ("usually made with a mixture of eggs and ... flour", https://en.wikipedia.org/wiki/Pasta; dry pasta needs none). Caesar dressing ("eggs or egg yolks", https://en.wikipedia.org/wiki/Caesar_salad). Fried rice and noodle dishes that name no egg (**sourced**, VRG). Tempura batter ("a low-gluten flour, egg, and water", https://sudachirecipes.com/authentic-tempura-batter/; some kitchens leave the egg out). Brioche and cakes. |
+| Hidden, `possible` | Fresh pasta ("usually made with a mixture of eggs and ... flour", https://en.wikipedia.org/wiki/Pasta; dry pasta needs none). Caesar dressing ("eggs or egg yolks", https://en.wikipedia.org/wiki/Caesar_salad). Fried rice and noodle dishes that name no egg (**sourced**, VRG). Tempura batter ("a low-gluten flour, egg, and water", https://sudachirecipes.com/authentic-tempura-batter/; some kitchens leave the egg out). Brioche, challah and cakes. The egg of a panko coating. |
 
 ### 4.10 `honey`
 
@@ -681,7 +703,9 @@ than honey.
 | English | sugar, syrup, date syrup, maple, caramel, jam, teriyaki, sweet chili, barbecue, sweet-and-sour, lemonade, cake, dessert |
 | The definition | **Sourced**: the FDA counts as added sugars the sugars added in processing, and also honey, syrups and concentrated fruit or vegetable juices; the sugars of milk, fruit and vegetables do not count (https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label). The EU allows "with no added sugars" only where no mono- or disaccharides were added "or any other food used for its sweetening properties" (https://www.legislation.gov.uk/eur/2006/1924/annex). So date syrup and date paste used to sweeten count. |
 | `core` by recipe | Teriyaki: soy sauce, mirin or sake, and sugar, brushed on while the food cooks (https://en.wikipedia.org/wiki/Teriyaki). Challah: sugar is a main ingredient (Wikipedia). |
-| Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. A house dressing or a house sauce the menu does not describe (the owner's answer of 2026-12-23): raise `check_sugar_or_starch` with it, so keto asks too. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. |
+| Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. A house dressing or a house sauce the menu does not describe (the owner's answer of 2026-12-23): raise `check_sugar_or_starch` with it, so keto asks too. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. A sausage, an Asian sauce with no description and a sauce to choose with no name (D89). |
+| On top or cooked in | A balsamic reduction, an onion jam, a chutney or a date syrup dressing: `removable` on top, `core` when it is cooked in (D89). |
+| Cocktails | A liqueur or a sweet vermouth is `core` (**owner's decision**, 2026-12-24), also in a cocktail known by its name, such as a negroni. |
 | Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
@@ -694,7 +718,7 @@ than honey.
 | | |
 |---|---|
 | Counts | fries, falafel, tempura, onion rings, doughnuts, spring rolls, fried kubbeh, and anything the menu calls deep-fried |
-| Counts as `possible`: ask | a coated or fried food whose text does not say how it was fried: schnitzel, fried chicken, fried calamari, fried cauliflower or aubergine (the owner's answer of 2026-12-23) |
+| Counts as `possible`: ask | a coated or fried food whose text does not say how it was fried: schnitzel, fried chicken, fried calamari, fried cauliflower or aubergine (the owner's answer of 2026-12-23); fried potatoes that are not called chips or fries (D89) |
 | Does not count | stir-fried, seared, grilled, a fried egg or an omelette, sautéed vegetables, anything the menu calls baked |
 | Hebrew | מטוגן, מטוגנת, צ'יפס, פלאפל, שניצל, טמפורה, קריספי, בציפוי פריך, טבעות בצל, סופגנייה. לא נחשב: מוקפץ, צרוב, על הגריל, אפוי, חביתה |
 | English | fried, deep-fried, fries, chips, falafel, schnitzel, tempura, crispy, battered, onion rings. Not counted: stir-fried, seared, grilled, baked |
@@ -791,9 +815,16 @@ into a sausage. Always inside `meat`.
 | One topping on a pizza (olives, onion, sausage) | `removable` | **Sourced** (AOL). |
 | Cheese slice or bacon on a burger | `removable` | Laid on at the end (**sourced**, AOL). |
 | Cheese on a salad | `removable` | **Sourced** (PETA). |
+| A caprese | `dairy` is `core`, kind `low_lactose` | D89: the mozzarella is the dish. A "tomato and mozzarella salad" stays `removable` (row 91), and lactose-free accepts both (D78). |
+| Stuffed vine leaves | `grains` and `refined_grain` are `core` | There is rice in them. A stuffed cabbage, chard or vegetable with no filling written: `possible` (D89). |
+| The milk and egg of a bun | no question | D89. A challah asks a vegan about egg. A brioche asks about both, as row 95 does. |
+| The egg of noodles or fried rice | `removable` | D89: cooked to order. Egg noodles are not, and the meat or tofu that the dish is named for is `core`. |
+| The flour of a plain ice cream | not asked about | D89. With a cookie, a cone or a cake: `possible`. |
 | Cream sauce, cheese sauce | `core` | Made ahead, and the dish is cooked in it (**owner's ruling** R1; **sourced**, AOL). |
 | Pita or laffa around shawarma, falafel, sabich, schnitzel, kebab or skewers | `removable`, and the waiter is asked for a plate. In `option_exists` when the menu offers one. | **Owner's decision** (D80). The plate may be a separate, dearer item (**sourced**, one Wolt menu). |
 | Pita of arayes | `core` | The meat is grilled inside it (**sourced**). No plate version exists. |
+| A burger that names no bun | as a burger in a bun | D89. It replaces "its flour is asked about". A burger on a plate, or without a bun, has none. |
+| A sandwich whose name says no food | its main filling is `core` | **Owner's decision** (2026-12-24): meat or fish first, else the egg or the cheese that the description opens with. |
 | A burger's bun | `removable` | **Sourced** (Diet Doctor; a "בצלחת" category on one Wolt menu). |
 | A sandwich, a baguette, a filled bagel, a hot dog in a bun, a wrap, a burrito, a taco, a filled laffa roll or injera roll | the bread is `core` | **Owner's decision** (D80): the bread is the dish. It replaces "its filling on a plate". |
 | The gluten of an injera roll | `possible`. `core` when the text names wheat, barley, rye or spelt, or a food made of them that fills it: bulgur, couscous, seitan, pasta, a schnitzel. | **Owner's decision** (2026-12-23). `grains` and `refined_grain` stay `core`. |
@@ -910,6 +941,12 @@ what the dish is built from, so a labeller needs no nutrition table.
 | `medium` | The body is eggs, legumes, cheese or yogurt. Or meat, fish or tofu is in the dish and is not its body: pieces in rice, noodles, a soup or a leaf salad. | Greek salad, egg salad, shakshuka, omelette, hummus, pizza, sushi roll, sabich, yogurt |
 | `low` | No protein food to speak of. | plain pasta, rice bowl, fries, vegetable dishes, desserts (a cheesecake too), most dips and drinks |
 | `unknown` | The text does not say enough. | soup of the day; anything that is not a dish |
+
+**The name decides** (D89). A meat, a poultry or a fish in the dish's name is
+`high`, also in a sandwich or on a salad ("Caesar with chicken"). Named only in
+the description, as pieces in noodles, rice, a soup or a salad, it is `medium`.
+Smoked salmon in bread stays `medium` (row 59). Olives, nuts, a dip or a spread
+before the meal is a `dip`, and is not judged.
 
 **What "high" means.** A dish that plausibly gives 20 g of protein or more.
 **Sourced**: the International Society of Sports Nutrition recommends "an
@@ -1553,7 +1590,8 @@ the code ran. The first run of version 3 agreed on all 75 rows.
 Rows 76 to 86 were added on 2026-12-23; the first run differed on one code
 and three notes, and in each the hand-written expectation was the mistake.
 Rows 87 to 91 came with the owner's answers of 2026-12-23; the first run
-differed on one note. Rows 92 to 96 came with D80. It changed what
+differed on one note. D89 changed row 27 (a sausage asks about sugar). Rows 92
+to 96 came with D80. It changed what
 rows 59 and 76 answer, and rows 5, 16, 17 and 65 now say what their bread is.
 
 The table covers every group in every role, every item type, every protein
@@ -1610,7 +1648,7 @@ is `carb_load`.
 | 24 | **עוף פריך ברוטב חמוץ מתוק**<br>*Crispy chicken in sweet-and-sour sauce*<br>נתחי עוף בציפוי פריך | dish | `gluten` possible (ציפוי פריך); `grains` possible (ציפוי פריך); `refined_grain` possible (ציפוי פריך); `meat` core (עוף); `added_sugar` core, kind other (חמוץ מתוק); `deep_fried` possible (ציפוי פריך) | high | high | `keto_core`, `coated`, `sweet_or_starch_cooked_in` | none |
 | 25 | **כנפיים על הגריל**<br>*Grilled chicken wings*<br>רוטב צ'ילי מתוק בצד | dish | `meat` core (כנפיים); `added_sugar` removable, kind other (צ'ילי מתוק) | high | trace | `keto_core`, `sweet_sauce_separable` | none |
 | 26 | **כנפיים חריפות**<br>*Hot wings* | dish | `gluten` possible (כנפיים חריפות); `grains` possible (כנפיים חריפות); `refined_grain` possible (כנפיים חריפות); `meat` core (כנפיים); `deep_fried` possible (כנפיים חריפות) | high | trace | `keto_core` | `check_coating` |
-| 27 | **נקניקיות מרגז עם פירה**<br>*Merguez sausages with mashed potato* | dish | `dairy` possible, kind other (פירה); `gluten` possible (נקניקיות); `grains` possible (נקניקיות); `refined_grain` possible (נקניקיות); `meat` core (נקניקיות מרגז); `processed_meat` core (נקניקיות); a potato | high | trace | `keto_core`, `fixed_carb_side` | none |
+| 27 | **נקניקיות מרגז עם פירה**<br>*Merguez sausages with mashed potato* | dish | `dairy` possible, kind other (פירה); `gluten` possible (נקניקיות); `grains` possible (נקניקיות); `refined_grain` possible (נקניקיות); `meat` core (נקניקיות מרגז); `added_sugar` possible, kind other (נקניקיות); `processed_meat` core (נקניקיות); a potato | high | trace | `keto_core`, `fixed_carb_side` | none |
 | 28 | **חמין של שבת**<br>*Sabbath cholent*<br>בשר בקר, תפוחי אדמה, שעועית, חיטה, ביצה | dish | `gluten` core (חיטה); `grains` core (חיטה); `legumes` core (שעועית); `meat` core (בשר בקר); `egg` removable (ביצה); `processed_meat` possible (חמין); a potato | high | high | `carb_body` | none |
 | 29 | **מג'דרה**<br>*Mujadara*<br>אורז ועדשים עם בצל מטוגן | dish | `grains` core (אורז); `refined_grain` core (אורז); `legumes` core (עדשים); `deep_fried` removable (בצל מטוגן) | medium | high | `carb_body` | none |
 | 30 | **קערת אורז מלא וירקות**<br>*Brown rice and vegetable bowl*<br>ירקות צלויים, טחינה | dish | `grains` core (אורז מלא) | low | high | `carb_body` | none |
@@ -1711,7 +1749,7 @@ is `carb_load`.
 | 24 | Crispy chicken in sweet-and-sour sauce | no `R2` | no `LX1` | no `X1` | yes `P1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
 | 25 | Grilled chicken wings | change `Y3` | change `LM1` | change `M1` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M1` | change `M1` |
 | 26 | Hot wings | change `Y6` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | change `M2` |
-| 27 | Merguez sausages with mashed potato | change `Y1` | change `LM2` | yes `S0` | yes `P1` | change `M2` | change `M2` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | no `X1` |
+| 27 | Merguez sausages with mashed potato | change `Y1` | change `LM2` | change `M2` | yes `P1` | change `M2` | change `M2` | change `M2` | no `X1` | no `X1` | yes `S0` | no `X1` | change `M2` | no `X1` |
 | 28 | Sabbath cholent | no `R1` | no `LX1` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | change `M2` |
 | 29 | Mujadara | no `R1` | no `LX1` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` |
 | 30 | Brown rice and vegetable bowl | no `R1` | no `LX1` | yes `S0` | no `P3` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
@@ -1957,7 +1995,7 @@ none. Every row and profile not listed has no note.
 | 24 | Crispy chicken in sweet-and-sour sauce | A coating and a sweet sauce are two components that cannot be removed: a high carb load. The coating may be wheat flour or starch, fried in deep oil or not: possible. |
 | 25 | Grilled chicken wings | A sweet sauce on the side: low carb leaves it off, as keto does. In delivery mode the profiles follow Keton's own tree, which refuses a change the menu does not offer. |
 | 26 | Hot wings | Hot wings are fried in some kitchens and baked in others. |
-| 27 | Merguez sausages with mashed potato | Mashed potato usually holds butter or milk: dairy is possible, and the heavier kind is recorded. Processed meats are a named hidden source of gluten: ask. Paleo no longer refuses a sausage; it adds a note. |
+| 27 | Merguez sausages with mashed potato | Mashed potato usually holds butter or milk: dairy is possible, and the heavier kind is recorded. Processed meats are a named hidden source of gluten: ask. Some hold sugar: ask, and keto does not (the owner, 2026-12-24). Paleo no longer refuses a sausage; it adds a note. |
 | 28 | Sabbath cholent | Wheat berries are a whole grain: grains and gluten, not refined_grain. A sausage in a cholent is background knowledge only: unsourced. |
 | 29 | Mujadara | Rice is the body, with lentils: a high carb load. Plain rice is white rice. The text says rice, so this is not the bulgur version: gluten is none. |
 | 30 | Brown rice and vegetable bowl | Brown rice is a grain and not a refined one. |
@@ -2113,7 +2151,9 @@ this document, under "The owner's answers of 2026-12-23". Decision D80.
 
 ### 16.2 Still open
 
-Nothing about the rules is open.
+Five places of D89 where a ruling and a row of the unit table disagree, and the
+row stands (`docs/decisions/D89.md`), and whether gnocchi counts as a flour food,
+which she asked the nutrition expert to confirm.
 
 ---
 
@@ -2132,10 +2172,11 @@ Nothing about the rules is open.
 | The tests of every rule | `backend/tests/test_diet_profiles.py` |
 | What the menu's own words settle | `backend/app/facts/menu_says.py`, `backend/app/facts/menu_words.py` |
 | The bread rule | `backend/app/facts/bread.py` (`with_bread`) |
+| The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
-| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md` |
+| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md`, `docs/decisions/D89.md` |
 
 The package is pure: no web framework, no HTTP, no database. Nothing calls
 it yet. Keto is `app.model.decision.derive`, called and not copied; a test
