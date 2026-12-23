@@ -75,8 +75,8 @@ gcloud pubsub topics add-iam-policy-binding "${BUDGET_TOPIC}" --project "${PROJE
   warn "could not grant Cloud Billing publish access on the topic; connect the topic to the budget in the console (docs/DEPLOY_CLOUD_RUN.md, step 6)"
 
 say "the kill switch's identities"
-ensure_service_account "${CAP_SA_NAME}" "KetoClub cost cap (kill switch)"
-ensure_service_account "${BUILDER_SA_NAME}" "KetoClub function builder"
+ensure_service_account "${CAP_SA_NAME}" "Komeet cost cap (kill switch)"
+ensure_service_account "${BUILDER_SA_NAME}" "Komeet function builder"
 # The builder needs exactly these to build a function from source
 # (https://docs.cloud.google.com/functions/docs/securing/build-custom-sa).
 for role in roles/logging.logWriter roles/artifactregistry.writer roles/storage.objectViewer; do

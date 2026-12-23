@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md D40; issue #579):
-// pasting a menu written in English. KetoClub reads Hebrew menus only for
+// pasting a menu written in English. Komeet reads Hebrew menus only for
 // now, so the real `RoutingMenuClassifier` answers it with the
 // `unsupportedLanguage` notice before any engine runs: the menu is shown
 // with no verdict, score or waiter line, nothing is sent to the server
@@ -50,7 +50,7 @@ const String _hebrewMenu =
     'Caesar salad 39\n'
     'סלמון על הגריל 58';
 
-/// A [MenuClassifier] standing in for KetoClub's server: it records every
+/// A [MenuClassifier] standing in for Komeet's server: it records every
 /// menu it is asked about and places every dish green.
 final class _FakeServer implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.

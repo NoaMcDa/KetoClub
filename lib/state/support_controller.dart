@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 
-/// The Support KetoClub page's state (issue #676, architecture.md D51): the
+/// The Support Komeet page's state (issue #676, architecture.md D51): the
 /// store's prices, the tip being bought and how the last one ended.
 ///
 /// A tip unlocks nothing: nothing here changes what the app can do, and

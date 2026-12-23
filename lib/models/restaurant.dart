@@ -123,7 +123,7 @@ final class RestaurantCounts {
 }
 
 /// One restaurant on the map (issue #653): a menu someone scanned, pasted
-/// or read from a website, stored on KetoClub's backend with coordinates
+/// or read from a website, stored on Komeet's backend with coordinates
 /// (its restaurants route, `RestaurantSummary`).
 ///
 /// Carries nothing that names who added it: the backend answers no such

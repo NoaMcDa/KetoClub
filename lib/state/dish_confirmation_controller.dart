@@ -10,7 +10,7 @@ import 'package:ketoclub/services/storage/settings_store.dart';
 /// counted for (issue #656), or null when it can have none, which hides
 /// the counts and the action.
 ///
-/// Only a menu that is on KetoClub's map has counts: one opened from a
+/// Only a menu that is on Komeet's map has counts: one opened from a
 /// map pin, whose reference is the store's own key for its restaurant
 /// (`place/<id>`, `refOfPin`), or one the person named after a [place]
 /// and shared ([placeShared], issue #651), which the store keeps under
@@ -30,7 +30,7 @@ VenueRef? confirmationTarget(
   return null;
 }
 
-/// The diners each dish of the open menu worked for, as KetoClub's backend
+/// The diners each dish of the open menu worked for, as Komeet's backend
 /// counts them, and the action that adds this diner to one (issue #656).
 ///
 /// One controller per open menu. The menu screen tells it which stored

@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §10, §18.4,
 // D11, D25, D32, D61; issue #331): the backend is an accelerator, never a
-// dependency. A phone built with a KetoClub backend that cannot be reached
+// dependency. A phone built with a Komeet backend that cannot be reached
 // still reads a pasted menu on the device and classifies it there by the
 // rule engine, whose banner says the server — not the user's connection —
 // is the problem. There is no other engine to try: nothing on the device

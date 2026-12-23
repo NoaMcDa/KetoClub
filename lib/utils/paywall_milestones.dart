@@ -1,11 +1,11 @@
-/// When KetoClub Premium's paywall may open on its own (architecture.md
+/// When Komeet Premium's paywall may open on its own (architecture.md
 /// D53, the owner's decisions of 2026-12-17), as pure decisions.
 ///
 /// A gate opens the paywall whenever a person reaches for a Premium
 /// feature: that answers their own tap and is not limited here. Unasked,
 /// the paywall opens only at a [PaywallMilestone], each **once ever**, at
 /// most [PaywallPolicy.maxPerYear] times in any 365 days, at least
-/// [PaywallPolicy.minGap] apart, and never on a day the Support KetoClub
+/// [PaywallPolicy.minGap] apart, and never on a day the Support Komeet
 /// page was shown. It never opens on the menu screen or the Waiter Card:
 /// a milestone reached there waits for the next time the map or Recent
 /// opens, the only screens that ask [PaywallPolicy.due].
@@ -97,7 +97,7 @@ final class PaywallHistory {
   /// The days a menu was opened, up to three.
   final Set<String> menuDays;
 
-  /// The last day the Support KetoClub page was shown, or null.
+  /// The last day the Support Komeet page was shown, or null.
   final String? tipDay;
 
   /// The reminders already given, by the key the reminder rule writes.

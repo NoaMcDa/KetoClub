@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4 and D62): what
 // the user sees when the shared store does not put a menu on the map at
-// once. A menu for a restaurant that already has one waits for KetoClub's
+// once. A menu for a restaurant that already has one waits for Komeet's
 // review, and the app says the current menu stays until it is approved;
 // with nobody signed in nothing is shared and the menu stays on the device.
 

@@ -2066,7 +2066,7 @@ void main() {
       expect(_analyse(_en), findsOneWidget);
     });
 
-    testWidgets("the disclosure line says the pages go to KetoClub's "
+    testWidgets("the disclosure line says the pages go to Komeet's "
         'server, and names no model provider (D32)', (tester) async {
       // Act
       await _pump(tester, controller, picker: picker);
@@ -2083,7 +2083,7 @@ void main() {
           isNot(contains('gemini')),
         );
       }
-      expect(_en.scanScreenDisclosure, contains("KetoClub's server"));
+      expect(_en.scanScreenDisclosure, contains("Komeet's server"));
     });
 
     testWidgets('the Settings link opens /settings', (tester) async {
@@ -2276,7 +2276,7 @@ void main() {
       expect(find.text(_en.scanScreenSettingsLink), findsNothing);
     });
 
-    testWidgets("Paste text says the text goes to KetoClub's server, below "
+    testWidgets("Paste text says the text goes to Komeet's server, below "
         'Analyse in small type, with a Settings link that opens /settings '
         '(issue #600)', (tester) async {
       // Arrange
@@ -2300,7 +2300,7 @@ void main() {
           expect(l10n.scanPasteDisclosure.toLowerCase(), isNot(contains(word)));
         }
       }
-      expect(_en.scanPasteDisclosure, contains("KetoClub's server"));
+      expect(_en.scanPasteDisclosure, contains("Komeet's server"));
 
       // Act
       await tester.tap(

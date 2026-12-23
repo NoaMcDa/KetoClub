@@ -215,7 +215,7 @@ today (no network); the Windows x64 `onnxruntime.dll` in the venv is
 community `onnxruntime` package on pub.dev wraps the C API over `dart:ffi`;
 its maintenance and ORT version were not checked.
 
-**Fit with the app's rules** (`CLAUDE.md`): `dart:ffi` does not exist on the
+**Fit with the app's rules** (`lib/CLAUDE.md`): `dart:ffi` does not exist on the
 web, so the on-device engine needs a conditional import with a web stub (the
 web build keeps the backend, as #508 says), must not live where `services/`
 would import `package:flutter/services.dart`, and must open the model on first

@@ -34,7 +34,7 @@ import 'package:provider/provider.dart';
 /// collected, and analyse them in one go, or paste a menu's text instead.
 /// Where the build has a camera scanner (not web), "Scan QR code" reads a
 /// table's QR code (issue #182): a menu link opens the menu exactly as a
-/// pasted one does, and a code that leads nowhere KetoClub can read says
+/// pasted one does, and a code that leads nowhere Komeet can read says
 /// why and suggests photographing the menu.
 ///
 /// A `SegmentedButton` splits these into modes (issue #247): "Photos &
@@ -45,7 +45,7 @@ import 'package:provider/provider.dart';
 /// and the pasted text live in [ScanController], the website address in
 /// this screen's state.
 ///
-/// Pages are read on KetoClub's server only (D32), so one line under
+/// Pages are read on Komeet's server only (D32), so one line under
 /// Analyse pages says they go there, with a link to Settings where that
 /// is controlled. A failed analysis keeps every page and says why in one
 /// [AppNotice] (issue #587); the primary button reads Try again only when
@@ -69,7 +69,7 @@ import 'package:provider/provider.dart';
 class ScanScreen extends StatefulWidget {
   /// Creates the Scan tab, collecting pages through [pagePicker].
   ///
-  /// [backendConfigured] is true when the build has a KetoClub backend,
+  /// [backendConfigured] is true when the build has a Komeet backend,
   /// the only place a page can be read (D32). Without one, "Photos & PDF"
   /// says reading photographs is not available yet.
   const new({
@@ -81,7 +81,7 @@ class ScanScreen extends StatefulWidget {
   /// Where photos, images and PDFs come from.
   final PagePicker pagePicker;
 
-  /// Whether this build has a KetoClub backend (issue #330, D32).
+  /// Whether this build has a Komeet backend (issue #330, D32).
   final bool backendConfigured;
 
   @override

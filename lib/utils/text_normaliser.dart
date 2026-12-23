@@ -321,7 +321,7 @@ abstract final class TextNormaliser {
   /// `String.hashCode` (an unspecified, JVM/V8/AOT-implementation
   /// detail that this file does not want to depend on) and not a
   /// 64-bit hash (web `int`s are IEEE-754 doubles, exact only up to
-  /// 2^53; a 32-bit result is exact on every KetoClub target).
+  /// 2^53; a 32-bit result is exact on every Komeet target).
   static int menuFingerprint(Menu menu) {
     final buffer = StringBuffer();
     for (final dish in menu.allDishes) {

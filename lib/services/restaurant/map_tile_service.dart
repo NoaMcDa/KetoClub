@@ -4,7 +4,7 @@ import 'package:ketoclub/models/map_tile.dart';
 /// Why a map tile could not be had (architecture.md D48). Every reason is
 /// distinct (§10).
 enum MapTileFailureReason {
-  /// This build has no KetoClub backend: nothing was sent.
+  /// This build has no Komeet backend: nothing was sent.
   notConfigured,
 
   /// The request did not complete within the client's timeout.
@@ -151,7 +151,7 @@ final class MapTileFailed
   String toString() => 'MapTileFailed(${reason.name})';
 }
 
-/// The two tiles routes of KetoClub's backend (D48), at the HTTP level:
+/// The two tiles routes of Komeet's backend (D48), at the HTTP level:
 /// one cell's body, or "unchanged" when the `etag` sent still names it.
 ///
 /// Interface only; `di.dart` constructs the concrete one. Never throws.

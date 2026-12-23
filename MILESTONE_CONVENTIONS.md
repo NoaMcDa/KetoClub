@@ -33,7 +33,7 @@ Phase N: [Feature Group Name]
 ### Phase 1: Core Parsing & Classification
 
 **Goal**: Build the restaurant menu ingestion and keto classification engine (no backend).
-**Status**: built and merged — see `CLAUDE.md`'s status banner and `HANDOFF.md`.
+**Status**: built and merged — see `docs/STATUS.md` and `HANDOFF.md`.
 
 **Milestones (as created on GitHub):**
 1. `Phase 1: Domain Foundations` — models, service-boundary result types, the
@@ -62,7 +62,7 @@ Phase N: [Feature Group Name]
 
 **Goal**: Complete the user-facing mobile app with geolocation, the 10bis adapter,
 and filtering. **Status**: built, apart from fixture recordings and a physical-device
-run — see `CLAUDE.md`'s status banner and `HANDOFF.md`.
+run — see `docs/STATUS.md` and `HANDOFF.md`.
 
 **Milestones (as created on GitHub):**
 1. `Phase 2: Geolocation & Venue Search` — device location + venue discovery.

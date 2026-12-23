@@ -17,7 +17,7 @@ It specifies how the app can serve many ordinary dietary preferences from
 one reading of each dish.
 
 > **About the number.** The brief calls this "draft D53". On the branch
-> `claude/all-diets` D53 is already KetoClub Premium and the log ends at
+> `claude/all-diets` D53 is already Komeet Premium and the log ends at
 > D63, so this is written as **D64**. The number may move again.
 
 **How to read the evidence marks.** Every rule that the research touched
@@ -1875,7 +1875,7 @@ Until she answers, the code follows the last column.
 | The unit table, as data | `backend/tests/test_diet_profiles_table.py` |
 | The tests of every rule | `backend/tests/test_diet_profiles.py` |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
-| The decision | `architecture.md` section 14, D64 |
+| The decision | `docs/decisions/D64.md` |
 
 The package is pure: no web framework, no HTTP, no database. Nothing calls
 it yet. Keto is `app.model.decision.derive`, called and not copied; a test

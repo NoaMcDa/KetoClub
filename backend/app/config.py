@@ -104,7 +104,7 @@ def map_tile_template_problem(template: str) -> str | None:
 
 
 class Settings(BaseSettings):
-    """Typed, validated configuration for the KetoClub backend.
+    """Typed, validated configuration for the Komeet backend.
 
     Defaults are chosen so the server starts without any .env file and serves
     the health endpoint immediately.  Production deployments set at least
@@ -482,10 +482,10 @@ class Settings(BaseSettings):
 
     # --- Website menus (D19, #181) --------------------------------------------
     # The User-Agent every POST /v1/website/fetch request sends: it names the
-    # fetcher (robots.txt token ``ketoclubbot``) and a contact URL, so a site
+    # fetcher (robots.txt token ``komeetbot``) and a contact URL, so a site
     # owner can see who read the page and how to opt out.
     WEBSITE_USER_AGENT: str = (
-        "KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
+        "KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
     )
     # Size caps. A page over the HTML cap is not a menu page. A PDF menu is
     # downloaded up to the PDF cap (D35): POST /v1/website-menu reads it here,
@@ -526,7 +526,7 @@ class Settings(BaseSettings):
     # instance asks only that request volumes stay reasonable; it names no
     # User-Agent rule.
     GEOCODER_USER_AGENT: str = (
-        "KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)"
+        "Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)"
     )
     # Per-install-ID, minute-window-only limit on POST /v1/places/search; no
     # daily cap.

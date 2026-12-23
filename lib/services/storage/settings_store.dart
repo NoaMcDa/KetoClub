@@ -200,7 +200,7 @@ final class AppSettings {
   final MenuFilter filter;
 
   /// Whether the user allows a menu's dish text, and the pages of a scan,
-  /// to be sent to KetoClub's server for analysis (the "Allow AI
+  /// to be sent to Komeet's server for analysis (the "Allow AI
   /// analysis" setting). The name predates that server and is kept: it is
   /// the key stored on every install.
   final bool estimationConsentGiven;

@@ -5,7 +5,7 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// ([TextNormaliser.normalise]: case, punctuation, quote marks, Hebrew
 /// points and final letters folded), joined by [dishIdentityOf].
 ///
-/// My places remembers a dish by it on the device, and KetoClub's backend
+/// My places remembers a dish by it on the device, and Komeet's backend
 /// counts a dish's confirmations under the same two normalised parts (its
 /// port of the normaliser, which the golden corpus pins to this one), so a
 /// count reaches its dish whatever ids the menu was given.

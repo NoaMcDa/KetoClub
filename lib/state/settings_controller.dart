@@ -8,7 +8,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 /// Screen state for the Settings screen (architecture.md §6.6).
 ///
 /// Reads and writes the user's preferences — including whether dish text
-/// may be sent to KetoClub's server for analysis — through a
+/// may be sent to Komeet's server for analysis — through a
 /// [SettingsStore], and delegates cache clearing to a [MenuRepository].
 ///
 /// Never throws — every service behind it already returns values instead
@@ -53,7 +53,7 @@ final class SettingsController extends ChangeNotifier {
   /// store.
   bool get isBusy => _isBusy;
 
-  /// Whether the user has allowed analysis: dish text sent to KetoClub's
+  /// Whether the user has allowed analysis: dish text sent to Komeet's
   /// server, which analyses it itself (D25, D32).
   bool get consentGiven => _appSettings.estimationConsentGiven;
 
@@ -95,7 +95,7 @@ final class SettingsController extends ChangeNotifier {
   }
 
   /// Records whether the user agrees to the disclosure in Settings that dish
-  /// text is sent to KetoClub's server for analysis (architecture.md §11).
+  /// text is sent to Komeet's server for analysis (architecture.md §11).
   ///
   /// Named rather than positional so a call site reads as a sentence, which
   /// also avoids suppressing `avoid_positional_boolean_parameters`.

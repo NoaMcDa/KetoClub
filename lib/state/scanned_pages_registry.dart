@@ -41,7 +41,7 @@ final class PendingImprovement {
 }
 
 /// The pages of recent scans, in memory only, keyed by the [VenueRef] of
-/// the menu KetoClub's server read from them (architecture.md §6.2, D33;
+/// the menu Komeet's server read from them (architecture.md §6.2, D33;
 /// issue #89).
 ///
 /// A scanned menu's honest source is its pages: the menu screen offers

@@ -279,7 +279,7 @@ required even for the free tier, and signing up asks for a card
 Or in Cloud Shell:
 
 ```bash
-gcloud projects create ketoclub-prod --name "KetoClub"
+gcloud projects create ketoclub-prod --name "Komeet"
 gcloud billing accounts list                      # note the ACCOUNT_ID
 gcloud billing projects link ketoclub-prod --billing-account ACCOUNT_ID
 gcloud config set project ketoclub-prod
@@ -292,7 +292,7 @@ Manager) on the billing account; the person who created both has them.
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git
-cd KetoClub
+cd Komeet
 git checkout claude/keton-epic   # until it is merged into main
 ```
 
@@ -1056,7 +1056,7 @@ look again:
 2. `missing` plus `invalid` is **at most 2%** of all writes, and has not
    been rising.
 3. `unavailable` is 0, or a handful on one day only.
-4. Nobody has reported "could not confirm this is the official KetoClub
+4. Nobody has reported "could not confirm this is the official Komeet
    app" in the monitor period (that message is the app's reaction to `401
    appCheckRequired`, so under `monitor` it should never appear).
 

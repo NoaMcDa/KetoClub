@@ -103,7 +103,7 @@ def _stored_dishes(client: TestClient) -> list[str]:
 
 
 def _seed(client: TestClient, *names: str) -> None:
-    """The restaurant as KetoClub's own seed puts it on the map (D49)."""
+    """The restaurant as Komeet's own seed puts it on the map (D49)."""
     response = client.post(
         "/v1/admin/seed-menus",
         json={

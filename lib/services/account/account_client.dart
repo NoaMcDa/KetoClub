@@ -7,7 +7,7 @@ import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// The signed-in contributor's own profile on KetoClub's backend
+/// The signed-in contributor's own profile on Komeet's backend
 /// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`.
 ///
 /// Every method answers a sealed result and never throws.
@@ -98,7 +98,7 @@ final class NoAccountClient implements AccountClient {
       const DeletionFailed(AccountFailureReason.notConfigured);
 }
 
-/// [AccountClient] over KetoClub's backend.
+/// [AccountClient] over Komeet's backend.
 ///
 /// **The only client that sends an `Authorization` header** (D50): a
 /// fresh Firebase ID token from [AuthService.idToken] as `Bearer`, to
@@ -155,7 +155,7 @@ final class BackendAccountClient implements AccountClient {
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits.

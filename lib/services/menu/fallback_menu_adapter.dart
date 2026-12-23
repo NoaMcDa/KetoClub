@@ -3,7 +3,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 
-/// One [MenuSource] read through KetoClub's backend first and the device's
+/// One [MenuSource] read through Komeet's backend first and the device's
 /// own adapter second (architecture.md D25, issue #327).
 ///
 /// The backend is an accelerator, never a dependency (D11): [primary] is

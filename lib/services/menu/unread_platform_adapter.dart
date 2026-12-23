@@ -2,7 +2,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 
-/// The adapter for a delivery platform KetoClub does not read, on any
+/// The adapter for a delivery platform Komeet does not read, on any
 /// device: Wolt and 10bis (architecture.md D61, the owner's decision of
 /// 2026-12-16).
 ///
@@ -13,7 +13,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// the Scan tab first, then the link to copy and the way back.
 ///
 /// It exists, rather than leaving the platform without an adapter, so the
-/// page says why ("KetoClub does not open Wolt menus") instead of the
+/// page says why ("Komeet does not open Wolt menus") instead of the
 /// repository's generic [MenuFetchFailureReason.unsupportedSource]. A menu
 /// of this platform the device opened before D61 is still served from the
 /// cache while it is fresh or kept; once stale, the cache serves it with

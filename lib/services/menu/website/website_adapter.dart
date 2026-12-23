@@ -37,7 +37,7 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 /// 3. Page text goes through [WebsiteMenuLocator.menuText] into the
 ///    paste path's [TextMenuSource.parse] (D18), so a site's prices are
 ///    dropped exactly as a paste's are.
-/// 4. A PDF goes to the scanned-menu classifier — KetoClub's server's page
+/// 4. A PDF goes to the scanned-menu classifier — Komeet's server's page
 ///    reader (D33) — as one `application/pdf` page. The read and its
 ///    analysis come back from the same one request (D6), and the analysis
 ///    rides on [MenuFetched.analysis] so the repository caches it and the
@@ -84,7 +84,7 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
   final Clock _clock;
 
   /// The currency a website menu is stored with: its prices are never
-  /// read, and KetoClub serves Israeli venues.
+  /// read, and Komeet serves Israeli venues.
   static const String _currency = 'ILS';
 
   static final RegExp _hebrew = RegExp('[א-ת]');

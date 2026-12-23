@@ -35,7 +35,7 @@ else
   gcloud artifacts repositories create "${REPOSITORY}" \
     --project "${PROJECT_ID}" --location "${REGION}" \
     --repository-format docker \
-    --description "KetoClub backend images"
+    --description "Komeet backend images"
 fi
 # Keep the two newest images and delete the rest after a day. Artifact
 # Registry's free tier is 0.5 GB and one image with the bundle is about
@@ -61,7 +61,7 @@ gcloud artifacts repositories set-cleanup-policies "${REPOSITORY}" \
   --policy "${policy}" --no-dry-run --format none
 
 say "the service's identity (its Firestore role is firestore_setup.sh's)"
-ensure_service_account "${RUNTIME_SA_NAME}" "KetoClub backend (Cloud Run)"
+ensure_service_account "${RUNTIME_SA_NAME}" "Komeet backend (Cloud Run)"
 if [[ -n "${FIREBASE_PROJECT_ID// /}" ]]; then
   # Every contribution asks Firebase whether the sign-in was revoked (D52),
   # which is a read of one user: without this role each of them is refused

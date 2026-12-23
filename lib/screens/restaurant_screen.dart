@@ -35,7 +35,7 @@ const Key restaurantSuggestKey = ValueKey<String>('restaurant-suggest');
 /// `RestaurantPage.dc.html`): its name, place and source, its keto score
 /// from the menu, the food-only counts, and "Open the full menu".
 ///
-/// Read from KetoClub's backend (its one-restaurant read);
+/// Read from Komeet's backend (its one-restaurant read);
 /// [hint], the restaurant as the map showed it, fills the header while
 /// that read is on its way. The tips, diners' rating, likes and
 /// confirmed dishes of the mockup are not here: they need a community

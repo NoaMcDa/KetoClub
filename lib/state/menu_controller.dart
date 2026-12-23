@@ -37,7 +37,7 @@ import 'package:ketoclub/utils/verdict_counts.dart';
 /// from a guess in the controller: the controller enters [classifying]
 /// when it calls the classifier, and moves to [classifyingRules] only when
 /// the rule engine announces itself through
-/// [ClassificationOptions.onEngineStarted]. A request to KetoClub's server
+/// [ClassificationOptions.onEngineStarted]. A request to Komeet's server
 /// stays [classifying], and a fallback after it failed reads as
 /// [classifyingRules] — the controller never restates the router's rules
 /// to predict which engine will run.
@@ -54,11 +54,11 @@ enum LoadPhase {
   fetching,
 
   /// The classifier has been called, but the rule engine has not
-  /// announced itself: KetoClub's server may be answering.
+  /// announced itself: Komeet's server may be answering.
   classifying,
 
   /// The on-device rule engine is running — because it was the only one
-  /// allowed, or because the request to KetoClub's server just failed and
+  /// allowed, or because the request to Komeet's server just failed and
   /// it is the fallback.
   classifyingRules,
 
@@ -264,7 +264,7 @@ final class MenuController extends ChangeNotifier {
         : (counts.green * 100 / counts.total).round();
   }
 
-  /// The job KetoClub's server started to judge the open menu's dishes
+  /// The job Komeet's server started to judge the open menu's dishes
   /// past its per-request limit (architecture.md D38), as the answer shown
   /// named it: by the classifier ([ClassificationOptions.onDishesJobQueued])
   /// or with the fetch ([MenuFetched.dishesJob]). Null when none was
@@ -929,7 +929,7 @@ final class MenuController extends ChangeNotifier {
   /// - it is a [MenuAnalysed] that counts as an analysis
   ///   ([AnalysisEngine.countsAsAnalysis]: a Keton result). A rules result
   ///   is never reused: re-running the heuristic is free, and whatever
-  ///   kept KetoClub's server from answering last time (no consent,
+  ///   kept Komeet's server from answering last time (no consent,
   ///   offline, a timeout) may have passed, so a fresh open deserves a
   ///   fresh try. A Keton result is reused whether or not the user still
   ///   consents to analysis (issue #641): it is already on this device, so
@@ -982,7 +982,7 @@ final class MenuController extends ChangeNotifier {
   /// counts (a Keton one). [lastUpload] completes when that upload
   /// does;
   /// its result is never shown. **Except** when the analysis arrived with
-  /// the fetch ([MenuFetched.analysis], KetoClub's backend answering with
+  /// the fetch ([MenuFetched.analysis], Komeet's backend answering with
   /// the menu and its analysis, D25): the backend already stored both, so
   /// nothing is uploaded unless an analysis that counts was made on this
   /// device in this open after all (issue #331).
@@ -1121,7 +1121,7 @@ final class MenuController extends ChangeNotifier {
   /// recorded, and starts the upload [open] describes when it is due.
   ///
   /// [previous] is the entry read before the fetch, [storedName] the
-  /// restaurant's name in KetoClub's store when the menu was read from it
+  /// restaurant's name in Komeet's store when the menu was read from it
   /// ([MenuFetched.storedName]), [classified] whether
   /// this open ran the classifier rather than reusing a cached analysis,
   /// [analysedByFetch] whether the fetch itself carried an analysis (D25),
@@ -1232,7 +1232,7 @@ final class MenuController extends ChangeNotifier {
   }
 
   /// Names the open menu after the restaurant [place] the user picked
-  /// (issue #651) and, when [share], puts it on KetoClub's map.
+  /// (issue #651) and, when [share], puts it on Komeet's map.
   ///
   /// The place, and whether it is shared, are kept in the menu's visit
   /// ([VisitHistoryStore.setPlace]), which names the visit after the
@@ -1578,7 +1578,7 @@ final class MenuController extends ChangeNotifier {
   /// other than the user's current ones — a net-carb limit changed since
   /// [open], say (issue #57). Except that a refetch which carried its own
   /// model analysis under the current options ([MenuFetched.analysis],
-  /// KetoClub's backend, D25) shows that one instead of classifying again
+  /// Komeet's backend, D25) shows that one instead of classifying again
   /// (issue #331).
   ///
   /// A refetch that fails outright (no adapter succeeded and nothing was
@@ -1637,7 +1637,7 @@ final class MenuController extends ChangeNotifier {
           _analysis = previousAnalysis;
         } else {
           // An analysis that came with the fetch under these options
-          // (KetoClub's backend, D25; issue #331) is already cached by the
+          // (Komeet's backend, D25; issue #331) is already cached by the
           // repository: classifying again would spend a second call.
           await _judge(
             currentRef,

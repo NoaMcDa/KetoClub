@@ -1,4 +1,4 @@
-// The Support KetoClub entry point in the whole app (issue #676): the
+// The Support Komeet entry point in the whole app (issue #676): the
 // About row in Settings and the /support route. About is the only way in:
 // the app never offers a tip on its own, not even after a dish worked
 // (owner's decision, 2026-12-16, amending D51).
@@ -125,7 +125,7 @@ Future<void> _markWorked(WidgetTester tester) async {
 }
 
 void main() {
-  group('Settings → Support KetoClub (issue #676)', () {
+  group('Settings → Support Komeet (issue #676)', () {
     testWidgets('About offers the row in a build that takes tips, and it '
         'opens the Support page', (tester) async {
       // Arrange

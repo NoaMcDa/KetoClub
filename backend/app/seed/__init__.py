@@ -19,5 +19,5 @@ each writing into one work folder that git ignores:
    HTML page.
 4. **approve** (:mod:`app.seed.approve`): the rows the owner marked
    ``approve=yes`` uploaded through ``POST /v1/menus`` with their place,
-   marked as added by KetoClub.
+   marked as added by Komeet.
 """

@@ -5,7 +5,7 @@
 // Everything below the HTTP client is real and wired the way `di.dart`
 // wires a web build with a backend: a real `CachedMenuRepository` over a
 // real `WebsiteMenuAdapter` whose fetcher comes from `websiteFetcherFor`
-// with the proxy base `menuProxyBase` gives a browser. Only KetoClub's
+// with the proxy base `menuProxyBase` gives a browser. Only Komeet's
 // backend is faked, by one `MockClient` answering `POST /v1/website/fetch`
 // the way the route does: the homepage links to `/menu`, and `/menu` is a
 // priced dish list. The classifier is the harness's all-green fake.

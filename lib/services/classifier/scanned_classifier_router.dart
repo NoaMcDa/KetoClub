@@ -1,5 +1,5 @@
 /// The scan path's router: the consent and connectivity rules the text
-/// router applies, in front of KetoClub's server's page reader, with no
+/// router applies, in front of Komeet's server's page reader, with no
 /// rules fallback behind it (architecture.md §6.2, D33; issue #89).
 library;
 
@@ -10,7 +10,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 
-/// Decides, per scan, whether KetoClub's server may be asked to read it
+/// Decides, per scan, whether Komeet's server may be asked to read it
 /// at all (architecture.md §6.2).
 ///
 /// Mirrors `RoutingMenuClassifier`'s first two rules, in the same order:

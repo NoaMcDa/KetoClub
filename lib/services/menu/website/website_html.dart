@@ -193,13 +193,13 @@ abstract final class WebsiteHtml {
   }
 
   /// Whether the page opts out of AI use in its own `<meta>` tags:
-  /// `robots` (or `ketoclubbot`) with `noai`, or `tdm-reservation` = 1.
+  /// `robots` (or `komeetbot`) with `noai`, or `tdm-reservation` = 1.
   static bool reservesAi(String html) {
     for (final match in _meta.allMatches(html)) {
       final attributes = _attributesOf(match.group(0) ?? '');
       final name = (attributes['name'] ?? '').trim().toLowerCase();
       final content = (attributes['content'] ?? '').trim().toLowerCase();
-      if ((name == 'robots' || name == 'ketoclubbot') &&
+      if ((name == 'robots' || name == 'komeetbot') &&
           content.split(',').map((part) => part.trim()).contains('noai')) {
         return true;
       }

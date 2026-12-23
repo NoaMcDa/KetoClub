@@ -40,7 +40,7 @@ def test_disallow_all_refuses_every_path_but_robots_txt() -> None:
 def test_our_own_group_replaces_the_star_group() -> None:
     text = (
         "User-agent: *\nDisallow: /\n\n"
-        "User-agent: KetoClubBot\nAllow: /\nDisallow: /admin\n"
+        "User-agent: KomeetBot\nAllow: /\nDisallow: /admin\n"
     )
     rules = parse_robots(text)
     assert rules.allows("/menu")
@@ -48,7 +48,7 @@ def test_our_own_group_replaces_the_star_group() -> None:
 
 
 def test_our_group_alone_can_refuse_us() -> None:
-    text = "User-agent: *\nAllow: /\n\nUser-agent: ketoclubbot\nDisallow: /\n"
+    text = "User-agent: *\nAllow: /\n\nUser-agent: komeetbot\nDisallow: /\n"
     assert not parse_robots(text).allows("/menu")
 
 
@@ -115,7 +115,7 @@ def test_header_reserves_ai(headers: dict[str, str], reserved: bool) -> None:
     ("page", "reserved"),
     [
         ('<meta name="robots" content="noai, noimageai">', True),
-        ("<meta name='KetoClubBot' content='noai'>", True),
+        ("<meta name='KomeetBot' content='noai'>", True),
         ('<meta name="tdm-reservation" content="1">', True),
         ('<meta name="robots" content="noindex">', False),
         ('<meta charset="utf-8"><meta name=robots content=index>', False),

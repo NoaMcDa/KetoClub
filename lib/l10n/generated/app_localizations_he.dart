@@ -119,7 +119,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get unclassifiedExplain =>
-      'קטוקלאב ראה את המנות האלה אבל לא הצליח לסווג אותן. קראו אותן בעצמכם לפני שאתם מזמינים.';
+      'Komeet ראה את המנות האלה אבל לא הצליח לסווג אותן. קראו אותן בעצמכם לפני שאתם מזמינים.';
 
   @override
   String get unclassifiedBadge => 'לא סווג';
@@ -163,23 +163,23 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'הניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שסרקתם וכתובת האתר של מסעדה נשלחים אליו לקריאה. תפריט משותף עם אחרים רק אם ציינתם מאיזו מסעדה הוא והשארתם את השיתוף מסומן: אז הוא מופיע במפה עם הניתוח שלו ועם השם והכתובת של המסעדה, בלי שום פרט שמזהה אתכם. בלי זה, תפריט שהדבקתם או סרקתם נשאר במכשיר הזה, ותפריט שנקרא מאתר נשמר בשרת אבל לא מופיע במפה. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. האפליקציה שולחת גם מספר אקראי שנוצר במכשיר הזה, שמשמש רק להגבלת מספר הבקשות ממכשיר אחד. אין מעקב אחרי השימוש שלכם באפליקציה. בטלו את הסימון כדי להשאיר כל תפריט במכשיר.';
+      'הניתוח בשרת של Komeet פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של Komeet, שמנתח אותם בעצמו. גם עמודים שסרקתם וכתובת האתר של מסעדה נשלחים אליו לקריאה. תפריט משותף עם אחרים רק אם ציינתם מאיזו מסעדה הוא והשארתם את השיתוף מסומן: אז הוא מופיע במפה עם הניתוח שלו ועם השם והכתובת של המסעדה, בלי שום פרט שמזהה אתכם. בלי זה, תפריט שהדבקתם או סרקתם נשאר במכשיר הזה, ותפריט שנקרא מאתר נשמר בשרת אבל לא מופיע במפה. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. האפליקציה שולחת גם מספר אקראי שנוצר במכשיר הזה, שמשמש רק להגבלת מספר הבקשות ממכשיר אחד. אין מעקב אחרי השימוש שלכם באפליקציה. בטלו את הסימון כדי להשאיר כל תפריט במכשיר.';
 
   @override
   String factsProviderNote(String provider) {
-    return 'יוצא מן הכלל אחד: כשאתם בוחרים העדפות מעבר לקיטו לבדו, השרת של קטוקלאב שולח את שמות המנות, התיאורים, הכותרות והתוספות לחברת $provider, שהמודל שלה קורא מה יש בכל מנה. לא נשלח איתם שום פרט שמזהה אתכם, את המסעדה או את ההעדפות שלכם.';
+    return 'יוצא מן הכלל אחד: כשאתם בוחרים העדפות מעבר לקיטו לבדו, השרת של Komeet שולח את שמות המנות, התיאורים, הכותרות והתוספות לחברת $provider, שהמודל שלה קורא מה יש בכל מנה. לא נשלח איתם שום פרט שמזהה אתכם, את המסעדה או את ההעדפות שלכם.';
   }
 
   @override
   String get settingsConsentBodyOnDevice =>
-      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
+      'הגרסה הזאת לא מחוברת לשרת של Komeet, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של Komeet, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
 
   @override
   String get settingsConsentAccept => 'אישור ניתוח';
 
   @override
   String get consentTurnedOff =>
-      'הניתוח בשרת של קטוקלאב כבוי. מעכשיו התפריטים נשארים במכשיר.';
+      'הניתוח בשרת של Komeet כבוי. מעכשיו התפריטים נשארים במכשיר.';
 
   @override
   String get consentTurnedOffOnDevice => 'הניתוח כבוי.';
@@ -189,18 +189,18 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get termsIntro =>
-      'השימוש בקטוקלאב הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
+      'השימוש ב-Komeet הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
 
   @override
   String get termsMenusHeading => 'תפריטים והניתוח שלהם';
 
   @override
   String get termsMenusServer =>
-      'הניתוח בשרת של קטוקלאב פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של קטוקלאב את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
+      'הניתוח בשרת של Komeet פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של Komeet את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
 
   @override
   String get termsMenusKept =>
-      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של קטוקלאב עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שסרקתם או הדבקתם ולא שיתפתם נשאר במכשיר הזה, ותפריט שנקרא מאתר של מסעדה נשמר בשרת אבל לא מופיע במפה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
+      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של Komeet עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שסרקתם או הדבקתם ולא שיתפתם נשאר במכשיר הזה, ותפריט שנקרא מאתר של מסעדה נשמר בשרת אבל לא מופיע במפה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
 
   @override
   String get termsMenusInstallId =>
@@ -208,23 +208,23 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String termsMenusTurnOff(String section) {
-    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של קטוקלאב לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של קטוקלאב מנתחים את התפריטים על המכשיר הזה.';
+    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של Komeet לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של Komeet מנתחים את התפריטים על המכשיר הזה.';
   }
 
   @override
   String get termsMenusOnDevice =>
-      'הגרסה הזאת של קטוקלאב לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
+      'הגרסה הזאת של Komeet לא מחוברת לשרת של Komeet, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של Komeet, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
 
   @override
   String get termsLocationHeading => 'המיקום שלכם';
 
   @override
   String get termsLocationMap =>
-      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; קטוקלאב לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
+      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; Komeet לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
 
   @override
   String get termsStreetSearchServer =>
-      'חיפוש רחוב שולח את מה שהקלדתם לשרת של קטוקלאב ול‑Photon, שירות חיפוש של OpenStreetMap.';
+      'חיפוש רחוב שולח את מה שהקלדתם לשרת של Komeet ול‑Photon, שירות חיפוש של OpenStreetMap.';
 
   @override
   String get termsStreetSearchDirect =>
@@ -323,19 +323,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsAboutReportHint =>
-      'פותח את מעקב התקלות של קטוקלאב ב-GitHub';
+      'פותח את מעקב התקלות של Komeet ב-GitHub';
 
   @override
   String get settingsAboutLinkFailed => 'לא ניתן היה לפתוח את הקישור.';
 
   @override
-  String get supportTitle => 'תמיכה בקטוקלאב';
+  String get supportTitle => 'תמיכה ב-Komeet';
 
   @override
-  String get supportSettingsHint => 'לקנות קפה לנועה, שבונה את קטוקלאב';
+  String get supportSettingsHint => 'לקנות קפה לנועה, שבונה את Komeet';
 
   @override
-  String get supportStoryHeading => 'למה קטוקלאב קיים';
+  String get supportStoryHeading => 'למה Komeet קיים';
 
   @override
   String get supportStory =>
@@ -343,7 +343,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get supportUnlocksNothing =>
-      'טיפ הוא תודה ולא פותח שום דבר: קטוקלאב נשאר אותו דבר לכולם, עם טיפ או בלי.';
+      'טיפ הוא תודה ולא פותח שום דבר: Komeet נשאר אותו דבר לכולם, עם טיפ או בלי.';
 
   @override
   String get supportTipsHeading => 'להשאיר טיפ';
@@ -369,7 +369,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get supportThanksTitle => 'תודה!';
 
   @override
-  String get supportThanksBody => 'הטיפ התקבל. תודה על התמיכה בקטוקלאב.';
+  String get supportThanksBody => 'הטיפ התקבל. תודה על התמיכה ב-Komeet.';
 
   @override
   String get supportPending => 'הטיפ ממתין לאישור החנות. תודה!';
@@ -404,15 +404,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'קטוקלאב לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
+    return 'Komeet לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
-  String get fetchFailedPlatformNotReadTitle => 'לא זמין בקטוקלאב';
+  String get fetchFailedPlatformNotReadTitle => 'לא זמין ב-Komeet';
 
   @override
   String fetchFailedPlatformNotRead(String platform) {
-    return 'קטוקלאב לא פותח תפריטים מ‑$platform. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
+    return 'Komeet לא פותח תפריטים מ‑$platform. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
@@ -422,25 +422,25 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String fetchFailedNotARestaurant(String platform) {
-    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט שקטוקלאב יכול לקרוא.';
+    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט ש-Komeet יכול לקרוא.';
   }
 
   @override
   String fetchFailedPlatformChanged(String platform, String statusCode) {
-    return '$platform שינתה את מבנה התפריט (HTTP $statusCode), ולכן קטוקלאב לא הצליח לקרוא אותו. אנא דווחו על זה.';
+    return '$platform שינתה את מבנה התפריט (HTTP $statusCode), ולכן Komeet לא הצליח לקרוא אותו. אנא דווחו על זה.';
   }
 
   @override
   String get fetchFailedUnsupportedSource =>
-      'קטוקלאב לא יודע לקרוא תפריטים מהאתר הזה עדיין.';
+      'Komeet לא יודע לקרוא תפריטים מהאתר הזה עדיין.';
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'לא ניתן היה להתחבר לשרת של קטוקלאב, ולכן לא ניתן היה לקרוא את התפריט.';
+      'לא ניתן היה להתחבר לשרת של Komeet, ולכן לא ניתן היה לקרוא את התפריט.';
 
   @override
   String get fetchFailedBackendUnavailable =>
-      'השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
+      'השרת של Komeet אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
 
   @override
   String get analysisNotConfigured =>
@@ -451,31 +451,31 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisTimeout =>
-      'השרת של קטוקלאב לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
+      'השרת של Komeet לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisRateLimited =>
-      'המכשיר הזה הגיע למגבלת הניתוחים של קטוקלאב לעת עתה. מוצגות תוצאות על בסיס כללים.';
+      'המכשיר הזה הגיע למגבלת הניתוחים של Komeet לעת עתה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'הניתוח של קטוקלאב נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
+    return 'הניתוח של Komeet נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
+      'השרת של Komeet החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnavailable =>
-      'השרת של קטוקלאב עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
+      'השרת של Komeet עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
 
   @override
-  String get analysisNoDishesFound => 'קטוקלאב לא הצליח לזהות מנות בתפריט הזה.';
+  String get analysisNoDishesFound => 'Komeet לא הצליח לזהות מנות בתפריט הזה.';
 
   @override
   String get analysisBackendUnreachable =>
-      'לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.';
+      'לא ניתן היה להתחבר לשרת של Komeet. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisConsentWithheld =>
@@ -483,15 +483,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisTooLarge =>
-      'התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.';
+      'התפריט הזה גדול מדי עבור השרת של Komeet. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnsupportedLanguage =>
-      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+      'התפריט הזה כתוב באנגלית. בינתיים Komeet קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
 
   @override
   String get analysisOtherLanguage =>
-      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+      'התפריט הזה לא כתוב בעברית. בינתיים Komeet קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -881,14 +881,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryWebBody =>
-      'קטוקלאב לא פותח תפריטים מ‑Wolt ומ‑10bis. כאן הוא קורא תפריט בשתי דרכים.';
+      'Komeet לא פותח תפריטים מ‑Wolt ומ‑10bis. כאן הוא קורא תפריט בשתי דרכים.';
 
   @override
   String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
 
   @override
   String get discoveryWebWebsiteBody =>
-      'הזינו את הכתובת, וקטוקלאב יחפש שם את התפריט.';
+      'הזינו את הכתובת, ו-Komeet יחפש שם את התפריט.';
 
   @override
   String get discoveryWebScanTitle => 'מהתפריט עצמו';
@@ -934,7 +934,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get locationPickerStreetCaptionBackend =>
-      'מה שהקלדתם יישלח לשרת של קטוקלאב ול‑Photon, שירות חיפוש של OpenStreetMap.';
+      'מה שהקלדתם יישלח לשרת של Komeet ול‑Photon, שירות חיפוש של OpenStreetMap.';
 
   @override
   String get locationPickerStreetCaptionDirect =>
@@ -969,18 +969,18 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get placeSearchFailedProviderChanged =>
-      'שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+      'שירות חיפוש הרחובות ענה בצורה ש-Komeet לא הצליח לקרוא. אנא דווחו על זה.';
 
   @override
   String get namePlaceTitle => 'איזו מסעדה זו?';
 
   @override
   String get namePlaceCardBody =>
-      'בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.';
+      'בחרו את המקום המדויק כדי שהתפריט יופיע במפה של Komeet, וכולם יוכלו למצוא אותו.';
 
   @override
   String get namePlaceCardBodyKept =>
-      'עם שם יהיה קל למצוא את התפריט אחר כך ב\"המקומות שלי\". תפריטים בשפה הזו עדיין לא עולים למפה של קטוקלאב, ולכן הוא נשאר במכשיר הזה.';
+      'עם שם יהיה קל למצוא את התפריט אחר כך ב\"המקומות שלי\". תפריטים בשפה הזו עדיין לא עולים למפה של Komeet, ולכן הוא נשאר במכשיר הזה.';
 
   @override
   String get namePlaceCardAction => 'תנו שם למסעדה';
@@ -1068,7 +1068,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get namePlaceSearchFailedProviderChanged =>
-      'שירות חיפוש המקומות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+      'שירות חיפוש המקומות ענה בצורה ש-Komeet לא הצליח לקרוא. אנא דווחו על זה.';
 
   @override
   String get namePlaceAddByHand => 'המקום לא ברשימה. הוסיפו אותו ידנית';
@@ -1117,7 +1117,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedNotConfigured =>
-      'השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.';
+      'השם נשמר. לאפליקציה הזו לא מוגדר שרת של Komeet, ולכן התפריט לא שותף.';
 
   @override
   String get namePlaceShareFailedTooLarge =>
@@ -1125,11 +1125,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedTimeout =>
-      'השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.';
+      'השם נשמר. השרת של Komeet לא ענה בזמן. נסו שוב בעוד רגע.';
 
   @override
   String get namePlaceShareFailedBackendUnreachable =>
-      'השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.';
+      'השם נשמר. לא ניתן היה להגיע לשרת של Komeet. בדקו את החיבור ונסו שוב.';
 
   @override
   String get namePlaceShareFailedRateLimited =>
@@ -1137,15 +1137,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedRejected =>
-      'השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.';
+      'השם נשמר. השרת של Komeet לא קיבל את התפריט הזה.';
 
   @override
   String get namePlaceShareFailedAppNotVerified =>
-      'השם נשמר. השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן התפריט לא שותף. עדכנו את האפליקציה ונסו שוב.';
+      'השם נשמר. השרת של Komeet לא הצליח לאשר שזו האפליקציה הרשמית של Komeet, ולכן התפריט לא שותף. עדכנו את האפליקציה ונסו שוב.';
 
   @override
   String get namePlaceShareFailedBadResponse =>
-      'השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.';
+      'השם נשמר. השרת של Komeet ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.';
 
   @override
   String namePlaceDoneShared(String name) {
@@ -1164,7 +1164,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String namePlaceDoneKeptConsentOff(String name) {
-    return 'נשמר בשם $name. הניתוח בשרת של קטוקלאב כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.';
+    return 'נשמר בשם $name. הניתוח בשרת של Komeet כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.';
   }
 
   @override
@@ -1373,11 +1373,11 @@ class AppLocalizationsHe extends AppLocalizations {
   String get legendHide => 'הסתרת המקרא';
 
   @override
-  String get legendNote => 'כך הכללים של קטוקלאב מגדירים כל תוצאה.';
+  String get legendNote => 'כך הכללים של Komeet מגדירים כל תוצאה.';
 
   @override
   String get legendEngines =>
-      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.';
+      'כללים: בדיקות מילות מפתח של Komeet על טקסט המנה, בלי הערכת פחמימות.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -1392,7 +1392,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String legendEngineModel(String name) {
-    return '$name: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.';
+    return '$name: המסווג של Komeet. הוא קורא את הטקסט של כל מנה בשרת של Komeet ואינו נותן הערכת פחמימות.';
   }
 
   @override
@@ -1483,7 +1483,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get menuNoResultsAllUnread =>
-      'קטוקלאב לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.';
+      'Komeet לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.';
 
   @override
   String get menuUncountedHeading => 'משקאות ותוספות, לא נכללים בספירה';
@@ -1516,7 +1516,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanPasteIntro =>
-      'הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא את המנות ובודק כל אחת.';
+      'הדביקו תפריט מכל מקור, מנה בכל שורה. Komeet קורא את המנות ובודק כל אחת.';
 
   @override
   String get scanPasteLabel => 'טקסט התפריט';
@@ -1527,14 +1527,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanPasteDisclosure =>
-      'כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.';
+      'כשהניתוח בשרת של Komeet פועל, הטקסט נשלח לשרת של Komeet לניתוח. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.';
 
   @override
   String get scanAnalyse => 'ניתוח התפריט';
 
   @override
   String get scanEmptyPaste =>
-      'קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.';
+      'Komeet לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.';
 
   @override
   String get scanPasteLinkNotice => 'זה קישור, לא טקסט של תפריט.';
@@ -1568,21 +1568,21 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedPlaceMenuNotFound =>
-      'התפריט של המסעדה הזו כבר לא נמצא במפה של קטוקלאב.';
+      'התפריט של המסעדה הזו כבר לא נמצא במפה של Komeet.';
 
   @override
   String get fetchFailedPlaceMenuNotFoundTitle => 'כבר לא במפה';
 
   @override
   String get fetchFailedPlaceMenuNoServer =>
-      'התפריט הזה מגיע מהמפה של קטוקלאב, וגרסה זו של האפליקציה לא יכולה לפתוח אותה.';
+      'התפריט הזה מגיע מהמפה של Komeet, וגרסה זו של האפליקציה לא יכולה לפתוח אותה.';
 
   @override
   String get fetchFailedPlaceMenuNoServerTitle => 'המפה לא זמינה';
 
   @override
   String get fetchFailedPlaceMenuUnreadable =>
-      'השרת של קטוקלאב שלח את התפריט של המסעדה הזו בצורה שגרסה זו של האפליקציה לא יודעת לקרוא.';
+      'השרת של Komeet שלח את התפריט של המסעדה הזו בצורה שגרסה זו של האפליקציה לא יודעת לקרוא.';
 
   @override
   String get fetchFailedPlaceMenuUnreadableTitle => 'התפריט לא קריא';
@@ -1678,7 +1678,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'הקורא של קטוקלאב לא זיהה באיזה עמוד נמצאות המנות האלה.';
+      'הקורא של Komeet לא זיהה באיזה עמוד נמצאות המנות האלה.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1746,21 +1746,20 @@ class AppLocalizationsHe extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return 'קטוקלאב קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
+    return 'Komeet קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
   }
 
   @override
   String get scannedMenuRetakeAction => 'צילום מחדש';
 
   @override
-  String get scanImprovingLine => 'קטוקלאב קורא שוב את התמונות, בעיון רב יותר…';
+  String get scanImprovingLine => 'Komeet קורא שוב את התמונות, בעיון רב יותר…';
 
   @override
-  String get scanImprovedNotice =>
-      'קטוקלאב קרא שוב את התמונות ועדכן את התפריט.';
+  String get scanImprovedNotice => 'Komeet קרא שוב את התמונות ועדכן את התפריט.';
 
   @override
-  String get menuImprovingLine => 'קטוקלאב עדיין בודק את שאר המנות…';
+  String get menuImprovingLine => 'Komeet עדיין בודק את שאר המנות…';
 
   @override
   String menuImprovingCount(num count) {
@@ -1768,35 +1767,35 @@ class AppLocalizationsHe extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'קטוקלאב עדיין בודק $count מנות, ולכן הן עוד לא נספרות במונים ובציון…',
-      two: 'קטוקלאב עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…',
-      one: 'קטוקלאב עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…',
+          'Komeet עדיין בודק $count מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      two: 'Komeet עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      one: 'Komeet עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…',
     );
     return '$_temp0';
   }
 
   @override
   String get menuImprovedNotice =>
-      'קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.';
+      'Komeet סיים לבדוק את כל המנות ועדכן את התפריט.';
 
   @override
   String get menuImproveStoppedNotice =>
-      'קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.';
+      'Komeet לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.';
 
   @override
   String get provisionalBadge => 'עדיין בבדיקה';
 
   @override
   String get provisionalBadgeSemanticLabel =>
-      'עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת';
+      'עדיין לא סופי: Komeet עדיין בודק את המנה הזאת';
 
   @override
   String get scanScreenIntro =>
-      'צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
+      'צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. Komeet קורא את המנות מהעמודים ומנתח אותן.';
 
   @override
   String get scanScreenIntroNoCamera =>
-      'בחרו תמונות של עמודי התפריט או קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
+      'בחרו תמונות של עמודי התפריט או קובץ PDF. Komeet קורא את המנות מהעמודים ומנתח אותן.';
 
   @override
   String get scanScreenModePages => 'תמונות ו-PDF';
@@ -1816,7 +1815,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanWebsiteIntro =>
-      'הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.';
+      'הדביקו את הכתובת של האתר של המסעדה. Komeet ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.';
 
   @override
   String get scanWebsiteLabel => 'כתובת האתר';
@@ -1940,19 +1939,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
+      'השרת של Komeet לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'המכשיר הזה הגיע למגבלת הסריקות של קטוקלאב לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלת הסריקות של Komeet לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
+      'השרת של Komeet החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'השרת של קטוקלאב עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
+      'השרת של Komeet עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1960,15 +1959,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureBackendUnreachable =>
-      'לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.';
+      'לא ניתן להגיע לשרת של Komeet. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אשרו ניתוח בהגדרות כדי לסרוק תפריט.';
+      'סריקה שולחת את העמודים לשרת של Komeet לקריאה. אשרו ניתוח בהגדרות כדי לסרוק תפריט.';
 
   @override
   String get scanScreenDisclosure =>
-      'העמודים נשלחים לשרת של קטוקלאב, שקורא ומנתח אותם. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.';
+      'העמודים נשלחים לשרת של Komeet, שקורא ומנתח אותם. התפריט משותף עם אחרים רק אם תציינו מאיזו מסעדה הוא ותשאירו את השיתוף מסומן.';
 
   @override
   String get scanScreenPhotosNotAvailable =>
@@ -1990,19 +1989,19 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
-      one: 'השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
+      other: 'השרת של Komeet מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
+      one: 'השרת של Komeet מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
     );
     return '$_temp0';
   }
 
   @override
   String get scanScreenFailureUnsupportedLanguage =>
-      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
+      'התפריט הזה כתוב באנגלית. בינתיים Komeet קורא רק תפריטים בעברית.';
 
   @override
   String get scanScreenFailureOtherLanguage =>
-      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
+      'התפריט הזה לא כתוב בעברית. בינתיים Komeet קורא רק תפריטים בעברית.';
 
   @override
   String scanScreenFailureTooSmall(int count) {
@@ -2060,7 +2059,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteMenuNotFound(String site) {
-    return 'קטוקלאב לא מצא ב־⁦$site⁩ תפריט שאפשר לקרוא.';
+    return 'Komeet לא מצא ב־⁦$site⁩ תפריט שאפשר לקרוא.';
   }
 
   @override
@@ -2070,42 +2069,42 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteDisallowedByRobots(String site) {
-    return '⁦$site⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.';
+    return '⁦$site⁩ מבקש מאפליקציות כמו Komeet לא לקרוא את הדפים שלו, ולכן Komeet לא קורא אותו.';
   }
 
   @override
   String websiteJsOnlyPage(String site) {
-    return '⁦$site⁩ מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.';
+    return '⁦$site⁩ מציג את התפריט רק באמצעות JavaScript, ש-Komeet עדיין לא יודע לקרוא.';
   }
 
   @override
   String websiteUnreachable(String site) {
-    return 'קטוקלאב לא הצליח להגיע אל ⁦$site⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return 'Komeet לא הצליח להגיע אל ⁦$site⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
   String websiteRefused(String site) {
-    return '⁦$site⁩ דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return '⁦$site⁩ דחה את הבקשה של Komeet, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
   String websiteTooLarge(String site) {
-    return 'התפריט ב־⁦$site⁩ גדול מדי בשביל קטוקלאב.';
+    return 'התפריט ב־⁦$site⁩ גדול מדי בשביל Komeet.';
   }
 
   @override
   String websiteRateLimited(String site) {
-    return 'קטוקלאב קרא את ⁦$site⁩ לפני רגע. חכו דקה ונסו שוב.';
+    return 'Komeet קרא את ⁦$site⁩ לפני רגע. חכו דקה ונסו שוב.';
   }
 
   @override
   String websitePdfUnread(String site) {
-    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של Komeet יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. $why';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של Komeet יכול לקרוא. $why';
   }
 
   @override
@@ -2117,53 +2116,53 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyTimeout =>
-      'השרת של קטוקלאב לא סיים לקרוא אותו בזמן. נסו שוב.';
+      'השרת של Komeet לא סיים לקרוא אותו בזמן. נסו שוב.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'המכשיר הזה הגיע למגבלה של קטוקלאב לעת עתה. נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלה של Komeet לעת עתה. נסו שוב מאוחר יותר.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
+      'השרת של Komeet החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'השרת של קטוקלאב עמוס כרגע. נסו שוב בעוד דקה.';
+      'השרת של Komeet עמוס כרגע. נסו שוב בעוד דקה.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'לא ניתן היה לקרוא ממנו אף מנה.';
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'לא ניתן היה להתחבר לשרת של קטוקלאב. נסו שוב.';
+      'לא ניתן היה להתחבר לשרת של Komeet. נסו שוב.';
 
   @override
   String get websitePdfWhyConsentWithheld =>
       'אשרו ניתוח בהגדרות כדי לקרוא אותו.';
 
   @override
-  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של קטוקלאב.';
+  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של Komeet.';
 
   @override
   String get websitePdfWhyUnsupportedLanguage =>
-      'הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
+      'הוא כתוב באנגלית, ובינתיים Komeet קורא רק תפריטים בעברית.';
 
   @override
   String get websitePdfWhyOtherLanguage =>
-      'הוא לא כתוב בעברית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
+      'הוא לא כתוב בעברית, ובינתיים Komeet קורא רק תפריטים בעברית.';
 
   @override
   String get fetchFailedBackendRateLimited =>
-      'השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
+      'השרת של Komeet קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
 
   @override
   String get scanPickCameraDenied =>
-      'לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
+      'ל-Komeet אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickLibraryDenied =>
-      'לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
+      'ל-Komeet אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickFailed => 'לא ניתן היה לפתוח את הקובץ. נסו שוב.';
@@ -2197,7 +2196,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrCameraDenied =>
-      'קטוקלאב לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
+      'Komeet לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
 
   @override
   String get scanQrCameraUnavailable =>
@@ -2210,7 +2209,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrPhotographInstead =>
-      'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכול לקרוא. צלמו את התפריט במקום.';
+      'קוד ה-QR הזה לא מוביל לתפריט ש-Komeet יכול לקרוא. צלמו את התפריט במקום.';
 
   @override
   String get hiddenCarbsSectionLabel => 'פחמימות נסתרות אפשריות';
@@ -2288,7 +2287,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapLocationDenied =>
-      'לקטוקלאב אין גישה למיקום שלך. אפשר לבחור מיקום במקום.';
+      'ל-Komeet אין גישה למיקום שלך. אפשר לבחור מיקום במקום.';
 
   @override
   String get mapLocationUnavailable =>
@@ -2429,7 +2428,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן ייתכן שחסרות מסעדות במפה.';
+      'לא הצלחנו להגיע לשרת של Komeet, ולכן ייתכן שחסרות מסעדות במפה.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2440,13 +2439,13 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapFailureBadResponse =>
-      'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+      'השרת של Komeet שלח תשובה שהאפליקציה לא יודעת לקרוא.';
 
   @override
-  String get mapReadFailureTimeout => 'השרת של קטוקלאב לא ענה בזמן.';
+  String get mapReadFailureTimeout => 'השרת של Komeet לא ענה בזמן.';
 
   @override
-  String get mapReadFailureUnreachable => 'לא הצלחנו להגיע לשרת של קטוקלאב.';
+  String get mapReadFailureUnreachable => 'לא הצלחנו להגיע לשרת של Komeet.';
 
   @override
   String get mapReadFailureRateLimited =>
@@ -2577,7 +2576,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'הבעלים של קטוקלאב בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
+      'הבעלים של Komeet בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
 
   @override
   String get reportReasonIncorrect => 'מקום, שם או תפריט שגויים';
@@ -2602,15 +2601,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get reportFailureNotConfigured =>
-      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה דיווחים.';
+      'לגרסה הזו של Komeet אין שרת, ולכן אי אפשר לשלוח ממנה דיווחים.';
 
   @override
   String get reportFailureBackendUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב מאוחר יותר.';
+      'לא הצלחנו להגיע לשרת של Komeet, ולכן הדיווח לא נשלח. נסו שוב מאוחר יותר.';
 
   @override
   String get reportFailureTimeout =>
-      'השרת של קטוקלאב לא ענה בזמן, ולכן הדיווח לא נשלח. נסו שוב.';
+      'השרת של Komeet לא ענה בזמן, ולכן הדיווח לא נשלח. נסו שוב.';
 
   @override
   String get reportFailureRateLimited =>
@@ -2621,11 +2620,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get reportFailureAppNotVerified =>
-      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן הדיווח לא נשלח. עדכנו את האפליקציה ונסו שוב.';
+      'השרת של Komeet לא הצליח לאשר שזו האפליקציה הרשמית של Komeet, ולכן הדיווח לא נשלח. עדכנו את האפליקציה ונסו שוב.';
 
   @override
   String get reportFailureBadResponse =>
-      'משהו השתבש בשרת של קטוקלאב, ולכן הדיווח לא נשלח. נסו שוב.';
+      'משהו השתבש בשרת של Komeet, ולכן הדיווח לא נשלח. נסו שוב.';
 
   @override
   String get moderationTitle => 'תור הבדיקה';
@@ -2759,15 +2758,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationFailureNotConfigured =>
-      'לגרסה הזו של קטוקלאב אין שרת, ולכן אין תור.';
+      'לגרסה הזו של Komeet אין שרת, ולכן אין תור.';
 
   @override
   String get moderationFailureBackendUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, או שאין בו תור בדיקה.';
+      'לא הצלחנו להגיע לשרת של Komeet, או שאין בו תור בדיקה.';
 
   @override
-  String get moderationFailureTimeout =>
-      'השרת של קטוקלאב לא ענה בזמן. נסו שוב.';
+  String get moderationFailureTimeout => 'השרת של Komeet לא ענה בזמן. נסו שוב.';
 
   @override
   String get moderationFailureTokenRejected => 'השרת דחה את הקוד הזה.';
@@ -2792,7 +2790,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationFailureBadResponse =>
-      'השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא.';
+      'השרת של Komeet ענה בצורה שהאפליקציה לא הצליחה לקרוא.';
 
   @override
   String get moderationCorrectionWarning =>
@@ -2815,7 +2813,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get suggestSheetIntro =>
-      'הבעלים של קטוקלאב בודקים כל הצעה לפני שמישהו רואה אותה. היא מוצגת עם הכינוי שלכם, או כאנונימית.';
+      'הבעלים של Komeet בודקים כל הצעה לפני שמישהו רואה אותה. היא מוצגת עם הכינוי שלכם, או כאנונימית.';
 
   @override
   String get suggestKindWaiterLine => 'משפט טוב יותר למלצר';
@@ -2886,11 +2884,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get suggestProblemOther =>
-      'השרת של קטוקלאב לא קיבל את ההצעה כפי שנכתבה.';
+      'השרת של Komeet לא קיבל את ההצעה כפי שנכתבה.';
 
   @override
   String get suggestFailureNotConfigured =>
-      'לגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשלוח ממנה הצעות.';
+      'לגרסה הזו של Komeet אין שרת, ולכן אי אפשר לשלוח ממנה הצעות.';
 
   @override
   String get suggestFailureSignedOut =>
@@ -2898,11 +2896,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get suggestFailureBackendUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן שום דבר לא נשלח. נסו שוב מאוחר יותר.';
+      'לא הצלחנו להגיע לשרת של Komeet, ולכן שום דבר לא נשלח. נסו שוב מאוחר יותר.';
 
   @override
   String get suggestFailureTimeout =>
-      'השרת של קטוקלאב לא ענה בזמן, ולכן ההצעה לא נשלחה. נסו שוב.';
+      'השרת של Komeet לא ענה בזמן, ולכן ההצעה לא נשלחה. נסו שוב.';
 
   @override
   String get suggestFailureRateLimited =>
@@ -2913,11 +2911,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get suggestFailureAppNotVerified =>
-      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן ההצעה לא נשלחה. עדכנו את האפליקציה ונסו שוב.';
+      'השרת של Komeet לא הצליח לאשר שזו האפליקציה הרשמית של Komeet, ולכן ההצעה לא נשלחה. עדכנו את האפליקציה ונסו שוב.';
 
   @override
   String get suggestFailureBadResponse =>
-      'משהו השתבש בשרת של קטוקלאב, וייתכן שההצעה לא נשלחה. אפשר לבדוק בהצעות שלי.';
+      'משהו השתבש בשרת של Komeet, וייתכן שההצעה לא נשלחה. אפשר לבדוק בהצעות שלי.';
 
   @override
   String get suggestedLinesHeading => 'משפטים למלצר מסועדים';
@@ -3048,7 +3046,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון והכינוי שלך יימחקו מהשרת של Komeet, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
@@ -3065,7 +3063,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get authFailureNotConfigured =>
-      'ההתחברות עדיין לא הוגדרה בגרסה הזו של קטוקלאב.';
+      'ההתחברות עדיין לא הוגדרה בגרסה הזו של Komeet.';
 
   @override
   String get authFailureRejected =>
@@ -3086,17 +3084,17 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountFailureNotConfigured =>
-      'לגרסה הזו של קטוקלאב אין שרת, ולכן חשבונות לא זמינים.';
+      'לגרסה הזו של Komeet אין שרת, ולכן חשבונות לא זמינים.';
 
   @override
   String get accountFailureSignedOut => 'נותקת מהחשבון. אפשר להתחבר שוב.';
 
   @override
   String get accountFailureBackendUnreachable =>
-      'אי אפשר להגיע לשרת של קטוקלאב. נסו שוב מאוחר יותר.';
+      'אי אפשר להגיע לשרת של Komeet. נסו שוב מאוחר יותר.';
 
   @override
-  String get accountFailureTimeout => 'השרת של קטוקלאב לא ענה בזמן. נסו שוב.';
+  String get accountFailureTimeout => 'השרת של Komeet לא ענה בזמן. נסו שוב.';
 
   @override
   String get accountFailureRateLimited =>
@@ -3104,11 +3102,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountFailureServerNotConfigured =>
-      'השרת של קטוקלאב עדיין לא מציע חשבונות.';
+      'השרת של Komeet עדיין לא מציע חשבונות.';
 
   @override
   String get accountFailureIdentityUnavailable =>
-      'שירות ההתחברות לא עונה לשרת של קטוקלאב כרגע. נסו שוב מאוחר יותר.';
+      'שירות ההתחברות לא עונה לשרת של Komeet כרגע. נסו שוב מאוחר יותר.';
 
   @override
   String get accountFailureNicknameTooShort => 'כינוי צריך לפחות 3 תווים.';
@@ -3122,7 +3120,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountFailureNicknameReserved =>
-      'הכינוי הזה שמור לקטוקלאב. כדאי לבחור כינוי אחר.';
+      'הכינוי הזה שמור ל-Komeet. כדאי לבחור כינוי אחר.';
 
   @override
   String get accountFailureNicknameRequired =>
@@ -3130,14 +3128,13 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountFailureAppNotVerified =>
-      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב. עדכנו את האפליקציה ונסו שוב.';
+      'השרת של Komeet לא הצליח לאשר שזו האפליקציה הרשמית של Komeet. עדכנו את האפליקציה ונסו שוב.';
 
   @override
-  String get accountFailureBadResponse =>
-      'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
+  String get accountFailureBadResponse => 'משהו השתבש בשרת של Komeet. נסו שוב.';
 
   @override
-  String get premiumTitle => 'קטוקלאב פרימיום';
+  String get premiumTitle => 'Komeet פרימיום';
 
   @override
   String get premiumSectionTitle => 'פרימיום';
@@ -3165,7 +3162,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get paywallIntro =>
-      'כל מה שצריך כדי למצוא מה לאכול נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את קטוקלאב.';
+      'כל מה שצריך כדי למצוא מה לאכול נשאר בחינם. פרימיום מוסיף כמה נוחויות ועוזר להחזיק את Komeet.';
 
   @override
   String get paywallFeaturesHeading => 'מה פרימיום מוסיף';
@@ -3241,7 +3238,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'הרכישה ממתינה לאישור החנות. פרימיום יופעל ברגע שהיא תאושר.';
 
   @override
-  String get paywallFailedNotSold => 'פרימיום לא נמכר בגרסה הזו של קטוקלאב.';
+  String get paywallFailedNotSold => 'פרימיום לא נמכר בגרסה הזו של Komeet.';
 
   @override
   String get paywallFailedStoreUnavailable =>
@@ -3369,15 +3366,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmFailureNotConfigured =>
-      'בגרסה הזו של קטוקלאב אין שרת, ולכן אי אפשר לשתף.';
+      'בגרסה הזו של Komeet אין שרת, ולכן אי אפשר לשתף.';
 
   @override
   String get dishConfirmFailureTimeout =>
-      'השרת של קטוקלאב לא ענה בזמן, ולכן זה לא שותף. נסו שוב.';
+      'השרת של Komeet לא ענה בזמן, ולכן זה לא שותף. נסו שוב.';
 
   @override
   String get dishConfirmFailureBackendUnreachable =>
-      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן זה לא שותף.';
+      'לא הצלחנו להגיע לשרת של Komeet, ולכן זה לא שותף.';
 
   @override
   String get dishConfirmFailureRateLimited =>
@@ -3385,7 +3382,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmFailureRestaurantNotFound =>
-      'המסעדה הזו כבר לא במפה של קטוקלאב, ולכן זה לא שותף.';
+      'המסעדה הזו כבר לא במפה של Komeet, ולכן זה לא שותף.';
 
   @override
   String get dishConfirmFailureDishNotFound =>
@@ -3397,19 +3394,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmFailureRejected =>
-      'השרת של קטוקלאב דחה את המנה הזו, ולכן היא לא שותפה.';
+      'השרת של Komeet דחה את המנה הזו, ולכן היא לא שותפה.';
 
   @override
   String get dishConfirmFailureAppNotVerified =>
-      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן זה לא שותף. עדכנו את האפליקציה.';
+      'השרת של Komeet לא הצליח לאשר שזו האפליקציה הרשמית של Komeet, ולכן זה לא שותף. עדכנו את האפליקציה.';
 
   @override
   String get dishConfirmFailureNotOffered =>
-      'השרת של קטוקלאב עדיין לא סופר מנות משותפות.';
+      'השרת של Komeet עדיין לא סופר מנות משותפות.';
 
   @override
   String get dishConfirmFailureBadResponse =>
-      'משהו השתבש בשרת של קטוקלאב, ולכן זה לא שותף.';
+      'משהו השתבש בשרת של Komeet, ולכן זה לא שותף.';
 
   @override
   String get namePlaceShareFailedSignedOut =>
@@ -3417,7 +3414,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String namePlaceDoneSentForReview(String name) {
-    return 'תודה! ל$name כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של קטוקלאב. התפריט הנוכחי נשאר עד שיאושר.';
+    return 'תודה! ל$name כבר יש תפריט במפה, אז התפריט שלכם נשלח לבדיקה של Komeet. התפריט הנוכחי נשאר עד שיאושר.';
   }
 
   @override
@@ -3447,7 +3444,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get moderationTrustedIntro =>
-      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק הבעלים של קטוקלאב מוסיפים או מסירים כאן.';
+      'ההצעות והתפריטים החדשים שלהם לא עוברים בתור. רק הבעלים של Komeet מוסיפים או מסירים כאן.';
 
   @override
   String get moderationTrustedEmpty => 'עדיין אין אף אחד מהימן.';

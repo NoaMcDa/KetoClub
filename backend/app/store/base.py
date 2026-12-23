@@ -51,7 +51,7 @@ if TYPE_CHECKING:
 PinSource = Literal["scan", "paste", "website", "pdf", "seed"]
 """Where a pin's menu came from, as the map shows it: the stored source,
 or what an upload said more precisely (``paste``, ``pdf``). ``seed`` is
-KetoClub's own script (D49) and is never accepted from an upload."""
+Komeet's own script (D49) and is never accepted from an upload."""
 
 PIN_SOURCES: Final[tuple[str, ...]] = ("scan", "paste", "website", "pdf", "seed")
 

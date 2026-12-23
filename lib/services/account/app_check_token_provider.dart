@@ -1,9 +1,9 @@
-/// The header a write to KetoClub's backend carries its Firebase App Check
+/// The header a write to Komeet's backend carries its Firebase App Check
 /// token in (architecture.md D52): Firebase's own name for it.
 const String appCheckHeader = 'X-Firebase-AppCheck';
 
-/// A short-lived Firebase App Check token for a write to KetoClub's backend
-/// (architecture.md D52): proof that the request comes from KetoClub's own
+/// A short-lived Firebase App Check token for a write to Komeet's backend
+/// (architecture.md D52): proof that the request comes from Komeet's own
 /// app on a device that passed Play Integrity, App Attest (or DeviceCheck)
 /// or reCAPTCHA. It is not the user's identity, and a write without one
 /// still goes out: the backend decides (`APP_CHECK_MODE`).

@@ -119,7 +119,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unclassifiedExplain =>
-      'KetoClub saw these dishes but could not place them. Read them yourself before ordering.';
+      'Komeet saw these dishes but could not place them. Read them yourself before ordering.';
 
   @override
   String get unclassifiedBadge => 'Not classified';
@@ -163,23 +163,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.';
+      'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.';
 
   @override
   String factsProviderNote(String provider) {
-    return 'One exception: when you choose preferences other than keto alone, KetoClub\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.';
+    return 'One exception: when you choose preferences other than keto alone, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.';
   }
 
   @override
   String get settingsConsentBodyOnDevice =>
-      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.';
+      'This build is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.';
 
   @override
   String get settingsConsentAccept => 'Allow analysis';
 
   @override
   String get consentTurnedOff =>
-      'Analysis by KetoClub\'s server is off. Menus now stay on this device.';
+      'Analysis by Komeet\'s server is off. Menus now stay on this device.';
 
   @override
   String get consentTurnedOffOnDevice => 'Analysis is off.';
@@ -189,18 +189,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsIntro =>
-      'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.';
+      'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.';
 
   @override
   String get termsMenusHeading => 'Menus and their analysis';
 
   @override
   String get termsMenusServer =>
-      'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
+      'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
 
   @override
   String get termsMenusKept =>
-      'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
+      'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
 
   @override
   String get termsMenusInstallId =>
@@ -208,23 +208,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String termsMenusTurnOff(String section) {
-    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.';
+    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan are not read; Komeet\'s own rules judge menus on this device instead.';
   }
 
   @override
   String get termsMenusOnDevice =>
-      'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.';
+      'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.';
 
   @override
   String get termsLocationHeading => 'Your position';
 
   @override
   String get termsLocationMap =>
-      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
+      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
 
   @override
   String get termsStreetSearchServer =>
-      'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.';
+      'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.';
 
   @override
   String get termsStreetSearchDirect =>
@@ -321,19 +321,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutReportHint =>
-      'Opens KetoClub\'s issue tracker on GitHub';
+      'Opens Komeet\'s issue tracker on GitHub';
 
   @override
   String get settingsAboutLinkFailed => 'Could not open the link.';
 
   @override
-  String get supportTitle => 'Support KetoClub';
+  String get supportTitle => 'Support Komeet';
 
   @override
-  String get supportSettingsHint => 'Buy Noa, who makes KetoClub, a coffee';
+  String get supportSettingsHint => 'Buy Noa, who makes Komeet, a coffee';
 
   @override
-  String get supportStoryHeading => 'Why KetoClub exists';
+  String get supportStoryHeading => 'Why Komeet exists';
 
   @override
   String get supportStory =>
@@ -341,7 +341,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportUnlocksNothing =>
-      'A tip is a thank-you and unlocks nothing: KetoClub stays the same for everyone, whether you tip or not.';
+      'A tip is a thank-you and unlocks nothing: Komeet stays the same for everyone, whether you tip or not.';
 
   @override
   String get supportTipsHeading => 'Leave a tip';
@@ -368,7 +368,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportThanksBody =>
-      'Your tip went through. Thank you for supporting KetoClub.';
+      'Your tip went through. Thank you for supporting Komeet.';
 
   @override
   String get supportPending =>
@@ -406,15 +406,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'KetoClub cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
+    return 'Komeet cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
-  String get fetchFailedPlatformNotReadTitle => 'Not available in KetoClub';
+  String get fetchFailedPlatformNotReadTitle => 'Not available in Komeet';
 
   @override
   String fetchFailedPlatformNotRead(String platform) {
-    return 'KetoClub does not open $platform menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
+    return 'Komeet does not open $platform menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
@@ -424,25 +424,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fetchFailedNotARestaurant(String platform) {
-    return '$platform lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read.';
+    return '$platform lists this place as a shop, not a restaurant, so there is no menu for Komeet to read.';
   }
 
   @override
   String fetchFailedPlatformChanged(String platform, String statusCode) {
-    return '$platform changed its menu format (HTTP $statusCode), so KetoClub could not read it. Please report this.';
+    return '$platform changed its menu format (HTTP $statusCode), so Komeet could not read it. Please report this.';
   }
 
   @override
   String get fetchFailedUnsupportedSource =>
-      'KetoClub cannot read menus from that site yet.';
+      'Komeet cannot read menus from that site yet.';
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the menu could not be read.';
+      'Komeet\'s server could not be reached, so the menu could not be read.';
 
   @override
   String get fetchFailedBackendUnavailable =>
-      'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
+      'Komeet\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
 
   @override
   String get analysisNotConfigured =>
@@ -453,32 +453,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisTimeout =>
-      'KetoClub\'s server took too long to answer. Showing rule-based results.';
+      'Komeet\'s server took too long to answer. Showing rule-based results.';
 
   @override
   String get analysisRateLimited =>
-      'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.';
+      'This device has reached Komeet\'s analysis limit for now. Showing rule-based results.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'KetoClub\'s analysis failed ($detail). Showing rule-based results.';
+    return 'Komeet\'s analysis failed ($detail). Showing rule-based results.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'KetoClub\'s server gave an unusable answer. Showing rule-based results.';
+      'Komeet\'s server gave an unusable answer. Showing rule-based results.';
 
   @override
   String get analysisUnavailable =>
-      'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.';
+      'Komeet\'s server is busy right now. Showing rule-based results. Try again in a minute.';
 
   @override
   String get analysisNoDishesFound =>
-      'KetoClub could not identify any dishes on this menu.';
+      'Komeet could not identify any dishes on this menu.';
 
   @override
   String get analysisBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Showing rule-based results.';
+      'Komeet\'s server could not be reached. Showing rule-based results.';
 
   @override
   String get analysisConsentWithheld =>
@@ -486,15 +486,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisTooLarge =>
-      'This menu is too large for KetoClub\'s server. Showing rule-based results.';
+      'This menu is too large for Komeet\'s server. Showing rule-based results.';
 
   @override
   String get analysisUnsupportedLanguage =>
-      'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
+      'This menu is in English. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.';
 
   @override
   String get analysisOtherLanguage =>
-      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
+      'This menu is not in Hebrew. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -875,14 +875,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryWebBody =>
-      'KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.';
+      'Komeet does not open Wolt or 10bis menus. Here it reads a menu in two ways.';
 
   @override
   String get discoveryWebWebsiteTitle => 'From the restaurant\'s website';
 
   @override
   String get discoveryWebWebsiteBody =>
-      'Enter its address and KetoClub looks for the menu there.';
+      'Enter its address and Komeet looks for the menu there.';
 
   @override
   String get discoveryWebScanTitle => 'From the menu itself';
@@ -930,7 +930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationPickerStreetCaptionBackend =>
-      'Sends what you typed to KetoClub\'s server and to Photon, an OpenStreetMap search service.';
+      'Sends what you typed to Komeet\'s server and to Photon, an OpenStreetMap search service.';
 
   @override
   String get locationPickerStreetCaptionDirect =>
@@ -965,18 +965,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeSearchFailedProviderChanged =>
-      'The street search service answered in a way KetoClub could not read. Please report this.';
+      'The street search service answered in a way Komeet could not read. Please report this.';
 
   @override
   String get namePlaceTitle => 'Which restaurant is this?';
 
   @override
   String get namePlaceCardBody =>
-      'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.';
+      'Pick its exact place to put this menu on Komeet\'s map, for everyone to find.';
 
   @override
   String get namePlaceCardBodyKept =>
-      'Name it to find it later in My places. Menus in this language do not go on KetoClub\'s map yet, so this one stays on this device.';
+      'Name it to find it later in My places. Menus in this language do not go on Komeet\'s map yet, so this one stays on this device.';
 
   @override
   String get namePlaceCardAction => 'Name the restaurant';
@@ -1062,7 +1062,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceSearchFailedProviderChanged =>
-      'The place search service answered in a way KetoClub could not read. Please report this.';
+      'The place search service answered in a way Komeet could not read. Please report this.';
 
   @override
   String get namePlaceAddByHand =>
@@ -1112,7 +1112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedNotConfigured =>
-      'The name is saved. This app has no KetoClub server set up, so the menu was not shared.';
+      'The name is saved. This app has no Komeet server set up, so the menu was not shared.';
 
   @override
   String get namePlaceShareFailedTooLarge =>
@@ -1120,11 +1120,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedTimeout =>
-      'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.';
+      'The name is saved. Komeet\'s server took too long to answer. Try again in a moment.';
 
   @override
   String get namePlaceShareFailedBackendUnreachable =>
-      'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.';
+      'The name is saved. Komeet\'s server could not be reached. Check your connection, then try again.';
 
   @override
   String get namePlaceShareFailedRateLimited =>
@@ -1132,15 +1132,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namePlaceShareFailedRejected =>
-      'The name is saved. KetoClub\'s server did not accept this menu.';
+      'The name is saved. Komeet\'s server did not accept this menu.';
 
   @override
   String get namePlaceShareFailedAppNotVerified =>
-      'The name is saved. KetoClub\'s server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.';
+      'The name is saved. Komeet\'s server could not confirm this is the official Komeet app, so the menu was not shared. Update the app, then try again.';
 
   @override
   String get namePlaceShareFailedBadResponse =>
-      'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.';
+      'The name is saved. Komeet\'s server answered in a way the app could not read. Please report this.';
 
   @override
   String namePlaceDoneShared(String name) {
@@ -1159,7 +1159,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namePlaceDoneKeptConsentOff(String name) {
-    return 'Named $name. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.';
+    return 'Named $name. Analysis by Komeet\'s server is off in Settings, so the menu stays on this device.';
   }
 
   @override
@@ -1362,11 +1362,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legendHide => 'Hide the legend';
 
   @override
-  String get legendNote => 'How KetoClub\'s rules define each verdict.';
+  String get legendNote => 'How Komeet\'s rules define each verdict.';
 
   @override
   String get legendEngines =>
-      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.';
+      'Rules: Komeet\'s own keyword checks on the dish text, with no carb estimate.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -1382,7 +1382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String legendEngineModel(String name) {
-    return '$name: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.';
+    return '$name: Komeet\'s own classifier. It reads each dish\'s text on Komeet\'s server and gives no carb estimate.';
   }
 
   @override
@@ -1473,7 +1473,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuNoResultsAllUnread =>
-      'KetoClub could not place any dish on this menu. They are all listed below.';
+      'Komeet could not place any dish on this menu. They are all listed below.';
 
   @override
   String get menuUncountedHeading => 'Drinks and extras, not in the count';
@@ -1506,7 +1506,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPasteIntro =>
-      'Paste a menu from anywhere, one dish per line. KetoClub reads the dishes and checks each one.';
+      'Paste a menu from anywhere, one dish per line. Komeet reads the dishes and checks each one.';
 
   @override
   String get scanPasteLabel => 'Menu text';
@@ -1517,14 +1517,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPasteDisclosure =>
-      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.';
+      'When analysis by Komeet\'s server is on, the text is sent to Komeet\'s server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.';
 
   @override
   String get scanAnalyse => 'Analyse';
 
   @override
   String get scanEmptyPaste =>
-      'KetoClub found no dishes in that text. Paste the menu with one dish per line.';
+      'Komeet found no dishes in that text. Paste the menu with one dish per line.';
 
   @override
   String get scanPasteLinkNotice => 'This is a link, not the text of a menu.';
@@ -1558,21 +1558,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fetchFailedPlaceMenuNotFound =>
-      'This restaurant\'s menu is no longer on KetoClub\'s map.';
+      'This restaurant\'s menu is no longer on Komeet\'s map.';
 
   @override
   String get fetchFailedPlaceMenuNotFoundTitle => 'No longer on the map';
 
   @override
   String get fetchFailedPlaceMenuNoServer =>
-      'This menu comes from KetoClub\'s map, which this version of the app cannot open.';
+      'This menu comes from Komeet\'s map, which this version of the app cannot open.';
 
   @override
   String get fetchFailedPlaceMenuNoServerTitle => 'Map not available';
 
   @override
   String get fetchFailedPlaceMenuUnreadable =>
-      'KetoClub\'s server sent this restaurant\'s menu in a form this version of the app cannot read.';
+      'Komeet\'s server sent this restaurant\'s menu in a form this version of the app cannot read.';
 
   @override
   String get fetchFailedPlaceMenuUnreadableTitle => 'Menu could not be read';
@@ -1617,7 +1617,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get websiteUnreachableTitle => 'Could not reach the site';
 
   @override
-  String get websiteRefusedTitle => 'Site turned KetoClub away';
+  String get websiteRefusedTitle => 'Site turned Komeet away';
 
   @override
   String get websiteTooLargeTitle => 'Menu too large';
@@ -1668,7 +1668,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'KetoClub\'s reader could not tell which page these dishes are on.';
+      'Komeet\'s reader could not tell which page these dishes are on.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1735,7 +1735,7 @@ class AppLocalizationsEn extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return 'KetoClub reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
+    return 'Komeet reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
   }
 
   @override
@@ -1743,15 +1743,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanImprovingLine =>
-      'KetoClub is reading your photos again, more closely…';
+      'Komeet is reading your photos again, more closely…';
 
   @override
   String get scanImprovedNotice =>
-      'KetoClub read your photos again and updated the menu.';
+      'Komeet read your photos again and updated the menu.';
 
   @override
   String get menuImprovingLine =>
-      'KetoClub is still checking the rest of the dishes…';
+      'Komeet is still checking the rest of the dishes…';
 
   @override
   String menuImprovingCount(num count) {
@@ -1759,34 +1759,34 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'KetoClub is still checking $count dishes, so they are not in the counters or the score yet…',
-      one: 'KetoClub is still checking 1 dish, so it is not in the counters or the score yet…',
+          'Komeet is still checking $count dishes, so they are not in the counters or the score yet…',
+      one: 'Komeet is still checking 1 dish, so it is not in the counters or the score yet…',
     );
     return '$_temp0';
   }
 
   @override
   String get menuImprovedNotice =>
-      'KetoClub finished checking every dish and updated the menu.';
+      'Komeet finished checking every dish and updated the menu.';
 
   @override
   String get menuImproveStoppedNotice =>
-      'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.';
+      'Komeet could not finish checking the rest of the dishes, so their verdicts come from the rules only.';
 
   @override
   String get provisionalBadge => 'Still checking';
 
   @override
   String get provisionalBadgeSemanticLabel =>
-      'Not final yet: KetoClub is still checking this dish';
+      'Not final yet: Komeet is still checking this dish';
 
   @override
   String get scanScreenIntro =>
-      'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
+      'Photograph the pages of a menu, choose photos from your library, or choose a PDF. Komeet reads the dishes off the pages and analyses them.';
 
   @override
   String get scanScreenIntroNoCamera =>
-      'Choose photos of a menu\'s pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
+      'Choose photos of a menu\'s pages, or choose a PDF. Komeet reads the dishes off the pages and analyses them.';
 
   @override
   String get scanScreenModePages => 'Photos & PDF';
@@ -1806,7 +1806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanWebsiteIntro =>
-      'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.';
+      'Paste the address of a restaurant\'s own website. Komeet finds the menu on it, as a page or a PDF, and reads it.';
 
   @override
   String get scanWebsiteLabel => 'Website address';
@@ -1930,19 +1930,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.';
+      'Komeet\'s server took too long to read your pages. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.';
+      'This device has reached Komeet\'s scanning limit for now. Your pages are kept; try again later.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.';
+      'Komeet\'s server gave an unusable answer. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.';
+      'Komeet\'s server is busy right now. Your pages are kept; try again in a minute.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1950,15 +1950,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Your pages are kept; try again.';
+      'Komeet\'s server could not be reached. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.';
+      'Scanning sends the pages to Komeet\'s server to be read. Allow analysis in Settings to scan a menu.';
 
   @override
   String get scanScreenDisclosure =>
-      'The pages are sent to KetoClub\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.';
+      'The pages are sent to Komeet\'s server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.';
 
   @override
   String get scanScreenPhotosNotAvailable =>
@@ -1980,19 +1980,19 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'KetoClub\'s server says these pages are too large to send. Remove a page and try again.',
-      one: 'KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.',
+      other: 'Komeet\'s server says these pages are too large to send. Remove a page and try again.',
+      one: 'Komeet\'s server says this page is too large to send. Choose a smaller photo or PDF.',
     );
     return '$_temp0';
   }
 
   @override
   String get scanScreenFailureUnsupportedLanguage =>
-      'This menu is in English. KetoClub reads Hebrew menus only for now.';
+      'This menu is in English. Komeet reads Hebrew menus only for now.';
 
   @override
   String get scanScreenFailureOtherLanguage =>
-      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.';
+      'This menu is not in Hebrew. Komeet reads Hebrew menus only for now.';
 
   @override
   String scanScreenFailureTooSmall(int count) {
@@ -2051,7 +2051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteMenuNotFound(String site) {
-    return 'KetoClub could not find a menu it can read on $site.';
+    return 'Komeet could not find a menu it can read on $site.';
   }
 
   @override
@@ -2061,42 +2061,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteDisallowedByRobots(String site) {
-    return '$site asks apps like KetoClub not to read its pages, so KetoClub does not.';
+    return '$site asks apps like Komeet not to read its pages, so Komeet does not.';
   }
 
   @override
   String websiteJsOnlyPage(String site) {
-    return '$site only shows its menu with JavaScript, which KetoClub cannot read yet.';
+    return '$site only shows its menu with JavaScript, which Komeet cannot read yet.';
   }
 
   @override
   String websiteUnreachable(String site) {
-    return 'KetoClub could not reach $site. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
+    return 'Komeet could not reach $site. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
   }
 
   @override
   String websiteRefused(String site) {
-    return '$site turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.';
+    return '$site turned Komeet\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.';
   }
 
   @override
   String websiteTooLarge(String site) {
-    return 'The menu on $site is too large for KetoClub to read.';
+    return 'The menu on $site is too large for Komeet to read.';
   }
 
   @override
   String websiteRateLimited(String site) {
-    return 'KetoClub read $site a moment ago. Wait a minute, then try again.';
+    return 'Komeet read $site a moment ago. Wait a minute, then try again.';
   }
 
   @override
   String websitePdfUnread(String site) {
-    return 'The menu on $site is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.';
+    return 'The menu on $site is a PDF, which only Komeet\'s server can read, and it could not be read now. Try again later.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'The menu on $site is a PDF, which only KetoClub\'s server can read. $why';
+    return 'The menu on $site is a PDF, which only Komeet\'s server can read. $why';
   }
 
   @override
@@ -2109,53 +2109,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get websitePdfWhyTimeout =>
-      'KetoClub\'s server took too long to read it. Try again.';
+      'Komeet\'s server took too long to read it. Try again.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'This device has reached KetoClub\'s limit for now. Try again later.';
+      'This device has reached Komeet\'s limit for now. Try again later.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'KetoClub\'s server gave an unusable answer. Try again.';
+      'Komeet\'s server gave an unusable answer. Try again.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'KetoClub\'s server is busy right now. Try again in a minute.';
+      'Komeet\'s server is busy right now. Try again in a minute.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'No dishes could be read from it.';
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Try again.';
+      'Komeet\'s server could not be reached. Try again.';
 
   @override
   String get websitePdfWhyConsentWithheld =>
       'Allow analysis in Settings to read it.';
 
   @override
-  String get websitePdfWhyTooLarge => 'It is too large for KetoClub\'s server.';
+  String get websitePdfWhyTooLarge => 'It is too large for Komeet\'s server.';
 
   @override
   String get websitePdfWhyUnsupportedLanguage =>
-      'It is in English, and KetoClub reads Hebrew menus only for now.';
+      'It is in English, and Komeet reads Hebrew menus only for now.';
 
   @override
   String get websitePdfWhyOtherLanguage =>
-      'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.';
+      'It is not in Hebrew, and Komeet reads Hebrew menus only for now.';
 
   @override
   String get fetchFailedBackendRateLimited =>
-      'KetoClub\'s server has had many requests from this device in the last minute. Wait a minute, then try again.';
+      'Komeet\'s server has had many requests from this device in the last minute. Wait a minute, then try again.';
 
   @override
   String get scanPickCameraDenied =>
-      'KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.';
+      'Komeet is not allowed to use the camera. Allow camera access in your device settings, then try again.';
 
   @override
   String get scanPickLibraryDenied =>
-      'KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.';
+      'Komeet is not allowed to open your photos or files. Allow access in your device settings, then try again.';
 
   @override
   String get scanPickFailed => 'The file could not be opened. Try again.';
@@ -2190,7 +2190,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanQrCameraDenied =>
-      'KetoClub cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.';
+      'Komeet cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.';
 
   @override
   String get scanQrCameraUnavailable =>
@@ -2203,7 +2203,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanQrPhotographInstead =>
-      'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.';
+      'This QR code does not lead to a menu Komeet can read. Photograph the menu instead.';
 
   @override
   String get hiddenCarbsSectionLabel => 'Possible hidden carbs';
@@ -2281,7 +2281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapLocationDenied =>
-      'KetoClub cannot use your location. Choose a location instead.';
+      'Komeet cannot use your location. Choose a location instead.';
 
   @override
   String get mapLocationUnavailable =>
@@ -2421,7 +2421,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFailureUnreachable =>
-      'KetoClub\'s server could not be reached, so restaurants may be missing from the map.';
+      'Komeet\'s server could not be reached, so restaurants may be missing from the map.';
 
   @override
   String get mapFailureRateLimited =>
@@ -2432,15 +2432,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFailureBadResponse =>
-      'KetoClub\'s server sent something the app cannot read.';
+      'Komeet\'s server sent something the app cannot read.';
 
   @override
   String get mapReadFailureTimeout =>
-      'KetoClub\'s server took too long to answer.';
+      'Komeet\'s server took too long to answer.';
 
   @override
   String get mapReadFailureUnreachable =>
-      'KetoClub\'s server could not be reached.';
+      'Komeet\'s server could not be reached.';
 
   @override
   String get mapReadFailureRateLimited =>
@@ -2571,7 +2571,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'KetoClub\'s owner reviews every report. The report says nothing about you.';
+      'Komeet\'s owner reviews every report. The report says nothing about you.';
 
   @override
   String get reportReasonIncorrect => 'Wrong place, name or menu';
@@ -2596,15 +2596,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportFailureNotConfigured =>
-      'This version of KetoClub has no server, so it cannot send reports.';
+      'This version of Komeet has no server, so it cannot send reports.';
 
   @override
   String get reportFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the report was not sent. Try again later.';
+      'Komeet\'s server could not be reached, so the report was not sent. Try again later.';
 
   @override
   String get reportFailureTimeout =>
-      'KetoClub\'s server did not answer in time, so the report was not sent. Try again.';
+      'Komeet\'s server did not answer in time, so the report was not sent. Try again.';
 
   @override
   String get reportFailureRateLimited =>
@@ -2616,11 +2616,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportFailureAppNotVerified =>
-      'KetoClub\'s server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.';
+      'Komeet\'s server could not confirm this is the official Komeet app, so the report was not sent. Update the app, then try again.';
 
   @override
   String get reportFailureBadResponse =>
-      'Something went wrong on KetoClub\'s server, so the report was not sent. Try again.';
+      'Something went wrong on Komeet\'s server, so the report was not sent. Try again.';
 
   @override
   String get moderationTitle => 'Review queue';
@@ -2754,15 +2754,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderationFailureNotConfigured =>
-      'This version of KetoClub has no server, so there is no queue.';
+      'This version of Komeet has no server, so there is no queue.';
 
   @override
   String get moderationFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached, or it has no review queue.';
+      'Komeet\'s server could not be reached, or it has no review queue.';
 
   @override
   String get moderationFailureTimeout =>
-      'KetoClub\'s server did not answer in time. Try again.';
+      'Komeet\'s server did not answer in time. Try again.';
 
   @override
   String get moderationFailureTokenRejected => 'The server refused this token.';
@@ -2788,7 +2788,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderationFailureBadResponse =>
-      'KetoClub\'s server answered in a way the app could not read.';
+      'Komeet\'s server answered in a way the app could not read.';
 
   @override
   String get moderationCorrectionWarning =>
@@ -2811,7 +2811,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestSheetIntro =>
-      'KetoClub\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.';
+      'Komeet\'s owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.';
 
   @override
   String get suggestKindWaiterLine => 'A better line for the waiter';
@@ -2884,11 +2884,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestProblemOther =>
-      'KetoClub\'s server did not accept this suggestion as written.';
+      'Komeet\'s server did not accept this suggestion as written.';
 
   @override
   String get suggestFailureNotConfigured =>
-      'This version of KetoClub has no server, so it cannot send suggestions.';
+      'This version of Komeet has no server, so it cannot send suggestions.';
 
   @override
   String get suggestFailureSignedOut =>
@@ -2896,11 +2896,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so nothing was sent. Try again later.';
+      'Komeet\'s server could not be reached, so nothing was sent. Try again later.';
 
   @override
   String get suggestFailureTimeout =>
-      'KetoClub\'s server did not answer in time. Try again.';
+      'Komeet\'s server did not answer in time. Try again.';
 
   @override
   String get suggestFailureRateLimited =>
@@ -2912,11 +2912,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestFailureAppNotVerified =>
-      'KetoClub\'s server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.';
+      'Komeet\'s server could not confirm this is the official Komeet app, so the suggestion was not sent. Update the app, then try again.';
 
   @override
   String get suggestFailureBadResponse =>
-      'Something went wrong on KetoClub\'s server, so the suggestion may not have been sent. Check My suggestions.';
+      'Something went wrong on Komeet\'s server, so the suggestion may not have been sent. Check My suggestions.';
 
   @override
   String get suggestedLinesHeading => 'Waiter lines from diners';
@@ -3051,7 +3051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';
@@ -3068,7 +3068,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authFailureNotConfigured =>
-      'Signing in is not set up in this version of KetoClub yet.';
+      'Signing in is not set up in this version of Komeet yet.';
 
   @override
   String get authFailureRejected =>
@@ -3090,18 +3090,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountFailureNotConfigured =>
-      'This version of KetoClub has no server, so accounts are not available.';
+      'This version of Komeet has no server, so accounts are not available.';
 
   @override
   String get accountFailureSignedOut => 'You were signed out. Sign in again.';
 
   @override
   String get accountFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Try again later.';
+      'Komeet\'s server could not be reached. Try again later.';
 
   @override
   String get accountFailureTimeout =>
-      'KetoClub\'s server did not answer in time. Try again.';
+      'Komeet\'s server did not answer in time. Try again.';
 
   @override
   String get accountFailureRateLimited =>
@@ -3109,11 +3109,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountFailureServerNotConfigured =>
-      'KetoClub\'s server does not offer accounts yet.';
+      'Komeet\'s server does not offer accounts yet.';
 
   @override
   String get accountFailureIdentityUnavailable =>
-      'The sign-in service is not answering KetoClub\'s server right now. Try again later.';
+      'The sign-in service is not answering Komeet\'s server right now. Try again later.';
 
   @override
   String get accountFailureNicknameTooShort =>
@@ -3129,7 +3129,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountFailureNicknameReserved =>
-      'KetoClub keeps that nickname. Choose another.';
+      'Komeet keeps that nickname. Choose another.';
 
   @override
   String get accountFailureNicknameRequired =>
@@ -3137,14 +3137,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountFailureAppNotVerified =>
-      'KetoClub\'s server could not confirm this is the official KetoClub app. Update the app, then try again.';
+      'Komeet\'s server could not confirm this is the official Komeet app. Update the app, then try again.';
 
   @override
   String get accountFailureBadResponse =>
-      'Something went wrong on KetoClub\'s server. Try again.';
+      'Something went wrong on Komeet\'s server. Try again.';
 
   @override
-  String get premiumTitle => 'KetoClub Premium';
+  String get premiumTitle => 'Komeet Premium';
 
   @override
   String get premiumSectionTitle => 'Premium';
@@ -3172,7 +3172,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallIntro =>
-      'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.';
+      'Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep Komeet running.';
 
   @override
   String get paywallFeaturesHeading => 'What Premium adds';
@@ -3252,7 +3252,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallFailedNotSold =>
-      'Premium isn\'t sold in this version of KetoClub.';
+      'Premium isn\'t sold in this version of Komeet.';
 
   @override
   String get paywallFailedStoreUnavailable =>
@@ -3379,15 +3379,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmFailureNotConfigured =>
-      'This version of KetoClub has no server, so sharing is not available.';
+      'This version of Komeet has no server, so sharing is not available.';
 
   @override
   String get dishConfirmFailureTimeout =>
-      'KetoClub\'s server did not answer in time, so it was not shared. Try again.';
+      'Komeet\'s server did not answer in time, so it was not shared. Try again.';
 
   @override
   String get dishConfirmFailureBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so it was not shared.';
+      'Komeet\'s server could not be reached, so it was not shared.';
 
   @override
   String get dishConfirmFailureRateLimited =>
@@ -3395,7 +3395,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmFailureRestaurantNotFound =>
-      'This restaurant is no longer on KetoClub\'s map, so it was not shared.';
+      'This restaurant is no longer on Komeet\'s map, so it was not shared.';
 
   @override
   String get dishConfirmFailureDishNotFound =>
@@ -3407,19 +3407,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmFailureRejected =>
-      'KetoClub\'s server refused this dish, so it was not shared.';
+      'Komeet\'s server refused this dish, so it was not shared.';
 
   @override
   String get dishConfirmFailureAppNotVerified =>
-      'KetoClub\'s server could not confirm this is the official KetoClub app, so it was not shared. Update the app.';
+      'Komeet\'s server could not confirm this is the official Komeet app, so it was not shared. Update the app.';
 
   @override
   String get dishConfirmFailureNotOffered =>
-      'KetoClub\'s server does not count shared dishes yet.';
+      'Komeet\'s server does not count shared dishes yet.';
 
   @override
   String get dishConfirmFailureBadResponse =>
-      'Something went wrong on KetoClub\'s server, so it was not shared.';
+      'Something went wrong on Komeet\'s server, so it was not shared.';
 
   @override
   String get namePlaceShareFailedSignedOut =>
@@ -3427,7 +3427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namePlaceDoneSentForReview(String name) {
-    return 'Thanks! $name already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.';
+    return 'Thanks! $name already has a menu on the map, so yours goes to Komeet for review. The current menu stays until it is approved.';
   }
 
   @override

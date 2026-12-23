@@ -1,4 +1,4 @@
-/// KetoClub Premium's gates (issue #664, architecture.md D53), as pure
+/// Komeet Premium's gates (issue #664, architecture.md D53), as pure
 /// decisions in one place.
 ///
 /// Premium is history synced across devices, offline use and advanced

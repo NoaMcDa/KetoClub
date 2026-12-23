@@ -111,7 +111,7 @@ const String _mapTilesBoxName = 'map_tiles';
 /// `menuFactsCacheMaxEntries`.
 const String _menuFactsBoxName = 'menu_facts';
 
-/// KetoClub's own backend, read at build time (`backend_plan.md` §4.1).
+/// Komeet's own backend, read at build time (`backend_plan.md` §4.1).
 /// Empty when the app was built with no `--dart-define=KETOCLUB_BACKEND_URL=…`,
 /// which is every build until issue #99 adds a Settings override.
 ///
@@ -233,7 +233,7 @@ AppCheckTokenProvider appCheckTokenProviderFor({
         debug: debug,
       );
 
-/// The owner's Buy Me a Coffee page, for the web build's Support KetoClub
+/// The owner's Buy Me a Coffee page, for the web build's Support Komeet
 /// page (issue #676, D51): `--dart-define=KETOCLUB_TIP_URL=https://…`.
 /// Empty until the owner has the page, which hides Support on the web. A
 /// phone never links out to it: Apple rejects an external tip link
@@ -251,7 +251,7 @@ Uri? tipPageUrl(String configured) {
   return uri;
 }
 
-/// How this build takes a tip for Support KetoClub (issue #676, D51), or
+/// How this build takes a tip for Support Komeet (issue #676, D51), or
 /// null when it takes none.
 ///
 /// In a browser: the owner's page at [configuredTipUrl] ([tipPageUrl]),
@@ -279,7 +279,7 @@ TipJar? tipJarFor({
   };
 }
 
-/// Whether this build sells KetoClub Premium (issue #664, D53):
+/// Whether this build sells Komeet Premium (issue #664, D53):
 /// `--dart-define=KETOCLUB_PREMIUM=preview`. Empty, the default, keeps the
 /// app exactly as it was before Premium: nothing is gated and no Premium
 /// surface shows.
@@ -331,7 +331,7 @@ Entitlement entitlementFor(String configured) =>
     ? PreviewEntitlement()
     : const NullEntitlement();
 
-/// KetoClub's backend address parsed from [configured], or null when there
+/// Komeet's backend address parsed from [configured], or null when there
 /// is none (`backend_plan.md` §4.1).
 ///
 /// Only an absolute `http` or `https` URI with a host is accepted; a blank,
@@ -364,7 +364,7 @@ Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
 }
 
 /// Whether the device's own website reader ([websiteFetcherFor]) should
-/// fetch a restaurant's site through KetoClub's website route instead of
+/// fetch a restaurant's site through Komeet's website route instead of
 /// directly, and at what address (`backend_plan.md` §3.3, §4.1, D19).
 ///
 /// Only a browser needs it — native HTTP has no CORS problem to route
@@ -378,7 +378,7 @@ Uri? menuProxyBase({required bool runsInBrowser, required String configured}) =>
     runsInBrowser ? backendBaseUrl(configured) : null;
 
 /// How a restaurant's own website is fetched (architecture.md D19): through
-/// KetoClub's backend when [proxyBase] is set — the web build with a
+/// Komeet's backend when [proxyBase] is set — the web build with a
 /// backend, see [menuProxyBase] — and straight from the site otherwise.
 /// On a phone that is the rule (D17); in a browser with no backend the
 /// direct fetch meets the site's cross-origin block and says so
@@ -607,14 +607,14 @@ AppDependencies buildDependencies() {
   final client = http.Client();
   const clock = SystemClock();
   final connectivity = DeviceConnectivity(plus.Connectivity());
-  // Passed to every client of KetoClub's own backend: the install id is
+  // Passed to every client of Komeet's own backend: the install id is
   // sent nowhere but the `X-KetoClub-Install-Id` header on a request to it
   // (`backend_plan.md` §3.4), which rate-limits its routes by it. With no
   // backend configured nothing reads it.
   final installIdStore = PrefsInstallIdStore(
     load: SharedPreferences.getInstance,
   );
-  // KetoClub's backend, on every platform (D25 amending D17); null when
+  // Komeet's backend, on every platform (D25 amending D17); null when
   // this build has none, which makes every selector below answer the
   // graph the app had before D25.
   final backendBase = backendBaseUrl(_configuredBackendUrl);
@@ -882,7 +882,7 @@ AppDependencies buildDependencies() {
       appCheck: appCheck,
     ),
     accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
-    // Support KetoClub (issue #676, D51): the store on a phone, the
+    // Support Komeet (issue #676, D51): the store on a phone, the
     // owner's page on the web once it is set. The store connects to the
     // plugin on first use: nothing here performs plugin I/O.
     tipJar: tipJarFor(
@@ -891,7 +891,7 @@ AppDependencies buildDependencies() {
       configuredTipUrl: _configuredTipUrl,
       store: StoreTipStore.new,
     ),
-    // KetoClub Premium (issue #664, D53): sells nothing unless the build
+    // Komeet Premium (issue #664, D53): sells nothing unless the build
     // asks for the preview, so the default app gates nothing.
     entitlement: entitlementFor(_configuredPremium),
     // Read and written only when Premium is sold; on the device only.

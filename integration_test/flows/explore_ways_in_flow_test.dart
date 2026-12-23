@@ -1,8 +1,8 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D39, D61; issues
 // #574, #575, #606, #607): Explore, which lists no restaurants on any
 // platform since D61. The user lands on Explore, reads the two ways
-// KetoClub reads a menu and reaches the Scan tab from it; a Wolt link
-// pasted there opens a titled page that says KetoClub does not open those
+// Komeet reads a menu and reaches the Scan tab from it; a Wolt link
+// pasted there opens a titled page that says Komeet does not open those
 // menus, names the restaurant when the link does, copies the link and goes
 // back to Explore. (Until D61 this was the browser's Explore alone, as
 // `web_explore_flow_test.dart`; a phone listed Wolt's venues. The 10bis
@@ -74,7 +74,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Explore: the ways in (D61)', () {
-    testWidgets('lands on the two ways KetoClub reads a menu and reaches '
+    testWidgets('lands on the two ways Komeet reads a menu and reaches '
         'the Scan tab from one', (tester) async {
       // Setup
       final fakes = _wired();
@@ -118,7 +118,7 @@ void main() {
       await _paste(tester, link);
 
       // Assert: titled in the bar, the restaurant named from the link,
-      // plain that KetoClub does not open it, naming no browser, with no
+      // plain that Komeet does not open it, naming no browser, with no
       // retry and no Settings.
       expect(
         find.descendant(

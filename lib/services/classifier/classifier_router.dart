@@ -1,4 +1,4 @@
-/// The router between KetoClub's backend and the on-device heuristic
+/// The router between Komeet's backend and the on-device heuristic
 /// classification engine (architecture.md §6.2, §10, §11, D32).
 library;
 
@@ -19,7 +19,7 @@ import 'package:ketoclub/utils/menu_language.dart';
 /// menu gets a notice instead of verdicts; so does a menu in any other
 /// language, [MenuLanguage.other] (issue #632). [MenuLanguage.he] and
 /// [MenuLanguage.unknown] go to the engines as before. This is the seam
-/// Keton-en will plug into: once it answers on KetoClub's server, English
+/// Keton-en will plug into: once it answers on Komeet's server, English
 /// leaves this set and an English menu takes the backend per request, like
 /// any other. The server's `UNSERVED_LANGUAGES` is the same set.
 const Set<MenuLanguage> unservedMenuLanguages = <MenuLanguage>{
@@ -87,7 +87,7 @@ MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
 /// Picks the backend or the heuristic engine per call, and degrades
 /// between them on failure (architecture.md §6.2).
 ///
-/// The remote engine is `BackendMenuClassifier`: KetoClub's server, which
+/// The remote engine is `BackendMenuClassifier`: Komeet's server, which
 /// answers with Keton or its own rule engine (D32).
 ///
 /// Four rules, in order:
@@ -106,7 +106,7 @@ MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
 ///    [_connectivity] nor [_backend] is consulted: no dish text leaves the
 ///    device.
 /// 2. **The `Connectivity` pre-check (architecture.md §14 D10).** Before
-///    ever sending a request to KetoClub's server, [classify] asks
+///    ever sending a request to Komeet's server, [classify] asks
 ///    [_connectivity] whether the device appears to have a route at all;
 ///    a `false` reading skips the request entirely, falling straight to
 ///    the heuristic stamped [MenuAnalysisFailureReason.offline].

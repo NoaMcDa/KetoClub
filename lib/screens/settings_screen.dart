@@ -64,7 +64,7 @@ const Key aboutTermsKey = Key('settingsAboutTerms');
 /// The About section's collapsed privacy disclosure (issue #258).
 const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 
-/// The About section's "Support KetoClub" row (issue #676), which opens
+/// The About section's "Support Komeet" row (issue #676), which opens
 /// the Support page at [supportRoutePath].
 const Key aboutSupportKey = Key('settingsAboutSupport');
 
@@ -111,9 +111,9 @@ class SettingsScreen extends StatefulWidget {
   /// Creates the Settings screen. [appInfo] supplies the About section's
   /// version, read once after the first frame; [externalLinkOpener] opens
   /// its "Report a problem" link outside the app. [backendConfigured] is
-  /// true when the build has a KetoClub backend, which picks the consent
+  /// true when the build has a Komeet backend, which picks the consent
   /// text: dish text goes to the server, or nothing leaves the device
-  /// (issue #330, D32). [showSupport] adds About's "Support KetoClub" row,
+  /// (issue #330, D32). [showSupport] adds About's "Support Komeet" row,
   /// in a build that takes tips (issue #676, D51). [showMySuggestions]
   /// adds "My suggestions" to the account group once someone is signed in
   /// (issue #662). [showDietPreferences] adds the "My preferences" card
@@ -136,14 +136,14 @@ class SettingsScreen extends StatefulWidget {
   /// Reads the app's version and build number (issue #258).
   final AppInfo appInfo;
 
-  /// Opens the issue tracker link outside KetoClub (issue #258).
+  /// Opens the issue tracker link outside Komeet (issue #258).
   final ExternalLinkOpener externalLinkOpener;
 
-  /// Whether this build has a KetoClub backend (issue #330), which picks
+  /// Whether this build has a Komeet backend (issue #330), which picks
   /// the consent text (D32).
   final bool backendConfigured;
 
-  /// Whether About offers "Support KetoClub" (issue #676, D51).
+  /// Whether About offers "Support Komeet" (issue #676, D51).
   final bool showSupport;
 
   /// Whether the account group offers "My suggestions" (issue #662).
@@ -259,9 +259,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 20),
                 _accountSection(l10n),
               ],
-              // KetoClub Premium (issue #664, D53): only in a build that
+              // Komeet Premium (issue #664, D53): only in a build that
               // sells it, and in its own group, never beside Support
-              // KetoClub's tips in About (D51).
+              // Komeet's tips in About (D51).
               if (context.watch<PremiumController?>() case final premium?
                   when premium.sellsPremium) ...[
                 const SizedBox(height: 20),
@@ -358,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The "About" group (issue #258), last on the screen: the version and
-  /// build, the open-source licences (KetoClub's own themed page, issue
+  /// build, the open-source licences (Komeet's own themed page, issue
   /// #611, which also lists the font licence `main.dart` registers), the
   /// terms of use (issue #604, D42: what using the app accepts, which the
   /// first-launch banner used to say), the privacy text — the consent
@@ -445,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The consent text for this build: dish text goes to KetoClub's server,
+  /// The consent text for this build: dish text goes to Komeet's server,
   /// which analyses it itself, when the build has one; otherwise nothing
   /// leaves the device and the rules run on it (issue #330, D32).
   String _consentBody(AppLocalizations l10n) => widget.backendConfigured
@@ -495,7 +495,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// accepts the terms of use (D42, issue #604), and nothing asks first.
   /// Unticking it here sets consent to false, stops any dish text from
   /// leaving the device, and says so in a snack bar. The disclosure
-  /// follows whether the build has a KetoClub backend (D32): see
+  /// follows whether the build has a Komeet backend (D32): see
   /// [_consentBody]. Where a position goes is on the terms page only
   /// (issue #604).
   Widget _consentSection(

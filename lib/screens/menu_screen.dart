@@ -303,7 +303,7 @@ class _MenuScreenState extends State<MenuScreen> {
   /// it.
   PlaceMemoryController? _memory;
 
-  /// How many diners each dish worked for, shared through KetoClub's
+  /// How many diners each dish worked for, shared through Komeet's
   /// backend (issue #656). Read in [build]; null when no
   /// [DishConfirmationController] is provided, which hides the counts and
   /// the share switch.
@@ -1663,7 +1663,7 @@ class _MenuScreenState extends State<MenuScreen> {
   /// The "open on {platform}" icon action beside the source line (issue
   /// #53): opens `VenueRefResolver.platformUrl` for `widget.ref` in an
   /// external app or browser through `widget.externalLinkOpener`, never
-  /// inside KetoClub itself.
+  /// inside Komeet itself.
   ///
   /// Returns null — rendering nothing — when `VenueRefResolver.platformUrl`
   /// has no URL form for this source yet (Tabit, Ontopo): a missing button

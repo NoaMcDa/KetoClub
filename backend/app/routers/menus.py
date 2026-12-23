@@ -384,7 +384,7 @@ def _stored(
 async def store_seed_menu(request: Request, response: Response) -> MenuStoredResponse:
     """The operator's seed (D49): one restaurant's own website menu, stored
     exactly as ``POST /v1/menus`` stores it but with its pin marked
-    ``seed``, "added by KetoClub" (#649). Guarded by ``ADMIN_TOKEN``
+    ``seed``, "added by Komeet" (#649). Guarded by ``ADMIN_TOKEN``
     (:func:`app.routers.admin.require_admin`), so no public upload can
     claim the mark; it takes no install id and spends no install's rate
     limit, nor the server-wide write cap (D56). Only a ``website`` menu with

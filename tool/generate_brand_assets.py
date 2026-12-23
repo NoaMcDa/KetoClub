@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate KetoClub's app-icon and splash source images (issue #66).
+"""Generate Komeet's app-icon and splash source images (issue #66).
 
 There is no external design asset to import: the artboards
 (`.design/theme-snippet.txt`, `lib/theme/app_tokens.dart`) define colour

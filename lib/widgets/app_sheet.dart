@@ -63,7 +63,7 @@ class _ModalFocusLoop extends StatefulWidget {
 
 class _ModalFocusLoopState extends State<_ModalFocusLoop> {
   final FocusScopeNode _scope = FocusScopeNode(
-    debugLabel: 'KetoClub sheet',
+    debugLabel: 'Komeet sheet',
     // A FocusScopeNode's own default is kModalTraversalEdgeBehavior's
     // closedLoop; only a route's scope gets the web's leaveFlutterView.
   );

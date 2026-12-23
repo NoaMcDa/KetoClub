@@ -18,7 +18,7 @@ enum PinSource {
   /// A PDF menu.
   pdf,
 
-  /// Added by KetoClub's own script (#649: "added by KetoClub").
+  /// Added by Komeet's own script (#649: "added by Komeet").
   seed;
 
   /// The source whose [name] equals [wire], or null when none does.
@@ -32,7 +32,7 @@ enum PinSource {
   /// The [MenuSource] the map files this pin under: its filter's two
   /// sources (`mapSources`) and the address of its page and menu. A scan,
   /// a paste and a PDF are read from what a person supplied, so they are
-  /// [MenuSource.scan]; a website and KetoClub's own script, which reads
+  /// [MenuSource.scan]; a website and Komeet's own script, which reads
   /// restaurants' websites, are [MenuSource.website].
   MenuSource get menuSource => switch (this) {
     PinSource.scan || PinSource.paste || PinSource.pdf => MenuSource.scan,

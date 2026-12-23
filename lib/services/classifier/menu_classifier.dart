@@ -23,7 +23,7 @@ bool _listEquals<T>(List<T> a, List<T> b) {
 /// Deliberately not [AnalysisEngine]: that type describes a finished
 /// result (the classifier that answered, the reason rules were used), and
 /// at the moment an engine starts neither is known yet. Only the device's
-/// rule engine announces itself: what KetoClub's server ran is known only
+/// rule engine announces itself: what Komeet's server ran is known only
 /// from the stamp on its reply (issue #528).
 enum ClassifyingEngine {
   /// The on-device rule engine.
@@ -76,7 +76,7 @@ final class ClassificationOptions {
   );
 
   /// Whether the user has allowed a menu's dish text to be sent to
-  /// KetoClub's server for analysis (architecture.md §11).
+  /// Komeet's server for analysis (architecture.md §11).
   final bool estimationConsentGiven;
 
   /// The constraints of the dietary toggles that are on, e.g.
@@ -186,7 +186,7 @@ final class ClassificationOptions {
 /// Classifies a menu's dishes by keto-compatibility (architecture.md
 /// §6.2).
 ///
-/// One implementation per engine (KetoClub's backend, on-device
+/// One implementation per engine (Komeet's backend, on-device
 /// heuristic), plus a router that picks between them per call. Nothing in
 /// this interface throws across its boundary.
 abstract interface class MenuClassifier {

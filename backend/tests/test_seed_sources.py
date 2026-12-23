@@ -75,7 +75,7 @@ def test_overpass_is_asked_once_then_read_from_the_cache(tmp_path: Path) -> None
     cache = tmp_path / "cache" / "overpass.json"
     with respx.mock() as router:
         route = router.post(OVERPASS_URL).respond(200, json=_OVERPASS)
-        with httpx.Client(headers={"User-Agent": "KetoClubBot/1.0"}) as client:
+        with httpx.Client(headers={"User-Agent": "KomeetBot/1.0"}) as client:
             first = fetch_overpass(client, cache)
             second = fetch_overpass(client, cache)
 
@@ -83,7 +83,7 @@ def test_overpass_is_asked_once_then_read_from_the_cache(tmp_path: Path) -> None
     assert route.call_count == 1
     sent = route.calls[0].request
     assert parse_qs(sent.content.decode())["data"] == [OVERPASS_QUERY]
-    assert sent.headers["User-Agent"] == "KetoClubBot/1.0"
+    assert sent.headers["User-Agent"] == "KomeetBot/1.0"
 
 
 def test_overture_is_downloaded_once_then_read_from_the_cache(tmp_path: Path) -> None:

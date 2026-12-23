@@ -148,7 +148,7 @@ final class VisitEntry {
   final RestaurantPlace? place;
 
   /// Whether the user chose to share this menu, at [place], with
-  /// everyone through KetoClub's map (issue #651). Never true without a
+  /// everyone through Komeet's map (issue #651). Never true without a
   /// [place].
   final bool placeShared;
 

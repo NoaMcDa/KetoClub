@@ -1,10 +1,10 @@
 """The seed's ``approve`` step: the restaurants the owner marked in
-``report.csv`` go to the shared store as pins added by KetoClub (D49).
+``report.csv`` go to the shared store as pins added by Komeet (D49).
 
 Each approved row is sent to a running backend's operator route
 ``POST /v1/admin/seed-menus``, which stores it exactly as the app's "Which
 restaurant is this?" upload (``POST /v1/menus``, D46, #651) is stored but
-marks its pin ``seed``, "added by KetoClub" (D47). The public route never
+marks its pin ``seed``, "added by Komeet" (D47). The public route never
 accepts that mark, so the operator route is guarded by the backend's
 ``ADMIN_TOKEN``, sent as ``Authorization: Bearer <token>``; nothing is
 ever written to a table directly, so the step keeps working whatever

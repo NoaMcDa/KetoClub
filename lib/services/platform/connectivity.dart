@@ -1,6 +1,6 @@
 /// Whether the device currently appears to have a network route, used as a
 /// pre-flight hint before `RoutingMenuClassifier` sends a menu to
-/// KetoClub's server (architecture.md §6.2, §14 D10 — reinstated in
+/// Komeet's server (architecture.md §6.2, §14 D10 — reinstated in
 /// Phase 1).
 library;
 

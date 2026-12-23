@@ -146,7 +146,7 @@ void main() {
         expect(find.text('STILL CHECKING'), findsOneWidget);
         expect(
           find.bySemanticsLabel(
-            'Not final yet: KetoClub is still checking this dish',
+            'Not final yet: Komeet is still checking this dish',
           ),
           findsOneWidget,
         );
@@ -348,7 +348,7 @@ void main() {
       await tester.tap(find.text('Ask your waiter'));
       await tester.pump();
 
-      // Assert: constraint 7 (CLAUDE.md) — a modifiable dish always
+      // Assert: constraint 7 (architecture.md) — a modifiable dish always
       // carries script text, and it is now on screen.
       expect(find.byType(WaiterScriptWidget), findsOneWidget);
       expect(find.text(script), findsOneWidget);
@@ -541,7 +541,7 @@ void main() {
       },
     );
 
-    testWidgets('build draws no image: KetoClub shows no platform '
+    testWidgets('build draws no image: Komeet shows no platform '
         'photographs (D39)', (tester) async {
       // Arrange
       final row = DishRow(dish: _dish(), category: 'Mains');

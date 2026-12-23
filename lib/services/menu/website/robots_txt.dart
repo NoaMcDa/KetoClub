@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-/// The product token KetoClub answers to in `robots.txt`, matched without
+/// The product token Komeet answers to in `robots.txt`, matched without
 /// regard to case against each `User-agent` line. The backend uses the
 /// same token (`backend/app/services/website.py`).
-const String robotsToken = 'ketoclubbot';
+const String robotsToken = 'komeetbot';
 
-/// The `Allow`/`Disallow` rules that apply to KetoClub on one host
+/// The `Allow`/`Disallow` rules that apply to Komeet on one host
 /// (RFC 9309, the subset restaurant sites use; architecture.md D19).
 ///
 /// Pure and never throws. The backend carries a line-for-line Python
@@ -13,7 +13,7 @@ const String robotsToken = 'ketoclubbot';
 @immutable
 final class RobotsRules {
   /// Rules that allow everything: no `robots.txt`, or no group for
-  /// KetoClub or `*`.
+  /// Komeet or `*`.
   const new() : _rules = const <(bool, String)>[];
 
   const new _(this._rules);

@@ -41,7 +41,7 @@ const Key accountDeleteConfirmKey = ValueKey<String>('account-delete-confirm');
 /// saying sign-in is not available yet in a build without it. Signed in:
 /// how contributions are shown (a nickname, or "Stay anonymous"), Save,
 /// Sign out, and Delete account behind a confirmation. Nothing here shows
-/// a name, an email or a uid: KetoClub never reads them.
+/// a name, an email or a uid: Komeet never reads them.
 ///
 /// Asks the [AccountController] to restore a remembered session on its
 /// first frame; that starts Firebase only on a device that signed in

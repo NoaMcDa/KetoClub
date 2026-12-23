@@ -1,6 +1,6 @@
-# Support KetoClub: setting up the tips
+# Support Komeet: setting up the tips
 
-What the owner sets up so the "Support KetoClub" page can take tips, and how a
+What the owner sets up so the "Support Komeet" page can take tips, and how a
 person checks one end to end. The design is `architecture.md` D51 (issue #676).
 
 ## What the app expects
@@ -31,7 +31,7 @@ tier closest to ₪5, ₪10 and ₪20 in each store.
    "Tip – small"; **Product ID** exactly as in the table.
 3. For each: price (the ₪5/₪10/₪20 tiers), a display name and description in
    English and Hebrew (for example "Small tip" / "טיפ קטן", "A thank-you for
-   KetoClub. It unlocks nothing."), and a review screenshot of the Support page.
+   Komeet. It unlocks nothing."), and a review screenshot of the Support page.
 4. Submit the three products with the next app version: the first in-app
    purchases of an app must go to review together with a build.
 5. In Xcode, the Runner target needs the **In-App Purchase** capability
@@ -75,7 +75,7 @@ Not done yet. Needs the products above, one iPhone and one Android phone.
 2. On the iPhone: Settings → App Store → Sandbox Account → sign in as that
    tester.
 3. Install a build from Xcode or TestFlight. Open Settings → About → Support
-   KetoClub. The three buttons show the store's prices (not "₪5", "₪10",
+   Komeet. The three buttons show the store's prices (not "₪5", "₪10",
    "₪20" exactly as the owner typed them; if they do, the store did not
    answer: check the product ids and the agreement).
 4. Tap the small tip and confirm in the sheet. Expect the thanks card.
@@ -91,7 +91,7 @@ Not done yet. Needs the products above, one iPhone and one Android phone.
 1. Play Console → Setup → License testing → add the tester's Google account,
    and add it to the testing track the build is on.
 2. Install the build from that track (not a debug `flutter run`, whose
-   signature Play does not know). Open Settings → About → Support KetoClub.
+   signature Play does not know). Open Settings → About → Support Komeet.
 3. Tap the small tip and pay with the test card "Test card, always approves".
    Expect the thanks card. Tap it again: a consumable can be bought again, so
    a second tip must also go through.

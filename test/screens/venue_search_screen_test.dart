@@ -307,7 +307,7 @@ void main() {
 
     testWidgets(
       'tapping the open icon pushes the venue route path for a Wolt link, '
-      'whose page says KetoClub does not open it (D61)',
+      'whose page says Komeet does not open it (D61)',
       (tester) async {
         // Arrange
         await _pump(tester, controller: controller, pushedNames: pushedNames);

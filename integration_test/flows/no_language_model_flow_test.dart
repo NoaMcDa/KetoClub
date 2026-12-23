@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25, D32;
 // D39, D61; issue #557): the app depends on no language model. A
-// restaurant's website opens a menu KetoClub's server reads and Keton
+// restaurant's website opens a menu Komeet's server reads and Keton
 // places, and every request the app makes goes to that server: none to a
 // model's API, none to the removed `/v1/chat`, none carrying a key. (The
 // link was a Wolt one until D61 stopped every device reading Wolt.)

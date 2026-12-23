@@ -539,7 +539,7 @@ void main() {
         testWidgets('the rules strip is gone, by sight and by semantics, as '
             'soon as the result is on screen, even while the analysis is '
             'still being stored ($locale)', (tester) async {
-          // Arrange: KetoClub's server could not be reached, so the rules
+          // Arrange: Komeet's server could not be reached, so the rules
           // answer; the cache write that follows is held open, as a slow
           // disk would hold it.
           final handle = tester.ensureSemantics();
@@ -1540,7 +1540,7 @@ void main() {
       (MenuSource.wolt, 'some-venue', 'Wolt', 'Some Venue'),
       (MenuSource.tenbis, '38716', '10bis', null),
     ]) {
-      testWidgets('a $platform link KetoClub does not read is a titled page '
+      testWidgets('a $platform link Komeet does not read is a titled page '
           'whose way out is the Scan tab (issues #575, #606, D61)', (
         tester,
       ) async {
@@ -1877,7 +1877,7 @@ void main() {
       expect(he.actionBackToExplore, isNot(contains('חיפוש')));
     });
 
-    testWidgets('a website with no menu KetoClub can read is headed by the '
+    testWidgets('a website with no menu Komeet can read is headed by the '
         'site, and puts "Paste or scan a menu" first (issue #606)', (
       tester,
     ) async {
@@ -4444,7 +4444,7 @@ void main() {
         );
       });
 
-      // Issue #581: a menu KetoClub read itself stops at maxAnalysedDishes.
+      // Issue #581: a menu Komeet read itself stops at maxAnalysedDishes.
       const websiteRef = VenueRef(
         source: MenuSource.website,
         platformId: 'https://cafe.co.il',

@@ -1,11 +1,11 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §10, D61; issues
-// #606, #695): KetoClub reads no Wolt menu on any platform (D61). A pasted
+// #606, #695): Komeet reads no Wolt menu on any platform (D61). A pasted
 // Wolt link opens a titled page that says so, naming the restaurant by its
 // slug in words, never the raw slug, and nothing is classified. A Wolt menu
 // this device read before D61 still opens from its cache: while fresh it is
 // shown as it was, named by its slug in words in the menu header and in
 // Explore's Continue row (#695); once stale it is still shown, with a line
-// saying KetoClub no longer opens Wolt menus.
+// saying Komeet no longer opens Wolt menus.
 //
 // Until D61 this file was `pasted_wolt_name_flow_test.dart`, whose pasted
 // link was read from Wolt. The menu repository is the real
@@ -162,7 +162,7 @@ void main() {
     });
 
     testWidgets('a stale Wolt menu read before still opens from the cache, '
-        'with a line saying KetoClub does not open Wolt menus', (tester) async {
+        'with a line saying Komeet does not open Wolt menus', (tester) async {
       // Setup: the menu cached two days before the flow clock's time.
       final fakes = await _wired(
         cached: _menu(FlowFakeClock().now().subtract(const Duration(days: 2))),

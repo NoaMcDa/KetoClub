@@ -23,7 +23,7 @@ stays in ``app.services.website``.
   again by the connection itself, which dials only the addresses it checked
   (``app.services.website_transport``, #267), so a DNS answer that changes
   between the check and the connection cannot reach a private address.
-- **robots.txt** for ``ketoclubbot``, else ``*``, cached per host for
+- **robots.txt** for ``komeetbot``, else ``*``, cached per host for
   ``WEBSITE_ROBOTS_TTL_SECONDS`` and read streamed, at most
   ``WEBSITE_MAX_ROBOTS_BYTES`` of it (#269). A 4xx robots.txt means no rules;
   a 5xx or an unreachable one means the site is not fetched (RFC 9309
@@ -97,7 +97,7 @@ REFUSING_STATUSES: Final = frozenset({401, 403, 429, 451})
 """Final statuses by which a site answered and turned the reader away
 (#617): it wants a login (401), forbids it (403, the usual answer of a
 firewall or bot protection to a named crawler), says it asked too often
-(429: one request from KetoClub is a reader it does not want, not a burst
+(429: one request from Komeet is a reader it does not want, not a burst
 to wait out) or will not serve it (451). 502 ``siteRefused``: asking again
 gets the same answer, so the app offers no Try again. Any other non-2xx is
 ``upstreamStatus``, a site that is failing, which may pass."""

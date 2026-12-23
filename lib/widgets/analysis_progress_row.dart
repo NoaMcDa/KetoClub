@@ -18,7 +18,7 @@ import 'package:ketoclub/widgets/keto_loader.dart';
 /// own loader on the menu screen, an idle screen has nothing to wait for,
 /// and once the answer is on screen ([LoadPhase.settling]) the wait is
 /// over (issue #626). The label is a live region, so a screen reader
-/// hears the change when a request to KetoClub's server falls back to the
+/// hears the change when a request to Komeet's server falls back to the
 /// rules; the kitchen talk is never announced.
 class AnalysisProgressRow extends StatelessWidget {
   /// Creates a row describing [phase].

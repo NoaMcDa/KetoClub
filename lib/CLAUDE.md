@@ -1,0 +1,128 @@
+# The app (`lib/`)
+
+Read `/CLAUDE.md` first. The file tree with a line on each file is
+`architecture.md` section 5.
+
+Every file under `lib/` is searched for a list of forbidden names, this one
+included. The list is `_forbiddenEverywhere` in
+`test/architecture/import_rules_test.dart`. `no_language_model_test.dart` beside it
+holds the names of removed classes that may not come back.
+
+## Structure
+
+- A file imports only its own layer or a lower one: `models` and `l10n`,
+  `utils`, `services`, `state`, then `widgets` and `theme`, then `screens`,
+  `app.dart`, `di.dart`. Sub-folders of `services/` have ranks too. A new one
+  needs a rank in `test/architecture/import_rules_test.dart`.
+- `di.dart` is the only file that constructs a concrete service and reads a
+  `KETOCLUB_*` define (Firebase's are parsed in `firebase_config.dart`).
+- Nothing that `di.dart` calls may do plugin work, such as opening Hive or
+  starting Firebase. Pass a closure that runs on first use. `di_test` checks it.
+- Each backend route, outside host and plugin is named in one file, listed in
+  `_boundaries` in the same architecture test. A new route or plugin needs its
+  entry there.
+- `services/` imports neither `dart:io`, which breaks the web build, nor
+  `package:flutter/services.dart`. So catch `ClientException`, not
+  `SocketException`, and never name `PlatformException`.
+- `package:flutter/material.dart` is deprecated in this SDK. Each import of it
+  carries two lines above it: a reason, then
+  `// ignore: deprecated_member_use`. `analysis_options.yaml` says why.
+- `material.dart` exports its own `MenuController`. Import it with
+  `hide MenuController` where you need ours from `state/`.
+
+## Results and failures
+
+- A call at a service boundary answers a sealed result and never throws.
+- Every failure reason is distinct and has its own words. Two causes never share
+  a reason or a message, and a test compares the messages in both languages.
+- The `switch`es over failure reasons have no `default`, so that a new reason is
+  placed on purpose. A website menu falls back from the backend to the phone's
+  own reader only for `backendUnreachable`, `backendUnavailable`,
+  `backendRateLimited` and `offline` (D25).
+- A failed `/v1/classify` falls back to the device's rules, with the reason kept
+  so that the screen can say why. The exceptions are `noDishesFound`,
+  `unsupportedLanguage` and `otherLanguage`, which are the answer (D40). A result
+  the server itself stamped "rules" is an answer too, and is not asked for again.
+- A scan has no fallback: the phone has no reader for photos or PDFs (D33).
+- A menu is one request, never one request per dish (D6).
+- An analysis from the backend is untrusted input. `MenuAnalysed.tryFrom` answers
+  null for one it cannot read, and never throws. The device then judges the menu
+  itself.
+- `Connectivity` is a hint. It decides whether to try a request, never what the
+  result means (D10).
+- A Wolt or 10bis link answers `platformNotRead`. Keep it apart from
+  `blockedByBrowser`, which is a restaurant's website read in a browser with no
+  backend (D61).
+
+## Judging dishes
+
+- **Dart's `\b` knows ASCII only.** `RegExp(r'\bפסטה\b')` matches nothing, so a
+  Hebrew word list built that way is dead while the English tests pass. Hebrew
+  triggers use Unicode lookarounds: loose on the left, where Hebrew joins
+  prefixes, and strict on the right.
+- After a change to `utils/constants.dart`, the normaliser, the rules, the menu
+  language, the two platform mappers, the pasted-text reader or the website
+  reader, run the golden steps in `/CLAUDE.md`. A new trigger word must also be
+  in the word bank, with the facts it explains, written by hand.
+- An English base that is never keto matches its own plural. Do not add plural
+  entries (#274).
+- Give the classifier a menu, not a bare list of dishes: a drink takes its
+  verdict from its heading (D30).
+- A base that is never keto is looked for in the dish's name and description
+  only. In an option it means "choose the other one". An option that removes
+  something ("no onions") is not an ingredient (D14).
+- What a line is (food, drink, extra or notice) is computed in
+  `utils/dish_kind.dart` and never stored. Count verdicts only through
+  `VerdictCounts.of` (D21).
+- The line for the waiter is `AnalysedDish.modification`. It is in the menu's
+  language, because it is read aloud there. The reason is shown in the app's
+  language (D41).
+- Keton's sentences live in `utils/constants.dart` though only the server uses
+  them. A change to their wording follows the golden steps too.
+- Ask an engine what it is through `AnalysisEngine.countsAsAnalysis`. Do not
+  test its type (#518).
+- The rules for the other diets, `utils/diet_rules.dart`, are a port of the
+  Python ones. A change starts in `backend/app/facts/` (D64). With no facts the
+  menu shows no verdicts, and never keto's under another preference's name.
+
+## What is kept on the device
+
+- A scan or a paste is addressed by a fingerprint of its content, never by the
+  clock (D23). The scanned pages stay in memory only.
+- "In the cache" is not "visited". Only `MenuController` records a visit, when a
+  person opens a menu, and the Recent list shows the visits.
+- A menu's restaurant is kept in the visit history (`VisitEntry.place`), not on
+  the `Menu`. `MenuController.namePlace` is the first upload to the map, and it
+  needs a signed-in person and their tick (D46, D62). A rename uploads nothing.
+- "My places" sends nothing. A test lists the files that may import its store
+  (D45).
+- `KnownPlace.id` is stored on devices. Never change or reuse one. The chosen
+  city and the chosen street are never both set, so write them together, through
+  `RestaurantMapController._saveChoice` (D26, D28).
+- The street search and the restaurant search run only when the person asks,
+  never while they type (D28, D46). The rule that removes double streets is
+  written twice, in `photon_place_mapper.dart` and in the backend's
+  `services/places.py`.
+- A sign-in starts on a tap, never at launch: `AccountHintStore` says whether
+  there is a session to restore. The app never keeps or logs the token or the
+  uid, and never reads a name or an email from Google or Apple (D50).
+
+## Screens
+
+- Open every sheet with `showKetoClubSheet`, never `showModalBottomSheet`, and
+  give `showDialog` `traversalEdgeBehavior: kModalTraversalEdgeBehavior`.
+  Otherwise Tab leaves the app on the web, and Escape stops working (#643). No
+  test checks this.
+- A control with a hand-written label needs `ControlSemantics`, not a bare
+  `Semantics(excludeSemantics: true)`, which also hides the control from the
+  keyboard on the web (#642). Pass `onTap` too.
+- No text literal reaches `Text()`, and no colour is written outside `theme/`.
+  Tests check both. New copy goes in both ARB files, then run
+  `flutter gen-l10n` and commit `l10n/generated/`.
+- Hebrew copy follows `test/l10n/hebrew_wording_test.dart`: buttons are action
+  nouns, the diet is "קיטו", the app is "Komeet". Use directional insets and
+  alignment, never left and right.
+- The loader's food shapes are drawn twice, in `widgets/keto_foods.dart` and in
+  `web/index.html` with `web/splash.css`. Change both (D29).
+- Tips and Premium never share a prompt, and the app never asks for a tip on its
+  own (D51, D53). A Premium gate goes in `utils/premium_gates.dart`.

@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #529):
-// a phone built with a KetoClub backend opens a restaurant's website, whose
+// a phone built with a Komeet backend opens a restaurant's website, whose
 // menu the server read and classified with Keton, the trained dish
 // classifier (D25, D61). Keton gives no net-carb estimate, so no dish
 // shows a carb chip and the waiter card has no "safe to order" line; a

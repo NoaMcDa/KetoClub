@@ -70,7 +70,7 @@ slug="$1"
 url="https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/${slug}/assortment"
 out_file="test/fixtures/wolt_${slug}_menu.json"
 # A fresh id per run, the way wolt.com keeps one per browser. Never
-# KetoClub's install id (D12).
+# Komeet's install id (D12).
 web_client_id="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 
 tmp_body="$(mktemp)"

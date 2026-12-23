@@ -10,7 +10,7 @@ const int restaurantsPageLimit = 200;
 /// #653). Every reason is distinct (architecture.md §10), and each has its
 /// own copy on the map.
 enum RestaurantMapFailureReason {
-  /// This build has no KetoClub backend: there is no store of restaurants
+  /// This build has no Komeet backend: there is no store of restaurants
   /// to ask, and nothing was sent.
   notConfigured,
 
@@ -120,7 +120,7 @@ final class RestaurantMapFailed implements RestaurantsResult, RestaurantResult {
 }
 
 /// The restaurants on the map (issue #653): the menus people scanned,
-/// pasted or read from a website that KetoClub's backend keeps with
+/// pasted or read from a website that Komeet's backend keeps with
 /// coordinates (the backend's restaurants route, #652).
 ///
 /// Interface only: `di.dart` is the only file that constructs a concrete

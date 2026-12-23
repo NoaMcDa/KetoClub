@@ -31,9 +31,11 @@ final RegExp _startsWell = RegExp(r'^[\p{L}\p{Nd}]', unicode: true);
 final RegExp _hasLetter = RegExp(r'\p{L}', unicode: true);
 final RegExp _separators = RegExp(r'[ _.\-]');
 
-/// The names KetoClub keeps, folded: the backend's `RESERVED`, which a
+/// The names Komeet keeps, folded: the backend's `RESERVED`, which a
 /// test pins this to.
 const Set<String> reservedNicknames = <String>{
+  'komeet',
+  'komeetteam',
   'ketoclub',
   'ketoclubteam',
   'keton',
@@ -43,6 +45,7 @@ const Set<String> reservedNicknames = <String>{
   'support',
   'anonymous',
   'anon',
+  'קומיט',
   'קטוקלאב',
   'קטוקלוב',
   'אנונימי',

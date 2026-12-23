@@ -34,7 +34,7 @@ abstract interface class InstallIdStore {
   Future<String> id();
 }
 
-/// The header that carries the install ID on a request to KetoClub's
+/// The header that carries the install ID on a request to Komeet's
 /// backend (`backend_plan.md` §3.4), and the only place it is ever sent.
 /// Read by every client of the backend's own routes.
 const String installIdHeader = 'X-KetoClub-Install-Id';

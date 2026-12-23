@@ -127,7 +127,7 @@ String paywallPlanPrice(
   };
 }
 
-/// The KetoClub Premium paywall (issue #664, architecture.md D53). Its
+/// The Komeet Premium paywall (issue #664, architecture.md D53). Its
 /// copy is a draft until the owner signs it off.
 ///
 /// Top to bottom: a preview notice in a build that charges nothing, why it

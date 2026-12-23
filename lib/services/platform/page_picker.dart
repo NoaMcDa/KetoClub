@@ -16,7 +16,7 @@ enum PagePickFailureReason {
   /// could not be read). Trying again may work.
   failed,
 
-  /// Nothing picked was a photograph KetoClub can send: a text file, a
+  /// Nothing picked was a photograph Komeet can send: a text file, a
   /// GIF, a HEIC, or a file named `.jpg` whose bytes are no picture (issue
   /// #588). The way out is another file.
   notAnImage,
@@ -39,7 +39,7 @@ sealed class PagePickResult {
 }
 
 /// The pages the user picked, in their order; empty when the user
-/// cancelled. A pick where nothing was a page KetoClub sends on is a
+/// cancelled. A pick where nothing was a page Komeet sends on is a
 /// [PagePickFailed] instead (issue #588).
 final class PagesPicked extends PagePickResult {
   /// Creates the result for [pages], with [skipped] files left out because
@@ -86,7 +86,7 @@ final class PagePickFailed extends PagePickResult {
 /// Every method never throws. A cancelled picker answers
 /// [PagesPicked.none]; a refused permission or a plugin error answers a
 /// [PagePickFailed] naming which (issue #284), so "the user changed their
-/// mind" and "KetoClub may not use the camera" read differently. The
+/// mind" and "Komeet may not use the camera" read differently. The
 /// pages come back as picked — no count or size bound is applied here;
 /// the Scan controller enforces `maxScanPages` and `maxScanPageBytes`
 /// itself, so it can say which bound a page broke.

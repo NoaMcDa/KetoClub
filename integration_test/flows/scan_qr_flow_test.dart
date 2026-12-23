@@ -7,7 +7,7 @@
 // from the decoded text on is real: `QrPayloadRouter`, `ScanController`, the
 // route and the menu screen. A website or PDF link opens that venue's
 // classified menu, and the classifier's recorded call proves which venue it
-// was; a Wolt or 10bis code opens the page that says KetoClub does not open
+// was; a Wolt or 10bis code opens the page that says Komeet does not open
 // those menus (D61), over the real repository and the adapters `di.dart`
 // registers for them, which send nothing; a cancelled camera changes nothing
 // and can be retried. The per-payload copy for a
@@ -107,7 +107,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Scan QR flow', () {
-    testWidgets('a Wolt code opens the page saying KetoClub does not open '
+    testWidgets('a Wolt code opens the page saying Komeet does not open '
         'Wolt menus, naming the venue (D61)', (tester) async {
       // Setup
       final fakes = FakeAppDependencies();

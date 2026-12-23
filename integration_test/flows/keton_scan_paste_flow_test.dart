@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D18, D25;
-// issue #546): a phone built with a KetoClub backend turns a menu pasted
+// issue #546): a phone built with a Komeet backend turns a menu pasted
 // into the Scan tab into a menu Keton, the trained dish classifier,
 // placed. The text is parsed on the device (`TextMenuSource`), kept in the
 // cache, and the menu screen sends it to the backend's `POST /v1/classify`,

@@ -35,7 +35,7 @@ def test_accepted(raw: str, stored: str) -> None:
         ("noa  keto", NicknameProblem.CHARACTERS),
         ("noa\nketo", NicknameProblem.CHARACTERS),
         ("noa😀", NicknameProblem.CHARACTERS),
-        ("KetoClub", NicknameProblem.RESERVED),
+        ("Komeet", NicknameProblem.RESERVED),
         ("keto_club", NicknameProblem.RESERVED),
         ("Anonymous", NicknameProblem.RESERVED),
         ("אנונימי", NicknameProblem.RESERVED),

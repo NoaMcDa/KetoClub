@@ -1,0 +1,126 @@
+# What is not built, and what nobody has verified
+
+Updated 2026-12-23. This page moved here from `CLAUDE.md` (#820), without the
+items that are no longer true. Do not report anything below as working. When an
+item is built or verified, delete it here in the same pull request. The plan to
+the launch is GitHub epic #851.
+
+## Not built yet
+
+**Menus**
+
+- English menus get no verdicts (D40). A menu in another language than Hebrew does
+  not either.
+- Tabit and Ontopo menus cannot be read. A table's QR code that leads to Tabit
+  says so (#176). Wolt and 10bis are left out on purpose (D39, D61).
+- Nothing on the device reads photos or PDFs. A build with no backend, or a backend
+  with no Tesseract, says that photos are not available yet (D33).
+- `POST /v1/text-menu` exists, but the app does not call it: a paste is read on the
+  device.
+- The app cannot answer questions about a menu. That feature was removed (D32).
+
+**The dietary preferences other than keto (D64)**
+
+- The app side and the server route are built and off. No model has been chosen to
+  read the dish facts, and no paid request has been made. `docs/FACT_BAKEOFF.md` is
+  the comparison that will choose one.
+- Keton does not know the new facts, so only a paid model can fill them.
+- The device has rules for keto only. With no facts, the other preferences show no
+  verdicts and the reason.
+- The words of the waiter lines and notes for them are drafts.
+
+**Keton**
+
+- Delivery mode (#542) and learning from use (#543).
+- A measurement on dishes that mix Hebrew and English (#534). Running it on a phone
+  is research only (#508).
+- Turning on Surya, the second photo reader. The owner decided that it stays off
+  (D36).
+
+**Accounts, community and money**
+
+- Sync across devices (#658). Premium goes on sale only together with it (D53). No
+  store product exists for Premium, and the two in the code are names only.
+- No store product exists for the tips either, and the web build has no tip address
+  yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
+  placeholder.
+- Restaurant ratings, points and a list of top contributors (#661, #663).
+- A privacy policy page (#659).
+- The app ids and store product ids are not settled for a release, and neither are
+  the logo and the loading animation (D66, #844, #846).
+
+**Hosting**
+
+- Nothing is hosted. The scripts and the guides are ready: `docs/DEPLOY_CLOUD_RUN.md`
+  for the backend, `docs/DEPLOY_WEB.md` for the web build. The two Google projects
+  do not exist yet.
+
+## Not verified
+
+**Devices and browsers**
+
+- **No phone, Android or iOS, has ever run this app.** The following have run
+  against stand-ins only: the camera and photo pickers, the QR scanner, the location
+  question, the brighter screen of the waiter card, shrinking a PDF, sign-in and
+  purchases.
+- The Hebrew texts of the iOS permission questions exist, but nobody has done the
+  one step in Xcode that turns them on (`docs/RUNNING_IOS.md`). Until then a Hebrew
+  iPhone may show them in English.
+- The speed budgets need a real phone on a real network (#65,
+  `docs/RELEASE.md` section 5).
+- The web build has been walked in headless Chrome only: in CI, for the
+  policy of D60 and in the sweep of 2026-12-22 (#804). Safari and Firefox are
+  unseen. `docs/VISUAL_AUDIT.md` compared the screens with the designs, at the
+  width of a phone, before the map became the first tab.
+
+**Google Cloud and Firebase**
+
+- **Nothing has run on Google Cloud.** The deploy scripts have run against a
+  stand-in `gcloud` only: the cost cap and its switch, the alerts, the backups, the
+  daily reminder and the approved deploy. `docs/DEPLOY_CLOUD_RUN.md` section 9 lists
+  what is owed.
+- **No real Firestore has been used.** The store is proven on SQL, in memory and on
+  Google's emulator, which checks no security rules, indexes, expiry or quotas (D47).
+- **No real Firebase project has been used** (D50, D52). No real sign-in, account
+  deletion, App Check token or token check has run.
+- The container image has never held the real Keton bundle. Its size, its start-up
+  time and Keton's speed in it are unmeasured.
+
+**Between the app and a backend**
+
+- No phone has talked to a backend, and nothing has talked to a hosted one. The
+  following have run against stand-ins only:
+  sharing a menu and the owner's review of a replacement (D46, D62), reports and
+  suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
+  provider from the server (D63).
+- Whether OpenStreetMap's own tile server may be used for a public release is still
+  open (D44). The server can switch it without a new version of the app.
+- The street and restaurant searches have reached Photon from scripts and tests on a
+  laptop, never from a phone. Nobody has measured how many Israeli restaurants
+  Photon knows (D28, D46).
+- The 42 city centres in the location picker are approximate.
+
+**Reading and judging menus**
+
+- **Keton has run on one Windows desktop only.** On its test dishes from
+  Hebrew Wolt menus, 0.5.1 is right for 90.9%, 92.3% of its greens are right, and
+  it called 2 red dishes green (`docs/KETON_0_5_1.md`). Time and memory were
+  measured on that desktop too (`docs/KETON_BUDGET.md`), so
+  `KETON_MAX_DISHES` is to be measured again on Cloud Run after the first upload
+  (D59, #838).
+- **The photo and PDF reader has been measured on one Windows desktop only** (D33,
+  D36). It still loses dishes on photographs. Its time on a hosted machine is
+  unknown.
+- Restaurant websites have been read once for real, from a laptop: on 2026-12-16 the
+  seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a
+  local web build showed them on its map (`docs/SEED_FROM_WEBSITES.md`). The lists
+  from OpenStreetMap and Overture have not been read end to end, and the app itself
+  has never read a site in a browser or on a phone.
+- The rules for the other diets were checked against dishes written by hand by their
+  own author. No dietitian and no diner has read them (D64).
+- The Wolt and 10bis fixtures are invented, in the shape of one real reply each.
+  Only the golden documents and Keton's tools read them, since no app calls either.
+
+**The code**
+
+- No person has reviewed it.

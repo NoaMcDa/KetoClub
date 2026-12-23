@@ -36,10 +36,10 @@ void main() {
       }
     });
 
-    test('a group naming KetoClubBot replaces the * group', () {
+    test('a group naming KomeetBot replaces the * group', () {
       final rules = RobotsRules.parse(
         'User-agent: *\nDisallow: /\n\n'
-        'User-agent: KetoClubBot\nAllow: /\nDisallow: /admin\n',
+        'User-agent: KomeetBot\nAllow: /\nDisallow: /admin\n',
       );
       expect(rules.allows(_u('/menu')), isTrue);
       expect(rules.allows(_u('/admin/x')), isFalse);
@@ -47,7 +47,7 @@ void main() {
 
     test('our own group can refuse us while * is allowed', () {
       final rules = RobotsRules.parse(
-        'User-agent: *\nAllow: /\n\nUser-agent: ketoclubbot\nDisallow: /\n',
+        'User-agent: *\nAllow: /\n\nUser-agent: komeetbot\nDisallow: /\n',
       );
       expect(rules.allows(_u('/menu')), isFalse);
     });
