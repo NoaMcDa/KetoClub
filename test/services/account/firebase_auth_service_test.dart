@@ -57,6 +57,25 @@ void main() {
       expect(android.providers, <SignInProvider>[SignInProvider.google]);
     });
 
+    test('offers Apple only when the build turns it on (D70)', () async {
+      FirebaseAuthService web({required bool appleSignIn}) =>
+          FirebaseAuthService(
+            config: _config,
+            runsInBrowser: true,
+            platform: TargetPlatform.iOS,
+            appleSignIn: appleSignIn,
+          );
+
+      final off = web(appleSignIn: false);
+      expect(off.providers, <SignInProvider>[SignInProvider.google]);
+      final refused = await off.signIn(SignInProvider.apple);
+      expect((refused as SignInFailed).reason, AuthFailureReason.unsupported);
+      expect(web(appleSignIn: true).providers, <SignInProvider>[
+        SignInProvider.google,
+        SignInProvider.apple,
+      ]);
+    });
+
     test('prepares nothing outside a browser', () async {
       // No binding and no Firebase: preparing on a phone must not start it.
       await FirebaseAuthService(

@@ -166,9 +166,11 @@ class _AccountPanelState extends State<AccountPanel> {
               leading: const Icon(Icons.person_outline),
               title: Text(l10n.accountSignInRow),
               subtitle: Text(
-                available
-                    ? l10n.accountSignInRowSubtitle
-                    : l10n.accountUnavailable,
+                !available
+                    ? l10n.accountUnavailable
+                    : controller.providers.contains(SignInProvider.apple)
+                    ? l10n.accountSignInRowSubtitleWithApple
+                    : l10n.accountSignInRowSubtitle,
               ),
               trailing: available ? const Icon(Icons.chevron_right) : null,
               enabled: available,

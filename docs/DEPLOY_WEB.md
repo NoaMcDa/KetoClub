@@ -53,6 +53,7 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_TIP_URL` | As for the phones (`docs/TIPS_SETUP.md`) |
 | `KETOCLUB_FIREBASE_API_KEY`, `KETOCLUB_FIREBASE_APP_ID`, `KETOCLUB_FIREBASE_SENDER_ID`, `KETOCLUB_FIREBASE_PROJECT_ID`, `KETOCLUB_FIREBASE_AUTH_DOMAIN` | The web values of `docs/ACCOUNTS_SETUP.md` step 3. All four required ones set: the build offers sign-in, and the policy allows Firebase |
 | `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` | The reCAPTCHA v3 site key (`docs/ACCOUNTS_SETUP.md` section 7). Needed before the backend enforces App Check (`docs/DEPLOY_CLOUD_RUN.md` section 15) |
+| `KETOCLUB_APPLE_SIGN_IN` | Leave unset, which is `false`: sign-in is Google only (D70). `true` adds Apple, after the Apple part of `docs/ACCOUNTS_SETUP.md` |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
 | `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64) |
 

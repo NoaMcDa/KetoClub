@@ -5,11 +5,25 @@ import 'package:ketoclub/services/account/auth_service.dart';
 
 void main() {
   group('providersFor', () {
-    test('offers Google everywhere and Apple on iOS, macOS and the web', () {
+    test('offers Google only, on every platform, by default (D70)', () {
+      for (final platform in TargetPlatform.values) {
+        for (final runsInBrowser in <bool>[true, false]) {
+          expect(
+            providersFor(runsInBrowser: runsInBrowser, platform: platform),
+            <SignInProvider>[SignInProvider.google],
+            reason: '$platform, browser: $runsInBrowser',
+          );
+        }
+      }
+    });
+
+    test('with Apple sign-in on, offers Google everywhere and Apple on iOS, '
+        'macOS and the web', () {
       for (final platform in TargetPlatform.values) {
         final providers = providersFor(
           runsInBrowser: false,
           platform: platform,
+          appleSignIn: true,
         );
         final apple =
             platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
@@ -21,7 +35,11 @@ void main() {
         );
       }
       expect(
-        providersFor(runsInBrowser: true, platform: TargetPlatform.android),
+        providersFor(
+          runsInBrowser: true,
+          platform: TargetPlatform.android,
+          appleSignIn: true,
+        ),
         <SignInProvider>[SignInProvider.google, SignInProvider.apple],
       );
     });

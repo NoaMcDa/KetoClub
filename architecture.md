@@ -2798,7 +2798,7 @@ earlier text: the file is the record of why.
 | D47 | [One store interface, Firestore in the cloud, and the map read a tile at a time](docs/decisions/D47.md) | In force |
 | D48 | [The map reads tiles](docs/decisions/D48.md) | In force |
 | D49 | [Seeding the map from restaurants' own websites](docs/decisions/D49.md) | In force |
-| D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md) |
+| D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
 | D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md) |
 | D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default) |
@@ -2815,6 +2815,7 @@ earlier text: the file is the record of why.
 | D64 | [Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference](docs/decisions/D64.md) | Partly replaced by [D65](docs/decisions/D65.md); off by default |
 | D65 | [The owner's cloud answers: nothing deploys without her](docs/decisions/D65.md) | In force |
 | D66 | [The app is called Komeet](docs/decisions/D66.md) | In force |
+| D70 | [The app launches with Google sign-in only](docs/decisions/D70.md) | In force |
 
 ---
 
