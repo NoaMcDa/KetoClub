@@ -186,6 +186,17 @@ abstract interface class MapTileService {
   Future<ClusterTileResult> clusters(String cell);
 }
 
+/// Tiles that answer some cells from the device, and can be told to ask the
+/// server about each one again (issue #830).
+///
+/// Beside [MapTileService], not in it: only a service that keeps answers has
+/// anything to ask again.
+abstract interface class RecheckableMapTiles {
+  /// From now on no cell is answered from the device until the server has
+  /// confirmed it once more. Sends nothing itself.
+  void recheck();
+}
+
 /// A [MapTileService] for a build with no backend: never configured, and
 /// every call answers [MapTileFailureReason.notConfigured] with no I/O.
 final class NoMapTileService implements MapTileService {

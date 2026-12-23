@@ -2145,7 +2145,7 @@ the full list with defaults and descriptions.
 | `GEOCODER_USER_AGENT` | `Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |
 | `PLACE_SEARCH_RATE_LIMIT_PER_MINUTE` | `20` | Street searches per install id in any 60 s; no daily cap |
 | `WEBSITE_USER_AGENT` | `KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)` | Sent on every website fetch; names the fetcher and a contact URL (D19) |
-| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `33554432` | Size caps for a fetched page and PDF (2 MiB, 32 MiB). A PDF is read on the server, within the reader's page caps, never uploaded at that size (D35); the app's `websiteMaxPdfBytes` is the same number |
+| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `33554432` | Size caps for a fetched page and PDF (2 MiB, 32 MiB). A PDF is read on the server, within the reader's page caps, never uploaded at that size (D35) |
 | `WEBSITE_MAX_ROBOTS_BYTES`, `WEBSITE_ROBOTS_TTL_SECONDS` | `524288`, `3600` | How much of `robots.txt` is read, and how long it is cached per host |
 | `WEBSITE_HOST_RATE_LIMIT_PER_MINUTE` | `6` | Website fetches per site across every install |
 | `WEBSITE_RATE_LIMIT_PER_MINUTE` | `10` | Website fetches per install id |

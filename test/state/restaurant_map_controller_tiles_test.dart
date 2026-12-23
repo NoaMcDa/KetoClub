@@ -109,6 +109,23 @@ void main() {
       expect(service.areaCalls, isEmpty);
     });
 
+    test('a change this device made reads the same streets again (issue '
+        '#830)', () async {
+      // Arrange
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      tiles.heldPins = [samplePin('place_new', name: 'Just shared')];
+
+      // Act: resting on the same streets reads nothing.
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      expect(controller.restaurants, hasLength(4));
+      await controller.readAfterChange();
+
+      // Assert
+      expect(controller.restaurants.map((r) => r.name), ['Just shared']);
+    });
+
     test('asks at most a dozen cells', () async {
       // Act
       controller.setArea(_country, zoom: 14);

@@ -1,0 +1,138 @@
+# The web launch: what only you can do
+
+This page is for the owner. It lists every setup step that needs your card,
+your accounts or your yes. Do them in this order. Everything else is code and
+is done already.
+
+**Nothing here has been done yet.** Nothing is online.
+
+## The money, first
+
+| Where | What it costs | The most it can reach |
+|---|---|---|
+| The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts some hours late, so a very bad month can reach about **$12.50** |
+| The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
+| Google sign-in, App Check, GitHub | $0 | $0 |
+| Apple and the stores | Not needed for the web | $0 |
+
+The $10 is one limit for everything in the server's project together. The
+numbers are explained in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md),
+sections 1 and 3. Nobody has seen a real bill yet.
+
+## The steps
+
+### 1. Protect your accounts
+
+- **Where:** the security page of your Google, GitHub and Hugging Face
+  accounts.
+- **Do:** turn on two-step sign-in with an app or a passkey, not SMS.
+- **Cost:** free. **At most:** $0.
+- **More:** [`SECURITY.md`](SECURITY.md), "The owner's tasks", 1 and 2.
+
+### 2. Add your card at Google
+
+- **Where:** <https://console.cloud.google.com/billing>
+- **Do:** make a billing account and add the card.
+- **Cost:** nothing by itself. **At most:** $0 now. Step 3 makes the $10 limit
+  before anything that can cost money.
+
+### 3. Run the setup script
+
+- **Where:** <https://console.cloud.google.com>, then the **`>_`** button at
+  the top. A black window opens. Type the three lines in
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6, "The one command".
+- **Do:** read each step on the screen and type `yes`, or `no` to stop. You can
+  run it again at any time.
+- **It makes:** the $10 limit and the off switch, the database, **the emails
+  that warn you**, the link to GitHub, and the web app's project.
+- **Cost:** about $0 while nobody uses it. The emails are free until at least
+  September 2027, then about 70 cents a month. **At most:** the $10 limit.
+
+### 4. Do the list the script prints
+
+- **Where:** GitHub, the repository's **Settings**, and
+  <https://console.firebase.google.com>. The script prints each address.
+- **Do:** make GitHub ask you before every upload, copy the names it prints,
+  and switch on the web app's hosting. If Firebase offers the **Blaze** plan
+  for the web app's project, say **no**.
+- **Cost:** free. **At most:** $0.
+
+### 5. Turn on Google sign-in
+
+- **Where:** <https://console.firebase.google.com>, the **server's** project,
+  not the web app's.
+- **Do:** [`ACCOUNTS_SETUP.md`](ACCOUNTS_SETUP.md), sections 1 and 2. Skip
+  every part marked "Apple, later". Then, for the web app's values: the gear →
+  **Project settings** → **Your apps** → **`</>`**. Copy the five values into
+  GitHub as [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1, lists them.
+- If it offers **Identity Platform**, say **no**. It is not needed.
+- **Cost:** free. **At most:** $0.
+
+### 6. Turn on App Check
+
+It helps the server know that a menu came from our site and not from a robot.
+
+- **Where:** <https://www.google.com/recaptcha/admin> for a key, then
+  Firebase, the server's project → **App Check** → **Apps**.
+- **Do:** the **Web** line of [`ACCOUNTS_SETUP.md`](ACCOUNTS_SETUP.md),
+  section 7. If Google asks which project the key belongs to, choose the
+  **web app's** project, because it has no card.
+- **Cost:** free for a number of checks a month. Read the number on Google's
+  page when you make the key; we have not checked it. **At most:** $0, because
+  that project has no card.
+- **Two weeks after the launch** it is made stricter:
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 15.
+
+### 7. Make the operator password
+
+You need it to open the review page: reports, and menus that wait for you.
+
+- **Where:** the same black window as step 3.
+- **Do:** type `openssl rand -base64 48`. It prints a long password. Save it in
+  your password manager. Then store it with the command in
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6, step 5. **Then run
+  the script of step 3 again**, so that the server may read it.
+- Never send it to anyone, and never put it in GitHub.
+- **Cost:** free (6 stored keys are free, then 6 cents each a month).
+  **At most:** inside the $10 limit.
+
+### 8. Press the Deploy button for the server
+
+- **Where:** GitHub → **Actions** → **Deploy** → **Run workflow**. Choose
+  **server**. Then open the run and **approve** it.
+- **Cost:** about $0 with few users: the first 50 hours of work each month are
+  free. **At most:** the $10 limit.
+- This is the first moment the server is online.
+
+### 9. Finish the emails and test the off switch
+
+- **Where:** the black window again.
+- **Do:** run the script of step 3 once more. It adds a daily email when a
+  report waits too long. Then
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6: step 7b sends you a
+  test email, and step 8 tests the off switch.
+- **Do not go on if the email does not arrive or the switch does not work.**
+- **Cost:** free. **At most:** inside the $10 limit.
+
+### 10. Press the Deploy button for the web app
+
+- **Where:** as in step 8, and choose **web app**. The site's address is in
+  [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1.
+- **Cost:** free. **At most:** $0.
+
+### 11. Try it before you tell people
+
+- **Where:** your phone.
+- **Do:** the list in [`RELEASE.md`](RELEASE.md), section 1, "After it, on the
+  real site". The review page is the site's address with `/admin` at the end.
+- **Cost:** free. **At most:** inside the $10 limit.
+
+## Not now
+
+- **Sign in with Apple** and the App Store: $99 a year.
+- **Google Play:** $25 once.
+- **Premium:** off. It can be sold only in the stores, and it waits for sync
+  (#658).
+- **Tips:** if you want them on the web, open a tip page and write your story
+  first ([`TIPS_SETUP.md`](TIPS_SETUP.md), "Web build"). Until then the app
+  shows no tip page.

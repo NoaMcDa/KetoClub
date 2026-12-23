@@ -63,7 +63,7 @@ the launch is GitHub epic #851.
   one step in Xcode that turns them on (`docs/RUNNING_IOS.md`). Until then a Hebrew
   iPhone may show them in English.
 - The speed budgets need a real phone on a real network (#65,
-  `docs/RELEASE.md` section 5).
+  `docs/RELEASE.md` section 7).
 - The web build has been walked in headless Chrome only: in CI, for the
   policy of D60 and in the sweep of 2026-12-22 (#804). Safari and Firefox are
   unseen. `docs/VISUAL_AUDIT.md` compared the screens with the designs, at the

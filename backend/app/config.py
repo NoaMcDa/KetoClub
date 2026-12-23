@@ -444,7 +444,7 @@ class Settings(BaseSettings):
     # downloaded up to the PDF cap (D35): POST /v1/website-menu reads it here,
     # within the reader's own page caps, and nothing that size is uploaded
     # (POST /v1/website/fetch hands it to a phone, which shrinks it to a scan
-    # page before /v1/scan). The app's websiteMaxPdfBytes is the same number.
+    # page before /v1/scan).
     WEBSITE_MAX_HTML_BYTES: int = 2 * 1024 * 1024
     WEBSITE_MAX_PDF_BYTES: int = 32 * 1024 * 1024
     # robots.txt is read up to this many bytes (RFC 9309 asks for at least

@@ -702,10 +702,32 @@ void main() {
     });
 
     test('entitlementFor gives the preview only for "preview"', () {
-      expect(entitlementFor('preview'), isA<PreviewEntitlement>());
-      expect(entitlementFor(' Preview '), isA<PreviewEntitlement>());
+      Entitlement onDebugPhone(String configured) =>
+          entitlementFor(configured, runsInBrowser: false, released: false);
+
+      expect(onDebugPhone('preview'), isA<PreviewEntitlement>());
+      expect(onDebugPhone(' Preview '), isA<PreviewEntitlement>());
       for (final other in ['', 'on', 'store', 'true', 'previews']) {
-        expect(entitlementFor(other), isA<NullEntitlement>(), reason: other);
+        expect(onDebugPhone(other), isA<NullEntitlement>(), reason: other);
+      }
+    });
+
+    test('no web build and no released build sells Premium, whatever it was '
+        'asked for (issues #829, #830)', () {
+      for (final (runsInBrowser, released) in [
+        (true, false),
+        (true, true),
+        (false, true),
+      ]) {
+        expect(
+          entitlementFor(
+            'preview',
+            runsInBrowser: runsInBrowser,
+            released: released,
+          ),
+          isA<NullEntitlement>(),
+          reason: 'browser: $runsInBrowser, released: $released',
+        );
       }
     });
   });

@@ -135,6 +135,7 @@ final class MenuController extends ChangeNotifier {
     this._menuStore = const NoMenuStoreClient(),
     this._facts = const NoMenuFactsService(),
     this._preferences,
+    this._onMapChanged,
   ]) {
     _preferences?.addListener(_onPreferencesChanged);
   }
@@ -158,6 +159,10 @@ final class MenuController extends ChangeNotifier {
 
   /// The person's preferences, or null where only keto is judged.
   final DietPreferencesController? _preferences;
+
+  /// Told when [namePlace] put the menu on the map, so the map reads itself
+  /// again (issue #830).
+  final VoidCallback? _onMapChanged;
 
   /// The facts of [menu], or null until they are read. Kept so that a
   /// changed choice is judged again with no request.
@@ -1290,7 +1295,10 @@ final class MenuController extends ChangeNotifier {
     final result = await pending;
     // Only now is the menu on the map this very one: a menu waiting for
     // review is not (D62).
-    if (result is MenuStored) await _keepAsPlaced(menu, place, analysis);
+    if (result is MenuStored) {
+      await _keepAsPlaced(menu, place, analysis);
+      _onMapChanged?.call();
+    }
     return switch (result) {
       MenuStored(:final created) => PlaceNamedAndShared(created: created),
       MenuQueuedForReview() => const PlaceSentForReview(),
