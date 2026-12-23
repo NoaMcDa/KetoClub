@@ -200,15 +200,15 @@ class Settings(BaseSettings):
     # every client: uploads to POST /v1/menus, the copy /v1/website-menu
     # keeps of the menu it read, suggestions, reports, confirmations,
     # profiles and the fresh Keton answers it keeps, in any hour and in any
-    # day (both windows slide). A write that needs no account may take a window to half of its cap only. 0
-    # refuses every write. Sized to Firestore's free tier of 20,000
-    # writes a day: an upload writes 4 to 6 documents, so 3,300 uploads are
-    # at most 19,800 writes (D56, amended by D60). Past either → a write is
-    # 429 storeRateLimited, and /v1/website-menu answers
-    # without storing. At 80% of either, one warning log line ("menus store
-    # writes near cap"). In memory: at most one instance runs (#666), and a
-    # restart starts it again from zero (#172). The operator's seed is not
-    # counted.
+    # day (both windows slide). A write that needs no account may take a
+    # window to half of its cap only. 0 refuses every write. Sized to
+    # Firestore's free tier of 20,000 writes a day: an upload writes 4 to 6
+    # documents, so 3,300 uploads are at most 19,800 writes (D56, amended by
+    # D60). Past either, a write is 429 storeRateLimited, and
+    # /v1/website-menu answers without storing. At 80% of either, one warning
+    # log line ("menus store writes near cap"). In memory: at most one
+    # instance runs (#666), and a restart starts it again from zero (#172).
+    # The operator's seed is not counted.
     MENU_STORE_WRITES_PER_HOUR: Annotated[int, Field(ge=0)] = 500
     MENU_STORE_WRITES_PER_DAY: Annotated[int, Field(ge=0)] = 3300
 

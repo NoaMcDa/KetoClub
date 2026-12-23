@@ -98,11 +98,10 @@ WEBSITE_PARSE_BUDGET_SECONDS: Final = 10.0
 before the request is 504 ``timeout`` (#268)."""
 
 WEBSITE_MAX_HTML_BYTES: Final = 2 * 1024 * 1024
-"""The largest page. The app's ``websiteMaxHtmlBytes`` is the same number."""
+"""The largest page."""
 
 WEBSITE_MAX_PDF_BYTES: Final = 32 * 1024 * 1024
-"""The largest PDF, read here and never uploaded (D35). The app's
-``websiteMaxPdfBytes`` is the same number."""
+"""The largest PDF, read here and never uploaded (D35)."""
 
 WEBSITE_MAX_ROBOTS_BYTES: Final = 512 * 1024
 """How much of robots.txt is read (RFC 9309 asks for at least 500 KiB)."""
