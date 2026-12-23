@@ -335,15 +335,24 @@ String? factsProviderFor({
 /// `preview` gives [PreviewEntitlement]: the gates and the paywall show as
 /// they will, and Subscribe turns Premium on in memory, charging nothing.
 /// Anything else, the empty default included, gives [NullEntitlement],
-/// which sells nothing and gates nothing. No value reaches a store yet:
-/// the store products do not exist, so a store-backed entitlement is
-/// future work. Neither answer performs I/O.
+/// which sells nothing and gates nothing. So does every build that
+/// [runsInBrowser]: only a store can sell Premium, and the web has none
+/// (issue #829). And so does every [released] build, whatever it was asked
+/// for: the preview gives Premium away (issue #830). No value reaches a
+/// store yet: the store products do not exist, so a store-backed
+/// entitlement is future work. Neither answer performs I/O.
 ///
 /// A pure, top-level function so `di_test.dart` can cover every branch.
-Entitlement entitlementFor(String configured) =>
-    configured.trim().toLowerCase() == 'preview'
-    ? PreviewEntitlement()
-    : const NullEntitlement();
+Entitlement entitlementFor(
+  String configured, {
+  required bool runsInBrowser,
+  required bool released,
+}) {
+  if (runsInBrowser || released) return const NullEntitlement();
+  return configured.trim().toLowerCase() == 'preview'
+      ? PreviewEntitlement()
+      : const NullEntitlement();
+}
 
 /// Komeet's backend address parsed from [configured], or null when there
 /// is none (`backend_plan.md` §4.1).
@@ -806,7 +815,11 @@ AppDependencies buildDependencies() {
     ),
     // Komeet Premium (issue #664, D53): sells nothing unless the build
     // asks for the preview, so the default app gates nothing.
-    entitlement: entitlementFor(_configuredPremium),
+    entitlement: entitlementFor(
+      _configuredPremium,
+      runsInBrowser: kIsWeb,
+      released: kReleaseMode,
+    ),
     // Read and written only when Premium is sold; on the device only.
     paywallHistory: PrefsPaywallHistoryStore(
       load: SharedPreferences.getInstance,

@@ -583,6 +583,14 @@ row. On Cloud Run `deploy_service.sh` passes the engine, the model and the
 month's cap, off by default, and mounts the key from Secret Manager
 (`docs/DEPLOY_CLOUD_RUN.md`, section 18).
 
+**A model with no key (D75).** Two entries, `gemini-3.1-flash-lite-cloud` and
+`gemini-3.5-flash-lite-cloud`, are asked through the Google Cloud project the
+server runs in. For each request, after its cost is held, the server asks the
+instance's metadata server for the project's id and a short-lived token, and
+keeps neither. There is no key and no new setting. It works on Google Cloud
+only: on your computer the route answers 502 `badResponse`, and nothing is
+sent to the model or billed.
+
 **How a menu is read** (`app/services/facts_extract.py`). Batches of
 `FACTS_BATCH_DISHES`, at most `FACTS_MAX_CONCURRENT_REQUESTS` at once, over
 the package the bake-off uses (`app/facts_model/`: instructions, request
@@ -608,7 +616,7 @@ month=2026-12 used_usd=5.61 cap_usd=7.00`. Two things it is not:
 - **Not the bill.** It is counted at the table's prices, so a price that
   changed is counted wrong until the table is edited. Set a spending limit in
   the provider's console too: the Google Cloud budget and its kill switch
-  (D60) do not see another provider's bill.
+  (D60) do not see another provider's bill. They do see a D75 model's.
 - **Not a fair share.** Nobody has a share of their own, so someone
   determined can use up a month's money (never more). Cached menus keep
   answering, and everyone else gets `budgetSpent` until the month ends.

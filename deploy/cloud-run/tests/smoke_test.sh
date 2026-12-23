@@ -195,6 +195,7 @@ expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3
 expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"
 expect "an existing secret is mounted, and no other" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest --labels"
 expect "dish facts are off by default (#777)" "^FACTS_ENGINE: 'off'$"
+absent "and nothing asks for a model's permission (D75)" "ketoclubModelCaller|aiplatform"
 expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
 expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
@@ -266,12 +267,31 @@ refuses "a cap that is not a number" env "${facts[@]}" FAKE_SECRETS="ketoclub-cl
   FACTS_MONTHLY_BUDGET_USD=USD10 "${scripts}/deploy_service.sh"
 refuses "a model budget over the owner's 7 dollars (D65)" env "${facts[@]}" \
   FAKE_SECRETS="ketoclub-cloudflare-" FACTS_MONTHLY_BUDGET_USD=7.01 "${scripts}/deploy_service.sh"
+own=(FACTS_ENGINE=model FACTS_MODEL=gemini-3.1-flash-lite-cloud FAKE_FIRESTORE=1 IMAGE="${image}")
+refuses "that budget for the project's own model too (D75)" env "${own[@]}" \
+  FACTS_MONTHLY_BUDGET_USD=7.01 "${scripts}/deploy_service.sh"
 refuses "an unknown facts engine" env FACTS_ENGINE=on FAKE_FIRESTORE=1 IMAGE="${image}" \
   "${scripts}/deploy_service.sh"
 absent "none of them deployed" "run deploy"
 fresh
 env "${facts[@]}" FAKE_SECRETS="ketoclub-cloudflare-" "${scripts}/deploy_service.sh" >/dev/null
 expect "the model stops at 7 dollars by default" "^FACTS_MONTHLY_BUDGET_USD: '7'$"
+absent "a model with a key needs no role in the project" "ketoclubModelCaller|aiplatform"
+fresh
+env "${own[@]}" "${scripts}/deploy_service.sh" >/dev/null
+expect "the project's own model is deployed (D75)" "^FACTS_MODEL: 'gemini-3.1-flash-lite-cloud'$"
+expect "with no key mounted" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest --labels"
+absent "and no key of any other kind" "API_KEY|api-key"
+expect "its service is enabled" "services enable --project test-project aiplatform.googleapis.com"
+expect "a role that may ask it and nothing else" "iam roles create ketoclubModelCaller --project test-project .*--permissions aiplatform.endpoints.predict --format none"
+expect "the server has that role" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller "
+absent "and no wider one" "roles/(aiplatform|editor|owner)"
+fresh
+printf '%s\n' "firestore databases create x" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller " \
+  >"${work}/granted"
+env "${own[@]}" PROJECT_ID=test-project FAKE_PROJECTS=test-project FAKE_STATE="${work}/granted" "${scripts}/deploy_service.sh" >/dev/null
+expect "a second deploy goes through" "run deploy"
+absent "and changes no role (the GitHub deploys may not)" "services enable|iam roles|projects add-iam-policy-binding"
 fresh
 # The cap's values are constants in config.sh: the environment cannot raise
 # them (#666).

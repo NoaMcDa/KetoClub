@@ -55,7 +55,7 @@ from app.facts_model.providers import (
     Outcome,
     RequestSettings,
     build_body,
-    destination,
+    can_sign,
     retry_delay,
     send_once,
 )
@@ -135,7 +135,7 @@ class FactsExtractor(Protocol):
 
     @property
     def ready(self) -> bool:
-        """Whether it has what it needs to be asked (a key)."""
+        """Whether it has what it needs to be asked (a key, or none)."""
         ...
 
     async def extract(
@@ -239,11 +239,7 @@ class ModelExtractor:
 
     @property
     def ready(self) -> bool:
-        try:
-            destination(self._entry, self._env)
-        except MissingSecret:
-            return False
-        return True
+        return can_sign(self._entry, self._env)
 
     def _body(self, user: str, *, max_output: int) -> dict[str, Any]:
         ask = RequestSettings(effort=self._entry.effort, max_output_tokens=max_output)

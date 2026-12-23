@@ -31,7 +31,7 @@ It cannot be run with `dart run`: everything it times imports
   The table prints to the `flutter run` console. The screen stays blank
   because the entry point never calls `runApp`. The 60-dish payloads are
   generated in code, so nothing has to be copied to the device. Copy the
-  medians into `docs/RELEASE.md` §5.
+  medians into `docs/RELEASE.md` §7.
 - **On the host** (relative cost and regressions only, not the budget):
   ```bash
   flutter test test/tool/perf_menu_test.dart --reporter expanded

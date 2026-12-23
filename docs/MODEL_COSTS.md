@@ -1,5 +1,7 @@
 > Researched on 2026-12-22 by reading each provider's own public pricing and documentation pages on the web (no account, no API call, nothing measured); copied here unchanged below this line for the fact bake-off (D64, proposed), whose price table is `backend/app/facts_model/prices.json`.
 
+> **Added 2026-12-23 (D75).** Two of these models can be asked through the server's own Google Cloud project, with no key. Prices per 1M tokens, input / output, standard tier, global endpoint, read on Google Cloud's [pricing page](https://cloud.google.com/vertex-ai/generative-ai/pricing): Gemini 3.1 Flash-Lite $0.25 / $1.50 and Gemini 3.5 Flash-Lite $0.30 / $2.50, the same as with a key (rows below). A regional endpoint costs 10% more ($0.275 / $1.65 and $0.33 / $2.75) and is not used. Thinking is billed as output. Google says it bills only requests that answer 200. The page was read through a tool that may serve a stored copy (one was from 2026-10-27), so read it again before turning this on. One menu of the size assumed below costs $0.011 on 3.1 and $0.0174 on 3.5, so $7 buys about 630 or 400 menus. Not confirmed: a free allowance (none is assumed), when 3.1 is withdrawn on this route, and the price of Gemma there, so Gemma has no entry and cannot be asked this way.
+
 # Fact extractor: what the cheapest workable model route costs
 
 Researched 2026-12-22. Every price below was read on the provider's own page unless it is marked third-party or estimate.

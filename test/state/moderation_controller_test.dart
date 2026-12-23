@@ -87,6 +87,27 @@ void main() {
     expect(controller.isBusy('a'), isFalse);
   });
 
+  test('only an approval that went through says the map changed (issue '
+      '#830)', () async {
+    var changes = 0;
+    final telling = ModerationController(
+      client: client,
+      onMapChanged: () => changes++,
+    );
+    addTearDown(telling.dispose);
+    await telling.unlock(fakeOperatorToken);
+    final [first, second] = telling.queue!.items;
+
+    client.reviewFailure = ModerationFailureReason.timeout;
+    await telling.review(first, ReviewAction.approve);
+    client.reviewFailure = null;
+    await telling.review(second, ReviewAction.reject);
+    expect(changes, 0);
+
+    await telling.review(first, ReviewAction.approve);
+    expect(changes, 1);
+  });
+
   test('an edited item stays in the queue with its new words', () async {
     await controller.unlock(fakeOperatorToken);
     final item = controller.queue!.items.last;

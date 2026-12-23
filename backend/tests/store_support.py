@@ -46,6 +46,15 @@ def store_settings(**overrides: object) -> Settings:
     return settings_with(**fields)
 
 
+def require_emulator() -> None:
+    """Skips the test where no emulator runs, or fails it where one must."""
+    if EMULATOR:
+        return
+    if os.environ.get("FIRESTORE_EMULATOR_REQUIRED"):
+        pytest.fail("FIRESTORE_EMULATOR_REQUIRED but no emulator host")
+    pytest.skip("FIRESTORE_EMULATOR_HOST is not set (no emulator)")
+
+
 def emulator_documents() -> Documents:
     """The real client against the emulator, in a project of its own."""
     from app.store.firestore_documents import FirestoreDocuments
@@ -72,10 +81,7 @@ async def open_store(
     elif kind == "firestore-memory":
         store = FirestoreStore(InMemoryDocuments())
     elif kind == "firestore-emulator":
-        if not EMULATOR:
-            if os.environ.get("FIRESTORE_EMULATOR_REQUIRED"):
-                pytest.fail("FIRESTORE_EMULATOR_REQUIRED but no emulator host")
-            pytest.skip("FIRESTORE_EMULATOR_HOST is not set (no emulator)")
+        require_emulator()
         store = FirestoreStore(emulator_documents())
     else:  # pragma: no cover - a typo in a test
         raise ValueError(kind)

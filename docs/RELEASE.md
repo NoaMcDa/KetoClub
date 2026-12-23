@@ -2,7 +2,8 @@
 
 What a release verifies by hand: CI, the backend smoke test, real fixtures,
 the two release builds, a security review, and a walk of the core flows on
-real devices. This is a checklist, not a design document; see
+real devices. The web is released first, the stores later. This is a
+checklist, not a design document; see
 `architecture.md` for the design and `HANDOFF.md` for what is still
 unfinished.
 
@@ -12,7 +13,50 @@ OpenRouter, then a Gemini smoke curl and a phone with its own Gemini key
 The one model is Keton, on the backend, and a Keton bundle has its own
 release runbook (`docs/MODEL_RELEASE.md`).
 
-## 1. Pre-release checklist
+## 1. The web launch
+
+The owner decided on 2026-12-23: **the web comes first** (#829), with
+Google sign-in only (D70), with sharing, reports and suggestions on, and with
+Premium off (#830). A web launch needs no store, no Apple membership and no
+phone build. Everything about the stores waits in section 3.
+
+### Before the first upload
+
+- [ ] The owner has done the steps of [`LAUNCH_SETUP.md`](LAUNCH_SETUP.md) up
+      to the Deploy button.
+- [ ] Section 2 is done for the commit being released: CI, the backend, the
+      web build and its policy, the gates, the security review.
+- [ ] The variables of [`DEPLOY_WEB.md`](DEPLOY_WEB.md) section 1 are set:
+      the five `KETOCLUB_FIREBASE_*` values and the App Check site key. Leave
+      `KETOCLUB_APPLE_SIGN_IN` unset. `KETOCLUB_TIP_URL` is optional: without
+      it there is no Support page. Set it only once the owner's story on that
+      page is written; it is a placeholder today.
+- [ ] The owner has decided whether the site may open without a privacy policy
+      page (#659). There is none yet; the app has its terms of use.
+- [ ] CI's "Backend store on the Firestore emulator" job is green. It holds
+      the whole route of a shared menu
+      (`backend/tests/test_launch_route.py`), and
+      `web_launch_flow_test.dart` holds the app's half.
+
+### After it, on the real site
+
+- [ ] Walk the route once with a real account: sign in with Google, share a
+      menu, find it on the map, report it from another browser that is not
+      signed in, then approve the report on `/admin` and see it leave the map.
+      Another browser can go on showing it for up to 2 minutes.
+- [ ] Open the site in **Safari on an iPhone** and in **Chrome on an Android
+      phone**: the map, a pasted menu, a photographed page, the waiter card,
+      Hebrew.
+- [ ] Add it to the home screen on both (iPhone: Share → Add to Home Screen.
+      Android: ⋮ → Install app). It is called Komeet, has the green icon,
+      opens on the map with no address bar, and keeps its Recent list.
+- [ ] **Sign in from the home screen app too, on both.** Google opens a second
+      window there, and nobody has tried it on a phone.
+- [ ] Nothing offers Premium, and Support Komeet, if it is shown, opens the
+      owner's tip page. A build for the web cannot sell Premium (D76).
+- [ ] The two-week App Check dates are written down (section 2).
+
+## 2. Checks for every release
 
 ### CI
 
@@ -53,17 +97,7 @@ release runbook (`docs/MODEL_RELEASE.md`).
       [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,
       publish and pin, rollback, approval).
 
-### Phones with and without a backend
-
-- [ ] On a real iPhone and a real Android phone, with no
-      `KETOCLUB_BACKEND_URL` define: paste a menu and see rules verdicts,
-      the engine chip reading "Rules". There is no key field in Settings
-      (D32).
-- [ ] With the define pointing at a reachable backend: the same menu reads
-      Keton's or the server's rules verdicts, and a photographed page is read
-      (D33).
-
-### Release builds
+### The web build
 
 - [ ] Web: built and served by **Firebase Hosting** (architecture.md D65),
       from Actions → Deploy → "web app", which runs
@@ -86,26 +120,6 @@ release runbook (`docs/MODEL_RELEASE.md`).
       (`docs/DEPLOY_WEB.md`, "What the policy allows"). A new violation is a
       blocked request: allow it in `web_headers.py` with a reason, or find
       out why the app makes it.
-- [ ] Android:
-      ```bash
-      flutter build apk --release
-      ```
-      `android/app/build.gradle.kts`'s `release` block still points
-      `signingConfig` at the debug config (its own comment says so). A real
-      release needs a keystore the user supplies and a proper
-      `signingConfig` swapped in before this build is store-ready; until
-      then the command succeeds but produces a debug-signed APK.
-- [ ] iOS:
-      ```bash
-      flutter build ipa
-      ```
-      Needs, supplied by the user, not in this repository: an active Apple
-      Developer Program membership, a distribution certificate and
-      provisioning profile for bundle id `club.keto.app`, and Xcode signed
-      in to that team (the Runner target's `CODE_SIGN_STYLE` is
-      `Automatic`, so Xcode can pick the profile once a team is set). CI's
-      `ios` job only proves `--no-codesign` builds; it does not exercise
-      signing at all.
 
 ### Version
 
@@ -127,7 +141,7 @@ release runbook (`docs/MODEL_RELEASE.md`).
 
 ### Security review (D52)
 
-Before every store release, App Store or Google Play, with
+Before the web launch, and before every store release, with
 [`docs/SECURITY.md`](SECURITY.md) open:
 
 - [ ] The "Security scanning" CI job is green on the commit being
@@ -170,6 +184,51 @@ every write's App Check token is counted and none is refused.
       app", switch to `enforce-writes` (section 15's commit and redeploy).
       Otherwise wait a week and look again.
 
+## 3. Later: the store releases
+
+Nothing here is needed for the web launch. It waits for the owner's decision
+to pay for the stores: Apple is $99 a year and Google Play is $25 once
+(#829). Section 2 is done for these releases too.
+
+- [ ] Sign in with Apple is on (`docs/ACCOUNTS_SETUP.md`, "Apple, later"), in
+      the iPhone app at least.
+- [ ] The three tips exist in both stores and one of each was bought in the
+      test store (`docs/TIPS_SETUP.md`).
+- [ ] App Check knows both phone apps (`docs/ACCOUNTS_SETUP.md` section 7).
+
+### Phones with and without a backend
+
+- [ ] On a real iPhone and a real Android phone, with no
+      `KETOCLUB_BACKEND_URL` define: paste a menu and see rules verdicts,
+      the engine chip reading "Rules". There is no key field in Settings
+      (D32).
+- [ ] With the define pointing at a reachable backend: the same menu reads
+      Keton's or the server's rules verdicts, and a photographed page is read
+      (D33).
+
+### Phone builds
+
+- [ ] Android:
+      ```bash
+      flutter build apk --release
+      ```
+      `android/app/build.gradle.kts`'s `release` block still points
+      `signingConfig` at the debug config (its own comment says so). A real
+      release needs a keystore the user supplies and a proper
+      `signingConfig` swapped in before this build is store-ready; until
+      then the command succeeds but produces a debug-signed APK.
+- [ ] iOS:
+      ```bash
+      flutter build ipa
+      ```
+      Needs, supplied by the user, not in this repository: an active Apple
+      Developer Program membership, a distribution certificate and
+      provisioning profile for bundle id `club.keto.app`, and Xcode signed
+      in to that team (the Runner target's `CODE_SIGN_STYLE` is
+      `Automatic`, so Xcode can pick the profile once a team is set). CI's
+      `ios` job only proves `--no-codesign` builds; it does not exercise
+      signing at all.
+
 ### Komeet Premium, before it is switched on (D53)
 
 Premium ships switched off (`KETOCLUB_PREMIUM` unset, `NullEntitlement`).
@@ -209,7 +268,7 @@ with cross-device sync (#658)**; no release before that sells it.
 - [ ] Settings → Premium → "Manage subscription" opens the store's own
       subscriptions page on a real iPhone and a real Android phone.
 
-## 2. Device test matrix
+## 4. Device test matrix
 
 ### Targets
 
@@ -243,7 +302,7 @@ Repeat the whole matrix once per target; do not assume a pass on one
 target predicts another; the brightness and RTL rows in particular have no
 web equivalent or behave differently there.
 
-## 3. Rollback
+## 5. Rollback
 
 Nothing is deployed yet (#109): the backend is to run on Cloud Run
 (`docs/DEPLOY_CLOUD_RUN.md`) and the web build on Firebase Hosting
@@ -269,7 +328,7 @@ and undo what was published if one slipped through.
   kill switch first, then the pin back at the previous bundle, then what
   outlives it: [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) §5.
 
-## 4. Known limitations to state in release notes
+## 6. Known limitations to state in release notes
 
 | Limitation | Detail |
 |---|---|
@@ -281,7 +340,7 @@ Also worth a line if still true at release time: no human has reviewed the
 code (`HANDOFF.md`), and Keton has run only on one laptop (`architecture.md`
 D31).
 
-## 5. Performance budget (#65)
+## 7. Performance budget (#65)
 
 The Phase 2 success criterion. Nothing below has been measured yet: every
 cell is blank until someone runs it on the target and writes the number in.
@@ -299,7 +358,7 @@ Do not copy a number from one target into another.
 ### How to take each number
 
 Use a 60-dish menu. Run the app with `flutter run --profile` (not debug)
-and the backend define from §2. On web, throttle to "Fast 4G" in the
+and the backend define from §4. On web, throttle to "Fast 4G" in the
 DevTools network panel; on a phone, use a real 4G connection with Wi-Fi off.
 Time from the tap that opens the menu to the frame where verdicts appear
 (the DevTools Performance view, or a screen recording, both work).

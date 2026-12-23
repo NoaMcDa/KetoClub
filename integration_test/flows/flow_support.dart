@@ -48,6 +48,8 @@ import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
@@ -315,6 +317,17 @@ final class FakeAppDependencies {
   /// a build with no backend.
   SuggestionClient suggestionClient = const NoSuggestionClient();
 
+  /// When set, [dependencies] wires this in place of [menuStoreClient], for
+  /// a flow that runs the real client over a scripted backend.
+  MenuStoreClient? menuStoreOverride;
+
+  /// "Report this restaurant" (issue #660); none by default, as in a build
+  /// with no backend.
+  ReportClient reportClient = const NoReportClient();
+
+  /// The owner's review queue (issue #660); none by default.
+  ModerationClient moderationClient = const NoModerationClient();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -384,7 +397,9 @@ final class FakeAppDependencies {
     qrScanner: qrScanner,
     scannedPages: scannedPages,
     visitHistory: visitHistory,
-    menuStoreClient: menuStoreClient,
+    menuStoreClient: menuStoreOverride ?? menuStoreClient,
+    reportClient: reportClient,
+    moderationClient: moderationClient,
     placeSearchService: placeSearchService,
     restaurantSearchService: restaurantSearchService,
     scanImprovementClient: scanImprovementClient,

@@ -2791,8 +2791,11 @@ earlier text: the file is the record of why.
 | D49 | [Seeding the map from restaurants' own websites](docs/decisions/D49.md) | In force |
 | D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
+| D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md) |
 | D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
 | D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default) |
+| D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default), narrowed by [D76](docs/decisions/D76.md) |
+| D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | In force |
 | D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | Partly replaced by [D74](docs/decisions/D74.md) |
 | D55 | [The shared store keeps the server's own analysis, never the uploader's](docs/decisions/D55.md) | In force |
 | D56 | [A server-wide cap on menu-store writes](docs/decisions/D56.md) | Partly replaced by [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
@@ -2803,7 +2806,7 @@ earlier text: the file is the record of why.
 | D61 | [A phone reads Wolt and 10bis no more: it does what the browser does](docs/decisions/D61.md) | In force |
 | D62 | [Store trust: a replacement waits for the owner, uploads need an account, trust is given by hand](docs/decisions/D62.md) | In force |
 | D63 | [Reports and the 48-hour reminder email the owner; the map's tile provider is switched on the server](docs/decisions/D63.md) | In force |
-| D64 | [Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference](docs/decisions/D64.md) | Partly replaced by [D65](docs/decisions/D65.md); off by default |
+| D64 | [Dish facts and diet profiles: one reading of a dish, a short rule per dietary preference](docs/decisions/D64.md) | Partly replaced by [D65](docs/decisions/D65.md), [D75](docs/decisions/D75.md); off by default |
 | D65 | [The owner's cloud answers: nothing deploys without her](docs/decisions/D65.md) | In force |
 | D66 | [The app is called Komeet](docs/decisions/D66.md) | In force |
 | D67 | [Browser Back and Forward](docs/decisions/D67.md) | In force |
@@ -2814,6 +2817,8 @@ earlier text: the file is the record of why.
 | D72 | [The map's restaurants ship in a file beside the web app](docs/decisions/D72.md) | In force |
 | D73 | [Only the server reads a restaurant's website](docs/decisions/D73.md) | In force |
 | D74 | [Five limits and at most 30 settings](docs/decisions/D74.md) | In force |
+| D75 | [A model asked through the server's own Google project, with no key](docs/decisions/D75.md) | In force; off by default |
+| D76 | [Premium cannot appear in a web build or a released build](docs/decisions/D76.md) | In force |
 
 ---
 

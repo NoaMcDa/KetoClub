@@ -148,6 +148,48 @@
       "price_source": "https://api-docs.deepseek.com/quick_start/pricing",
       "id_source": "https://api-docs.deepseek.com/quick_start/pricing",
       "date_read": "2026-12-22"
+    },
+    {
+      "name": "gemini-3.1-flash-lite-cloud",
+      "label": "Gemini 3.1 Flash-Lite (this server's Google Cloud project)",
+      "company": "Google",
+      "provider": "google-cloud",
+      "model": "gemini-3.1-flash-lite",
+      "id_unverified": false,
+      "base_url": "https://aiplatform.googleapis.com",
+      "key_env": null,
+      "input_usd_per_mtok": 0.25,
+      "output_usd_per_mtok": 1.50,
+      "batch_input_usd_per_mtok": 0.125,
+      "batch_output_usd_per_mtok": 0.75,
+      "json_mode": "schema",
+      "effort": "MINIMAL",
+      "effort_values": ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+      "note": "No key: asked with the server's own identity, from Google Cloud only, and billed in the server's project (D75). The price is the global endpoint's; a regional one costs 10% more. Thinking tokens are billed as output. The same model shuts down on Google's other API on 2027-05-07; the date here was not confirmed.",
+      "price_source": "https://cloud.google.com/vertex-ai/generative-ai/pricing",
+      "id_source": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-flash-lite",
+      "date_read": "2026-12-23"
+    },
+    {
+      "name": "gemini-3.5-flash-lite-cloud",
+      "label": "Gemini 3.5 Flash-Lite (this server's Google Cloud project)",
+      "company": "Google",
+      "provider": "google-cloud",
+      "model": "gemini-3.5-flash-lite",
+      "id_unverified": false,
+      "base_url": "https://aiplatform.googleapis.com",
+      "key_env": null,
+      "input_usd_per_mtok": 0.30,
+      "output_usd_per_mtok": 2.50,
+      "batch_input_usd_per_mtok": 0.15,
+      "batch_output_usd_per_mtok": 1.25,
+      "json_mode": "schema",
+      "effort": "MINIMAL",
+      "effort_values": ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+      "note": "No key: asked with the server's own identity, from Google Cloud only, and billed in the server's project (D75). The price is the global endpoint's; a regional one costs 10% more. Thinking tokens are billed as output.",
+      "price_source": "https://cloud.google.com/vertex-ai/generative-ai/pricing",
+      "id_source": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite",
+      "date_read": "2026-12-23"
     }
   ]
 }
