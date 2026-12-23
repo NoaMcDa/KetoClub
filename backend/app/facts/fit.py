@@ -27,7 +27,7 @@ from app.facts.names import Profile, Verdict
 from app.facts.profiles import verdict
 from app.facts.record import DishFacts
 
-FIT_VERSION: Final = 2
+FIT_VERSION: Final = 3
 """The rules and the profile order a tally was made with. The phone ignores
 a tally of a version it does not know. Bump it, here and in
 ``lib/models/menu_fit.dart``, whenever a verdict or the order of

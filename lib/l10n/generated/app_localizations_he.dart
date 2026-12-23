@@ -3750,6 +3750,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dietGroupGelatin => 'ג\'לטין';
 
   @override
+  String get dietBreadIsTheDish =>
+      'הלחם הוא חלק מהמנה. אפשר לחפש בתפריט סלט או צלחת דומים.';
+
+  @override
   String get dietNoteLowCarbLegumes =>
       'קטניות: בתזונה דלת פחמימות יש מי שאוכלים אותן ויש מי שנמנעים.';
 

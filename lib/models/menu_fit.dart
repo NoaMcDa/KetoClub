@@ -93,7 +93,7 @@ final class MenuFit {
 
   /// The rules and the order of [DietProfile] this build reads a tally by:
   /// `FIT_VERSION` in `backend/app/facts/fit.py`. Change both together.
-  static const int version = 2;
+  static const int version = 3;
 
   static final RegExp _digits = RegExp(r'^[0-9]+$');
 

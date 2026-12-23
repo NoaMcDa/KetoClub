@@ -168,6 +168,168 @@ void main() {
       );
     });
 
+    group('bread (D80)', () {
+      const wheat = {
+        FactGroup.gluten: FactRole.core,
+        FactGroup.grains: FactRole.core,
+        FactGroup.refinedGrain: FactRole.core,
+      };
+      final sandwich = dishFacts(
+        groups: {
+          ...wheat,
+          FactGroup.meat: FactRole.core,
+          FactGroup.dairy: FactRole.removable,
+        },
+        evidence: {FactGroup.dairy: 'גבינה'},
+        carbFacts: {CarbFact.inBread},
+        carbLoad: CarbLoad.high,
+        bread: DishBread.isTheDish,
+      );
+      final pita = dishFacts(
+        groups: {
+          for (final group in wheat.keys) group: FactRole.removable,
+          FactGroup.meat: FactRole.core,
+        },
+        evidence: {FactGroup.gluten: 'פיתה'},
+        carbFacts: {CarbFact.ketoCore, CarbFact.inBread},
+        bread: DishBread.askForPlate,
+      );
+
+      test('a sandwich is refused, and the card points to a similar '
+          'dish', () {
+        for (final profile in [
+          DietProfile.keto,
+          DietProfile.lowCarb,
+          DietProfile.glutenFree,
+          DietProfile.paleo,
+          DietProfile.wholeFood,
+        ]) {
+          final (:dish, :report) = _judge(sandwich, {
+            profile,
+          }, name: 'כריך עוף וגבינה');
+          expect(dish?.verdict, DishVerdict.nonKeto, reason: '$profile');
+          // Paleo refuses the sandwich, not the cheese that can go.
+          expect(report?.breadIsTheDish, isTrue, reason: '$profile');
+          expect(dish?.modification, isNull);
+        }
+      });
+
+      test('the hint is not given where something else refuses the dish '
+          'too', () {
+        final both = _judge(sandwich, {
+          DietProfile.glutenFree,
+          DietProfile.vegan,
+        });
+        expect(both.dish?.verdict, DishVerdict.nonKeto);
+        expect(both.report?.breadIsTheDish, isFalse);
+        expect(
+          _judge(sandwich, {DietProfile.vegan}).report?.breadIsTheDish,
+          isFalse,
+        );
+        // The cheese is a change, and the bread is what refuses the dish.
+        expect(
+          _judge(sandwich, {
+            DietProfile.glutenFree,
+            DietProfile.dairyFree,
+          }).report?.breadIsTheDish,
+          isTrue,
+        );
+        final dough = dishFacts(
+          groups: wheat,
+          carbFacts: {CarbFact.carbBody},
+          carbLoad: CarbLoad.high,
+        );
+        expect(
+          _judge(dough, {DietProfile.glutenFree}).report?.breadIsTheDish,
+          isFalse,
+        );
+      });
+
+      test('cheese in a sandwich is still left out for dairy-free', () {
+        final (:dish, :report) = _judge(sandwich, {DietProfile.dairyFree});
+        expect(dish?.modification, 'בלי גבינה');
+        expect(report?.breadIsTheDish, isFalse);
+      });
+
+      test('a filling in a pita is asked for on a plate, once', () {
+        for (final chosen in [
+          {DietProfile.glutenFree},
+          {DietProfile.lowCarb},
+          {DietProfile.paleo, DietProfile.wholeFood},
+          {DietProfile.keto, DietProfile.glutenFree, DietProfile.lowCarb},
+        ]) {
+          for (final heading in ['עיקריות', 'עיקריות (ללא שינויים)']) {
+            final (:dish, :report) = _judge(
+              pita,
+              chosen,
+              name: 'שווארמה בפיתה',
+              category: heading,
+            );
+            expect(dish?.verdict, DishVerdict.modifiable);
+            expect(dish?.modification, 'יש את זה בצלחת?', reason: '$chosen');
+            expect(report?.askFirst, isTrue);
+            expect(report?.breadIsTheDish, isFalse);
+          }
+        }
+        expect(
+          _judge(pita, {
+            DietProfile.glutenFree,
+          }, name: 'Shawarma in a pita').dish?.modification,
+          'Do you have this on a plate?',
+        );
+        expect(
+          _judge(pita, {DietProfile.lowCarb}).report?.reasons.single,
+          isA<CarbsReason>(),
+        );
+      });
+
+      test('gluten-free bread that the menu offers is chosen, and is no '
+          'plate', () {
+        for (final bread in [DishBread.isTheDish, DishBread.none]) {
+          final offered = dishFacts(
+            groups: {
+              FactGroup.gluten: FactRole.removable,
+              FactGroup.grains: FactRole.core,
+              FactGroup.meat: FactRole.core,
+            },
+            optionExists: {FactGroup.gluten},
+            carbFacts: {CarbFact.inBread},
+            carbLoad: CarbLoad.high,
+            bread: bread,
+          );
+          final line = _judge(offered, {
+            DietProfile.glutenFree,
+          }).dish?.modification;
+          expect(line, 'את האפשרות בלי גלוטן, בבקשה');
+        }
+      });
+
+      test('a vegan soup of the day fits a vegan and is asked about for '
+          'gluten', () {
+        final soup = dishFacts(
+          proteinLevel: ProteinLevel.unknown,
+          carbLoad: CarbLoad.unknown,
+          carbFacts: {CarbFact.missingInfo},
+          ruledOut: {
+            FactGroup.meat,
+            FactGroup.fishSeafood,
+            FactGroup.egg,
+            FactGroup.dairy,
+            FactGroup.honey,
+            FactGroup.gelatin,
+          },
+        );
+        expect(
+          _judge(soup, {DietProfile.vegan}).dish?.verdict,
+          DishVerdict.orderAsIs,
+        );
+        expect(
+          _judge(soup, {DietProfile.glutenFree}).dish?.modification,
+          dietAskContentsHe,
+        );
+      });
+    });
+
     test('low carb gives its own lines and says the reason is carbs', () {
       final (:dish, :report) = _judge(
         dishFacts(

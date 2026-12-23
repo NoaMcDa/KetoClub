@@ -22,15 +22,20 @@ The rules beyond the schema, each named in ``docs/DIET_PROFILES.md``:
   (:data:`app.facts.names.SUBSETS`);
 * ``also_possible`` names only groups whose role is ``removable`` or
   ``core``, and ``also_dairy_kind`` is given only when it names ``dairy``;
+* ``bread`` is given only on a dish with ``in_bread``, and says that the
+  bread is the dish only when ``grains`` is ``core`` and nothing is a
+  ``keto_core``;
+* ``ruled_out`` names only groups whose role is ``none``;
 * the item type, carb facts and carb flags pass Keton's own nine checks;
 * ``carb_load`` and the two sweetener groups agree with Keton's carb facts
   (:func:`carb_consistency`), which is what keeps low carb from ever being
   stricter than keto.
 
-**Three keys are the server's own** (:data:`SERVER_KEYS`, D78). They are not
-in the schema file, so no model is asked for them and none may write them:
-:mod:`app.facts.dish_table` adds them to a record that was read. A record
-without them is complete.
+**Five keys are the server's own** (:data:`SERVER_KEYS`, D78 and D80). They
+are not in the schema file, so no model is asked for them and none may write
+them: :mod:`app.facts.dish_table`, :mod:`app.facts.bread` and
+:mod:`app.facts.menu_says` add them to a record that was read. A record without
+them is complete.
 
 Pure: no I/O, no clock, no network.
 """
@@ -45,6 +50,7 @@ from app.facts.names import (
     ROLE_STRENGTH,
     SUBSETS,
     SWEETENERS,
+    Bread,
     CarbLoad,
     DairyKind,
     Group,
@@ -72,7 +78,13 @@ OPTIONAL_KEYS: Final[tuple[str, ...]] = (
 )
 """The keys a record may leave out; a missing one reads as empty or none."""
 
-SERVER_KEYS: Final[tuple[str, ...]] = ("also_possible", "also_dairy_kind", "potato")
+SERVER_KEYS: Final[tuple[str, ...]] = (
+    "also_possible",
+    "also_dairy_kind",
+    "potato",
+    "bread",
+    "ruled_out",
+)
 """The keys the server adds in code (module docstring)."""
 
 _GROUP_NAMES: Final = frozenset(Group)
@@ -122,6 +134,11 @@ class DishFacts:
     """Which dairy hides there, when :attr:`also_possible` names it."""
     potato: bool = False
     """Whether the dish's words name a potato, which is in no group."""
+    bread: Bread = Bread.NONE
+    """What the bread around the dish is to it."""
+    ruled_out: frozenset[Group] = frozenset()
+    """The groups that the menu's own mark says are not in a dish it says
+    little else about: a vegan soup of the day."""
 
 
 def _enum_error(key: str, value: object, allowed: frozenset[str]) -> list[str]:
@@ -179,12 +196,14 @@ _ENUM_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("protein_level", frozenset(ProteinLevel)),
     ("carb_load", frozenset(CarbLoad)),
     ("also_dairy_kind", frozenset(DairyKind)),
+    ("bread", frozenset(Bread)),
 )
 _LIST_KEYS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
     ("option_exists", _GROUP_NAMES),
     ("carb_facts", frozenset(FACTS)),
     ("carb_flags", frozenset(FLAGS)),
     ("also_possible", _GROUP_NAMES),
+    ("ruled_out", _GROUP_NAMES),
 )
 
 
@@ -235,6 +254,8 @@ def _build(record: Mapping[str, object]) -> DishFacts:
             cast(str, record.get("also_dairy_kind", also_kind)),
         ),
         potato=cast(bool, record.get("potato", False)),
+        bread=Bread(cast(str, record.get("bread", "none"))),
+        ruled_out=frozenset(map(Group, cast(list[str], record.get("ruled_out", [])))),
     )
 
 
@@ -287,6 +308,8 @@ def _not_a_dish_errors(facts: DishFacts) -> list[str]:
         errors.append("not_a_dish with a carb load, a dairy kind or a sugar kind")
     if facts.potato:
         errors.append("not_a_dish with a potato")
+    if facts.ruled_out:
+        errors.append("not_a_dish with a group that is ruled out")
     return errors
 
 
@@ -303,6 +326,18 @@ def _kind_errors(facts: DishFacts) -> list[str]:
         if given and not present:
             errors.append(f"{key}: given on a dish with no {group}")
     return errors
+
+
+def _bread_errors(facts: DishFacts) -> list[str]:
+    if facts.bread is Bread.NONE:
+        return []
+    if "in_bread" not in facts.carb_facts:
+        return ["bread: given on a dish that is not in bread"]
+    if facts.bread is Bread.IS_THE_DISH and (
+        facts.groups[Group.GRAINS] is not Role.CORE or "keto_core" in facts.carb_facts
+    ):
+        return ["bread: is the dish, and the record says that it comes off"]
+    return []
 
 
 def _rule_errors(record: Mapping[str, object]) -> list[str]:
@@ -336,6 +371,12 @@ def _rule_errors(record: Mapping[str, object]) -> list[str]:
         Group.DAIRY in facts.also_possible
     ):
         errors.append("also_dairy_kind: given exactly when dairy may also hide")
+    errors += [
+        f"ruled_out.{group}: the group is in the dish"
+        for group in Group
+        if group in facts.ruled_out and facts.groups[group] is not Role.NONE
+    ]
+    errors += _bread_errors(facts)
     errors += _kind_errors(facts)
     errors += _not_a_dish_errors(facts)
     errors += [

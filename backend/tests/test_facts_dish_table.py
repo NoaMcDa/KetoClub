@@ -41,7 +41,7 @@ def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
 
 
 def test_the_table_is_well_formed() -> None:
-    assert 30 <= len(ROWS) <= 45
+    assert 40 <= len(ROWS) <= 55
     assert len({row.id for row in ROWS}) == len(ROWS)
     for row in ROWS:
         assert row.reason.endswith("."), row.id
@@ -64,6 +64,8 @@ def test_only_a_few_rows_say_core() -> None:
         "spring roll",
         "stuffed vine leaves",
         "makhani",
+        "nachos",
+        "milk chocolate, spreads and mascarpone",
     }
 
 
@@ -119,7 +121,7 @@ def test_core_is_used_where_the_dish_cannot_be_without_it() -> None:
         "grains": "core",
         "refined_grain": "core",
     }
-    assert _groups(rice, name="אגרול ירקות") == dict.fromkeys(WHEAT, "core")
+    assert _groups(rice, name="גיוזה ירקות") == dict.fromkeys(WHEAT, "core")
     assert _groups(facts(), name="דאל מקאני") == {"dairy": "core"}
 
 
@@ -159,6 +161,67 @@ def test_an_option_the_menu_offers_is_left_alone() -> None:
     fixed = with_usual(given, name="דאל מקאני")
     assert fixed["groups"]["dairy"] == "removable"
     assert fixed["option_exists"] == ["dairy"]
+
+
+@pytest.mark.parametrize(
+    ("dish", "asked"),
+    [
+        ({"name": "עוגת גזר"}, WHEAT),
+        ({"name": "Lemon tart"}, WHEAT),
+        ({"name": "חצ'פורי"}, ("dairy",)),
+        ({"name": "רביולי בטטה"}, ("dairy",)),
+        ({"name": "צ'וריסו בגריל"}, WHEAT),
+        ({"name": "Merguez"}, WHEAT),
+        ({"name": "אגרול ירקות"}, ("egg",)),
+    ],
+)
+def test_more_dishes_that_hide_something(
+    dish: dict[str, str], asked: tuple[str, ...]
+) -> None:
+    fixed = with_usual(facts(), **dish)
+    for group in asked:
+        assert fixed["groups"][group] == "possible", group
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["פאי רועים", "עוגת אורז", "עוגת שוקולד ללא קמח", "Flourless cake", "Rice cakes"],
+)
+def test_a_cake_with_no_flour_is_not_asked_about_it(name: str) -> None:
+    assert with_usual(facts(), name=name)["groups"]["gluten"] == "none"
+
+
+def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
+    dish = {"name": "וופל", "description": "עם נוטלה"}
+    assert with_usual(facts(), **dish)["groups"]["dairy"] == "core"
+    topping = facts(dairy="removable", dairy_kind="other")
+    assert with_usual(topping, **dish)["groups"]["dairy"] == "removable"
+    vegan = {**dish, "category": "קינוחים טבעוניים"}
+    assert with_usual(facts(), **vegan)["groups"]["dairy"] == "none"
+    assert _groups(facts(), name="Nachos") == {"deep_fried": "core"}
+
+
+@pytest.mark.parametrize(
+    ("description", "asked"),
+    [
+        ("ירקות. אופציה טבעונית: טופו בטמפורה", False),
+        ("ירקות. אופציה טבעונית טופו בטמפורה", False),
+        ("ירקות. אפשר טבעוני עם טופו, טמפורה", False),
+        ("tofu, vegan option: tempura", False),
+        # What follows a comma is about the dish as it comes.
+        ("אפשר טבעוני, ירקות בטמפורה", True),
+        ("אופציה טבעונית. ירקות בטמפורה", True),
+        ("vegan option, tempura vegetables", True),
+        ("ירקות בטמפורה", True),
+        ("ירקות בטמפורה, אפשר טבעוני", True),
+        ("גבינה טבעונית בטמפורה", True),
+    ],
+)
+def test_a_row_does_not_read_what_the_vegan_version_holds(
+    description: str, asked: bool
+) -> None:
+    fixed = with_usual(facts(), name="קארי עוף", description=description)
+    assert (fixed["groups"]["gluten"] == "possible") is asked
 
 
 # --- Written here, hidden there (D78) -------------------------------------------

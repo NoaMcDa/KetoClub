@@ -230,6 +230,43 @@ void main() {
       });
     }
 
+    for (final l10n in [_en, _he]) {
+      testWidgets('a sandwich points to a similar dish, and a filled pita '
+          'asks for a plate, in ${l10n.localeName} (D80)', (tester) async {
+        DishFacts inBread(FactRole role, DishBread bread) => dishFacts(
+          groups: {
+            FactGroup.gluten: role,
+            FactGroup.grains: role,
+            FactGroup.meat: FactRole.core,
+          },
+          carbFacts: {
+            CarbFact.inBread,
+            if (role == FactRole.removable) CarbFact.ketoCore,
+          },
+          carbLoad: role == FactRole.core ? CarbLoad.high : CarbLoad.trace,
+          bread: bread,
+        );
+        final rig = _Rig(profiles: {DietProfile.glutenFree});
+        rig.facts.result = MenuFactsRead(
+          menuFacts({
+            'ok': dishFacts(),
+            'top': inBread(FactRole.core, DishBread.isTheDish),
+            'ask': inBread(FactRole.removable, DishBread.askForPlate),
+            // Refused for its flour, and its bread is not the dish.
+            'no': dishFacts(groups: {FactGroup.gluten: FactRole.core}),
+          }),
+        );
+
+        await rig.pump(tester, locale: Locale(l10n.localeName));
+
+        expect(find.text(l10n.dietBreadIsTheDish), findsOneWidget);
+        expect(_badge(l10n.dietVerdictNotSuitable), findsNWidgets(2));
+        // The line is in the menu's language, whatever the app's is.
+        expect(find.text('יש את זה בצלחת?'), findsOneWidget);
+        expect(_badge(l10n.dietVerdictAskFirst), findsOneWidget);
+      });
+    }
+
     testWidgets('a choice nobody takes for a medical diet has no safety '
         'sentence', (tester) async {
       await _Rig(profiles: {DietProfile.vegetarian}).pump(tester);

@@ -46,7 +46,7 @@ final List<TilePin> _pins = <TilePin>[
       'green': 6,
       'source': 'scan',
       'fit': {
-        'v': 2,
+        'v': 3,
         'dishes': {'16': 6, '0': 3, '131072': 1},
       },
     },
@@ -59,7 +59,7 @@ final List<TilePin> _pins = <TilePin>[
       'green': 0,
       'source': 'website',
       'fit': {
-        'v': 2,
+        'v': 3,
         'dishes': {'131072': 5},
       },
     },

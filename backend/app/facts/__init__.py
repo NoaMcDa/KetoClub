@@ -26,9 +26,16 @@ and its note are gone.
   the schema cannot say.
 * :mod:`app.facts.repair` holds what the server mends in a model's record
   before it trusts it, and what it then still refuses.
+* :mod:`app.facts.reading` holds the order of the steps below: a repaired
+  record goes through what the menu says, the bread rule and the table.
+* :mod:`app.facts.menu_words` holds how the words of a menu are searched: the
+  marks ("vegan", "gluten-free"), the offers, and what is only beside a dish.
+* :mod:`app.facts.menu_says` corrects a record from the menu's own words (D80).
+* :mod:`app.facts.bread` holds the owner's bread rule (D80).
 * :mod:`app.facts.dish_table` holds what such a dish usually hides and its
-  menu does not write (D77), and adds the three keys of a record that no
-  model is asked for (D78).
+  menu does not write (D77).
+  Between them these steps add the five keys of a record that no model is
+  asked for (D78, D80).
 * :mod:`app.facts.profiles` holds :func:`~app.facts.profiles.verdict`,
   :func:`~app.facts.profiles.combined_verdict` and
   :func:`~app.facts.profiles.waiter_actions`.

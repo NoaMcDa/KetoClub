@@ -207,6 +207,9 @@ enum DietActionKind {
   /// Ask what the dish holds.
   askContents('ask_contents'),
 
+  /// Ask whether there is one on a plate, without its pita (D80).
+  askForPlate('ask_for_plate'),
+
   /// Low carb: without the bread.
   withoutBread('without_bread'),
 
@@ -262,6 +265,13 @@ const _starchActions = <(DietActionKind, Set<CarbFact>)>[
   (DietActionKind.swapSide, {CarbFact.fixedCarbSide, CarbFact.carbChoice}),
   (DietActionKind.withoutTopping, {CarbFact.carbBaseOrTopping}),
 ];
+
+/// The groups that the bread around a filling belongs to.
+const Set<FactGroup> breadGroups = <FactGroup>{
+  FactGroup.gluten,
+  FactGroup.grains,
+  FactGroup.refinedGrain,
+};
 
 /// The groups [profile] avoids in this dish, or null for the preferences
 /// that are not an avoidance.
@@ -416,7 +426,11 @@ _Decision _avoidance(
   if (soft.isNotEmpty) {
     return (DietVerdict.modifiable, removable.isEmpty ? 'M2' : 'M1', soft);
   }
-  if (facts.carbFacts.contains(CarbFact.missingInfo)) {
+  // The menu says too little of the dish, unless its own mark rules out all
+  // that is avoided: a vegan soup of the day.
+  final every = _avoided(profile, DairyKind.other, SugarKind.other)!;
+  if (facts.carbFacts.contains(CarbFact.missingInfo) &&
+      !facts.ruledOut.containsAll(every)) {
     return (DietVerdict.modifiable, 'M3', const []);
   }
   return (DietVerdict.suitable, 'S0', const []);
@@ -559,6 +573,29 @@ CombinedDietAnswer combinedDietVerdict(
   );
 }
 
+/// Whether [answer] refuses the dish because its bread is the dish, and for
+/// nothing else the facts show: a similar salad or plate may then fit, which
+/// the app says (D80).
+///
+/// A breaded filling has flour of its own, so there only low carb, which
+/// accepts a coating, is refused for the bread alone.
+bool onlyTheBread(DishFacts facts, DietAnswer answer) {
+  if (answer.verdict != DietVerdict.notSuitable ||
+      facts.bread != DishBread.isTheDish) {
+    return false;
+  }
+  final cookedIn =
+      facts.carbFacts.contains(CarbFact.carbBody) ||
+      facts.carbFacts.contains(CarbFact.sweetOrStarchCookedIn);
+  if (answer.profile == DietProfile.lowCarb) {
+    return !cookedIn &&
+        _having(facts, _sweeteners, const {FactRole.core}).isEmpty;
+  }
+  if (facts.carbFacts.contains(CarbFact.coated)) return false;
+  if (answer.profile == DietProfile.keto) return !cookedIn;
+  return answer.groups.isNotEmpty && breadGroups.containsAll(answer.groups);
+}
+
 /// What to say to the waiter for the [answer] an avoidance or low carb gave
 /// on the dish with these [facts], in the order the waiter should hear it.
 ///
@@ -578,6 +615,7 @@ List<DietWaiterAction> dietWaiterActions(DishFacts facts, DietAnswer answer) {
   }
   final written = _avoidSet(facts, profile);
   final hidden = _alsoHidden(facts, profile);
+  final askForPlate = facts.bread == DishBread.askForPlate;
   return <DietWaiterAction>[
     for (final group in answer.groups) ...[
       if (written == null || written.contains(group))
@@ -585,6 +623,8 @@ List<DietWaiterAction> dietWaiterActions(DishFacts facts, DietAnswer answer) {
           switch (facts.roleOf(group)) {
             FactRole.possible => DietActionKind.ask,
             _ when facts.optionExists.contains(group) => DietActionKind.choose,
+            _ when askForPlate && breadGroups.contains(group) =>
+              DietActionKind.askForPlate,
             _ => DietActionKind.without,
           },
           group: group,
@@ -595,7 +635,12 @@ List<DietWaiterAction> dietWaiterActions(DishFacts facts, DietAnswer answer) {
     ],
     if (profile == DietProfile.lowCarb)
       for (final (kind, named) in _starchActions)
-        if (named.any(facts.carbFacts.contains)) DietWaiterAction(kind),
+        if (named.any(facts.carbFacts.contains))
+          DietWaiterAction(
+            askForPlate && kind == DietActionKind.withoutBread
+                ? DietActionKind.askForPlate
+                : kind,
+          ),
     if (answer.rule == 'LM3' || facts.carbFacts.contains(CarbFact.missingInfo))
       const DietWaiterAction(DietActionKind.askContents),
   ];

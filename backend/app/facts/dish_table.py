@@ -25,9 +25,10 @@ name one, for the note paleo gives (D78).
 **The menu's own word wins.** The role of a group the menu offers a way round
 (``option_exists``) is left alone, and nothing else is asked of it when the
 offer names the whole group ("ניתן ללא גלוטן"). A dish the menu marks as a whole
-(:data:`MARKS`: vegan, vegetarian, no gluten, no dairy, no sugar) is not
-asked about the groups the mark rules out. "אופציה טבעונית" (a vegan option),
-"לא טבעוני" and "גבינה טבעונית" (one part of the dish) are not such marks.
+(:data:`app.facts.menu_words.MARKS`: vegan, vegetarian, no gluten, no dairy, no
+sugar) is not asked about the groups the mark rules out. "אופציה טבעונית" (a
+vegan option), "לא טבעוני" and "גבינה טבעונית" (one part of the dish) are not
+such marks.
 One exception (D78): a dish marked vegan that itself names honey or fish sauce
 is asked about it.
 
@@ -38,10 +39,9 @@ record becomes ``possible``, and a raise that still breaks it is skipped.
 No carb fact, ``carb_load`` or protein level is ever changed: where the
 starch is, and how much, would be a guess.
 
-**Words.** A Hebrew word may have the particles ו, ש, ה, ב, כ, ל, מ joined
-before it and must end where the row says it ends, so "מוס" (mousse) is not
-found in "מוסקה". Python's ``\\b`` is not used. A word after "ללא" or "בלי"
-does not count.
+**Words** are looked up as :mod:`app.facts.menu_words` says. A row does not
+read what the menu offers instead ("vegan option: tempura", D80): it is not in
+the dish as it comes.
 
 A row's source is a page that was opened and says it, or
 :data:`INFERENCE`: general kitchen knowledge nobody looked up.
@@ -49,20 +49,18 @@ A row's source is a page that was opened and says it, or
 Pure: no I/O, no clock, no network.
 """
 
-import hashlib
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from functools import cache
 from typing import Any, Final, Literal
 
+from app.facts.menu_words import MARKS, anywhere, find, offers, ruled_out
 from app.facts.names import ROLE_STRENGTH, SUBSETS, DairyKind, Group, Role
 from app.facts.repair import answer_errors
 
 INFERENCE: Final = "inference"
 """The source of a row that no opened page was found for."""
 
-_HEBREW: Final = "\u0590-\u05ff"
 _WIKI: Final = "https://en.wikipedia.org/wiki/"
 
 Raises = tuple[tuple[Group, Role], ...]
@@ -206,6 +204,44 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="Butter may be in the layers, and egg on top or beside it.",
     ),
     Row(
+        id="cakes, tarts and pies",
+        hebrew=(
+            "עוגה|עוגת|עוגות|עוגיה|עוגייה|עוגיות|פאי|טארט|טארטלט|טארטלטים|סופלה"
+            "|פונדנט|בראוני|בראוניז|צ'יזקייק"
+        ),
+        english=(
+            "(?:cheese)?cakes?|pies?|tarts?|tartlets?|cookies?|brownies?"
+            "|souffl[eé]s?|fondant"
+        ),
+        raises=_maybe(*_WHEAT),
+        unless=(
+            "רועים|אורז|ללא קמח|שקדים בלבד|shepherd'?s|cottage pie|rice cakes?"
+            "|flourless"
+        ),
+        reason="The base or the batter usually has wheat flour, or a biscuit.",
+    ),
+    Row(
+        id="khachapuri",
+        hebrew="חצ'פורי|חאצ'פורי|חצ'אפורי",
+        english="k?hachapuri",
+        raises=_maybe(Group.DAIRY),
+        reason="A bread filled with cheese.",
+    ),
+    Row(
+        id="filled pasta",
+        hebrew="רביולי|טורטליני|טורטלוני|קנלוני",
+        english="ravioli|tortellini|tortelloni|cannelloni",
+        raises=_maybe(Group.DAIRY),
+        reason="The filling usually has ricotta or another cheese.",
+    ),
+    Row(
+        id="nachos",
+        hebrew="נאצ'וס|נאצ'ו",
+        english="nachos?",
+        raises=_always(Group.DEEP_FRIED),
+        reason="Tortilla chips are fried in deep oil.",
+    ),
+    Row(
         id="brioche",
         hebrew="בריוש",
         english="brioche",
@@ -222,6 +258,14 @@ ROWS: Final[tuple[Row, ...]] = (
         raises=_always(*_WHEAT),
         unless="דפי אורז|דף אורז|בצק אורז|rice paper",
         reason="The shell is a wheat dough, and there is no dish without it.",
+    ),
+    Row(
+        id="egg in the shell",
+        hebrew="אגרול|אגרולים|וונטון|וונטונים",
+        english="egg rolls?|wontons?",
+        raises=_maybe(Group.EGG),
+        unless="דפי אורז|דף אורז|בצק אורז|rice paper",
+        reason="The dough of these two is often made with egg.",
     ),
     Row(
         id="spring roll",
@@ -293,6 +337,16 @@ ROWS: Final[tuple[Row, ...]] = (
         raises=_maybe(*_WHEAT),
         flags=_ASK_BINDER,
         reason="The mix is often held together with flour or breadcrumbs.",
+    ),
+    Row(
+        id="more sausages",
+        hebrew=(
+            "צ'וריסו|צ'וריסוס|מרגז|נקניק|נקניקי|נקניקים|קבנוס|קבנוסים|סלמי|הוט ?דוג"
+        ),
+        english="chorizos?|merguez|salami|hot dogs?|hotdogs?",
+        raises=_maybe(*_WHEAT),
+        flags=_ASK_BINDER,
+        reason="Some are mixed with flour, rusk or starch.",
     ),
     Row(
         id="patties and dumplings in broth",
@@ -515,6 +569,15 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     # --- Desserts and drinks ----------------------------------------------------
     Row(
+        id="milk chocolate, spreads and mascarpone",
+        hebrew=("נוטלה|קינדר|שוקולד לבן|שוקולד חלב|ריבת חלב|מסקרפונה|דולצ'ה דה לצ'ה"),
+        english="nutella|white chocolate|milk chocolate|dulce de leche|mascarpone",
+        raises=_always(Group.DAIRY),
+        where="text",
+        items=frozenset({"dish", "deal", "dip", "drink"}),
+        reason="Each is made with milk or cream.",
+    ),
+    Row(
         id="set desserts",
         hebrew="פנה קוטה|פנקוטה|מוס|בוואריה|קרם בוואריה|עוגת גבינה|צ'יזקייק",
         english="panna ?cotta|mousse|bavarois|cheesecake",
@@ -555,43 +618,6 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
 )
 """What to raise, by kind of dish. A dish may match several rows."""
-
-
-@dataclass(frozen=True)
-class Mark:
-    """A restaurant's own word on a whole dish."""
-
-    words: str
-    """The words, as regex alternatives."""
-    rules_out: frozenset[Group]
-    """The groups the table then leaves alone."""
-
-
-_MEAT: Final = frozenset({Group.MEAT, Group.PROCESSED_MEAT})
-
-MARKS: Final[tuple[Mark, ...]] = (
-    Mark(
-        "טבעוני|טבעונית|טבעוניים|טבעוניות|vegan",
-        _MEAT
-        | {
-            Group.FISH_SEAFOOD,
-            Group.SHELLFISH,
-            Group.EGG,
-            Group.DAIRY,
-            Group.HONEY,
-            Group.GELATIN,
-        },
-    ),
-    # Some kitchens call a dish with fish or gelatin vegetarian: still ask.
-    Mark("צמחוני|צמחונית|צמחוניים|צמחוניות|vegetarian", _MEAT),
-    Mark("ללא גלוטן|נטול גלוטן|נטולת גלוטן|gluten free", frozenset({Group.GLUTEN})),
-    Mark("ללא חלב|ללא מוצרי חלב|dairy free", frozenset({Group.DAIRY})),
-    Mark(
-        "ללא סוכר|ללא תוספת סוכר|sugar free|no added sugar",
-        frozenset({Group.ADDED_SUGAR}),
-    ),
-)
-"""The marks that switch a row's groups off."""
 
 _POTATO: Final = (
     "תפוח אדמה|תפוחי אדמה|תפו[\"״]א|צ'יפס|פירה|פוטטוס|לאטקס|לטקס",
@@ -639,85 +665,6 @@ _LEFT_OUT: Final = re.compile(
 _ITS_SAUCE: Final = frozenset({"רוטב", "ברוטב", "עם", "sauce", "dressing", "with"})
 """The words that name no other food beside the one a row matched."""
 
-_NOT_THE_DISH: Final = re.compile(
-    rf"(?<![{_HEBREW}])[והבל]?(?:אופצי|אפשר|ניתן|גרס|לבחיר|בחיר|תוספת|להוסיף|להמיר)"
-    r"|\b(?:options?|optional|available|can be|version|choice|choose|add)\b",
-    re.IGNORECASE | re.ASCII,
-)
-"""Words that make a mark an offer. They void the marks of their own field:
-the name, the description or the category."""
-
-_NEGATION: Final = frozenset({"לא", "אינו", "אינה", "אינם", "not", "non", "isn't"})
-_PART: Final = re.compile(
-    "(?:ב|ל|ו|עם|ה)?(?:גבינ|רוטב|מיונז|שמנת|חמאה|לחמני|לחם|פיתה|קצפת|גלידה)"
-    "|ב|עם|with|cheese|sauce|mayo|bun|bread|cream|butter",
-    re.IGNORECASE,
-)
-"""What a word before the mark starts with when the mark is about one part
-of the dish: "ברוטב טבעוני", "גבינה טבעונית". It is not read on the first
-word: a dish called "גלידה טבעונית" is a vegan ice cream."""
-
-_ENDS: Final = re.compile(r"[,.;|()\[\]\n•*/–—]|(?<=\s)-(?=\s)")
-_WORD: Final = re.compile(r"[^\W\d_]+(?:['’׳\"״][^\W\d_]+)*")
-
-
-def _spelled(words: str) -> str:
-    """A row's words, with a hyphen for a space and any or no geresh."""
-    return words.replace("'", "['’׳]?").replace(" ", r"[\s\-־]+")
-
-
-@cache
-def _pattern(hebrew: str, english: str) -> re.Pattern[str]:
-    before = rf"(?<!ללא )(?<!בלי )(?<!without )(?<![{_HEBREW}])[ושהבכלמ]{{0,3}}"
-    return re.compile(
-        rf"{before}(?P<he>{_spelled(hebrew)})(?!['’׳\"״]?[{_HEBREW}])"
-        rf"|(?<!without )(?<![A-Za-z])(?P<en>{_spelled(english)})(?![A-Za-z])",
-        re.IGNORECASE,
-    )
-
-
-@cache
-def _anywhere(words: str) -> re.Pattern[str]:
-    return re.compile(
-        rf"(?<![{_HEBREW}A-Za-z])[ושהבכלמ]{{0,3}}(?:{_spelled(words)})"
-        rf"(?![{_HEBREW}A-Za-z])",
-        re.IGNORECASE,
-    )
-
-
-@cache
-def _at_the_end(words: str) -> re.Pattern[str]:
-    return re.compile(rf"(?:^|(?<= ))(?:{words})$", re.IGNORECASE)
-
-
-def _ruled_out(name: str, description: str, category: str) -> frozenset[Group]:
-    """The groups that the menu's own marks say are not in the dish.
-
-    A mark is the end of a phrase: "מוסקה טבעונית" as a name, or a phrase of
-    its own, "טבעוני", in a description. A longer phrase of a description
-    ("קציצות ברוטב טבעוני") is not read as a mark: it may be about one part.
-    """
-    found: set[Group] = set()
-    for field, whole_only in ((name, False), (category, False), (description, True)):
-        if _NOT_THE_DISH.search(field):
-            continue
-        for phrase in _ENDS.split(field.replace(" וללא ", ", ללא ")):
-            words = _WORD.findall(phrase)
-            if not words or not _NEGATION.isdisjoint(w.lower() for w in words):
-                continue
-            joined = " ".join(words)
-            for mark in MARKS:
-                hit = _at_the_end(mark.words).search(joined)
-                if hit is None:
-                    continue
-                before = joined[: hit.start()].split()
-                if whole_only and before not in ([], ["מנה"], ["המנה"]):
-                    continue
-                if len(before) > 1 and _PART.match(before[-1]):
-                    continue
-                found |= mark.rules_out
-    return frozenset(found)
-
 
 def _raised(
     record: dict[str, Any], group: Group, role: Role, row: Row, words: str
@@ -743,15 +690,6 @@ def _raised(
     return fixed
 
 
-def _offered(text: str, group: Group) -> bool:
-    """Whether the menu's offer is about the whole group ("ניתן ללא גלוטן",
-    "אפשר טבעוני") and not about one part, such as the plate version."""
-    return any(
-        group in mark.rules_out and _anywhere(mark.words).search(text) is not None
-        for mark in MARKS
-    )
-
-
 def _also_hidden(
     record: dict[str, Any], row: Row, group: Group, words: str, text: str
 ) -> dict[str, Any]:
@@ -775,7 +713,7 @@ def _also_hidden(
             return record
     elif role != Role.REMOVABLE:
         return record
-    elif group in record.get("option_exists", []) and _offered(text, group):
+    elif group in record.get("option_exists", []) and offers(text, group):
         return record
     also = {*record.get("also_possible", []), group.value}
     fixed = {**record, "also_possible": [g.value for g in Group if g in also]}
@@ -795,6 +733,10 @@ def _applied(
                 record = asked
     offered = record.get("option_exists", [])
     for group, least in row.raises:
+        placed = record["groups"][group] == Role.REMOVABLE
+        if placed and least is Role.CORE and row.where == "text":
+            # The words may name a topping, and the model saw where it is.
+            continue
         if group in off:
             continue
         wider = {wide for narrow, wide in SUBSETS if narrow == group}
@@ -813,8 +755,8 @@ def _applied(
 def _names(text: str, words: tuple[str, str], unlike: str) -> Iterator[re.Match[str]]:
     """Where ``text`` names the food of ``words``, Hebrew and English, reading
     past ``unlike``."""
-    past = _anywhere(unlike).sub(lambda hit: "·" * len(hit[0]), text)
-    return _pattern(*words).finditer(past)
+    past = anywhere(unlike).sub(lambda hit: "·" * len(hit[0]), text)
+    return find(*words).finditer(past)
 
 
 def _named_anyway(
@@ -839,15 +781,26 @@ def _named_anyway(
     return record
 
 
+_VEGAN_VERSION: Final = re.compile(
+    r"(?<![א-ת])(?:יש |קיימת |ישנה )?(?:אופצי[הת]|אפשרות|אפשר\w*|ניתן|גרס[הת])"
+    r"[^.,;:*\n]{0,25}(?<![א-ת])[בלכ]?ה?טבעוני(?:ת)?(?![א-ת])"
+    r"(?:\s*(?::|עם |של |-|–)[^.;*\n]*|[^.,;:*\n]*)"
+    r"|\bvegan (?:option|version)\b(?:\s*(?::|with |of |-|–)[^.;*\n]*|[^.,;:*\n]*)",
+    re.IGNORECASE,
+)
+"""The menu's offer of a vegan version, and what it says is in it. After a
+comma alone the words are again about the dish as it comes."""
+
+
 def rows_for(name: str, description: str = "") -> list[tuple[Row, str]]:
     """The rows a dish matches, each with the dish's own words that did."""
-    text = f"{name}\n{description}"
+    text = f"{name}\n{_VEGAN_VERSION.sub(' ', description)}"
     found: list[tuple[Row, str]] = []
     for row in ROWS:
-        hit = _pattern(row.hebrew, row.english).search(
+        hit = find(row.hebrew, row.english).search(
             name if row.where == "name" else text
         )
-        if hit and not (row.unless and _anywhere(row.unless).search(text)):
+        if hit and not (row.unless and anywhere(row.unless).search(text)):
             found.append((row, hit["he"] or hit["en"]))
     return found
 
@@ -863,7 +816,7 @@ def with_usual(
     if fixed["item_type"] == "not_a_dish":
         return fixed
     text = f"{name}\n{description}"
-    off = _ruled_out(name, description, category)
+    off = ruled_out(name, description, category)
     for row, words in rows_for(name, description):
         if fixed["item_type"] in row.items:
             fixed = _applied(fixed, row, words, off, text)
@@ -873,19 +826,16 @@ def with_usual(
     return fixed
 
 
-_LOGIC_VERSION: Final = 2
+_LOGIC_VERSION: Final = 3
 """Raise it when the code above changes what the same table adds."""
 
-TABLE_FINGERPRINT: Final = hashlib.sha256(
-    repr(
-        [
-            (r.id, r.hebrew, r.english, r.raises, r.where, r.flags, r.dairy_kind)
-            + (r.unless, sorted(r.items), sorted(r.apart))
-            for r in ROWS
-        ]
-        + [(m.words, sorted(m.rules_out)) for m in MARKS]
-        + [_LOGIC_VERSION, _POTATO, _NO_POTATO, _NAMED_ANYWAY]
-    ).encode("utf-8")
-).hexdigest()
-"""Changes with the table, so that facts kept under an older one are read
-again (:attr:`app.services.facts_extract.ModelExtractor.fingerprint`)."""
+TABLE_WORDS: Final = repr(
+    [
+        (r.id, r.hebrew, r.english, r.raises, r.where, r.flags, r.dairy_kind)
+        + (r.unless, sorted(r.items), sorted(r.apart))
+        for r in ROWS
+    ]
+    + [(m.words, sorted(m.rules_out)) for m in MARKS]
+    + [_LOGIC_VERSION, _POTATO, _NO_POTATO, _NAMED_ANYWAY, _VEGAN_VERSION.pattern]
+)
+"""Changes with the table (:data:`app.facts.reading.READING_FINGERPRINT`)."""

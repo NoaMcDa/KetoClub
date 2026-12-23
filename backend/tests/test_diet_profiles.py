@@ -746,6 +746,10 @@ def test_a_possible_sugar_never_changes_a_low_carb_verdict() -> None:
         for group in ("added_sugar", "honey"):
             if with_sugar["groups"][group] == "none":
                 with_sugar["groups"][group] = "possible"
+                # A group the menu rules out is not asked about (D80).
+                with_sugar["ruled_out"] = [
+                    out for out in with_sugar.get("ruled_out", []) if out != group
+                ]
                 if group == "added_sugar":
                     with_sugar["sugar_kind"] = "other"
             if without["groups"][group] == "possible":

@@ -33,8 +33,15 @@ or adds a soft caution, and it is given only with a dish the profile does
 not refuse.
 
 A dish the menu says too little about (``missing_info``) is never suitable
-for an avoidance profile or low carb. What its text does state is said to
-the waiter first, and the question what the dish contains after it.
+for low carb, and for an avoidance profile only when the menu's own mark rules
+out every group it avoids (``ruled_out``: a vegan soup of the day, D80). What
+its text does state is said to the waiter first, and the question what the dish
+contains after it.
+
+**Bread** (D80). A sandwich's bread is ``core``, so its rules are the ones
+above, and :func:`only_the_bread` says when nothing else refuses the dish. A
+filling sold in a pita keeps a ``removable`` pita, and the waiter is asked for
+the plate instead of being told to leave the pita out.
 
 Pure: no I/O, no clock, no network.
 """
@@ -51,6 +58,7 @@ from app.facts.names import (
     SEVERITY,
     SUGAR_KINDS_AVOIDED,
     SWEETENERS,
+    Bread,
     CarbLoad,
     DairyKind,
     Group,
@@ -81,6 +89,9 @@ STARCH_ACTIONS: Final[tuple[tuple[str, frozenset[str]], ...]] = (
 )
 """Low carb's waiter action for each of Keton's separable-starch facts, in
 the order Keton's tree reads them."""
+
+BREAD_GROUPS: Final = frozenset({Group.GLUTEN, Group.GRAINS, Group.REFINED_GRAIN})
+"""The groups that the bread around a filling belongs to."""
 
 _REFUSED: Final = frozenset({Verdict.NOT_SUITABLE, Verdict.NOT_A_DISH})
 _SOFT_ROLES: Final = frozenset({Role.POSSIBLE, Role.REMOVABLE})
@@ -137,7 +148,8 @@ class WaiterAction:
     kind: str
     """``without`` (leave it out), ``choose`` (pick the menu's own option
     without it, such as the plate version), ``ask`` (does the dish contain
-    it), ``ask_contents`` (ask what the dish contains), or one of low
+    it), ``ask_for_plate`` (is there a version without the pita),
+    ``ask_contents`` (ask what the dish contains), or one of low
     carb's three: ``without_bread``, ``swap_side``, ``without_topping``."""
     group: Group | None
     """The group it is about; none for an action that names no group."""
@@ -235,7 +247,9 @@ def _avoidance(facts: DishFacts, profile: Profile, delivery: bool) -> Answer:
     possible = tuple(g for g in Group if g in asked)
     if possible:
         return Verdict.MODIFIABLE, "M2", possible
-    if "missing_info" in facts.carb_facts:
+    if "missing_info" in facts.carb_facts and not (
+        AVOID_SETS[profile] <= facts.ruled_out
+    ):
         return Verdict.MODIFIABLE, "M3", ()
     return Verdict.SUITABLE, "S0", ()
 
@@ -332,6 +346,29 @@ def combined_verdict(
     )
 
 
+def only_the_bread(facts: DishFacts, answer: ProfileVerdict) -> bool:
+    """Whether ``answer`` refuses the dish because its bread is the dish, and
+    for nothing else the record shows: a similar salad or plate may then fit,
+    which the app says (D80).
+
+    A breaded filling has flour of its own, so there only low carb, which
+    accepts a coating, is refused for the bread alone.
+    """
+    if (
+        answer.verdict is not Verdict.NOT_SUITABLE
+        or facts.bread is not Bread.IS_THE_DISH
+    ):
+        return False
+    other = {"carb_body", "sweet_or_starch_cooked_in"} & facts.carb_facts
+    if answer.profile is Profile.LOW_CARB:
+        return not other and not _having(facts, SWEETENERS, Role.CORE)
+    if "coated" in facts.carb_facts:
+        return False
+    if answer.profile is Profile.KETO:
+        return not other
+    return bool(answer.groups) and BREAD_GROUPS.issuperset(answer.groups)
+
+
 def _group_actions(
     facts: DishFacts, profile: Profile, group: Group
 ) -> list[WaiterAction]:
@@ -350,8 +387,12 @@ def _group_actions(
 def _group_action(facts: DishFacts, group: Group) -> WaiterAction:
     if facts.groups[group] is Role.POSSIBLE:
         kind = "ask"
+    elif group in facts.option_exists:
+        kind = "choose"
+    elif group in BREAD_GROUPS and facts.bread is Bread.ASK_FOR_PLATE:
+        kind = "ask_for_plate"
     else:
-        kind = "choose" if group in facts.option_exists else "without"
+        kind = "without"
     return WaiterAction(kind, group, facts.evidence.get(group, ""))
 
 
@@ -379,8 +420,11 @@ def waiter_actions(
         for action in _group_actions(facts, answer.profile, group)
     ]
     if answer.profile is Profile.LOW_CARB:
+        ask = facts.bread is Bread.ASK_FOR_PLATE
         actions += [
-            WaiterAction(kind, None, "")
+            WaiterAction(
+                "ask_for_plate" if ask and kind == "without_bread" else kind, None, ""
+            )
             for kind, named in STARCH_ACTIONS
             if facts.carb_facts & named
         ]

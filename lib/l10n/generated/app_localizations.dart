@@ -5680,6 +5680,12 @@ abstract class AppLocalizations {
   /// **'Gelatin'**
   String get dietGroupGelatin;
 
+  /// On the card of a dish that does not fit because its bread is the dish (a sandwich, a wrap, a taco), and for no other reason. The owner's words of 2026-12-23 (D80).
+  ///
+  /// In en, this message translates to:
+  /// **'The bread is part of the dish. Look for a similar salad or plate on the menu.'**
+  String get dietBreadIsTheDish;
+
   /// A remark on a dish that does not change its verdict.
   ///
   /// In en, this message translates to:
