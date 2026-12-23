@@ -59,6 +59,12 @@ final class RestaurantPageController extends ChangeNotifier {
   /// screen shows.
   MenuFit? get judgedHere => _judgedHere;
 
+  /// [restaurant] with the keto score this page shows: from its dishes'
+  /// facts where they answer keto too (D82), else its own.
+  Restaurant scored(Restaurant restaurant) => _facts.answersKeto
+      ? withKetoFromFacts(restaurant, _judgedHere)
+      : restaurant;
+
   /// Reads [judgedHere] again: called when the page is back on screen,
   /// since its menu may have been opened and judged meanwhile. Reads the
   /// device alone. Does nothing before [load].

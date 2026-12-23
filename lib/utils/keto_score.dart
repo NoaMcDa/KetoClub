@@ -4,6 +4,8 @@
 /// produces.
 library;
 
+import 'package:ketoclub/models/menu_fit.dart';
+
 /// How much a modifiable (yellow) dish with no hidden-carb flag counts
 /// toward [ketoScore], relative to a green dish's full weight of 1.0.
 ///
@@ -83,3 +85,13 @@ double? ketoScore({
   final score = 10 * weighted / total;
   return double.parse(score.toStringAsFixed(1));
 }
+
+/// [ketoScore] of a menu judged from its dishes' facts (D82), over its
+/// [counts] for keto alone. A tally does not say which changes are only a
+/// question, so each counts as a change, here and on the menu screen.
+double? ketoScoreOf(FitCounts counts) => ketoScore(
+  greenCount: counts.suitable,
+  hiddenCarbYellowCount: 0,
+  otherYellowCount: counts.withChange,
+  redCount: counts.notSuitable,
+);

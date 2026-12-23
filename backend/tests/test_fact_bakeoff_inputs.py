@@ -65,9 +65,16 @@ SEEDED = {
         2.50,
         "MINIMAL",
     ),
+    "claude-haiku-5-5-cloud": (
+        "google-cloud-anthropic",
+        "claude-haiku-5-5",
+        0.10,
+        0.50,
+        "low",
+    ),
 }
 """The seven seeded models with the prices of ``docs/MODEL_COSTS.md``, and
-the two asked through the server's own project (D75)."""
+the three asked through the server's own project (D75, D81)."""
 
 
 def test_the_seeded_table_holds_the_candidates_at_the_researched_prices() -> None:
@@ -108,7 +115,7 @@ def test_no_seeded_entry_holds_anything_that_looks_like_a_key() -> None:
 
     for model in raw["models"]:
         assert not {"key", "api_key", "token", "secret"} & set(model)
-        if model["provider"] == "google-cloud":
+        if model["provider"].startswith("google-cloud"):
             assert model["key_env"] is None
         else:
             assert model["key_env"].isupper()
@@ -159,6 +166,17 @@ def test_a_local_model_needs_no_key_and_gets_the_defaults(tmp_path: Path) -> Non
         ({"effort_values": "low"}, "'effort_values' must be a list"),
         ({"key_env": ""}, "'key_env' must be a name or null"),
         ({"batch_input_usd_per_mtok": 1}, "both batch prices or neither"),
+        ({"long_input_usd_per_mtok": 1}, "'long_prompt_tokens' must be"),
+        ({"long_prompt_tokens": 9}, "both long-prompt prices"),
+        (
+            {
+                "input_usd_per_mtok": 2,
+                "long_prompt_tokens": 9,
+                "long_input_usd_per_mtok": 1,
+                "long_output_usd_per_mtok": 1,
+            },
+            "cannot cost less",
+        ),
         ({"model": " "}, "'model' must be a non-empty string"),
         ({"max_tokens_param": "limit"}, "'max_tokens_param' must be one of"),
     ],

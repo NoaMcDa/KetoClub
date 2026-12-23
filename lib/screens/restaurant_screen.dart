@@ -169,7 +169,8 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final theme = Theme.of(context);
     final controller = context.watch<RestaurantPageController>();
     final detail = controller.detail;
-    final restaurant = detail?.restaurant ?? widget.hint;
+    final read = detail?.restaurant ?? widget.hint;
+    final restaurant = read == null ? null : controller.scored(read);
     final failure = controller.failure;
     final preferences = watchDietPreferences(context);
     final fit = preferences == null

@@ -6,7 +6,8 @@ own words and makes the record say it, whatever the model made of it:
 1. **The bread is the dish**: a sandwich, a baguette, a filled bagel, a hot dog
    in its bun; a filled tortilla, a burrito, a wrap, a laffa roll or an injera
    roll; a taco. So is a dish called bruschetta, toast, crostini or an open
-   sandwich. Its grain is ``core``, whatever is in it.
+   sandwich. Its grain is ``core``, whatever is in it. The gluten of an injera
+   roll is a question: teff has none, and some mix it with wheat.
 2. **It comes off**: a burger's bun, and bread that a dish only lies on
    ("על מצע ברוסקטה").
 3. **Ask for a plate**: shawarma, falafel, sabich, schnitzel, kebab or skewers
@@ -56,7 +57,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 1
+LOGIC_VERSION: Final = 2
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -425,6 +426,41 @@ def _what_is_left(draft: _Draft) -> None:
         draft.record["carb_load"] = "moderate" if coated else "trace"
 
 
+_WHEAT_NAMED: Final[Words] = (
+    "חיטה|קמח לבן|שעורה|כוסמין|שיפון",
+    r"wheat(?![\s\-]*free)|white flour|barley|spelt|rye",
+)
+
+
+def _of_injera(line: MenuLine) -> bool:
+    """Whether the bread is an injera, and no word says that it has wheat."""
+    return (
+        find(*_INJERA).search(line.name) is not None
+        or _used(line.description, _INJERA, Use.IN)
+    ) and find(*_WHEAT_NAMED).search(re.sub(r"(?i)\bno wheat\b", "", line.text)) is None
+
+
+def _ask_about_the_injera(draft: _Draft) -> None:
+    """Teff has no gluten, and an injera is often mixed with wheat or barley.
+    Flour that another part of the dish has stays as it is."""
+    role = draft.role(Group.GLUTEN)
+    shown = draft.record["evidence"].get(Group.GLUTEN, "")
+    of_the_bread = draft.only_bread_shows(Group.GLUTEN) or (
+        find(*_INJERA).search(shown) is not None
+        and _OTHER_GRAIN.search(shown) is None
+        and not draft.has("coated")
+    )
+    if role in (Role.NONE, Role.POSSIBLE) or of_the_bread:
+        draft.put(Group.GLUTEN, Role.POSSIBLE)
+        hit = find(*_INJERA).search(draft.line.text)
+        if hit and not shown:
+            draft.record["evidence"][Group.GLUTEN.value] = hit["he"] or hit["en"]
+    elif role is Role.REMOVABLE:
+        # The croutons can go, and the injera may still have wheat.
+        also = {*draft.record.get("also_possible", []), Group.GLUTEN.value}
+        draft.record["also_possible"] = [g.value for g in Group if g in also]
+
+
 def _make_it_the_dish(draft: _Draft) -> None:
     line, record = draft.line, draft.record
     words = line.everything
@@ -432,10 +468,12 @@ def _make_it_the_dish(draft: _Draft) -> None:
     for group in (Group.GRAINS, *(() if corn else (Group.REFINED_GRAIN,))):
         draft.at_least(group, Role.CORE)
     if draft.role(Group.GLUTEN) is Role.REMOVABLE or not corn:
-        if _GLUTEN_FREE.search(words) is None:
-            draft.at_least(Group.GLUTEN, Role.CORE)
-        else:
+        if _GLUTEN_FREE.search(words) is not None:
             _gluten_by_choice(draft)
+        elif _of_injera(line):
+            _ask_about_the_injera(draft)
+        else:
+            draft.at_least(Group.GLUTEN, Role.CORE)
     if _WHOLE.search(words) and not _OTHER_GRAIN.search(line.text.replace("קמח", "")):
         by_choice = (
             _OFFER.search(line.text) is not None

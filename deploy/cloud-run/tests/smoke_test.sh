@@ -287,6 +287,11 @@ expect "a role that may ask it and nothing else" "iam roles create ketoclubModel
 expect "the server has that role" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller "
 absent "and no wider one" "roles/(aiplatform|editor|owner)"
 fresh
+env "${own[@]}" FACTS_MODEL=claude-haiku-5-5-cloud "${scripts}/deploy_service.sh" >/dev/null
+expect "Anthropic's model through the project is deployed too (D81)" "^FACTS_MODEL: 'claude-haiku-5-5-cloud'$"
+expect "with the same one permission" "iam roles create ketoclubModelCaller --project test-project .*--permissions aiplatform.endpoints.predict --format none"
+absent "and no key" "API_KEY|api-key"
+fresh
 printf '%s\n' "firestore databases create x" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller " \
   >"${work}/granted"
 env "${own[@]}" PROJECT_ID=test-project FAKE_PROJECTS=test-project FAKE_STATE="${work}/granted" "${scripts}/deploy_service.sh" >/dev/null

@@ -19,8 +19,9 @@ into one header, and is never returned, logged or put in an error: an error
 line is built from the status and the provider's own message, with every
 secret this request used replaced by ``[secret]``. A key never goes in a URL.
 
-**No key** (``google-cloud``, D75). The same Google models are also reached
-through the Google Cloud project the server runs in. Such a request is signed
+**No key** (``google-cloud``, D75; ``google-cloud-anthropic``, D81). The same
+Google models, and Anthropic's, are also reached through the Google Cloud
+project the server runs in. Such a request is signed
 with the server's own identity: :func:`send_once` asks the instance's
 metadata server for the project's id and a short-lived token right before
 each request, and keeps neither. Nothing is asked when the module is imported
@@ -44,12 +45,19 @@ MAX_RETRIES: Final = 2
 """How many times a request is sent again after a 429 or a 5xx."""
 
 ANTHROPIC_VERSION: Final = "2026-10-21"
-"""The ``anthropic-version`` header: the current API version."""
+"""The current version of Anthropic's API: the ``anthropic-version`` header,
+or a field of the body through Google Cloud."""
 
 _CLOUD_LOCATION: Final = "global"
-"""Where a ``google-cloud`` model answers: the global endpoint, whose prices
-the table holds (a region's are 10% higher). Google does not promise which
-country it answers from."""
+"""Where a model of the server's project answers: the global endpoint, whose
+prices the table holds (another's are 10% higher). Google does not promise
+which country it answers from."""
+
+_CLOUD_MODELS: Final = {
+    "google-cloud": "publishers/google/models/{model}:generateContent",
+    "google-cloud-anthropic": "publishers/anthropic/models/{model}:rawPredict",
+}
+"""The end of the address of a model of the server's project."""
 
 _METADATA: Final = "http://metadata.google.internal/computeMetadata/v1"
 """The instance's metadata server, which answers inside Google Cloud only
@@ -173,6 +181,22 @@ def _anthropic_body(
     return body
 
 
+def _cloud_anthropic_body(
+    entry: ModelEntry, system: str, user: str, schema: Schema, ask: RequestSettings
+) -> dict[str, Any]:
+    """Anthropic's Messages API through Google Cloud.
+
+    By https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed
+    (read 2026-12-23) it is the same request but for two things: the address
+    names the model and the body does not, and the version is a field of the
+    body, not a header. It names structured outputs and thinking among what
+    works there, and does not name the effort parameter.
+    """
+    body = _anthropic_body(entry, system, user, schema, ask)
+    del body["model"]
+    return {"anthropic_version": ANTHROPIC_VERSION, **body}
+
+
 def _gemini_body(
     entry: ModelEntry, system: str, user: str, schema: Schema, ask: RequestSettings
 ) -> dict[str, Any]:
@@ -247,6 +271,7 @@ _BODIES: Final = {
     "anthropic": _anthropic_body,
     "gemini": _gemini_body,
     "google-cloud": _gemini_body,
+    "google-cloud-anthropic": _cloud_anthropic_body,
     "openai": _openai_body,
 }
 
@@ -277,11 +302,9 @@ def url_template(entry: ModelEntry) -> str:
         return f"{base}/v1/messages"
     if entry.provider == "gemini":
         return f"{base}/v1beta/models/{entry.model}:generateContent"
-    if entry.provider == "google-cloud":
-        return (
-            f"{base}/v1/projects/{{project}}/locations/{_CLOUD_LOCATION}"
-            f"/publishers/google/models/{entry.model}:generateContent"
-        )
+    if entry.own_project:
+        path = _CLOUD_MODELS[entry.provider].replace("{model}", entry.model)
+        return f"{base}/v1/projects/{{project}}/locations/{_CLOUD_LOCATION}/{path}"
     return f"{base}/chat/completions"
 
 
@@ -298,7 +321,7 @@ def can_sign(entry: ModelEntry, env: Mapping[str, str]) -> bool:
     """Whether the server has what a request to ``entry`` is signed with. It
     asks nobody: the server's own identity is taken to be there, and a
     request without one fails before it costs anything."""
-    if entry.provider == "google-cloud":
+    if entry.own_project:
         return True
     try:
         destination(entry, env)
@@ -317,7 +340,7 @@ def destination(
     ``identity`` and there is none.
     """
     url = url_template(entry)
-    if entry.provider == "google-cloud":
+    if entry.own_project:
         if identity is None:
             raise MissingSecret(
                 f"{entry.name} is asked with the server's own identity on Google "
@@ -460,6 +483,7 @@ _READERS: Final = {
     "anthropic": _read_anthropic,
     "gemini": _read_gemini,
     "google-cloud": _read_gemini,
+    "google-cloud-anthropic": _read_anthropic,
     "openai": _read_openai,
 }
 
@@ -618,9 +642,9 @@ async def send_once(
     whose reply is not JSON or names no tokens. A redirect is never followed
     (it would carry the key to another address). Raises
     :class:`MissingSecret` before anything is sent when the key is not in
-    ``env``, and nothing else. A ``google-cloud`` model's identity is fetched
-    here, inside ``timeout``; without one the model is not asked and nothing
-    can have been billed.
+    ``env``, and nothing else. For a model of the server's project the
+    identity is fetched here, inside ``timeout``; without one the model is not
+    asked and nothing can have been billed.
     """
     started = time.perf_counter()
 
@@ -630,7 +654,7 @@ async def send_once(
         return Outcome(seconds=time.perf_counter() - started, attempts=1, **fields)
 
     identity: Identity | None = None
-    if entry.provider == "google-cloud":
+    if entry.own_project:
         try:
             async with asyncio.timeout(timeout):
                 identity = await _own_identity(client)

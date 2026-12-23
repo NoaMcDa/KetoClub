@@ -18,6 +18,7 @@ from app.facts.fit import FIT_VERSION, MAX_MASK, answers_mask, menu_fit, readabl
 from app.facts.names import Profile, Verdict
 from app.facts.profiles import combined_verdict
 from app.facts.record import parse
+from app.model.runtime_state import ModelReady
 from app.services.write_cap import CapCheck
 from tests.analysis_support import HEADERS, INSTALL_ID, client, database_text
 from tests.fact_bakeoff_support import ENV, facts
@@ -206,6 +207,33 @@ def test_a_menu_whose_facts_are_known_is_stored_with_its_fit(
     _upload(server)
 
     assert _dairy_free(_pin(server)) == (1, 2)
+
+
+STEAK = menu(dish("a", "סטייק אנטריקוט"), venueRef=MENU["venueRef"])
+
+
+def test_with_no_keton_a_pin_still_says_how_a_menu_suits_keto() -> None:
+    """D82: the server as it starts by itself, with no stand-in for Keton. No
+    engine scores the menu, and the tally alone carries keto's answers."""
+    with respx.mock(assert_all_called=False) as upstream:
+        upstream.post(URL).mock(
+            side_effect=FakeModel(
+                lambda _id, _text: facts(
+                    meat="core", protein_level="high", carb_facts=["keto_core"]
+                )
+            )
+        )
+        with client(facts_settings()) as server:
+            keton = server.app.state.keton  # type: ignore[attr-defined]
+            assert not isinstance(keton, ModelReady)
+            _upload(server, STEAK)
+            _read_facts(server, STEAK)
+            pin = _pin(server)
+
+    assert pin["score"] is None
+    keto = 1 << list(Profile).index(Profile.KETO)
+    [mask] = pin["fit"]["dishes"]
+    assert int(mask) & keto
 
 
 def test_a_place_opened_under_the_other_source_is_found(server: TestClient) -> None:

@@ -4,7 +4,7 @@
 // the name and city show on the menu and on the Recent tab; scanning the
 // same pages again keeps them. Since issue #651 the name is this device's
 // own label and nothing is uploaded: a menu goes to the shared store only
-// once the restaurant is named (`name_place_scan_flow_test.dart`).
+// once the restaurant is named (`name_place_paste_flow_test.dart`).
 //
 // The real scan path runs over a scripted `POST /v1/scan`, as in
 // `scan_photo_flow_test.dart`.

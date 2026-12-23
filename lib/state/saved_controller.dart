@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/menu_fit.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
@@ -14,6 +15,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/kept_menu_fit.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
+import 'package:ketoclub/utils/keto_score.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 
 /// One row of the Recent list (issue #313): a menu opened on this device
@@ -28,7 +30,7 @@ import 'package:ketoclub/utils/menu_name.dart';
 final class RecentEntry {
   /// Creates a row for [visit], with [cached] when its menu is still
   /// cached on this device.
-  const new({required this.visit, this.cached, this.fit});
+  const new({required this.visit, this.cached, this.fit, this.ketoFit});
 
   /// The menu's entry in the visit history: which menu, under what name,
   /// when it was opened and the numbers it last had.
@@ -41,6 +43,11 @@ final class RecentEntry {
   /// the facts kept on this device; null for keto alone, and when the
   /// device holds no facts or no menu to judge.
   final FitCounts? fit;
+
+  /// The cached menu's counts for keto alone, where the facts kept on this
+  /// device answer it (D82): what [score] and the counts beside it are
+  /// then read from. Null everywhere else.
+  final FitCounts? ketoFit;
 
   /// Which menu, on which platform, this row is for.
   VenueRef get ref => visit.ref;
@@ -75,15 +82,20 @@ final class RecentEntry {
     return current != null && unservedMenuLanguages.contains(current.language);
   }
 
-  /// The keto score out of 10: the cached analysis's when it has one,
-  /// else the visit's snapshot; null when neither has a score, and for a
-  /// menu [inUnservedLanguage], whose verdicts no screen shows (issue
-  /// #610), even one an older build recorded.
-  double? get score => inUnservedLanguage ? null : cached?.score ?? visit.score;
+  /// The keto score out of 10: [ketoFit]'s, else the cached analysis's when
+  /// it has one, else the visit's snapshot; null when none
+  /// has a score, and for a menu [inUnservedLanguage], whose verdicts no
+  /// screen shows (issue #610), even one an older build recorded.
+  double? get score {
+    if (inUnservedLanguage) return null;
+    if (ketoFit case final FitCounts judged) return ketoScoreOf(judged);
+    return cached?.score ?? visit.score;
+  }
 
   /// How many dishes were placed green, from the same source as [score];
   /// null when that source has no count.
   int? get greenCount => _fromScoreSource(
+    fromFacts: ketoFit?.suitable,
     fromCache: cached?.greenCount,
     fromVisit: visit.greenCount,
   );
@@ -91,6 +103,7 @@ final class RecentEntry {
   /// How many dishes were placed yellow, from the same source as [score];
   /// null when that source has no count.
   int? get yellowCount => _fromScoreSource(
+    fromFacts: ketoFit?.withChange,
     fromCache: cached?.yellowCount,
     fromVisit: visit.yellowCount,
   );
@@ -98,13 +111,22 @@ final class RecentEntry {
   /// How many dishes were placed red, from the same source as [score];
   /// null when that source has no count, as a visit recorded before issue
   /// #591 has not.
-  int? get redCount =>
-      _fromScoreSource(fromCache: cached?.redCount, fromVisit: visit.redCount);
+  int? get redCount => _fromScoreSource(
+    fromFacts: ketoFit?.notSuitable,
+    fromCache: cached?.redCount,
+    fromVisit: visit.redCount,
+  );
 
-  /// [fromCache] when the cached analysis has a score, else [fromVisit]:
-  /// the count [score] comes with; null for a menu [inUnservedLanguage].
-  int? _fromScoreSource({required int? fromCache, required int? fromVisit}) {
+  /// [fromFacts] with a [ketoFit], [fromCache] when the cached analysis has
+  /// a score, else [fromVisit]: the count [score] comes with; null for a
+  /// menu [inUnservedLanguage].
+  int? _fromScoreSource({
+    required int? fromFacts,
+    required int? fromCache,
+    required int? fromVisit,
+  }) {
     if (inUnservedLanguage) return null;
+    if (ketoFit != null) return fromFacts;
     return cached?.score != null ? fromCache : fromVisit;
   }
 
@@ -128,9 +150,10 @@ final class RecentEntry {
   int? get foodCount => cached?.foodCount;
 
   /// The engine behind the cached analysis, or null when nothing cached
-  /// carries a completed one, and for a menu [inUnservedLanguage]. The
-  /// visit snapshot records no engine.
-  AnalysisEngine? get engine => inUnservedLanguage ? null : cached?.engine;
+  /// carries a completed one, for a menu [inUnservedLanguage], and where
+  /// the numbers are [ketoFit]'s. The visit snapshot records no engine.
+  AnalysisEngine? get engine =>
+      inUnservedLanguage || ketoFit != null ? null : cached?.engine;
 
   /// This row with its cached copy's pin replaced by [pinned]; unchanged
   /// when nothing is cached.
@@ -141,6 +164,7 @@ final class RecentEntry {
       visit: visit,
       cached: current.withPinned(pinned: pinned),
       fit: fit,
+      ketoFit: ketoFit,
     );
   }
 
@@ -149,10 +173,11 @@ final class RecentEntry {
       other is RecentEntry &&
       other.visit == visit &&
       other.cached == cached &&
-      other.fit == fit;
+      other.fit == fit &&
+      other.ketoFit == ketoFit;
 
   @override
-  int get hashCode => Object.hash(visit, cached, fit);
+  int get hashCode => Object.hash(visit, cached, fit, ketoFit);
 
   @override
   String toString() => 'RecentEntry(${ref.cacheKey}, cached: $isCached)';
@@ -312,13 +337,16 @@ final class SavedController extends ChangeNotifier {
     final cachedByKey = <String, CachedMenuEntry>{
       for (final entry in saved) entry.ref.cacheKey: entry,
     };
-    final fits = await _fitsOf(saved);
+    final profiles = _preferences?.profiles ?? AppSettings.defaultDietProfiles;
+    final fits = await _fitsOf(saved, profiles);
+    final ketoAlone = !needsDishFacts(profiles);
     _entries = _sorted([
       for (final visit in visits)
         RecentEntry(
           visit: visit,
           cached: cachedByKey[visit.ref.cacheKey],
-          fit: fits[visit.ref.cacheKey],
+          fit: ketoAlone ? null : fits[visit.ref.cacheKey],
+          ketoFit: ketoAlone ? fits[visit.ref.cacheKey] : null,
         ),
     ]);
 
@@ -326,12 +354,15 @@ final class SavedController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The counts of [saved] under the chosen preferences, by cache key, for
-  /// those whose facts the device keeps; none for keto alone.
-  Future<Map<String, FitCounts>> _fitsOf(List<CachedMenuEntry> saved) async {
-    final profiles = _preferences?.profiles ?? AppSettings.defaultDietProfiles;
+  /// The counts of [saved] under [profiles], by cache key, for those whose
+  /// facts the device keeps; none for keto alone, unless facts answer it
+  /// too (D82).
+  Future<Map<String, FitCounts>> _fitsOf(
+    List<CachedMenuEntry> saved,
+    Set<DietProfile> profiles,
+  ) async {
     final fits = <String, FitCounts>{};
-    if (!needsDishFacts(profiles)) return fits;
+    if (!needsDishFacts(profiles) && !_facts.answersKeto) return fits;
     for (final entry in saved) {
       final fit = await keptMenuFit(_repository, _facts, entry.ref);
       if (fit != null) fits[entry.ref.cacheKey] = fit.countsFor(profiles);

@@ -235,6 +235,36 @@ void main() {
       expect(_inSheet(find.text(_en.mapFiltersMatchTitle)), findsNothing);
     });
 
+    testWidgets('keto alone reads its score from the tally where facts '
+        'answer it, and keeps the old one with no tally (D82)', (tester) async {
+      const keto = {DietProfile.keto};
+      final rig = await _pump(
+        tester,
+        profiles: keto,
+        facts: FakeMenuFactsService()..answersKeto = true,
+        places: <Restaurant>[
+          sampleRestaurant(
+            'low',
+            name: 'Scored low once',
+            score: 1.2,
+            fit: fitOf(keto, suitable: 6, withChange: 2, notSuitable: 2),
+          ),
+          _places[2],
+        ],
+      );
+
+      // 10 * (6 + 0.5 * 2) / 10, and New place's own 6.4 after it.
+      expect(_pin('7.0'), findsOneWidget);
+      expect(_pin('6.4'), findsOneWidget);
+      expect(_pin('1.2'), findsNothing);
+      expect(rig.map.restaurants.first.ref.platformId, 'low');
+      expect(rig.map.restaurants.first.counts?.yellow, 2);
+      expect(find.text(_en.mapFitsMe), findsNothing);
+
+      rig.map.setFilters(const MapFilters(minScore: 7));
+      expect(rig.map.visible.single.ref.platformId, 'low');
+    });
+
     testWidgets('a tapped pin opens the card the mockup draws', (tester) async {
       await _pump(tester);
 
@@ -499,6 +529,27 @@ void main() {
 
       expect(find.text('50%'), findsOneWidget);
       expect(find.text(_en.mapFitUnknownBody), findsNothing);
+    });
+
+    testWidgets('keto alone counts from the tally where facts answer it '
+        '(D82)', (tester) async {
+      const keto = {DietProfile.keto};
+      final place = sampleRestaurant(
+        'low',
+        name: 'Scored low once',
+        score: 1.2,
+        fit: fitOf(keto, suitable: 6, withChange: 2, notSuitable: 2),
+      );
+      await _pump(
+        tester,
+        profiles: keto,
+        facts: FakeMenuFactsService()..answersKeto = true,
+        home: RestaurantScreen(ref: place.ref, hint: place),
+      );
+
+      expect(find.text('7.0'), findsOneWidget);
+      expect(find.text('1.2'), findsNothing);
+      expect(find.text(_en.mapRestaurantScoreCaption), findsOneWidget);
     });
 
     testWidgets('with nothing judged, says to open the menu', (tester) async {

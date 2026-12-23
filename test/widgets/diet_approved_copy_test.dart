@@ -17,8 +17,9 @@ import '../fakes/fake_menu_facts_service.dart';
 /// One approved text, English and Hebrew.
 typedef _Copy = (String en, String he);
 
-/// Every text below was approved by the owner on 2026-12-23 (issue #841,
-/// and #843 for [_laterNotes]).
+/// Every text below was approved by the owner on 2026-12-23 (issue #841;
+/// #843 for [_laterNotes]; #872 for the questions of a menu that makes no
+/// changes, the English on bread and [_safetyMixes]).
 /// Do not change one to make a test pass: a new wording is hers to give.
 
 /// What leaves out an ingredient the menu gave no words for.
@@ -250,6 +251,99 @@ final Map<Set<DietProfile>, _Copy> _safety = {
   ),
 };
 
+const DietProfile _gluten = DietProfile.glutenFree;
+const DietProfile _dairy = DietProfile.dairyFree;
+const DietProfile _lactose = DietProfile.lactoseFree;
+const DietProfile _shellfish = DietProfile.noShellfish;
+
+/// The second sentence of the safety text for every other choice among the
+/// four. What stands around it is in [_safetyAround].
+final Map<Set<DietProfile>, _Copy> _safetyMixes = {
+  {_gluten}: ('Gluten-free here is a preference.', 'ללא גלוטן היא כאן העדפה.'),
+  {_dairy}: ('Dairy-free here is a preference.', 'ללא חלב היא כאן העדפה.'),
+  {_gluten, _dairy}: (
+    'Gluten-free and dairy-free here are preferences.',
+    'ללא גלוטן וללא חלב הם כאן העדפות.',
+  ),
+  {_gluten, _lactose}: (
+    'Gluten-free and lactose-free here are preferences.',
+    'ללא גלוטן ו״ללא לקטוז״ הם כאן העדפות.',
+  ),
+  {_gluten, _shellfish}: (
+    'Gluten-free and “no shellfish” here are preferences.',
+    'ללא גלוטן ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+  {_dairy, _lactose}: (
+    'Dairy-free and lactose-free here are preferences.',
+    'ללא חלב ו״ללא לקטוז״ הם כאן העדפות.',
+  ),
+  {_dairy, _shellfish}: (
+    'Dairy-free and “no shellfish” here are preferences.',
+    'ללא חלב ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+  {_gluten, _dairy, _lactose}: (
+    'Gluten-free, dairy-free and lactose-free here are preferences.',
+    'ללא גלוטן, ללא חלב ו״ללא לקטוז״ הם כאן העדפות.',
+  ),
+  {_gluten, _dairy, _shellfish}: (
+    'Gluten-free, dairy-free and “no shellfish” here are preferences.',
+    'ללא גלוטן, ללא חלב ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+  {_gluten, _lactose, _shellfish}: (
+    'Gluten-free, lactose-free and “no shellfish” here are preferences.',
+    'ללא גלוטן, ״ללא לקטוז״ ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+  {_dairy, _lactose, _shellfish}: (
+    'Dairy-free, lactose-free and “no shellfish” here are preferences.',
+    'ללא חלב, ״ללא לקטוז״ ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+  {_gluten, _dairy, _lactose, _shellfish}: (
+    'Gluten-free, dairy-free, lactose-free and “no shellfish” here are '
+        'preferences.',
+    'ללא גלוטן, ללא חלב, ״ללא לקטוז״ ו״בלי פירות ים״ הם כאן העדפות.',
+  ),
+};
+
+/// The whole safety text around [sentence], naming the intolerance when
+/// lactose-free is among the choice.
+_Copy _safetyAround(_Copy sentence, {required bool lactose}) => (
+  'This app reads menus, not kitchens. ${sentence.$1} Do not rely on this '
+      'app if you have ${lactose ? 'a lactose intolerance, ' : ''}coeliac '
+      'disease, an allergy or any medical diet. It cannot see '
+      'cross-contamination, a shared fryer, or an ingredient the menu does '
+      'not list. Always ask the restaurant.',
+  'האפליקציה קוראת תפריטים, לא מטבחים. ${sentence.$2} אין להסתמך על '
+      'האפליקציה במקרה של ${lactose ? 'אי-סבילות ללקטוז, ' : ''}צליאק, '
+      'אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או '
+      'מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.',
+);
+
+/// What the app asks on a menu that says it makes no changes, for a dish
+/// with one thing in the way.
+const Map<CarbFact, _Copy> _noChanges = {
+  CarbFact.inBread: (
+    'Could I have it on a plate, without the bread?',
+    'אפשר לקבל את המנה בצלחת, בלי הלחם?',
+  ),
+  CarbFact.fixedCarbSide: (
+    'Could I have a salad or vegetables instead of the side?',
+    'אפשר לקבל סלט או ירקות במקום התוספת?',
+  ),
+  CarbFact.carbBaseOrTopping: (
+    'Could I have it without the starchy part, such as mash, rice or '
+        'croutons?',
+    'אפשר לקבל את המנה בלי הפחמימה שבה, כמו פירה, אורז או קרוטונים?',
+  ),
+  CarbFact.sweetSauceSeparable: (
+    'Could I have it without the sweet sauce, or with the sauce on the side?',
+    'אפשר לקבל את המנה בלי הרוטב המתוק, או עם הרוטב בצד?',
+  ),
+  CarbFact.adjustableDrink: (
+    'Could I have it with cream or unsweetened almond milk, and no sugar?',
+    'אפשר לקבל את המשקה עם שמנת או חלב שקדים לא ממותק, בלי סוכר?',
+  ),
+};
+
 final AppLocalizations _en = AppLocalizationsEn();
 final AppLocalizations _he = AppLocalizationsHe();
 
@@ -270,8 +364,13 @@ DietProfile _avoiding(FactGroup group) => switch (group) {
 };
 
 /// What the app says to the waiter about a dish of [facts], on an English
-/// menu and on a Hebrew one.
-_Copy _said(DishFacts facts, Set<DietProfile> profiles) {
+/// menu and on a Hebrew one. With [noChanges] the menu says that it makes
+/// none.
+_Copy _said(
+  DishFacts facts,
+  Set<DietProfile> profiles, {
+  bool noChanges = false,
+}) {
   String on(String name) => judgeByPreferences(
     Menu(
       venueRef: const VenueRef(source: MenuSource.scan, platformId: 'x'),
@@ -282,6 +381,14 @@ _Copy _said(DishFacts facts, Set<DietProfile> profiles) {
           id: 'c',
           name: '',
           dishes: <Dish>[
+            if (noChanges)
+              const Dish(
+                id: 'n',
+                name: 'לא ניתן לבצע שינויים במנות',
+                description: '',
+                price: 0,
+                options: <DishOption>[],
+              ),
             Dish(
               id: 'd',
               name: name,
@@ -295,7 +402,7 @@ _Copy _said(DishFacts facts, Set<DietProfile> profiles) {
     ),
     menuFacts({'d': facts}),
     profiles,
-  ).analysis.dishes.single.modification!;
+  ).analysis.dishes.singleWhere((dish) => dish.dishId == 'd').modification!;
   return (on('Chicken salad'), on('סלט עוף'));
 }
 
@@ -465,6 +572,51 @@ void main() {
           dietSafetyText(_en, chosen),
           dietSafetyText(_he, chosen),
         ), copy);
+      }
+    });
+  });
+
+  group('the wording the owner approved on 2026-12-23 (issue #872)', () {
+    test('a menu that makes no changes: the question for each change', () {
+      for (final MapEntry(key: fact, value: copy) in _noChanges.entries) {
+        final drink = fact == CarbFact.adjustableDrink;
+        final sauce = fact == CarbFact.sweetSauceSeparable;
+        final facts = dishFacts(
+          itemType: drink ? DishItemType.drink : DishItemType.dish,
+          groups: {if (sauce) FactGroup.addedSugar: FactRole.removable},
+          carbFacts: {if (!drink) CarbFact.ketoCore, fact},
+          carbLoad: CarbLoad.moderate,
+        );
+        expect(
+          _said(facts, {DietProfile.keto, DietProfile.vegan}, noChanges: true),
+          copy,
+          reason: fact.wire,
+        );
+      }
+    });
+
+    test('a menu that makes no changes: leaving out an ingredient', () {
+      expect(
+        _said(
+          dishFacts(
+            groups: {FactGroup.dairy: FactRole.removable},
+            evidence: {FactGroup.dairy: 'פטה'},
+          ),
+          {DietProfile.dairyFree},
+          noChanges: true,
+        ),
+        ('Could I have it without פטה?', 'אפשר לקבל את המנה בלי פטה?'),
+      );
+    });
+
+    test('the safety text of every choice among the four', () {
+      expect({..._safety.keys, ..._safetyMixes.keys}, hasLength(15));
+      for (final MapEntry(key: chosen, value: copy) in _safetyMixes.entries) {
+        expect(
+          (dietSafetyText(_en, chosen), dietSafetyText(_he, chosen)),
+          _safetyAround(copy, lactose: chosen.contains(_lactose)),
+          reason: '$chosen',
+        );
       }
     });
   });

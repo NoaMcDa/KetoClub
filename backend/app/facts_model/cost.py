@@ -35,7 +35,20 @@ def usd(
 
 
 def request_usd(entry: ModelEntry, input_tokens: int, output_tokens: int) -> float:
-    """Dollars for one request to ``entry`` at its standard prices."""
+    """Dollars for one request to ``entry`` at its standard prices, or at
+    those of a long prompt when it is one."""
+    if (
+        entry.long_prompt_tokens is not None
+        and entry.long_input_usd_per_mtok is not None
+        and entry.long_output_usd_per_mtok is not None
+        and input_tokens >= entry.long_prompt_tokens
+    ):
+        return usd(
+            input_tokens,
+            output_tokens,
+            entry.long_input_usd_per_mtok,
+            entry.long_output_usd_per_mtok,
+        )
     return usd(
         input_tokens,
         output_tokens,
