@@ -1,29 +1,14 @@
 # KetoClub backend — plan, API contract and prioritisation
 
-> **Status: Backend Foundations and Hosted Classification have landed.**
-> Decided 2026-09-13. The issues are #94–#109 in three milestones: *Phase 3:
-> Backend Foundations* (#94–#99), *Phase 3: Hosted Classification* (#100–#104)
-> and *Phase 3: Community API* (#105–#109). Shipped: #94 (`backend/` scaffold,
-> its own gate and a required CI job), #95/#96 (the Wolt menu proxy and the
-> Dart `proxyBase` wiring that unblocks the web build's CORS problem), #100
-> (`POST /v1/chat` against Google Gemini), #101 (the anonymous
-> `InstallIdStore`), #102 (`BackendChatClient` replaces `OpenRouterClient`
-> entirely — there is no bring-your-own-key fallback chain, §4 below is
-> corrected accordingly) and #103 (the shared, server-side completion cache).
-> #98 and #104 were folded into #102's scope rather than done separately (see
-> `MILESTONE_CONVENTIONS.md`). `KETOCLUB_BACKEND_URL` is read in `lib/di.dart`
-> and the web build fetches live Wolt menus and hosted-model analysis through
-> it when configured; with no backend URL the app is exactly the client-only
-> app D1 first described. **D25 (#318, #319, #320–#335) then made the backend
-> serve complete results to every platform** (§3.3's seven routes, a Python
-> port of the Dart menu logic pinned by a golden corpus, an analysis cache and
-> bucket), with the device's own adapters and engines as the fallback; §2, §3.3
-> and §4 below are corrected where they said the backend was a dumb passthrough
-> or web-only. **This document's design is now largely history**:
-> `architecture.md` is authoritative (D11, D12 in §14) and this plan is kept
-> for the reasoning and the milestone/issue breakdown, corrected below where it
-> named OpenRouter or a bring-your-own-key path that no longer exists. Still
-> open: #105–#109 (community API, hosting beyond `localhost`).
+> **History.** This is the plan of September 2026 from which the server was built. The
+> server has changed since: it calls no Gemini ([D32](docs/decisions/D32.md)), reads
+> nothing from Wolt or 10bis ([D39](docs/decisions/D39.md)), keeps its data behind one
+> store ([D47](docs/decisions/D47.md)) and no longer uses the anonymous install id
+> ([D74](docs/decisions/D74.md)). For today's server read
+> [`backend/README.md`](backend/README.md) and
+> [`backend/CLAUDE.md`](backend/CLAUDE.md); for the design read
+> [`architecture.md`](architecture.md). Code comments still cite this file's section
+> numbers, so they are kept.
 
 ## 1. Why a backend, and why now
 

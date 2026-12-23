@@ -1,5 +1,8 @@
 # M16 Structured Output — the Menu Analyzer failing on every input mode
 
+> **History, from another app.** Komeet does not use OpenRouter
+> ([D12](docs/decisions/D12.md), [D32](docs/decisions/D32.md)).
+
 ## Summary
 
 The Menu Analyzer failed on pasted text, photographed pages and PDFs alike, while the

@@ -1,5 +1,10 @@
 # Where else restaurant menus can come from: sources beyond Wolt, 10bis and ordering apps
 
+> **Partly overtaken.** Komeet reads nothing from Wolt or 10bis any more
+> ([D39](decisions/D39.md), [D61](decisions/D61.md)), and the server alone reads a
+> restaurant's website ([D73](decisions/D73.md)). Tabit and Ontopo are not built. The
+> findings are kept as they were on 2026-09-24.
+
 Written 2026-09-24. KetoClub reads menus from two delivery platforms, Wolt
 and 10bis, through their unofficial internal JSON endpoints (`menu_api_research`,
 `architecture.md` §6.3), and has Tabit and Ontopo pencilled in as the next two

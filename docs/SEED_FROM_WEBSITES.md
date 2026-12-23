@@ -105,8 +105,7 @@ uv run python tools/seed_from_websites.py list \
 ```
 
 **The list is never committed** (owner, 2026-12-16). It lives in the
-seed-data folder on the owner's machine, `C:\Users\noada\Komeet-seed-data`,
-outside any repository; `tel_aviv_726/` is the latest work folder. Instead
+seed-data folder on the owner's machine, outside any repository; `tel_aviv_726/` is the latest work folder. Instead
 of `--sources`, the path can be set once in `KETOCLUB_SEED_SOURCES`. `list`
 refuses a sources file inside the repository, `.gitignore` ignores
 `backend/tools/seed_sources/`, and `backend/tests/test_no_seed_data.py`
@@ -238,7 +237,7 @@ the token can add one. The upload carries:
 A row is refused before any request when its website, or the saved menu's
 address, is on a platform. A row with no menu is refused too.
 
-The operator route spends no install's rate limit. The tool waits 1 s
+The operator route does not spend the store's write cap (D74). The tool waits 1 s
 between uploads (`--interval`) and waits a minute and tries again after a
 429. A 404 means that backend has no menu store or no seed route, and a
 401 or 503 means the token was refused or the backend has no
@@ -281,20 +280,21 @@ Keton, run locally). The seed route takes only website menus, so they were
 uploaded the way the app uploads a scan after "Which restaurant is this?"
 (`POST /v1/menus`, `source: scan`, with the place). Their pins say
 "photographed or pasted", not "added by Komeet". The seed-data folder
-keeps each upload body in `tel_aviv_images/uploads/`. To send them to a
-hosted backend:
+keeps each upload body in `tel_aviv_images/uploads/`.
 
-```bash
-for body in <seed-data folder>/tel_aviv_images/uploads/*.json; do
-  curl -sS -X POST https://<the hosted backend>/v1/menus \
-    -H 'Content-Type: application/json' \
-    -H "X-KetoClub-Install-Id: $(openssl rand -hex 16)" \
-    --data-binary @"$body"
-done
-```
+**Uploading a picture menu needs a sign-in.** Since D62 `POST /v1/menus` takes
+a signed-in contributor only, and answers 401 without one. A script with no
+account cannot send these four, and the admin password does not help on this
+route. So add them in the app, on the hosted site:
 
-If that backend enforces App Check on writes, it refuses these four.
-Photograph them in the app's Scan tab instead.
+1. Sign in with Google.
+2. In the Scan tab, photograph the menu or choose its pictures.
+3. Name the restaurant, and leave the sharing choice on.
+
+A restaurant's first menu shows on the map at once. A menu for a restaurant
+that already has one waits for the owner's approval, unless her account is
+marked as trusted. The app also sends what App Check asks for, which a script
+cannot (D52).
 
 ## How long it takes
 

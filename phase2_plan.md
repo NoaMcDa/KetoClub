@@ -1,5 +1,9 @@
 # KetoClub Phase 2 execution plan
 
+> **History.** Phase 2 was built from this plan. Its Wolt and 10bis parts were removed
+> later ([D39](docs/decisions/D39.md), [D61](docs/decisions/D61.md)). For what the app does
+> today read [`README.md`](README.md).
+
 Written 2026-09-23, after the backend landed. It groups every open Phase 2
 issue into dependency-ordered waves of parallel worker PRs, the way the
 Phase 3 backend work ran. Workers do not run tests locally. CI is the judge.

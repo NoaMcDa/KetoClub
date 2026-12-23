@@ -22,21 +22,18 @@ backend) are in `docs/RUNNING_IOS.md`.
 
 ## 1. The app on its own (no backend)
 
-With no `KETOCLUB_BACKEND_URL` the backend plays no part on any platform:
-iOS and Android call Wolt and 10bis themselves (D17) and the web build can
-reach neither. **Gemini is no longer used anywhere (D32)**: there is no API key
-to create or paste, and Settings has no key section. (With a backend
-configured, every platform asks it first and falls back to what this table
-says, D25: see §2 and §3.) What each platform can reach with no backend:
+With no `KETOCLUB_BACKEND_URL` the app uses only what is on the device. No model key
+exists, so there is none to create or paste. No platform reads Wolt or 10bis, with or
+without a backend (D61).
 
-| Platform | Menus (Wolt, 10bis) | Nearby / by-name search | Analysis | Scan tab (camera, photos, PDF, QR codes) |
+| Platform | A link to a menu | Finding restaurants nearby | Analysis | Scan tab (camera, photos, PDF, QR codes) |
 |---|---|---|---|---|
-| iOS, Android | none (D61), and no restaurant website either: only the backend reads one (D73) | none (D61) | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens a page that says it was not read, a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
-| Web (Chrome) | the same as a phone: a website link shows "Websites not available" and offers pasting | none (D61) | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
+| iOS, Android | none: only the backend reads a restaurant's website (D73) | none: the map needs a backend | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens a page that says it was not read, a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
+| Web (Chrome) | the same as a phone: a website link shows "Websites not available" and offers pasting | none | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git
-cd Komeet
+cd KetoClub
 flutter pub get
 flutter gen-l10n            # regenerates lib/l10n/generated/ (committed, but harmless)
 
@@ -48,10 +45,8 @@ flutter run -d <device-id>  # phone or simulator; `flutter devices` lists ids
 
 The backend serves every platform built with its URL, phones included: a
 pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`) and
-an analysis of a menu the app already holds (`/v1/classify`). **Since D39 it
-fetches nothing from Wolt or 10bis**: a phone reads both platforms itself,
-and the web build cannot show a Wolt or 10bis list or menu at all (a browser
-is refused by both, and nothing forwards the request any more).
+an analysis of a menu the app already holds (`/v1/classify`). It also serves the map
+and everything people share. It fetches nothing from Wolt or 10bis (D39).
 
 **Since D32 the backend calls no Gemini and needs no Gemini key.** A text menu
 is analysed by Keton or by the server's own rules engine: with
@@ -181,8 +176,7 @@ or to leave empty: since D32 no code reads one.
 ## 3. The app talking to the backend
 
 The backend URL is compiled in with a `--dart-define`; there is no in-app
-setting for it. Every platform reads it since D25 (a phone ignored it between
-D17 and D25).
+setting for it. Every platform reads it.
 
 ```bash
 # web, backend on the same machine
@@ -195,8 +189,7 @@ cd backend && ALLOWED_HOSTS='localhost,127.0.0.1,[::1],<lan-ip>'   uv run uvicor
 flutter run -d <device-id> --dart-define=KETOCLUB_BACKEND_URL=http://<lan-ip>:8000
 ```
 
-On a phone with the define, dish text, scan pages and venue-search positions
-go to the backend first. An iOS device on a plain `http://` LAN address needs
+On a phone with the define, dish text and scan pages go to the backend first. An iOS device on a plain `http://` LAN address needs
 the ATS exception in `docs/RUNNING_IOS.md`. Nothing is sent to the analysis
 routes without the AI-analysis consent (Settings, on by default): without it
 the app reads and classifies on the device exactly as it does with no
@@ -204,18 +197,12 @@ backend. If the backend cannot analyse a text menu, the device's rules engine
 answers and the banner says why; a scan has no such fallback on the device
 (the backend reads it and, since D33, its own rules engine can answer it).
 
-Then in the app: **AI analysis is on by default** on a fresh install (D16,
-issue #167). On first launch a one-off disclosure banner on the Discovery
-tab tells you what leaves the device (with a backend: dish text to
-Komeet's server, which analyses it itself; with none: nothing) with two
-buttons: **OK** acknowledges without changing anything, **Turn off** switches
-AI analysis off in the same tap. Either button dismisses the banner
-permanently. You can flip the toggle any time in **Settings → What leaves this
-device**; a stored refusal always wins over the default, so an install that
-has already turned it off keeps it off. No platform has a key field (D32).
+Then in the app: **analysis on Komeet's server is on by default** (D16). Settings →
+**What leaves this device** says what is sent and has the switch. An install that turned
+it off keeps it off.
 
-Paste a Wolt link on the Discovery tab or tap the location button to
-search nearby.
+To try it, paste a menu in the Scan tab, or put a restaurant's website address into
+Explore's field.
 
 ### Builds
 
@@ -332,11 +319,10 @@ committed.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Web: "A web browser cannot read Wolt menus" | no backend configured | run §2 and add the `--dart-define` (§3) |
 | "These results are based on keywords only" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
 | "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
-| Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
-| Nearby search says "blocked by browser" | web without a backend | §3 |
+| A Wolt or 10bis link opens a page that says it was not read | no platform reads them (D61) | paste the menu's text, or photograph it |
+| A website link says "Websites not available" | no backend configured | run §2 and add the `--dart-define` (§3) |
 | Scan tab: "Reading photographs and PDFs is not available yet…" | no backend URL compiled in (the device has no reader, D32), or a backend with no `TESSERACT_CMD` sent a photograph (D33) | run §2 with Tesseract and add the `--dart-define` (§3); or paste the menu text |
 | Website link: "The menu on {site} is a PDF, which only Komeet's server can read…" | the site's menu is only a PDF, and either the build has no backend or the server could not read it (a PDF with no text layer on a server with no Tesseract; D33, D34) | add a backend (§2, §3) with Tesseract, or paste the menu text |
 | A scanned menu misses dishes or lists odd lines | the server read the page with Tesseract, which misreads dense posters, wall boards and small print (D33) | photograph one column at a time, straight on; or paste the text |
