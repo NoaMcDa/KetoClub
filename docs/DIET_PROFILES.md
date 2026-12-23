@@ -500,7 +500,11 @@ Around the table, two more steps read the menu's own words (D80):
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
-the gluten of a bread. **A doubt keeps the caution** (2026-12-24): a mark that
+the gluten of a bread. Added on 2026-12-24, from the rules above: a plain tomato
+sauce and pickles lose the question about sugar; "seafood" is shellfish; fries
+and an unnamed coating are a question about flour; one thin sheet is a moderate
+load, and a shell of dough a high one; the cream of a pasta is its sauce; a soup
+never follows the bread rule. **A doubt keeps the caution** (2026-12-24): a mark that
 is one value of a choice ("chicken / vegan"), about one part ("gluten-free bun"),
 or shared by a heading of two kinds ("vegetarian / vegan") is not the dish's.
 (V) and (VG) are read as vegetarian, because menus differ on them.
@@ -774,7 +778,7 @@ into a sausage. Always inside `meat`.
 | The flour of a cake, tart, pie, cookie, brownie, éclair or another sweet of batter or pastry, not written | `gluten`, `grains` and `refined_grain` are `core` | **Owner's decision** (2026-12-23): it is made of wheat flour (https://en.wikipedia.org/wiki/Cake, https://en.wikipedia.org/wiki/Tart). A pecan pie has a crust of flour too. With whole wheat or spelt flour, `refined_grain` is `possible`. |
 | The flour of a cheesecake, soufflé, fondant, fudge, mousse cake, ice cream or cold cake; of a cake of nuts or coconut, or a tart with such a base; of a cake sold as keto | `possible`. `core` when the menu's words show it: dough, a biscuit base, a sponge. | **Owner's decision** (2026-12-23). Some have no base, and some are made of ground nuts (https://en.wikipedia.org/wiki/Cheesecake). A flour that is named and is not of wheat, such as rice flour, is asked about too (**inference**). |
 | A cake that the menu calls flourless or gluten-free; shepherd's pie, cottage pie, rice cakes, a potato cake | no flour is added | The menu's word, or no batter at all. "Can be made gluten-free" is an offer: ask. Fish, crab and meat cakes are read as patties: ask about the binder. |
-| A cake beside another dish, or only in the heading | nothing | "Coffee and cake" says nothing of the coffee. |
+| A cake beside another dish, or named in the description | `possible` | "Coffee and cake", "ice cream with a brownie": it comes with the order, so ask (2026-12-24, **inference**). A cake that only the heading names adds nothing. |
 | A usual food nobody wrote: the cheese of a lasagne, the cream of a lemon filling | `possible`, never `core` | `core` is for a food the text names, or that a list of section 4 calls `core`. |
 | Gelatin | its own group | Section 4.14. |
 | Fining in wine, bone-char sugar | not tracked | Invisible in menu text. PETA: "We discourage vegans from grilling waiters at restaurants about micro-ingredients". |
@@ -792,12 +796,13 @@ into a sausage. Always inside `meat`.
 | Pita of arayes | `core` | The meat is grilled inside it (**sourced**). No plate version exists. |
 | A burger's bun | `removable` | **Sourced** (Diet Doctor; a "בצלחת" category on one Wolt menu). |
 | A sandwich, a baguette, a filled bagel, a hot dog in a bun, a wrap, a burrito, a taco, a filled laffa roll or injera roll | the bread is `core` | **Owner's decision** (D80): the bread is the dish. It replaces "its filling on a plate". |
-| The gluten of an injera roll | `possible`. `core` when the text names wheat, barley, rye or spelt. | **Owner's decision** (2026-12-23). `grains` and `refined_grain` stay `core`. |
+| The gluten of an injera roll | `possible`. `core` when the text names wheat, barley, rye or spelt, or a food made of them that fills it: bulgur, couscous, seitan, pasta, a schnitzel. | **Owner's decision** (2026-12-23). `grains` and `refined_grain` stay `core`. |
 | A dish laid on bread | `removable`. `core` when the name is bruschetta, toast, crostini or an open sandwich. | **Owner's decision** (D80). |
 | A toastie, a panini, a melt, a quesadilla, burekas, a ready or packed sandwich | the bread is `core` | Cooked together, or made ahead (**sourced** for ready items, Mashed). |
 | Sushi rice | `core` | The roll is built on it. Removable only if the menu offers a roll without rice. |
 | The menu's own label ("vegan", "gluten-free") | it wins | The menu knows its kitchen better than a guess. Still a preference, never a medical promise. One exception (2026-12-23): a dish marked vegan that itself names honey, fish sauce, oyster sauce or shrimp paste is asked about it. "Without honey" is not that. "Vegan" also wins over a cheese that is named beside it: the owner kept this on 2026-12-23. A restaurant's "vegan" mark is a self-declaration with no rule found behind it. |
 | Milk chocolate, plain "chocolate" | `added_sugar` core. `dairy`: core for milk chocolate, `possible` for plain "chocolate". | Dark chocolate may have no milk. |
+| The milk of a coffee, with no choice written | `removable`, not in `option_exists` | Question 5: another milk is a standard swap. `core` when the milk is mixed in before the order: a coffee slush, a frappé, condensed milk. |
 | A choice of milk in a coffee | every milk's group is `removable` with an option | Each is one option of a mandatory choice. Oat milk brings `gluten` and `grains`. |
 
 ---
@@ -825,7 +830,7 @@ If no question answers, the role is `none`.
 |---|---|
 | Question 1 is the only way out of "built in". | The cheese of a pizza and the rice of a sushi roll leave `core` only when the menu offers it. |
 | One exception to question 3. | A whole sauce or dressing added at the end is `removable`. An ingredient inside a sauce never is: "without the sugar in the sauce" is not a request. |
-| A name's "with". | Something the name adds after "with" or "עם" and that lies on top (bacon on a burger, chicken on a salad) is not the base: question 4, not question 2. |
+| A name's "with". | Something the name adds after "with" or "עם" and that lies on top (bacon on a burger, chicken on a salad) is not the base: question 4, not question 2. Cheese too ("polenta with cheese"), unless it is baked or melted in: a pizza, a pastry, a pasta. |
 | Bread. | The bread rule decides (D80): the bread is the dish, it comes off, or a plate is asked for. |
 | Meat, fish, egg and cheese are read together. | If leaving off all of them leaves only bread, leaves and sauce, the food the dish is named for is `core`. |
 | A starch in the name is the body. | Rice with a stew: `core`, with `carb_body`. |
