@@ -1,5 +1,5 @@
-"""Contributions and the review queue (#660): records, one interface, two
-stores.
+"""Contributions and the review queue (#660): the records and
+where they are kept.
 
 A **contribution** is anything a diner sends that others could see or that
 changes what others see: a restaurant report today, suggested changes
@@ -47,12 +47,10 @@ removes their author (the owner's decision of 2026-12-16, D50/D58): with
 no ``author_uid`` they read as anonymous, and no nickname can reach them.
 
 :class:`ContributionRepository` is the interface.
-:class:`SqlContributionRepository` keeps the ``contributions`` and
-``moderation_log`` tables on the SQL store; :class:`DocumentContributionRepository`
-keeps ``contributions/{id}`` and ``moderation_log/{id}`` documents on the
-Firestore store, over the same :class:`app.store.documents.Documents` seam,
-so the in-memory stand-in tests it. :func:`contribution_repository_for`
-picks the one that matches the store.
+:class:`DocumentContributionRepository` keeps ``contributions/{id}`` and
+``moderation_log/{id}`` documents, over the store's own
+:class:`app.store.documents.Documents`, so the in-memory stand-in tests it.
+:func:`contribution_repository_for` makes it from the store.
 
 **A payload apart.** What only a decision needs, a waiting menu and its
 analysis (up to about 1 MiB), is the contribution's *payload*: kept beside
@@ -81,22 +79,6 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
 
-from sqlalchemy import (
-    Boolean,
-    DateTime,
-    Engine,
-    Integer,
-    String,
-    Text,
-    and_,
-    or_,
-    select,
-    update,
-)
-from sqlalchemy.orm import Mapped, Session, mapped_column
-from starlette.concurrency import run_in_threadpool
-
-from app.db import Base
 from app.store.base import Store, restaurant_id, utc
 from app.store.documents import Document, Documents, Query, Transaction, Where
 
@@ -272,7 +254,7 @@ def changed_fields(
     return tuple(sorted(key for key in keys if before.get(key) != after.get(key)))
 
 
-# --- the pure steps both stores take ----------------------------------------------
+# --- the pure steps of a change ----------------------------------------------------
 
 
 def submitted(
@@ -542,67 +524,6 @@ class ContributionRepository(Protocol):
         ...
 
 
-# --- SQL -------------------------------------------------------------------------
-
-
-class ContributionRow(Base):
-    """A ``contributions`` row: a :class:`Contribution`."""
-
-    __tablename__ = "contributions"
-
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    kind: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
-    author_uid: Mapped[str | None] = mapped_column(
-        String(128), nullable=True, index=True
-    )
-    source: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    platform_id: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    restaurant_id: Mapped[str | None] = mapped_column(
-        String(1600), nullable=True, index=True
-    )
-    content_json: Mapped[str] = mapped_column(Text, nullable=False)
-    reports: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    report_reasons_json: Mapped[str] = mapped_column(Text, nullable=False)
-    # Naive UTC, like the other tables' timestamps.
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    queued_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    # D63: nullable with no default, so ``add_missing_columns`` adds it to an
-    # older table; a missing value reads as not flagged.
-    flagged: Mapped[bool | None] = mapped_column(Boolean, nullable=True, index=True)
-
-
-class ContributionPayloadRow(Base):
-    """A ``contribution_payloads`` row: a contribution's payload as JSON."""
-
-    __tablename__ = "contribution_payloads"
-
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
-
-
-class ModerationLogRow(Base):
-    """A ``moderation_log`` row: a :class:`LogEntry`."""
-
-    __tablename__ = "moderation_log"
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    contribution_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    kind: Mapped[str] = mapped_column(String(32), nullable=False)
-    action: Mapped[str] = mapped_column(String(16), nullable=False)
-    from_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    to_status: Mapped[str] = mapped_column(String(16), nullable=False)
-    note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    changed_json: Mapped[str] = mapped_column(Text, nullable=False)
-    at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
-
-
-def _naive(moment: datetime) -> datetime:
-    return utc(moment).replace(tzinfo=None)
-
-
 def _maybe_utc(moment: datetime | None) -> datetime | None:
     return None if moment is None else utc(moment)
 
@@ -611,295 +532,7 @@ def _dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _from_row(row: ContributionRow) -> Contribution:
-    target = (
-        Target(source=row.source, platform_id=row.platform_id)
-        if row.source is not None and row.platform_id is not None
-        else None
-    )
-    return Contribution(
-        id=row.id,
-        kind=row.kind,
-        status=row.status,
-        author_uid=row.author_uid,
-        target=target,
-        content=json.loads(row.content_json),
-        reports=row.reports,
-        report_reasons=json.loads(row.report_reasons_json),
-        created_at=utc(row.created_at),
-        queued_at=utc(row.queued_at),
-        updated_at=utc(row.updated_at),
-        reviewed_at=_maybe_utc(row.reviewed_at),
-        flagged=bool(row.flagged),
-    )
-
-
-def _fill_row(row: ContributionRow, record: Contribution) -> None:
-    row.kind = record.kind
-    row.status = record.status
-    row.author_uid = record.author_uid
-    row.source = None if record.target is None else record.target.source
-    row.platform_id = None if record.target is None else record.target.platform_id
-    row.restaurant_id = None if record.target is None else record.target.restaurant_id
-    row.content_json = _dumps(record.content)
-    row.reports = record.reports
-    row.report_reasons_json = _dumps(record.report_reasons)
-    row.created_at = _naive(record.created_at)
-    row.queued_at = _naive(record.queued_at)
-    row.updated_at = _naive(record.updated_at)
-    row.reviewed_at = None if record.reviewed_at is None else _naive(record.reviewed_at)
-    row.flagged = record.flagged
-
-
-def _log_row(entry: LogEntry) -> ModerationLogRow:
-    return ModerationLogRow(
-        id=entry.id,
-        contribution_id=entry.contribution_id,
-        kind=entry.kind,
-        action=entry.action,
-        from_status=entry.from_status,
-        to_status=entry.to_status,
-        note=entry.note,
-        changed_json=_dumps(list(entry.changed)),
-        at=_naive(entry.at),
-    )
-
-
-def _from_log_row(row: ModerationLogRow) -> LogEntry:
-    return LogEntry(
-        id=row.id,
-        contribution_id=row.contribution_id,
-        kind=row.kind,
-        action=row.action,
-        from_status=row.from_status,
-        to_status=row.to_status,
-        at=utc(row.at),
-        note=row.note,
-        changed=tuple(json.loads(row.changed_json)),
-    )
-
-
-class SqlContributionRepository:
-    """:class:`ContributionRepository` over SQLAlchemy, one session per
-    call, run in a worker thread."""
-
-    def __init__(self, engine: Engine) -> None:
-        self._engine = engine
-
-    async def add(
-        self,
-        *,
-        kind: str,
-        author_uid: str | None,
-        target: Target | None,
-        content: Mapping[str, Any],
-        now: datetime,
-        payload: Mapping[str, Any] | None = None,
-    ) -> Contribution:
-        made, entry = submitted(
-            contribution_id=new_id(),
-            kind=kind,
-            author_uid=author_uid,
-            target=target,
-            content=content,
-            now=now,
-        )
-        text = None if payload is None else _dumps(payload)
-        await run_in_threadpool(self._insert, made, entry, text)
-        return made
-
-    async def payload(self, contribution_id: str) -> dict[str, Any] | None:
-        def _read() -> dict[str, Any] | None:
-            with Session(self._engine) as session:
-                row = session.get(ContributionPayloadRow, contribution_id)
-                return None if row is None else json.loads(row.payload_json)
-
-        return await run_in_threadpool(_read)
-
-    async def pending_by(self, uid: str, kind: str, *, limit: int) -> int:
-        statement = (
-            select(ContributionRow.id)
-            .where(
-                ContributionRow.author_uid == uid,
-                ContributionRow.kind == kind,
-                ContributionRow.status == "pending",
-            )
-            .limit(limit)
-        )
-
-        def _count() -> int:
-            with Session(self._engine) as session:
-                return len(session.scalars(statement).all())
-
-        return await run_in_threadpool(_count)
-
-    async def get(self, contribution_id: str) -> Contribution | None:
-        return await run_in_threadpool(self._get, contribution_id)
-
-    async def pending(self, *, limit: int) -> list[Contribution]:
-        statement = (
-            select(ContributionRow)
-            .where(
-                or_(
-                    ContributionRow.status == "pending",
-                    and_(
-                        ContributionRow.status == "approved",
-                        ContributionRow.flagged.is_(True),
-                    ),
-                )
-            )
-            .order_by(ContributionRow.queued_at, ContributionRow.id)
-            .limit(limit)
-        )
-        return await run_in_threadpool(self._all, statement)
-
-    async def approved_for(self, rid: str, *, limit: int) -> list[Contribution]:
-        statement = (
-            select(ContributionRow)
-            .where(
-                ContributionRow.restaurant_id == rid,
-                ContributionRow.status == "approved",
-                ContributionRow.kind != RESTAURANT_REPORT,
-            )
-            .order_by(ContributionRow.created_at.desc(), ContributionRow.id)
-            .limit(limit)
-        )
-        return await run_in_threadpool(self._all, statement)
-
-    async def by_author(self, uid: str, *, limit: int) -> list[Contribution]:
-        statement = (
-            select(ContributionRow)
-            .where(ContributionRow.author_uid == uid)
-            .order_by(ContributionRow.created_at.desc(), ContributionRow.id)
-            .limit(limit)
-        )
-        return await run_in_threadpool(self._all, statement)
-
-    async def report(
-        self, contribution_id: str, reason: str, now: datetime, *, hide: bool = True
-    ) -> Contribution | None:
-        def change(
-            current: Contribution | None,
-        ) -> tuple[Contribution, LogEntry] | None:
-            if current is None:
-                return None
-            return reported(current, reason, now, hide=hide)
-
-        return await run_in_threadpool(self._change, contribution_id, change)
-
-    async def report_restaurant(
-        self,
-        target: Target,
-        reason: str,
-        content: Mapping[str, Any],
-        now: datetime,
-    ) -> Contribution:
-        def change(current: Contribution | None) -> tuple[Contribution, LogEntry]:
-            return restaurant_reported(
-                current, target=target, reason=reason, content=content, now=now
-            )
-
-        result = await run_in_threadpool(
-            self._change, restaurant_report_id(target), change
-        )
-        assert result is not None  # a restaurant report is always written
-        return result
-
-    async def review(
-        self,
-        contribution_id: str,
-        action: str,
-        now: datetime,
-        *,
-        content: Mapping[str, Any] | None = None,
-        note: str | None = None,
-    ) -> Contribution | None:
-        def change(
-            current: Contribution | None,
-        ) -> tuple[Contribution, LogEntry] | None:
-            if current is None:
-                return None
-            return reviewed(current, action, now, content=content, note=note)
-
-        return await run_in_threadpool(self._change, contribution_id, change)
-
-    async def log(
-        self, *, limit: int, contribution_id: str | None = None
-    ) -> list[LogEntry]:
-        statement = select(ModerationLogRow)
-        if contribution_id is not None:
-            statement = statement.where(
-                ModerationLogRow.contribution_id == contribution_id
-            )
-        statement = statement.order_by(
-            ModerationLogRow.at.desc(), ModerationLogRow.id.desc()
-        ).limit(limit)
-
-        def _read() -> list[LogEntry]:
-            with Session(self._engine) as session:
-                return [_from_log_row(row) for row in session.scalars(statement)]
-
-        return await run_in_threadpool(_read)
-
-    async def unname_author(self, uid: str) -> int:
-        def _unname() -> int:
-            with Session(self._engine) as session, session.begin():
-                result = session.execute(
-                    update(ContributionRow)
-                    .where(ContributionRow.author_uid == uid)
-                    .values(author_uid=None)
-                )
-                return int(getattr(result, "rowcount", 0) or 0)
-
-        return await run_in_threadpool(_unname)
-
-    # --- in a worker thread ---
-
-    def _get(self, contribution_id: str) -> Contribution | None:
-        with Session(self._engine) as session:
-            row = session.get(ContributionRow, contribution_id)
-            return None if row is None else _from_row(row)
-
-    def _all(self, statement: Any) -> list[Contribution]:
-        with Session(self._engine) as session:
-            return [_from_row(row) for row in session.scalars(statement)]
-
-    def _insert(
-        self, record: Contribution, entry: LogEntry, payload_json: str | None
-    ) -> None:
-        with Session(self._engine) as session, session.begin():
-            row = ContributionRow(id=record.id)
-            _fill_row(row, record)
-            session.add(row)
-            if payload_json is not None:
-                session.add(
-                    ContributionPayloadRow(id=record.id, payload_json=payload_json)
-                )
-            session.add(_log_row(entry))
-
-    def _change(
-        self,
-        contribution_id: str,
-        change: Any,
-    ) -> Contribution | None:
-        """Reads the row, asks ``change`` for its new state, writes it and
-        its log entry, all in one transaction."""
-        with Session(self._engine) as session, session.begin():
-            row = session.get(ContributionRow, contribution_id)
-            current = None if row is None else _from_row(row)
-            outcome: tuple[Contribution, LogEntry] | None = change(current)
-            if outcome is None:
-                return None
-            after, entry = outcome
-            if row is None:
-                row = ContributionRow(id=after.id)
-                session.add(row)
-            _fill_row(row, after)
-            session.add(_log_row(entry))
-            return after
-
-
-# --- Firestore -------------------------------------------------------------------
+# --- the store's documents --------------------------------------------------------
 
 
 CONTRIBUTIONS: Final = "contributions"
@@ -1020,7 +653,7 @@ def _newest_first(records: Sequence[Contribution]) -> list[Contribution]:
 
 
 class DocumentContributionRepository:
-    """:class:`ContributionRepository` over the Firestore store's documents
+    """:class:`ContributionRepository` over the store's documents
     (D47): ``contributions/{id}`` and ``moderation_log/{id}``. Only the
     backend reads or writes them (the rules deny every client)."""
 
@@ -1232,15 +865,9 @@ class DocumentContributionRepository:
 
 
 def contribution_repository_for(store: Store) -> ContributionRepository:
-    """The contributions beside ``store``'s data: the ``contributions`` and
-    ``moderation_log`` tables on the SQL store, documents on the Firestore
-    store. Called once the store is open (the SQL engine exists only
-    then)."""
+    """The contributions beside ``store``'s data: documents of its own."""
     from app.store.firestore_store import FirestoreStore
-    from app.store.sql import SqlStore
 
-    if isinstance(store, SqlStore):
-        return SqlContributionRepository(store.engine)
     if isinstance(store, FirestoreStore):
         return DocumentContributionRepository(store.documents)
     raise TypeError(f"no contributions for {type(store).__name__}")
@@ -1262,7 +889,6 @@ __all__ = [
     "DocumentContributionRepository",
     "InvalidTransition",
     "LogEntry",
-    "SqlContributionRepository",
     "Target",
     "contribution_repository_for",
     "restaurant_report_id",

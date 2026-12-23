@@ -85,12 +85,13 @@ def reader_settings(
 
     The environment and ``.env`` still supply what they name (the bundle's
     pin, ``TESSERACT_CMD`` for a PDF with no text layer); these override:
-    an in-memory database, nothing written to the menu store or the
+    a store in memory, nothing written to the menu store or the
     prediction log, and Keton on with ``bundle`` (``None`` keeps
     ``MODEL_BUNDLE_PATH``).
     """
     fields: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
+        "STORE_IN_MEMORY": True,
+        "FIRESTORE_PROJECT": "",
         "MENU_STORE_WRITES_PER_DAY": 0,
         "ADMIN_TOKEN": "",
         "ALLOWED_HOSTS": "localhost",

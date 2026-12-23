@@ -1,8 +1,8 @@
-"""The Firestore store's own rules (D47): the documents it writes, its
-limits, its counts refresh and its failure handling, over
-``InMemoryDocuments`` (and the emulator where the test says so).
+"""The store's own rules (D47): the documents it writes, its limits, its
+counts refresh, its failure handling and when it refuses to be used (D84),
+over ``InMemoryDocuments`` (and the emulator where the test says so).
 
-What both stores must agree on is ``test_store_contract.py``'s.
+What the routes rely on is ``test_store_contract.py``'s.
 """
 
 import logging
@@ -14,8 +14,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.keto.models import MenuAnalysed
+from app.main import create_app
 from app.services import menu_store
 from app.store import firestore_store, geohash
 from app.store.base import (
@@ -23,6 +25,7 @@ from app.store.base import (
     MAX_DOCUMENT_ID_BYTES,
     Area,
     StoreFullError,
+    StoreUnusableError,
     restaurant_id,
 )
 from app.store.documents import (
@@ -32,7 +35,7 @@ from app.store.documents import (
     Page,
     Query,
 )
-from app.store.factory import build_store
+from app.store.factory import build_kept_store, build_store
 from app.store.firestore_documents import FirestoreDocuments
 from app.store.firestore_store import (
     FirestoreStore,
@@ -40,7 +43,6 @@ from app.store.firestore_store import (
     menu_path,
     restaurant_path,
 )
-from app.store.sql import SqlStore
 from tests.store_support import (
     ALL_GREEN,
     HAIFA,
@@ -308,7 +310,6 @@ async def test_open_refreshes_in_the_background(
 
     path = menu_path("ref_scan_scan%2Fa", "scan")
     assert documents.documents[path]["counts_version"] == "new"
-    assert await store.purge_expired(NOW) == 0
     await store.aclose()
     assert store._refresh is None
 
@@ -440,22 +441,74 @@ async def test_a_cache_entry_carries_its_expiry(
 # --- the factory and the client stay lazy ---------------------------------------------
 
 
-def test_the_factory_builds_the_named_store() -> None:
-    assert isinstance(build_store(store_settings()), SqlStore)
-    built = build_store(
-        store_settings(STORE_BACKEND="firestore", FIRESTORE_PROJECT="demo-x")
-    )
-    assert isinstance(built, FirestoreStore)
-    assert isinstance(built.documents, FirestoreDocuments)
+def test_the_factory_builds_firestore_or_the_stand_in(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
+        kept = build_store(
+            store_settings(STORE_IN_MEMORY=False, FIRESTORE_PROJECT="demo-x")
+        )
+        assert isinstance(kept.documents, FirestoreDocuments)
+        assert caplog.text == ""
+
+        assert isinstance(build_store(store_settings()).documents, InMemoryDocuments)
+
+    [line] = [record.getMessage() for record in caplog.records]
+    assert "everything stored is lost" in line
 
 
-def test_building_the_firestore_store_imports_no_client_library() -> None:
+def test_a_paid_model_with_its_bill_in_memory_is_warned_about(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
+        build_store(store_settings(FACTS_ENGINE="model", FACTS_MODEL="any"))
+
+    assert "FACTS_MONTHLY_BUDGET_USD" in caplog.text
+
+
+def test_cloud_run_never_keeps_its_store_in_memory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("K_SERVICE", "any")
+
+    with pytest.raises(StoreUnusableError, match="STORE_IN_MEMORY=false"):
+        create_app(store_settings())
+
+
+def test_a_named_project_never_means_memory() -> None:
+    with pytest.raises(StoreUnusableError, match="FIRESTORE_PROJECT is set"):
+        build_store(store_settings(FIRESTORE_PROJECT="demo-x"))
+
+
+def test_a_tool_never_reads_the_stand_in() -> None:
+    with pytest.raises(StoreUnusableError, match="reads Firestore"):
+        build_kept_store(store_settings())
+
+
+def test_a_server_that_cannot_read_firestore_does_not_start() -> None:
+    class Refusing(InMemoryDocuments):
+        async def get_many(self, paths: Sequence[str]) -> dict[str, Document | None]:
+            raise PermissionError("a project and an account")
+
+    app = create_app(store_settings())
+    app.state.store = FirestoreStore(Refusing())
+
+    with pytest.raises(StoreUnusableError) as refused, TestClient(app):
+        pass
+
+    said = str(refused.value)
+    assert "PermissionError" in said and "does not start" in said
+    assert "FIRESTORE_PROJECT" in said and "STORE_IN_MEMORY=true" in said
+    assert "a project" not in said
+
+
+def test_building_the_store_imports_no_client_library() -> None:
     script = textwrap.dedent(
         """
         import sys
         from app.config import Settings
-        from app.store.factory import build_store
-        store = build_store(Settings(STORE_BACKEND="firestore",
+        from app.store.factory import build_kept_store, build_store
+        store = build_store(Settings(STORE_IN_MEMORY=False,
                                      FIRESTORE_PROJECT="demo-x"))
         assert "google.cloud.firestore" not in sys.modules, "imported"
         print("lazy")

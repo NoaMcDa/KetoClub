@@ -31,7 +31,7 @@ _ID = "0123456789abcdef0123456789abcdef"
 
 
 def _settings(**overrides: Any) -> Settings:
-    return settings_with(**{"DATABASE_URL": "sqlite:///:memory:", **overrides})
+    return settings_with(**overrides)
 
 
 @pytest.fixture
@@ -69,7 +69,9 @@ def test_an_old_env_starts_and_warns_with_names_only(
         "MENU_STORE_ENABLED=false\n"
         "WEBSITE_USER_AGENT=private-value\n"
         "VISION_MAX_IMAGES=not-a-number\n"
-        "DATABASE_URL=sqlite:///:memory:\n",
+        # D84: the two settings of the store that went.
+        "STORE_BACKEND=sql\n"
+        "DATABASE_URL=sqlite:///./private-value.db\n",
         encoding="utf-8",
     )
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
@@ -83,6 +85,8 @@ def test_an_old_env_starts_and_warns_with_names_only(
         "MENU_STORE_ENABLED",
         "WEBSITE_USER_AGENT",
         "VISION_MAX_IMAGES",
+        "STORE_BACKEND",
+        "DATABASE_URL",
     ):
         assert name in warning.getMessage()
     assert "private-value" not in caplog.text

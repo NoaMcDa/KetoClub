@@ -23,14 +23,11 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Menu
 from app.keto.vocabulary import vocabulary
 from app.main import create_app
-from app.models import AnalysisCache, StoredMenu
 from app.reading.reader import PageReader
 from app.reading.tesseract import Tesseract
 from app.routers.scan import max_scan_body_bytes
@@ -40,7 +37,6 @@ from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
     client,
-    database_text,
     keton_settings,
     settings,
 )
@@ -52,6 +48,7 @@ from tests.reading_support import (
     text_pdf,
     tsv,
 )
+from tests.store_support import everything_in, kept_in
 
 # These menus are English and their subject is not the menu's language:
 # served as if an engine answered English (D40, ``conftest.english_served``).
@@ -159,10 +156,8 @@ def _post_pdf(test_client: TestClient) -> httpx.Response:
     return _post(test_client, pages=_pages(("application/pdf", _b64(_MENU_PDF))))
 
 
-def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> int:
-    app: Any = test_client.app
-    with Session(app.state.engine) as session:
-        return int(session.scalar(select(func.count()).select_from(table)) or 0)
+def _rows(test_client: TestClient, collection: str) -> int:
+    return len(kept_in(test_client, collection))
 
 
 def _dishes(body: dict[str, Any]) -> list[tuple[str, str, int | None]]:
@@ -194,7 +189,7 @@ def test_a_pdf_is_read_from_its_text_layer_with_no_tesseract(
     assert body["analysis"]["engine"] == _RULES
     assert {d["dishId"] for d in body["analysis"]["dishes"]} <= {"v1", "v2"}
     assert response.headers["X-KetoClub-Cache"] == "bypass"
-    assert _rows(app_client, StoredMenu) == 0
+    assert _rows(app_client, "menus") == 0
     assert not google.called
 
 
@@ -205,7 +200,7 @@ def test_a_pdf_is_classified_by_keton_and_cached(
         fake = _use_reader(test_client, None)
         first = _post_pdf(test_client)
         second = _post_pdf(test_client)
-        cached = _rows(test_client, AnalysisCache)
+        cached = _rows(test_client, "analysis_cache")
 
     assert first.status_code == 200
     assert first.headers["X-KetoClub-Cache"] == "miss"
@@ -369,7 +364,7 @@ def test_photographs_with_no_tesseract_are_503_not_configured(
 
     assert response.status_code == 503
     assert response.json() == _NOT_CONFIGURED
-    assert _rows(app_client, AnalysisCache) == 0
+    assert _rows(app_client, "analysis_cache") == 0
     assert not google.called
 
 
@@ -730,8 +725,7 @@ def test_the_install_id_the_pages_and_their_words_are_in_no_row_or_log_line(
     with client(keton_settings(keton_bundle)) as test_client:
         _use_reader(test_client, [_PAGE_ONE_TSV, _PAGE_TWO_TSV])
         response = _post(test_client)
-        app: Any = test_client.app
-        dumped = database_text(app.state.engine)
+        dumped = everything_in(test_client)
 
     assert response.status_code == 200
     assert INSTALL_ID not in dumped

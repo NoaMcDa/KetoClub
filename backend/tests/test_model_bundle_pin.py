@@ -397,7 +397,6 @@ def test_with_no_pin_an_extra_file_still_loads_as_before(
 
 def _app_settings(folder: Path, **overrides: Any) -> Settings:
     fields: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
         "MODEL_BUNDLE_PATH": str(folder),
     }

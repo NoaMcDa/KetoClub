@@ -179,7 +179,9 @@ RUN python -m compileall -q /srv/app
 
 # The bundle's settings, only when the build fetched one; otherwise empty,
 # which is each setting's default (no bundle, Keton off). The deployment's
-# own environment overrides any of them.
+# own environment overrides any of them. STORE_IN_MEMORY=false: a container
+# keeps its data in Firestore, and one that cannot reach it does not start
+# (D84). To try the image with no cloud, run it with STORE_IN_MEMORY=true.
 ARG MODEL_BUNDLE_URL=""
 ARG MODEL_BUNDLE_VERSION=""
 ARG MODEL_BUNDLE_SHA256=""
@@ -189,7 +191,7 @@ ENV MODEL_BUNDLE_PATH=${MODEL_BUNDLE_URL:+/srv/bundle/keton} \
     MODEL_BUNDLE_SHA256=${MODEL_BUNDLE_URL:+$MODEL_BUNDLE_SHA256} \
     CLASSIFIER_ENGINE=${KETON_BUNDLED:-off} \
     TESSERACT_CMD=tesseract \
-    DATABASE_URL=sqlite:////tmp/ketoclub.db \
+    STORE_IN_MEMORY=false \
     PORT=8080
 
 USER 10001:10001

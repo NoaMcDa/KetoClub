@@ -40,9 +40,9 @@ jobs:
         run: backend/check.sh
 
   firestore-emulator:
-    # The store contract (D47) against Google's Firestore emulator: the SQL
-    # store, the in-memory stand-in and the real client in one run, so the
-    # two stores cannot drift. The emulator is a local Java process; no
+    # The store contract (D47, D84) against Google's Firestore emulator: the
+    # stand-in in memory and the real client in one run, so what the tests
+    # and a laptop use cannot drift from the cloud's store. The emulator is a local Java process; no
     # Google account, no network beyond fetching it.
     name: Backend store on the Firestore emulator
     runs-on: ubuntu-latest

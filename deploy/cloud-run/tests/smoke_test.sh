@@ -196,17 +196,17 @@ expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-12345678
 expect "an existing secret is mounted, and no other" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest --labels"
 expect "dish facts are off by default (#777)" "^FACTS_ENGINE: 'off'$"
 absent "and nothing asks for a model's permission (D75)" "ketoclubModelCaller|aiplatform"
-expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
+expect "the store is Firestore, never memory" "^STORE_IN_MEMORY: 'false'$"
 expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
 expect "menu-store writes capped by the hour (D56)" "^MENU_STORE_WRITES_PER_HOUR: '500'$"
 expect "and by Firestore's free writes a day (D60)" "^MENU_STORE_WRITES_PER_DAY: '3300'$"
 expect "Cloud Run's request log is never stored (#706)" "^gcloud logging sinks update _Default .*--add-exclusion name=ketoclub-no-request-log,filter=resource.type=\"cloud_run_revision\" AND log_id\(\"run.googleapis.com/requests\"\)"
-if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
-  echo "  FAILED: a MongoDB or SQL setting is still deployed"
+if grep -qE "MONGODB|DATABASE_URL|STORE_BACKEND" "${FAKE_LOG}"; then
+  echo "  FAILED: a setting of a removed store is still deployed"
   failures=$((failures + 1))
 else
-  echo "  ok: no MongoDB or SQL setting"
+  echo "  ok: no setting of a removed store"
 fi
 expect "the bundle where the image keeps it" "^MODEL_BUNDLE_PATH: '/srv/bundle/keton'$"
 expect "App Check counts at launch (D60)" "^APP_CHECK_MODE: 'monitor'$"

@@ -2,9 +2,9 @@
 (D47): the map read a cell at a time, with ETags and a 10-minute cache.
 
 Restaurants are stored through ``POST /v1/menus``, as the app stores them,
-on the SQL store (the default), honestly: the server's engine is a
+in a store in memory, honestly: the server's engine is a
 stand-in that judges each menu as its upload says (``tests/server_engine.py``,
-D55). The read budget, which only a document store has, is
+D55). The read budget is
 ``test_map_read_budget.py``'s.
 """
 
@@ -33,9 +33,7 @@ _CELL4 = _CELL[:4]
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
-    }
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 
@@ -442,7 +440,7 @@ def test_the_restaurants_box_still_answers(client: TestClient) -> None:
     _store(client, "scan/a", analysis=ALL_GREEN)
 
     response = client.get(
-        "/v1/restaurants", params={"bbox": "34.2,29.4,35.9,33.4"}, headers=_HEADERS
+        "/v1/restaurants", params={"bbox": "34.7,31.9,34.9,32.2"}, headers=_HEADERS
     )
 
     assert response.status_code == 200

@@ -2,7 +2,7 @@
 
 ``create_app`` builds the app; the module-level ``app`` is what
 ``uvicorn app.main:app`` serves. Tests call ``create_app`` directly with a
-``Settings`` override (an in-memory database, no keys) instead of touching
+``Settings`` override (a store in memory, no keys) instead of touching
 environment variables, so tests never share state through the process-wide
 ``get_settings`` cache.
 """
@@ -13,7 +13,6 @@ import socket
 import time
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 
 import httpx
 from fastapi import FastAPI
@@ -65,7 +64,6 @@ from app.routers import (
 from app.services.admin_guard import AdminGuard
 from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
 from app.services.background_tail import BackgroundTail
-from app.services.cache_purge import PURGE_INTERVAL_SECONDS
 from app.services.classify import KetonPass
 from app.services.facts import MenuLocks
 from app.services.facts_budget import SpendCap
@@ -94,7 +92,6 @@ from app.services.website_transport import shared_ssl_context, website_client
 from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 from app.store.factory import build_store
-from app.store.sql import SqlStore
 
 
 async def resolve_host_addresses(host: str) -> list[str]:
@@ -105,17 +102,6 @@ async def resolve_host_addresses(host: str) -> list[str]:
         host, None, type=socket.SOCK_STREAM
     )
     return [str(info[4][0]) for info in infos]
-
-
-async def _purge_periodically(store: Store) -> None:
-    """Delete expired cache rows every ``PURGE_INTERVAL_SECONDS`` (#272).
-    The Firestore store deletes nothing here: its TTL policy does (D47)."""
-    while True:
-        await asyncio.sleep(PURGE_INTERVAL_SECONDS)
-        try:
-            await store.purge_expired(datetime.now(UTC))
-        except Exception:  # noqa: BLE001 - housekeeping must never stop the app
-            logging.getLogger("ketoclub.cache").warning("cache purge failed")
 
 
 ADDRESS_FORGET_INTERVAL_SECONDS = 60.0
@@ -189,15 +175,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-        # The store (D47): on SQL, the engine is built and the tables
-        # prepared (created, columns added, retired tables and platform
-        # menus dropped, stale counts refreshed); on Firestore nothing
-        # blocks, and stale counts are refreshed in the background.
+        # The store (D47): one read shows that it can be used, else the
+        # server does not start (D84). Stale counts are refreshed in the
+        # background.
         store: Store = app.state.store
         await store.open()
-        if isinstance(store, SqlStore):
-            # Tests and tools read the SQL tables directly.
-            app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
         # The dish confirmations' counts and marks (#656), in the same store.
@@ -234,8 +216,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.prediction_log = prediction_log_for(
             resolved_settings, store.predictions, app.state.metrics
         )
-        await store.purge_expired(datetime.now(UTC))
-        purger = asyncio.create_task(_purge_periodically(store))
         forgetter = asyncio.create_task(
             _forget_addresses_periodically(
                 (app.state.ip_light_rate_limiter, app.state.ip_rate_limiter),
@@ -250,7 +230,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             await app.state.menu_improvements.aclose()
-            purger.cancel()
             forgetter.cancel()
             await app.state.prediction_log.aclose()
             await app.state.website_http_client.aclose()
@@ -263,8 +242,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
-    # The store (D47): SQL or Firestore by STORE_BACKEND. Built here, so a
-    # test can swap it before the lifespan opens it; building opens nothing.
+    # The store (D47): Firestore, or memory by STORE_IN_MEMORY. Built here,
+    # so a test can swap it before the lifespan opens it; building sends
+    # nothing.
     app.state.store = build_store(resolved_settings)
     # The map's tiles and clusters, kept in memory per cell (D47).
     app.state.map_tile_cache = TileCache(MAP_TILES_CACHE_SECONDS)

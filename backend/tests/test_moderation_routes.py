@@ -27,7 +27,6 @@ _PLACE = {"source": "scan", "platform_id": "place/osm:node/42"}
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": _ADMIN_TOKEN,
     }
     values.update(overrides)

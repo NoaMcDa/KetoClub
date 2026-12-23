@@ -155,7 +155,7 @@ def test_a_cap_of_one_warns_on_its_one_write() -> None:
 
 
 def test_the_defaults_are_the_owners_figures() -> None:
-    defaults = Settings(DATABASE_URL="sqlite:///:memory:")
+    defaults = Settings()
 
     assert defaults.MENU_STORE_WRITES_PER_HOUR == 500
     # 3,300 uploads of at most 6 Firestore writes each stay under the free
@@ -169,14 +169,14 @@ def test_the_defaults_are_the_owners_figures() -> None:
 )
 def test_a_cap_below_zero_fails_at_startup(setting: str) -> None:
     with pytest.raises(ValueError, match=setting):
-        Settings(DATABASE_URL="sqlite:///:memory:", **{setting: -1})  # type: ignore[arg-type]
+        Settings(**{setting: -1})  # type: ignore[arg-type]
 
 
 # --- POST /v1/menus ----------------------------------------------------------------
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {"DATABASE_URL": "sqlite:///:memory:"}
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 

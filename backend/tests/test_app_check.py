@@ -83,7 +83,6 @@ class FakeIdentity:
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": "",
         "FIREBASE_PROJECT_ID": "ketoclub-test",
     }

@@ -2,7 +2,7 @@
 
 Keton runs over the fake runtime of ``test_classify_keton``, put in
 ``app.state.keton`` once the app has started; Wolt is a respx route; the
-prediction log writes to the SQL store's ``predictions`` table. Nothing
+prediction log writes to the store's ``predictions``, in memory. Nothing
 leaves the sandbox.
 """
 

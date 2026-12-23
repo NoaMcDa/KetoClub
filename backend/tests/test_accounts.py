@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect
 
 from app.accounts.identity import IdentityUnavailable, InvalidToken
 from app.config import Settings
 from app.main import create_app
 from app.services.request_body import QUERY_MAX_BODY_BYTES
 from tests.constants import settings_with
+from tests.store_support import kept_in
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _TOKEN = "header.payload.signature"
@@ -62,7 +62,6 @@ class FakeIdentity:
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": "",
         "FIREBASE_PROJECT_ID": "ketoclub-test",
     }
@@ -111,7 +110,7 @@ def test_the_first_get_makes_an_anonymous_profile(
     assert body["created_at"]
     assert set(body) == {"nickname", "anonymous", "created_at"}
     assert response.headers["Cache-Control"] == "no-store"
-    assert _users(client, "count") == 1
+    assert len(kept_in(client, "users")) == 1
 
 
 def test_a_second_get_answers_the_same_profile(
@@ -253,7 +252,7 @@ def test_an_oversized_profile_body_is_413(
     for response in (declared, streamed):
         assert response.status_code == 413
         assert response.json() == {"reason": "payloadTooLarge", "status_code": 413}
-    assert _users(client, "count") == 0
+    assert len(kept_in(client, "users")) == 0
 
 
 def test_the_body_is_read_only_after_every_check(
@@ -561,13 +560,17 @@ def test_no_log_line_carries_the_token_or_the_uid(
         assert _INSTALL_ID[:8] not in rendered
 
 
-def test_the_users_table_has_no_column_for_an_install_id_or_an_email(
+def test_a_users_document_holds_no_install_id_and_no_email(
     account: tuple[TestClient, FakeIdentity],
 ) -> None:
     client, _ = account
-    engine = client.app.state.engine  # type: ignore[attr-defined]
-    columns = {
-        column["name"] for column in inspect(engine).get_columns("user_accounts")
-    }
+    client.get("/v1/me", headers=_HEADERS)
 
-    assert columns == {"uid", "nickname", "anonymous", "created_at", "trusted_at"}
+    [kept] = kept_in(client, "users")
+    assert set(kept) == {
+        "nickname",
+        "anonymous",
+        "created_at",
+        "trusted",
+        "trusted_at",
+    }

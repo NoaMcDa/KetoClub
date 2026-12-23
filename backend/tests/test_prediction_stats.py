@@ -1,8 +1,6 @@
 """Tests for ``tools/prediction_stats.py`` (#535, D47): the tables from
 hand-built records and labels, the labels reader, the export file and the
-per-source split, and reading the store's one-document-per-analysis log
-(the SQL store; the Firestore store's reading is the store contract
-suite's)."""
+per-source split, and reading the store's one-document-per-analysis log."""
 
 import asyncio
 import io
@@ -15,7 +13,9 @@ from typing import Any
 import pytest
 
 from app.config import Settings
-from app.store.sql import SqlStore
+from app.store.base import StoreUnusableError
+from app.store.documents import CountingDocuments, InMemoryDocuments
+from app.store.firestore_store import FirestoreStore
 from tools.prediction_stats import (
     Labels,
     Pair,
@@ -307,7 +307,7 @@ def test_main_exports_then_prints_statistics(tmp_path: Path) -> None:
     labels = tmp_path / "labels.jsonl"
     labels.write_text("".join(_labels_lines(_LABELS)), encoding="utf-8")
     out = io.StringIO()
-    settings = Settings(DATABASE_URL="sqlite:///:memory:")
+    settings = Settings()
 
     status = main(
         ["--export", str(exported), "--source", "wolt"],
@@ -338,44 +338,35 @@ def test_main_refuses_a_negative_limit(tmp_path: Path) -> None:
     assert reader.asked == []
 
 
-def test_read_store_reads_every_document_of_the_sql_store(tmp_path: Path) -> None:
-    settings = Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'log.db'}")
+def test_read_store_reads_every_document_and_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    documents = CountingDocuments(InMemoryDocuments())
+    store = FirestoreStore(documents)
+    monkeypatch.setattr("tools.prediction_stats.build_kept_store", lambda _: store)
     made = datetime(2026, 12, 1, 12, tzinfo=UTC)
-    documents = _documents(_RECORDS)
 
     async def write() -> None:
-        store = SqlStore(settings)
-        await store.open()
-        for offset, document in enumerate(documents):
+        for offset, document in enumerate(_documents(_RECORDS)):
             when = made + timedelta(minutes=offset)
             await store.predictions.add(
                 {**document, "created_at": when, "expires_at": when + timedelta(90)}
             )
-        await store.aclose()
 
     asyncio.run(write())
+    before = documents.count.writes
 
-    read = read_store(settings)
+    read = read_store(Settings())
 
     assert [document["source"] for document in read] == ["wolt", "tenbis"]
     assert read[0]["created_at"] == made
     assert [row["_id"] for row in read_records(read)] == list("abcdgef")
+    assert documents.count.writes == before
 
 
-def test_read_store_writes_nothing(tmp_path: Path) -> None:
-    path = tmp_path / "empty.db"
-    settings = Settings(DATABASE_URL=f"sqlite:///{path}")
-
-    async def make() -> None:
-        store = SqlStore(settings)
-        await store.open()
-        await store.aclose()
-
-    asyncio.run(make())
-    before = path.stat().st_mtime_ns, path.stat().st_size
-
-    assert read_store(settings) == []
-    assert (path.stat().st_mtime_ns, path.stat().st_size) == before
+def test_read_store_refuses_a_store_in_memory() -> None:
+    with pytest.raises(StoreUnusableError):
+        read_store(Settings())
 
 
 def test_labels_type_is_plain_data() -> None:

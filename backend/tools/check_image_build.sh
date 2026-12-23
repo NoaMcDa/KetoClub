@@ -306,11 +306,12 @@ fi
 
 say "5. the containers, with no network"
 # start <name> <image>: runs it detached, with no network, as the
-# container ${repo}-<name>-${run_id}.
+# container ${repo}-<name>-${run_id}. The image's own setting is Firestore
+# (D84), which needs a network, so these keep their data in memory.
 start() {
   local name="${repo}-$1-${run_id}"
   containers+=("${name}")
-  docker run -d --name "${name}" --network none "$2" >/dev/null
+  docker run -d --name "${name}" --network none -e STORE_IN_MEMORY=true "$2" >/dev/null
 }
 # health <container>: the health check's line once it passes (90 s at most).
 health() {

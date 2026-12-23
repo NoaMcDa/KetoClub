@@ -1,37 +1,23 @@
-"""The contributors' records (D50): one contract over both stores (D47)."""
+"""The contributors' records (D50): one contract, on every kind of store (D47)."""
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
 
 from app.accounts.users import (
     DocumentUserRepository,
-    SqlUserRepository,
     UserRepository,
     user_path,
     user_repository_for,
 )
-from app.db import Base
 from app.store.documents import InMemoryDocuments
-from tests.store_support import open_store
+from tests.store_support import STORE_KINDS, open_store
 
 _NOW = datetime(2026, 12, 13, 9, 30, tzinfo=UTC)
 
 
-def _sql() -> SqlUserRepository:
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-    return SqlUserRepository(engine)
-
-
-@pytest.fixture(params=["sql", "firestore-memory", "firestore-emulator"])
+@pytest.fixture(params=STORE_KINDS)
 async def users(request: pytest.FixtureRequest) -> AsyncIterator[UserRepository]:
     """The repository each store gives (``user_repository_for``)."""
     async with open_store(request.param) as store:
@@ -72,14 +58,6 @@ async def test_delete_says_whether_there_was_a_record(users: UserRepository) -> 
     assert await users.get("u1") is None
 
 
-async def test_the_sql_repository_counts_its_rows() -> None:
-    users = _sql()
-    await users.get_or_create("u1", _NOW)
-    await users.get_or_create("u2", _NOW)
-
-    assert await users.count() == 2
-
-
 async def test_a_document_holds_only_the_profile() -> None:
     documents = InMemoryDocuments()
     users = DocumentUserRepository(documents)
@@ -102,8 +80,8 @@ def test_a_uid_never_names_another_collection() -> None:
     assert user_path("a/b") == "users/a%2Fb"
 
 
-async def test_the_repository_follows_the_store() -> None:
-    async with open_store("sql") as sql:
-        assert isinstance(user_repository_for(sql), SqlUserRepository)
-    async with open_store("firestore-memory") as firestore:
-        assert isinstance(user_repository_for(firestore), DocumentUserRepository)
+async def test_the_repository_is_made_from_the_store() -> None:
+    async with open_store("firestore-memory") as store:
+        assert isinstance(user_repository_for(store), DocumentUserRepository)
+    with pytest.raises(TypeError):
+        user_repository_for(object())  # type: ignore[arg-type]

@@ -29,21 +29,16 @@ cannot be told to be one install's, and no count names a mark. Only someone
 holding both this database and a device's own install id could test which
 dishes that device confirmed, which the device already keeps in My places.
 
-**The two stores** (D47), one contract (``tests/test_confirmations_store``):
+**In the store** (D47, :class:`DocumentConfirmationRepository`): the
+approved spec's ``dish_stats`` (the dish counts) and ``confirmed_diners`` on
+the restaurant's own ``restaurants/{id}`` document, so a restaurant's page
+reads them with the restaurant, and one empty ``confirmation_marks/{digest}``
+document per mark; one transaction reads the restaurant and both marks and
+writes them together. The menu upload keeps fields it does not write
+(``app.store.firestore_store._restaurant_doc``), so a new menu keeps the
+counts.
 
-- SQL (:class:`SqlConfirmationRepository`): the ``dish_confirmations``,
-  ``restaurant_confirmations`` and ``confirmation_marks`` tables, one
-  transaction per confirmation.
-- Firestore (:class:`DocumentConfirmationRepository`): the approved spec's
-  ``dish_stats`` (the dish counts) and ``confirmed_diners`` on the
-  restaurant's own ``restaurants/{id}`` document, so a restaurant's page
-  reads them with the restaurant, and one empty ``confirmation_marks/{digest}``
-  document per mark; one transaction reads the restaurant and both marks
-  and writes them together. The menu upload keeps fields it does not write
-  (``app.store.firestore_store._restaurant_doc``), so a new menu keeps the
-  counts.
-
-Counts outlive a take-down in both stores, as the marks do: a restaurant
+Counts outlive a take-down, as the marks do: a restaurant
 that comes back has its counts, and a diner counted before is not counted
 again (#774). While it is off the map the Firestore document holds the
 counts and no menu, and a confirmation of it is refused like one of a
@@ -59,12 +54,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
-from sqlalchemy import Engine, Integer, String, Text, func, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Mapped, Session, mapped_column
-from starlette.concurrency import run_in_threadpool
-
-from app.db import Base
 from app.store.base import Store
 from app.store.documents import Document, Documents, Transaction
 
@@ -144,8 +133,8 @@ class ConfirmationsFullError(Exception):
 
 
 class RestaurantMissingError(Exception):
-    """The store holds no such restaurant (the Firestore store checks, in
-    the confirmation's own transaction). Nothing was written."""
+    """The store holds no such restaurant (checked in the confirmation's own
+    transaction). Nothing was written."""
 
 
 class ConfirmationRepository(Protocol):
@@ -168,146 +157,13 @@ class ConfirmationRepository(Protocol):
 
 def sorted_counts(entries: Iterable[DishCount]) -> tuple[DishCount, ...]:
     """``entries`` most diners first, then by category and name: the order
-    both stores answer in."""
+    the counts are answered in."""
     return tuple(
         sorted(entries, key=lambda entry: (-entry.diners, entry.category, entry.name))
     )
 
 
-# --- SQL ------------------------------------------------------------------------
-
-
-class DishConfirmationRow(Base):
-    """A ``dish_confirmations`` row: one dish of one restaurant, and how many
-    diners it worked for."""
-
-    __tablename__ = "dish_confirmations"
-
-    restaurant_id: Mapped[str] = mapped_column(
-        String(RESTAURANT_ID_MAX_LENGTH), primary_key=True
-    )
-    category: Mapped[str] = mapped_column(Text, primary_key=True)
-    name: Mapped[str] = mapped_column(Text, primary_key=True)
-    diners: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class RestaurantConfirmationRow(Base):
-    """A ``restaurant_confirmations`` row: how many diners confirmed any dish
-    of one restaurant."""
-
-    __tablename__ = "restaurant_confirmations"
-
-    restaurant_id: Mapped[str] = mapped_column(
-        String(RESTAURANT_ID_MAX_LENGTH), primary_key=True
-    )
-    diners: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class ConfirmationMarkRow(Base):
-    """A ``confirmation_marks`` row: a mark's digest, and nothing else."""
-
-    __tablename__ = "confirmation_marks"
-
-    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
-
-
-class SqlConfirmationRepository:
-    """:class:`ConfirmationRepository` over SQLAlchemy, one session per
-    call, run in a worker thread."""
-
-    def __init__(self, engine: Engine) -> None:
-        self._engine = engine
-
-    async def confirm(
-        self, *, rid: str, category: str, name: str, marks: Marks
-    ) -> Confirmed:
-        return await run_in_threadpool(self._confirm_once, rid, category, name, marks)
-
-    async def counts(self, rid: str) -> RestaurantConfirmations:
-        return await run_in_threadpool(self._counts, rid)
-
-    def _confirm_once(
-        self, rid: str, category: str, name: str, marks: Marks
-    ) -> Confirmed:
-        try:
-            return self._confirm(rid, category, name, marks)
-        except IntegrityError:
-            # The same mark written at the same moment by another request:
-            # it is kept now, so this one reads as the repeat it is.
-            return self._confirm(rid, category, name, marks)
-
-    def _confirm(self, rid: str, category: str, name: str, marks: Marks) -> Confirmed:
-        with Session(self._engine) as session, session.begin():
-            kept = set(
-                session.scalars(
-                    select(ConfirmationMarkRow.digest).where(
-                        ConfirmationMarkRow.digest.in_([marks.dish, marks.restaurant])
-                    )
-                )
-            )
-            dish = session.get(DishConfirmationRow, (rid, category, name))
-            restaurant = session.get(RestaurantConfirmationRow, rid)
-            if marks.dish in kept:
-                return Confirmed(
-                    counted=False,
-                    dish_diners=0 if dish is None else dish.diners,
-                    restaurant_diners=0 if restaurant is None else restaurant.diners,
-                )
-            if dish is None:
-                held = session.scalar(
-                    select(func.count())
-                    .select_from(DishConfirmationRow)
-                    .where(DishConfirmationRow.restaurant_id == rid)
-                )
-                if int(held or 0) >= MAX_DISH_COUNTS:
-                    raise ConfirmationsFullError
-                dish = DishConfirmationRow(
-                    restaurant_id=rid, category=category, name=name, diners=0
-                )
-                session.add(dish)
-            dish.diners += 1
-            session.add(ConfirmationMarkRow(digest=marks.dish))
-            if marks.restaurant not in kept:
-                session.add(ConfirmationMarkRow(digest=marks.restaurant))
-                if restaurant is None:
-                    restaurant = RestaurantConfirmationRow(restaurant_id=rid, diners=0)
-                    session.add(restaurant)
-                restaurant.diners += 1
-            session.flush()
-            return Confirmed(
-                counted=True,
-                dish_diners=dish.diners,
-                restaurant_diners=0 if restaurant is None else restaurant.diners,
-            )
-
-    def _counts(self, rid: str) -> RestaurantConfirmations:
-        with Session(self._engine) as session:
-            restaurant = session.get(RestaurantConfirmationRow, rid)
-            rows = session.scalars(
-                select(DishConfirmationRow).where(
-                    DishConfirmationRow.restaurant_id == rid
-                )
-            ).all()
-            if restaurant is None and not rows:
-                return NO_CONFIRMATIONS
-            return RestaurantConfirmations(
-                diners=0 if restaurant is None else restaurant.diners,
-                dishes=sorted_counts(
-                    DishCount(category=row.category, name=row.name, diners=row.diners)
-                    for row in rows
-                ),
-            )
-
-    def mark_count(self) -> int:
-        """How many marks are kept (for tests)."""
-        with Session(self._engine) as session:
-            return int(
-                session.scalar(select(func.count()).select_from(ConfirmationMarkRow))
-                or 0
-            )
-
-
-# --- Firestore ------------------------------------------------------------------
+# --- the store's documents -------------------------------------------------------
 
 MARKS: Final = "confirmation_marks"
 """The Firestore collection of the marks."""
@@ -366,8 +222,8 @@ def _stats_document(entries: Sequence[DishCount]) -> list[Document]:
 
 
 class DocumentConfirmationRepository:
-    """:class:`ConfirmationRepository` over the Firestore store's documents
-    (D47): the counts on ``restaurants/{id}``, the marks as empty
+    """:class:`ConfirmationRepository` over the store's documents (D47): the
+    counts on ``restaurants/{id}``, the marks as empty
     ``confirmation_marks/{digest}`` documents. Only the backend reads or
     writes them (the rules deny every client)."""
 
@@ -446,15 +302,10 @@ class DocumentConfirmationRepository:
 
 
 def confirmation_repository_for(store: Store) -> ConfirmationRepository:
-    """The confirmation counts beside ``store``'s data: the three tables on
-    the SQL store, the restaurant documents and marks on the Firestore
-    store. Called once the store is open (the SQL engine exists only
-    then)."""
+    """The confirmation counts beside ``store``'s data: on the restaurant
+    documents, with the marks in a collection of their own."""
     from app.store.firestore_store import FirestoreStore
-    from app.store.sql import SqlStore
 
-    if isinstance(store, SqlStore):
-        return SqlConfirmationRepository(store.engine)
     if isinstance(store, FirestoreStore):
         return DocumentConfirmationRepository(store.documents)
     raise TypeError(f"no confirmations for {type(store).__name__}")

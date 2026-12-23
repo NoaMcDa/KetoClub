@@ -95,13 +95,63 @@ Everything in `.env` has a safe default; `backend/README.md` and
 `.env.example` have the full list, including the variables that govern the
 D25 routes and Keton.
 
-`DATABASE_URL` defaults to a
-local SQLite file (`backend/ketoclub.db`, gitignored) holding the
-menu, search and analysis caches and, since #310, the `stored_menus` table: the
-anonymous shared store of opened menus behind `POST /v1/menus`, keyed by
-venue and never by who sent them. The tables are created on startup, so an
-existing `ketoclub.db` gains `stored_menus` the next time the backend starts.
 `backend/README.md` documents every route, error and cache.
+
+### Where it keeps things
+
+Komeet has one database, Google Firestore (D84). One setting,
+`STORE_IN_MEMORY`, says whether a server uses it.
+
+**On a laptop (`STORE_IN_MEMORY=true`, the default)** the server needs no cloud
+and no account. It keeps everything in its own memory. **When the server stops,
+all of it is lost**, and also each time `--reload` restarts it after a change in
+the code. One warning at startup says so. What is lost:
+
+- the shared menus, so the map and the restaurant pages are empty again;
+- accounts, reports, suggestions and the review queue;
+- the counts of dishes that worked;
+- Keton's cached answers and its prediction log;
+- cached dish facts, and what the paid model has cost this month. A server that
+  asks a paid model starts its monthly limit again at each start, so set the
+  limit at the provider too.
+
+What the app keeps on the device is not touched.
+
+**To keep data between restarts**, run Google's Firestore emulator beside the
+server. It needs Java 21 and Node, and no account. Its data stays for as long as
+the emulator runs:
+
+```bash
+npx --yes firebase-tools@15.39.0 setup:emulators:firestore     # once
+java -jar ~/.cache/firebase/emulators/cloud-firestore-emulator-*.jar \
+  --host=127.0.0.1 --port=8686
+
+# in another terminal
+cd backend
+STORE_IN_MEMORY=false FIRESTORE_PROJECT=demo-ketoclub \
+  FIRESTORE_EMULATOR_HOST=127.0.0.1:8686 \
+  uv run uvicorn app.main:app --reload --port 8000
+```
+
+`FIRESTORE_EMULATOR_HOST` is read from the shell, not from `.env`. On Windows, set
+the three names before the command (`$env:STORE_IN_MEMORY="false"`).
+
+**With the real Firestore**, set `STORE_IN_MEMORY=false` and `FIRESTORE_PROJECT`,
+and sign in with `gcloud auth application-default login`. The Cloud Run deploy sets
+both.
+
+**The server never changes to memory by itself.** It stops at startup, with a
+message that says what to change, when:
+
+- `STORE_IN_MEMORY` is `false` and Firestore cannot be read;
+- `STORE_IN_MEMORY` is `true` on Cloud Run;
+- `STORE_IN_MEMORY` is `true` and `FIRESTORE_PROJECT` is set.
+
+**If you ran the backend before D84:** `STORE_BACKEND` and `DATABASE_URL` no longer
+exist. An old `.env` still starts, with one warning that names them, so you can
+delete them. The old `backend/ketoclub.db` is not read any more and can be deleted.
+Nothing moves its data. `tools/prediction_stats.py` and `tools/export_map_file.py`
+read Firestore or the emulator only.
 
 The location picker's street search (D28, #449) needs no client
 configuration: a build with `KETOCLUB_BACKEND_URL` asks the backend's

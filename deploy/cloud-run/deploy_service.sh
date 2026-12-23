@@ -125,8 +125,9 @@ trap 'rm -f "${env_file}"' EXIT
   # during requests it would barely run, so it is off here. Open decision.
   echo "KETON_BACKGROUND_TAIL: 'false'"
   # The store is Firestore (D47): the menus, the map, the analysis cache
-  # and Keton's prediction log (90 days, TTL) outlive the instance.
-  echo "STORE_BACKEND: 'firestore'"
+  # and Keton's prediction log (90 days, TTL) outlive the instance. A server
+  # that cannot read it does not start (D84).
+  echo "STORE_IN_MEMORY: 'false'"
   echo "FIRESTORE_PROJECT: $(yaml_quote "${PROJECT_ID}")"
   echo "FIRESTORE_DATABASE: $(yaml_quote "${FIRESTORE_DATABASE}")"
   echo "PREDICTION_LOG_ENABLED: 'true'"

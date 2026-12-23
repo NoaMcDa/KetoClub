@@ -2,14 +2,10 @@
 and the pieces of ``app.services.classify`` no route test reaches."""
 
 import hashlib
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine, inspect
 
-from app.config import Settings
-from app.db import build_engine
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysisOptionsSnapshot,
@@ -19,10 +15,11 @@ from app.keto.models import (
     RulesEngine,
     counts_as_analysis,
 )
-from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
 from app.services import analysis_cache, classify
+from app.store.documents import InMemoryDocuments
 from tests.analysis_support import steak_and_salad_menu
+from tests.store_support import read_analysis, write_analysis
 
 _NOW = datetime(2026, 10, 8, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
@@ -32,11 +29,8 @@ _KETON = ModelEngine(model="keton", version="0.4")
 
 
 @pytest.fixture
-def engine() -> Iterator[Engine]:
-    built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(built)
-    yield built
-    built.dispose()
+def documents() -> InMemoryDocuments:
+    return InMemoryDocuments()
 
 
 def _menu() -> Menu:
@@ -102,11 +96,6 @@ def test_the_key_does_not_rest_on_the_fingerprint(
     data["categories"][0]["dishes"][0]["description"] = "crafted text 1ujqac0"
 
     assert _key(Menu.model_validate(data)) != _key(menu)
-
-
-def test_the_table_exists_with_no_install_id_column(engine: Engine) -> None:
-    columns = {c["name"] for c in inspect(engine).get_columns("analysis_cache")}
-    assert columns == {"key", "analysis_json", "created_at"}
 
 
 def test_the_key_is_a_stable_sha256_of_its_five_parts() -> None:
@@ -177,50 +166,37 @@ def test_the_key_follows_dish_text_not_the_venue() -> None:
     assert _key(changed) != _key(menu)
 
 
-def test_a_written_analysis_reads_back_whole(engine: Engine) -> None:
+def test_a_written_analysis_reads_back_whole(documents: InMemoryDocuments) -> None:
     menu = _menu()
     analysis = _analysis(menu)
-    analysis_cache.write_cached(engine, "k", analysis, _NOW)
-    assert analysis_cache.read_cached(engine, "k", 60, _NOW) == analysis
-    assert analysis_cache.read_cached(engine, "absent", 60, _NOW) is None
+    write_analysis(documents, "k", analysis, _NOW)
+    assert read_analysis(documents, "k", 60, _NOW) == analysis
+    assert read_analysis(documents, "absent", 60, _NOW) is None
 
 
-def test_a_row_past_its_ttl_is_a_miss_and_is_replaced(engine: Engine) -> None:
+def test_a_row_past_its_ttl_is_a_miss_and_is_replaced(
+    documents: InMemoryDocuments,
+) -> None:
     menu = _menu()
-    analysis_cache.write_cached(engine, "k", _analysis(menu), _NOW)
-    assert analysis_cache.read_cached(engine, "k", 60, _NOW + timedelta(seconds=60))
-    assert (
-        analysis_cache.read_cached(engine, "k", 60, _NOW + timedelta(seconds=61))
-        is None
-    )
+    write_analysis(documents, "k", _analysis(menu), _NOW)
+    assert read_analysis(documents, "k", 60, _NOW + timedelta(seconds=60))
+    assert read_analysis(documents, "k", 60, _NOW + timedelta(seconds=61)) is None
     later = _NOW + timedelta(days=1)
     replacement = _analysis(menu).model_copy(
         update={"engine": ModelEngine(model="keton", version="0.5")}
     )
-    analysis_cache.write_cached(engine, "k", replacement, later)
-    assert analysis_cache.read_cached(engine, "k", 60, later) == replacement
+    write_analysis(documents, "k", replacement, later)
+    assert read_analysis(documents, "k", 60, later) == replacement
 
 
-def test_a_naive_now_is_taken_as_utc(engine: Engine) -> None:
-    analysis_cache.write_cached(
-        engine, "k", _analysis(_menu()), _NOW.replace(tzinfo=None)
-    )
-    assert analysis_cache.read_cached(engine, "k", 1, _NOW) is not None
+def test_a_naive_now_is_taken_as_utc(documents: InMemoryDocuments) -> None:
+    write_analysis(documents, "k", _analysis(_menu()), _NOW.replace(tzinfo=None))
+    assert read_analysis(documents, "k", 1, _NOW) is not None
 
 
-def test_a_row_that_no_longer_reads_is_a_miss(engine: Engine) -> None:
-    from sqlalchemy.orm import Session
-
-    with Session(engine) as session:
-        session.add(
-            AnalysisCache(
-                key="k",
-                analysis_json='{"dishes": "not a list"}',
-                created_at=_NOW.replace(tzinfo=None),
-            )
-        )
-        session.commit()
-    assert analysis_cache.read_cached(engine, "k", 60, _NOW) is None
+def test_a_row_that_no_longer_reads_is_a_miss(documents: InMemoryDocuments) -> None:
+    _store_row(documents, "k", '{"dishes": "not a list"}')
+    assert read_analysis(documents, "k", 60, _NOW) is None
 
 
 _ROW_WITHOUT_KETON_FIELDS = (
@@ -236,35 +212,27 @@ _ROW_WITHOUT_KETON_FIELDS = (
 as a dish of a Keton analysis the rule engine decided is written."""
 
 
-def _store_row(engine: Engine, key: str, analysis_json: str) -> None:
-    from sqlalchemy.orm import Session
-
-    with Session(engine) as session:
-        session.add(
-            AnalysisCache(
-                key=key,
-                analysis_json=analysis_json,
-                created_at=_NOW.replace(tzinfo=None),
-            )
-        )
-        session.commit()
+def _store_row(documents: InMemoryDocuments, key: str, analysis_json: str) -> None:
+    documents.documents[f"analysis_cache/{key}"] = {
+        "analysis_json": analysis_json,
+        "created_at": _NOW,
+        "expires_at": _NOW + timedelta(days=7),
+    }
 
 
-def test_a_row_without_the_keton_fields_still_validates(engine: Engine) -> None:
-    from sqlalchemy.orm import Session
-
-    _store_row(engine, "k", _ROW_WITHOUT_KETON_FIELDS)
-    analysis = analysis_cache.read_cached(engine, "k", 60, _NOW)
+def test_a_row_without_the_keton_fields_still_validates(
+    documents: InMemoryDocuments,
+) -> None:
+    _store_row(documents, "k", _ROW_WITHOUT_KETON_FIELDS)
+    analysis = read_analysis(documents, "k", 60, _NOW)
     assert analysis is not None
     assert analysis.engine == _KETON
     dish = analysis.dishes[0]
     assert (dish.rule_code, dish.facts, dish.flags) == (None, None, None)
     assert (dish.confidence, dish.unsure) == (None, None)
-    analysis_cache.write_cached(engine, "again", analysis, _NOW)
-    with Session(engine) as session:
-        row = session.get(AnalysisCache, "again")
-        assert row is not None
-        assert row.analysis_json == _ROW_WITHOUT_KETON_FIELDS
+    write_analysis(documents, "again", analysis, _NOW)
+    row = documents.documents["analysis_cache/again"]
+    assert row["analysis_json"] == _ROW_WITHOUT_KETON_FIELDS
 
 
 _ROW_BEFORE_557 = (
@@ -297,9 +265,11 @@ kind this server no longer has, and a dish carrying ``netCarbsEstimate``."""
         ),
     ],
 )
-def test_a_row_written_before_557_is_a_miss(engine: Engine, row: str) -> None:
-    _store_row(engine, "k", row)
-    assert analysis_cache.read_cached(engine, "k", 60, _NOW) is None
+def test_a_row_written_before_557_is_a_miss(
+    documents: InMemoryDocuments, row: str
+) -> None:
+    _store_row(documents, "k", row)
+    assert read_analysis(documents, "k", 60, _NOW) is None
 
 
 def test_rules_analysis_is_restamped_like_the_client_router() -> None:

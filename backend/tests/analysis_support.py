@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, inspect, text
 
 from app.config import Settings
 from app.main import create_app
@@ -112,10 +111,9 @@ def keton_settings(bundle: Path, **overrides: object) -> Settings:
 
 
 def settings(**overrides: object) -> Settings:
-    """Settings over an in-memory database with a roomy Keton bucket, unless
+    """Settings over a store in memory with a roomy Keton bucket, unless
     overridden."""
     fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         # No Tesseract unless a test asks (#506): a developer's .env must not
         # decide whether a photograph can be read.
         "TESSERACT_CMD": "",
@@ -129,13 +127,3 @@ def client(app_settings: Settings) -> Iterator[TestClient]:
     """A ``TestClient`` over an app built with ``app_settings``."""
     with TestClient(create_app(settings=app_settings)) as test_client:
         yield test_client
-
-
-def database_text(engine: Engine) -> str:
-    """Every row of every table, as text: for "the install id is nowhere"."""
-    dumped: list[str] = []
-    with engine.connect() as connection:
-        for table in inspect(engine).get_table_names():
-            for row in connection.execute(text(f'SELECT * FROM "{table}"')):
-                dumped.append(repr(tuple(row)))
-    return "\n".join(dumped)

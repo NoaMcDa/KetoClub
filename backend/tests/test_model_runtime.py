@@ -512,7 +512,6 @@ def _settings(**overrides: Any) -> Settings:
     """Keton switched on, so a bundle path is loaded (#536's kill switch
     loads nothing with ``CLASSIFIER_ENGINE=off``)."""
     fields: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)
@@ -572,7 +571,7 @@ def test_with_no_path_neither_library_is_imported_at_startup() -> None:
         "from fastapi.testclient import TestClient\n"
         "from app.config import Settings\n"
         "from app.main import create_app\n"
-        "app = create_app(settings=Settings(DATABASE_URL='sqlite:///:memory:',"
+        "app = create_app(settings=Settings("
         " ALLOWED_HOSTS='testserver'))\n"
         "with TestClient(app) as client:\n"
         "    assert client.get('/v1/health').status_code == 200\n"
@@ -615,7 +614,7 @@ def test_with_the_kill_switch_neither_library_is_imported_at_startup(
         "from fastapi.testclient import TestClient\n"
         "from app.config import Settings\n"
         "from app.main import create_app\n"
-        "app = create_app(settings=Settings(DATABASE_URL='sqlite:///:memory:',"
+        "app = create_app(settings=Settings("
         " ALLOWED_HOSTS='testserver', CLASSIFIER_ENGINE='off',"
         f" MODEL_BUNDLE_PATH={str(bundle)!r}))\n"
         "with TestClient(app) as client:\n"

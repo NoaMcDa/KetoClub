@@ -13,13 +13,12 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from pathlib import Path
+from functools import partial
 from typing import Any
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, inspect, text
 
 from app.config import Settings
 from app.keto.models import Menu, MenuAnalysed
@@ -35,13 +34,14 @@ from app.services import menu_store
 from app.services.places import ISRAEL_BBOX
 from tests.constants import settings_with
 from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
+from tests.store_support import everything_in
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
 _TEL_AVIV = (32.08, 34.78)
 _HAIFA = (32.79, 34.99)
 _EILAT = (29.56, 34.95)
-_ISRAEL = "34.2,29.4,35.9,33.4"
+_NORTH = "34.6,31.8,35.2,32.9"  # Tel Aviv to Haifa; a wider box is cut (#763)
 _CENTRE = "34.7,31.9,34.9,32.2"  # Tel Aviv and around, not Haifa or Eilat
 
 
@@ -121,9 +121,7 @@ _ALL_RED = _analysis("nonKeto", "nonKeto", "nonKeto", "orderAsIs")
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
-    }
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 
@@ -177,7 +175,7 @@ def _store(
 
 def _area(
     client: TestClient,
-    bbox: str = _ISRAEL,
+    bbox: str = _NORTH,
     headers: dict[str, str] | None = None,
     **params: Any,
 ) -> httpx.Response:
@@ -192,11 +190,6 @@ def _area(
 def _ids(response: httpx.Response) -> list[str]:
     assert response.status_code == 200, response.text
     return [r["platform_id"] for r in response.json()["restaurants"]]
-
-
-def _engine(client: TestClient) -> Engine:
-    engine: Engine = client.app.state.engine  # type: ignore[attr-defined]
-    return engine
 
 
 # --- the area query ---------------------------------------------------------------
@@ -262,7 +255,6 @@ def test_a_restaurant_with_no_coordinates_is_never_returned(
     _store(client, "scan/here")
 
     assert _ids(_area(client)) == ["scan/here"]
-    assert _ids(_area(client, "-180,-90,180,90")) == ["scan/here"]
     detail = client.get("/v1/restaurants/scan/scan/nowhere", headers=_HEADERS)
     assert detail.status_code == 404
     assert detail.json()["reason"] == "restaurantNotFound"
@@ -274,7 +266,7 @@ def test_only_restaurants_inside_the_box_are_returned(client: TestClient) -> Non
     _store(client, "scan/eilat", at=_EILAT)
 
     assert _ids(_area(client, _CENTRE)) == ["scan/tlv"]
-    assert sorted(_ids(_area(client))) == ["scan/eilat", "scan/haifa", "scan/tlv"]
+    assert sorted(_ids(_area(client))) == ["scan/haifa", "scan/tlv"]
 
 
 def test_a_restaurant_with_no_readable_analysis_has_no_score(
@@ -289,8 +281,8 @@ def test_a_restaurant_with_no_readable_analysis_has_no_score(
     odd = {"score": 9, "dishes": []}
     for platform_id, analysis in (("scan/llm", llm), ("scan/odd", odd)):
         assert _store(client, platform_id, analysis=analysis).status_code == 422
-        menu_store.upsert(
-            _engine(client),
+        written = partial(
+            client.app.state.store.menus.upsert,  # type: ignore[attr-defined]
             source="scan",
             platform_id=platform_id,
             venue_name=f"Restaurant {platform_id}",
@@ -301,6 +293,8 @@ def test_a_restaurant_with_no_readable_analysis_has_no_score(
             latitude=_TEL_AVIV[0],
             longitude=_TEL_AVIV[1],
         )
+        assert client.portal is not None
+        client.portal.call(written)
 
     restaurants = _area(client).json()["restaurants"]
 
@@ -571,10 +565,10 @@ def test_an_authorization_header_is_400(client: TestClient) -> None:
     assert response.status_code == 400
 
 
-# --- privacy: the install id reaches no response, log or column -----------------
+# --- privacy: the install id reaches no response, log or document -----------------
 
 
-def test_the_install_id_is_in_no_response_log_or_column(
+def test_the_install_id_is_in_no_response_log_or_document(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with (
@@ -587,12 +581,7 @@ def test_the_install_id_is_in_no_response_log_or_column(
             client.get("/v1/restaurants/scan/scan/abc", headers=_HEADERS),
             client.get("/v1/restaurants/scan/nope", headers=_HEADERS),
         ]
-        engine = _engine(client)
-        with engine.connect() as connection:
-            for table in inspect(engine).get_table_names():
-                for row in connection.execute(text(f'SELECT * FROM "{table}"')):
-                    for value in row:
-                        assert _INSTALL_ID[:8] not in str(value)
+        assert _INSTALL_ID[:8] not in everything_in(client)
 
     assert [r.status_code for r in responses] == [200, 200, 404]
     for response in responses:
@@ -603,77 +592,7 @@ def test_the_install_id_is_in_no_response_log_or_column(
         assert _INSTALL_ID[:8] not in rendered
 
 
-# --- the migration and the counts' version --------------------------------------
-
-_OLD_TABLE = """
-CREATE TABLE stored_menus (
-    source VARCHAR(16) NOT NULL,
-    platform_id VARCHAR(512) NOT NULL,
-    venue_name VARCHAR(200),
-    city VARCHAR(200),
-    menu_json TEXT NOT NULL,
-    analysis_json TEXT,
-    dish_count INTEGER NOT NULL,
-    score FLOAT,
-    first_seen_at DATETIME NOT NULL,
-    last_seen_at DATETIME NOT NULL,
-    submission_count INTEGER NOT NULL,
-    PRIMARY KEY (source, platform_id)
-)
-"""
-
-
-def test_an_older_database_gains_the_columns_and_its_counts(tmp_path: Path) -> None:
-    url = f"sqlite:///{tmp_path / 'old.db'}"
-    old = create_engine(url)
-    with old.begin() as connection:
-        connection.execute(text(_OLD_TABLE))
-        connection.execute(
-            text(
-                "INSERT INTO stored_menus VALUES ('scan', 'scan/old', 'Old', NULL,"
-                " :menu, :analysis, 4, NULL, '2026-10-01 00:00:00',"
-                " '2026-10-01 00:00:00', 1)"
-            ),
-            {"menu": json.dumps(_menu()), "analysis": json.dumps(_MIXED)},
-        )
-    old.dispose()
-
-    with _client(_settings(DATABASE_URL=url)) as client:
-        engine = _engine(client)
-        columns = {c["name"] for c in inspect(engine).get_columns("stored_menus")}
-        indexes = {i["name"] for i in inspect(engine).get_indexes("stored_menus")}
-        row = menu_store.get(engine, "scan", "scan/old")
-        listed = _area(client)
-        # An old row has no place until an upload gives it one.
-        _store(client, "scan/old", analysis=None)
-        placed = _area(client)
-
-    assert {"latitude", "longitude", "address", "place_id", "food_score"} <= columns
-    assert "ix_stored_menus_location" in indexes
-    assert row is not None
-    assert row.food_score == 4.2
-    assert row.counts_version == menu_store.counts_version()
-    assert _ids(listed) == []
-    assert placed.json()["restaurants"][0]["score"] == 4.2
-
-
-def test_refresh_counts_redoes_only_stale_rows(client: TestClient) -> None:
-    _store(client, "scan/fresh")
-    _store(client, "scan/stale")
-    engine = _engine(client)
-    with engine.begin() as connection:
-        connection.execute(
-            text(
-                "UPDATE stored_menus SET food_green = 99, food_score = 9.9,"
-                " counts_version = 'older' WHERE platform_id = 'scan/stale'"
-            )
-        )
-
-    assert menu_store.refresh_counts(engine) == 1
-    assert menu_store.refresh_counts(engine) == 0
-    stale = menu_store.get(engine, "scan", "scan/stale")
-    assert stale is not None
-    assert (stale.food_green, stale.food_score) == (1, 4.2)
+# --- the counts' version -------------------------------------------------------
 
 
 def test_the_counts_version_is_stable_and_short() -> None:

@@ -19,17 +19,15 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from app.main import create_app
-from app.models import AnalysisCache, StoredMenu
 from app.reading.reader import PageReader
 from app.reading.words import PageWords, Word
 from app.services.scan import in_other_script
 from tests.analysis_support import HEADERS, client, keton_settings
 from tests.reading_support import FakeTesseract, TextLine, text_pdf
 from tests.server_engine import sign_in
+from tests.store_support import kept_in
 
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _UNSUPPORTED = {"reason": "unsupportedLanguage", "status_code": 422}
@@ -109,10 +107,8 @@ _ARABIC = _menu("سلطة يونانية", "سلمون مشوي", "شنيتسل"
 _HEBREW_WITH_RUSSIAN_NAMES = _menu("סלמון על הגריל", "Шницель", "שניצל")
 
 
-def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> int:
-    app: Any = test_client.app
-    with Session(app.state.engine) as session:
-        return int(session.scalar(select(func.count()).select_from(table)) or 0)
+def _rows(test_client: TestClient, collection: str) -> int:
+    return len(kept_in(test_client, collection))
 
 
 @pytest.fixture
@@ -143,7 +139,7 @@ def test_classify_refuses_an_english_menu_with_nothing_spent(
 
     assert response.status_code == 422
     assert response.json() == _UNSUPPORTED
-    assert _rows(keton_client, AnalysisCache) == 0
+    assert _rows(keton_client, "analysis_cache") == 0
 
 
 @pytest.mark.parametrize("menu", [_RUSSIAN, _ARABIC], ids=["russian", "arabic"])
@@ -155,7 +151,7 @@ def test_classify_refuses_a_menu_in_another_language_without_naming_english(
 
     assert response.status_code == 422
     assert response.json() == _OTHER
-    assert _rows(keton_client, AnalysisCache) == 0
+    assert _rows(keton_client, "analysis_cache") == 0
 
 
 def test_classify_serves_a_hebrew_menu_with_a_russian_name(
@@ -194,8 +190,8 @@ def test_scan_refuses_english_pages_with_nothing_spent_or_queued(
 
     assert response.status_code == 422
     assert response.json() == _UNSUPPORTED
-    assert _rows(keton_client, AnalysisCache) == 0
-    assert _rows(keton_client, StoredMenu) == 0
+    assert _rows(keton_client, "analysis_cache") == 0
+    assert _rows(keton_client, "menus") == 0
 
 
 @pytest.mark.parametrize("pdf", [_RUSSIAN_PDF, _ARABIC_PDF], ids=["russian", "arabic"])
@@ -208,7 +204,7 @@ def test_scan_names_a_pdf_in_another_script_other_language(
 
     assert response.status_code == 422
     assert response.json() == _OTHER
-    assert _rows(keton_client, AnalysisCache) == 0
+    assert _rows(keton_client, "analysis_cache") == 0
 
 
 def _page(*texts: str) -> PageWords:
@@ -269,8 +265,8 @@ def test_website_menu_answers_an_english_menu_unanalysed_and_unstored(
             json={"url": f"{_SITE}/menu.pdf", "options": _OPTIONS},
             headers=HEADERS,
         )
-        stored = _rows(test_client, StoredMenu)
-        cached = _rows(test_client, AnalysisCache)
+        stored = _rows(test_client, "menus")
+        cached = _rows(test_client, "analysis_cache")
 
     assert response.status_code == 200
     body = response.json()
@@ -338,7 +334,7 @@ def test_the_store_refuses_an_english_menu(keton_client: TestClient) -> None:
 
     assert response.status_code == 422
     assert response.json() == _UNSUPPORTED
-    assert _rows(keton_client, StoredMenu) == 0
+    assert _rows(keton_client, "menus") == 0
 
 
 def test_the_store_refuses_a_russian_menu(keton_client: TestClient) -> None:
@@ -346,7 +342,7 @@ def test_the_store_refuses_a_russian_menu(keton_client: TestClient) -> None:
 
     assert response.status_code == 422
     assert response.json() == _OTHER
-    assert _rows(keton_client, StoredMenu) == 0
+    assert _rows(keton_client, "menus") == 0
 
 
 def test_the_store_keeps_a_hebrew_menu_with_english_names(
@@ -355,7 +351,7 @@ def test_the_store_keeps_a_hebrew_menu_with_english_names(
     response = _store(keton_client, _HEBREW_WITH_ENGLISH_NAMES)
 
     assert response.status_code == 201
-    assert _rows(keton_client, StoredMenu) == 1
+    assert _rows(keton_client, "menus") == 1
 
 
 # --- a menu printed in Hebrew and then in English (#725) ------------------

@@ -27,6 +27,7 @@ from app.model.runtime_state import ModelReady
 from app.store import geohash
 from tests.analysis_support import client, settings
 from tests.server_engine import sign_in
+from tests.store_support import kept_in
 from tests.test_classify_keton import FakeRuntime
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
@@ -288,14 +289,10 @@ def test_the_servers_analysis_ignores_the_uploaders_settings() -> None:
     with _keton_app() as (test_client, _runtime):
         _upload(test_client, menu, forged)
         stored = _stored(test_client)["analysis"]
-        raw = test_client.app.state.engine  # type: ignore[attr-defined]
-        with raw.connect() as connection:
-            row = connection.exec_driver_sql(
-                "SELECT analysis_json FROM stored_menus"
-            ).scalar_one()
+        [kept] = kept_in(test_client, "menus")
 
     assert "options" not in stored
-    assert "options" not in json.loads(row)
+    assert "options" not in json.loads(kept["analysis_json"])
 
 
 def test_the_seed_keeps_the_operators_analysis() -> None:

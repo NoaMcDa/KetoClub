@@ -13,9 +13,9 @@ Run it as part of a deploy the owner approved (``deploy.yml``)::
     cd backend
     uv run python tools/export_map_file.py --out ../build/map_restaurants.json
 
-It reads the store the server's settings name (``STORE_BACKEND``, and
-``FIRESTORE_PROJECT`` or ``DATABASE_URL``) and writes nothing to it. The
-file names real restaurants, so it is never committed.
+It reads the Firestore the server's settings name (``STORE_IN_MEMORY=false``
+and ``FIRESTORE_PROJECT``) and writes nothing to it. The file names
+real restaurants, so it is never committed.
 """
 
 import argparse
@@ -30,8 +30,7 @@ from typing import Any, Final, TextIO
 
 from app.config import Settings
 from app.store.base import Pin
-from app.store.factory import build_store
-from app.store.sql import SqlStore
+from app.store.factory import build_kept_store
 
 VERSION: Final = 1
 """The file's format; ``MapFileTileService.version`` in the app is the same
@@ -39,10 +38,8 @@ number, and the app takes a file of any other for no file."""
 
 
 async def _every_pin(settings: Settings) -> list[Pin]:
-    store = build_store(settings)
+    store = build_kept_store(settings)
     try:
-        if isinstance(store, SqlStore):
-            await store.open_read_only()
         return await store.tiles.every_pin()
     finally:
         await store.aclose()

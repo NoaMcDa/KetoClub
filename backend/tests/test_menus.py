@@ -21,14 +21,13 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, inspect, text
 
 from app.config import Settings
 from app.main import create_app
 from app.routers import menus
-from app.services import menu_store
 from tests.constants import settings_with
 from tests.server_engine import UPLOADER_TOKEN, judge_honestly, sign_in, stand_in_engine
+from tests.store_support import everything_in, kept_in
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
@@ -102,9 +101,7 @@ _ANALYSIS = _analysis()
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
-    }
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 
@@ -156,29 +153,25 @@ def _post(
     return response
 
 
-def _engine(client: TestClient) -> Engine:
-    engine: Engine = client.app.state.engine  # type: ignore[attr-defined]
-    return engine
-
-
 def _rows(client: TestClient) -> list[dict[str, Any]]:
-    with _engine(client).connect() as connection:
-        result = connection.execute(text("SELECT * FROM stored_menus"))
-        return [dict(row._mapping) for row in result]
+    return kept_in(client, "menus")
 
 
 def _store_directly(client: TestClient, analysis: dict[str, Any]) -> None:
     """Write the default venue's row with ``analysis`` straight into the
     store, as an older server would have."""
-    menu_store.upsert(
-        _engine(client),
-        source="website",
-        platform_id="inventa",
-        venue_name="Inventa",
-        city="Tel Aviv",
-        menu=_MENU,
-        analysis=analysis,
-        now=datetime(2026, 10, 8, 9, 0, tzinfo=UTC),
+    store = client.app.state.store  # type: ignore[attr-defined]
+    assert client.portal is not None
+    client.portal.call(
+        lambda: store.menus.upsert(
+            source="website",
+            platform_id="inventa",
+            venue_name="Inventa",
+            city="Tel Aviv",
+            menu=_MENU,
+            analysis=analysis,
+            now=datetime(2026, 10, 8, 9, 0, tzinfo=UTC),
+        )
     )
 
 
@@ -640,22 +633,14 @@ def test_the_install_id_is_never_logged(caplog: pytest.LogCaptureFixture) -> Non
     assert "menus store refused=storeRateLimited window=hour" in menu_lines
 
 
-def test_the_install_id_is_in_no_column_of_any_table(
+def test_the_install_id_is_in_no_document(
     menus_client: TestClient,
 ) -> None:
     _post(menus_client)
     _post(menus_client, _body(source="scan", platform_id="scan/42"))
 
-    engine = _engine(menus_client)
-    seen = 0
-    with engine.connect() as connection:
-        for table in inspect(engine).get_table_names():
-            for row in connection.execute(text(f'SELECT * FROM "{table}"')):
-                seen += 1
-                for value in row:
-                    assert _INSTALL_ID not in str(value)
-                    assert _INSTALL_ID[:8] not in str(value)
-    assert seen >= 2
+    assert len(_rows(menus_client)) == 2
+    assert _INSTALL_ID[:8] not in everything_in(menus_client)
 
 
 def test_the_openapi_page_declares_the_body(menus_client: TestClient) -> None:

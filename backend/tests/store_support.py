@@ -1,33 +1,35 @@
-"""Shared helpers for the store tests (D47): the stores themselves, and a
-menu and analyses whose food-only counts are known.
+"""Shared helpers for the store tests (D47): the stores themselves, what
+they hold, and a menu and analyses whose food-only counts are known.
 
-``open_store(kind)`` opens one of:
+``open_store(kind)`` opens the store over one of:
 
-- ``sql``: the SQL store over an in-memory SQLite database;
-- ``firestore-memory``: the Firestore store over ``InMemoryDocuments``,
-  Firestore's rules in a dictionary (always runs);
-- ``firestore-emulator``: the Firestore store over the real client against
-  the emulator at ``FIRESTORE_EMULATOR_HOST``, in a project of its own so
-  no two tests share data; skipped when the variable is unset (a failure
-  instead when ``FIRESTORE_EMULATOR_REQUIRED`` is set, as in CI).
+- ``firestore-memory``: ``InMemoryDocuments``, Firestore's rules in a
+  dictionary (always runs);
+- ``firestore-emulator``: the real client against the emulator at
+  ``FIRESTORE_EMULATOR_HOST``, in a project of its own so no two tests share
+  data; skipped when the variable is unset (a failure instead when
+  ``FIRESTORE_EMULATOR_REQUIRED`` is set, as in CI).
 """
 
+import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Any, Final
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.store.base import Store
-from app.store.documents import Documents, InMemoryDocuments
-from app.store.firestore_store import FirestoreStore
-from app.store.sql import SqlStore
+from app.keto.models import MenuAnalysed
+from app.store.base import ANALYSIS_CACHE_TTL_SECONDS
+from app.store.documents import Document, Documents, InMemoryDocuments
+from app.store.firestore_store import FirestoreAnalysisCache, FirestoreStore
 from tests.constants import settings_with
 
-STORE_KINDS: Final = ("sql", "firestore-memory", "firestore-emulator")
+STORE_KINDS: Final = ("firestore-memory", "firestore-emulator")
 
 EMULATOR: Final = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
 
@@ -41,9 +43,48 @@ HAIFA: Final = (32.79, 34.99)
 
 
 def store_settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {"DATABASE_URL": "sqlite:///:memory:"}
-    fields.update(overrides)
-    return settings_with(**fields)
+    return settings_with(**overrides)
+
+
+def documents_of(client: TestClient) -> InMemoryDocuments:
+    """What ``client``'s app keeps, which is in memory."""
+    store = client.app.state.store  # type: ignore[attr-defined]
+    assert isinstance(store, FirestoreStore)
+    assert isinstance(store.documents, InMemoryDocuments)
+    return store.documents
+
+
+def kept_in(client: TestClient, collection: str) -> list[Document]:
+    """Every document of ``collection`` in ``client``'s app, wherever it is:
+    ``menus`` is every restaurant's."""
+    return [
+        document
+        for path, document in documents_of(client).documents.items()
+        if path.split("/")[-2] == collection
+    ]
+
+
+def everything_in(client: TestClient) -> str:
+    """Every path and document ``client``'s app keeps, as text: for "the
+    install id is nowhere"."""
+    return repr(documents_of(client).documents)
+
+
+def analysis_cache_over(documents: Documents) -> FirestoreAnalysisCache:
+    """The analysis cache alone, over ``documents``."""
+    return FirestoreAnalysisCache(documents, ANALYSIS_CACHE_TTL_SECONDS)
+
+
+def write_analysis(
+    documents: Documents, key: str, analysis: MenuAnalysed, now: datetime
+) -> None:
+    asyncio.run(analysis_cache_over(documents).write(key, analysis, now))
+
+
+def read_analysis(
+    documents: Documents, key: str, ttl_seconds: int, now: datetime
+) -> MenuAnalysed | None:
+    return asyncio.run(analysis_cache_over(documents).read(key, ttl_seconds, now))
 
 
 def require_emulator() -> None:
@@ -69,16 +110,9 @@ def emulator_documents() -> Documents:
 
 
 @asynccontextmanager
-async def open_store(
-    kind: str, settings: Settings | None = None
-) -> AsyncIterator[Store]:
+async def open_store(kind: str) -> AsyncIterator[FirestoreStore]:
     """An open store of ``kind`` (module docstring), closed afterwards."""
-    resolved = settings or store_settings()
-    store: Store
-    if kind == "sql":
-        store = SqlStore(resolved)
-        await store.open()
-    elif kind == "firestore-memory":
+    if kind == "firestore-memory":
         store = FirestoreStore(InMemoryDocuments())
     elif kind == "firestore-emulator":
         require_emulator()

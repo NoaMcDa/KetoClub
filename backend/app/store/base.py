@@ -1,4 +1,4 @@
-"""The storage interface (D47): one set of repositories, two implementations.
+"""The storage interface (D47): one set of repositories.
 
 Everything the routes and services keep lives behind the protocols here:
 the shared menu store and the map built from it (:class:`MenuRepository`,
@@ -6,17 +6,14 @@ the shared menu store and the map built from it (:class:`MenuRepository`,
 (:class:`AnalysisCacheRepository`), Keton's prediction log
 (:class:`PredictionRepository`), the dish facts a paid model read
 (:class:`FactsCacheRepository`) and what that model cost each month
-(:class:`SpendRepository`, D64). ``app.store.sql`` implements them over
-SQLAlchemy (today's tables, for local development and the tests) and
-``app.store.firestore_store`` over Firestore (the cloud);
-``STORE_BACKEND`` picks one (``app.store.build_store``).
+(:class:`SpendRepository`, D64). ``app.store.firestore_store`` implements
+them (D84), over Firestore or over a stand-in in memory
+(``app.store.documents``); ``app.store.factory.build_store`` picks which.
 
-Records are plain frozen dataclasses, never ORM rows or Firestore
-snapshots, so a caller cannot tell the implementations apart. Timestamps
+Records are plain frozen dataclasses, never Firestore snapshots. Timestamps
 are aware UTC. Nothing here takes an install id (D24).
 
-The map's shapes are pure functions here too, so both implementations
-answer a tile or a cluster cell byte for byte the same:
+The map's shapes are pure functions here too:
 
 - **A restaurant's id** (:func:`restaurant_id`): ``place_<place id>`` for a
   menu keyed by its place (D46, ``place/<id>``), with ``%`` and ``/``
@@ -218,6 +215,11 @@ class PlaceCorrected:
 
     menus: int
     cells: frozenset[str] = frozenset()
+
+
+class StoreUnusableError(Exception):
+    """The store the settings name cannot be used, and why. The server does
+    not start: it never keeps its data somewhere else instead (D84)."""
 
 
 class StoreFullError(Exception):
@@ -475,11 +477,8 @@ class Store(Protocol):
         ...
 
     async def open(self) -> None:
-        """Get ready to serve (the lifespan's start)."""
-        ...
-
-    async def purge_expired(self, now: datetime) -> int:
-        """Delete what has outlived its time; how many went."""
+        """Get ready to serve (the lifespan's start).
+        :class:`StoreUnusableError` when the store cannot be used."""
         ...
 
     async def aclose(self) -> None:
@@ -487,7 +486,7 @@ class Store(Protocol):
         ...
 
 
-# --- pure shapes, shared by both implementations ------------------------------
+# --- pure shapes ------------------------------------------------------------------
 
 
 def spend_reserved(month: MonthSpend, amount: int, limit: int) -> SpendReserved:
@@ -524,7 +523,7 @@ def facts_payload(text: Any) -> dict[str, Any] | None:
 
 
 def facts_text(payload: Mapping[str, Any]) -> str:
-    """``payload`` as the JSON text both stores keep."""
+    """``payload`` as the JSON text the store keeps."""
     return json.dumps(
         payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

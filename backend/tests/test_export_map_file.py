@@ -8,58 +8,61 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from app.config import Settings
-from app.store.sql import SqlStore
+import pytest
+
+from app.store.base import StoreUnusableError
+from app.store.documents import InMemoryDocuments
+from app.store.firestore_store import FirestoreStore
 from tests.store_support import HAIFA, TEL_AVIV, analysis, menu, store_settings
 from tools.export_map_file import main
 
 NOW = datetime(2026, 12, 23, 10, 0, tzinfo=UTC)
 
 
-def _settings(folder: Path) -> Settings:
-    return store_settings(DATABASE_URL=f"sqlite:///{folder / 'map.db'}")
+@pytest.fixture
+def store(monkeypatch: pytest.MonkeyPatch) -> FirestoreStore:
+    """What the tool reads as Firestore."""
+    kept = FirestoreStore(InMemoryDocuments())
+    monkeypatch.setattr("tools.export_map_file.build_kept_store", lambda _: kept)
+    return kept
 
 
-async def _fill(settings: Settings) -> None:
-    store = SqlStore(settings)
-    await store.open()
-    try:
-        for key, name, at in (
-            ("place/osm:node/1", "גריל לדוגמה", TEL_AVIV),
-            ("place/osm:node/2", "Example cafe", HAIFA),
-            ("scan/private", "Not on the map", None),
-        ):
-            await store.menus.upsert(
-                source="scan",
-                platform_id=key,
-                venue_name=name,
-                city="Tel Aviv",
-                menu=menu(),
-                analysis=analysis("orderAsIs", "modifiable", "nonKeto", "orderAsIs"),
-                now=NOW,
-                latitude=None if at is None else at[0],
-                longitude=None if at is None else at[1],
-                address="1 Example Street",
-                place_id=key,
-                origin=None,
-            )
-    finally:
-        await store.aclose()
+async def _fill(store: FirestoreStore) -> None:
+    for key, name, at in (
+        ("place/osm:node/1", "גריל לדוגמה", TEL_AVIV),
+        ("place/osm:node/2", "Example cafe", HAIFA),
+        ("scan/private", "Not on the map", None),
+    ):
+        await store.menus.upsert(
+            source="scan",
+            platform_id=key,
+            venue_name=name,
+            city="Tel Aviv",
+            menu=menu(),
+            analysis=analysis("orderAsIs", "modifiable", "nonKeto", "orderAsIs"),
+            now=NOW,
+            latitude=None if at is None else at[0],
+            longitude=None if at is None else at[1],
+            address="1 Example Street",
+            place_id=key,
+            origin=None,
+        )
 
 
-def _export(folder: Path, settings: Settings) -> tuple[dict[str, Any], str]:
+def _export(folder: Path) -> tuple[dict[str, Any], str]:
     out, said = folder / "made" / "map_restaurants.json", io.StringIO()
     argv = ["--out", str(out)]
-    assert main(argv, settings=settings, now=NOW, stdout=said) == 0
+    assert main(argv, settings=store_settings(), now=NOW, stdout=said) == 0
     assert [entry.name for entry in out.parent.iterdir()] == [out.name]
     return json.loads(out.read_text(encoding="utf-8")), said.getvalue()
 
 
-def test_the_file_holds_only_what_the_public_map_shows(tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
-    asyncio.run(_fill(settings))
+def test_the_file_holds_only_what_the_public_map_shows(
+    tmp_path: Path, store: FirestoreStore
+) -> None:
+    asyncio.run(_fill(store))
 
-    made, said = _export(tmp_path, settings)
+    made, said = _export(tmp_path)
 
     assert set(made) == {"version", "made_at", "pins"}
     assert (made["version"], made["made_at"]) == (1, "2026-12-23T10:00:00Z")
@@ -79,14 +82,17 @@ def test_the_file_holds_only_what_the_public_map_shows(tmp_path: Path) -> None:
     assert "wrote 2 restaurants" in said
 
 
-def test_an_empty_map_is_a_file_with_no_pins(tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
+def test_an_empty_map_is_a_file_with_no_pins(
+    tmp_path: Path, store: FirestoreStore
+) -> None:
+    assert _export(tmp_path)[0]["pins"] == []
 
-    async def create() -> None:
-        store = SqlStore(settings)
-        await store.open()
-        await store.aclose()
 
-    asyncio.run(create())
+def test_a_store_in_memory_is_refused_and_no_file_is_written(tmp_path: Path) -> None:
+    """The stand-in is always empty here: its map would hide the real one."""
+    out = tmp_path / "map_restaurants.json"
 
-    assert _export(tmp_path, settings)[0]["pins"] == []
+    with pytest.raises(StoreUnusableError):
+        main(["--out", str(out)], settings=store_settings(), stdout=io.StringIO())
+
+    assert not out.exists()

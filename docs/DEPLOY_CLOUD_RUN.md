@@ -94,7 +94,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS` | 1 | Measured for one vCPU (#532). One dish a run and one inference at a time are constants of the backend (#552, D74) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
-| `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
+| `STORE_IN_MEMORY`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `false`, the project, `(default)` (D47, D84) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet, and the server does not start when it cannot read it or when `STORE_IN_MEMORY` is `true` on Cloud Run (D84) |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
 | `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | **500**, **3,300** (constants in `config.sh`) | Every menu-store write, every client together (D56). 3,300 uploads of at most 6 Firestore writes each stay inside the free 20,000 writes a day (D60; section 3) |
 | `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
@@ -118,8 +118,8 @@ Cloud Run ignores it, and `deploy_service.sh` keeps Cloud Run's default
 startup probe, a TCP connection to the port, which the server accepts only
 once the bundle is verified and loaded.
 **No backend default changed** for this deployment: everything above is a
-setting the backend reads. The store (`STORE_BACKEND`) defaults to SQL, so a
-local backend and every test are unchanged (D47).
+setting the backend reads. The image itself sets `STORE_IN_MEMORY=false`, so a
+container never keeps its data in memory unless it is told to (D84).
 
 ## 3. What it costs
 
@@ -609,8 +609,8 @@ Verified here (2026-12-12, one Linux machine, no Google project):
 - The image, built without the Tesseract layer (Debian's mirror was not
   reachable from that machine), started under `--cpus=1 --memory=2g` on a
   `PORT` of its own, as a non-root user: `/v1/health` answered, a wrong
-  `Host` got 400, a 56-dish `/v1/classify` answered (rules, 36 KB), SQLite
-  was written in `/tmp`; with a stand-in Keton bundle (`tests/keton_bundle.py`)
+  `Host` got 400, a 56-dish `/v1/classify` answered (rules, 36 KB), its data
+  was written in `/tmp` (the SQL store of then, removed by D84); with a stand-in Keton bundle (`tests/keton_bundle.py`)
   it loaded the bundle and answered with Keton. `fetch_model_bundle.py` said
   `ready` for a pinned bundle in place and refused a bad pin.
 

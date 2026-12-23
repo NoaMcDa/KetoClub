@@ -50,7 +50,8 @@ class Settings(BaseSettings):
 
     Defaults are chosen so the server starts without any .env file and serves
     the health endpoint immediately.  Production deployments set at least
-    ADMIN_TOKEN, and CLASSIFIER_ENGINE with a Keton bundle.
+    ADMIN_TOKEN, CLASSIFIER_ENGINE with a Keton bundle, and
+    STORE_IN_MEMORY=false with FIRESTORE_PROJECT.
     """
 
     model_config = SettingsConfigDict(
@@ -148,9 +149,9 @@ class Settings(BaseSettings):
     # --- Keton's prediction log (#535, D47) -----------------------------------
     # Off by default. True (with CLASSIFIER_ENGINE keton) → every fresh Keton
     # answer is written as ONE document of the store's
-    # "predictions" (STORE_BACKEND: a Firestore collection, or the SQL
-    # table): every dish's input, Keton's raw output and verdict, the
-    # bundle version, the menu source and a time, never an install id.
+    # "predictions" (a Firestore collection): every dish's input, Keton's
+    # raw output and verdict, the bundle version, the menu source and a
+    # time, never an install id.
     # Replaces MONGODB_URI (the owner's decision in #649, 2026-12-13: the log
     # lives in Firestore and is deleted after 90 days).
     PREDICTION_LOG_ENABLED: bool = False
@@ -252,20 +253,21 @@ class Settings(BaseSettings):
     # subdomains; "*" alone turns the check off. IPv6 literals in brackets.
     ALLOWED_HOSTS: str = "localhost,127.0.0.1,[::1]"
 
-    # --- Store (D47) -----------------------------------------------------------
-    # Where the menu store, the map, the analysis cache and the prediction
-    # log live. "sql" (the default): SQLAlchemy over DATABASE_URL, for local
-    # development and the tests. "firestore": Google Firestore, the cloud's
-    # store; the backend is its only reader and writer (app/store/).
-    STORE_BACKEND: Literal["sql", "firestore"] = "sql"
+    # --- Store (D47, D84) ------------------------------------------------------
+    # Where the menu store, the map, the analysis cache, the prediction log
+    # and the other records live. True (the default): in this process's
+    # memory, for a laptop with no cloud; everything is lost when the server
+    # stops, and a warning at startup says so. False: Google Firestore, or its
+    # emulator when FIRESTORE_EMULATOR_HOST is set in the environment. The
+    # server refuses to start when it cannot read Firestore, when this is true
+    # on Cloud Run, and when this is true beside a FIRESTORE_PROJECT: it never
+    # falls back to memory (app/store/factory.py).
+    STORE_IN_MEMORY: bool = True
     # The Google Cloud project holding the Firestore database. Empty → the
     # client library's own default (on Cloud Run, the service's project).
     FIRESTORE_PROJECT: str = ""
     # The Firestore database id; "(default)" is the project's first one.
     FIRESTORE_DATABASE: str = "(default)"
-
-    # --- Database -------------------------------------------------------------
-    DATABASE_URL: str = "sqlite:///./ketoclub.db"
 
     # --- CORS -----------------------------------------------------------------
     # Flutter's dev server picks a random port, so we allow any

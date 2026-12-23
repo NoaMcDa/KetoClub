@@ -31,7 +31,6 @@ _HEADERS = {"X-KetoClub-Install-Id": "0123456789abcdef0123456789abcdef"}
 
 def _settings() -> Settings:
     return Settings(  # type: ignore[call-arg]
-        DATABASE_URL="sqlite:///:memory:",
         RATE_LIMIT_PER_MINUTE=1000,
         RATE_LIMIT_PER_DAY=10000,
         MAP_TILES_RATE_LIMIT_PER_MINUTE=1000,

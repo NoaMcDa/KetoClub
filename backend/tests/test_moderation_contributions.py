@@ -1,5 +1,5 @@
-"""Contributions and the review queue (#660): one contract over both stores
-(D47), and the pure steps they share."""
+"""Contributions and the review queue (#660): one contract over the stand-in in
+memory and the emulator (D47, D84), and the pure steps they share."""
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -12,7 +12,6 @@ from app.moderation.contributions import (
     ContributionRepository,
     DocumentContributionRepository,
     InvalidTransition,
-    SqlContributionRepository,
     Target,
     changed_fields,
     contribution_repository_for,
@@ -630,9 +629,7 @@ async def test_a_document_holds_no_install_id_and_no_name() -> None:
     assert "content" not in log
 
 
-async def test_the_repository_follows_the_store() -> None:
-    async with open_store("sql") as sql:
-        assert isinstance(contribution_repository_for(sql), SqlContributionRepository)
+async def test_the_repository_is_made_from_the_store() -> None:
     async with open_store("firestore-memory") as firestore:
         assert isinstance(
             contribution_repository_for(firestore), DocumentContributionRepository

@@ -61,7 +61,7 @@ def _block_network() -> Iterator[None]:
 
 
 def _app(resolver: ScriptedResolver, network: FakeNetwork) -> FastAPI:
-    app = create_app(settings=Settings(DATABASE_URL="sqlite:///:memory:"))
+    app = create_app(settings=Settings())
     app.state.resolve_host = resolver
     app.state.website_network_backend = network
     return app

@@ -157,7 +157,7 @@ arm64 core has not run Keton.
 | Max length | 1024, the card's `max_length` (no setting; #532 kept it) | 1024 |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | `1` |
 | Bundle | In the image at `MODEL_BUNDLE_PATH`, or on a read-only Cloud Storage volume; not fetched at startup into the in-memory file system | On the boot volume, fetched once with `tools/fetch_model_bundle.py` |
-| SQLite (`DATABASE_URL`) | The default `sqlite:///./ketoclub.db` lives in memory and counts against the 2 GiB; better an in-memory volume with a size limit (for example `/cache`, `sqlite:////cache/ketoclub.db`), accepting that it empties on every scale to zero. Not on a Cloud Storage volume: no file locking | A path on the boot volume, for example `sqlite:////var/lib/ketoclub/ketoclub.db` |
+| SQLite (`DATABASE_URL`; removed by D84, the store is Firestore) | The default `sqlite:///./ketoclub.db` lives in memory and counts against the 2 GiB; better an in-memory volume with a size limit (for example `/cache`, `sqlite:////cache/ketoclub.db`), accepting that it empties on every scale to zero. Not on a Cloud Storage volume: no file locking | A path on the boot volume, for example `sqlite:////var/lib/ketoclub/ketoclub.db` |
 | Request timeout | 300 s default is enough (over the app's 120 s) | None |
 | Startup | Startup CPU boost on; startup must listen within 4 minutes | A system service restarting the backend at boot |
 | Outbound | MongoDB (`MONGODB_URI`) allowed | MongoDB allowed (only port 25 is named as blocked) |
@@ -165,7 +165,8 @@ arm64 core has not run Keton.
 
 ## 5. Cold start and restarts (task 5)
 
-**Does the SQLite file survive a restart?** From the documentation:
+**Does the SQLite file survive a restart?** *(History: since D84 there is no
+such file; the store is Firestore.)* From the documentation:
 
 - Cloud Run: **no.** The file system is in memory and "doesn't persist
   when the instance stops", and an idle instance is kept at most

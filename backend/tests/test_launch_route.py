@@ -1,7 +1,7 @@
 """The whole contributor's route over HTTP (#830): sign in, share a menu, see
 it on the map, report it, and the owner's approval.
 
-One test per half, on every store: SQL, Firestore's rules in memory, and
+One test per half, on every kind of store: Firestore's rules in memory, and
 Google's Firestore emulator (CI's emulator job names this file; skipped where
 no emulator runs). Each step alone has its own suite; this one holds the
 steps together, in one app over one store. Firebase is a stand-in
@@ -18,7 +18,6 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.store import geohash
-from app.store.documents import InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
 from tests.server_engine import judge_honestly, sign_in, stand_in_engine
 from tests.store_support import (
@@ -48,9 +47,7 @@ def _settings() -> Settings:
 def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
     settings = _settings()
     app = create_app(settings=settings)
-    if request.param == "firestore-memory":
-        app.state.store = FirestoreStore(InMemoryDocuments())
-    elif request.param == "firestore-emulator":
+    if request.param == "firestore-emulator":
         require_emulator()
         app.state.store = FirestoreStore(emulator_documents())
     with TestClient(app) as test_client:

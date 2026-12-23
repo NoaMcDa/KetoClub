@@ -97,8 +97,9 @@ says Komeet, in Latin letters in Hebrew too.
 
 **Data and versions**
 
-- The backend stores data only through its store interfaces, each with an SQL
-  and a Firestore version and one shared test suite (D47).
+- The backend stores data only through its store interfaces. Firestore is the only
+  database; a laptop and the tests use its stand-in in memory, with one shared test
+  suite (D47, D84).
 - The menu rules exist twice, in Dart and in Python, and **Dart is the source
   of truth**. After a change to the keto vocabulary, the text normaliser, the
   rules or the pasted-text reader, run the golden steps below. For the diet rules

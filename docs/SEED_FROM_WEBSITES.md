@@ -357,4 +357,4 @@ caches, `reads.jsonl`, `menus/`, the report and the upload log.
   catalogue lookup. The fixture is synthetic, in the shape of that
   download.
 - **No real upload has run.** The operator route and the `seed` pin
-  source are proven against the in-process backend on SQLite only.
+  source are proven against the in-process backend with its store in memory only.

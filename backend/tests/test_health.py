@@ -33,7 +33,7 @@ def bundle(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def _health(**overrides: object) -> dict[str, object]:
     app = create_app(
-        settings=Settings(DATABASE_URL="sqlite:///:memory:", **overrides)  # type: ignore[arg-type]
+        settings=Settings(**overrides)  # type: ignore[arg-type]
     )
     with TestClient(app) as client:
         body: dict[str, object] = client.get("/v1/health").json()

@@ -1,34 +1,22 @@
-"""The D25 analysis cache: one complete analysis per menu (#333).
+"""The D25 analysis cache's keys: one complete analysis per menu (#333).
 
 A menu's dish text, under one model and one analysis schema version (and
 one set of options, for a key that holds them; Keton's holds none, #552), is
 classified once and the result serves every caller who asks again, on any
-platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an analysis that
-counts (``counts_as_analysis``: Keton's, under its own
+platform: ``backend_plan.md`` section 3.3's "Analysis cache". Only an analysis
+that counts (``counts_as_analysis``: Keton's, under its own
 ``keton-<version>+<copy fingerprint>`` key, D31, #551) is ever written; a
-rules fallback never is, so
-an outage cannot pin the rules' verdicts for a week. A row that no longer
-validates as a ``MenuAnalysed`` (one an engine this server no longer has
-wrote, say) is read as a miss and ages out. Scans (images) never come here.
+rules fallback never is, so an outage cannot pin the rules' verdicts for a
+week. Scans (images) never come here.
 
-The read/write shape: sync functions over a
-session obtained from ``app.db.get_session``, called from the async service
-through ``run_in_threadpool``. ``now`` is always passed in so tests move time
-without sleeping, and timestamps are stored naive UTC.
+The analyses themselves are in the store
+(``app.store.base.AnalysisCacheRepository``).
 """
 
 import hashlib
 import json
-from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
 
-from pydantic import ValidationError
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session
-
-from app.db import get_session
-from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed, to_json
-from app.models import AnalysisCache
+from app.keto.models import AnalysisOptionsSnapshot, Menu
 
 
 def menu_digest(menu: Menu) -> str:
@@ -93,80 +81,3 @@ def cache_key(
         parts += [str(options.net_carb_limit_grams), constraints]
     material = "|".join(parts)
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
-
-
-def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
-    """Run ``fn`` over one session obtained from ``get_session``.
-
-    Kept here rather than shared, so the services stay independent of one
-    another.
-    """
-    generator = get_session(engine)
-    session = next(generator)
-    try:
-        result = fn(session)
-    except Exception:
-        generator.close()
-        raise
-    try:
-        next(generator)
-    except StopIteration:
-        pass
-    return result
-
-
-def _naive_utc(moment: datetime) -> datetime:
-    """``moment`` as a naive UTC timestamp; a naive input is taken as UTC."""
-    if moment.tzinfo is None:
-        return moment
-    return moment.astimezone(UTC).replace(tzinfo=None)
-
-
-def read_cached(
-    engine: Engine, key: str, ttl_seconds: int, now: datetime
-) -> MenuAnalysed | None:
-    """The cached analysis for ``key`` if it exists, is fresh and still reads.
-
-    A missing row, one older than ``ttl_seconds`` measured from ``now``, or
-    one whose JSON no longer validates as a ``MenuAnalysed`` (a row written
-    by an older backend) is a miss.
-    """
-
-    def _read(session: Session) -> str | None:
-        row = session.get(AnalysisCache, key)
-        if row is None:
-            return None
-        created_at = row.created_at
-        if created_at.tzinfo is None:
-            created_at = created_at.replace(tzinfo=UTC)
-        if now - created_at > timedelta(seconds=ttl_seconds):
-            return None
-        return row.analysis_json
-
-    text = _run_in_session(engine, _read)
-    if text is None:
-        return None
-    try:
-        return MenuAnalysed.model_validate_json(text)
-    except ValidationError:
-        return None
-
-
-def write_cached(
-    engine: Engine, key: str, analysis: MenuAnalysed, now: datetime
-) -> None:
-    """Insert or replace the cached analysis for ``key``.
-
-    Only ever called with an analysis that counts (Keton's ``model``
-    engine): the caller never passes a rules fallback. ``session.merge``
-    upserts, so an expired row is simply replaced.
-    """
-    text = json.dumps(
-        to_json(analysis), ensure_ascii=False, separators=(",", ":"), allow_nan=False
-    )
-    stamp = _naive_utc(now)
-
-    def _write(session: Session) -> None:
-        session.merge(AnalysisCache(key=key, analysis_json=text, created_at=stamp))
-
-    _run_in_session(engine, _write)

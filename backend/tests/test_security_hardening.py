@@ -59,7 +59,6 @@ class Clock:
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": _ADMIN_TOKEN,
         "FIREBASE_PROJECT_ID": "",
     }
@@ -545,7 +544,7 @@ def test_a_window_limiter_is_bounded() -> None:
 @pytest.mark.parametrize("token", ["tiny-secret", "x" * 31, "  " + "x" * 31 + "  "])
 def test_a_short_admin_token_stops_the_server_without_quoting_it(token: str) -> None:
     with pytest.raises(ValidationError) as raised:
-        Settings(DATABASE_URL="sqlite:///:memory:", ADMIN_TOKEN=token)
+        Settings(ADMIN_TOKEN=token)
 
     message = str(raised.value)
     assert "ADMIN_TOKEN" in message
@@ -555,7 +554,7 @@ def test_a_short_admin_token_stops_the_server_without_quoting_it(token: str) -> 
 
 @pytest.mark.parametrize("token", ["", "   ", "x" * 32])
 def test_an_empty_or_long_enough_admin_token_starts(token: str) -> None:
-    assert Settings(DATABASE_URL="sqlite:///:memory:", ADMIN_TOKEN=token)
+    assert Settings(ADMIN_TOKEN=token)
 
 
 def test_a_short_admin_token_in_the_environment_stops_the_server(
@@ -563,7 +562,7 @@ def test_a_short_admin_token_in_the_environment_stops_the_server(
 ) -> None:
     monkeypatch.setenv("ADMIN_TOKEN", "secret-but-short")
     with pytest.raises(ValidationError) as raised:
-        Settings(DATABASE_URL="sqlite:///:memory:")
+        Settings()
 
     assert "secret-but-short" not in str(raised.value)
 

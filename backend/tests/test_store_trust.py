@@ -15,8 +15,6 @@ from app.main import create_app
 from app.routers import menus
 from app.store import geohash
 from app.store.documents import InMemoryDocuments
-from app.store.firestore_store import FirestoreStore
-from app.store.sql import SqlStore
 from tests.server_engine import (
     UPLOADER_UID,
     judge_honestly,
@@ -35,7 +33,6 @@ _TEL_AVIV = (32.08, 34.78)
 
 def _settings() -> Settings:
     return Settings(
-        DATABASE_URL="sqlite:///:memory:",
         ADMIN_TOKEN=_ADMIN_TOKEN,
         FIREBASE_PROJECT_ID="ketoclub-test",
         RATE_LIMIT_PER_MINUTE=100,
@@ -43,14 +40,9 @@ def _settings() -> Settings:
     )
 
 
-@pytest.fixture(params=["sql", "firestore-memory"])
-def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
-    """The app over each store the tests can open."""
-    settings = _settings()
-    app = create_app(settings=settings)
-    if request.param != "sql":
-        app.state.store = FirestoreStore(InMemoryDocuments())
-    with TestClient(app) as test_client:
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    with TestClient(create_app(settings=_settings())) as test_client:
         stand_in_engine(test_client)
         yield test_client
 
@@ -323,9 +315,6 @@ def test_a_replacement_too_big_for_the_store_is_413(client: TestClient) -> None:
 
     refused = _upload(client, *names, judged=analysis)
 
-    if isinstance(client.app.state.store, SqlStore):  # type: ignore[attr-defined]
-        assert refused.status_code == 202  # SQL has no document limit
-        return
     assert refused.status_code == 413
     assert refused.json()["reason"] == "payloadTooLarge"
     assert _queue(client) == []

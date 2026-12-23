@@ -27,7 +27,6 @@ _CONFIG_SH = Path(__file__).resolve().parents[2] / "deploy" / "cloud-run" / "con
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": _ADMIN_TOKEN,
     }
     values.update(overrides)

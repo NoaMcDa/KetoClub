@@ -106,7 +106,7 @@ parts of it that are not built.
        │          │                              │                  │
        ▼          ▼                              ▼                  ▼
  Photon (place  The map's           Firestore in the cloud,   A paid model at
- names), Google picture tiles       SQLite on a laptop        Google (off)
+ names), Google picture tiles       memory on a laptop        Google (off)
  sign-in
 ```
 
@@ -114,7 +114,7 @@ parts of it that are not built.
 |---|---|---|
 | The app | One Flutter code base for the web, iOS and Android | The web build on Firebase Hosting, in a Google project with no card (D65). The stores come later (D83) |
 | The server | Python and FastAPI, `backend/` | Google Cloud Run: at most one instance, which sleeps when nobody asks |
-| The store | Firestore. A local server and the tests use SQL through the same interface (D47) | In the server's project |
+| The store | Firestore. A local server and the tests use a stand-in in memory, or Google's emulator, through the same interface (D47, D84) | In the server's project |
 | Keton | Komeet's own trained model. It judges keto (D31, D43) | Inside the server, on its processor. Off by default (`CLASSIFIER_ENGINE`) |
 | The paid model | Reads what is in a dish, for the other preferences (§9) | At Google, asked by the server with its own identity and no key (D75). Off by default (`FACTS_ENGINE`), and no model is chosen |
 | The map's file | A ready-made list of the restaurants, made at each deploy (D72) | Beside the web app |
@@ -150,7 +150,6 @@ leaves it. §6.4 describes the stores in detail.
 | What | Decision | Waits for |
 |---|---|---|
 | The launch itself | D83 | The first upload (#837), and the owner's yes |
-| One database in the code: the SQL store is removed | D84, #826 | A first upload that has served a real menu |
 | One engine on the server. **Which one is not decided** | D85, #827 | The owner's choice after the model check (#836) |
 | English menus | D86, #828 | The same choice, then a small check |
 | The other 12 preferences, switched on | D64, #842 | The same choice, and dish facts for the map (#840) |
@@ -171,7 +170,7 @@ issues and reviews can cite them.
    on the user's device; the backend keeps short-lived proxy, completion and
    analysis caches and the shared menu store (§6.4, `backend_plan.md`), never a
    per-user record — with one exception since D50: a signed-in contributor's
-   profile row (`user_accounts`: a Firebase uid, a nickname or none, the
+   profile (`users/{uid}`: a Firebase uid, a nickname or none, the
    anonymous choice, a date), deleted with the account.
 2. **One codebase, three targets.** Web, iOS and Android share all business logic.
    Platform differences are confined to permissions, HTTP transport and layout.
@@ -553,9 +552,7 @@ ketoclub/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
     │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D39; D31:
     │   │                                 # CLASSIFIER_ENGINE, MODEL_BUNDLE_*, MODEL_THREADS; at most 30, D74; D47:
-    │   │                                 # STORE_BACKEND, FIRESTORE_*, PREDICTION_LOG_ENABLED)
-    │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
-    │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
+    │   │                                 # STORE_IN_MEMORY (D84), FIRESTORE_*, PREDICTION_LOG_ENABLED)
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
     │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, scan,
     │   │                                 # website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32; text_menu: D69);
@@ -570,10 +567,10 @@ ketoclub/
     │   │                                 # (its Keton run from a worker thread),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
     │   ├── store/                        # D47: the store interface (base: protocols and the pure pin, cluster
-    │   │                                 # and restaurant-id shapes; geohash), sql (today's tables behind it),
-    │   │                                 # firestore_store (the cloud's), documents (the Documents seam,
+    │   │                                 # and restaurant-id shapes; geohash),
+    │   │                                 # firestore_store (the one implementation, D84), documents (the Documents seam,
     │   │                                 # InMemoryDocuments, CountingDocuments), firestore_documents (the
-    │   │                                 # only google.cloud.firestore importer, lazy), factory (STORE_BACKEND)
+    │   │                                 # only google.cloud.firestore importer, lazy), factory (STORE_IN_MEMORY)
     │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
     │   │                                 # test_model_purity.py); may import keto/. dish_input (+ its JSON Schema,
     │   │                                 # #544), sources/ (text, website converters; #546, #547;
@@ -1318,11 +1315,11 @@ engine setting. The options are part of the key even though Keton applies
 none of them (§6.2), so a user with a toggle on gets a separate, identical
 Keton row.
 
-**Server-side, and not a cache (D24).** The `stored_menus` table keeps one row
+**Server-side, and not a cache (D24).** The menu store keeps one document
 per `(source, platform_id)` that a consenting device opened: the menu, its
 language-model analysis without `options`, the venue name and city, and
-first/last-seen times with an upload count. It has no expiry and no install-id
-column, and `POST /v1/menus` reads no install id (D74). *(D31: "language-model analysis"
+first/last-seen times with an upload count. It has no expiry and holds no
+install id, and `POST /v1/menus` reads no install id (D74). *(D31: "language-model analysis"
 now reads "an analysis that counts": an `llm` or a Keton (`model`) analysis is
 stored, by the server's own write on `/v1/venue-menus` and `/v1/website-menu`
 and by the device's upload alike (`counts_as_analysis` /
@@ -1330,15 +1327,13 @@ and by the device's upload alike (`counts_as_analysis` /
 stored analysis.)*
 
 **Server-side, and not a cache: Keton's prediction log (D31, #535; D47).**
-Since D47 it lives in the store (`STORE_BACKEND`): Firestore's
-`predictions` collection in the cloud, the SQL `predictions` table locally;
+Since D47 it lives in the store, in Firestore's `predictions` collection;
 the MongoDB store it began in is gone. It is **off unless
 `PREDICTION_LOG_ENABLED` is true** and `CLASSIFIER_ENGINE` is `keton`. On,
 each fresh Keton answer (an analysis-cache miss) is written in the
 background as **one document per analysis**: the bundle version, the menu's
 source name, `created_at`, `expires_at` (90 days on,
-`PREDICTION_LOG_RETENTION_DAYS`; Firestore's TTL policy deletes it, the SQL
-purge does locally) and `dishes`, one entry per dish Keton decided (a
+`PREDICTION_LOG_RETENTION_DAYS`; Firestore's TTL policy deletes it) and `dishes`, one entry per dish Keton decided (a
 not-a-dish item included): a key (a sha256 of the bundle version, input and
 source), the Keton dish input (§6.1), Keton's output (each head's raw logits
 and the decision: rule code, item type, facts, flags, confidence), the
@@ -1799,7 +1794,7 @@ fields and are not modelled until then.
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | none since D74; a pace per site | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
 | **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | a Firebase ID token on the POST (D62); no install id since D74 | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
-| **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
+| **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_IN_MEMORY=false` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The store (§6.4, D47, D84): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
 | **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | none since D74 | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
 
@@ -2278,7 +2273,7 @@ earlier text: the file is the record of why.
 | D44 | [The restaurant map is the first tab](docs/decisions/D44.md) | Partly replaced by [D48](docs/decisions/D48.md), [D61](docs/decisions/D61.md) |
 | D45 | [My places: liked restaurants, dishes that worked and the usual order stay on the device](docs/decisions/D45.md) | In force |
 | D46 | [A menu goes on the map only once its restaurant is named](docs/decisions/D46.md) | Partly replaced by [D55](docs/decisions/D55.md), [D62](docs/decisions/D62.md) |
-| D47 | [One store interface, Firestore in the cloud, and the map read a tile at a time](docs/decisions/D47.md) | Partly replaced by [D74](docs/decisions/D74.md); [D84](docs/decisions/D84.md) will remove the SQL store |
+| D47 | [One store interface, Firestore in the cloud, and the map read a tile at a time](docs/decisions/D47.md) | Partly replaced by [D74](docs/decisions/D74.md), [D84](docs/decisions/D84.md) |
 | D48 | [The map reads tiles](docs/decisions/D48.md) | In force, with [D72](docs/decisions/D72.md) in front of it |
 | D49 | [Seeding the map from restaurants' own websites](docs/decisions/D49.md) | In force |
 | D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
@@ -2315,7 +2310,7 @@ earlier text: the file is the record of why.
 | D81 | [Claude Haiku through the server's own Google project](docs/decisions/D81.md) | In force; off by default, and no model is chosen |
 | D82 | [Keto is answered from the dish facts too, where a build reads them](docs/decisions/D82.md) | In force; off by default with the facts engine |
 | D83 | [The launch: the web first, with the community features on](docs/decisions/D83.md) | In force; not launched |
-| D84 | [One database: Firestore only](docs/decisions/D84.md) | Decided, not built |
+| D84 | [One database: Firestore only](docs/decisions/D84.md) | In force; never run on a real Firestore |
 | D85 | [One engine on the server; which one is still open](docs/decisions/D85.md) | Decided, not built; the engine is not chosen |
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
 
@@ -2439,7 +2434,7 @@ The order of what is left is the epic, #851. In short:
 1. **The model check** (#836), and the owner's choice of an engine (D85).
 2. **The first upload** (#837). It needs the owner's yes, with the cost and the maximum
    stated first (D65).
-3. **Measure the hosted server** (#838), then remove the SQL store (D84).
+3. **Measure the hosted server** (#838).
 4. **The launch on the web** (D83, `docs/RELEASE.md`).
 5. **After the launch:** the app stores, sync between devices (#658), and Premium with
    it (D53).
@@ -2456,7 +2451,7 @@ commit `5572b2cb`) and in `HANDOFF.md`.
 | A language of menus | The list of languages without an engine, which exists twice: `unservedMenuLanguages` in the app and `UNSERVED_LANGUAGES` on the server (D40) | The sources, the menu screen |
 | A dietary preference | The rules in `backend/app/facts/`, then the Dart copy (`lib/utils/diet_rules.dart`), and a new `FIT_VERSION` on both sides (D64) | The record of dish facts, unless the rule needs a new one |
 | A model for dish facts | An entry in `backend/app/facts_model/prices.json`, and a provider in `providers.py` if its interface is new (§9) | The instructions, the rules, the app |
-| Something the server stores | A method on a store interface, its two versions, and a case in the shared test suite (D47; one version after D84) | The routes that do not use it |
+| Something the server stores | A method on a store interface, its version in `firestore_store.py`, and a case in the shared test suite (D47, D84) | The routes that do not use it |
 | A kind of contribution | `backend/app/moderation/kinds.py` and the review queue (D57, D58) | How the owner reviews |
 
 ---

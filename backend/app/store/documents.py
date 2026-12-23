@@ -1,6 +1,6 @@
-"""The few document-database calls the Firestore store makes (D47).
+"""The few document-database calls the store makes (D47).
 
-:class:`Documents` is the seam between the Firestore store's data model
+:class:`Documents` is the seam between the store's data model
 (``app.store.firestore_store``: which documents exist, what they hold, what
 one upload rewrites) and the database that keeps them. Two
 implementations:
@@ -10,7 +10,9 @@ implementations:
 - :class:`InMemoryDocuments` here: a dictionary with Firestore's rules for
   the calls below (missing fields never match a filter, an inequality
   orders by its field, a transaction reads everything before it writes),
-  so the Firestore store's logic is tested on every run, emulator or not.
+  so the store's logic is tested on every run, emulator or not. It is also
+  a local server's store when ``STORE_IN_MEMORY`` is true (D84): it forgets
+  everything when the process ends.
 
 :class:`CountingDocuments` wraps either and counts document reads the way
 Firestore bills them (one per document asked for, found or not; one per

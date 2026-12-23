@@ -16,25 +16,22 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed, to_json
-from app.models import AnalysisCache, StoredMenu
 from app.schemas import known_dietary_constraints
 from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
     client,
-    database_text,
     golden,
     golden_entry,
     keton_settings,
     settings,
 )
 from tests.keton_bundle import MAX_LENGTH, build_bundle, example_card
+from tests.store_support import everything_in, kept_in
 
 # These menus are English and their subject is not the menu's language:
 # served as if an engine answered English (D40, ``conftest.english_served``).
@@ -110,9 +107,7 @@ def _assert_wire(analysis: dict[str, Any], options: dict[str, Any]) -> None:
 
 
 def _cached_rows(test_client: TestClient) -> int:
-    engine = test_client.app.state.engine  # type: ignore[attr-defined]
-    with Session(engine) as session:
-        return session.scalar(select(func.count()).select_from(AnalysisCache)) or 0
+    return len(kept_in(test_client, "analysis_cache"))
 
 
 # --- CLASSIFIER_ENGINE=off: the rule engine (#557) ----------------------------
@@ -481,14 +476,12 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
     ):
         _post(test_client, _body(_STEAK_AND_SALAD))
         _post(test_client, _body(_STEAK_AND_SALAD))
-        engine = test_client.app.state.engine  # type: ignore[attr-defined]
-        dumped = database_text(engine)
-        with Session(engine) as session:
-            stored = session.scalar(select(func.count()).select_from(StoredMenu))
+        dumped = everything_in(test_client)
+        stored = kept_in(test_client, "menus")
 
     assert INSTALL_ID[:8] not in caplog.text
-    assert dumped  # the analysis was cached
+    assert "analysis_cache/" in dumped
     assert INSTALL_ID not in dumped and INSTALL_ID[:8] not in dumped
     # /v1/classify never writes the shared menu store.
-    assert stored == 0
+    assert stored == []
     assert not google.called

@@ -14,7 +14,7 @@ for itself or for "no name".
 
 Not checked yet: abuse words (TODO, #663: a word list in both languages,
 reviewed by the owner) and uniqueness (#663 asks for it; it needs a
-nickname index beside the Firestore store, so it waits for that layer).
+nickname index in the store, which is not built).
 """
 
 import unicodedata

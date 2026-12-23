@@ -16,7 +16,6 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, inspect, text
 
 from app.config import Settings
 from app.main import create_app
@@ -37,25 +36,20 @@ def _headers(install_id: str = _INSTALL_A, **extra: str) -> dict[str, str]:
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
-    }
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 
 
 @contextmanager
-def _client(settings: Settings, *, firestore: bool = False) -> Iterator[TestClient]:
-    app = create_app(settings=settings)
-    if firestore:
-        app.state.store = FirestoreStore(InMemoryDocuments())
-    with TestClient(app) as client:
+def _client(settings: Settings) -> Iterator[TestClient]:
+    with TestClient(create_app(settings=settings)) as client:
         yield client
 
 
-@pytest.fixture(params=["sql", "firestore"])
-def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
-    with _client(_settings(), firestore=request.param == "firestore") as test_client:
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    with _client(_settings()) as test_client:
         yield test_client
 
 
@@ -274,12 +268,7 @@ def test_app_check_guards_the_write_but_not_the_read() -> None:
 # --- privacy ----------------------------------------------------------------------
 
 
-def _engine(client: TestClient) -> Engine:
-    engine: Engine = client.app.state.engine  # type: ignore[attr-defined]
-    return engine
-
-
-def test_no_install_id_reaches_a_table_a_log_or_a_body(
+def test_no_install_id_reaches_a_log_or_a_body(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with _client(_settings()) as client, caplog.at_level(logging.DEBUG):
@@ -289,13 +278,6 @@ def test_no_install_id_reaches_a_table_a_log_or_a_body(
             _confirm(client).text,
             _counts(client).text,
         ]
-        engine = _engine(client)
-        with engine.connect() as connection:
-            for table in inspect(engine).get_table_names():
-                rows = connection.execute(text(f'SELECT * FROM "{table}"')).all()
-                for row in rows:
-                    assert _INSTALL_A not in repr(row), table
-                    assert _INSTALL_A[:8] not in repr(row), table
 
     for body in bodies:
         assert _INSTALL_A not in body

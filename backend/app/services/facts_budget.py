@@ -10,7 +10,7 @@ hold is exchanged for the bill. So requests running at once cannot pass the
 cap together, and a server that dies between the two has counted too much,
 never too little: a hold whose bill never became known stays all month.
 
-**In the store**, SQL or Firestore (:class:`app.store.base.SpendRepository`),
+**In the store** (:class:`app.store.base.SpendRepository`),
 because Cloud Run stops an idle instance and memory would start the month's
 money again with each one.
 

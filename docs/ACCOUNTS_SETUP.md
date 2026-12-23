@@ -178,9 +178,9 @@ commit of their own once the project exists:
   users and sign-in settings.) Without it, `DELETE /v1/me` deletes the
   profile row and answers `503 identityUnavailable`; the app says so and
   the person can try again.
-- The users live beside the store's other data (D47): the `user_accounts`
-  table of `DATABASE_URL` with `STORE_BACKEND=sql` (the default), one
-  `users/{uid}` document each with `STORE_BACKEND=firestore`. The
+- The users live beside the store's other data (D47), one
+  `users/{uid}` document each. With `STORE_IN_MEMORY=true` (a laptop's
+  default) they are gone when the server stops (D84). The
   Firestore rules already deny every client; only the backend reads them.
 
 ## 6. Check it end to end
@@ -188,7 +188,8 @@ commit of their own once the project exists:
 1. Start the backend with `FIREBASE_PROJECT_ID` set.
 2. Run the web build with both define sets above, open Settings →
    Account → Sign in → Continue with Google.
-3. Pick a nickname, Save; the backend's `user_accounts` row shows it.
+3. Pick a nickname, Save; Settings shows it, and Firestore's `users`
+   collection holds it.
 4. Sign out, sign in again: the nickname is still there.
 5. Delete account: the row is gone, the user is gone from Firebase →
    Authentication → Users, and the person's suggestions stay with no

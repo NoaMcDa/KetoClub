@@ -75,7 +75,6 @@ def _serve(
 
 def _settings(target: Path, digest: str, **overrides: Any) -> Settings:
     fields: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "MODEL_BUNDLE_PATH": str(target),
         "MODEL_BUNDLE_VERSION": "0.4",
         "MODEL_BUNDLE_SHA256": digest,
@@ -108,7 +107,7 @@ def _no_path_or_url(result: BundleResult, target: Path) -> None:
 async def test_no_settings_is_not_configured_and_sends_nothing(
     host: respx.MockRouter,
 ) -> None:
-    result = await _ensure(Settings(DATABASE_URL="sqlite:///:memory:"))
+    result = await _ensure(Settings())
     assert result == BundleNotConfigured("no bundle is configured")
     assert not host.calls
 
@@ -568,7 +567,7 @@ def test_the_tool_exits_0_only_when_ready(
 
 def test_the_tool_exits_1_on_anything_else(tmp_path: Path) -> None:
     out = io.StringIO()
-    assert main(Settings(DATABASE_URL="sqlite:///:memory:"), stdout=out) == 1
+    assert main(Settings(), stdout=out) == 1
     assert out.getvalue() == "notConfigured: no bundle is configured\n"
 
 

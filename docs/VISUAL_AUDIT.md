@@ -54,7 +54,6 @@ headless Chromium ──▶ build/web (static, :8080) ──▶ backend (:8000) 
    WOLT_BASE_URL=http://127.0.0.1:9999 \
    WOLT_CONSUMER_BASE_URL=http://127.0.0.1:9999 \
    TENBIS_BASE_URL=http://127.0.0.1:9999 \
-   DATABASE_URL=sqlite:////tmp/visual-audit.db \
      uv run uvicorn app.main:app --port 8000
    ```
 

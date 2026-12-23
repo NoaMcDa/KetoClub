@@ -98,7 +98,6 @@ def photon() -> Iterator[respx.MockRouter]:
 
 def _client(**overrides: Any) -> TestClient:
     settings = settings_with(
-        DATABASE_URL="sqlite:///:memory:",
         ADMIN_TOKEN="",
         **overrides,
     )

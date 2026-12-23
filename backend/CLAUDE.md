@@ -27,8 +27,10 @@ The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
   as accounts, contributions and confirmations are. It opens no table and no
   Firestore client of its own (D47).
 - Every behaviour of the store gets a case in `tests/test_store_contract.py`,
-  which runs on SQL, on the stand-in in memory and, in CI, on the Firestore
-  emulator.
+  which runs on the stand-in in memory and, in CI, on the Firestore emulator.
+- `STORE_IN_MEMORY` is for a laptop and the tests. Never add a path that falls
+  back to memory when Firestore cannot be reached: the server must not start
+  (D84).
 - Only `app/store/firestore_documents.py` imports `google.cloud.firestore`, and
   only inside a call.
 - A Firestore document holds at most 1 MiB. A big field is left out of the indexes
@@ -36,8 +38,8 @@ The gate is `backend/check.sh`. No test reaches the network: respx blocks it.
   there.
 - `restaurant_id` in `app/store/base.py` writes a place's id as `place_` and the
   encoded place id. Decode it. Never split it on `_`.
-- A column added to an existing SQL table must allow null and have no default
-  (`add_missing_columns`). There are no migrations.
+- A new field on a stored document must be optional when read: older documents
+  do not have it, and there are no migrations.
 - What a request writes spends the cap for the whole server first:
   `app.state.store_write_cap` (D56, D74). A fresh Keton answer asks
   `ClassifyContext.may_keep_answer()`.

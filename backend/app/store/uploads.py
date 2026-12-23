@@ -15,10 +15,9 @@ transaction, so nothing can slip in between the answer and the write.
   anything else writes nothing and is ``refused``, for the review queue.
 - ``replace``, a trusted account's upload or one the owner approved: it
   becomes the menu shown (:meth:`Upload.replacing`), always.
-- ``merge``, the operator's seed: the shared upsert rules
-  (``app.services.menu_store.upsert``).
+- ``merge``, the operator's seed: ``app.store.firestore_store._merged``'s rules.
 
-Pure: both stores apply these same functions.
+Pure: the store applies these functions in the write's transaction.
 """
 
 import json

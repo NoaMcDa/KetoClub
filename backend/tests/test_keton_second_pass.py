@@ -6,18 +6,16 @@ and :func:`app.services.keton_classify.finish_tail`, over the fake runtime of
 
 import asyncio
 import dataclasses
-from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Engine
 
 from app.config import Settings
-from app.db import build_engine
 from app.keto.models import ANALYSIS_SCHEMA_VERSION, Menu, MenuAnalysed, to_json
-from app.models import Base
 from app.services import analysis_cache, keton_classify
 from app.services.classify import Classified, ClassifyContext, classify
 from app.services.keton_classify import KetonTail, cache_model, finish_tail
+from app.store.documents import InMemoryDocuments
+from tests.store_support import read_analysis
 from tests.test_classify_keton import (
     _KETON_04,
     _NOW,
@@ -36,11 +34,9 @@ _CAP = 3
 
 
 @pytest.fixture
-def db() -> Iterator[Engine]:
-    built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(built)
-    yield built
-    built.dispose()
+def db() -> InMemoryDocuments:
+    """What the server keeps, in memory."""
+    return InMemoryDocuments()
 
 
 def _seven() -> Menu:
@@ -89,7 +85,7 @@ def _keton_ids(analysis: MenuAnalysed) -> list[str]:
 # --- the ticket -------------------------------------------------------------
 
 
-def test_an_answer_past_the_cap_carries_its_tail(db: Engine) -> None:
+def test_an_answer_past_the_cap_carries_its_tail(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     menu = _seven()
 
@@ -105,7 +101,7 @@ def test_an_answer_past_the_cap_carries_its_tail(db: Engine) -> None:
     assert len(runtime.calls) == 1  # the live answer read only the first three
 
 
-def test_a_menu_at_the_cap_has_no_tail(db: Engine) -> None:
+def test_a_menu_at_the_cap_has_no_tail(db: InMemoryDocuments) -> None:
     menu = _menu_of("website", [("Mains", [("d1", "Steak"), ("d2", "Fish")])])
 
     result = _classified(menu, _context(db, keton=FakeRuntime(), settings=_capped()))
@@ -113,16 +109,15 @@ def test_a_menu_at_the_cap_has_no_tail(db: Engine) -> None:
     assert result.tail is None
 
 
-def test_off_answers_exactly_as_before(db: Engine) -> None:
+def test_off_answers_exactly_as_before(db: InMemoryDocuments) -> None:
     on = _classified(_seven(), _context(db, keton=FakeRuntime(), settings=_capped()))
-    other = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(other)
     off_context = _context(
-        other, keton=FakeRuntime(), settings=_capped(KETON_BACKGROUND_TAIL=False)
+        InMemoryDocuments(),
+        keton=FakeRuntime(),
+        settings=_capped(KETON_BACKGROUND_TAIL=False),
     )
 
     off = _classified(_seven(), off_context)
-    other.dispose()
 
     assert off.tail is None
     assert to_json(off.analysis) == to_json(on.analysis)
@@ -133,7 +128,7 @@ def test_the_setting_defaults_on() -> None:
 
 
 def test_a_cached_answer_still_holding_rules_dishes_carries_its_tail(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = FakeRuntime()
     # Written with the second pass off: the row holds the capped answer.
@@ -153,7 +148,7 @@ def test_a_cached_answer_still_holding_rules_dishes_carries_its_tail(
 
 
 def test_the_tail_is_judged_by_keton_and_the_cache_holds_the_whole_menu(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = FakeRuntime()
     context = _context(db, keton=runtime, settings=_capped())
@@ -182,7 +177,7 @@ def test_the_tail_is_judged_by_keton_and_the_cache_holds_the_whole_menu(
     ]
     # Only the four tail dishes ran, at most KETON_MAX_DISHES at a time.
     assert [len(call) for call in runtime.calls] == [3, 3, 1]
-    cached = analysis_cache.read_cached(db, _key(_seven()), 3600, _NOW)
+    cached = read_analysis(db, _key(_seven()), 3600, _NOW)
     assert cached is not None and to_json(cached) == to_json(finished)
     keton = context.metrics.snapshot()["keton"]
     assert keton["dishes"] == 3 + 3  # live three, then d4, d6, d7
@@ -239,7 +234,7 @@ def _own_keton_verdict(name: str) -> str | None:
 
 
 def test_after_the_second_pass_the_head_keeps_its_verdicts_and_each_tail_dish_its_own(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     # Issue #578: dishes 1-100 keep their verdicts, and each verdict Keton
     # gave the tail sits on its own dish id (merged by id, not position).
@@ -290,7 +285,7 @@ def test_after_the_second_pass_the_head_keeps_its_verdicts_and_each_tail_dish_it
     assert changed
 
 
-def test_the_next_open_is_complete_at_once(db: Engine) -> None:
+def test_the_next_open_is_complete_at_once(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     context = _context(db, keton=runtime, settings=_capped())
     first = _classified(_seven(), context)
@@ -307,7 +302,7 @@ def test_the_next_open_is_complete_at_once(db: Engine) -> None:
     assert len(runtime.calls) == calls
 
 
-def test_a_bundle_changed_since_judges_nothing(db: Engine) -> None:
+def test_a_bundle_changed_since_judges_nothing(db: InMemoryDocuments) -> None:
     context = _context(db, keton=FakeRuntime(), settings=_capped())
     first = _classified(_seven(), context)
     assert first.tail is not None
@@ -316,7 +311,9 @@ def test_a_bundle_changed_since_judges_nothing(db: Engine) -> None:
     assert asyncio.run(finish_tail(first.tail, newer, now=_NOW)) is None
 
 
-def test_a_failed_inference_judges_nothing_and_writes_nothing(db: Engine) -> None:
+def test_a_failed_inference_judges_nothing_and_writes_nothing(
+    db: InMemoryDocuments,
+) -> None:
     context = _context(db, keton=FakeRuntime(), settings=_capped())
     first = _classified(_seven(), context)
     assert first.tail is not None
@@ -325,12 +322,14 @@ def test_a_failed_inference_judges_nothing_and_writes_nothing(db: Engine) -> Non
     )
 
     assert asyncio.run(finish_tail(first.tail, broken, now=_NOW)) is None
-    cached = analysis_cache.read_cached(db, _key(_seven()), 3600, _NOW)
+    cached = read_analysis(db, _key(_seven()), 3600, _NOW)
     assert cached is not None and to_json(cached) == to_json(first.analysis)
     assert broken.metrics.snapshot()["keton"]["fallbacks"]["inference_error"] == 1
 
 
-def test_a_live_request_never_waits_behind_the_second_pass(db: Engine) -> None:
+def test_a_live_request_never_waits_behind_the_second_pass(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime()
     first = _classified(_seven(), _context(db, keton=runtime, settings=_capped()))
     tail = first.tail
@@ -359,7 +358,7 @@ def test_a_live_request_never_waits_behind_the_second_pass(db: Engine) -> None:
     assert [len(call) for call in runtime.calls] == [3, 3, 1]
 
 
-def test_a_cancelled_second_pass_gives_its_slot_back(db: Engine) -> None:
+def test_a_cancelled_second_pass_gives_its_slot_back(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime(delay=0.3)
     first = _classified(_seven(), _context(db, keton=runtime, settings=_capped()))
     tail = first.tail
@@ -377,7 +376,7 @@ def test_a_cancelled_second_pass_gives_its_slot_back(db: Engine) -> None:
     assert asyncio.run(scenario()) is False
 
 
-def test_keton_tail_holds_no_install_id(db: Engine) -> None:
+def test_keton_tail_holds_no_install_id(db: InMemoryDocuments) -> None:
     first = _classified(_seven(), _context(db, keton=FakeRuntime(), settings=_capped()))
     assert first.tail is not None
     assert "0123456789abcdef" not in repr(first.tail)

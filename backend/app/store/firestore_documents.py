@@ -3,8 +3,8 @@
 The only module that imports ``google.cloud.firestore``, and only inside
 :meth:`FirestoreDocuments._client`, on the first call: building a
 :class:`FirestoreDocuments` opens nothing and imports nothing, so a server
-on the SQL store (the default) and every test never load the library, and
-an app on Firestore makes no request before its first one.
+with its store in memory and every test but the emulator's never load the
+library.
 
 The client authenticates as the service's own identity (Application
 Default Credentials: on Cloud Run, the runtime service account, which holds

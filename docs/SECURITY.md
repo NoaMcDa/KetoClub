@@ -182,7 +182,7 @@ App Check); every other route's body cap and input bounds; the website
 reader's public-address check (loopback, private, link-local, CGNAT,
 6to4, Teredo, NAT64 and IPv4-mapped addresses are all refused, it is checked
 again on every redirect and again on the connection itself, and it never
-uses a proxy); SQL through SQLAlchemy only, and Firestore document ids
+uses a proxy); no SQL (D84), and Firestore document ids
 URL-encoded under a fixed prefix; no install id beside content in any
 store or log line; scan improvement ids from `secrets.token_urlsafe`; the
 image runs as a non-root user and holds no secret; the app keeps no token

@@ -74,7 +74,6 @@ import socket
 import statistics
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -653,17 +652,18 @@ def _free_port() -> int:
         return port
 
 
-def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]:
+def backend_env(bundle: Path, **settings: str) -> dict[str, str]:
     """The environment a bench backend starts with: this process's, then
-    Keton on with the bundle at ``bundle``, no prediction log and a database
-    of its own at ``database``; ``settings`` (a setting, or one of
+    Keton on with the bundle at ``bundle``, no prediction log and an empty
+    store in memory; ``settings`` (a setting, or one of
     :func:`bench_app`'s names, to its value) last."""
     return {
         **os.environ,
         "MODEL_BUNDLE_PATH": str(bundle.resolve()),
         "CLASSIFIER_ENGINE": "keton",
         "PREDICTION_LOG_ENABLED": "false",
-        "DATABASE_URL": f"sqlite:///{database}",
+        "STORE_IN_MEMORY": "true",
+        "FIRESTORE_PROJECT": "",
         **settings,
     }
 
@@ -746,12 +746,10 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
 
     say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
     with (
-        tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
         open(a.server_log or os.devnull, "wb") as log,
     ):
         env = backend_env(
             a.bundle,
-            Path(folder) / "bench.db",
             MODEL_THREADS=str(a.threads),
         )
         server, base = _start_backend(env, log)
@@ -1059,12 +1057,10 @@ def concurrent(a: argparse.Namespace, out: TextIO) -> int:
     for slots in a.slots:
         for threads in a.threads:
             with (
-                tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
                 open(a.server_log or os.devnull, "ab") as log,
             ):
                 env = backend_env(
                     a.bundle,
-                    Path(folder) / "bench.db",
                     MODEL_THREADS=str(threads),
                     BENCH_SLOTS=str(slots),
                     BENCH_DEADLINE=str(a.deadline),
@@ -1356,7 +1352,6 @@ def first_pass(a: argparse.Namespace, out: TextIO) -> int:
         seconds: list[float] = []
         judged: list[int] = []
         with (
-            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
             open(a.server_log or os.devnull, "ab") as log,
         ):
             server = None
@@ -1365,7 +1360,6 @@ def first_pass(a: argparse.Namespace, out: TextIO) -> int:
                 if a.url is None:
                     env = backend_env(
                         a.bundle,
-                        Path(folder) / "bench.db",
                         MODEL_THREADS=str(a.threads),
                         BENCH_MAX_DISHES=str(dishes),
                         BENCH_DEADLINE="3600",

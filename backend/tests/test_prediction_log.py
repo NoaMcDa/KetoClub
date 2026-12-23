@@ -4,7 +4,7 @@ its wiring into ``classify`` and the app, and its counters (#553).
 One document per analysis, every dish in its ``dishes`` array, written
 through the store's ``predictions`` repository. The writer runs over
 :class:`FakeWriter`, a hand-written stand-in that can fail, hang or be
-slow; the app's own wiring writes to the SQL store's ``predictions`` table.
+slow; the app's own wiring writes to the store's ``predictions``, in memory.
 No Firestore, no network.
 """
 
@@ -26,15 +26,11 @@ from typing import Any, cast
 import httpx
 import pytest
 import respx
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db import build_engine
 from app.keto.models import AnalysisOptionsSnapshot, Menu, to_json
 from app.model.decision import HEADS, Decision, decide
 from app.model.runtime_state import ModelReady
-from app.models import Base, Prediction
 from app.services import classify, prediction_log
 from app.services.classify import Classified, ClassifyContext
 from app.services.metrics import Metrics
@@ -53,7 +49,7 @@ from app.services.prediction_log import (
     prediction_record,
     record_key,
 )
-from app.store.sql import SqlAnalysisCache
+from app.store.documents import InMemoryDocuments
 from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
@@ -63,6 +59,7 @@ from tests.analysis_support import (
     steak_and_salad_menu,
 )
 from tests.constants import settings_with
+from tests.store_support import analysis_cache_over, everything_in, kept_in
 from tests.test_classify_keton import FakeRuntime
 
 # These menus are English and their subject is not the menu's language:
@@ -131,7 +128,6 @@ def _document(*keys: str, source: str = "website") -> dict[str, Any]:
 
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
         "KETON_SOURCES": frozenset({"website", "scan"}),
     }
@@ -146,11 +142,9 @@ def _context(
     settings: Settings | None = None,
     metrics: Metrics | None = None,
 ) -> ClassifyContext:
-    engine = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(engine)
     return ClassifyContext(
         settings=settings or _settings(),
-        analysis_cache=SqlAnalysisCache(lambda: engine),
+        analysis_cache=analysis_cache_over(InMemoryDocuments()),
         keton=ModelReady(cast(Any, runtime or FakeRuntime())),
         keton_slots=asyncio.Semaphore(1),
         prediction_log=sink,
@@ -941,10 +935,8 @@ def _wait_for(condition: Callable[[], bool]) -> None:
     raise AssertionError("condition never held")
 
 
-def _stored(test_client: Any) -> list[Prediction]:
-    engine = test_client.app.state.engine
-    with Session(engine) as session:
-        return list(session.scalars(select(Prediction)))
+def _stored(test_client: Any) -> list[dict[str, Any]]:
+    return kept_in(test_client, "predictions")
 
 
 def test_the_route_logs_one_document_to_the_store_and_no_install_id(
@@ -960,22 +952,18 @@ def test_the_route_logs_one_document_to_the_store_and_no_install_id(
         ) as test_client:
             sink = test_client.app.state.prediction_log
             first = _post(test_client)
-            # Wait on the log, never by reading the table: an in-memory
-            # SQLite is one connection, and a read's rollback from this
-            # thread could undo the writer's insert before it commits.
             _wait_for(lambda: sink.pending == 0)
             second = _post(test_client)
             _wait_for(lambda: sink.pending == 0)
-            [row] = _stored(test_client)
+            [document] = _stored(test_client)
+            stored = everything_in(test_client)
 
     assert first.status_code == 200
     assert second.headers["X-KetoClub-Cache"] == "hit"  # the hit wrote nothing
-    document = json.loads(row.document_json)
     assert set(document) == set(DOCUMENT_KEYS)
     assert len(document["dishes"]) == len(menu.all_dishes())
     assert document["source"] == "website" and document["bundle_version"] == "0.4"
-    assert row.expires_at - row.created_at == timedelta(days=90)
-    stored = row.document_json + row.id
+    assert document["expires_at"] - document["created_at"] == timedelta(days=90)
     for secret in (INSTALL_ID, INSTALL_ID[:8], "testclient", "testserver"):
         assert secret not in stored
     assert INSTALL_ID not in caplog.text and INSTALL_ID[:8] not in caplog.text
@@ -1074,12 +1062,14 @@ print(any(name.startswith("google.cloud.firestore") for name in sys.modules))
 """
 
 
-def test_a_process_on_the_sql_store_never_imports_firestore(tmp_path: Path) -> None:
+def test_a_process_with_its_store_in_memory_never_imports_firestore(
+    tmp_path: Path,
+) -> None:
     backend = Path(__file__).resolve().parents[1]
     done = subprocess.run(
         [sys.executable, "-c", _NO_FIRESTORE_SCRIPT, str(tmp_path / "bundle")],
         cwd=backend,
-        env={**os.environ, "ALLOWED_HOSTS": "testserver", "STORE_BACKEND": "sql"},
+        env={**os.environ, "ALLOWED_HOSTS": "testserver"},
         capture_output=True,
         text=True,
         timeout=120,

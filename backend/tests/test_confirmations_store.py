@@ -1,30 +1,24 @@
-"""The dish confirmations' counts and marks (#656): one contract over both
-stores (D47), and what each keeps."""
+"""The dish confirmations' counts and marks (#656): one contract, on
+every kind of store (D47), and what it keeps."""
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import create_engine, inspect, select
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 from app.confirmations import repository as confirmations
 from app.confirmations.repository import (
     MAX_DISH_COUNTS,
     NO_CONFIRMATIONS,
-    ConfirmationMarkRow,
     ConfirmationRepository,
     ConfirmationsFullError,
     DishCount,
     DocumentConfirmationRepository,
     RestaurantMissingError,
-    SqlConfirmationRepository,
     confirmation_repository_for,
     marks_for,
 )
-from app.db import Base
 from app.store.base import Store, restaurant_id
 from app.store.documents import InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
@@ -341,60 +335,7 @@ async def test_firestore_reads_a_damaged_entry_as_none() -> None:
     assert counts.dishes == (DishCount("c", "m", 3),)
 
 
-def _sql() -> SqlConfirmationRepository:
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-    return SqlConfirmationRepository(engine)
-
-
-async def test_a_sql_mark_is_a_digest_and_nothing_else() -> None:
-    repository = _sql()
-    await _confirm(repository, _INSTALL_A)
-    await _confirm(repository, _INSTALL_A)
-
-    assert repository.mark_count() == 2
-    engine = repository._engine
-    columns = {
-        column["name"] for column in inspect(engine).get_columns("confirmation_marks")
-    }
-    assert columns == {"digest"}
-    with Session(engine) as session:
-        digests = session.scalars(select(ConfirmationMarkRow.digest)).all()
-    assert all(_INSTALL_A not in digest for digest in digests)
-
-
-async def test_a_sql_race_on_one_mark_reads_as_a_repeat(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from sqlalchemy.exc import IntegrityError
-
-    repository = _sql()
-    real = repository._confirm
-    calls = 0
-
-    def racing(*args: object) -> confirmations.Confirmed:
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            # Another request kept the same mark first.
-            real(*args)  # type: ignore[arg-type]
-            raise IntegrityError("insert", {}, Exception("unique"))
-        return real(*args)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(repository, "_confirm", racing)
-    result = await _confirm(repository, _INSTALL_A)
-
-    assert result.counted is False
-    assert result.dish_diners == 1
-
-
-async def test_the_repository_follows_the_store() -> None:
-    async with open_store("sql") as sql:
-        assert isinstance(confirmation_repository_for(sql), SqlConfirmationRepository)
+async def test_the_repository_is_made_from_the_store() -> None:
     async with open_store("firestore-memory") as firestore:
         assert isinstance(
             confirmation_repository_for(firestore), DocumentConfirmationRepository

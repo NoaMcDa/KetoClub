@@ -54,8 +54,7 @@ the launch is GitHub epic #851.
 
 **Simplifications that are decided and not built**
 
-- Firestore as the only database (D84), and one engine on the server (D85). Which
-  engine stays is not decided.
+- One engine on the server (D85). Which engine stays is not decided.
 
 **Hosting**
 
@@ -87,8 +86,10 @@ the launch is GitHub epic #851.
   stand-in `gcloud` only: the cost cap and its switch, the alerts, the backups, the
   daily reminder and the approved deploy. `docs/DEPLOY_CLOUD_RUN.md` section 9 lists
   what is owed.
-- **No real Firestore has been used.** The store is proven on SQL, in memory and on
-  Google's emulator, which checks no security rules, indexes, expiry or quotas (D47).
+- **No real Firestore has been used.** It is the only database since D84. The store is
+  proven in memory and on Google's emulator, which checks no security rules, indexes,
+  expiry or quotas (D47). A server that cannot read Firestore refuses to start: that
+  was seen with the emulator stopped and with no sign-in, never on Cloud Run.
 - **No real Firebase project has been used** (D50, D52). No real sign-in, account
   deletion, App Check token or token check has run.
 - **No model has been asked through the Google project** (D75, D81). Not known:

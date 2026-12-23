@@ -276,13 +276,11 @@ def test_a_concurrent_row_summarises_whole_requests_and_rounds() -> None:
 def test_a_bench_backend_runs_keton_alone_with_the_settings_given(
     tmp_path: Path,
 ) -> None:
-    env = backend_env(
-        tmp_path / "bundle", tmp_path / "b.db", MODEL_MAX_CONCURRENT_INFERENCES="2"
-    )
+    env = backend_env(tmp_path / "bundle", MODEL_MAX_CONCURRENT_INFERENCES="2")
     assert env["CLASSIFIER_ENGINE"] == "keton"
     assert env["PREDICTION_LOG_ENABLED"] == "false"
     assert env["MODEL_BUNDLE_PATH"] == str((tmp_path / "bundle").resolve())
-    assert env["DATABASE_URL"] == f"sqlite:///{tmp_path / 'b.db'}"
+    assert (env["STORE_IN_MEMORY"], env["FIRESTORE_PROJECT"]) == ("true", "")
     assert env["MODEL_MAX_CONCURRENT_INFERENCES"] == "2"
 
 

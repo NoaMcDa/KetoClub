@@ -20,29 +20,25 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.keto.models import Menu, to_json
 from app.keto.vocabulary import vocabulary
 from app.main import create_app
-from app.models import StoredMenu
 from app.reading.reader import PageReader
 from app.reading.tesseract import Tesseract
 from app.schemas import WebsiteMenuResponse
-from app.services import menu_store
 from app.website.ref import normalise_website_url, website_ref
 from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    database_text,
     keton_settings,
     settings,
     website_page,
 )
 from tests.reading_support import FakeTesseract, TextLine, text_pdf, tsv
+from tests.store_support import everything_in, kept_in
 
 # These menus are English and their subject is not the menu's language:
 # served as if an engine answered English (D40, ``conftest.english_served``).
@@ -139,12 +135,8 @@ def _post(
     )
 
 
-def _stored(test_client: TestClient) -> list[StoredMenu]:
-    app: Any = test_client.app
-    with Session(app.state.engine) as session:
-        rows = list(session.scalars(select(StoredMenu)))
-        session.expunge_all()
-    return rows
+def _stored(test_client: TestClient) -> list[dict[str, Any]]:
+    return kept_in(test_client, "menus")
 
 
 def _assert_round_trips(body: dict[str, Any]) -> None:
@@ -227,9 +219,9 @@ def test_a_json_ld_menu_is_read_and_classified_by_the_rules_with_keton_off(
     assert body["analysis"]["schemaVersion"] == 1
     assert body["analysis"]["options"] == _OPTIONS
     assert not google.called
-    assert [(row.source, row.platform_id) for row in rows] == [("website", _SITE)]
+    assert [(row["source"], row["platform_id"]) for row in rows] == [("website", _SITE)]
     # The menu is stored; a rules result is not (D24).
-    assert rows[0].analysis_json is None
+    assert rows[0]["analysis_json"] is None
 
 
 def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
@@ -247,8 +239,7 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
         first = _post(test_client)
         second = _post(test_client)
         rows = _stored(test_client)
-        app: Any = test_client.app
-        dumped = database_text(app.state.engine)
+        dumped = everything_in(test_client)
 
     assert first.status_code == 200
     assert first.headers["X-KetoClub-Cache"] == "miss"
@@ -260,12 +251,12 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
     assert body["analysis"]["schemaVersion"] == 1
 
     assert len(rows) == 1
-    assert rows[0].submission_count == 2
-    assert rows[0].venue_name is None
-    stored_analysis = json.loads(rows[0].analysis_json or "{}")
+    assert rows[0]["submission_count"] == 2
+    assert rows[0]["venue_name"] is None
+    stored_analysis = json.loads(rows[0]["analysis_json"] or "{}")
     assert "options" not in stored_analysis
     assert stored_analysis["engine"] == _KETON
-    assert json.loads(rows[0].menu_json)["venueRef"]["platformId"] == _SITE
+    assert json.loads(rows[0]["menu_json"])["venueRef"]["platformId"] == _SITE
 
     assert INSTALL_ID not in dumped
     assert INSTALL_ID[:8] not in caplog.text
@@ -328,10 +319,11 @@ def test_a_store_failure_never_fails_the_read(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    def broken(*_args: object, **_kwargs: object) -> None:
+    async def broken(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("database gone")
 
-    monkeypatch.setattr(menu_store, "upsert", broken)
+    store = app_client.app.state.store  # type: ignore[attr-defined]
+    monkeypatch.setattr(store.menus, "upsert", broken)
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
 
     response = _post(app_client)
@@ -566,8 +558,8 @@ def test_a_pasted_pdf_is_classified_by_keton_and_stored(
     assert first.headers["X-KetoClub-Cache"] == "miss"
     assert second.headers["X-KetoClub-Cache"] == "hit"
     assert len(rows) == 1
-    assert rows[0].source == "website"
-    assert rows[0].analysis_json is not None
+    assert rows[0]["source"] == "website"
+    assert rows[0]["analysis_json"] is not None
     assert not google.called
 
 
@@ -876,7 +868,7 @@ def test_with_website_unlisted_a_website_menu_is_the_rules(
 
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
-    assert rows[0].analysis_json is None
+    assert rows[0]["analysis_json"] is None
     assert not google.called
 
 
@@ -905,5 +897,5 @@ def test_a_text_page_is_answered_by_keton_by_default(
     assert {d["dishId"] for d in analysis["dishes"]} <= {
         d.id for d in menu.all_dishes()
     }
-    assert rows[0].analysis_json is not None
+    assert rows[0]["analysis_json"] is not None
     assert not google.called

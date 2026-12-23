@@ -2,18 +2,18 @@
 
 The server writes one document per Keton analysis, every dish of it in an
 array, to the store's ``predictions`` (``app.services.prediction_log``,
-D47: a Firestore collection, or the SQL table locally). This person-run
+D47: a Firestore collection). This person-run
 tool reads them and never writes; a dish seen in several analyses is one
 record (the first). It never calls a labeller
 or any model: a labelling run costs money and needs the owner's approval,
 so it happens elsewhere, from the file :option:`--export` writes, and comes
 back as the file :option:`--labels` reads.
 
-It reads the store the server's settings name: ``STORE_BACKEND`` and,
-for Firestore, ``FIRESTORE_PROJECT`` and ``FIRESTORE_DATABASE`` (signed in
-with ``gcloud auth application-default login`` as someone who may read the
-project's Firestore), or ``DATABASE_URL`` for SQL; from the environment or
-``backend/.env``.
+It reads the Firestore the server's settings name: ``STORE_IN_MEMORY=false``,
+``FIRESTORE_PROJECT`` and ``FIRESTORE_DATABASE`` (signed in with ``gcloud auth
+application-default login`` as someone who may read the project's Firestore),
+from the environment or ``backend/.env``. A server whose store is in memory
+leaves nothing to read.
 
 Export the dishes to label (one JSON line per record: ``key``, ``input``,
 ``source``, ``bundle_version``), optionally filtered and sampled::
@@ -52,8 +52,7 @@ from typing import Any, Final, TextIO
 
 from app.config import Settings
 from app.services.prediction_log import VERDICTS
-from app.store.factory import build_store
-from app.store.sql import SqlStore
+from app.store.factory import build_kept_store
 
 Z_95: Final = 1.959963984540054
 """The normal quantile of a two-sided 95% interval."""
@@ -367,9 +366,7 @@ DocumentReader = Callable[[Settings], list[dict[str, Any]]]
 
 
 async def _read_all(settings: Settings) -> list[dict[str, Any]]:
-    store = build_store(settings)
-    if isinstance(store, SqlStore):
-        await store.open_read_only()
+    store = build_kept_store(settings)
     try:
         return [document async for document in store.predictions.read_all()]
     finally:
@@ -378,7 +375,7 @@ async def _read_all(settings: Settings) -> list[dict[str, Any]]:
 
 def read_store(settings: Settings) -> list[dict[str, Any]]:
     """Every prediction document of the store ``settings`` names; the only
-    read. Nothing is written, not even the SQL store's startup work."""
+    read. Nothing is written, and the store's startup work is not run."""
     return asyncio.run(_read_all(settings))
 
 

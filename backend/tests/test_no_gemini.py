@@ -212,7 +212,7 @@ _OLD_SETTINGS = (
 
 def test_no_setting_enables_a_language_model_by_default() -> None:
     """``FACTS_ENGINE`` can (D64), and ships off with no model named."""
-    built = Settings(DATABASE_URL="sqlite:///:memory:")
+    built = Settings()
     assert (built.FACTS_ENGINE, built.FACTS_MODEL) == ("off", "")
     fields = set(Settings.model_fields)
     assert not fields & set(_OLD_SETTINGS)
@@ -229,7 +229,6 @@ def test_an_old_setting_is_ignored_with_a_warning_naming_only_the_key(
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
         built = Settings.model_validate(
             {
-                "DATABASE_URL": "sqlite:///:memory:",
                 "GEMINI_API_KEY": _SECRET,
                 "ANALYSIS_RATE_LIMIT_PER_DAY": "60",
             }
@@ -248,13 +247,12 @@ def test_an_old_setting_in_dot_env_does_not_stop_the_server(
     env = tmp_path / ".env"
     env.write_text(
         f"GEMINI_API_KEY={_SECRET}\nGEMINI_MODEL=gemini-3.5-flash\n"
-        "CHAT_CACHE_TTL_SECONDS=60\nDATABASE_URL=sqlite:///:memory:\n",
+        "CHAT_CACHE_TTL_SECONDS=60\n",
         encoding="utf-8",
     )
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
         built = Settings(_env_file=env)  # type: ignore[call-arg]
 
-    assert built.DATABASE_URL == "sqlite:///:memory:"
     assert "GEMINI_API_KEY" in caplog.text
     assert "GEMINI_MODEL" in caplog.text
     assert _SECRET not in caplog.text
@@ -283,7 +281,7 @@ def test_settings_with_nothing_unread_log_no_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
-        Settings.model_validate({"DATABASE_URL": "sqlite:///:memory:"})
+        Settings.model_validate({})
 
     assert caplog.text == ""
 

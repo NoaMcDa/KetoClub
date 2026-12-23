@@ -46,7 +46,7 @@ _MENU_PAGE = (
 
 
 def _settings(**overrides: object) -> Settings:
-    return settings_with(DATABASE_URL="sqlite:///:memory:", **overrides)
+    return settings_with(**overrides)
 
 
 def _build(settings: Settings) -> FastAPI:

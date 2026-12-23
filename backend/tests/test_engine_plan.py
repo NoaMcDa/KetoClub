@@ -21,7 +21,7 @@ from tests.constants import settings_with
 
 
 def _settings(**overrides: object) -> Settings:
-    fields: dict[str, object] = {"DATABASE_URL": "sqlite:///:memory:"}
+    fields: dict[str, object] = {}
     fields.update(overrides)
     return settings_with(**fields)
 

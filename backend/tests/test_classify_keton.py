@@ -11,20 +11,16 @@ import hashlib
 import logging
 import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import Engine, func, select
-from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db import build_engine
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
@@ -41,16 +37,15 @@ from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
 from app.model.sources import CONVERTERS, website
 from app.model.word_bank import BANK_PATH
-from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
 from app.services import analysis_cache, classify, keton_classify
 from app.services.classify import Classified, ClassifyContext
 from app.services.write_cap import StoreWriteCap
 from app.store.base import ANALYSIS_CACHE_TTL_SECONDS
-from app.store.sql import SqlAnalysisCache
-from tests.analysis_support import database_text
+from app.store.documents import InMemoryDocuments
 from tests.constants import settings_with
 from tests.keton_bundle import example_card
+from tests.store_support import analysis_cache_over, read_analysis, write_analysis
 
 # These menus are English and their subject is not the menu's language:
 # served as if an engine answered English (D40, ``conftest.english_served``).
@@ -130,29 +125,14 @@ class FakeRuntime:
 
 
 @pytest.fixture
-def db() -> Iterator[Engine]:
-    built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(built)
-    yield built
-    built.dispose()
-
-
-@pytest.fixture
-def file_db(tmp_path: Path) -> Iterator[Engine]:
-    """A file database, for the tests that classify menus at once: the
-    in-memory one is a single shared connection (``StaticPool``), and two
-    worker threads writing the analysis cache through it at the same moment
-    fail with "cannot start a transaction within a transaction" (#532)."""
-    built = build_engine(Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'k.db'}"))
-    Base.metadata.create_all(built)
-    yield built
-    built.dispose()
+def db() -> InMemoryDocuments:
+    """What the server keeps, in memory."""
+    return InMemoryDocuments()
 
 
 def _settings(**overrides: object) -> Settings:
     """Keton selected."""
     fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)
@@ -160,7 +140,7 @@ def _settings(**overrides: object) -> Settings:
 
 
 def _context(
-    db: Engine,
+    db: InMemoryDocuments,
     *,
     keton: ModelState | FakeRuntime,
     settings: Settings | None = None,
@@ -169,7 +149,7 @@ def _context(
     state = ModelReady(cast(Any, keton)) if isinstance(keton, FakeRuntime) else keton
     return ClassifyContext(
         settings=settings or _settings(),
-        analysis_cache=SqlAnalysisCache(lambda: db),
+        analysis_cache=analysis_cache_over(db),
         keton=state,
         keton_slots=asyncio.Semaphore(slots),
     )
@@ -224,9 +204,8 @@ def _run(
     return result
 
 
-def _rows(db: Engine) -> int:
-    with Session(db) as session:
-        return session.scalar(select(func.count()).select_from(AnalysisCache)) or 0
+def _rows(db: InMemoryDocuments) -> int:
+    return sum(path.startswith("analysis_cache/") for path in db.documents)
 
 
 def _verdicts(analysis: MenuAnalysed) -> dict[str, str]:
@@ -239,7 +218,9 @@ _KETON_04 = ModelEngine(model="keton", version="0.4")
 # --- what an answer writes ----------------------------------------------------
 
 
-def test_an_answer_past_the_write_cap_is_given_and_not_kept(db: Engine) -> None:
+def test_an_answer_past_the_write_cap_is_given_and_not_kept(
+    db: InMemoryDocuments,
+) -> None:
     """Keton answers need no account, so they fill half of the cap (D74)."""
     cap = StoreWriteCap(per_hour=2, per_day=100)
     runtime = FakeRuntime()
@@ -276,7 +257,7 @@ def test_any_other_value_fails_at_startup(
 
 
 def test_off_is_the_rules_not_configured_even_with_a_bundle_loaded(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     """The kill switch is the rule engine, never a language model (#557)."""
     runtime = FakeRuntime()
@@ -296,7 +277,7 @@ def test_off_is_the_rules_not_configured_even_with_a_bundle_loaded(
     assert context.metrics.snapshot()["keton"]["fallbacks"]["no_bundle"] == 0
 
 
-def test_keton_with_no_bundle_answers_with_rules(db: Engine) -> None:
+def test_keton_with_no_bundle_answers_with_rules(db: InMemoryDocuments) -> None:
     result = _run(_menu(), _context(db, keton=NO_BUNDLE))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
@@ -305,7 +286,9 @@ def test_keton_with_no_bundle_answers_with_rules(db: Engine) -> None:
 # --- the Keton analysis -----------------------------------------------------
 
 
-def test_a_keton_analysis_carries_the_stamp_options_and_schema(db: Engine) -> None:
+def test_a_keton_analysis_carries_the_stamp_options_and_schema(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime("0.4")
     options = AnalysisOptionsSnapshot(net_carb_limit_grams=12, dietary_constraints=[])
 
@@ -329,7 +312,7 @@ def test_a_keton_analysis_carries_the_stamp_options_and_schema(db: Engine) -> No
 
 
 def test_two_option_sets_take_one_inference_and_each_answer_has_its_own(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     # #552: the options change no Keton verdict (#526), so they are not in
     # the key; the second answer is the first one's row.
@@ -352,7 +335,7 @@ def test_two_option_sets_take_one_inference_and_each_answer_has_its_own(
 
 
 def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
-    db: Engine, file_db: Engine
+    db: InMemoryDocuments,
 ) -> None:
     # The rule engine applies the dietary toggles (#526), so a dish it
     # decided inside a Keton analysis follows the request's options.
@@ -368,7 +351,7 @@ def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
 
     plain = _run(menu, _context(db, keton=runtime))
     toggled = _run(menu, _context(db, keton=runtime), options=dairy_free)
-    fresh = _run(menu, _context(file_db, keton=FakeRuntime()), options=dairy_free)
+    fresh = _run(menu, _context(db, keton=FakeRuntime()), options=dairy_free)
 
     assert toggled.cache == "hit"
     assert len(runtime.calls) == 1
@@ -379,7 +362,9 @@ def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
     assert to_json(toggled.analysis.dishes[1]) == to_json(rules.dishes[1])
 
 
-def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(db: Engine) -> None:
+def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
         "website",
@@ -394,7 +379,7 @@ def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(db: Engine) -> None:
     )
     reversed_dishes = first.analysis.dishes[::-1]
     planted = first.analysis.model_copy(update={"dishes": reversed_dishes})
-    analysis_cache.write_cached(db, key, planted, _NOW)
+    write_analysis(db, key, planted, _NOW)
     other = AnalysisOptionsSnapshot(net_carb_limit_grams=20, dietary_constraints=[])
 
     result = _run(menu, _context(db, keton=runtime), options=other)
@@ -404,7 +389,7 @@ def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(db: Engine) -> None:
     assert [dish.dish_id for dish in result.analysis.dishes] == ["d1", "d2", "d3"]
 
 
-def test_a_not_a_dish_is_left_out_of_the_verdicts(db: Engine) -> None:
+def test_a_not_a_dish_is_left_out_of_the_verdicts(db: InMemoryDocuments) -> None:
     menu = _menu(dishes=(("d1", "Steak"), ("d3", "Napkin service")))
 
     result = _run(menu, _context(db, keton=FakeRuntime()))
@@ -413,7 +398,7 @@ def test_a_not_a_dish_is_left_out_of_the_verdicts(db: Engine) -> None:
     assert result.analysis.engine == _KETON_04
 
 
-def test_one_invalid_dish_takes_the_rule_engines_verdict(db: Engine) -> None:
+def test_one_invalid_dish_takes_the_rule_engines_verdict(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
         "website",
@@ -435,7 +420,7 @@ def test_one_invalid_dish_takes_the_rule_engines_verdict(db: Engine) -> None:
     assert result.cache == "miss"
 
 
-def test_the_invalid_dish_keeps_its_place_in_menu_order(db: Engine) -> None:
+def test_the_invalid_dish_keeps_its_place_in_menu_order(db: InMemoryDocuments) -> None:
     menu = _menu_of(
         "website",
         [
@@ -453,7 +438,7 @@ def test_the_invalid_dish_keeps_its_place_in_menu_order(db: Engine) -> None:
 # --- the cache --------------------------------------------------------------
 
 
-def test_a_hit_runs_no_inference(db: Engine) -> None:
+def test_a_hit_runs_no_inference(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     first = _run(_menu(), _context(db, keton=runtime))
 
@@ -465,7 +450,7 @@ def test_a_hit_runs_no_inference(db: Engine) -> None:
     assert len(runtime.calls) == 1
 
 
-def test_the_key_names_keton_and_the_bundle_version(db: Engine) -> None:
+def test_the_key_names_keton_and_the_bundle_version(db: InMemoryDocuments) -> None:
     menu = _menu()
     _run(menu, _context(db, keton=FakeRuntime("0.4")))
 
@@ -476,22 +461,19 @@ def test_the_key_names_keton_and_the_bundle_version(db: Engine) -> None:
 
     model = f"keton-0.4+{copy_fingerprint.copy_fingerprint()}"
     # The Keton key holds no options (#552).
-    stored = analysis_cache.read_cached(db, key(model, None), 604800, _NOW)
+    stored = read_analysis(db, key(model, None), 604800, _NOW)
     assert keton_classify.cache_model("0.4") == model
     assert stored is not None
     assert stored.engine == _KETON_04
-    assert analysis_cache.read_cached(db, key(model, _OPTIONS), 604800, _NOW) is None
+    assert read_analysis(db, key(model, _OPTIONS), 604800, _NOW) is None
     # Nor under the model Gemini's rows were keyed with before #557, nor the
     # key before #551, with no copy fingerprint, with or without options.
     for other in ("gemini-3.5-flash", "keton-0.4"):
         for options in (None, _OPTIONS):
-            assert (
-                analysis_cache.read_cached(db, key(other, options), 604800, _NOW)
-                is None
-            )
+            assert read_analysis(db, key(other, options), 604800, _NOW) is None
 
 
-def test_a_new_bundle_version_misses_the_old_rows(db: Engine) -> None:
+def test_a_new_bundle_version_misses_the_old_rows(db: InMemoryDocuments) -> None:
     _run(_menu(), _context(db, keton=FakeRuntime("0.4")))
     newer = FakeRuntime("0.5")
 
@@ -527,7 +509,7 @@ def test_two_copy_fingerprints_give_the_same_menu_two_keys(
 
 
 def test_a_row_written_under_one_copy_is_a_miss_under_another(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runtime = FakeRuntime()
     monkeypatch.setattr(copy_fingerprint, "COPY_FINGERPRINT", _COPY_A)
@@ -572,7 +554,9 @@ def test_the_fingerprint_changes_with_either_file_and_with_nothing_else() -> Non
     assert copy_fingerprint.fingerprint_of(vocabulary, bank + b"\n") != packaged
 
 
-def test_a_row_of_another_engine_is_never_served_on_the_keton_path(db: Engine) -> None:
+def test_a_row_of_another_engine_is_never_served_on_the_keton_path(
+    db: InMemoryDocuments,
+) -> None:
     menu = _menu()
     key = analysis_cache.cache_key(
         menu,
@@ -584,7 +568,7 @@ def test_a_row_of_another_engine_is_never_served_on_the_keton_path(db: Engine) -
     planted = classify.rules_analysis(
         menu, _OPTIONS, "notConfigured", now=_NOW
     ).model_copy(update={"engine": ModelEngine(model="keton", version="0.3")})
-    analysis_cache.write_cached(db, key, planted, _NOW)
+    write_analysis(db, key, planted, _NOW)
 
     result = _run(menu, _context(db, keton=FakeRuntime("0.4")))
 
@@ -592,7 +576,7 @@ def test_a_row_of_another_engine_is_never_served_on_the_keton_path(db: Engine) -
     assert result.analysis.engine == _KETON_04
 
 
-def test_an_expired_row_is_a_miss(db: Engine) -> None:
+def test_an_expired_row_is_a_miss(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     _run(_menu(), _context(db, keton=runtime))
 
@@ -608,7 +592,7 @@ def test_an_expired_row_is_a_miss(db: Engine) -> None:
 
 @pytest.mark.parametrize("source", ["scan"])
 def test_a_source_not_listed_is_the_rules_not_configured(
-    source: str, db: Engine
+    source: str, db: InMemoryDocuments
 ) -> None:
     runtime = FakeRuntime()
     website_only = _settings(KETON_SOURCES=frozenset({"website"}))
@@ -623,7 +607,7 @@ def test_a_source_not_listed_is_the_rules_not_configured(
 
 @pytest.mark.parametrize("source", ["scan", "website"])
 def test_every_source_with_a_converter_reaches_keton_by_default(
-    source: str, db: Engine
+    source: str, db: InMemoryDocuments
 ) -> None:
     """The owner's decision on #504: Keton answers everything for now."""
     runtime = FakeRuntime()
@@ -636,7 +620,7 @@ def test_every_source_with_a_converter_reaches_keton_by_default(
 
 @pytest.mark.parametrize("source", ["wolt", "tenbis", "tabit"])
 def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
-    source: str, db: Engine
+    source: str, db: InMemoryDocuments
 ) -> None:
     """A menu of a platform's that a phone still keeps gets the rules (D69)."""
     settings = _settings(
@@ -654,7 +638,7 @@ def test_the_default_allow_list_admits_every_source_with_a_converter() -> None:
 
 
 def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = FakeRuntime()
     result = asyncio.run(
@@ -674,7 +658,9 @@ def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
     assert runtime.calls == []
 
 
-def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(db: Engine) -> None:
+def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(
+    db: InMemoryDocuments,
+) -> None:
     result = asyncio.run(
         keton_classify.classify_with_keton(
             _menu(),
@@ -687,7 +673,7 @@ def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(db: Engine) 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
 
 
-def test_a_failing_keton_is_the_rules_bad_response(db: Engine) -> None:
+def test_a_failing_keton_is_the_rules_bad_response(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime(error=RuntimeError("onnxruntime fell over"))
     context = _context(db, keton=runtime)
 
@@ -698,7 +684,9 @@ def test_a_failing_keton_is_the_rules_bad_response(db: Engine) -> None:
     assert _rows(db) == 0
 
 
-def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(db: Engine) -> None:
+def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime()
     menu = _menu_of("website", [(" ", [("d0", "Bread")])])
 
@@ -709,7 +697,7 @@ def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(db: Engine) -> None
 
 
 def test_a_converter_that_loses_a_dish_is_the_rules_bad_response(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         keton_classify,
@@ -723,7 +711,7 @@ def test_a_converter_that_loses_a_dish_is_the_rules_bad_response(
 
 
 def test_an_analysis_that_does_not_validate_is_the_rules_bad_response(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     real = keton_classify.compose_menu
 
@@ -755,22 +743,22 @@ def _all_at_once(context: ClassifyContext, count: int) -> list[Classified | None
     return asyncio.run(run())
 
 
-def test_inferences_never_run_more_than_the_slots_allow(file_db: Engine) -> None:
+def test_inferences_never_run_more_than_the_slots_allow(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime(delay=0.05)
 
-    results = _all_at_once(_context(file_db, keton=runtime, slots=1), 4)
+    results = _all_at_once(_context(db, keton=runtime, slots=1), 4)
 
     assert all(r is not None and r.cache == "miss" for r in results)
     assert len(runtime.calls) == 4
     assert runtime.most_at_once == 1
 
 
-def test_two_slots_let_two_inferences_overlap(file_db: Engine) -> None:
+def test_two_slots_let_two_inferences_overlap(db: InMemoryDocuments) -> None:
     # Each inference waits until the other one is running too: with one
     # slot the barrier would time out and both would be the rules.
     runtime = FakeRuntime(barrier=threading.Barrier(2, timeout=10))
 
-    results = _all_at_once(_context(file_db, keton=runtime, slots=2), 2)
+    results = _all_at_once(_context(db, keton=runtime, slots=2), 2)
 
     assert all(r is not None and r.analysis.engine == _KETON_04 for r in results)
     assert runtime.most_at_once == 2
@@ -805,10 +793,10 @@ def _classify(
 
 
 def test_a_request_that_cannot_start_in_time_is_the_rules_timeout(
-    file_db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = HeldRuntime()
-    context = _context(file_db, keton=runtime, settings=_deadline(0.05))
+    context = _context(db, keton=runtime, settings=_deadline(0.05))
 
     async def run() -> tuple[Any, Any, Any, bool, float]:
         first = _classify(_menu(), context)
@@ -834,7 +822,7 @@ def test_a_request_that_cannot_start_in_time_is_the_rules_timeout(
     assert first.cache == "miss"
     assert third.analysis.engine == _KETON_04
     assert len(runtime.calls) == 2  # the first and the third
-    assert _rows(file_db) == 2  # the timeout was not cached
+    assert _rows(db) == 2  # the timeout was not cached
     snapshot = context.metrics.snapshot()
     fallbacks = snapshot["keton"]["fallbacks"]
     assert {cause: n for cause, n in fallbacks.items() if n} == {"queue_timeout": 1}
@@ -842,7 +830,7 @@ def test_a_request_that_cannot_start_in_time_is_the_rules_timeout(
 
 
 def test_with_the_slot_held_and_no_time_left_the_answer_is_immediate(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = FakeRuntime()
     context = _context(db, keton=runtime, settings=_deadline(0))
@@ -859,7 +847,9 @@ def test_with_the_slot_held_and_no_time_left_the_answer_is_immediate(
     assert _rows(db) == 0
 
 
-def test_a_free_slot_is_taken_even_once_the_deadline_has_passed(db: Engine) -> None:
+def test_a_free_slot_is_taken_even_once_the_deadline_has_passed(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime()
 
     result = _run(_menu(), _context(db, keton=runtime, settings=_deadline(0)))
@@ -872,7 +862,7 @@ def test_a_free_slot_is_taken_even_once_the_deadline_has_passed(db: Engine) -> N
 
 
 def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
@@ -905,7 +895,9 @@ def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
     assert sum(snapshot["dishes"]["rules"].values()) == 2
 
 
-def test_the_cap_counts_invalid_inputs_and_dishes_past_it_apart(db: Engine) -> None:
+def test_the_cap_counts_invalid_inputs_and_dishes_past_it_apart(
+    db: InMemoryDocuments,
+) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
         "website",
@@ -920,7 +912,7 @@ def test_the_cap_counts_invalid_inputs_and_dishes_past_it_apart(db: Engine) -> N
     assert (keton["invalid_input"], keton["over_max_dishes"]) == (1, 1)
 
 
-def test_a_menu_at_the_cap_goes_to_keton_whole(db: Engine) -> None:
+def test_a_menu_at_the_cap_goes_to_keton_whole(db: InMemoryDocuments) -> None:
     runtime = FakeRuntime()
     context = _context(db, keton=runtime, settings=_settings(KETON_MAX_DISHES=2))
 
@@ -946,7 +938,7 @@ def test_the_measured_defaults() -> None:
 
 
 def test_the_install_id_is_in_no_row_and_no_log_line(
-    db: Engine, caplog: pytest.LogCaptureFixture
+    db: InMemoryDocuments, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.DEBUG):
         _run(_menu(), _context(db, keton=FakeRuntime()))
@@ -958,7 +950,7 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
         )
 
     assert _INSTALL_ID not in caplog.text
-    assert _INSTALL_ID not in database_text(db)
+    assert _INSTALL_ID not in repr(db.documents)
     assert "Steak with fries" not in caplog.text
     assert "boom" not in caplog.text
     lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.classify"]

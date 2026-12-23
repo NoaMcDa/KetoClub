@@ -26,7 +26,6 @@ _REFUSED = {"reason": "invalidHost", "status_code": 400}
 
 def _client(allowed_hosts: str = _DEFAULT_HOSTS, **overrides: object) -> TestClient:
     settings = Settings(
-        DATABASE_URL="sqlite:///:memory:",
         ALLOWED_HOSTS=allowed_hosts,
         **overrides,  # type: ignore[arg-type]
     )

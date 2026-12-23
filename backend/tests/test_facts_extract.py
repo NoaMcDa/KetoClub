@@ -19,7 +19,6 @@ from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.model.dish_input import KetonDishInput
 from app.services.facts_budget import SpendCap, micro_usd, month_of
 from app.services.facts_extract import MAX_BATCH_CHARS, ModelExtractor, tidied
-from app.store.sql import SqlStore
 from tests.fact_bakeoff_support import (
     ENV,
     SCHEMA,
@@ -154,8 +153,7 @@ async def _extract(
     max_concurrent: int = 6,
     batch_dishes: int = 25,
 ) -> tuple[Any, SpendCap]:
-    async with open_store("sql") as store, httpx.AsyncClient() as client:
-        assert isinstance(store, SqlStore)
+    async with open_store("firestore-memory") as store, httpx.AsyncClient() as client:
         cap = SpendCap(budget, lambda: store.spend)
         extractor = ModelExtractor(
             ENTRY,

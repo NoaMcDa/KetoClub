@@ -1,9 +1,10 @@
-"""The Firestore store (D47): the cloud's implementation of ``app.store.base``.
+"""The Firestore store (D47): the implementation of ``app.store.base``.
 
-``STORE_BACKEND=firestore``. The backend is Firestore's only reader and
-writer, through its own service account; the security rules deny every
-client (``deploy/cloud-run/firestore.rules``). Data is written in the shape
-it is read ("write twice, read once"):
+The only one since D84. It runs over ``app.store.documents.Documents``: Firestore
+itself, or a stand-in in memory on a laptop and in the tests. The backend is Firestore's
+only reader and writer, through its own service account; the security rules deny every
+client (``deploy/cloud-run/firestore.rules``). Data is written in the shape it is read
+("write twice, read once"):
 
 ==========================================  =====================================
 ``restaurants/{rid}``                        a restaurant: its pin's fields (name,
@@ -62,14 +63,14 @@ tile into its 32 geohash6 children (the rule: once a tile passes
 geohash5 document holds only their cells).
 
 **Expiry.** ``analysis_cache``, ``predictions`` and ``facts_cache`` carry
-``expires_at``;
-Firestore's TTL policy on that field deletes them (``deploy/cloud-run/
-firestore_setup.sh``), so :meth:`FirestoreStore.purge_expired` deletes
-nothing. A read still treats an analysis past its age as a miss: the TTL
-policy deletes within a day or so, not to the second.
+``expires_at``; Firestore's TTL policy on that field deletes them
+(``deploy/cloud-run/firestore_setup.sh``), and nothing here does. A read still treats an
+analysis past its age as a miss: the TTL policy deletes within a day or so, not to the
+second.
 
-**Startup.** Nothing blocks it: the counts of menus written under older
-keto code (``counts_version``) are refreshed by a background task, one
+**Startup.** :meth:`FirestoreStore.open` reads one document, and a server
+that cannot read it does not start (D84). The counts of menus written under
+older keto code (``counts_version``) are refreshed by a background task, one
 query that reads a single document when nothing is stale.
 
 Nothing here holds an install id (D24).
@@ -101,6 +102,7 @@ from app.store.base import (
     SpendReserved,
     StoredMenuRecord,
     StoreFullError,
+    StoreUnusableError,
     TakenDown,
     Upserted,
     chosen,
@@ -126,6 +128,9 @@ MENUS: Final = "menus"
 TILES: Final = "map_tiles"
 CLUSTERS: Final = "map_clusters"
 ANALYSIS_CACHE: Final = "analysis_cache"
+STARTUP_CHECK: Final = "startup/check"
+"""The document :meth:`FirestoreStore.open` reads. Nothing writes it: a read
+that finds nothing shows as well that Firestore answers."""
 PREDICTIONS: Final = "predictions"
 FACTS_CACHE: Final = "facts_cache"
 MODEL_SPEND: Final = "model_spend"
@@ -325,8 +330,15 @@ def menu_path(rid: str, source: str) -> str:
 def _merged(
     upload: Upload, source: str, platform_id: str, old: Document | None
 ) -> Document:
-    """The menu document after a ``merge``: ``menu_store.upsert``'s rules,
-    field for field."""
+    """The menu document after a ``merge``.
+
+    A new menu starts with a count of 1. A stored one keeps
+    ``first_seen_at``, moves ``last_seen_at`` and counts one more upload. Its
+    menu and analysis are replaced together, so the analysis always describes
+    the menu beside it, and only by an upload that is not weaker
+    (``menu_store.is_weaker_upload``, #688). The name, the city, the address,
+    the place id and the origin are each replaced when the upload carries one,
+    and the coordinates as a pair."""
     if old is None:
         return upload.replacing(source, platform_id, None, None)
     new = dict(old)
@@ -1176,7 +1188,18 @@ class FirestoreStore:
         return self._spend
 
     async def open(self) -> None:
-        """Start the counts refresh in the background; nothing waits on it."""
+        """Read one document, so a server whose store cannot be used stops
+        here (:class:`~app.store.base.StoreUnusableError`), then start the
+        counts refresh in the background; nothing waits on that."""
+        try:
+            await self.documents.get_many([STARTUP_CHECK])
+        except Exception as error:
+            raise StoreUnusableError(
+                f"Firestore cannot be read ({type(error).__name__}), so the server"
+                " does not start. Check FIRESTORE_PROJECT, FIRESTORE_DATABASE and"
+                " that this server's account may use them. On a laptop with no"
+                " cloud, set STORE_IN_MEMORY=true."
+            ) from error
         self._refresh = asyncio.create_task(self._refresh_counts())
 
     async def _refresh_counts(self) -> None:
@@ -1186,10 +1209,6 @@ class FirestoreStore:
             logger.warning("store refresh failed error=%s", type(error).__name__)
             return
         logger.info("store refresh menus=%d", refreshed)
-
-    async def purge_expired(self, now: datetime) -> int:
-        """Nothing: Firestore's TTL policy deletes expired documents."""
-        return 0
 
     async def aclose(self) -> None:
         if self._refresh is not None:

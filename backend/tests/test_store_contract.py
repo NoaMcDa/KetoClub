@@ -1,10 +1,9 @@
-"""The store contract (D47): one suite, every implementation.
+"""The store contract (D47): one suite, on the stand-in and on Firestore.
 
-Each test runs against the SQL store, the Firestore store over the
-in-memory documents, and the Firestore store over the real client against
-the emulator (only when ``FIRESTORE_EMULATOR_HOST`` is set; skipped
-otherwise). A behaviour the routes rely on is pinned here once, so the two
-stores cannot drift apart.
+Each test runs over the in-memory documents, and over the real client
+against the emulator (only when ``FIRESTORE_EMULATOR_HOST`` is set; skipped
+otherwise). A behaviour the routes rely on is pinned here once, so the
+stand-in cannot drift from Firestore.
 """
 
 import asyncio
@@ -29,7 +28,6 @@ from app.store.base import (
     restaurant_id,
 )
 from app.store.firestore_store import FirestoreStore
-from app.store.sql import SqlStore
 from app.store.uploads import UploadMode
 from tests.store_support import (
     ALL_GREEN,
@@ -402,8 +400,6 @@ async def test_a_replacement_elsewhere_names_every_cell_it_changed(
 
 
 async def _recount(store: Store) -> int:
-    if isinstance(store, SqlStore):
-        return menu_store.refresh_counts(store.engine)
     assert isinstance(store, FirestoreStore)
     return await store.menus.refresh_counts()
 

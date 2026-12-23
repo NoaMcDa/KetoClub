@@ -121,7 +121,7 @@ jobs:
         # map tile. The site can do without it, and before the first server
         # deploy there is no database, so a failure is a warning.
         env:
-          STORE_BACKEND: firestore
+          STORE_IN_MEMORY: "false"
           FIRESTORE_PROJECT: ${{ vars.GCP_PROJECT_ID }}
         run: |
           file="${RUNNER_TEMP}/map_restaurants.json"

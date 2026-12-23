@@ -340,29 +340,20 @@ bring the previous bundle back afterwards.
      bank, a rule vocabulary change) retires every cached Keton analysis at
      the next restart, with no new bundle version and no `SCHEMA_VERSION`
      bump.
-   - **The shared menu store.** `stored_menus.analysis_json` (`StoredMenu`,
-     `backend/app/models.py`) is replaced only when a new Keton analysis
+   - **The shared menu store.** A stored menu's analysis is replaced only
+     when a new Keton analysis
      arrives for that venue; a rules answer, which is what the kill switch
-     gives, never replaces it. So rows the bad bundle wrote stay, and so
+     gives, never replaces it. So what the bad bundle wrote stays, and so
      does the old text after a copy change: the copy fingerprint is in the
-     analysis cache's key only, not in `stored_menus`, and the engine stamp
-     a row carries names the bundle version alone, so the statement below
-     cannot tell a row written before a copy change from one written after.
-     No `/v1/admin` route removes them. The statement that lists a version's
-     rows (SQLite, the default `DATABASE_URL` `sqlite:///./ketoclub.db`, run
-     from `backend/`):
-
-     ```sql
-     SELECT source, platform_id, last_seen_at
-     FROM stored_menus
-     WHERE json_extract(analysis_json, '$.engine.kind') = 'model'
-       AND json_extract(analysis_json, '$.engine.model') = 'keton'
-       AND json_extract(analysis_json, '$.engine.version') = '<version>';
-     ```
-
-     Removing their analysis is one more statement with the same `WHERE`:
-     `UPDATE stored_menus SET analysis_json = NULL, score = NULL WHERE ...;`.
-     It deletes data, so it waits for the owner's word.
+     analysis cache's key only, not beside the stored menu, and the engine
+     stamp in its analysis names the bundle version alone.
+     No `/v1/admin` route removes them. **Nothing lists them either:** the
+     engine stamp is inside the analysis's JSON text in Firestore
+     (`restaurants/{id}/menus/{source}`, `analysis_json`), which no query can
+     filter by, so finding one version's menus needs a small script over that
+     collection, not written yet. (The SQL statement that stood here went
+     with the SQL store, D84.) Removing their analysis deletes data, so it
+     waits for the owner's word.
    - **The devices.** A phone or browser keeps an analysis for 24 hours
      (`menuCacheTtl`, `lib/utils/constants.dart`). The server cannot reach
      it; it ages out.
@@ -385,7 +376,7 @@ candidate, or switches `CLASSIFIER_ENGINE` to `keton` for it.
 A rollback needs no prior approval: anyone running the server may use the
 kill switch at once, and then tells the owner on the release issue. Going
 back to the previous bundle (section 5, step 2) re-pins a bundle the owner
-already approved. Clearing `stored_menus` rows waits for the owner.
+already approved. Clearing stored analyses waits for the owner.
 
 For `keton-0.5.1` the owner gave the sign-off on her decision page on
 2026-12-10 (00:42, Israel time): switch from Keton 0.4 to Keton 0.5.1, and

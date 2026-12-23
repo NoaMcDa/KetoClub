@@ -6,11 +6,9 @@ photographed or PDF pages, and a restaurant's own website.
 
 **It fetches nothing from Wolt or 10bis** (`architecture.md` D39). The menu
 proxies, the venue-discovery proxies, `/v1/venue-menus` and `/v1/venues/*`
-are gone and answer 404, the `menu_cache` table that held their raw replies
-is dropped at startup, and the menu store holds only scanned, pasted and
+are gone and answer 404, and the menu store holds only scanned, pasted and
 website menus: it refuses a `wolt`, `tenbis`, `tabit` or `ontopo` upload
-with 422 (#603 added the last two), and the rows an older server stored for
-those sources are deleted at startup. While it looks for a menu on a
+with 422 (#603 added the last two). While it looks for a menu on a
 restaurant's website (`/v1/website-menu`), the reader skips a link to Wolt,
 10bis, Tabit or Ontopo as if the page did not have it, and never fetches it
 (#603). `/v1/classify` still accepts a menu of any source a client sends.
@@ -84,9 +82,7 @@ No analysis route sends dish text or a page to an outside model service. The
 one route that can is `POST /v1/facts`, which gives no verdict and is off by
 default ("Dish facts", D64). Only `app/facts_model/` may name a provider:
 nothing else in `app/`, `tools/` or `.env.example` does
-(`tests/test_no_gemini.py` pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
-table is dropped at startup (`app/services/cache_purge.py`,
-`drop_retired_tables`). No analysis has a quota of its own (D74). A setting
+(`tests/test_no_gemini.py` pins it). `POST /v1/chat` answers 404. No analysis has a quota of its own (D74). A setting
 an older release read, still in `.env`, is ignored at startup with one
 `ketoclub.config` warning naming it, never its value (see "Configuration").
 
@@ -758,7 +754,7 @@ the analysis cache key, `keton-<version>+<fingerprint>`. A wording change or
 a bigger word bank therefore misses every cached Keton analysis after the
 next restart, instead of serving the old text for up to 7 days. The engine
 stamp, `schemaVersion` and every wire field are unchanged, and
-`stored_menus` rows keep their text until a new analysis replaces them
+stored menus keep their text until a new analysis replaces them
 (`docs/MODEL_RELEASE.md` §5).
 
 `runtime.infer(texts)` takes dish texts (from `dish_text`, #521) and returns
@@ -1117,9 +1113,8 @@ uv run python tools/model_bench.py measure --bundle bundle/keton-0.4 \
 
 Every fresh Keton answer is saved, so Keton's accuracy on real menus can be
 measured against our own labels (`tools/prediction_stats.py`, below). Since
-D47 the log lives in the store (`STORE_BACKEND`): Firestore's `predictions`
-collection in the cloud, the SQL `predictions` table locally. MongoDB and
-`pymongo` are gone (the owner's decision in #649, 2026-12-13). The log is on
+D47 the log lives in the store, in Firestore's `predictions` collection.
+MongoDB and `pymongo` are gone (the owner's decision in #649, 2026-12-13). The log is on
 only when `PREDICTION_LOG_ENABLED=true` **and** `CLASSIFIER_ENGINE` is
 `keton`; otherwise the app holds a null log and nothing is written.
 
@@ -1131,7 +1126,7 @@ only when `PREDICTION_LOG_ENABLED=true` **and** `CLASSIFIER_ENGINE` is
 | `bundle_version` | The bundle's card version, e.g. `0.5.1` |
 | `source` | The menu's `MenuSourceName` (`wolt`, `tenbis`, `scan`, ...) |
 | `created_at` | UTC time of the analysis |
-| `expires_at` | `created_at` plus `PREDICTION_LOG_RETENTION_DAYS` (90, the owner's decision). Firestore's TTL policy deletes the document after it (`deploy/cloud-run/firestore_setup.sh`); the SQL store's hourly purge does locally |
+| `expires_at` | `created_at` plus `PREDICTION_LOG_RETENTION_DAYS` (90, the owner's decision). Firestore's TTL policy deletes the document after it (`deploy/cloud-run/firestore_setup.sh`) |
 | `dishes` | One entry per dish Keton decided: `key` (SHA-256 hex of the UTF-8 JSON `{"bundle_version", "input", "source"}`, sorted keys, no spaces, non-ASCII kept: the same dish from the same source under the same bundle has the same key), `input` (the #544 Keton dish input), `output` (`logits` and `decision`), `verdict` (after the green guard) and `unsure` |
 
 A menu of more than 200 dishes is written as several documents of at most
@@ -1146,8 +1141,7 @@ input did not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES`
 (`app/services/prediction_log.py`; none).
 
 **It never fails a request, and holds one for a moment only.** `record` does
-no I/O: it starts one task on the event loop (the SQL store writes on its own
-one-thread executor) and returns; its body cannot raise. The answer then
+no I/O: it starts one task on the event loop and returns; its body cannot raise. The answer then
 waits for the write, `PREDICTION_LOG_WAIT_SECONDS` (1) at most: Cloud Run
 gives an instance a CPU only while it answers a request, so a write left for
 after the answer was lost (#772). A slower one goes on behind it. Each write is
@@ -1173,11 +1167,10 @@ Open points, each in one place: a pasted menu (`scan`) is logged by default
 
 A person-run, read-only tool (it never writes, and never calls a labeller
 or any model; a labelling run that costs money needs the owner's approval
-and happens elsewhere). It reads the store the server's settings name:
-`STORE_BACKEND` and, for Firestore, `FIRESTORE_PROJECT` and
-`FIRESTORE_DATABASE` (signed in with `gcloud auth application-default
-login` as someone who may read the project's Firestore), or `DATABASE_URL`
-for SQL. A dish seen in several analyses is one record (the first).
+and happens elsewhere). It reads the Firestore that `FIRESTORE_PROJECT` and
+`FIRESTORE_DATABASE` name (signed in with `gcloud auth application-default
+login` as someone who may read it), and needs `STORE_IN_MEMORY=false`: a
+server that keeps its data in memory shares it with no other program. A dish seen in several analyses is one record (the first).
 
 ```bash
 cd backend
@@ -1337,10 +1330,9 @@ reads headers. The reply is `Cache-Control: no-store`:
 
 ## The menu store (#310)
 
-An anonymous, shared store of the menus people open: one row per
-`(source, platform_id)` in the `stored_menus` table (or, with
-`STORE_BACKEND=firestore`, one document under its restaurant; see "The
-store", D47). **Rows are keyed by
+An anonymous, shared store of the menus people open: one document per
+`(source, platform_id)`, under its restaurant (see "The store", D47; older
+text calls it a row of `stored_menus`). **It is keyed by
 venue, never by who sent them.** An install id an older app sends is ignored.
 
 **The analysis stored is the server's own, never the upload's (D55,
@@ -1430,7 +1422,7 @@ curl -sS localhost:8000/v1/menus/website/example.com/menu
 ## The map's restaurants (#652)
 
 The read side of the menu store, for a map. A **restaurant** is a
-`stored_menus` row that has coordinates; a row without them is never
+stored menu that has coordinates; one without them is never
 answered by either route. The server learns coordinates from nothing but
 the upload (`POST /v1/menus`, above): it reads nothing from Wolt or 10bis
 (D39), so only scanned, pasted and website menus are ever restaurants, and
@@ -1441,10 +1433,10 @@ a scan gets its place when the client names it (#651).
 `GET /v1/menus` would serve: a drink, an extra or a notice moves no number,
 and an analysis of an engine this server no longer has (#557), or one that
 does not read as the Dart `MenuAnalysed`, gives `score` and `counts` null.
-They are kept on the row (`food_green`, `food_yellow`,
-`food_hidden_carb_yellow`, `food_red`, `food_score`) at every write so the
-area query can filter and order in SQL, and recomputed at startup for every
-row whose `counts_version` is not the current fingerprint of `app/keto`'s
+They are kept beside the menu (`food_green`, `food_yellow`,
+`food_hidden_carb_yellow`, `food_red`, `food_score`) and in its map tile at
+every write, and recomputed at startup for every
+menu whose `counts_version` is not the current fingerprint of `app/keto`'s
 sources and `vocabulary.json`. A dish's kind is never stored.
 
 `GET /v1/restaurants` query:
@@ -1539,39 +1531,48 @@ CORS lets a browser send `If-None-Match` and read `ETag`.
 curl -sS -i localhost:8000/v1/map/tiles/sv8wr
 ```
 
-`GET /v1/restaurants?bbox=` keeps working on both stores.
+`GET /v1/restaurants?bbox=` keeps working too ("Reads", below).
 
-## The store: SQL or Firestore (D47)
+## The store: Firestore, or the server's memory (D47, D84)
 
 Everything the server keeps sits behind one interface
 (`app/store/base.py`): the shared menus and their restaurants, the map's
 tiles and clusters, the analysis cache, Keton's prediction log, and the
-dish facts' cache and monthly bill (D64).
-`STORE_BACKEND` picks the implementation:
+dish facts' cache and monthly bill (D64). It has one implementation,
+`app/store/firestore_store.py`, which runs over the `Documents` seam in
+`app/store/documents.py`. `STORE_IN_MEMORY` picks what is under the seam:
 
-- **`sql`** (the default; local development and every test): today's
-  SQLAlchemy tables over `DATABASE_URL` (`app/store/sql.py`, which only puts
-  the interface in front of `menu_store`, `analysis_cache` and
-  `cache_purge`). A tile is a box query over `stored_menus`, reduced to pins
-  by the same pure functions Firestore writes them with.
-- **`firestore`** (the cloud): Google Firestore through the async client
-  (`app/store/firestore_store.py`, over the `Documents` seam in
-  `app/store/documents.py`; `google-cloud-firestore` is imported only on
-  the first call, never at startup or by a test that does not ask for it).
-  Data is written in the shape it is read: `restaurants/{id}` (the pin's
-  fields and a summary of each menu), `restaurants/{id}/menus/{source}`
-  (the menu and analysis as JSON text), `map_tiles/{geohash5}` (the pins),
-  `map_clusters/{geohash4}` (count and centre per child), `analysis_cache/{key}`
-  and `predictions/{auto id}`, the last two with `expires_at` for the TTL
-  policy, `facts_cache/{key}` (with `expires_at` too) and
-  `model_spend/{YYYY-MM}` (one small document a month, kept). **One upload is one transaction**: the menu, its restaurant, the
-  tiles its pin leaves and enters and their cluster cells (4 reads and 4
-  writes for a new pin, 6 and 6 for a move). A document over 1 MiB is
-  refused (`StoreFullError`, 413 `payloadTooLarge` at `POST /v1/menus`); a
-  tile past 800,000 bytes logs a warning on every write. **Not built:**
-  splitting such a tile into its 32 geohash6 children (the rule is in
-  `firestore_store`'s docstring). Counts written under older keto code are
-  refreshed by a background task at startup.
+- **`true`** (the default; a laptop and every test): `InMemoryDocuments`,
+  Firestore's rules in a dictionary. **Everything is lost when the server
+  stops**, and also at each reload under `uvicorn --reload`. One warning at
+  startup says so. `docs/RUNNING.md` ("Where it keeps things") lists what
+  that is.
+- **`false`** (the cloud): Google Firestore through the async client
+  (`app/store/firestore_documents.py`; `google-cloud-firestore` is imported
+  only when the store opens), or its emulator when `FIRESTORE_EMULATOR_HOST`
+  is set in the server's environment.
+
+**It never falls back to memory.** The server stops at startup with a message
+that says what to change (`StoreUnusableError`) when it cannot read
+Firestore (it reads one document, waiting at most 10 s), when
+`STORE_IN_MEMORY` is `true` on Cloud Run (which sets `K_SERVICE`), and when
+it is `true` beside a `FIRESTORE_PROJECT`.
+
+**In Firestore.**
+Data is written in the shape it is read: `restaurants/{id}` (the pin's
+fields and a summary of each menu), `restaurants/{id}/menus/{source}`
+(the menu and analysis as JSON text), `map_tiles/{geohash5}` (the pins),
+`map_clusters/{geohash4}` (count and centre per child), `analysis_cache/{key}`
+and `predictions/{auto id}`, the last two with `expires_at` for the TTL
+policy, `facts_cache/{key}` (with `expires_at` too) and
+`model_spend/{YYYY-MM}` (one small document a month, kept). **One upload is one transaction**: the menu, its restaurant, the
+tiles its pin leaves and enters and their cluster cells (4 reads and 4
+writes for a new pin, 6 and 6 for a move). A document over 1 MiB is
+refused (`StoreFullError`, 413 `payloadTooLarge` at `POST /v1/menus`); a
+tile past 800,000 bytes logs a warning on every write. **Not built:**
+splitting such a tile into its 32 geohash6 children (the rule is in
+`firestore_store`'s docstring). Counts written under older keto code are
+refreshed by a background task at startup.
 
 **Reads, as Firestore bills them** (pinned by `tests/test_map_read_budget.py`
 with a read-counting wrapper): a tile 1, a cluster cell 1, opening the map
@@ -1583,9 +1584,8 @@ pins say, and reads one document for each restaurant it answers: at most 297
 for a page of 200, whatever the map holds. Past either limit it logs one
 warning. The map uses the tiles, which cost less.
 
-**Tests.** `tests/test_store_contract.py` runs one suite against the SQL
-store, the Firestore store over an in-memory stand-in of Firestore's rules,
-and the Firestore store over the real client against the emulator when
+**Tests.** `tests/test_store_contract.py` runs one suite over the stand-in
+in memory, and over the real client against the emulator when
 `FIRESTORE_EMULATOR_HOST` is set (skipped otherwise). The CI job
 `firestore-emulator` runs it against the emulator. Locally:
 
@@ -1601,21 +1601,13 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8686 uv run pytest tests/test_store_contract.p
 Every emulator test uses a project of its own (`demo-ketoclub-<random>`),
 so runs never share data and need no credentials.
 
-### Adding a column to an existing table
-
-There is no Alembic yet. `create_all` makes a missing table but never
-alters one, so the lifespan then runs `app.db.add_missing_columns`: every
-column a model declares that an existing table lacks is added with `ALTER
-TABLE … ADD COLUMN`, and the table's indexes are created if missing. It
-adds only nullable columns with no default and refuses anything else at
-startup, which then needs a real migration. #652's columns reached older
-databases this way.
+**A new field.** A stored document has no schema: write the field, read it
+with `.get()`, and treat a document without it as an older one.
 
 ## Accounts for contributors (D50)
 
 `GET`, `PUT` and `DELETE /v1/me` (`app/routers/account.py`) keep the
-signed-in contributor's profile: one `user_accounts` row (a `users/{uid}`
-document on the Firestore store, D47) per Firebase uid
+signed-in contributor's profile: one `users/{uid}` document per Firebase uid
 with a nickname or none, whether contributions show as anonymous, and a
 date. No email, name or photo. They are **the only routes that
 accept `Authorization`**, as `Bearer <Firebase ID token>`, through
@@ -1676,9 +1668,8 @@ memory: they start again at every restart and every scale to zero.
 
 What diners report and what contributors send waits in one queue for the
 owner, who decides within `MODERATION_REVIEW_HOURS` (48). The records live
-in `app/moderation/contributions.py`: a `contributions` table and a
-`moderation_log` table on SQL, `contributions/{id}` and
-`moderation_log/{id}` documents on Firestore, behind
+in `app/moderation/contributions.py`: `contributions/{id}` and
+`moderation_log/{id}` documents, behind
 `ContributionRepository` (`contribution_repository_for(store)`), outside
 the `Store` interface. A queued menu is kept apart from its item
 (`contribution_payloads`, #768), so listing the queue never reads a menu:
@@ -1956,16 +1947,17 @@ pin, so a rebuild and a redeploy.
 ### Running it
 
 ```bash
-docker run --rm -p 8080:8080 ketoclub-backend
+docker run --rm -p 8080:8080 -e STORE_IN_MEMORY=true ketoclub-backend
 curl -sS localhost:8080/v1/health
 # {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.5.1"}
 ```
 
 The settings are the backend's own ("Configuration" below), given as
 `-e NAME=value`. Behind a public name set `ALLOWED_HOSTS` to it (#271).
-The SQLite file is `/tmp/ketoclub.db` (`DATABASE_URL`), inside the
-container: it is gone when the container is, so a hosted deploy uses
-Firestore (`STORE_BACKEND=firestore`, D47) or mounts a volume there.
+The image sets `STORE_IN_MEMORY=false`: a container keeps its data in
+Firestore, and one that cannot read it stops at startup and says why (D84).
+`STORE_IN_MEMORY=true`, as above, tries the image with no cloud; everything
+it stored is gone when the container stops.
 
 The image's `HEALTHCHECK` runs `python -m app.healthcheck`: one `GET
 /v1/health` on `127.0.0.1:$PORT` with a `Host` that `ALLOWED_HOSTS` admits,
@@ -2043,8 +2035,8 @@ never its value; a misspelt setting therefore keeps its default, so read
 that warning after editing `.env`.
 `ADMIN_TOKEN` guards the operator routes `/v1/admin/*` (#539);
 unset, they answer 503, and set it must be at least 32 characters (D52). `PREDICTION_LOG_ENABLED` turns on Keton's
-prediction log (#535, D47), and `STORE_BACKEND` picks where everything is
-kept (D47).
+prediction log (#535, D47), and `STORE_IN_MEMORY` says where everything is
+kept (D84).
 The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 fetched from a private Hugging Face repository with `MODEL_BUNDLE_URL` and
 `MODEL_BUNDLE_TOKEN` (#520, "Publishing a bundle"). See `.env.example` for
@@ -2064,7 +2056,7 @@ the full list with defaults and descriptions.
 | `FACTS_MODEL` | unset | A `name` in `app/facts_model/prices.json`; required with `FACTS_ENGINE=model`, and an unknown one stops the server at startup. Its key is read from the environment variable the table names, never from `.env` |
 | `FACTS_MONTHLY_BUDGET_USD` | `7.00` | The most the model may cost in a UTC calendar month, for everyone together, kept in the store. Spent → 503 `budgetSpent`; cached menus still answer |
 | `PREDICTION_LOG_ENABLED` | `false` | `true`, with `CLASSIFIER_ENGINE=keton`, writes one document per fresh Keton answer to the store's `predictions` (#535, D47). Replaces `MONGODB_URI` |
-| `STORE_BACKEND` | `sql` | `sql` (SQLAlchemy over `DATABASE_URL`) or `firestore` (D47); see "The store" |
+| `STORE_IN_MEMORY` | `true` | `true` keeps everything in the server's memory, for a laptop: it is lost when the server stops, and a warning at startup says so. `false` keeps it in Firestore, or in its emulator. The server refuses to start when it cannot read Firestore, when this is `true` on Cloud Run, and when this is `true` beside a `FIRESTORE_PROJECT` (D84); see "The store" |
 | `FIRESTORE_PROJECT` | unset | The Google Cloud project holding the Firestore database; unset → the client library's default (the service's project on Cloud Run) |
 | `FIRESTORE_DATABASE` | `(default)` | The Firestore database id |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
@@ -2074,7 +2066,6 @@ the full list with defaults and descriptions.
 | `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | `500`, `3300` | The server-wide cap on what people write to the store, every client together (D56, #705, D74): uploads to `POST /v1/menus`, the copy `/v1/website-menu` keeps, suggestions, reports, confirmations, profiles and kept Keton answers, in any hour and any day (sliding). A write that needs no account may fill half of a window. `0` refuses every write. Past either: an upload is 429 `storeRateLimited` and a website read is not stored. Sized to Firestore's free 20,000 writes a day: 4 to 6 an upload, so 3,300 uploads are at most 19,800 writes (D60). At 80% of either, one warning line, `menus store writes near cap`. In memory; the seed is not counted |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names (any port) a request's `Host` header may carry; anything else → 400 `invalidHost` (#271). Add the LAN address for phones (#99) and the public name on a hosted deploy (#171) |
 | `CORS_ORIGIN_REGEX` | any `localhost` or `127.0.0.1` port | The browser origins the server answers. The Cloud Run deploy sets the web build's own |
-| `DATABASE_URL` | `sqlite:///./ketoclub.db` | The SQL store's database, with `STORE_BACKEND=sql` |
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |
@@ -2094,8 +2085,8 @@ an always-green one.
 
 ## Tests
 
-`uv run pytest` runs the suite over an in-memory SQLite database
-(`sqlite:///:memory:`, `StaticPool`) with respx blocking any real network
+`uv run pytest` runs the suite over the store in memory, with respx blocking
+any real network
 call — no test in this suite ever reaches the network
 (`architecture.md` constraint 12). `tests/test_golden_*.py` replay the 14
 golden documents the Dart exporter wrote (D25) and are part of the same run;

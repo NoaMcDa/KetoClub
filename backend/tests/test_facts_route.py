@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,13 +15,14 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 
 from app.config import Settings
 from app.facts.record import validate
 from app.facts_model.prices import PriceTableError, load_prices
 from app.main import create_app
-from tests.analysis_support import HEADERS, INSTALL_ID, client, database_text
+from app.store.documents import InMemoryDocuments
+from app.store.firestore_store import FirestoreStore
+from tests.analysis_support import HEADERS, INSTALL_ID, client
 from tests.fact_bakeoff_support import (
     ENV,
     answer_text,
@@ -40,6 +42,7 @@ from tests.facts_support import (
     numbered_menu,
     sent_user,
 )
+from tests.store_support import everything_in, kept_in
 
 INVALID = facts(item_type="dessert")
 """A record the schema refuses."""
@@ -71,12 +74,23 @@ def post(
 
 
 def spend(test_client: TestClient) -> tuple[int, int, int]:
-    """This month's billed and held money and requests, from the database."""
-    with test_client.app.state.engine.connect() as db:  # type: ignore[attr-defined]
-        row = db.execute(
-            text("SELECT billed, reserved, requests FROM model_spend")
-        ).one_or_none()
-    return (0, 0, 0) if row is None else (row[0], row[1], row[2])
+    """This month's billed and held money and requests, from the store."""
+    months = kept_in(test_client, "model_spend")
+    if not months:
+        return (0, 0, 0)
+    [month] = months
+    return (month["billed"], month["reserved"], month["requests"])
+
+
+@contextmanager
+def client_over(
+    documents: InMemoryDocuments, settings: Settings
+) -> Iterator[TestClient]:
+    """An app over ``documents``: another one over the same is a restart."""
+    app = create_app(settings)
+    app.state.store = FirestoreStore(documents)
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 # --- the answer ----------------------------------------------------------------
@@ -284,7 +298,7 @@ def test_off_is_not_configured_and_sends_nothing(
     upstream: respx.MockRouter,
 ) -> None:
     route = upstream.route().respond(500)
-    with client(Settings(DATABASE_URL="sqlite:///:memory:")) as test_client:
+    with client(Settings()) as test_client:
         assert_error(post(test_client, numbered_menu(2)), 503, "notConfigured")
         # Off is answered before the body is looked at.
         broken = test_client.post("/v1/facts", content=b"{", headers=HEADERS)
@@ -624,9 +638,7 @@ def test_requests_at_once_cannot_pass_the_cap(
         return FakeModel()(request)
 
     upstream.post(URL).mock(side_effect=slow)
-    # A file: an in-memory SQLite is one connection for every request.
-    url = f"sqlite:///{(tmp_path / 'facts.db').as_posix()}"
-    app = create_app(facts_settings(DATABASE_URL=url, FACTS_MONTHLY_BUDGET_USD=budget))
+    app = create_app(facts_settings(FACTS_MONTHLY_BUDGET_USD=budget))
 
     async def run() -> list[int]:
         async with (
@@ -667,18 +679,21 @@ def test_a_restart_does_not_start_the_month_again(
     upstream: respx.MockRouter, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     one = _one_hold(facts_settings())
+    documents = InMemoryDocuments()
     settings = facts_settings(
-        DATABASE_URL=f"sqlite:///{(tmp_path / 'facts.db').as_posix()}",
         FACTS_MONTHLY_BUDGET_USD=one * 2.5 / 1_000_000,
     )
     # A bill nobody learned: the holds stay (the first try and its retry).
     route = upstream.post(URL).respond(500)
-    with client(settings) as test_client:
+    with client_over(documents, settings) as test_client:
         assert_error(post(test_client, numbered_menu(1)), 502, "badResponse")
         assert route.call_count == 2
 
     caplog.clear()
-    with caplog.at_level(logging.WARNING), client(settings) as test_client:
+    with (
+        caplog.at_level(logging.WARNING),
+        client_over(documents, settings) as test_client,
+    ):
         assert_error(post(test_client, numbered_menu(1)), 503, "budgetSpent")
         assert_error(post(test_client, numbered_menu(1)), 503, "budgetSpent")
         assert spend(test_client)[1] == one * 2
@@ -733,15 +748,14 @@ def test_a_cached_menu_answers_with_no_money_and_no_key(
     upstream: respx.MockRouter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upstream.post(URL).mock(side_effect=FakeModel())
-    url = f"sqlite:///{(tmp_path / 'facts.db').as_posix()}"
-    with client(facts_settings(DATABASE_URL=url)) as test_client:
+    documents = InMemoryDocuments()
+    with client_over(documents, facts_settings()) as test_client:
         first = post(test_client, numbered_menu(3))
 
     broke = facts_settings(
-        DATABASE_URL=url,
         FACTS_MONTHLY_BUDGET_USD=0,
     )
-    with client(broke) as test_client:
+    with client_over(documents, broke) as test_client:
         assert_error(post(test_client, numbered_menu(4)), 503, "budgetSpent")
         monkeypatch.delenv("ANTHROPIC_API_KEY")
         again = post(test_client, numbered_menu(3))
@@ -779,15 +793,14 @@ def test_another_prompt_is_another_key(
 ) -> None:
     model = FakeModel()
     upstream.post(URL).mock(side_effect=model)
-    settings = facts_settings(
-        DATABASE_URL=f"sqlite:///{(tmp_path / 'facts.db').as_posix()}"
-    )
-    with client(settings) as test_client:
+    documents = InMemoryDocuments()
+    settings = facts_settings()
+    with client_over(documents, settings) as test_client:
         post(test_client, numbered_menu(1))
     monkeypatch.setattr(
         "app.services.facts_extract.system_prompt", lambda: "Other instructions."
     )
-    with client(settings) as test_client:
+    with client_over(documents, settings) as test_client:
         assert post(test_client, numbered_menu(1)).headers["X-KetoClub-Cache"] == "miss"
 
 
@@ -802,8 +815,7 @@ def test_a_menu_asked_for_twice_at_once_is_paid_for_once(
 
     upstream.post(URL).mock(side_effect=slow)
     upstream.route(host="testserver").pass_through()
-    url = f"sqlite:///{(tmp_path / 'facts.db').as_posix()}"
-    app = create_app(facts_settings(DATABASE_URL=url))
+    app = create_app(facts_settings())
 
     async def run() -> list[httpx.Response]:
         async with (
@@ -901,7 +913,7 @@ def test_no_key_id_or_dish_word_is_logged_kept_or_answered(
         response = post(
             test_client, numbered_menu(1), provider=load_prices()[model_name].company
         )
-        kept = database_text(test_client.app.state.engine)  # type: ignore[attr-defined]
+        kept = everything_in(test_client)
 
     assert route.called
     assert "facts" in caplog.text
@@ -950,7 +962,7 @@ def test_the_operator_sees_the_month(upstream: respx.MockRouter) -> None:
 
 
 def test_the_model_stops_at_seven_dollars_by_default() -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:")
+    settings = Settings()
     assert settings.FACTS_MONTHLY_BUDGET_USD == 7.0
 
 

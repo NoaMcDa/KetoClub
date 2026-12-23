@@ -1,20 +1,19 @@
 """Keton's prediction log: every fresh Keton answer, kept for 90 days (#535,
 D47).
 
-So that Keton's accuracy on real menus can be measured against our own
-labels (``tools/prediction_stats.py``), each fresh Keton analysis becomes
-**one document** of the store's ``predictions`` (a Firestore collection in
-the cloud, a table on the SQL store; owner's decision on #649,
-2026-12-13). A document (:func:`prediction_document`) holds exactly
-:data:`DOCUMENT_KEYS`: the bundle version, the menu source, when it was
-made, when it expires (``PREDICTION_LOG_RETENTION_DAYS`` later; Firestore's
-TTL policy deletes it then) and ``dishes``, one entry per dish Keton
-decided (:func:`prediction_record`) with exactly :data:`DISH_KEYS`: a key
-naming the dish, the dish as Keton received it (the #544 input JSON),
-Keton's raw output (the heads' logits and the #517 decision), the final
-verdict and whether the green guard made it unsure. A menu with more than
-:data:`MAX_DISHES_PER_DOCUMENT` dishes is split over several documents, so
-none passes Firestore's 1 MiB.
+So that Keton's accuracy on real menus can be measured against our own labels
+(``tools/prediction_stats.py``), each fresh Keton analysis becomes **one
+document** of the store's ``predictions`` (a Firestore collection; owner's
+decision on #649, 2026-12-13). A document (:func:`prediction_document`) holds
+exactly :data:`DOCUMENT_KEYS`: the bundle version, the menu source, when it was
+made, when it expires (``PREDICTION_LOG_RETENTION_DAYS`` later; Firestore's TTL
+policy deletes it then) and ``dishes``, one entry per dish Keton decided
+(:func:`prediction_record`) with exactly :data:`DISH_KEYS`: a key naming the
+dish, the dish as Keton received it (the #544 input JSON), Keton's raw output
+(the heads' logits and the #517 decision), the final verdict and whether the
+green guard made it unsure. A menu with more than
+:data:`MAX_DISHES_PER_DOCUMENT` dishes is split over several documents, so none
+passes Firestore's 1 MiB.
 
 What a document never holds: an install id, an IP address, a header, a
 request, a venue reference or anything else that names a user or a device
@@ -43,9 +42,7 @@ that takes longer goes on in the background, as far as it can.
 
 At most :data:`MAX_PENDING` writes wait at once; past that a new write is
 dropped and counted (``outcome=dropped``), so a slow store cannot fill
-memory. Firestore's client is asynchronous; the SQL store writes on a
-one-thread executor of its own (``app.store.sql``), so a stuck database
-never takes the threads other work needs.
+memory.
 
 A log line here never carries dish text, a dish id or an error's message
 (which may name a host): only the outcome, counts and the error's type name.

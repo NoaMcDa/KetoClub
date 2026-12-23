@@ -7,20 +7,15 @@ bundle, no ONNX Runtime, no network.
 import ast
 import asyncio
 import math
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from sqlalchemy import Engine
 
-from app.config import Settings
-from app.db import build_engine
 from app.keto.models import AnalysisOptionsSnapshot, MenuSourceName, Verdict
 from app.model.runtime_state import NO_BUNDLE
 from app.model.sources import website
-from app.models import Base
 from app.services import classify, keton_classify, metrics
 from app.services.metrics import (
     ANSWERS,
@@ -36,6 +31,7 @@ from app.services.metrics import (
     VERDICTS,
     Metrics,
 )
+from app.store.documents import InMemoryDocuments
 from tests.test_classify_keton import (
     FakeRuntime,
     _context,
@@ -64,11 +60,9 @@ _LOG_ZERO = {
 
 
 @pytest.fixture
-def db() -> Iterator[Engine]:
-    built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
-    Base.metadata.create_all(built)
-    yield built
-    built.dispose()
+def db() -> InMemoryDocuments:
+    """What the server keeps, in memory."""
+    return InMemoryDocuments()
 
 
 def _keys(value: Any, prefix: str = "") -> set[str]:
@@ -352,7 +346,7 @@ def _snapshot(context: classify.ClassifyContext) -> dict[str, Any]:
     return context.metrics.snapshot()
 
 
-def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
+def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: InMemoryDocuments) -> None:
     context = _context(db, keton=UnsureRuntime())
     menu = _menu_of(
         "website",
@@ -377,7 +371,9 @@ def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
     assert s["rules_reasons"] == dict.fromkeys(RULES_REASONS, 0)
 
 
-def test_a_keton_cache_hit_counts_dishes_but_no_inference(db: Engine) -> None:
+def test_a_keton_cache_hit_counts_dishes_but_no_inference(
+    db: InMemoryDocuments,
+) -> None:
     context = _context(db, keton=FakeRuntime())
 
     _run(_menu(), context)
@@ -397,7 +393,7 @@ def _fallbacks(context: classify.ClassifyContext) -> dict[str, int]:
 
 
 def test_each_fallback_from_keton_is_counted_by_cause(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     website_only = _settings(KETON_SOURCES=frozenset({"website"}))
     unlisted = _context(db, keton=FakeRuntime(), settings=website_only)
@@ -437,7 +433,9 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     assert _fallbacks(unvalidated) == {"invalid_analysis": 1}
 
 
-def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(db: Engine) -> None:
+def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(
+    db: InMemoryDocuments,
+) -> None:
     # #552. Unit level: the cause and the counter take their own label.
     counters = Metrics()
     counters.count_keton_fallback("queue_timeout")
@@ -473,7 +471,7 @@ def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(db: Engine) -> None
 
 
 def test_a_misaligned_converter_is_an_invalid_input_fallback(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         keton_classify,
@@ -492,7 +490,7 @@ def test_a_misaligned_converter_is_an_invalid_input_fallback(
 
 
 def test_the_kill_switch_counts_a_rules_not_configured_answer(
-    db: Engine,
+    db: InMemoryDocuments,
 ) -> None:
     context = _context(
         db, keton=FakeRuntime(), settings=_settings(CLASSIFIER_ENGINE="off")
@@ -510,7 +508,7 @@ def test_the_kill_switch_counts_a_rules_not_configured_answer(
     assert _fallbacks(context) == {}  # not a fall from Keton
 
 
-def test_an_empty_menu_is_not_counted(db: Engine) -> None:
+def test_an_empty_menu_is_not_counted(db: InMemoryDocuments) -> None:
     context = _context(db, keton=FakeRuntime())
     empty = _menu_of("website", [])
     assert asyncio.run(classify.classify(empty, _OPTIONS, context, now=_NOW)) is None
@@ -519,7 +517,7 @@ def test_an_empty_menu_is_not_counted(db: Engine) -> None:
 
 
 def test_a_counting_failure_never_fails_the_answer(
-    db: Engine, monkeypatch: pytest.MonkeyPatch
+    db: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     context = _context(db, keton=FakeRuntime())
 
@@ -533,12 +531,8 @@ def test_a_counting_failure_never_fails_the_answer(
     assert result.cache == "miss"
 
 
-def test_concurrent_answers_are_all_counted(tmp_path: Path) -> None:
-    # A file database: the shared in-memory one is one connection, which
-    # concurrent cache writes from worker threads would share.
-    file_db = build_engine(Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'm.db'}"))
-    Base.metadata.create_all(file_db)
-    context = _context(file_db, keton=FakeRuntime(delay=0.01), slots=3)
+def test_concurrent_answers_are_all_counted(db: InMemoryDocuments) -> None:
+    context = _context(db, keton=FakeRuntime(delay=0.01), slots=3)
     menus = [_menu(dishes=((f"d{i}", f"Dish number {i}"),)) for i in range(12)]
 
     async def run() -> None:
@@ -546,10 +540,7 @@ def test_concurrent_answers_are_all_counted(tmp_path: Path) -> None:
             *(classify.classify(menu, _OPTIONS, context, now=_NOW) for menu in menus)
         )
 
-    try:
-        asyncio.run(run())
-    finally:
-        file_db.dispose()
+    asyncio.run(run())
 
     s = _snapshot(context)
     assert s["menus"]["keton"]["website"] == 12

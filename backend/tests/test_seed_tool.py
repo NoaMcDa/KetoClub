@@ -104,14 +104,12 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
     assert "page not found" in html
 
     _mark(work, {"osm:node/1001": "yes", "osm:node/1003": "yes"})
-    database = tmp_path / "store.db"
-    app_settings = settings(
-        DATABASE_URL=f"sqlite:///{database}",
-        ADMIN_TOKEN="t0k-an-operator-token-32-characters",
+    app = create_app(
+        settings=settings(ADMIN_TOKEN="t0k-an-operator-token-32-characters")
     )
 
     def backend(**kwargs: Any) -> TestClient:
-        return TestClient(create_app(settings=app_settings), **kwargs)
+        return TestClient(app, **kwargs)
 
     approved = _run(
         "--work-dir",
@@ -126,7 +124,7 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
     )
 
     assert approved == (0, "approve: 1 created, 1 refused\n")
-    with TestClient(create_app(settings=app_settings)) as store:
+    with TestClient(app) as store:
         stored = store.get("/v1/menus/website/place/osm:node/1001")
         wolt = store.get("/v1/menus/website/place/osm:node/1003")
     assert stored.status_code == 200

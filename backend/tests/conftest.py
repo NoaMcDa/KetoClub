@@ -1,6 +1,6 @@
 """Shared pytest fixtures.
 
-Every test runs the app over an in-memory SQLite database and with respx
+Every test runs the app with its store in memory and with respx
 blocking any real network call (architecture.md constraint 12): a request
 that is not explicitly mocked raises instead of leaving the sandbox.
 """
@@ -22,13 +22,14 @@ def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every ``Settings`` a test builds starts from the defaults (#691).
 
     Neither ``backend/.env`` nor the shell's environment reaches a test: a
-    developer's ``DATABASE_URL`` (or any other setting) would otherwise reach
+    developer's ``FIRESTORE_PROJECT`` (or any other setting) would otherwise reach
     the test's app. A test that needs a value passes it to ``Settings`` or
     sets it with ``monkeypatch``.
     """
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     for name in Settings.model_fields:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("K_SERVICE", raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -40,10 +41,9 @@ def _constants_put_back() -> Iterator[None]:
 
 @pytest.fixture
 def settings() -> Settings:
-    """Settings for tests: in-memory database, no admin token."""
+    """Settings for tests: a store in memory, no admin token."""
     return Settings(
         _env_file=None,
-        DATABASE_URL="sqlite:///:memory:",
         ADMIN_TOKEN="",
     )
 

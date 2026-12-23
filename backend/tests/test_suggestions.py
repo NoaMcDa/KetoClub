@@ -32,7 +32,6 @@ _LINE = {"dish_id": "d1", "dish_name": "Entrecote", "text": "Salad instead of fr
 
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": _ADMIN_TOKEN,
         "FIREBASE_PROJECT_ID": "ketoclub-test",
     }

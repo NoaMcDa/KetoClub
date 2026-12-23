@@ -34,7 +34,6 @@ _BLOCK = re.compile(r"^\[(d\d+)\]\n", re.MULTILINE)
 def facts_settings(**overrides: object) -> Settings:
     """Settings with the facts engine on and a roomy bucket."""
     fields: dict[str, object] = {
-        "DATABASE_URL": "sqlite:///:memory:",
         "FACTS_ENGINE": "model",
         "FACTS_MODEL": MODEL,
     }

@@ -20,7 +20,7 @@ from app.facts.profiles import combined_verdict
 from app.facts.record import parse
 from app.model.runtime_state import ModelReady
 from app.services.write_cap import CapCheck
-from tests.analysis_support import HEADERS, INSTALL_ID, client, database_text
+from tests.analysis_support import HEADERS, INSTALL_ID, client
 from tests.fact_bakeoff_support import ENV, facts
 from tests.facts_support import (
     PROVIDER,
@@ -31,6 +31,7 @@ from tests.facts_support import (
     menu,
 )
 from tests.server_engine import sign_in, stand_in_engine
+from tests.store_support import everything_in
 from tests.test_diet_profiles_table import TABLE
 from tests.test_diet_rules_fixture import COMBINATIONS, FIXTURE
 
@@ -289,7 +290,7 @@ def test_nothing_of_who_asked_is_kept(server: TestClient) -> None:
     _upload(server)
     _read_facts(server)
 
-    assert INSTALL_ID not in database_text(server.app.state.engine)  # type: ignore[attr-defined]
+    assert INSTALL_ID not in everything_in(server)
 
 
 if __name__ == "__main__":

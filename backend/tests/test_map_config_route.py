@@ -19,7 +19,7 @@ _TEMPLATE = "https://tiles.example.org/{z}/{x}/{y}.png"
 
 
 def _client(**overrides: Any) -> TestClient:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:", **overrides)
+    settings = Settings(**overrides)
     return TestClient(create_app(settings=settings))
 
 
