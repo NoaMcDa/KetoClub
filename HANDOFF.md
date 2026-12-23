@@ -591,7 +591,8 @@ banner for the list). Things to know that the issues did not predict:
 height; the venue photo stays a 118px banner in one column and is 3:2 only in
 the grid; browser Back is handled by a `PopScope` in `AppShell` (a plain
 `pushReplacementNamed` could not work, since `MaterialApp` without a `Router`
-uses single-entry browser history); the Recent tab's Keep pin lives in a
+uses single-entry browser history; since D67 the app keeps its own history
+and the `PopScope` serves Android's Back); the Recent tab's Keep pin lives in a
 second Hive box (`menu_cache_pins`), so no schema migration; `package_info_plus`
 backs the About group behind an `AppInfo` seam. **Unverified**: nothing in
 Phase 8 has been seen in a real browser or on a phone; the wide layouts are

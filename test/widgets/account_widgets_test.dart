@@ -103,14 +103,19 @@ void main() {
       test('no two reasons share a line (${l10n.localeName})', () {
         final auth = {
           for (final reason in AuthFailureReason.values)
-            authFailureCopy(l10n, reason),
+            authFailureCopy(l10n, reason, severalProviders: false),
+          authFailureCopy(
+            l10n,
+            AuthFailureReason.rejected,
+            severalProviders: true,
+          ),
         };
         final account = {
           for (final reason in AccountFailureReason.values)
             accountFailureCopy(l10n, reason),
         };
 
-        expect(auth, hasLength(AuthFailureReason.values.length));
+        expect(auth, hasLength(AuthFailureReason.values.length + 1));
         expect(account, hasLength(AccountFailureReason.values.length));
         expect(auth.intersection(account), isEmpty);
       });
@@ -173,14 +178,80 @@ void main() {
   });
 
   group('SignInSheet', () {
-    testWidgets('offers only the platform providers', (tester) async {
-      final rig = _rig(providers: const [SignInProvider.google]);
-      await _pump(tester, rig.controller, const SignInSheet());
+    for (final (locale, google, notNow) in const [
+      (Locale('en'), 'Continue with Google', 'Not now'),
+      (Locale('he'), 'המשך עם Google', 'לא עכשיו'),
+    ]) {
+      testWidgets('by default offers one button, Google, and leaves no gap '
+          'for a second (D70, $locale)', (tester) async {
+        final rig = _rig(
+          providers: providersFor(
+            runsInBrowser: true,
+            platform: TargetPlatform.iOS,
+          ),
+        );
+        await _pump(
+          tester,
+          rig.controller,
+          const SignInSheet(),
+          locale: locale,
+        );
 
-      expect(find.byKey(signInGoogleKey), findsOneWidget);
-      expect(find.byKey(signInAppleKey), findsNothing);
-      // Opening the sheet gets the sign-in ready (a browser's pop-up).
-      expect(rig.auth.prepareCalls, 1);
+        expect(find.widgetWithText(FilledButton, google), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(find.byKey(signInAppleKey), findsNothing);
+        expect(find.textContaining('Apple'), findsNothing);
+        final gap =
+            tester.getTopLeft(find.widgetWithText(TextButton, notNow)).dy -
+            tester.getBottomLeft(find.byKey(signInGoogleKey)).dy;
+        expect(gap, lessThanOrEqualTo(20));
+        // Opening the sheet gets the sign-in ready (a browser's pop-up).
+        expect(rig.auth.prepareCalls, 1);
+      });
+
+      testWidgets('with Apple sign-in on offers both, Google first '
+          '($locale)', (tester) async {
+        final rig = _rig(
+          providers: providersFor(
+            runsInBrowser: true,
+            platform: TargetPlatform.iOS,
+            appleSignIn: true,
+          ),
+        );
+        await _pump(
+          tester,
+          rig.controller,
+          const SignInSheet(),
+          locale: locale,
+        );
+
+        expect(find.byType(FilledButton), findsNWidgets(2));
+        expect(
+          tester.getTopLeft(find.byKey(signInGoogleKey)).dy,
+          lessThan(tester.getTopLeft(find.byKey(signInAppleKey)).dy),
+        );
+      });
+    }
+
+    testWidgets('a refused sign-in names another provider only when there '
+        'is one', (tester) async {
+      for (final providers in const [
+        [SignInProvider.google],
+        [SignInProvider.google, SignInProvider.apple],
+      ]) {
+        final rig = _rig(providers: providers);
+        rig.auth.nextSignIn = const SignInFailed(AuthFailureReason.rejected);
+        await _pump(tester, rig.controller, const SignInSheet());
+        await tester.tap(find.byKey(signInGoogleKey));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.textContaining('was refused'), findsOneWidget);
+        expect(
+          find.textContaining('other provider'),
+          providers.length > 1 ? findsOneWidget : findsNothing,
+        );
+      }
     });
 
     testWidgets('says sign-in is not available in a build without it', (
@@ -234,6 +305,42 @@ void main() {
   });
 
   group('AccountPanel', () {
+    for (final (locale, googleOnly, both) in const [
+      (
+        Locale('en'),
+        'With Google, to contribute to the map',
+        'With Google or Apple, to contribute to the map',
+      ),
+      (
+        Locale('he'),
+        'עם Google, כדי לתרום למפה',
+        'עם Google או Apple, כדי לתרום למפה',
+      ),
+    ]) {
+      testWidgets('the row names only the providers offered (D70, '
+          '$locale)', (tester) async {
+        final google = _rig(providers: const [SignInProvider.google]);
+        await _pump(
+          tester,
+          google.controller,
+          const AccountPanel(),
+          locale: locale,
+        );
+        await tester.pump();
+        expect(find.text(googleOnly), findsOneWidget);
+
+        final apple = _rig();
+        await _pump(
+          tester,
+          apple.controller,
+          const AccountPanel(key: ValueKey('both')),
+          locale: locale,
+        );
+        await tester.pump();
+        expect(find.text(both), findsOneWidget);
+      });
+    }
+
     testWidgets('signed out, offers Sign in, which opens the sheet', (
       tester,
     ) async {

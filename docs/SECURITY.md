@@ -46,7 +46,7 @@ store release.
 | Request size and floods | **Partly.** Uploads and classify requests have body caps (413), and scans have page and byte limits (D35), but not every route has its own cap. The service runs at most one instance (#666), which bounds the bill, but one instance can still be flooded. *(Since #689 and the review of 2026-12-16, every route with a body reads it under a cap; see below.)* |
 | Dependencies | **Partly.** Dependabot opens weekly updates for pub, uv and GitHub Actions, but nothing failed a build on a known vulnerability. Closed by control 9. |
 | Gaps | Rate limits keyed only by install id (which a caller makes up), no security headers, no proof a request came from the real app, admin token length and guessing unchecked, revoked sign-ins accepted until the token expired, no Firestore backup, no alerts. Closed by D52's ten controls, below. |
-| Passwords | **Not applicable.** Komeet stores none: sign-in is Google or Apple through Firebase. |
+| Passwords | **Not applicable.** Komeet stores none: sign-in is Google through Firebase (Apple too in a build that turns it on, D70). |
 | CSRF | **Not applicable.** The backend sets and reads no cookies; every write needs an install id header, and an account write a bearer token, which a browser never attaches by itself. |
 
 ## What D52 changes

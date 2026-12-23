@@ -60,6 +60,7 @@ import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/restaurant_route.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/browser_history_navigator.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
@@ -231,7 +232,6 @@ class _KetoClubAppState extends State<KetoClubApp> {
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
         builder: (context, _) => MaterialApp(
-          navigatorKey: widget.dependencies.navigatorKey,
           title: appName,
           onGenerateTitle: (_) => documentTitle(null),
           theme: AppTheme.light(),
@@ -250,14 +250,20 @@ class _KetoClubAppState extends State<KetoClubApp> {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          onGenerateRoute: (settings) =>
-              generateRoute(settings, widget.dependencies),
-          // A web deep link opens on the map with its own route above it,
-          // or a not-found page there when the path is not one of ours
-          // (issue #595), never the map alone with no word of why.
-          onGenerateInitialRoutes: (initialRoute) =>
-              generateInitialRoutes(initialRoute, widget.dependencies),
-          onUnknownRoute: notFoundRoute,
+          // No routes here: a navigator MaterialApp builds keeps one browser
+          // entry for the whole app, and Forward has nowhere to go (issue
+          // #644, D67). The builder gets no child, and returns ours.
+          builder: (context, _) => BrowserHistoryNavigator(
+            navigatorKey: widget.dependencies.navigatorKey,
+            onGenerateRoute: (settings) =>
+                generateRoute(settings, widget.dependencies),
+            // A web deep link opens on the map with its own route above it,
+            // or a not-found page there when the path is not one of ours
+            // (issue #595), never the map alone with no word of why.
+            onGenerateInitialRoutes: (initialRoute) =>
+                generateInitialRoutes(initialRoute, widget.dependencies),
+            onUnknownRoute: notFoundRoute,
+          ),
         ),
       ),
     );

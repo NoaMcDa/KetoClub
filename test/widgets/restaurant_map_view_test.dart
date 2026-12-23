@@ -1,6 +1,7 @@
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/restaurant.dart';
@@ -61,6 +62,40 @@ void main() {
       expect(areas.first.contains(32.08, 34.78), isTrue);
       expect(areas.first.west, lessThan(areas.first.east));
     });
+
+    for (final pins in [1, 3]) {
+      testWidgets('its own keyboard stop is named the map, not its first of '
+          '$pins pins (issue #703)', (tester) async {
+        // Arrange
+        final semantics = tester.ensureSemantics();
+        await _pump(
+          tester,
+          restaurants: [
+            for (var i = 0; i < pins; i++)
+              sampleRestaurant('r$i', name: 'Grill $i', latitude: 32.0 + i / 2),
+          ],
+        );
+
+        // Assert
+        expect(
+          tester.getSemantics(find.byType(FlutterMap)),
+          isSemantics(
+            label: _en.mapNavLabel,
+            isFocusable: true,
+            isButton: false,
+          ),
+        );
+        expect(
+          find.semantics.byPredicate(
+            (node) =>
+                node.label.startsWith('Grill 0') &&
+                node.getSemanticsData().flagsCollection.isButton,
+          ),
+          findsOne,
+        );
+        semantics.dispose();
+      });
+    }
 
     testWidgets('credits the tiles it draws', (tester) async {
       // Act
