@@ -639,3 +639,63 @@ def test_corn_beside_the_bread_is_no_corn_tortilla() -> None:
         MenuLine("Chicken taco", "blue corn tortillas"),
     ):
         assert _read(line, forgot)["groups"]["gluten"] == "none"
+
+
+# --- Soup, and bread that is only beside (2026-12-24) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", ["סופה דה טורטייה", "Sopa de tortilla", "מרק של טורטייה", "Tortilla soup"]
+)
+def test_the_bread_of_a_soup_makes_it_no_sandwich(name: str) -> None:
+    given = facts(
+        grains="removable",
+        meat="core",
+        protein_level="medium",
+        carb_facts=["keto_core", "carb_base_or_topping"],
+    )
+    fixed = _read(MenuLine(name, "ציר עגבניות, עוף, רצועות תירס"), given)
+    assert fixed["groups"] == given["groups"]
+    assert "bread" not in fixed
+
+
+@pytest.mark.parametrize(
+    "name", ["מרק / כריך", "מרק עדשים בטורטייה", "Soup, half sandwich", "Soup / wrap"]
+)
+def test_a_soup_beside_a_sandwich_or_in_a_bread_is_read_as_before(name: str) -> None:
+    fixed = _read(MenuLine(name), facts(meat="core", carb_facts=["keto_core"]))
+    assert fixed["groups"]["grains"] == "core"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("מטיאס", "בצל סגול, חמאה ולחם קלוי"),
+        MenuLine("צלי הודו", "חרדל עם טוסט"),
+        MenuLine("Smoked mackerel", "pickled onion, butter and toast"),
+    ],
+)
+def test_bread_in_the_list_of_what_comes_with_it_comes_off(line: MenuLine) -> None:
+    given = _filled(
+        **dict.fromkeys(WHEAT, "core"), carb_facts=["in_bread"], carb_load="high"
+    )
+    assert _letters(_read(line, given)) == "CCCCC"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Something else has flour, or the bread is the dish.
+        MenuLine("צלי הודו", "פתיתים, חמאה ולחם קלוי"),
+        MenuLine("צלי הודו", "חמאה ולחם", "כריכים"),
+        MenuLine("Roast turkey", "on toast"),
+    ],
+)
+def test_bread_that_is_more_than_beside_stays(line: MenuLine) -> None:
+    given = _filled(
+        **dict.fromkeys(WHEAT, "core"), carb_facts=["in_bread"], carb_load="high"
+    )
+    assert _read(line, given)["groups"]["grains"] in ("core", "removable")
+    if line.name.isascii():
+        return
+    assert _letters(_read(line, given))[2] == "N"

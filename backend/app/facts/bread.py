@@ -18,9 +18,9 @@ own words and makes the record say it, whatever the model made of it:
    when it offers gluten-free bread, and for refined grain when it offers whole
    bread.
 
-Bread beside a dish ("עם לחם", "with a roll") is left as the model wrote it: a
-side that can be left. Bread that was cooked with its filling (arayes, a
-quesadilla) is ``core`` in the instructions already.
+Bread beside a dish ("עם לחם", "with a roll") is a side that can be left. A soup
+follows no rule here: its tortilla is in the bowl. Bread that was cooked with
+its filling (arayes, a quesadilla) is ``core`` in the instructions already.
 
 **Which bread.** The name decides, then the heading, then the description. How
 the word stands there matters as much as the word (:class:`Use`): "בבאגט" is
@@ -58,7 +58,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 4
+LOGIC_VERSION: Final = 5
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -358,7 +358,42 @@ def _by_the_rest(line: MenuLine) -> _Kind | None:
     return None
 
 
+_SOUP: Final[Words] = ("מרק|סופה|סופת|צ'ורבה", "soup|sopa|soupe|zuppa|chorba")
+
+
+def _is_a_soup(name: str) -> bool:
+    """Whether the dish is a soup, and a bread in its name is what it is made
+    of ("sopa de tortilla"), not what comes with it or holds it."""
+    soup, bread = find(*_SOUP).search(name), find(*_BREADS).search(name)
+    if soup is None or Use.IS not in uses(name, _SOUP):
+        return False
+    return bread is None or (
+        _OF_IT.fullmatch(name[soup.end() : bread.start()]) is not None
+        and Use.IN not in uses(name, _BREADS)
+    )
+
+
+_OF_IT: Final = re.compile(
+    r"\s+(?:(?:של|דה(?: לה)?|de(?: la)?|di|of)\s+)?", re.IGNORECASE
+)
+
+
+def _only_beside(record: Mapping[str, Any], line: MenuLine) -> bool:
+    """Whether the bread stands only in a list of what comes with the dish:
+    "herring, sour cream, butter and toast"."""
+    return (
+        {"coated", "carb_body"}.isdisjoint(record["carb_facts"])
+        and find(*_BREADS).search(f"{line.name}\n{line.category}") is None
+        and find(*_COOKED_IN_BREAD).search(line.text) is None
+        and find(*_DOUGH).search(line.text) is None
+        and _OTHER_GRAIN.search(line.text) is None
+        and set(uses(line.description, _BREADS)) == {Use.BESIDE}
+    )
+
+
 def _kind(record: Mapping[str, Any], line: MenuLine) -> _Kind | None:
+    if _is_a_soup(line.name):
+        return None
     if sold_as_keto(line) or any(
         _NO_BREAD_OF_GRAIN.search(field) for field in (line.name, line.description)
     ):
@@ -372,7 +407,8 @@ def _kind(record: Mapping[str, Any], line: MenuLine) -> _Kind | None:
         return named
     if _ON_A_PLATE.search(line.name) or "in_bread" not in record["carb_facts"]:
         return None
-    return _by_the_rest(line)
+    kind = _by_the_rest(line)
+    return _Kind.COMES_OFF if kind is None and _only_beside(record, line) else kind
 
 
 # --- What it does to the record ---------------------------------------------------
