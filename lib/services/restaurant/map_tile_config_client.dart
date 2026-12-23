@@ -92,7 +92,7 @@ final class MapTileConfigFailed extends MapTileConfigResult {
 
 /// [MapTileConfigClient] over Komeet's backend's `GET /v1/map/config`.
 ///
-/// Sends no install id, no key and no `Authorization` header: the answer
+/// Sends no key and no `Authorization` header: the answer
 /// is the same for everyone. The body is read only up to [maxBodyBytes].
 ///
 /// Failure mapping: no [baseUrl]: [MapTileConfigFailureReason.notConfigured]

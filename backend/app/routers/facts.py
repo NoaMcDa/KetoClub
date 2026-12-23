@@ -19,7 +19,6 @@ and their order are ``app.services.facts``'s. Failures:
   that would receive the dishes: the app that asks has not told its user
   who that is (#812). Nothing is sent, and no cached answer given.
 * 503 ``budgetSpent``: the month's money is used up.
-* 429 ``rateLimited``: the install's ``FACTS_RATE_LIMIT_*`` bucket is empty.
 * 502 ``badResponse``: the model answered nothing usable.
 * 504 ``timeout``: it did not answer within ``FACTS_DEADLINE_SECONDS``.
 * 422 ``noDishesFound``, ``unsupportedLanguage`` and ``otherLanguage``, and
@@ -28,7 +27,6 @@ and their order are ``app.services.facts``'s. Failures:
 """
 
 import logging
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -38,8 +36,7 @@ from app.schemas import ErrorResponse, FactsRequest, FactsResponse, MenuFactsBod
 from app.services.auth import reject_authorization
 from app.services.diet_fit import keep_fit
 from app.services.facts import FactsContext, read_facts
-from app.services.install_id import require_install_id
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_menu_body
 
 logger = logging.getLogger("ketoclub.facts")
 
@@ -59,13 +56,10 @@ router = APIRouter()
 async def menu_facts(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> FactsResponse:
     """The facts of the body's menu."""
-    context = FactsContext.of(request, install_id)
-    raw = await read_capped_body(
-        request, request.app.state.settings.CLASSIFY_MAX_BODY_BYTES
-    )
+    context = FactsContext.of(request)
+    raw = await read_menu_body(request)
     body = parse_body(FactsRequest, raw)
     if (body.provider or "").casefold() != context.extractor.company.casefold():
         context.metrics.count_facts_refusal("notConfigured")

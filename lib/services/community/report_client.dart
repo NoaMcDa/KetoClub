@@ -7,14 +7,12 @@ import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Sends a diner's report of something on the map to Komeet's review
 /// queue (issue #660): a restaurant that is wrong, closed, offensive or
 /// spam, or a contribution that is.
 ///
-/// No account is needed: a report carries the install id, which the
-/// backend spends on its rate limit and drops, never who sent it. A
+/// No account is needed: a report never says who sent it. A
 /// signed-in diner's report of a contribution also carries their Firebase
 /// ID token, only so the backend can tell whether the owner trusts the
 /// reporter: a trusted reporter's report hides the contribution at once,
@@ -98,7 +96,7 @@ final class ReportFailed extends ReportResult {
 
 /// [ReportClient] over Komeet's backend's report route.
 ///
-/// Sends the install id and, when the build has one, an App Check token
+/// Sends, when the build has one, an App Check token
 /// (the route is a write, D52). A contribution's report also sends
 /// `Authorization: Bearer <Firebase ID token>` while someone is signed in
 /// (D63), asked of [AuthService.idToken] as the report is about to go;
@@ -115,12 +113,10 @@ final class ReportFailed extends ReportResult {
 /// anything else: [ReportFailureReason.badResponse].
 final class BackendReportClient implements ReportClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
-  /// with the install id from [installIdStore] and a token from
-  /// [appCheck], both read per request.
+  /// with a token from [appCheck], read per request.
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     AuthService authService = const UnavailableAuthService(),
     this.timeout = const Duration(seconds: 15),
@@ -128,9 +124,6 @@ final class BackendReportClient implements ReportClient {
     // The fields are private and the parameters are not.
     // ignore: prefer_initializing_formals
     : _client = client,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore,
        // Same reason as above.
        // ignore: prefer_initializing_formals
        _appCheck = appCheck,
@@ -145,7 +138,6 @@ final class BackendReportClient implements ReportClient {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
   final AppCheckTokenProvider _appCheck;
   final AuthService _authService;
 
@@ -191,7 +183,6 @@ final class BackendReportClient implements ReportClient {
             NoIdToken() => null,
           }
         : null;
-    final installId = await _installIdStore.id();
     final appCheckToken = await _appCheck.token();
     final http.Response response;
     try {
@@ -201,7 +192,6 @@ final class BackendReportClient implements ReportClient {
             headers: <String, String>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
-              installIdHeader: installId,
               appCheckHeader: ?appCheckToken,
               if (bearer != null) 'Authorization': 'Bearer $bearer',
             },

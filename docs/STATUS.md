@@ -63,7 +63,7 @@ the launch is GitHub epic #851.
   one step in Xcode that turns them on (`docs/RUNNING_IOS.md`). Until then a Hebrew
   iPhone may show them in English.
 - The speed budgets need a real phone on a real network (#65,
-  `docs/RELEASE.md` section 5).
+  `docs/RELEASE.md` section 7).
 - The web build has been walked in headless Chrome only: in CI, for the
   policy of D60 and in the sweep of 2026-12-22 (#804). Safari and Firefox are
   unseen. `docs/VISUAL_AUDIT.md` compared the screens with the designs, at the
@@ -110,7 +110,8 @@ the launch is GitHub epic #851.
   seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a
   local web build showed them on its map (`docs/SEED_FROM_WEBSITES.md`). The lists
   from OpenStreetMap and Overture have not been read end to end, and the app itself
-  has never read a site in a browser or on a phone.
+  has never opened a site's menu in a browser or on a phone. Only the server reads
+  sites (D73), so a build with no server opens none.
 - The rules for the other diets were checked against dishes written by hand by their
   own author. No dietitian and no diner has read them (D64).
   Only the golden documents and Keton's tools read them, since no app calls either.

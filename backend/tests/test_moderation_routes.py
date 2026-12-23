@@ -14,6 +14,7 @@ from app.config import Settings
 from app.main import create_app
 from app.moderation.contributions import Target, restaurant_report_id
 from app.store import geohash
+from tests.constants import settings_with
 from tests.server_engine import sign_in, trust_uploader
 from tests.store_support import MIXED, TEL_AVIV, menu
 
@@ -30,7 +31,7 @@ def _settings(**overrides: Any) -> Settings:
         "ADMIN_TOKEN": _ADMIN_TOKEN,
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 @pytest.fixture
@@ -334,24 +335,25 @@ def test_a_malformed_report_is_422_and_spends_nothing(
     client: TestClient, body: dict[str, Any]
 ) -> None:
     assert _report(client, body).status_code == 422
-    limiter = client.app.state.report_rate_limiter  # type: ignore[attr-defined]
-    assert limiter.allow(_INSTALL_ID)
+    cap = client.app.state.store_write_cap  # type: ignore[attr-defined]
+    assert cap.used("hour") == 0
 
 
-def test_a_report_needs_an_install_id_and_reads_a_token_only_if_sent(
+def test_a_report_needs_no_install_id_and_reads_a_token_only_if_sent(
     client: TestClient,
 ) -> None:
     _put_restaurant(client)
     body = {"restaurant": _PLACE, "reason": "spam"}
 
-    assert client.post("/v1/reports", json=body).status_code == 400
+    assert client.post("/v1/reports", json=body).status_code == 202
     # D63: a token is optional; one nobody can check is no account at all.
     assert _report(client, body, Authorization="Bearer x").status_code == 202
     assert _report(client, body, Authorization="Basic x").status_code == 202
 
 
-def test_reports_are_rate_limited_per_install() -> None:
-    settings = _settings(REPORT_RATE_LIMIT_PER_MINUTE=2)
+def test_reports_stop_at_half_the_stores_write_cap() -> None:
+    """A report needs no account, so it may take only half the cap (D74)."""
+    settings = _settings(MENU_STORE_WRITES_PER_HOUR=4)
     with TestClient(create_app(settings=settings)) as client:
         _put_restaurant(client)
         body = {"restaurant": _PLACE, "reason": "spam"}
@@ -384,15 +386,6 @@ def test_no_install_id_reaches_a_log_line_or_the_store(
         assert _INSTALL_ID[:8] not in record.getMessage()
     [item] = _call(client, "contributions", "pending", limit=5)
     assert _INSTALL_ID not in repr(item)
-
-
-def test_moderation_off_is_a_plain_404() -> None:
-    with TestClient(create_app(settings=_settings(MODERATION_ENABLED=False))) as off:
-        report = _report(off, {"restaurant": _PLACE, "reason": "spam"})
-        queue = off.get("/v1/admin/queue", headers=_ADMIN)
-
-    assert report.status_code == 404
-    assert queue.status_code == 404
 
 
 # --- the queue is the operator's alone --------------------------------------------

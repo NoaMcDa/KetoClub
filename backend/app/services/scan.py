@@ -110,6 +110,30 @@ class Scanned:
     tail: "KetonTail | None" = None
 
 
+SCAN_MAX_PAGES: Final = 6
+"""The most pages of one scan. With :data:`SCAN_MAX_PAGE_BYTES`, in base64, a
+request is about 24 MiB, under the 32 MiB Cloud Run carries (D35). The app
+keeps to the same two numbers (``lib/utils/constants.dart``, pinned by
+``tests/test_scan_limits.py``)."""
+
+SCAN_MAX_PAGE_BYTES: Final = 3 * 1024 * 1024
+"""The largest page, decoded."""
+
+SCAN_MAX_CONCURRENT_READS: Final = 1
+"""Scans read at once across the server: a photographed page keeps one core
+busy for five to twenty seconds (#571)."""
+
+SCAN_MAX_WAITING: Final = 2
+"""Scans that may wait for their turn; one more is 503 ``busy`` (#769). A
+waiting scan holds its decoded pages, at most 18 MiB."""
+
+SCAN_MAX_WAIT_SECONDS: Final = 30.0
+"""The longest a scan waits for its turn (#764)."""
+
+SCAN_DEADLINE_SECONDS: Final = 75.0
+"""One scan's time, its wait included (#764): the app waits 120 s, and Keton
+may need 40 of them."""
+
 GONE_POLL_SECONDS: Final = 0.5
 """How often a waiting or running scan asks whether its client is there."""
 
@@ -218,8 +242,8 @@ class ScanReader:
         return cls(
             reader=state.page_reader,
             slots=state.scan_slots,
-            max_wait_seconds=state.settings.SCAN_MAX_WAIT_SECONDS,
-            deadline_seconds=state.settings.SCAN_DEADLINE_SECONDS,
+            max_wait_seconds=SCAN_MAX_WAIT_SECONDS,
+            deadline_seconds=SCAN_DEADLINE_SECONDS,
             gone=request.is_disconnected,
         )
 

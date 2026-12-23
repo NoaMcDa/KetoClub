@@ -10,7 +10,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/menu_facts_failure.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 /// The reasons the backend names in an error body, by their wire name.
@@ -29,7 +28,7 @@ const Map<String, MenuFactsFailureReason> _wireReasons =
 /// A [MenuFactsService] over `POST /v1/facts`: one request per menu and no
 /// retry.
 ///
-/// Sends the anonymous install id, for rate limiting only, and never an
+/// Sends nothing about the person or the install, and never an
 /// `Authorization` header. It refuses without consent but looks at neither
 /// the language nor the connection: `KeptMenuFactsService` stands in front
 /// of it.
@@ -39,7 +38,6 @@ final class BackendMenuFactsService implements MenuFactsService {
   const new({
     required this._client,
     required this.baseUrl,
-    required this._installIdStore,
     required this.provider,
     this.timeout = analysisRequestTimeout,
   });
@@ -59,7 +57,6 @@ final class BackendMenuFactsService implements MenuFactsService {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   @override
   Future<MenuFactsResult> factsOf(
@@ -71,14 +68,10 @@ final class BackendMenuFactsService implements MenuFactsService {
     }
     final http.Response response;
     try {
-      final installId = await _installIdStore.id();
       response = await _client
           .post(
             backendRouteUri(baseUrl, path),
-            headers: <String, String>{
-              'Content-Type': 'application/json',
-              backendInstallIdHeader: installId,
-            },
+            headers: <String, String>{'Content-Type': 'application/json'},
             body: jsonEncode(<String, Object?>{
               'menu': menu.toJson(),
               'provider': provider,

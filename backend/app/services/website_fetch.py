@@ -8,11 +8,6 @@ stays in ``app.services.website``.
 
 :func:`fetch_document` applies, in order, for every fetch:
 
-- **The install's budget** (``website_install_limiter``), once per call, so
-  the route is no open proxy: a link hop is a second call and a second spend.
-  It is spent only once the pasted URL has passed the checks below (its
-  form, and its host resolving to public addresses only), so a URL refused
-  before any fetch costs nothing (#690).
 - **One deadline** (``WEBSITE_FETCH_DEADLINE_SECONDS``) for the whole call:
   every hop, its ``robots.txt`` and every body read (#269). The 15 s read
   timeout bounds one read only, so a server dripping a byte at a time could
@@ -35,7 +30,10 @@ stays in ``app.services.website``.
   may pass, and a site that answered and turned the reader away (401,
   403, 429 or 451, or a bot protection's challenge: ``siteRefused``),
   which asking again does not change.
-- **The site's budget** (``website_host_limiter``), per hop, across installs.
+- **The site's pace** (``app.state.site_pace``), per hop, for everyone
+  together: at most ``WEBSITE_HOST_RATE_LIMIT_PER_MINUTE`` fetches of one
+  site in any minute. A pasted link costs at most two, the page and the menu
+  page it links to.
 - **Logged out, named.** Nothing of the inbound request is forwarded; every
   fetch sends ``WEBSITE_USER_AGENT``.
 - **AI opt-outs**: ``X-Robots-Tag: noai`` and ``tdm-reservation: 1`` headers
@@ -57,7 +55,7 @@ query or the body.
 import logging
 import zlib
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 from urllib.parse import urljoin, urlsplit
 
@@ -66,7 +64,7 @@ import httpx
 from fastapi import Request
 
 from app.errors import BackendError
-from app.services.rate_limit import RateLimiter
+from app.services.rate_limit import WindowLimiter
 from app.services.website import (
     DocumentKind,
     RobotsRules,
@@ -82,6 +80,34 @@ from app.services.website import (
 from app.services.website_transport import BlockedAddressError
 
 logger = logging.getLogger("ketoclub.website")
+
+WEBSITE_USER_AGENT: Final = (
+    "KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
+)
+"""Names the reader (robots.txt token ``komeetbot``) and a contact address, so
+a site's owner can see who read the page and how to opt out."""
+
+WEBSITE_HOST_RATE_LIMIT_PER_MINUTE: Final = 6
+"""Fetches of one site in any 60 s, for everyone together."""
+
+WEBSITE_FETCH_DEADLINE_SECONDS: Final = 20.0
+"""One deadline for a whole fetch (#269)."""
+
+WEBSITE_PARSE_BUDGET_SECONDS: Final = 10.0
+"""How long parsing one page or robots.txt may take in its worker thread
+before the request is 504 ``timeout`` (#268)."""
+
+WEBSITE_MAX_HTML_BYTES: Final = 2 * 1024 * 1024
+"""The largest page."""
+
+WEBSITE_MAX_PDF_BYTES: Final = 32 * 1024 * 1024
+"""The largest PDF, read here and never uploaded (D35)."""
+
+WEBSITE_MAX_ROBOTS_BYTES: Final = 512 * 1024
+"""How much of robots.txt is read (RFC 9309 asks for at least 500 KiB)."""
+
+WEBSITE_ROBOTS_TTL_SECONDS: Final = 3600
+"""How long a host's robots.txt is remembered, in memory."""
 
 WEBSITE_TIMEOUT: Final = httpx.Timeout(15.0, connect=5.0)
 MAX_REDIRECTS: Final = 5
@@ -101,6 +127,18 @@ firewall or bot protection to a named crawler), says it asked too often
 to wait out) or will not serve it (451). 502 ``siteRefused``: asking again
 gets the same answer, so the app offers no Try again. Any other non-2xx is
 ``upstreamStatus``, a site that is failing, which may pass."""
+
+
+@dataclass(frozen=True, slots=True)
+class SiteVisitor:
+    """How this process introduces itself to a site, and how long a fetch may
+    take. The seed, which runs the app itself, puts its own in
+    ``app.state.site_visitor``."""
+
+    user_agent: str = WEBSITE_USER_AGENT
+    deadline_seconds: float = field(
+        default_factory=lambda: WEBSITE_FETCH_DEADLINE_SECONDS
+    )
 
 
 def is_bot_wall(response: httpx.Response) -> bool:
@@ -127,32 +165,24 @@ class WebsiteDocument:
 
 
 async def fetch_document(
-    request: Request, url: str, install_id: str, *, judge_page: bool = True
+    request: Request, url: str, *, judge_page: bool = True
 ) -> WebsiteDocument:
     """Fetch ``url`` (following up to five redirects) as HTML or a PDF.
 
-    ``install_id`` keys the install budget and nothing else. With
-    ``judge_page`` (``/v1/website/fetch``), an HTML page that opts out of AI
+    With ``judge_page`` (``/v1/website/fetch``), an HTML page that opts out of AI
     use in its ``<meta>`` tags is 403 ``aiReserved`` and one that renders
     only with JavaScript is 422 ``jsOnlyPage``. The whole call, every hop
     included, ends within ``WEBSITE_FETCH_DEADLINE_SECONDS`` or is 504
     ``timeout``.
     """
-    install_limiter: RateLimiter = request.app.state.website_install_limiter
-
-    def spend_install_budget() -> None:
-        if not install_limiter.allow(install_id):
-            raise BackendError(429, "rateLimited")
-
-    deadline: float = request.app.state.settings.WEBSITE_FETCH_DEADLINE_SECONDS
+    visitor: SiteVisitor = request.app.state.site_visitor
     host = checked_host(url)
     try:
-        with anyio.fail_after(deadline):
+        with anyio.fail_after(visitor.deadline_seconds):
             return await _follow(
                 request,
                 url,
                 judge_page=judge_page,
-                before_first_fetch=spend_install_budget,
             )
     except TimeoutError:
         # The host of the hop that ran out of time is not tracked; the
@@ -166,18 +196,12 @@ async def _follow(
     url: str,
     *,
     judge_page: bool,
-    before_first_fetch: Callable[[], None],
 ) -> WebsiteDocument:
-    """``url``'s document, following redirects. ``before_first_fetch`` runs
-    once, after the pasted URL's own checks and before anything is fetched
-    (robots.txt included), so a URL refused by those checks spends no
-    budget (#690)."""
-    for hop in range(MAX_REDIRECTS + 1):
+    """``url``'s document, following redirects."""
+    for _ in range(MAX_REDIRECTS + 1):
         host = checked_host(url)
         try:
             await _require_public(request, host)
-            if hop == 0:
-                before_first_fetch()
             await _require_robots_allow(request, url, host)
             _require_host_budget(request, host)
             response = await _fetch(request, url)
@@ -277,12 +301,11 @@ async def _robots_for(request: Request, scheme: str, host: str) -> RobotsRules:
     once inflated (RFC 9309 §2.5 lets a crawler stop there); the rest is
     never downloaded.
     """
-    settings = request.app.state.settings
     cache: dict[str, tuple[float, RobotsRules]] = request.app.state.robots_cache
     clock: Callable[[], float] = request.app.state.website_clock
     key = f"{scheme}://{host_in_url(host)}"
     cached = cache.get(key)
-    if cached is not None and clock() - cached[0] < settings.WEBSITE_ROBOTS_TTL_SECONDS:
+    if cached is not None and clock() - cached[0] < WEBSITE_ROBOTS_TTL_SECONDS:
         return cached[1]
 
     response = await _open(request, f"{key}/robots.txt", accept="text/plain")
@@ -295,7 +318,7 @@ async def _robots_for(request: Request, scheme: str, host: str) -> RobotsRules:
             raise BackendError(502, "offline")
         if 200 <= response.status_code < 300:
             content = await _read_body(
-                response, settings.WEBSITE_MAX_ROBOTS_BYTES, truncate=True
+                response, WEBSITE_MAX_ROBOTS_BYTES, truncate=True
             )
             text = decode_page(content, response.headers.get("content-type", ""))
             rules = await run_off_loop(request, lambda: parse_robots(text))
@@ -305,9 +328,7 @@ async def _robots_for(request: Request, scheme: str, host: str) -> RobotsRules:
             rules = RobotsRules()
     finally:
         await response.aclose()
-    _remember(
-        cache, key, (clock(), rules), clock(), settings.WEBSITE_ROBOTS_TTL_SECONDS
-    )
+    _remember(cache, key, (clock(), rules), clock(), WEBSITE_ROBOTS_TTL_SECONDS)
     return rules
 
 
@@ -338,11 +359,11 @@ def _remember(
 
 def _require_host_budget(request: Request, host: str) -> None:
     """Spend one fetch of ``host``'s budget, or refuse with 429
-    ``siteRateLimited``: the site's budget, shared by every install, kept
-    apart from this install's own ``rateLimited`` so the app can say which
-    one ran out (#284)."""
-    limiter: RateLimiter = request.app.state.website_host_limiter
-    if not limiter.allow(host):
+    ``siteRateLimited``: the site's pace, shared by everyone, kept apart
+    from an address's own ``rateLimited`` so the app can say which one ran
+    out (#284)."""
+    pace: WindowLimiter = request.app.state.site_pace
+    if not pace.allow(host):
         raise BackendError(429, "siteRateLimited")
 
 
@@ -380,7 +401,6 @@ async def _read_document(
     request: Request, url: str, response: httpx.Response, *, judge_page: bool
 ) -> WebsiteDocument:
     """Turn a final (non-redirect) response into a document, or an error."""
-    settings = request.app.state.settings
     status = response.status_code
     if status in (404, 410):
         raise BackendError(404, "notFound")
@@ -393,13 +413,13 @@ async def _read_document(
         raise BackendError(403, "aiReserved")
 
     content_type = headers.get("content-type", "")
-    limit = max(settings.WEBSITE_MAX_HTML_BYTES, settings.WEBSITE_MAX_PDF_BYTES)
+    limit = max(WEBSITE_MAX_HTML_BYTES, WEBSITE_MAX_PDF_BYTES)
     declared = headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
         raise BackendError(413, "tooLarge")
 
-    pdf_cap: int = settings.WEBSITE_MAX_PDF_BYTES
-    page_cap: int = settings.WEBSITE_MAX_HTML_BYTES
+    pdf_cap: int = WEBSITE_MAX_PDF_BYTES
+    page_cap: int = WEBSITE_MAX_HTML_BYTES
 
     def cap_for(head: bytes) -> int:
         # Only a PDF may be as large as a PDF's cap (D35): a page, or
@@ -411,11 +431,7 @@ async def _read_document(
     kind = document_kind(content_type, content[:5])
     if kind is None:
         raise BackendError(415, "unsupportedContent")
-    cap = (
-        settings.WEBSITE_MAX_PDF_BYTES
-        if kind == "pdf"
-        else settings.WEBSITE_MAX_HTML_BYTES
-    )
+    cap = WEBSITE_MAX_PDF_BYTES if kind == "pdf" else WEBSITE_MAX_HTML_BYTES
     if len(content) > cap:
         raise BackendError(413, "tooLarge")
     if kind == "pdf":
@@ -461,7 +477,7 @@ async def run_off_loop[T](request: Request, work: Callable[[], T]) -> T:
     and the abandoned thread finishes on its own; the readers' linear-time
     guarantee (``app.website.linear``) is what bounds that.
     """
-    budget: float = request.app.state.settings.WEBSITE_PARSE_BUDGET_SECONDS
+    budget: float = WEBSITE_PARSE_BUDGET_SECONDS
     try:
         with anyio.fail_after(budget):
             return await anyio.to_thread.run_sync(work, abandon_on_cancel=True)
@@ -590,9 +606,9 @@ async def _read_body(
 
 
 def _headers(request: Request, *, accept: str) -> dict[str, str]:
-    settings = request.app.state.settings
+    visitor: SiteVisitor = request.app.state.site_visitor
     return {
-        "User-Agent": settings.WEBSITE_USER_AGENT,
+        "User-Agent": visitor.user_agent,
         "Accept": accept,
         "Accept-Encoding": _ACCEPT_ENCODING,
         "Accept-Language": "he,en;q=0.8",

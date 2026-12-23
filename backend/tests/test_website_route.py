@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.services.website_fetch import WEBSITE_ROBOTS_TTL_SECONDS
+from tests.constants import set_constant
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _PATH = "/v1/website/fetch"
@@ -309,7 +311,7 @@ def test_robots_cache_expires(settings: Settings) -> None:
         robots = web.get(_ROBOTS).mock(return_value=httpx.Response(404))
         web.get(_HOME).mock(return_value=_html())
         _post(client)
-        app.state.website_clock.now += settings.WEBSITE_ROBOTS_TTL_SECONDS + 1
+        app.state.website_clock.now += WEBSITE_ROBOTS_TTL_SECONDS + 1
         _post(client)
     assert robots.call_count == 2
 
@@ -360,7 +362,7 @@ def test_a_javascript_only_page_fails_with_its_own_reason(
 
 
 def test_the_per_host_limit_refuses_the_extra_fetch(settings: Settings) -> None:
-    settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE = 2
+    set_constant("WEBSITE_HOST_RATE_LIMIT_PER_MINUTE", 2)
     with (
         TestClient(_build(settings)) as client,
         respx.mock(assert_all_called=False) as web,
@@ -380,23 +382,11 @@ def test_the_per_host_limit_refuses_the_extra_fetch(settings: Settings) -> None:
     assert other.status_code == 200
 
 
-def test_the_per_install_limit_refuses(settings: Settings) -> None:
-    settings.WEBSITE_RATE_LIMIT_PER_MINUTE = 1
-    with (
-        TestClient(_build(settings)) as client,
-        respx.mock(assert_all_called=False) as web,
-    ):
-        _no_robots(web)
-        web.get(_HOME).mock(return_value=_html())
-        assert _post(client).status_code == 200
-        assert _reason(_post(client)) == "rateLimited"
-
-
-def test_a_refused_url_spends_no_install_budget(settings: Settings) -> None:
+def test_a_refused_url_spends_no_pace(settings: Settings) -> None:
     """#690: a URL refused before any fetch never counts against the
-    install's bucket, so a run of them is never throttled and a good URL
+    pace, so a run of them is never throttled and a good URL
     after them is still fetched."""
-    settings.WEBSITE_RATE_LIMIT_PER_MINUTE = 1
+    set_constant("WEBSITE_HOST_RATE_LIMIT_PER_MINUTE", 1)
     app = _build(
         settings,
         {"localhost": ["127.0.0.1"], "169.254.169.254": ["169.254.169.254"]},
@@ -417,7 +407,7 @@ def test_a_refused_url_spends_no_install_budget(settings: Settings) -> None:
                 assert response.status_code == 400
                 assert _reason(response) == "invalidUrl"
         assert _post(client).status_code == 200
-        assert _reason(_post(client)) == "rateLimited"
+        assert _reason(_post(client)) == "siteRateLimited"
 
 
 def test_a_declared_oversize_body_is_refused(
@@ -439,8 +429,8 @@ def test_a_declared_oversize_body_is_refused(
 
 
 def test_an_oversize_html_page_is_refused(settings: Settings) -> None:
-    settings.WEBSITE_MAX_HTML_BYTES = 100
-    settings.WEBSITE_MAX_PDF_BYTES = 10_000
+    set_constant("WEBSITE_MAX_HTML_BYTES", 100)
+    set_constant("WEBSITE_MAX_PDF_BYTES", 10_000)
     with (
         TestClient(_build(settings)) as client,
         respx.mock(assert_all_called=False) as web,
@@ -452,8 +442,8 @@ def test_an_oversize_html_page_is_refused(settings: Settings) -> None:
 
 
 def test_an_undeclared_oversize_stream_is_cut_off(settings: Settings) -> None:
-    settings.WEBSITE_MAX_HTML_BYTES = 100
-    settings.WEBSITE_MAX_PDF_BYTES = 100
+    set_constant("WEBSITE_MAX_HTML_BYTES", 100)
+    set_constant("WEBSITE_MAX_PDF_BYTES", 100)
 
     async def chunks() -> AsyncIterator[bytes]:
         for _ in range(10):
@@ -491,10 +481,6 @@ def test_an_unusable_url_is_invalid(site_client: TestClient, url: str) -> None:
     response = _post(site_client, url)
     assert response.status_code == 400
     assert _reason(response) == "invalidUrl"
-
-
-def test_a_missing_install_id_is_refused(site_client: TestClient) -> None:
-    assert _post(site_client, install_id=None).status_code == 400
 
 
 @pytest.mark.parametrize("address", ["127.0.0.1", "10.1.2.3", "169.254.169.254"])

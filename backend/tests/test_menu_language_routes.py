@@ -118,7 +118,9 @@ def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> i
 @pytest.fixture
 def keton_client(keton_bundle: Path) -> Iterator[TestClient]:
     """Keton on for every source a route can name, with a roomy bucket."""
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="scan,website")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"scan", "website"})
+    )
     with client(app_settings) as test_client:
         yield test_client
 
@@ -252,7 +254,9 @@ def test_website_menu_answers_an_english_menu_unanalysed_and_unstored(
             200, content=_ENGLISH_PDF, headers={"content-type": "application/pdf"}
         )
     )
-    app = create_app(settings=keton_settings(keton_bundle, KETON_SOURCES="website"))
+    app = create_app(
+        settings=keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website"}))
+    )
 
     async def resolve(host: str) -> list[str]:
         return [_PUBLIC]
@@ -286,7 +290,9 @@ def test_website_menu_names_a_russian_pdf_other_language(
             200, content=_RUSSIAN_PDF, headers={"content-type": "application/pdf"}
         )
     )
-    app = create_app(settings=keton_settings(keton_bundle, KETON_SOURCES="website"))
+    app = create_app(
+        settings=keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website"}))
+    )
 
     async def resolve(host: str) -> list[str]:
         return [_PUBLIC]

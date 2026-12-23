@@ -113,8 +113,7 @@ void main() {
 
         // Assert: the backend read and classified it; nothing else was
         // asked, nothing went to the removed chat route, and no request
-        // carried a key or credentials of any kind — only the anonymous
-        // install id.
+        // carried a key or credentials of any kind.
         expect(network.pathsTo(flowBackendHost), <String>['/v1/website-menu']);
         expect(network.strayHosts, isEmpty);
         for (final request in network.requests) {

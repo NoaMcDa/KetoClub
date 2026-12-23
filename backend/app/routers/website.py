@@ -18,7 +18,7 @@ fenced harder than they are:
   or an unreachable one means the site is not fetched (RFC 9309 §2.3.1.4).
 - **AI opt-outs are honoured**: ``X-Robots-Tag: noai``, ``tdm-reservation:
   1`` and their ``<meta>`` forms.
-- **Per-host and per-install rate limits**, and a size cap per kind.
+- **A pace per site**, and a size cap per kind.
 - **Nothing is kept.** No response is cached or logged; a log line carries
   the host and the outcome only, never the path, the query or the body.
 
@@ -27,16 +27,14 @@ the Dart client maps to a ``MenuFetchFailureReason`` one to one.
 """
 
 import base64
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 
 from app.schemas import WebsiteFetchRequest, WebsiteFetchResponse
-from app.services.install_id import require_install_id
 from app.services.request_body import (
     json_body_openapi,
     parse_body,
-    read_capped_body,
+    read_query_body,
 )
 from app.services.website_fetch import fetch_document
 
@@ -46,7 +44,6 @@ router = APIRouter()
 @router.post("/website/fetch", openapi_extra=json_body_openapi(WebsiteFetchRequest))
 async def fetch_website(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> WebsiteFetchResponse:
     """Fetch ``body.url`` (following up to five redirects) as HTML or PDF.
 
@@ -56,11 +53,9 @@ async def fetch_website(
     ``POST /v1/website-menu`` (#334). The body is read under
     ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689).
     """
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(WebsiteFetchRequest, raw)
-    document = await fetch_document(request, body.url.strip(), install_id)
+    document = await fetch_document(request, body.url.strip())
     if document.kind == "pdf":
         return WebsiteFetchResponse(
             kind="pdf",

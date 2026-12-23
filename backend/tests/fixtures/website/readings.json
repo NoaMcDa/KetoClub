@@ -1,0 +1,3665 @@
+[
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://www.cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "דף הבית אודות התפריט שלנו",
+      "ברוכים הבאים",
+      "ביסטרו שכונתי בלב העיר."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://www.cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אודות",
+        "uri": "https://www.cafe-noir.example/%D7%90%D7%95%D7%93%D7%95%D7%AA"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "התפריט שלנו",
+        "uri": "https://www.cafe-noir.example/page-3"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://www.cafe-noir.example/page-3"
+    },
+    "menuText": null,
+    "name": "hebrew_menu_link.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Cafe Noir"
+          },
+          {
+            "@type": "Restaurant",
+            "hasMenu": {
+              "@type": "Menu",
+              "hasMenuSection": [
+                {
+                  "@type": "MenuSection",
+                  "hasMenuItem": [
+                    {
+                      "@type": "MenuItem",
+                      "description": "Romaine, parmesan, croutons",
+                      "name": "Caesar salad",
+                      "offers": {
+                        "@type": "Offer",
+                        "price": "52",
+                        "priceCurrency": "ILS"
+                      }
+                    },
+                    {
+                      "@type": "MenuItem",
+                      "description": "nameless, skipped",
+                      "name": "  "
+                    }
+                  ],
+                  "name": "Starters"
+                },
+                {
+                  "@type": "MenuSection",
+                  "hasMenuItem": {
+                    "@type": "MenuItem",
+                    "description": "300 g, with fries",
+                    "name": "Entrecote steak"
+                  },
+                  "hasMenuSection": {
+                    "@type": "MenuSection",
+                    "hasMenuItem": [
+                      {
+                        "@type": "MenuItem",
+                        "name": "Spaghetti carbonara"
+                      }
+                    ],
+                    "name": "Pasta"
+                  },
+                  "name": "Mains"
+                }
+              ],
+              "name": "Dinner"
+            },
+            "name": "Cafe Noir"
+          }
+        ]
+      }
+    ],
+    "jsonLdCategories": [
+      {
+        "dishes": [
+          {
+            "description": "Romaine, parmesan, croutons",
+            "id": "j1",
+            "name": "Caesar salad",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-1",
+        "name": "Starters"
+      },
+      {
+        "dishes": [
+          {
+            "description": "300 g, with fries",
+            "id": "j2",
+            "name": "Entrecote steak",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-2",
+        "name": "Mains"
+      },
+      {
+        "dishes": [
+          {
+            "description": "",
+            "id": "j3",
+            "name": "Spaghetti carbonara",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-3",
+        "name": "Pasta"
+      }
+    ],
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Cafe Noir",
+      "Open daily 12:00 to 23:00.",
+      "Menu"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/menu"
+      }
+    ],
+    "located": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "Romaine, parmesan, croutons",
+              "id": "j1",
+              "name": "Caesar salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-1",
+          "name": "Starters"
+        },
+        {
+          "dishes": [
+            {
+              "description": "300 g, with fries",
+              "id": "j2",
+              "name": "Entrecote steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-2",
+          "name": "Mains"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "j3",
+              "name": "Spaghetti carbonara",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-3",
+          "name": "Pasta"
+        }
+      ],
+      "kind": "jsonLd"
+    },
+    "menuText": null,
+    "name": "jsonld_menu.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Home About Click here",
+      "Welcome",
+      "A neighbourhood bistro."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Home",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "About",
+        "uri": "https://cafe-noir.example/about%FF.html"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Click here",
+        "uri": "https://cafe-noir.example/%FA%F4%F8%E9%E8.html"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/%FA%F4%F8%E9%E8.html"
+    },
+    "menuText": null,
+    "name": "legacy_encoded_menu_link.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Welcome to Cafe Noir",
+      "A neighbourhood bistro since 1998.",
+      "Order from our menu on Wolt",
+      "Email us"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Home",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "About",
+        "uri": "https://cafe-noir.example/about"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Our food",
+        "uri": "https://cafe-noir.example/food/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Order from our menu on Wolt",
+        "uri": "https://wolt.com/en/isr/tel-aviv/restaurant/cafe-noir"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/food/menu/"
+    },
+    "menuText": null,
+    "name": "menu_link.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Home | About | Menu",
+      "Starters",
+      "Caesar salad 52",
+      "romaine, parmesan, croutons",
+      "soup of the day 38 NIS",
+      "Mains",
+      "• Grilled salmon ₪ 96",
+      "Burger & fries 74",
+      "Open Sunday-Thursday 12-23",
+      "Tel 03-5551234"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Starters:\nCaesar salad\n- romaine, parmesan, croutons\nSoup of the day\nMains:\nGrilled salmon\nBurger & fries",
+    "name": "menu_page_inline_prices.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "romaine, parmesan, croutons",
+              "id": "p1",
+              "name": "Caesar salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Soup of the day",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Starters"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Grilled salmon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Burger & fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Mains"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "a68be95e",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "סלטים",
+      "סלט קיסר",
+      "חסה, פרמזן וקרוטונים",
+      "52 ₪",
+      "סלט יווני",
+      "עגבניות, מלפפון, פטה",
+      "48",
+      "עיקריות",
+      "אנטריקוט",
+      "300 גרם עם צ׳יפס",
+      "₪128",
+      "פסטה ברוטב שמנת",
+      "69"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט",
+        "uri": "https://cafe-noir.example/menu"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "צור קשר",
+        "uri": "https://cafe-noir.example/contact"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/menu"
+    },
+    "menuText": "סלטים:\nסלט קיסר\n- חסה, פרמזן וקרוטונים\nסלט יווני\n- עגבניות, מלפפון, פטה\nעיקריות:\nאנטריקוט\n- 300 גרם עם צ׳יפס\nפסטה ברוטב שמנת",
+    "name": "menu_page_separate_prices.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "חסה, פרמזן וקרוטונים",
+              "id": "p1",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות, מלפפון, פטה",
+              "id": "p2",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "300 גרם עם צ׳יפס",
+              "id": "p3",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "פסטה ברוטב שמנת",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "681625e2",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://www.cafe.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט בהתאמה",
+      "תפריט חלבי",
+      "תפריט בשרי",
+      "ברוכים הבאים"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט בהתאמה",
+        "uri": "https://www.cafe.example/contacts/contact/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט חלבי",
+        "uri": "https://www.cafe.example/dairy_menu/morning/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט בשרי",
+        "uri": "https://www.cafe.example/meat_menu/morning/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://www.cafe.example/dairy_menu/morning/"
+    },
+    "menuText": null,
+    "name": "menu_text_link_first.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ראשונות",
+      "חציל שרוף באש",
+      "מנה צמחונית",
+      "מנה ללא גלוטן",
+      "48",
+      "טחינה, שמן זית, עגבניות שרי ופלפל חריף",
+      "כרובית וברוקולי פריכים",
+      "מנה טבעונית",
+      "52",
+      "רוטב יוגורט, לימון כבוש ועשבי תיבול",
+      "עיקריות",
+      "שניצל עוף",
+      "67",
+      "פירורי לחם, תפוחי אדמה מעוכים וסלט ירוק",
+      "סטייק אנטריקוט",
+      "ללא גלוטן",
+      "128",
+      "300 גרם, חמאת עשבים, צ׳יפס בצד"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "בית",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אוכל",
+        "uri": "https://cafe-noir.example/menu/food"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/menu/food"
+    },
+    "menuText": "ראשונות:\nחציל שרוף באש\n- טחינה, שמן זית, עגבניות שרי ופלפל חריף\nכרובית וברוקולי פריכים\n- רוטב יוגורט, לימון כבוש ועשבי תיבול\nעיקריות:\nשניצל עוף\n- פירורי לחם, תפוחי אדמה מעוכים וסלט ירוק\nסטייק אנטריקוט\n- 300 גרם, חמאת עשבים, צ׳יפס בצד",
+    "name": "name_price_description_menu.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "טחינה, שמן זית, עגבניות שרי ופלפל חריף",
+              "id": "p1",
+              "name": "חציל שרוף באש",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "רוטב יוגורט, לימון כבוש ועשבי תיבול",
+              "id": "p2",
+              "name": "כרובית וברוקולי פריכים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "פירורי לחם, תפוחי אדמה מעוכים וסלט ירוק",
+              "id": "p3",
+              "name": "שניצל עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "300 גרם, חמאת עשבים, צ׳יפס בצד",
+              "id": "p4",
+              "name": "סטייק אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "7dcdb2f5",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ארוחות בוקר",
+      "ארוחת בוקר ישראלית",
+      "ארוחת הבוקר מוגשת עם סלסלת לחמים, סלט קצוץ, גבינות וממרחים",
+      "מחיר: 89 שקלים",
+      "שקשוקה",
+      "עגבניות, פלפלים ושתי ביצים, מוגשת עם לחם",
+      "מחיר: 64 שקלים",
+      "חביתת ירק",
+      "שלוש ביצים, עשבי תיבול וסלט ירוק",
+      "מחיר: 58 ש\"ח"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "ארוחות בוקר:\nארוחת בוקר ישראלית\n- ארוחת הבוקר מוגשת עם סלסלת לחמים, סלט קצוץ, גבינות וממרחים\nשקשוקה\n- עגבניות, פלפלים ושתי ביצים, מוגשת עם לחם\nחביתת ירק\n- שלוש ביצים, עשבי תיבול וסלט ירוק",
+    "name": "price_label_menu.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "ארוחת הבוקר מוגשת עם סלסלת לחמים, סלט קצוץ, גבינות וממרחים",
+              "id": "p1",
+              "name": "ארוחת בוקר ישראלית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות, פלפלים ושתי ביצים, מוגשת עם לחם",
+              "id": "p2",
+              "name": "שקשוקה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "שלוש ביצים, עשבי תיבול וסלט ירוק",
+              "id": "p3",
+              "name": "חביתת ירק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ארוחות בוקר"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "7edeae31",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Cafe Noir",
+      "A neighbourhood bistro since 1998. Lunch from 45.",
+      "Book a table: call us any day."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Home",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "About",
+        "uri": "https://cafe-noir.example/about"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Contact",
+        "uri": "https://cafe-noir.example/contact"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "no_menu.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "חיים בריאים",
+      "ינואר 2027",
+      "א",
+      "ב",
+      "ג",
+      "ד",
+      "ה",
+      "ו",
+      "ש",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "סדנת נשימה ורוגע סדנת נשימה ורוגע",
+      "6",
+      "7",
+      "8",
+      "הרצאה על שינה טובה הרצאה על שינה טובה",
+      "9",
+      "10",
+      "11",
+      "12",
+      "יום עיון בתזונה 13 יום עיון בתזונה 13",
+      "14",
+      "15",
+      "16",
+      "טיול הליכה בכרמל טיול הליכה בכרמל",
+      "17",
+      "18",
+      "19",
+      "20",
+      "כנס פעילות גופנית כנס פעילות גופנית",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "כתבות אחרונות",
+      "איך לבנות שגרת בוקר בריאה בלי לוותר על השינה",
+      "חמישה הרגלים קטנים שמשנים את היום"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_events_calendar.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "מגזין העיר",
+      "אופנה",
+      "רשת מקומית משיקה קולקציית חורף: סוודרים, מעילים וצעיפים, 199 עד 449 שקלים",
+      "הקולקציה כוללת סריגים עבים, מעילי צמר ארוכים וצעיפים בגווני אדמה, לנשים ולגברים, ותגיע לחנויות כבר בשבוע הבא.",
+      "מבצע סוף העונה",
+      "שלוש חנויות במרכז העיר מציעות הנחות של עד חמישים אחוז על פריטי הקיץ האחרונים, עד גמר המלאי.",
+      "ראיון עם שתי מעצבות צעירות",
+      "הן התחילו בסטודיו קטן בדירה, והיום הבגדים שלהן נמכרים בשלוש ערים. שוחחנו איתן על בדים, צבעים ועל הדרך.",
+      "תרבות",
+      "הזמר המוכר יעלה ערב שירים חדש באולם העירוני עם הרכב של חמישה נגנים, בכרטיס של 120 שקלים",
+      "הערב ישלב שירים מכל שנות הקריירה לצד שלושה שירים שטרם יצאו, והכרטיסים כבר נמכרים באתר האולם.",
+      "תערוכה חדשה בגלריה",
+      "צלמת צעירה מציגה סדרת עבודות על הים בחורף, בין סערה לשקט, עד סוף החודש הבא.",
+      "אוכל",
+      "פסטיבל שמן זית בגליל: התפריט המיוחד של מסעדת הכרם",
+      "שש מנות וששה זנים של שמן זית, מסלק צלוי ועד גלידת שמן זית, בכל סופי השבוע של החודש.",
+      "מתכון לחורף: מרק עדשים כתומות",
+      "מרק סמיך ומחמם שמוכן בחצי שעה, עם כמון, לימון ומעט שמן זית בסוף.",
+      "קולנוע",
+      "סרט האנימציה האהוב מגיע לבתי הקולנוע באוגוסט 2027"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "התפריט המיוחד של מסעדת הכרם",
+        "uri": "https://cafe-noir.example/articles/olive-oil-festival"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/articles/olive-oil-festival"
+    },
+    "menuText": null,
+    "name": "not_a_menu_news_headlines.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "חוג הקסמים לילדים – נפתחת שנה חדשה!",
+      "ההרשמה לשנה הבאה פתוחה עכשיו",
+      "לפרטים והרשמה ←",
+      "2",
+      "סניפים בעיר",
+      "הקהל מספר",
+      "ביקורות אמיתיות מגוגל, משני הסניפים שלנו",
+      "ערב מושלם, הילדים צחקו בלי הפסקה",
+      "מיכל · שכונת הפארק",
+      "4.8",
+      "הקוסם הכי טוב שראינו, ממליצים בחום",
+      "יואב · מרכז העיר",
+      "5",
+      "מופע מקצועי ומצחיק לכל הגילים",
+      "רונית · הגבעה",
+      "4.9",
+      "מופע בגן הבוטני",
+      "חוויה קסומה בין העצים, קיץ 2027"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_reviews.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "המטבח של סבתא",
+      "תוכן העניינים",
+      "פרק 1",
+      "כופתאות ובצקים",
+      "הכופתאות הן לב המטבח הזה: בצק דק, מילוי עשיר וכלל אחד שכל ילד לומד מוקדם, אוכלים אותן בידיים ולא משאירים כלום בצלחת.",
+      "4 מתכונים ←",
+      "פרק 2",
+      "מאפים לשבת",
+      "כל מאפה מתחיל באותה שאלה פשוטה: כמה קמח, כמה מים וכמה סבלנות, והתשובה משתנה מבית לבית ומדור לדור.",
+      "4 מתכונים ←",
+      "פרק 3",
+      "חצילים ואגוזים",
+      "אם יש צמד אחד שמגדיר את המטבח, זה חציל ואגוז. האגוז אינו קישוט, הוא מסמיך ומחליף את השמנת לגמרי.",
+      "4 מתכונים ←",
+      "פרק 4",
+      "סלטים ומטבלים",
+      "שולחן חג מתחיל תמיד באותו אופן: הרבה צלחות קטנות שמגיעות יחד, לא כמנה ראשונה אלא כבסיס לכל הארוחה.",
+      "4 מתכונים ←",
+      "פרק 5",
+      "מרקים",
+      "המרקים נעים בין שני קצוות: מרק סמיך שהוא כמעט תבשיל, ומרק צלול וחמצמץ שנועד לפתוח את התיאבון.",
+      "4 מתכונים ←",
+      "פרק 6",
+      "קינוחים",
+      "המתוק כאן נשען על פירות, דבש ואגוזים, ולרוב הוא פחות מתוק ממה שמצפים, ובדיוק בגלל זה קל לאכול ממנו עוד.",
+      "4 מתכונים ←"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_table_of_contents.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Wine list",
+      "About us",
+      "Download our menu",
+      "We are open every day."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Wine list",
+        "uri": "https://cafe-noir.example/files/wine-list.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "About us",
+        "uri": "https://cafe-noir.example/about"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Download our menu",
+        "uri": "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
+    },
+    "menuText": null,
+    "name": "pdf_link.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://grill.example/menu/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט",
+      "ראשונות",
+      "סלט עגבניות 38",
+      "עגבניות שרי, בצל סגול, שמן זית",
+      "חציל על האש 42",
+      "עיקריות",
+      "סטייק אנטריקוט 128",
+      "300 גרם, מלח גס",
+      "דג מוסר על הגריל 112"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://grill.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט",
+        "uri": "https://grill.example/menu/"
+      },
+      {
+        "hreflang": "en-us",
+        "language": "en",
+        "text": "EN",
+        "uri": "https://grill.example/en/menu-2/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://grill.example/en/menu-2/"
+    },
+    "menuText": "ראשונות:\nסלט עגבניות\n- עגבניות שרי, בצל סגול, שמן זית\nחציל על האש\nעיקריות:\nסטייק אנטריקוט\n- 300 גרם, מלח גס\nדג מוסר על הגריל",
+    "name": "language_switcher_menu_page.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עגבניות שרי, בצל סגול, שמן זית",
+              "id": "p1",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל על האש",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "300 גרם, מלח גס",
+              "id": "p3",
+              "name": "סטייק אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "דג מוסר על הגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "6faf5188",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://grill.example/menu/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "התפריטים שלנו",
+      "עסקיות",
+      "בר",
+      "אנחנו פתוחים כל ערב משש."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ע",
+        "uri": "https://grill.example/menu/"
+      },
+      {
+        "hreflang": "en-us",
+        "language": "en",
+        "text": "EN",
+        "uri": "https://grill.example/en/menu-2/dinner/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "עסקיות",
+        "uri": "https://grill.example/menu/lunch/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "בר",
+        "uri": "https://grill.example/menu/bar/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://grill.example/menu/lunch/"
+    },
+    "menuText": null,
+    "name": "language_switcher_before_hebrew_tab.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "דף הבית",
+      "תפריט",
+      "MENU",
+      "צור קשר",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית 18",
+      "חומוס עבודת יד 32",
+      "מהים",
+      "פילה לברק 118",
+      "שרימפס בחמאה ושום 96"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "דף הבית",
+        "uri": "https://fish.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://fish.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98-2/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "MENU",
+        "uri": "https://fish.example/menu-2/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "צור קשר",
+        "uri": "https://fish.example/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://fish.example/menu-2/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\nחומוס עבודת יד\nמהים:\nפילה לברק\nשרימפס בחמאה ושום",
+    "name": "english_menu_label.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חומוס עבודת יד",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "פילה לברק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "שרימפס בחמאה ושום",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "מהים"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "215bea0a",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט ערב",
+      "תפריט טעימות",
+      "ENGLISH",
+      "English Menu",
+      "Business Menu",
+      "הצהרת נגישות",
+      "תפריט",
+      "התפריט מתחלף לפי העונה."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט ערב",
+        "uri": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט טעימות",
+        "uri": "https://bistro.example/files/tasting.png"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "ENGLISH",
+        "uri": "https://bistro.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English Menu",
+        "uri": "https://bistro.example/english-menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Business Menu",
+        "uri": "https://bistro.example/business-menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "הצהרת נגישות",
+        "uri": "https://bistro.example/files/accessibility.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://bistro.example/english-menu/"
+    },
+    "menuText": null,
+    "name": "english_menu_in_path.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "דף הבית אוכל Menu",
+      "ברוכים הבאים",
+      "ביסטרו שכונתי בלב העיר."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "דף הבית",
+        "uri": "https://bistro.example/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אוכל",
+        "uri": "https://bistro.example/food/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://bistro.example/en/food/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://bistro.example/food/"
+    },
+    "menuText": null,
+    "name": "english_menu_twin.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://bistro.example/en/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט Menu About",
+      "Welcome",
+      "A neighbourhood bistro in the heart of the city."
+    ],
+    "links": [
+      {
+        "hreflang": "he",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://bistro.example/he/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://bistro.example/en/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "About",
+        "uri": "https://bistro.example/en/about/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://bistro.example/he/menu/"
+    },
+    "menuText": null,
+    "name": "english_page_language_links.html",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ראשי English",
+      "תפריט",
+      "פתיחים",
+      "לחם הבית // 24 ₪",
+      "עם חמאה מלוחה ושמן זית.",
+      "סלט עגבניות // 46 ₪",
+      "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+      "טרטר דג // 64 ₪",
+      "דג ים, צ'ילי ירוק ועשבים.",
+      "עיקריות",
+      "אנטריקוט 300 גרם // 168 ₪",
+      "שיפודי עוף // 82 ₪",
+      "מוגש עם סלט ירוק וטחינה.",
+      "כוס יין 35/30"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "ראשי",
+        "uri": "https://cafe-noir.example/"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "English",
+        "uri": "https://cafe-noir.example/english-menu/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/english-menu/"
+    },
+    "menuText": "פתיחים:\nלחם הבית\n- עם חמאה מלוחה ושמן זית.\nסלט עגבניות\n- עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.\nטרטר דג\n- דג ים, צ'ילי ירוק ועשבים.\nעיקריות:\nאנטריקוט 300 גרם\nשיפודי עוף",
+    "name": "menu_page_double_slash_prices.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם חמאה מלוחה ושמן זית.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות שרי, בצל סגול, זעתר טרי, שמן זית ולימון.",
+              "id": "p2",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים, צ'ילי ירוק ועשבים.",
+              "id": "p3",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "פתיחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "אנטריקוט 300 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפודי עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "991ce92c",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://grill-house.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "About the restaurant",
+      "A family grill by the old port, serving the dishes of the north since 1990.",
+      "The restaurant menu",
+      "חומוס עם גרגרים",
+      "חציל קלוי עם טחינה",
+      "סלט ירקות קצוץ",
+      "כבד עוף על הפלנצ'ה",
+      "שיפוד פרגית",
+      "32 ש”ח",
+      "38 ש”ח",
+      "34/28 ש”ח",
+      "58 ש”ח",
+      "72 ש”ח",
+      "Reviews",
+      "Great service, fresh salads, we will come again."
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Accessibility statement",
+        "uri": "https://grill-house.example/wp-content/uploads/2026/01/%D7%94%D7%A6%D7%94%D7%A8%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "The restaurant menu:\nחומוס עם גרגרים\nחציל קלוי עם טחינה\nסלט ירקות קצוץ\nכבד עוף על הפלנצ'ה\nשיפוד פרגית",
+    "name": "dish_column_with_accessibility_pdf.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס עם גרגרים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חציל קלוי עם טחינה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט ירקות קצוץ",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "כבד עוף על הפלנצ'ה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "שיפוד פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "The restaurant menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9a4164cc",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://bistro.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "תפריט",
+      "ראשונות",
+      "לחם הבית // 26 ₪",
+      "בציפוי שמן זית ומלח ים.",
+      "קרפצ'יו בקר // 64 ₪",
+      "פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור",
+      "מוגש עם רוקט ושבבי פרמזן",
+      "סלט עלים // 52 ₪",
+      "חסות, עשבי תיבול, אגוזים קלויים,",
+      "ובצל סגול",
+      "טרטר דג // 66 ₪",
+      "דג ים טרי עם צ'ילי ירוק ושמן זית",
+      "ובצל ירוק.",
+      "ריזוטו פטריות // 64 ₪",
+      "פטריות יער, ירקות שורש,",
+      "יין לבן ופרמזן.",
+      "עיקריות",
+      "אנטריקוט על העצם // 62 ₪ ל100 ג'",
+      "נתח מיושן על הגריל",
+      "פילה בקר 250 גרם // 210 ₪",
+      "שיפודי פרגית // 88 ₪",
+      "מוגש עם סלט ירוק וטחינה."
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "ראשונות:\nלחם הבית\n- בציפוי שמן זית ומלח ים.\nקרפצ'יו בקר\n- פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן\nסלט עלים\n- חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול\nטרטר דג\n- דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.\nריזוטו פטריות\n- פטריות יער, ירקות שורש, יין לבן ופרמזן.\nעיקריות:\nאנטריקוט על העצם\n- נתח מיושן על הגריל\nפילה בקר 250 גרם\nשיפודי פרגית",
+    "name": "menu_page_wrapped_descriptions.html",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי שמן זית ומלח ים.",
+              "id": "p1",
+              "name": "לחם הבית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "פרוסות בקר דקות עם לימון, שמן זית ופלפל שחור מוגש עם רוקט ושבבי פרמזן",
+              "id": "p2",
+              "name": "קרפצ'יו בקר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "חסות, עשבי תיבול, אגוזים קלויים, ובצל סגול",
+              "id": "p3",
+              "name": "סלט עלים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "דג ים טרי עם צ'ילי ירוק ושמן זית ובצל ירוק.",
+              "id": "p4",
+              "name": "טרטר דג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "פטריות יער, ירקות שורש, יין לבן ופרמזן.",
+              "id": "p5",
+              "name": "ריזוטו פטריות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "נתח מיושן על הגריל",
+              "id": "p6",
+              "name": "אנטריקוט על העצם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "פילה בקר 250 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p8",
+              "name": "שיפודי פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b2142667",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Salad 42 shekels",
+      "Soup 30 shkalim",
+      "Steak 98 NIS",
+      "Cola price: 12"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Salad\nSoup\nSteak\nCola",
+    "name": "inline_currency_words",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Cola",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b57e568c",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Tel Aviv, Dizengoff 99",
+      "Salad 42",
+      "Soup 30",
+      "Steak 98",
+      "Herzl St 12"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Salad\nSoup\nSteak",
+    "name": "inline_addresses_are_not_dishes",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c90737d9",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Salad",
+      "Greens",
+      "42",
+      "Soup",
+      "Lentils",
+      "30",
+      "Steak",
+      "Aged",
+      "98"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Salad\n- Greens\nSoup\n- Lentils\nSteak\n- Aged",
+    "name": "inline_screen_reader_text",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "Greens",
+              "id": "p1",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Lentils",
+              "id": "p2",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Aged",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "fbd004a1",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Today"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Today",
+        "uri": "https://cafe-noir.example/docs/today.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/docs/today.pdf"
+    },
+    "menuText": null,
+    "name": "inline_any_pdf",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": "/our-food"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "Menu"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/menu"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_has_menu_first",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      [
+        {
+          "hasMenu": {
+            "url": "https://x.example/m"
+          }
+        },
+        {
+          "@type": "Menu",
+          "url": "/food"
+        }
+      ]
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://x.example/m",
+    "lines": [],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://x.example/m"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_has_menu_object_and_menu_url",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      [
+        {
+          "hasMenu": "mailto:a@b.c"
+        },
+        {
+          "hasMenu": "http://[bad"
+        },
+        {
+          "hasMenu": 7
+        }
+      ]
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_bad_has_menu",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": [
+          "Menu",
+          "CreativeWork"
+        ],
+        "hasMenuItem": [
+          {
+            "@type": "MenuItem",
+            "name": " Soup "
+          },
+          "not an item",
+          {
+            "name": "  "
+          }
+        ]
+      }
+    ],
+    "jsonLdCategories": [
+      {
+        "dishes": [
+          {
+            "description": "",
+            "id": "j1",
+            "name": "Soup",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-1",
+        "name": "Menu"
+      }
+    ],
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "j1",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-1",
+          "name": "Menu"
+        }
+      ],
+      "kind": "jsonLd"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_items_on_menu",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@graph": [
+          {
+            "@type": "Menu",
+            "hasMenuSection": [
+              {
+                "@type": "MenuSection",
+                "hasMenuItem": {
+                  "description": "Aged",
+                  "name": "Steak"
+                },
+                "hasMenuSection": [
+                  {
+                    "hasMenuItem": [
+                      {
+                        "name": "Bream"
+                      }
+                    ],
+                    "name": "Fish"
+                  }
+                ]
+              }
+            ],
+            "name": "Dinner"
+          }
+        ]
+      }
+    ],
+    "jsonLdCategories": [
+      {
+        "dishes": [
+          {
+            "description": "Aged",
+            "id": "j1",
+            "name": "Steak",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-1",
+        "name": "Dinner"
+      },
+      {
+        "dishes": [
+          {
+            "description": "",
+            "id": "j2",
+            "name": "Bream",
+            "options": [],
+            "page": null,
+            "price": 0.0
+          }
+        ],
+        "id": "jsonld-2",
+        "name": "Fish"
+      }
+    ],
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "Aged",
+              "id": "j1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-1",
+          "name": "Dinner"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "j2",
+              "name": "Bream",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "jsonld-2",
+          "name": "Fish"
+        }
+      ],
+      "kind": "jsonLd"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_nested_sections_graph",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "About Food"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "About",
+        "uri": "https://cafe-noir.example/about%FF.html"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Food",
+        "uri": "https://cafe-noir.example/menu%FF"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/menu%FF"
+    },
+    "menuText": null,
+    "name": "inline_malformed_escapes",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/menu",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Menu again"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu again",
+        "uri": "https://cafe-noir.example/menu?x=1"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/menu?x=1"
+    },
+    "menuText": null,
+    "name": "inline_link_back_to_self",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": [
+          "https://wolt.com/he/isr/tel-aviv/restaurant/cafe-noir",
+          {
+            "url": "https://www.10bis.co.il/next/restaurants/menu/delivery/42"
+          },
+          "/our-food"
+        ]
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "Menu"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/menu"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_platform_has_menu_is_skipped",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Menu Menu Menu תפריט Menu Menu Menu Menu Menu Menu Today"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://wolt.com./files/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://wolt.com/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://cdn.wolt.com/cafe-noir/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://wolt.app.link/cafe-noir.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://www.10bis.co.il/menus/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://pay.tabit.cloud/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://tabitisrael.co.il/tabit-order/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://www.tabitorder.co.il/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://tabit.us/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://ontopo.com/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Today",
+        "uri": "https://cafe-noir.example/docs/today.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/docs/today.pdf"
+    },
+    "menuText": null,
+    "name": "inline_platform_links_are_skipped",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "https://tabitisrael.co.il/tabit-order?siteName=cafe-noir"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Menu"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://wolt.com/menu.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_platform_only_links_find_nothing",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://ontopo.co.il/en/cafe-noir/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "menu"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu תפריט"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu"
+      },
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "תפריט",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_page_on_a_platform_links_nowhere",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Today"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Menu",
+        "uri": "https://notwolt.com/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Today",
+        "uri": "https://cafe-noir.example/docs/today.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://notwolt.com/menu.pdf"
+    },
+    "menuText": null,
+    "name": "inline_platform_lookalike_pdf_is_a_website",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "https://wolt.com.example/menu"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://wolt.com.example/menu",
+    "lines": [],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://wolt.com.example/menu"
+    },
+    "menuText": null,
+    "name": "inline_platform_lookalike_has_menu_is_a_website",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe.example/he/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu PDF Other Top JS Mail Blank Up Proto-relative No href"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "Menu",
+        "uri": "https://cafe.example/he/menu"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "PDF",
+        "uri": "https://cafe.example/files/m.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Other",
+        "uri": "https://other.example/x?a=1&b=2"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Up",
+        "uri": "https://cafe.example/up/MENU.PDF"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "Proto-relative",
+        "uri": "https://www.cafe.example/menu"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe.example/up/MENU.PDF"
+    },
+    "menuText": null,
+    "name": "inline_links_resolution",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Salad 40",
+      "Soup 30"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_too_few_prices",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Kebab 50",
+      "With tahini, salad",
+      "Grill",
+      "Steak 90",
+      "Aged 30 days",
+      "From the farm",
+      "Desserts",
+      "Tiramisu 40",
+      "Classic"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Kebab\n- With tahini, salad\nGrill:\nSteak\n- Aged 30 days From the farm\nDesserts:\nTiramisu",
+    "name": "inline_prices_inline_gaps",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "With tahini, salad",
+              "id": "p1",
+              "name": "Kebab",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "Aged 30 days From the farm",
+              "id": "p2",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Grill"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Tiramisu",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Desserts"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "128b930e",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Steak 90",
+      "Aged thirty days on the bone",
+      "served with chimichurri and fries",
+      "Salad 40",
+      "Lettuce, radish, walnuts,",
+      "and feta",
+      "Burger 60",
+      "House sauce.",
+      "Soup 30",
+      "Roasted tomato and basil",
+      "with cream.",
+      "Fish 80",
+      "Sea bass, lemon,",
+      "capers and herbs",
+      "Desserts",
+      "Tiramisu 40"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Steak\n- Aged thirty days on the bone served with chimichurri and fries\nSalad\n- Lettuce, radish, walnuts, and feta\nBurger\n- House sauce.\nSoup\n- Roasted tomato and basil with cream.\nFish\n- Sea bass, lemon, capers and herbs\nDesserts:\nTiramisu",
+    "name": "inline_prices_wrapped_descriptions",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "Aged thirty days on the bone served with chimichurri and fries",
+              "id": "p1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Lettuce, radish, walnuts, and feta",
+              "id": "p2",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "House sauce.",
+              "id": "p3",
+              "name": "Burger",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Roasted tomato and basil with cream.",
+              "id": "p4",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Sea bass, lemon, capers and herbs",
+              "id": "p5",
+              "name": "Fish",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Tiramisu",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Desserts"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c741f15d",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "פריים ריב // 65 ₪ ל100 ג'",
+      "אסאדו 58 ₪ ל-100 גרם",
+      "נקניקיות 120 לק\"ג",
+      "Prime rib 65 NIS per 100g",
+      "Brisket 60 / 100 g.",
+      "Sausages 110 per kg",
+      "Steak 300 גרם",
+      "Wine 35 per glass",
+      "Platter 90 ל2"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "פריים ריב\nאסאדו\nנקניקיות\nPrime rib\nBrisket\nSausages",
+    "name": "inline_prices_per_weight",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "פריים ריב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "אסאדו",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "נקניקיות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Prime rib",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "Brisket",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Sausages",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f4a8ec6f",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Olives",
+      "12",
+      "12",
+      "Bread",
+      "- warm",
+      "15",
+      ":",
+      "9",
+      "Soup",
+      "30"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Olives\nBread\n- warm\nSoup",
+    "name": "inline_prices_separate_single_lines",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Olives",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "warm",
+              "id": "p2",
+              "name": "Bread",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "754590b9",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Opening night 2026",
+      "Rated 4.8",
+      "Step seven 7",
+      "Step eight 8",
+      "Gala dinner 2027",
+      "Steak 90"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_evidence_years_ratings_and_counts",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Book your table now! 50",
+      "Hungry? 60",
+      "A new opening in the old port brings the whole family a long night of music 70",
+      "Steak 90",
+      "Aged on the bone for thirty days, then grilled over oak and served with roasted shallots, a green peppercorn sauce, hand-cut chips, a salad of bitter leaves dressed with lemon and olive oil, and a little pot of smoked butter, which our kitchen churns every morning from the cream of a small dairy two valleys away",
+      "Salmon 80",
+      "Burger 60",
+      "Burger 65"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_evidence_names_and_descriptions",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Espresso ₪4",
+      "Vintage port 1977 NIS",
+      "Soup ₪30",
+      "Salad price: 31"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Espresso\nVintage port\nSoup\nSalad",
+    "name": "inline_evidence_marked_prices_always_count",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Espresso",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Vintage port",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "95512718",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "סלט יווני 48 ש\"ח",
+      "שקשוקה ₪52",
+      "steak & eggs 89 ₪",
+      "Tel 03-5551234",
+      "Sunday–Thursday 12–23",
+      "&unknown; \ud83d <b>"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "סלט יווני\nשקשוקה\nSteak & eggs",
+    "name": "inline_prices_hebrew_and_entities",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "שקשוקה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak & eggs",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "edb2d313",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Hi"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_reserves_ai_robots",
+    "pageLanguage": "en",
+    "reservesAi": true,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_reserves_ai_tdm",
+    "pageLanguage": null,
+    "reservesAi": true,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_reserves_ai_not",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": true,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_js_only_script",
+    "pageLanguage": null,
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": true,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "A short welcome line that is long enough to pass fifty chars."
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_js_only_noscript",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Hello"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_jsonld_is_not_a_script",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Our menu",
+      "Steak 90",
+      "Salmon 80",
+      "Burger 60"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Our menu:\nSteak\nSalmon\nBurger",
+    "name": "inline_hidden_regions",
+    "pageLanguage": "en",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Salmon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Burger",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Our menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9ba7410e",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "סניפים",
+      "שירות לקוחות",
+      "0",
+      "חיפוש",
+      "₪0.00",
+      "ארוחות",
+      "ארוחה ראשונה |",
+      "89",
+      "ביצים לבחירה, סלט טרי ולחם הבית.",
+      "| ארוחה שנייה",
+      "75",
+      "שקשוקה חריפה, טחינה, סלט ולחם הבית.",
+      "ארוחה קלה ·",
+      "65",
+      "טוסט עם גבינה, סלט קטן וקפה."
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "ארוחות:\nארוחה ראשונה\n- ביצים לבחירה, סלט טרי ולחם הבית.\nארוחה שנייה\n- שקשוקה חריפה, טחינה, סלט ולחם הבית.\nארוחה קלה\n- טוסט עם גבינה, סלט קטן וקפה.",
+    "name": "inline_counter_and_separators",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "ביצים לבחירה, סלט טרי ולחם הבית.",
+              "id": "p1",
+              "name": "ארוחה ראשונה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "שקשוקה חריפה, טחינה, סלט ולחם הבית.",
+              "id": "p2",
+              "name": "ארוחה שנייה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "טוסט עם גבינה, סלט קטן וקפה.",
+              "id": "p3",
+              "name": "ארוחה קלה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ארוחות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "52d7e66f",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ברוכים הבאים לביסטרו",
+      "Menu אוכל"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/food?lang=en"
+      },
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "אוכל",
+        "uri": "https://cafe-noir.example/food"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://cafe-noir.example/food"
+    },
+    "menuText": null,
+    "name": "inline_language_query_twin",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "ברוכים הבאים",
+      "Menu תפריט Меню תפריט"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": "en",
+        "text": "Menu",
+        "uri": "https://en.files.example/menu.pdf"
+      },
+      {
+        "hreflang": "iw",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://files.example/menu.pdf"
+      },
+      {
+        "hreflang": "",
+        "language": "ru",
+        "text": "Меню",
+        "uri": "https://cafe-noir.example/RU/menu/"
+      },
+      {
+        "hreflang": "",
+        "language": "he",
+        "text": "תפריט",
+        "uri": "https://cafe-noir.example/menu_he.jpg"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "ownTextFirst": false,
+      "uri": "https://files.example/menu.pdf"
+    },
+    "menuText": null,
+    "name": "inline_language_subdomain_and_iw",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "אנטריקוט 128",
+      "פילה דניס 112",
+      "סלט עגבניות 42"
+    ],
+    "links": [
+      {
+        "hreflang": "",
+        "language": null,
+        "text": "תפריט צהריים",
+        "uri": "https://cafe-noir.example/menu/lunch/"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/menu/lunch/"
+    },
+    "menuText": "אנטריקוט\nפילה דניס\nסלט עגבניות",
+    "name": "inline_menu_page_reads_itself_first",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "פילה דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט עגבניות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "תפריט"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f8c265e4",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/menu/",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": "/our-food"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "ברוכים הבאים"
+    ],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "ownTextFirst": true,
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_menu_page_json_ld_has_menu",
+    "pageLanguage": "he",
+    "reservesAi": false,
+    "textMenu": null
+  }
+]

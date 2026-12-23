@@ -16,13 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// The ID is random, generated once per install, and never linked to a
 /// person: no account, no login, nothing else about the device or its
-/// owner is derived from or stored alongside it. It exists only so the
-/// backend (#102) can rate-limit and de-duplicate one-vote-per-install
-/// writes; it is deliberately spoofable and carries no identity claim.
+/// owner is derived from or stored alongside it. It exists only so
+/// that one install counts once when it says a dish worked (#656, D74); it
+/// is deliberately spoofable and carries no identity claim.
 ///
 /// Interface only: `di.dart` is the only file that constructs a concrete
 /// implementation. Nothing here — and nothing past this seam — ever sends
-/// the ID anywhere but the [installIdHeader] header (#102).
+/// the ID anywhere but the dish confirmation (D74).
 abstract interface class InstallIdStore {
   /// The install's ID: 32 lowercase hex characters.
   ///
@@ -33,11 +33,6 @@ abstract interface class InstallIdStore {
   /// unpersisted ID rather than an error.
   Future<String> id();
 }
-
-/// The header that carries the install ID on a request to Komeet's
-/// backend (`backend_plan.md` §3.4), and the only place it is ever sent.
-/// Read by every client of the backend's own routes.
-const String installIdHeader = 'X-KetoClub-Install-Id';
 
 /// The shared_preferences key the install ID is stored under.
 const String _installIdStorageKey = 'ketoclub_install_id';

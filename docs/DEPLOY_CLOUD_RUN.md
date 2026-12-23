@@ -90,19 +90,19 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
 | Identity | `ketoclub-backend@…` with **three project roles, `roles/datastore.user`** (D47), **`roles/firebaseauth.viewer`** (#762) and **`ketoclubAccountDeleter`**, a role of ours that holds `firebaseauth.users.delete` alone (#811; neither of the last two with `FIREBASE_PROJECT_ID=''`) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings), look up a signed-in user (to see whether the sign-in was revoked) and read the secrets below. It can delete a sign-in, which it does only when its owner deletes the account |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton`, pinned by version (0.5.1) and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
-| `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
+| `MODEL_THREADS` | 1 | Measured for one vCPU (#532). One dish a run and one inference at a time are constants of the backend (#552, D74) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
 | `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
 | `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
 | `MENU_STORE_WRITES_PER_HOUR`, `MENU_STORE_WRITES_PER_DAY` | **500**, **3,300** (constants in `config.sh`) | Every menu-store write, every client together (D56). 3,300 uploads of at most 6 Firestore writes each stay inside the free 20,000 writes a day (D60; section 3) |
 | `TESSERACT_CMD` | `tesseract` (installed in the image, with the `tessdata_best` models for Hebrew and English, #571) | So `/v1/scan` reads photographs (D33). `TESSDATA_DIR` stays unset: the server then reads the image's `/srv/tessdata_best` |
-| `OCR_PAGE_TIMEOUT_SECONDS` | **60** (Cloud Run only; the code's default stays 30) | How long Tesseract may spend on one page; a page past it adds nothing to the scan. With `tessdata_best`, now the default reader (#571, #729), the slowest page measured took **19 s on a quiet desktop core**, and under load 7 of 232 page reads passed 30 s. A Cloud Run vCPU is likely slower than a desktop core (not measured), so 30 would drop dense pages here. The app waits 120 s for a whole scan, so a scan with several slow pages can still run out of the app's time first |
+| (a constant, D74) `OCR_PAGE_TIMEOUT_SECONDS` | **60** | How long Tesseract may spend on one page; a page past it adds nothing to the scan. With `tessdata_best`, now the default reader (#571, #729), the slowest page measured took **19 s on a quiet desktop core**, and under load 7 of 232 page reads passed 30 s. A Cloud Run vCPU is likely slower than a desktop core (not measured), so 30 would drop dense pages here. The app waits 120 s for a whole scan, so a scan with several slow pages can still run out of the app's time first |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
 | `CORS_ORIGIN_REGEX` | `^https://ketoclub-web\.(web\.app|firebaseapp\.com)$`, plus `WEB_DOMAIN` when set (`config.sh`) | The web build is served by Firebase Hosting (D65, `docs/DEPLOY_WEB.md`): its two addresses and its custom domain. `WEB_PROJECT` is the web app's own Google project (`ketoclub-web` unless Google gave another id); an exported `CORS_ORIGIN_REGEX` replaces it whole. https only; no localhost |
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
-| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`. Section 18 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`; a model of this project has none (D75). Section 18 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -156,17 +156,19 @@ operations are billed per document, so a flood of map reads past the free
 quota is billed until the kill switch closes the service (closing it stops
 the reads too, since only the service reads Firestore). Not estimated here.
 
-**Writes have a cap of their own (D56, #705).** Every write to the menu
-store, an upload to `POST /v1/menus` or the copy `/v1/website-menu` keeps,
-spends one server-wide cap, whatever install id it carries:
+**Writes have a cap of their own (D56, #705, D74).** What people write to the
+store spends one server-wide cap: an upload to `POST /v1/menus`, the copy
+`/v1/website-menu` keeps, a suggestion, a report, a confirmation, a saved
+profile, and a fresh Keton answer that is kept. A write that needs no account
+may fill half of it only:
 `MENU_STORE_WRITES_PER_HOUR` **500** and `MENU_STORE_WRITES_PER_DAY`
 **3,300**, set by `deploy_service.sh` from `config.sh`. The owner chose a cap
 by Firestore's free quota of 20,000 writes a day (her 5,000 was an
 example; D60 amends D56): an upload writes 4 to 6 documents, so a day at
 the cap is **13,200 to 19,800 writes**, inside the quota even at 6. An upload whose menu the analysis cache does not hold adds one
 cache write (D55), and with `PREDICTION_LOG_ENABLED` one prediction
-document. Past the cap an upload is 429 `storeRateLimited` and a website
-read is answered without being stored. At 80% of either window the backend
+document. Past the cap an upload is 429 `storeRateLimited`, and a website
+read or an analysis is answered without being stored. At 80% of either window the backend
 logs one warning line, `menus store writes near cap window=<hour|day>`, the
 line to match when an alert is wanted (section 12). The cap lives in the
 instance's memory, like every limit below.
@@ -216,34 +218,32 @@ day)**. Requests stay inside the free 2 million at every level shown.
 
 ## 4. The rate limits the backend already has
 
-All in `backend/app/config.py` and `backend/README.md`; none was changed
-for the deploy. The server-wide write cap came later (D56), and since this
-guide was written the per-address limit is two buckets (D59) and Keton
-reads more dishes of a menu (D59); no deploy setting overrides any of them.
+`backend/README.md`, "The five limits", lists the five that count requests,
+writes or money (D74). The rows below add the constants that bound one request.
+The deploy sets the write cap and the model's budget only.
 
 | Limit | Value | What happens past it |
 |---|---|---|
 | Light reads per network address (the map's tiles and clusters, one restaurant, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
 | Every other request per network address (analyses, scans, website reads, text menus, the area list `GET /v1/restaurants` (#763), the street search, every write, the operator's `/v1/admin` routes) | 120 a minute (`IP_RATE_LIMIT_PER_MINUTE`, D52, D59) | 429 |
-| Keton analyses per install id | 3 a minute, 180 a day (`KETON_RATE_LIMIT_*`) | The rule engine answers, stamped `rateLimited` (200) |
-| Rule engine answers per install id | 20 a minute, 400 a day (`RULES_RATE_LIMIT_*`) | 429 `rateLimited`; the app's own rule engine answers |
+| Rule engine at once | One part (40 dishes) of one menu | The request waits its turn |
 | Dishes in one menu | 2,000 (`CLASSIFY_MAX_DISHES`) | 413 `tooLarge`; the app's own rule engine answers |
 | Keton inferences at once | 1 (`MODEL_MAX_CONCURRENT_INFERENCES`) | The request waits its turn |
 | Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
 | Dishes Keton reads per menu | 110 (`KETON_MAX_DISHES`, D59; was 100) | The rest get the rule engine's verdict; measure it on Cloud Run (step 11) |
-| Menu store uploads per install | 5 a minute, 40 a day (`RATE_LIMIT_*`) | 429 |
-| Menu store writes, every client together (D56) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read is not stored |
-| Website fetches | 10 a minute per install, 6 a minute per site | 429 |
-| Street searches per install | 20 a minute | 429 |
+| Store writes, every client together (D56, D74) | 500 an hour, 3,300 a day (`MENU_STORE_WRITES_PER_*`) | 429 `storeRateLimited`; a website read or an analysis is answered and not stored |
+| Website fetches, every client together | 6 a minute per site | 429 `siteRateLimited` |
+| Street searches, every client together | 60 a minute | 429; the app asks Photon itself |
+| Wrong admin passwords from one address | 5 in 15 minutes | 429 for 15 minutes |
 | Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | 2 more wait (`SCAN_MAX_WAITING`), 30 s at most; then 503 `busy` |
 | One scan's time, its wait included | 75 s (`SCAN_DEADLINE_SECONDS`) | The pages read by then are the answer; 504 `timeout` with no dish |
 | Body sizes | `/v1/classify` 768 KiB, `/v1/menus` 1 MiB, `/v1/scan` 6 pages of 3 MiB | 413 |
 
-Two limits of these limits: **they live in the instance's memory**, so they
+**These live in the instance's memory**, the model's budget excepted, so they
 start again from zero after every scale to zero (a day cap is really "per
-instance lifetime"; #172 is the persistent limiter), and **an install id is
-chosen by the client** (#173), so they slow an honest app, not a determined
-abuser. The instance cap and the kill switch are what bound the bill.
+instance lifetime"; #172 is the persistent limiter), and nothing counts a
+person: someone with many addresses gets many shares. The instance cap and the
+kill switch are what bound the bill.
 
 ## 5. What happens to traffic above the cap
 
@@ -495,13 +495,13 @@ uv run python tools/model_bench.py first-pass --url "$URL" --dishes 100 110 --re
 ```
 
 Each size is sent 5 times after a 5-dish warm-up, one at a time, 21 s
-apart (the per-install Keton bucket is 3 a minute): the generated Hebrew
+apart: the generated Hebrew
 menus of section 14 (invented words, the shape of real Wolt dishes),
 every dish id tagged with the run's time so no request is answered from
 the analysis cache, an earlier run's included. It prints every request's
 seconds, what answered and how many dishes Keton judged, then the median,
 lowest and highest per size; an answer other than `keton` (for example
-`rules:rateLimited`) means that request did not time Keton. The cold start
+`rules:timeout`) means that request did not time Keton. The cold start
 is the time of the first request after 15 idle minutes, less a warm one.
 The instance takes no connection until the bundle is loaded (section 2),
 so a health check shows it: after the service has idled, before anything
@@ -519,12 +519,10 @@ as *S*:
   into section 14 with the date.
 - *C* over 40 s: a menu queued behind a capped one is answered by the
   rule engine (`timeout`) instead of Keton. Lower `KETON_MAX_DISHES` to
-  the largest size whose slowest request is under 40 s. It is a setting, so at
-  once and with no new image: `gcloud run services update ketoclub-backend
-  --region me-west1 --update-env-vars KETON_MAX_DISHES=<n>`. That lasts
-  only until the next `deploy_service.sh`, which replaces every variable,
-  so also change the backend's default (`backend/app/config.py`, its test
-  `test_the_measured_defaults`, and this section) in a reviewed commit.
+  the largest size whose slowest request is under 40 s. It is a constant
+  (D74): change it in `backend/app/services/classify.py`, with its test
+  `test_the_measured_defaults` and this section, in a reviewed commit, then
+  build and deploy the image again.
 - *S* + 45 + *C* over 110 s: the latest answer can pass the app's 120 s
   wait; lower the cap the same way.
 - Far under both: the cap could go up; measure the larger size first.
@@ -1235,6 +1233,24 @@ limit in the company's own console too.
    request. The server answers `notConfigured` and sends nothing when the
    request names another company or none (#812), so changing to another
    company's model needs a new build first.
+
+**With no key, through this project (D75).** The models whose `provider` is
+`google-cloud` in `prices.json` need neither step 2 nor a $3 budget: Google
+bills them in this project, inside the $10. **Turning one on needs the owner's
+yes, with the cost and the monthly maximum stated first.** Do step 3 once by
+hand from Cloud Shell, with that name as `FACTS_MODEL`. The script then
+enables `aiplatform.googleapis.com` and gives the service's identity a role of
+its own, `ketoclubModelCaller`, with the single permission
+`aiplatform.endpoints.predict`; no key is mounted. Later deploys, GitHub's
+included, find the role and change nothing. In step 4 the company is `Google`.
+The global endpoint answers, so Google does not promise the country. To take
+the permission back:
+
+```bash
+gcloud projects remove-iam-policy-binding <project> --condition None \
+  --member "serviceAccount:ketoclub-backend@<project>.iam.gserviceaccount.com" \
+  --role projects/<project>/roles/ketoclubModelCaller
+```
 
 To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
 

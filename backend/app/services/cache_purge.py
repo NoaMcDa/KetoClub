@@ -20,8 +20,8 @@ from typing import Final
 from sqlalchemy import Engine, delete, text
 from sqlalchemy.orm import Session
 
-from app.config import Settings
 from app.models import AnalysisCache, FactsCache, Prediction
+from app.store import base
 
 PURGE_INTERVAL_SECONDS: Final = 3600.0
 
@@ -44,7 +44,7 @@ def drop_retired_tables(engine: Engine) -> None:
             connection.execute(text(f'DROP TABLE IF EXISTS "{table}"'))
 
 
-def purge_expired(engine: Engine, settings: Settings, now: datetime) -> int:
+def purge_expired(engine: Engine, now: datetime) -> int:
     """Delete every row older than its table's TTL, and every prediction
     past its ``expires_at``; return how many went.
 
@@ -53,12 +53,11 @@ def purge_expired(engine: Engine, settings: Settings, now: datetime) -> int:
     moment = now.astimezone(UTC).replace(tzinfo=None) if now.tzinfo else now
     statement = delete(AnalysisCache).where(
         AnalysisCache.created_at
-        < moment - timedelta(seconds=settings.ANALYSIS_CACHE_TTL_SECONDS)
+        < moment - timedelta(seconds=base.ANALYSIS_CACHE_TTL_SECONDS)
     )
     expired = delete(Prediction).where(Prediction.expires_at < moment)
     facts = delete(FactsCache).where(
-        FactsCache.created_at
-        < moment - timedelta(seconds=settings.FACTS_CACHE_TTL_SECONDS)
+        FactsCache.created_at < moment - timedelta(seconds=base.FACTS_CACHE_TTL_SECONDS)
     )
     with Session(engine) as session, session.begin():
         gone = [session.execute(each) for each in (statement, expired, facts)]

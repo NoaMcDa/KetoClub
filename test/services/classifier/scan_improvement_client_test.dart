@@ -8,17 +8,12 @@ import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 /// The backend base every test uses.
 final Uri _base = Uri.parse('https://api.ketoclub.test');
-
-/// The install id the fake store answers with.
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// The job every test asks about.
 const String _jobId = 'job-7f3a';
@@ -106,12 +101,11 @@ BackendScanImprovementClient _answering(
     );
   }),
   baseUrl: _base,
-  installIdStore: FakeInstallIdStore(installId: _installId),
 );
 
 void main() {
   group('BackendScanImprovementClient request', () {
-    test('one GET to the job route with the install id only', () async {
+    test('one GET to the job route with no credentials', () async {
       // Arrange
       final requests = <http.Request>[];
       final client = _answering(<String, Object?>{
@@ -131,7 +125,6 @@ void main() {
         request.url.toString(),
         'https://api.ketoclub.test/v1/scan/improvements/job-7f3a',
       );
-      expect(request.headers[backendInstallIdHeader], _installId);
       expect(
         request.headers.keys.map((key) => key.toLowerCase()),
         isNot(contains('authorization')),
@@ -154,17 +147,15 @@ void main() {
       expect(requests.single.url.pathSegments, hasLength(4));
     });
 
-    test('no backend: notConfigured, no request, no install id', () async {
+    test('no backend: notConfigured, no request', () async {
       // Arrange
       var requests = 0;
-      final store = FakeInstallIdStore();
       final client = BackendScanImprovementClient(
         client: MockClient((_) async {
           requests++;
           return http.Response('{}', 200);
         }),
         baseUrl: null,
-        installIdStore: store,
       );
 
       // Act
@@ -178,7 +169,6 @@ void main() {
         ),
       );
       expect(requests, 0);
-      expect(store.calls, 0);
     });
   });
 
@@ -377,7 +367,6 @@ void main() {
       final client = BackendScanImprovementClient(
         client: MockClient((_) async => throw http.ClientException('down')),
         baseUrl: _base,
-        installIdStore: FakeInstallIdStore(installId: _installId),
       );
       await expectFailure(
         client,
@@ -389,7 +378,6 @@ void main() {
       final client = BackendScanImprovementClient(
         client: MockClient((_) async => throw const FakeSocketException()),
         baseUrl: _base,
-        installIdStore: FakeInstallIdStore(installId: _installId),
       );
       await expectFailure(
         client,
@@ -404,7 +392,6 @@ void main() {
         final client = BackendScanImprovementClient(
           client: MockClient((_) => never.future),
           baseUrl: _base,
-          installIdStore: FakeInstallIdStore(installId: _installId),
           timeout: const Duration(seconds: 5),
         );
         ScanImprovementStatus? status;

@@ -120,6 +120,22 @@ print("\n".join(name for name in names if name))
 ' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
 }
 
+# True when the model $1 is asked through this project with the service's own
+# identity, so there is no key to mount (D75).
+facts_model_in_project() {
+  python3 -c '
+import json, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(not any(e["name"] == sys.argv[2] and e["provider"] == "google-cloud" for e in table["models"]))
+' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
+}
+
+# The role that may ask a hosted model for an answer and nothing else (D75).
+ensure_model_caller_role() {
+  ensure_custom_role "$1" ketoclubModelCaller "Komeet model requests" \
+    aiplatform.endpoints.predict
+}
+
 # The Secret Manager secret that holds the environment variable $1:
 # ketoclub- and its name in lower case, _ as -.
 facts_secret_name() {

@@ -7,7 +7,7 @@ token, 429 ``rateLimited`` for an address that gave five wrong ones. Every
 answer is ``Cache-Control: no-store``.
 
 * ``GET /admin/queue?limit=``: what waits, the longest waiting first, each
-  with when it is due (``MODERATION_REVIEW_HOURS`` after it joined the
+  with when it is due (``REVIEW_HOURS`` after it joined the
   queue, 48 by default: the owner's promise, #649) and whether it is
   overdue. ``more`` says there are more than ``limit``. An item reported
   by someone the owner has not marked trusted is still ``approved`` and
@@ -49,8 +49,7 @@ answer is ``Cache-Control: no-store``.
 
 An item names its author only as the contributor chose to be shown: their
 nickname, or ``null`` (anonymous, or no account at all). No answer or log
-line carries a uid, an email or an install id. ``create_app`` mounts this
-router only when ``MODERATION_ENABLED`` is true.
+line carries a uid, an email or an install id.
 """
 
 import logging
@@ -67,6 +66,7 @@ from app.moderation.contributions import (
     MENU_REPLACEMENT,
     NOTE_MAX_LENGTH,
     RESTAURANT_REPORT,
+    REVIEW_HOURS,
     Contribution,
     ContributionRepository,
     InvalidTransition,
@@ -80,7 +80,7 @@ from app.routers.menus import StoreAnalysis, put_menu, shared_analysis
 from app.routers.reports import CONTRIBUTION_ID_PATTERN
 from app.schemas import ErrorResponse, MenuUploadRequest
 from app.services.classify import ClassifyContext
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
 from app.store.base import Store
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -99,10 +99,6 @@ AccountHandle = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
 
 TRUSTED_NOTE = "trusted contributor"
 """The note on a contribution a trusted account's arrival approved (D62)."""
-
-
-REVIEW_BUCKET = "owner-review"
-"""The key of Keton's bucket an approval spends: no install's."""
 
 
 class QueueTarget(BaseModel):
@@ -201,7 +197,7 @@ def _shown_name(record: UserRecord | None) -> str | None:
 async def _item(
     request: Request, contribution: Contribution, now: datetime
 ) -> QueueItem:
-    hours: int = request.app.state.settings.MODERATION_REVIEW_HOURS
+    hours: int = REVIEW_HOURS
     target = contribution.target
     due_at = contribution.due_at(hours)
     account = await _account(request, contribution)
@@ -264,7 +260,7 @@ async def queue(
     return QueueResponse(
         items=items,
         more=len(waiting) > limit,
-        review_hours=request.app.state.settings.MODERATION_REVIEW_HOURS,
+        review_hours=REVIEW_HOURS,
     )
 
 
@@ -317,10 +313,9 @@ async def on_approval(request: Request, contribution: Contribution) -> None:
         upload = MenuUploadRequest.model_validate(payload["upload"])
         analysis = payload.get("analysis")
         if not isinstance(analysis, dict):
-            # The server had none when it arrived: asked again now, on a
-            # Keton bucket of the owner's own.
+            # The server had none when it arrived: asked again now.
             analyse: StoreAnalysis = request.app.state.store_analysis
-            context = ClassifyContext.of(request, REVIEW_BUCKET)
+            context = ClassifyContext.of(request)
             analysis = shared_analysis(await analyse(upload.menu, context))
         await put_menu(
             request, upload, shared=analysis, origin=upload.origin, mode="replace"
@@ -349,8 +344,7 @@ async def review(
 ) -> QueueItem:
     """The operator's action on one contribution (module docstring)."""
     response.headers["Cache-Control"] = "no-store"
-    settings = request.app.state.settings
-    raw = await read_capped_body(request, settings.QUERY_MAX_BODY_BYTES)
+    raw = await read_query_body(request)
     body = parse_body(ReviewRequest, raw)
     contributions = _contributions(request)
     current = await contributions.get(contribution_id)
@@ -455,9 +449,7 @@ async def author_trust(
 ) -> TrustedAccount:
     """Marks or un-marks the account that sent a contribution (D62)."""
     response.headers["Cache-Control"] = "no-store"
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(TrustRequest, raw)
     found = await _contributions(request).get(contribution_id)
     if found is None:

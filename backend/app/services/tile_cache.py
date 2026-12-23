@@ -42,6 +42,11 @@ def etag_of(body: bytes) -> str:
     return '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
 
 
+MAP_TILES_CACHE_SECONDS: Final = 600
+"""How long one instance keeps a cell's answer. Every reader of the map
+together costs the store one read a cell in that time."""
+
+
 class TileCache:
     """Answers by cell, each for ``ttl_seconds``. ``clock`` is monotonic and
     injectable, so tests move time without sleeping."""

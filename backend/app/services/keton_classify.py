@@ -7,9 +7,9 @@ stamped ``notConfigured``. Every answer is Keton's or the rule engine's.
 The steps, in order:
 
 1. **The source.** ``menu.venue_ref.source`` must be one Keton reads
-   (:func:`keton_reads`: listed in the ``KETON_SOURCES`` setting, #536) and
+   (listed in ``app.services.classify.KETON_SOURCES``, #536) and
    have a converter (``app.model.sources.converter_for``). Otherwise the rule
-   engine answers, stamped ``notConfigured``. No cache read, no bucket.
+   engine answers, stamped ``notConfigured``. No cache read.
    ``app.services.classify.engine_plan`` already sends an unlisted source to
    the rule engine; the check here keeps a direct call just as safe.
 2. **The analysis cache**, under the key whose ``model`` is
@@ -22,15 +22,13 @@ The steps, in order:
    place of its own; it goes out with them, so the client's options check
    passes (D25). A dish in it that the rule engine decided is decided
    again under the request's options, as a fresh answer would decide it.
-   A hit spends no bucket and runs no inference.
-3. **Keton's bucket** (``ClassifyContext.keton_limiter``). Empty: the rule
-   engine stamped ``rateLimited``, on every route (#557).
-4. **Convert and validate** every dish (#544). A menu the converter does not
+   A hit runs no inference.
+3. **Convert and validate** every dish (#544). A menu the converter does not
    answer dish for dish, or one in which no dish of the first
    ``KETON_MAX_DISHES`` validates, is the rule engine stamped
    ``badResponse``. Only the first ``KETON_MAX_DISHES`` dishes, in menu
    order, go to Keton (#552).
-5. **Infer and decide**: the texts of the valid dishes (#521) run through
+4. **Infer and decide**: the texts of the valid dishes (#521) run through
    the runtime (#522) and :func:`app.model.decision.decide` (#517) in a
    worker thread, at most ``MODEL_MAX_CONCURRENT_INFERENCES`` at once across
    the server (``ClassifyContext.keton_slots``). A request waits for a slot
@@ -38,23 +36,23 @@ The steps, in order:
    it is the rule engine stamped ``timeout``. A free slot is taken whatever
    the time, and a running inference is never interrupted. Any error in
    the inference is the rule engine stamped ``badResponse``.
-6. **Compose** (#524). A dish whose input did not validate, or that came
+5. **Compose** (#524). A dish whose input did not validate, or that came
    after the first ``KETON_MAX_DISHES``, takes the rule engine's verdict
    (``classify_heuristic`` run once over the menu), in menu order; the
    analysis keeps the Keton stamp. Composing, the rule engine and
-   the validation of step 7 run in worker threads as well: for a 150-dish
+   the validation of step 6 run in worker threads as well: for a 150-dish
    menu they take a few hundred milliseconds, too long for the event loop
    (#532).
-7. **Validate** the analysis as a wire model; a failure is the rule engine
+6. **Validate** the analysis as a wire model; a failure is the rule engine
    stamped ``badResponse``. Then it is written to the analysis cache and
    returned (``cache="miss"``). A rules answer is never cached.
-8. **Count** (#539): each fallback above adds one to
+7. **Count** (#539): each fallback above adds one to
    ``ClassifyContext.metrics`` under its cause, a finished inference adds
    its time to the histogram, and a fresh answer adds its Keton dishes,
    unsure dishes, not-a-dish items, dishes whose input did not validate and
    dishes past ``KETON_MAX_DISHES``.
    :func:`app.services.classify.classify` counts the answer itself.
-9. **Log** (#535): just before returning, each dish Keton decided (a
+8. **Log** (#535): just before returning, each dish Keton decided (a
    ``notADish`` too, not a dish that did not validate) is handed to
    ``ClassifyContext.prediction_log`` as one entry of the answer's one
    document (:func:`app.services.prediction_log.prediction_documents`,
@@ -66,7 +64,7 @@ The steps, in order:
    records could not be built, is counted in ``ClassifyContext.metrics``
    (#553); the writer counts the rest.
 
-10. **The second pass** (D38). An answer whose dishes past
+9. **The second pass** (D38). An answer whose dishes past
     ``KETON_MAX_DISHES`` took the rule engine's verdict (a fresh one, or a
     cache hit still holding such dishes) comes back with a
     :class:`KetonTail` on :attr:`Classified.tail` when
@@ -81,9 +79,6 @@ The request's options are recorded on the analysis (so the client's options
 check keeps working) but change no Keton verdict: the dietary toggles and the
 carb limit are #526's. They do change the rule engine's verdicts, which is
 why a cache hit decides its rule-engine dishes again (step 2).
-
-The install id keys Keton's bucket and nothing else: never stored, never
-logged, never handed to the prediction log.
 """
 
 import asyncio
@@ -97,7 +92,6 @@ from typing import Any
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from app.config import Settings
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
@@ -118,7 +112,7 @@ from app.model.dish_text import dish_text
 from app.model.runtime import KetonRuntime, Logits
 from app.model.runtime_state import ModelReady
 from app.model.sources import DishInputs, converter_for
-from app.services import analysis_cache
+from app.services import analysis_cache, classify, prediction_log
 from app.services.classify import (
     Classified,
     ClassifyContext,
@@ -128,17 +122,9 @@ from app.services.classify import (
     scrubbed,
 )
 from app.services.prediction_log import prediction_documents, prediction_record
+from app.store.base import ANALYSIS_CACHE_TTL_SECONDS
 
 logger = logging.getLogger("ketoclub.classify")
-
-
-def keton_reads(source: str, settings: Settings) -> bool:
-    """Whether Keton answers a menu from ``source``: whether
-    ``KETON_SOURCES`` lists it (#536).
-
-    A source with no converter is refused by the caller whatever this says.
-    """
-    return source in settings.keton_sources
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +137,7 @@ class KetonTail:
     ``indexes`` the places of the dishes to judge in ``menu.all_dishes()``
     and ``inputs`` their validated inputs, in the same order. ``key`` is
     the analysis cache key the answer is kept under, and ``version`` the
-    bundle that made it. Nothing here names an install.
+    bundle that made it.
 
     For a menu printed in Hebrew and then in English (#725), ``menu`` and
     ``analysis`` are its Hebrew part's, what the cache holds; ``shown`` is
@@ -203,19 +189,18 @@ async def classify_with_keton(
 ) -> Classified:
     """``menu`` (which holds at least one dish) analysed by Keton.
 
-    See the module docstring for the steps. Raises only what the rules
-    answer raises (``RulesRateLimited``, #761): an empty Keton bucket and
-    every failure are a rules answer stamped with their reason (#557).
+    See the module docstring for the steps. Never raises: every failure is a
+    rules answer stamped with its reason (#557).
     ``now`` stamps ``analysedAt`` and measures the cache's TTL.
     """
     # The latest an inference may start (#552), from the start of this call;
     # monotonic, so a wall-clock step cannot move it.
-    deadline = time.monotonic() + context.settings.KETON_DEADLINE_SECONDS
+    deadline = time.monotonic() + context.keton_pass.deadline_seconds
     analysed_at = dart_now(now)
     source = menu.venue_ref.source
     metrics = context.metrics
     converter = converter_for(source)
-    if not keton_reads(source, context.settings):
+    if source not in classify.KETON_SOURCES:
         metrics.count_keton_fallback("source_not_listed")
         return await rules_answer(menu, options, "notConfigured", context, now=now)
     if converter is None:
@@ -228,7 +213,6 @@ async def classify_with_keton(
         return await rules_answer(menu, options, "notConfigured", context, now=now)
     runtime: KetonRuntime = state.runtime
     engine = ModelEngine(model=KETON_MODEL, version=runtime.version)
-    settings = context.settings
     key = analysis_cache.cache_key(
         menu,
         model=cache_model(runtime.version),
@@ -237,9 +221,7 @@ async def classify_with_keton(
         options=None,
     )
 
-    cached = await context.analysis_cache.read(
-        key, settings.ANALYSIS_CACHE_TTL_SECONDS, now
-    )
+    cached = await context.analysis_cache.read(key, ANALYSIS_CACHE_TTL_SECONDS, now)
     if cached is not None and cached.engine == engine:
         served = await _served(cached, menu, options)
         if served is not None:
@@ -253,19 +235,14 @@ async def classify_with_keton(
             tail = await _tail_of_hit(menu, served, converter, key, runtime, context)
             return Classified(analysis=served, cache="hit", tail=tail)
 
-    install_id = context.install_id
-    if install_id is not None and not context.keton_limiter.allow(install_id):
-        metrics.count_keton_fallback("rate_limited")
-        return await rules_answer(menu, options, "rateLimited", context, now=now)
-
     all_dishes = menu.all_dishes()
     inputs: DishInputs = await run_in_threadpool(converter, menu)
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in all_dishes]:
         metrics.count_keton_fallback("invalid_input")
         return await rules_answer(menu, options, "badResponse", context, now=now)
     # Only the first KETON_MAX_DISHES go to Keton (#552); the rest take the
-    # rule engine's verdict in step 6, as a dish whose input is invalid does.
-    max_dishes = settings.KETON_MAX_DISHES
+    # rule engine's verdict in step 5, as a dish whose input is invalid does.
+    max_dishes = context.keton_pass.max_dishes
     over_max = max(0, len(all_dishes) - max_dishes)
     valid = [
         (index, dish_input)
@@ -326,7 +303,9 @@ async def classify_with_keton(
         metrics.count_keton_fallback("invalid_analysis")
         return await rules_answer(menu, options, "badResponse", context, now=now)
 
-    await context.analysis_cache.write(key, analysis, now)
+    keep = context.may_keep_answer()
+    if keep:
+        await context.analysis_cache.write(key, analysis, now)
     logger.info(
         "classify engine=keton dishes=%d unclassified=%d rules_dishes=%d",
         len(analysis.dishes),
@@ -341,16 +320,17 @@ async def classify_with_keton(
         invalid_input=len(all_dishes) - over_max - len(valid),
         over_max_dishes=over_max,
     )
-    await _log_predictions(
-        context,
-        source=source,
-        version=runtime.version,
-        inputs=[dish_input for _, dish_input in valid],
-        logits=logits,
-        decided=decided,
-        now=now,
-    )
-    if over_max == 0 or not settings.KETON_BACKGROUND_TAIL:
+    if keep:
+        await _log_predictions(
+            context,
+            source=source,
+            version=runtime.version,
+            inputs=[dish_input for _, dish_input in valid],
+            logits=logits,
+            decided=decided,
+            now=now,
+        )
+    if over_max == 0 or not context.settings.KETON_BACKGROUND_TAIL:
         return Classified(analysis=analysis, cache="miss")
     # The dishes past the cap, for the second pass (D38).
     tail = _tail_of(menu, analysis, inputs, key, runtime.version, max_dishes)
@@ -370,9 +350,11 @@ async def _tail_of_hit(
     was before D38), when the menu fits under ``KETON_MAX_DISHES``, or when
     no dish past the cap is left to the rule engine (the second pass
     already ran)."""
-    settings = context.settings
-    max_dishes = settings.KETON_MAX_DISHES
-    if not settings.KETON_BACKGROUND_TAIL or len(menu.all_dishes()) <= max_dishes:
+    max_dishes = context.keton_pass.max_dishes
+    if (
+        not context.settings.KETON_BACKGROUND_TAIL
+        or len(menu.all_dishes()) <= max_dishes
+    ):
         return None
     inputs: DishInputs = await run_in_threadpool(converter, menu)
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in menu.all_dishes()]:
@@ -453,9 +435,10 @@ async def finish_tail(
         return None
     runtime: KetonRuntime = state.runtime
     moment = now or datetime.now(UTC)
-    step = context.settings.KETON_MAX_DISHES
+    step = context.keton_pass.max_dishes
     decisions: list[Decision | None] = [None] * len(tail.menu.all_dishes())
     decided_all: list[Decision] = []
+    keep = context.may_keep_answer()
     try:
         for start in range(0, len(tail.inputs), step):
             chunk = tail.inputs[start : start + step]
@@ -473,15 +456,16 @@ async def finish_tail(
             ):
                 decisions[index] = decision
             decided_all.extend(decided)
-            await _log_predictions(
-                context,
-                source=tail.menu.venue_ref.source,
-                version=runtime.version,
-                inputs=chunk,
-                logits=logits,
-                decided=decided,
-                now=moment,
-            )
+            if keep:
+                await _log_predictions(
+                    context,
+                    source=tail.menu.venue_ref.source,
+                    version=runtime.version,
+                    inputs=chunk,
+                    logits=logits,
+                    decided=decided,
+                    now=moment,
+                )
         analysis = await run_in_threadpool(
             _with_tail, tail, decisions, dart_now(moment)
         )
@@ -494,7 +478,8 @@ async def finish_tail(
     if analysis is None:
         context.metrics.count_keton_fallback("invalid_analysis")
         return None
-    await context.analysis_cache.write(tail.key, analysis, moment)
+    if keep:
+        await context.analysis_cache.write(tail.key, analysis, moment)
     all_dishes = tail.menu.all_dishes()
     tail_ids = {all_dishes[index].id for index in tail.indexes}
     judged = [
@@ -573,7 +558,7 @@ async def _log_predictions(
     try:
         if not sink.enabled:
             return
-        if source in context.settings.prediction_log_skip_sources:
+        if source in prediction_log.PREDICTION_LOG_SKIP_SOURCES:
             context.metrics.count_log_batch("skipped_source")
             return
         dishes: list[dict[str, Any]] = [

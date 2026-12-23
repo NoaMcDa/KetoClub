@@ -51,11 +51,26 @@ SEEDED = {
     ),
     "gemini-helium": ("gemini", "gemini-helium", 1.50, 7.50, "minimal"),
     "deepseek-flash": ("openai", "deepseek-flash", 0.30, 1.20, "none"),
+    "gemini-3.1-flash-lite-cloud": (
+        "google-cloud",
+        "gemini-3.1-flash-lite",
+        0.25,
+        1.50,
+        "MINIMAL",
+    ),
+    "gemini-3.5-flash-lite-cloud": (
+        "google-cloud",
+        "gemini-3.5-flash-lite",
+        0.30,
+        2.50,
+        "MINIMAL",
+    ),
 }
-"""The seven seeded models with the prices of ``docs/MODEL_COSTS.md``."""
+"""The seven seeded models with the prices of ``docs/MODEL_COSTS.md``, and
+the two asked through the server's own project (D75)."""
 
 
-def test_the_seeded_table_holds_the_seven_candidates_at_the_researched_prices() -> None:
+def test_the_seeded_table_holds_the_candidates_at_the_researched_prices() -> None:
     table = load_prices()
 
     assert {
@@ -74,7 +89,7 @@ def test_every_seeded_entry_is_dated_sourced_and_defaults_to_its_lowest_effort()
     None
 ):
     for entry in load_prices().values():
-        assert entry.date_read == "2026-12-22"
+        assert entry.date_read in ("2026-12-22", "2026-12-23")
         assert entry.price_source.startswith("https://")
         assert entry.id_source.startswith("https://")
         if entry.effort_values:
@@ -93,7 +108,10 @@ def test_no_seeded_entry_holds_anything_that_looks_like_a_key() -> None:
 
     for model in raw["models"]:
         assert not {"key", "api_key", "token", "secret"} & set(model)
-        assert model["key_env"].isupper()
+        if model["provider"] == "google-cloud":
+            assert model["key_env"] is None
+        else:
+            assert model["key_env"].isupper()
 
 
 def _table(tmp_path: Path, **changes: Any) -> Path:

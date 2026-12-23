@@ -2,15 +2,11 @@
 
 A Hebrew restaurant page whose one menu link goes to the site's English
 copy was read in English, and an English menu is not classified yet. The
-pages here are the golden corpus's synthetic fixtures (``website.json``),
-built from the patterns of five Tel Aviv sites, and inline HTML; the Dart
-twin is ``website_menu_locator_test.dart`` and ``website_adapter_test.dart``.
+pages here are the synthetic ones in ``fixtures/website/``,
+built from the patterns of five Tel Aviv sites, and inline HTML.
 """
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
 
 from app.website.adapter import Located, NeedsFetch, PdfLink, read_page
 from app.website.html import DartUri, links
@@ -21,11 +17,9 @@ from app.website.locator import (
     locate,
     page_language,
 )
+from tests.analysis_support import website_pages
 
-_GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
-_ENTRIES: dict[str, dict[str, Any]] = {
-    entry["name"]: entry for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
-}
+_ENTRIES = {entry["name"]: entry for entry in website_pages()}
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 _HOME = DartUri.parse("https://cafe-noir.example/")
 

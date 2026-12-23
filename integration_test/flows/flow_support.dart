@@ -48,13 +48,15 @@ import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
+import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/unread_platform_adapter.dart';
-import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -315,6 +317,17 @@ final class FakeAppDependencies {
   /// a build with no backend.
   SuggestionClient suggestionClient = const NoSuggestionClient();
 
+  /// When set, [dependencies] wires this in place of [menuStoreClient], for
+  /// a flow that runs the real client over a scripted backend.
+  MenuStoreClient? menuStoreOverride;
+
+  /// "Report this restaurant" (issue #660); none by default, as in a build
+  /// with no backend.
+  ReportClient reportClient = const NoReportClient();
+
+  /// The owner's review queue (issue #660); none by default.
+  ModerationClient moderationClient = const NoModerationClient();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -384,7 +397,9 @@ final class FakeAppDependencies {
     qrScanner: qrScanner,
     scannedPages: scannedPages,
     visitHistory: visitHistory,
-    menuStoreClient: menuStoreClient,
+    menuStoreClient: menuStoreOverride ?? menuStoreClient,
+    reportClient: reportClient,
+    moderationClient: moderationClient,
     placeSearchService: placeSearchService,
     restaurantSearchService: restaurantSearchService,
     scanImprovementClient: scanImprovementClient,
@@ -1214,12 +1229,10 @@ void wireScanServer(
     ..scanImprovementClient = BackendScanImprovementClient(
       client: server.client,
       baseUrl: backendBaseUrl(flowBackendUrl),
-      installIdStore: FlowFakeInstallIdStore(),
     )
     ..scannedClassifierOverride = scannedClassifierFor(
       backendBase: backendBaseUrl(flowBackendUrl),
       client: server.client,
-      installIdStore: FlowFakeInstallIdStore(),
       connectivity: connectivity ?? fakes.connectivity,
     );
 }
@@ -1597,44 +1610,31 @@ void wireUnreadPlatforms(FakeAppDependencies fakes, {MenuCache? cache}) {
 }
 
 /// Wires [fakes] the way `di.dart` wires a build compiled with
-/// [flowBackendUrl] (architecture.md D25, D39, D61; issue #331), over
-/// [client]: the same selectors, a real `CachedMenuRepository` over
-/// [flowUnreadPlatformAdapters] and [websiteMenuAdapterFor] (the website's
-/// PDF read by [FakeAppDependencies.scannedClassifier]); and
-/// [menuClassifierFor], the backend's classify route in front of the real
-/// rule engine (D32). Nothing fetches Wolt or 10bis (D39, D61).
-void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
-  final base = backendBaseUrl(flowBackendUrl);
-  final installIds = FlowFakeInstallIdStore();
-  final proxyBase = menuProxyBase(
-    runsInBrowser: false,
-    configured: flowBackendUrl,
-  );
-  Future<ClassificationOptions> readOptions() async =>
-      ClassificationOptions.fromSettings(await fakes.settingsStore.read());
+/// [backendUrl] (architecture.md D25, D39, D61, D73; issue #331), over
+/// [client]: a real `CachedMenuRepository` over [flowUnreadPlatformAdapters]
+/// and the [BackendMenuAdapter], the only reader of a restaurant's website;
+/// and [menuClassifierFor], the backend's classify route in front of the
+/// real rule engine (D32). An empty [backendUrl] is a build with no
+/// backend. Nothing fetches Wolt or 10bis (D39, D61).
+void wireBackendBuild(
+  FakeAppDependencies fakes,
+  http.Client client, {
+  String backendUrl = flowBackendUrl,
+}) {
+  final base = backendBaseUrl(backendUrl);
   fakes
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
       adapters: <PlatformMenuAdapter>[
         ...flowUnreadPlatformAdapters,
-        websiteMenuAdapterFor(
-          backendBase: base,
+        BackendMenuAdapter(
           client: client,
-          installIdStore: installIds,
-          readOptions: readOptions,
-          // A restaurant's own website (D19), read on the device only when
-          // the backend's `/v1/website-menu` cannot answer (issue #547).
-          direct: WebsiteMenuAdapter(
-            fetcher: websiteFetcherFor(
-              client: client,
-              proxyBase: proxyBase,
-              installIdStore: installIds,
-              connectivity: fakes.connectivity,
-            ),
-            scannedClassifier: fakes.scannedClassifier,
-            readOptions: readOptions,
-            clock: fakes.clock,
+          baseUrl: base,
+          readOptions: () async => ClassificationOptions.fromSettings(
+            await fakes.settingsStore.read(),
           ),
+          timeout: backendMenuTimeout,
+          connectivity: fakes.connectivity,
         ),
       ],
       cache: FlowMemoryMenuCache(),
@@ -1643,7 +1643,6 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
     ..classifierOverride = menuClassifierFor(
       backendBase: base,
       client: client,
-      installIdStore: installIds,
       heuristic: HeuristicMenuClassifier(clock: fakes.clock),
       connectivity: fakes.connectivity,
     );

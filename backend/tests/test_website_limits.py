@@ -30,6 +30,7 @@ from app.errors import BackendError
 from app.main import create_app
 from app.services import website_fetch
 from app.services.website_fetch import _BodyDecoder
+from tests.constants import settings_with
 from tests.website_network import PUBLIC, FakeNetwork, http_response, passing_through
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -45,7 +46,7 @@ _MENU_PAGE = (
 
 
 def _settings(**overrides: object) -> Settings:
-    return Settings(DATABASE_URL="sqlite:///:memory:", **overrides)  # type: ignore[arg-type]
+    return settings_with(DATABASE_URL="sqlite:///:memory:", **overrides)
 
 
 def _build(settings: Settings) -> FastAPI:

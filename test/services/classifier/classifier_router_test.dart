@@ -15,7 +15,6 @@ import 'package:ketoclub/utils/menu_language.dart';
 
 import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_connectivity.dart';
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_menu_classifier.dart';
 import 'menu_classifier_contract.dart';
 
@@ -707,7 +706,6 @@ void main() {
             return server(request);
           }),
           baseUrl: Uri.parse('https://api.ketoclub.test'),
-          installIdStore: FakeInstallIdStore(),
         ),
         HeuristicMenuClassifier(clock: clock),
         connectivity,

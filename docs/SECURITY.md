@@ -36,7 +36,7 @@ store release.
 
 | Area | Finding on 2026-12-13 |
 |---|---|
-| Keys in code | **Done.** No key, token or password in the app or the backend (D32). The server's secrets, `ADMIN_TOKEN` and, only with `FACTS_ENGINE=model` (D64), that model's key, are read from Secret Manager by the Cloud Run deploy (`deploy/cloud-run/deploy_service.sh`), never from a file in git. Since D52 CI also scans the whole git history for secrets. |
+| Keys in code | **Done.** No key, token or password in the app or the backend (D32). The server's secrets, `ADMIN_TOKEN` and, only with `FACTS_ENGINE=model` (D64), that model's key (none for a model the server asks with its own identity, D75), are read from Secret Manager by the Cloud Run deploy (`deploy/cloud-run/deploy_service.sh`), never from a file in git. Since D52 CI also scans the whole git history for secrets. |
 | Sign-in | **Done.** Firebase ID tokens are verified on the server by firebase-admin (signature, audience, issuer, expiry) in `require_user`; no route trusts a uid the app claims (D50). |
 | CORS | **Done.** The backend answers browser requests only from the origins `CORS_ORIGIN_REGEX` names (localhost by default), with no credentials (`backend/app/main.py`). |
 | Host check | **Done.** `AllowedHostsMiddleware` refuses a request whose `Host` is not in `ALLOWED_HOSTS`. |
@@ -47,7 +47,7 @@ store release.
 | Dependencies | **Partly.** Dependabot opens weekly updates for pub, uv and GitHub Actions, but nothing failed a build on a known vulnerability. Closed by control 9. |
 | Gaps | Rate limits keyed only by install id (which a caller makes up), no security headers, no proof a request came from the real app, admin token length and guessing unchecked, revoked sign-ins accepted until the token expired, no Firestore backup, no alerts. Closed by D52's ten controls, below. |
 | Passwords | **Not applicable.** Komeet stores none: sign-in is Google through Firebase (Apple too in a build that turns it on, D70). |
-| CSRF | **Not applicable.** The backend sets and reads no cookies; every write needs an install id header, and an account write a bearer token, which a browser never attaches by itself. |
+| CSRF | **Not applicable.** The backend sets and reads no cookies; a write is JSON from an allowed origin, and an account write needs a bearer token, which a browser never attaches by itself. |
 
 ## What D52 changes
 
@@ -67,7 +67,7 @@ Control 5 is the owner's own (below).
    `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and
    `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
    from one middleware, with a test over every route.
-2. **A per-IP rate limit** beside the install-id bucket, about 120 requests
+2. **A per-IP rate limit** (the only one per caller since D74), about 120 requests
    a minute, the same for everyone. The IP is read from the
    `X-Forwarded-For` entry Cloud Run's front end appends (a setting), and
    is kept in memory only, for the length of the window. Over it: `429

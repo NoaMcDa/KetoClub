@@ -1614,10 +1614,9 @@ void main() {
       });
     }
 
-    testWidgets('a website a browser could not read keeps its own page, '
-        'apart from the not-read page (D61)', (tester) async {
-      // Arrange: the one cause left for blockedByBrowser, a site read from
-      // a browser with no backend.
+    testWidgets('a website in a build with no server keeps its own page, '
+        'apart from the not-read page (D61, D73)', (tester) async {
+      // Arrange
       const ref = VenueRef(
         source: MenuSource.website,
         platformId: 'https://www.mezcal.co.il/',
@@ -1625,9 +1624,7 @@ void main() {
       final repository = FakeMenuRepository()
         ..stub(
           ref,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.blockedByBrowser,
-          ),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.websiteNoServer),
         );
 
       // Act
@@ -1635,7 +1632,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(find.text(_en.websiteNoServerTitle), findsOneWidget);
       expect(find.text(_en.fetchFailedPlatformNotReadTitle), findsNothing);
       expect(find.byIcon(Icons.public_off), findsOneWidget);
       expect(
@@ -1643,6 +1640,37 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final (platformId, first) in [
+      ('https://www.mezcal.co.il/', _en.actionOpenScan),
+      ('place/N1', _en.actionRetry),
+    ]) {
+      testWidgets('an unreachable server offers "$first" first for the '
+          'website reference $platformId (D73)', (tester) async {
+        // Arrange: only the server reads a site; a map restaurant's menu
+        // comes from the store, where asking again may help.
+        final ref = VenueRef(
+          source: MenuSource.website,
+          platformId: platformId,
+        );
+        final repository = FakeMenuRepository()
+          ..stub(
+            ref,
+            const MenuFetchFailed(
+              reason: MenuFetchFailureReason.backendUnreachable,
+            ),
+          );
+
+        // Act
+        await _pump(tester, _controllerFor(repository: repository), ref: ref);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.widgetWithText(FilledButton, first), findsOneWidget);
+        expect(find.text(_en.actionOpenScan), findsOneWidget);
+        expect(find.text(_en.actionRetry), findsOneWidget);
+      });
+    }
 
     group('Copy link on a page that could not open (issues #606, #623)', () {
       /// The texts `Clipboard.setData` was handed, or null to let the
@@ -2013,14 +2041,16 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(
-            find.widgetWithText(FilledButton, l10n.actionRetry),
-            findsOneWidget,
-          );
-          expect(
-            find.widgetWithText(OutlinedButton, l10n.actionOpenScan),
-            findsOneWidget,
-          );
+          // The site may answer next time; the server is a website's only
+          // reader, so while it cannot answer pasting comes first (D73).
+          final (
+            first,
+            beside,
+          ) = reason == MenuFetchFailureReason.websiteUnreachable
+              ? (l10n.actionRetry, l10n.actionOpenScan)
+              : (l10n.actionOpenScan, l10n.actionRetry);
+          expect(find.widgetWithText(FilledButton, first), findsOneWidget);
+          expect(find.widgetWithText(OutlinedButton, beside), findsOneWidget);
           expect(find.text(l10n.actionCopyLink), findsOneWidget);
           expect(
             find.widgetWithText(OutlinedButton, l10n.actionBackToExplore),

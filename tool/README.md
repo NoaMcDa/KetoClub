@@ -31,7 +31,7 @@ It cannot be run with `dart run`: everything it times imports
   The table prints to the `flutter run` console. The screen stays blank
   because the entry point never calls `runApp`. The 60-dish payloads are
   generated in code, so nothing has to be copied to the device. Copy the
-  medians into `docs/RELEASE.md` §5.
+  medians into `docs/RELEASE.md` §7.
 - **On the host** (relative cost and regressions only, not the budget):
   ```bash
   flutter test test/tool/perf_menu_test.dart --reporter expanded
@@ -76,12 +76,12 @@ D39), so the web build no longer renders a Wolt list or menu.
 so a Python port of it can be proven byte-equal to the Dart source of
 truth. `golden_corpus.dart` holds the inputs (edge-case strings, rule
 texts and dishes, hand-built bilingual menus, pasted texts, scanned menus
-and hand-built analyses, website pages);
+and hand-built analyses);
 `golden_export.dart` runs the real Dart code over them, the vocabulary in
 `lib/utils/constants.dart` and the fixtures in `test/fixtures/`, and
 returns one JSON document per file: the vocabulary, the normaliser, menu
-fingerprints, the rule engine, the heuristic classifier, pasted menus,
-website pages, dish kinds, the keto score and the menu's language. Every file is written with
+fingerprints, the rule engine, the heuristic classifier, pasted menus, dish
+kinds, the keto score and the menu's language. Every file is written with
 sorted keys, two-space indentation and a fixed clock, so a rebuild is
 byte-identical.
 

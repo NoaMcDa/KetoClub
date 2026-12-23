@@ -33,6 +33,7 @@ from app.services.app_check import (
     well_formed,
 )
 from app.services.metrics import APP_CHECK_STATUSES, Metrics
+from tests.constants import settings_with
 from tests.store_support import MIXED, menu
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
@@ -85,11 +86,9 @@ def _settings(**overrides: Any) -> Settings:
         "DATABASE_URL": "sqlite:///:memory:",
         "ADMIN_TOKEN": "",
         "FIREBASE_PROJECT_ID": "ketoclub-test",
-        "RATE_LIMIT_PER_MINUTE": 100,
-        "RATE_LIMIT_PER_DAY": 1000,
     }
     values.update(overrides)
-    return Settings(**values)
+    return settings_with(**values)
 
 
 @contextmanager

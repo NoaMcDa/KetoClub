@@ -7,7 +7,6 @@ void main() {
       // Arrange
       const expectedNames = [
         'offline',
-        'blockedByBrowser',
         'notFound',
         'platformChanged',
         'unsupportedSource',
@@ -29,6 +28,8 @@ void main() {
         'placeMenuNotFound',
         'placeMenuNoServer',
         'placeMenuUnreadable',
+        'websiteNoServer',
+        'websiteNoConsent',
       ];
 
       // Act

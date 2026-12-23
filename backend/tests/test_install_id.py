@@ -3,7 +3,7 @@
 import pytest
 
 from app.errors import BackendError
-from app.services.install_id import is_valid_install_id, log_safe, require_install_id
+from app.services.install_id import is_valid_install_id, require_install_id
 
 _VALID = "0123456789abcdef0123456789abcdef"
 
@@ -27,10 +27,6 @@ def test_thirty_two_lowercase_hex_characters_are_valid() -> None:
 )
 def test_anything_else_is_invalid(value: str) -> None:
     assert is_valid_install_id(value) is False
-
-
-def test_log_safe_keeps_only_eight_characters() -> None:
-    assert log_safe(_VALID) == "01234567"
 
 
 def test_dependency_returns_a_valid_id() -> None:

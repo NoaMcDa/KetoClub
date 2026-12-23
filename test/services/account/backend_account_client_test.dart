@@ -10,11 +10,8 @@ import 'package:ketoclub/services/account/auth_service.dart';
 
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_auth_service.dart';
-import '../../fakes/fake_install_id_store.dart';
 
 final Uri _base = Uri.parse('https://api.ketoclub.test/');
-
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// A signed-in fake whose token is `tok`.
 FakeAuthService _signedIn() => FakeAuthService()
@@ -32,7 +29,6 @@ BackendAccountClient _client(
   client: client,
   baseUrl: noBase ? null : (base ?? _base),
   authService: auth ?? _signedIn(),
-  installIdStore: FakeInstallIdStore(installId: _installId),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   timeout: timeout,
 );
@@ -45,7 +41,7 @@ http.Response _json(Object body, int status) => http.Response.bytes(
 
 void main() {
   group('BackendAccountClient', () {
-    test('read sends the bearer token and the install id to /v1/me', () async {
+    test('read sends the bearer token to /v1/me', () async {
       // Arrange
       late http.Request seen;
       final client = _client(
@@ -68,7 +64,6 @@ void main() {
       expect(seen.method, 'GET');
       expect(seen.url.toString(), 'https://api.ketoclub.test/v1/me');
       expect(seen.headers['Authorization'], 'Bearer tok');
-      expect(seen.headers['X-KetoClub-Install-Id'], _installId);
     });
 
     test('save puts the nickname and the choice as JSON', () async {
@@ -224,7 +219,6 @@ void main() {
           }),
           baseUrl: _base,
           authService: _NoToken(auth),
-          installIdStore: FakeInstallIdStore(),
         );
 
         final result = await client.save(nickname: null, anonymous: true);

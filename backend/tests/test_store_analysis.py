@@ -298,27 +298,6 @@ def test_the_servers_analysis_ignores_the_uploaders_settings() -> None:
     assert "options" not in json.loads(row)
 
 
-def test_with_ketons_bucket_empty_the_menu_is_stored_without_an_analysis() -> None:
-    menu = _menu()
-    other = _menu("סטייק אנטריקוט", platform_id="scan/2")
-    with _keton_app(KETON_RATE_LIMIT_PER_MINUTE=1, KETON_RATE_LIMIT_PER_DAY=1) as (
-        test_client,
-        runtime,
-    ):
-        _classify(test_client, menu)  # spends this install's one inference
-
-        response = _upload(test_client, other, _forged(other))
-
-        stored = _stored(test_client)
-
-    # Only the rule engine could answer, and a rules result is never stored
-    # (D24): the menu is kept with no analysis, never the forged one.
-    assert response.status_code == 201
-    assert stored["analysis"] is None
-    assert stored["menu"] == other
-    assert len(runtime.calls) == 1
-
-
 def test_the_seed_keeps_the_operators_analysis() -> None:
     """The operator's seed (D49) is the server's own word: its analysis is
     stored as sent, and only ``ADMIN_TOKEN`` can send one."""

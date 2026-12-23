@@ -9,11 +9,9 @@ parsing.
 
 The analysis is ``app.services.classify.classify``'s: Keton's, an
 analysis-cache hit of it, or the rule engine stamped with its reason (200,
-not an error). An empty Keton bucket is the rule engine stamped
-``rateLimited`` (#557). The rule engine's own empty bucket is 429
-``rateLimited``, and more than ``CLASSIFY_MAX_DISHES`` dishes 413
-``tooLarge`` (#761): the app answers both with its own rule engine. A menu
-with no dish is 422 ``noDishesFound``, with nothing spent, and so is a menu
+not an error). More than ``CLASSIFY_MAX_DISHES`` dishes is 413
+``tooLarge`` (#761), which the app answers with its own rule engine. A menu
+with no dish is 422 ``noDishesFound``, and so is a menu
 in a language no engine answers yet (D40, English) as 422
 ``unsupportedLanguage`` (``otherLanguage`` in neither Hebrew nor English,
 #632). This route never writes
@@ -26,7 +24,7 @@ when ``KETON_BACKGROUND_TAIL`` is on (D38): a background job judging those
 dishes, polled at ``GET /v1/scan/improvements/{id}``. Absent otherwise.
 """
 
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -39,8 +37,7 @@ from app.schemas import (
 )
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify
-from app.services.install_id import require_install_id
-from app.services.request_body import parse_body, read_capped_body
+from app.services.request_body import parse_body, read_menu_body
 
 router = APIRouter()
 
@@ -67,17 +64,15 @@ _OPENAPI: dict[str, Any] = {
 async def classify_menu(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
 ) -> ClassifyResponse:
     """The analysis of the body's menu under the body's options."""
-    settings = request.app.state.settings
-    raw = await read_capped_body(request, settings.CLASSIFY_MAX_BODY_BYTES)
+    raw = await read_menu_body(request)
     body = parse_body(ClassifyRequest, raw)
 
     result = await classify(
         body.menu,
         body.options.snapshot(),
-        ClassifyContext.of(request, install_id),
+        ClassifyContext.of(request),
     )
     if result is None:
         raise BackendError(422, "noDishesFound")

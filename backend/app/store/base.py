@@ -55,6 +55,14 @@ Komeet's own script (D49) and is never accepted from an upload."""
 
 PIN_SOURCES: Final[tuple[str, ...]] = ("scan", "paste", "website", "pdf", "seed")
 
+ANALYSIS_CACHE_TTL_SECONDS: Final = 7 * 24 * 3600
+"""How long the analysis cache keeps one Keton analysis (#333). A changed dish
+is another key, so the time only clears out what nobody opens."""
+
+FACTS_CACHE_TTL_SECONDS: Final = 90 * 24 * 3600
+"""How long a menu's facts are kept (D64). They do not go stale, and each day
+longer is a day a menu is not paid for again."""
+
 PLACE_KEY_PREFIX: Final = "place/"
 """A stored menu keyed by its restaurant's place (D46)."""
 

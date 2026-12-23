@@ -139,10 +139,10 @@ def test_with_keton_off_a_menu_is_the_rules_not_configured(
     assert not google.called
 
 
-def test_with_keton_off_nothing_is_cached_and_no_bucket_is_spent(
+def test_with_keton_off_nothing_is_cached(
     google: respx.Route,
 ) -> None:
-    app_settings = settings(KETON_RATE_LIMIT_PER_MINUTE=0)
+    app_settings = settings()
     with client(app_settings) as test_client:
         first = _post(test_client, _body(_STEAK_AND_SALAD))
         second = _post(test_client, _body(_STEAK_AND_SALAD))
@@ -172,7 +172,7 @@ def test_the_options_come_back_on_a_rules_answer(
 
 
 def test_a_menu_with_no_dish_is_422_no_dishes_found(google: respx.Route) -> None:
-    with client(settings(KETON_RATE_LIMIT_PER_MINUTE=0)) as test_client:
+    with client(settings()) as test_client:
         response = _post(test_client, _body(_menu()))
     assert response.status_code == 422
     assert response.json() == {"reason": "noDishesFound", "status_code": 422}
@@ -229,11 +229,6 @@ def test_credentials_are_refused(app_client: TestClient) -> None:
     with_auth = _post(app_client, body, Authorization="Bearer x")
     assert with_auth.status_code == 400
     assert with_auth.json()["reason"] == "badResponse"
-    missing = app_client.post(
-        "/v1/classify", content=body, headers={"Content-Type": "application/json"}
-    )
-    assert missing.status_code == 400
-    assert missing.json()["reason"] == "badResponse"
 
 
 # --- Keton (#527) -------------------------------------------------------------
@@ -258,46 +253,6 @@ def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_never_gemini(
     assert second.headers["X-KetoClub-Cache"] == "hit"
     assert second.json() == first.json()
     assert rows == 1
-    assert not google.called
-
-
-def test_a_keton_cache_hit_spends_no_bucket(
-    keton_bundle: Path, google: respx.Route
-) -> None:
-    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
-    with client(app_settings) as test_client:
-        first = _post(test_client, _body(_STEAK_AND_SALAD))
-        second = _post(test_client, _body(_STEAK_AND_SALAD))
-        third = _post(test_client, _body(_FISH))
-
-    assert first.headers["X-KetoClub-Cache"] == "miss"
-    assert second.headers["X-KetoClub-Cache"] == "hit"
-    # The one minute slot went to the first call; the hit spent none, so the
-    # next miss is the first the bucket refuses: the rules, not a 429 (#557).
-    assert third.status_code == 200
-    assert third.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "rateLimited",
-    }
-    assert not google.called
-
-
-def test_with_keton_on_an_empty_keton_bucket_is_the_rules_rate_limited(
-    keton_bundle: Path, google: respx.Route
-) -> None:
-    """Not a 429 (#557): a text menu is always answered."""
-    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=0)
-    with client(app_settings) as test_client:
-        response = _post(test_client, _body(_STEAK_AND_SALAD))
-        rows = _cached_rows(test_client)
-
-    assert response.status_code == 200
-    assert response.headers["X-KetoClub-Cache"] == "bypass"
-    analysis = response.json()["analysis"]
-    _assert_wire(analysis, _OPTIONS)
-    assert analysis["engine"] == {"kind": "rules", "reason": "rateLimited"}
-    assert analysis["dishes"] == _rules_dishes(_STEAK_AND_SALAD, _OPTIONS)
-    assert rows == 0
     assert not google.called
 
 
@@ -386,7 +341,9 @@ def test_with_keton_on_an_unlisted_source_is_the_rules(
 ) -> None:
     menu = dict(_STEAK_AND_SALAD)
     menu["venueRef"] = {"source": "scan", "platformId": "9001"}
-    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
+    with client(
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website"}))
+    ) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.status_code == 200
@@ -470,7 +427,9 @@ def test_with_scan_unlisted_a_device_parsed_paste_is_the_rules(
 ) -> None:
     """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     menu = _pasted_menu()
-    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
+    with client(
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"website"}))
+    ) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.headers["X-KetoClub-Cache"] == "bypass"
@@ -504,7 +463,7 @@ def test_with_an_empty_list_a_wolt_menu_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
     """The setting is the whole allow-list: Wolt can leave it too (#536)."""
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="")
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES=frozenset())
     with client(app_settings) as test_client:
         response = _post(test_client, _body(_STEAK_AND_SALAD))
 

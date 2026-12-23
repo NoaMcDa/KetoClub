@@ -17,6 +17,7 @@ from sqlalchemy import Engine, inspect, text
 
 from app.config import Settings
 from app.main import create_app
+from tests.constants import settings_with
 
 INSTALL_ID = "fedcba9876543210fedcba9876543210"
 HEADERS = {"X-KetoClub-Install-Id": INSTALL_ID}
@@ -68,6 +69,32 @@ def golden_entry(name: str, entry: str) -> dict[str, Any]:
     return found
 
 
+_WEBSITE = Path(__file__).parent / "fixtures" / "website"
+
+
+def website_pages() -> list[dict[str, Any]]:
+    """Every website page the reader is pinned on (D73).
+
+    One entry per page: its ``name``, the ``baseUrl`` it was fetched from,
+    its ``html`` (``fixtures/website/pages/``) and every reading the reader
+    must make of it (``fixtures/website/readings.json``).
+    """
+    readings: list[dict[str, Any]] = json.loads(
+        (_WEBSITE / "readings.json").read_text(encoding="utf-8")
+    )
+    return [{**entry, "html": _website_html(entry["name"])} for entry in readings]
+
+
+def website_page(name: str) -> dict[str, Any]:
+    """The entry of :func:`website_pages` named ``name``."""
+    return next(entry for entry in website_pages() if entry["name"] == name)
+
+
+def _website_html(name: str) -> str:
+    file = name if name.endswith(".html") else f"{name}.html"
+    return (_WEBSITE / "pages" / file).read_bytes().decode("utf-8")
+
+
 GOOGLE_HOST = "generativelanguage.googleapis.com"
 """Gemini's old host: a test routes every request to it and asserts none was
 made (#527, #557)."""
@@ -89,14 +116,12 @@ def settings(**overrides: object) -> Settings:
     overridden."""
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "KETON_RATE_LIMIT_PER_MINUTE": 100,
-        "KETON_RATE_LIMIT_PER_DAY": 1000,
         # No Tesseract unless a test asks (#506): a developer's .env must not
         # decide whether a photograph can be read.
         "TESSERACT_CMD": "",
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 @contextmanager

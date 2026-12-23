@@ -19,20 +19,17 @@ A dish is matched by its category and name, normalised, against the stored
 menu; counts are kept per restaurant (``app.store.base.restaurant_id``), so
 a place's menus under two sources share them.
 
-**No account, and no identifier kept.** Both routes require
-``X-KetoClub-Install-Id``. The POST spends it on its own limiter
-(``CONFIRMATIONS_RATE_LIMIT_PER_MINUTE`` and ``_PER_DAY``) and turns it into
-two one-way marks (``app.confirmations.repository.marks_for``) that make one
-install count once; the GET spends it on a minute limiter of its own
-(``CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE``). Then it is dropped: never
-logged, not even truncated, never stored, never answered (D24, D52). No
-log line names the restaurant or the dish either.
+**No account, and no identifier kept.** The POST is the one route that needs
+``X-KetoClub-Install-Id`` (D74). It turns the id into two one-way marks
+(``app.confirmations.repository.marks_for``) that make one install count
+once, and drops it: never logged, never stored, never answered (D24, D52).
+No log line names the restaurant or the dish either. The GET reads no id.
 
 The POST is a write: it refuses an ``Authorization`` header, reads its body
 under ``QUERY_MAX_BODY_BYTES`` (413 ``payloadTooLarge``, #689), and under
 ``APP_CHECK_MODE=enforce-writes`` needs an App Check token (D52, 401
-``appCheckRequired``). ``create_app`` mounts this router only when
-``CONFIRMATIONS_ENABLED`` is true; otherwise both routes are a plain 404.
+``appCheckRequired``). It spends the server-wide write cap, as a write with
+no account (429 ``storeRateLimited``, D74).
 """
 
 import logging
@@ -61,8 +58,8 @@ from app.services import menu_store
 from app.services.app_check import check_app_check
 from app.services.auth import reject_authorization
 from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
+from app.services.write_cap import StoreWriteCap
 from app.store.base import Store, restaurant_id
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
@@ -163,15 +160,8 @@ async def confirm_dish(
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> ConfirmationResponse:
     """Count the sender as a diner the dish worked for, once per install."""
-    raw = await read_capped_body(
-        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
-    )
+    raw = await read_query_body(request)
     body = parse_body(ConfirmationRequest, raw)
-    limiter: RateLimiter = request.app.state.confirmations_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("confirmations confirm refused=rateLimited")
-        raise BackendError(429, "rateLimited")
-
     rid = restaurant_id(body.source, body.platform_id)
     category, name = normalise(body.category), normalise(body.dish)
     marks = marks_for(install_id, rid, category, name)
@@ -187,6 +177,8 @@ async def confirm_dish(
     if (category, name) not in dish_keys(menu_store.from_json(record.menu_json)):
         logger.info("confirmations confirm refused=dishNotFound")
         raise BackendError(404, "dishNotFound")
+    cap: StoreWriteCap = request.app.state.store_write_cap
+    cap.spend_or_refuse(anonymous=True)
     try:
         result = await _confirmations(request).confirm(
             rid=rid, category=category, name=name, marks=marks
@@ -214,7 +206,6 @@ async def confirm_dish(
 )
 async def read_confirmations(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     source: MenuStoreSource,
     platform_id: Annotated[
         str, Path(min_length=1, max_length=MENU_STORE_MAX_PLATFORM_ID)
@@ -223,12 +214,6 @@ async def read_confirmations(
     """The restaurant's counts; zeros when none was confirmed. Whether the
     store holds the restaurant at all is not checked, so an unknown one
     reads as none confirmed."""
-    limiter: RateLimiter = request.app.state.confirmations_read_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("confirmations read refused=rateLimited")
-        raise BackendError(429, "rateLimited")
-    del install_id
-
     counts = await _confirmations(request).counts(restaurant_id(source, platform_id))
     return ConfirmationsResponse(
         diners=counts.diners,

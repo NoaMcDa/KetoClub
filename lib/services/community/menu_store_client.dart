@@ -11,7 +11,6 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 
 /// The largest encoded [MenuUpload] body, in UTF-8 bytes, that
@@ -44,7 +43,7 @@ abstract interface class MenuStoreClient {
   Future<MenuStoreResult> upload(MenuUpload upload);
 
   /// Whether the store already holds a menu of [place] from [source]
-  /// (issue #651): one request, no install id, no retries.
+  /// (issue #651): one request, no retries.
   ///
   /// Asks for the row [MenuUpload] would write for that place, so the
   /// "Which restaurant is this?" step can say the restaurant is already on
@@ -373,10 +372,8 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
 /// carries the person's Firebase ID token as `Authorization: Bearer`,
 /// asked of [AuthService.idToken] as the write is about to go; with no one
 /// signed in nothing is sent and the answer is
-/// [MenuStoreFailureReason.signedOut]. No key of any kind is sent, and the
-/// anonymous install id, as `X-KetoClub-Install-Id`, read from the store
-/// on every call, is used by the backend for rate-limiting alone
-/// (architecture.md D8). [lookup] sends neither the token nor the id. An
+/// [MenuStoreFailureReason.signedOut]. No key of any kind is sent.
+/// [lookup] does not send the token. An
 /// [upload] also carries a Firebase App Check token, as [appCheckHeader],
 /// when the build has one (D52): it names the app, not the person, and
 /// [lookup] never sends it. A 401 `appCheckRequired` is
@@ -388,29 +385,27 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
 /// **Nothing personal leaves, nothing private is logged.** The body is
 /// [MenuUpload.toJson], which drops the analysis's `options`. Each
 /// failure logs one line naming the reason and, when there is one, the
-/// HTTP status: never a body, never the install id.
+/// HTTP status: never a body.
 final class BackendMenuStoreClient implements MenuStoreClient {
   /// Creates a client that posts to [baseUrl]'s `/v1/menus` through
-  /// [client], identifying the install with [installIdStore]'s id,
-  /// proving the app with [appCheck]'s token (none by default) and
+  /// [client], proving the app with [appCheck]'s token (none by default) and
   /// logging failures through [logger].
   ///
   /// A null [baseUrl] means this build has no backend configured: every
   /// [upload] then resolves to [MenuStoreFailureReason.notConfigured]
-  /// without any I/O at all — not even reading the install id.
+  /// without any I/O at all.
   ///
   /// [timeout] bounds the single HTTP request; exceeding it is
   /// [MenuStoreFailureReason.timeout]. It defaults to a classify call's
   /// [analysisRequestTimeout]: the backend analyses a menu its cache does
   /// not hold before it stores it (architecture.md D55).
   ///
-  /// `client`, `installIdStore` and `logger` are assigned explicitly
+  /// `client` and `logger` are assigned explicitly
   /// rather than as initializing formals, which would make the parameter
   /// names themselves private.
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     required AppLogger logger,
     required AuthService authService,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
@@ -424,17 +419,10 @@ final class BackendMenuStoreClient implements MenuStoreClient {
        _appCheck = appCheck,
        // Same reason as `_client` above.
        // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore,
-       // Same reason as `_client` above.
-       // ignore: prefer_initializing_formals
        _authService = authService,
        // Same reason as `_client` above.
        // ignore: prefer_initializing_formals
        _logger = logger;
-
-  /// The header carrying the anonymous install id (`backend_plan.md`
-  /// §3.4).
-  static const String installIdHeader = 'X-KetoClub-Install-Id';
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -443,7 +431,6 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
   final AppLogger _logger;
   final AppCheckTokenProvider _appCheck;
   final AuthService _authService;
@@ -481,7 +468,6 @@ final class BackendMenuStoreClient implements MenuStoreClient {
       case NoIdToken():
         return _fail(MenuStoreFailureReason.signedOut);
     }
-    final installId = await _installIdStore.id();
     // Asked for only now, as the write is about to go (D52); none is none.
     final appCheckToken = await _appCheck.token();
     final http.Response response;
@@ -491,7 +477,6 @@ final class BackendMenuStoreClient implements MenuStoreClient {
             _menusUri(baseUrl),
             headers: <String, String>{
               'Content-Type': 'application/json',
-              installIdHeader: installId,
               'Authorization': 'Bearer $bearer',
               appCheckHeader: ?appCheckToken,
             },
@@ -527,7 +512,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   /// `GET {base}/v1/menus/{source}/place/{id}`: whether the store holds a
   /// menu of [place] from [source] (issue #651).
   ///
-  /// Sends no install id (the route needs none) and no body; the path is
+  /// Sends no body; the path is
   /// the only thing that leaves the device. `200` is [StoredMenuFound]
   /// with the row's `last_seen_at`; `404` naming `menuNotFound` is
   /// [StoredMenuAbsent]. Everything else fails as [upload]'s statuses do,

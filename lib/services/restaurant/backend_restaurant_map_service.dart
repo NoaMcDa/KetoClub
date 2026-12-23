@@ -5,21 +5,18 @@ import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Reads the map's restaurants from Komeet's own backend (issue #653,
 /// the routes of #652): `GET /v1/restaurants?bbox=…` for an area and
 /// `GET /v1/restaurants/{source}/{platform_id}` for one restaurant.
 ///
-/// Sends Komeet's install id header (the routes' rate-limit key, which
-/// the backend drops at once) and never a key or an `Authorization`
-/// header. Reads snake_case bodies (`RestaurantsResponse`,
-/// `RestaurantResponse`).
+/// Never sends a key or an `Authorization` header. Reads snake_case bodies
+/// (`RestaurantsResponse`, `RestaurantResponse`).
 ///
 /// Failure mapping (the backend's own errors are `{reason, status_code}`):
 ///
 /// - [baseUrl] null: [RestaurantMapFailureReason.notConfigured], with no
-///   I/O at all, not even reading the install id.
+///   I/O at all.
 /// - A `ClientException` or anything else thrown before a status:
 ///   [RestaurantMapFailureReason.backendUnreachable]; a timeout:
 ///   [RestaurantMapFailureReason.timeout].
@@ -36,21 +33,15 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 final class BackendRestaurantMapService implements RestaurantMapService {
   /// Creates a service that sends its requests through [client] to
   /// [baseUrl]; a null [baseUrl] means this build has no backend.
-  ///
-  /// [installIdStore] is read per request, never at construction.
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     this.timeout = const Duration(seconds: 15),
   })
     // The fields are private and the parameters are not, so initializing
     // formals are not available.
     // ignore: prefer_initializing_formals
-    : _client = client,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore;
+    : _client = client;
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -59,7 +50,6 @@ final class BackendRestaurantMapService implements RestaurantMapService {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   /// The route's path, named once.
   static const String _route = '/v1/restaurants';
@@ -144,19 +134,12 @@ final class BackendRestaurantMapService implements RestaurantMapService {
     return RestaurantRead(detail);
   }
 
-  /// One GET of [uri] with the install id: the response, or the
+  /// One GET of [uri]: the response, or the
   /// [RestaurantMapFailed] it never came back as.
   Future<Object> _get(Uri uri) async {
-    final installId = await _installIdStore.id();
     try {
       return await _client
-          .get(
-            uri,
-            headers: <String, String>{
-              'Accept': 'application/json',
-              installIdHeader: installId,
-            },
-          )
+          .get(uri, headers: <String, String>{'Accept': 'application/json'})
           .timeout(timeout);
     } on TimeoutException {
       return const RestaurantMapFailed(RestaurantMapFailureReason.timeout);

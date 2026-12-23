@@ -9,9 +9,8 @@
   ``restaurantNotFound``), and a waiter line one of its stored menu's
   dishes (422 ``dishNotFound``); a ``newRestaurant`` names none (422
   ``restaurantNotExpected``). The suggestion waits in the review queue
-  (#660) and the answer, 201, is the person's own view of it. The install
-  id spends ``SUGGESTION_RATE_LIMIT_PER_MINUTE`` and ``_PER_DAY`` and is
-  then dropped.
+  (#660) and the answer, 201, is the person's own view of it. It spends
+  the server-wide write cap (429 ``storeRateLimited``, D74).
 * ``GET /suggestions/mine`` (signed in): the person's own suggestions,
   newest first, with where each stands.
 * ``GET /suggestions?source=&platform_id=`` (public, like
@@ -22,8 +21,7 @@
 
 An answer never names a uid. Only the two signed-in routes accept
 ``Authorization``; the public read refuses it, like every other public
-route. ``create_app`` mounts this router only when ``MODERATION_ENABLED``
-and ``ACCOUNTS_ENABLED`` are both true.
+route.
 """
 
 import json
@@ -55,9 +53,7 @@ from app.routers.reports import ReportedRestaurant
 from app.schemas import ErrorResponse, MenuStoreSource, PlatformId
 from app.services.app_check import check_app_check
 from app.services.auth import reject_authorization
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
-from app.services.request_body import json_body_openapi, parse_body, read_capped_body
+from app.services.request_body import json_body_openapi, parse_body, read_query_body
 from app.store.base import Store, StoredMenuRecord
 
 router = APIRouter()
@@ -188,19 +184,12 @@ def _has_dish(record: StoredMenuRecord, dish_id: str) -> bool:
 async def suggest(
     request: Request,
     response: Response,
-    install_id: Annotated[str, Depends(require_install_id)],
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> MySuggestion:
     """Puts one suggestion in the review queue (module docstring)."""
     response.headers["Cache-Control"] = "no-store"
-    settings = request.app.state.settings
-    raw = await read_capped_body(request, settings.QUERY_MAX_BODY_BYTES)
+    raw = await read_query_body(request)
     body = parse_body(SuggestionRequest, raw)
-    limiter: RateLimiter = request.app.state.suggestion_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("suggestion rate limited")
-        raise BackendError(429, "rateLimited")
-    del install_id
 
     try:
         content = clean_content(body.kind, body.content)
@@ -222,6 +211,7 @@ async def suggest(
     elif body.restaurant is not None:
         raise BackendError(422, "restaurantNotExpected")
 
+    request.app.state.store_write_cap.spend_or_refuse()
     made = await _contributions(request).add(
         kind=body.kind,
         author_uid=user.uid,
@@ -256,16 +246,10 @@ async def mine(
 )
 async def shown(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     source: Annotated[MenuStoreSource, Query()],
     platform_id: Annotated[PlatformId, Query()],
 ) -> RestaurantSuggestions:
     """What approved suggestions show everyone about one restaurant."""
-    limiter: RateLimiter = request.app.state.restaurants_rate_limiter
-    if not limiter.allow(install_id):
-        raise BackendError(429, "rateLimited")
-    del install_id
-
     target = Target(source=source, platform_id=platform_id)
     approved = await _contributions(request).approved_for(
         target.restaurant_id, limit=SHOWN_LIMIT * 2

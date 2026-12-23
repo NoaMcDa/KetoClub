@@ -55,7 +55,7 @@ from app.facts_model.providers import (
     Outcome,
     RequestSettings,
     build_body,
-    destination,
+    can_sign,
     retry_delay,
     send_once,
 )
@@ -67,6 +67,19 @@ from app.services.facts_budget import SpendCap
 from app.services.metrics import FactsRequestOutcome, Metrics
 
 logger = logging.getLogger("ketoclub.facts")
+
+FACTS_BATCH_DISHES: Final = 25
+"""Dishes in one request. Every request carries the instructions again (about
+6,500 tokens), so fewer dishes cost more a dish; more take longer, and a reply
+cut off at :data:`FACTS_MAX_OUTPUT_TOKENS` loses them all. A guess until the
+chosen model is measured, like the two below."""
+
+FACTS_MAX_OUTPUT_TOKENS: Final = 16_000
+"""The output cap of one request, thinking included. All of it is held from
+the month's budget while the request runs."""
+
+FACTS_MAX_CONCURRENT_REQUESTS: Final = 6
+"""Requests to the model at once, across the server."""
 
 MAX_BATCH_CHARS: Final = 40_000
 """The most dish text one request carries, whatever the number of dishes: it
@@ -122,7 +135,7 @@ class FactsExtractor(Protocol):
 
     @property
     def ready(self) -> bool:
-        """Whether it has what it needs to be asked (a key)."""
+        """Whether it has what it needs to be asked (a key, or none)."""
         ...
 
     async def extract(
@@ -226,11 +239,7 @@ class ModelExtractor:
 
     @property
     def ready(self) -> bool:
-        try:
-            destination(self._entry, self._env)
-        except MissingSecret:
-            return False
-        return True
+        return can_sign(self._entry, self._env)
 
     def _body(self, user: str, *, max_output: int) -> dict[str, Any]:
         ask = RequestSettings(effort=self._entry.effort, max_output_tokens=max_output)
@@ -422,8 +431,8 @@ def extractor_for(
         entry,
         cap,
         client,
-        batch_dishes=settings.FACTS_BATCH_DISHES,
-        max_output_tokens=settings.FACTS_MAX_OUTPUT_TOKENS,
-        max_concurrent=settings.FACTS_MAX_CONCURRENT_REQUESTS,
+        batch_dishes=FACTS_BATCH_DISHES,
+        max_output_tokens=FACTS_MAX_OUTPUT_TOKENS,
+        max_concurrent=FACTS_MAX_CONCURRENT_REQUESTS,
         metrics=metrics,
     )

@@ -9,9 +9,8 @@ for the 2 MB ``WEBSITE_MAX_HTML_BYTES`` allows. The same holds for
 Each helper here returns **exactly** what the regex it replaces returns, for
 every input, and is pinned to it by a differential test
 (``tests/test_website_linear.py``); only the cost changes. They are what both
-readers use: the D25 port of the Dart reader (:mod:`app.website.html`, pinned
-to Dart by the golden corpus) and the ``/v1/website/fetch`` page judge
-(:mod:`app.services.website`).
+readers use: the menu reader (:mod:`app.website.html`) and the
+``/v1/website/fetch`` page judge (:mod:`app.services.website`).
 
 The trick in every case is the same: a regex attempt that scans far and fails
 is skipped when it is known to fail, and an attempt that scans far and

@@ -25,7 +25,7 @@ useDefault = true
 [[allowlists]]
 description = """A made-up install id (32 hex characters) seeded into \
 the stand-in preferences by the install id store's test. An install id is \
-a random anonymous id used for rate limiting, not a credential."""
+a random anonymous id that counts one install once, not a credential."""
 regexes = ['''^A1B2C3D4E5F60718293A4B5C6D7E8F90$''']
 
 [[allowlists]]

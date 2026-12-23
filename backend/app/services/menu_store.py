@@ -2,9 +2,8 @@
 
 One row per ``(source, platform_id)``: a venue's menu on one platform. An
 upload inserts the row or refreshes it; nothing here ever sees who uploaded
-it. The route requires an install id for rate limiting only and never passes
-it in (D12, #164), so no signature below has a parameter that could carry
-one.
+it: no signature below has a parameter that could carry the sender (D12,
+#164).
 
 **No Wolt, 10bis, Tabit or Ontopo menu is stored (architecture.md D39,
 #603).** Those sources are not :data:`app.schemas.MenuStoreSource` values, so

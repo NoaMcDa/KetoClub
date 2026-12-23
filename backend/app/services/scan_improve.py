@@ -50,6 +50,17 @@ JobState = Literal["queued", "running", "done", "failed"]
 """Where a job is: waiting for a worker, being judged, ended with an answer,
 or ended without one (Keton raised or ran out of time)."""
 
+KETON_TAIL_MAX_QUEUE: Final = 20
+"""The most jobs waiting. Each holds one menu (a body of at most 768 KiB)."""
+
+KETON_TAIL_JOB_TIMEOUT_SECONDS: Final = 1800.0
+"""The longest one job may run, waiting for idle slots included: a 1,000-dish
+menu is about 6 minutes on the 1-vCPU estimate."""
+
+KETON_TAIL_RESULT_TTL_SECONDS: Final = 3600
+"""How long a finished job's answer is kept. The app follows a job for 30
+minutes; the analysis cache keeps the result whatever this says."""
+
 _ID_BYTES: Final = 24
 """Random bytes in a job id: 32 URL-safe characters."""
 
@@ -175,9 +186,9 @@ class MenuImprovementQueue:
             finisher,
             metrics,
             enabled=settings.KETON_BACKGROUND_TAIL and settings.keton_selected,
-            max_queue=settings.KETON_TAIL_MAX_QUEUE,
-            job_timeout_seconds=settings.KETON_TAIL_JOB_TIMEOUT_SECONDS,
-            keep_seconds=settings.KETON_TAIL_RESULT_TTL_SECONDS,
+            max_queue=KETON_TAIL_MAX_QUEUE,
+            job_timeout_seconds=KETON_TAIL_JOB_TIMEOUT_SECONDS,
+            keep_seconds=KETON_TAIL_RESULT_TTL_SECONDS,
         )
 
     @property

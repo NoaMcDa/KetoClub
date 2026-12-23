@@ -4,23 +4,20 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Searches for streets through Komeet's own backend (issue #449,
 /// architecture.md D28): `POST /v1/places/search`, which asks Photon on
 /// the server and maps its reply by the same rules as
 /// `PhotonPlaceMapper`.
 ///
-/// Sends `{query, language}` and Komeet's install id header (the
-/// route's rate-limit key), exactly as `BackendVenueSearchService` does,
-/// and never a key or an `Authorization` header. The backend answers
+/// Sends `{query, language}` and nothing else, never a key or an
+/// `Authorization` header. The backend answers
 /// `{places: [{label, city, latitude, longitude}]}`, at most six.
 ///
 /// Failure mapping (the backend's own errors are `{reason, status_code}`):
 ///
 /// - [baseUrl] null, a `ClientException`, `404` (a backend without the
-///   route: older, or with `PLACE_SEARCH_ENABLED` off) or `400` (the
-///   route's `badResponse` for a missing install id):
+///   route) or `400` (a refused request):
 ///   [PlaceSearchFailureReason.backendUnreachable], with no I/O for the
 ///   first. Each says the backend, not the geocoder, could not answer, so
 ///   it is what `FallbackPlaceSearchService` falls through to Photon on —
@@ -35,21 +32,15 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 final class BackendPlaceSearchService implements PlaceSearchService {
   /// Creates a service that sends its requests through [client] to
   /// [baseUrl]; a null [baseUrl] means this build has no backend.
-  ///
-  /// [installIdStore] is read per request, never at construction.
   new({
     required http.Client client,
     required this.baseUrl,
-    required InstallIdStore installIdStore,
     this.timeout = const Duration(seconds: 15),
   })
     // The fields are private and the parameters are not, so initializing
     // formals are not available.
     // ignore: prefer_initializing_formals
-    : _client = client,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore;
+    : _client = client;
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
@@ -60,7 +51,6 @@ final class BackendPlaceSearchService implements PlaceSearchService {
   final Duration timeout;
 
   final http.Client _client;
-  final InstallIdStore _installIdStore;
 
   static const PlaceSearchFailed _unreachable = PlaceSearchFailed(
     PlaceSearchFailureReason.backendUnreachable,
@@ -75,7 +65,6 @@ final class BackendPlaceSearchService implements PlaceSearchService {
     if (q == null) return const PlacesFound(<StreetPlace>[]);
     final base = baseUrl;
     if (base == null) return _unreachable;
-    final installId = await _installIdStore.id();
     final http.Response response;
     try {
       response = await _client
@@ -84,7 +73,6 @@ final class BackendPlaceSearchService implements PlaceSearchService {
             headers: <String, String>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
-              installIdHeader: installId,
             },
             body: jsonEncode(<String, Object?>{
               'query': q,

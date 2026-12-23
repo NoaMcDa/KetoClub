@@ -212,7 +212,6 @@ void main() {
           return http.Response('', 500);
         }),
         baseUrl: null,
-        installIdStore: FlowFakeInstallIdStore(),
       );
       final fakes = _wired(store);
 

@@ -19,6 +19,7 @@ from app.keto.models import MenuAnalysed
 from app.services import menu_store
 from app.store import firestore_store, geohash
 from app.store.base import (
+    ANALYSIS_CACHE_TTL_SECONDS,
     MAX_DOCUMENT_ID_BYTES,
     Area,
     StoreFullError,
@@ -61,7 +62,7 @@ def documents() -> InMemoryDocuments:
 
 @pytest.fixture
 async def store(documents: InMemoryDocuments) -> AsyncIterator[FirestoreStore]:
-    opened = FirestoreStore(documents, store_settings())
+    opened = FirestoreStore(documents)
     yield opened
     await opened.aclose()
 
@@ -296,7 +297,7 @@ async def test_menus_under_older_keto_code_are_recounted(
 async def test_open_refreshes_in_the_background(
     documents: InMemoryDocuments, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store = FirestoreStore(documents, store_settings())
+    store = FirestoreStore(documents)
     monkeypatch.setattr(menu_store, "counts_version", lambda: "old")
     await _put(store, "scan/a")
     monkeypatch.setattr(menu_store, "counts_version", lambda: "new")
@@ -319,7 +320,7 @@ async def test_a_failed_refresh_is_logged_and_never_raised(
         async def query(self, query: Query, start_after: Any = None) -> Page:
             raise TimeoutError
 
-    store = FirestoreStore(Broken(), store_settings())
+    store = FirestoreStore(Broken())
     with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
         await store.open()
         assert store._refresh is not None
@@ -336,7 +337,7 @@ async def test_a_refresh_skips_a_vanished_menu(
         async def query(self, query: Query, start_after: Any = None) -> Page:
             return Page([("restaurants/r/menus/scan", {})], None)
 
-    other = FirestoreStore(Vanishing(), store_settings())
+    other = FirestoreStore(Vanishing())
     assert await other.menus.refresh_counts() == 0
 
 
@@ -350,7 +351,7 @@ async def _listed(store: FirestoreStore, area: Area, limit: int = 50) -> list[st
 async def test_an_area_costs_its_cells_and_what_it_answers() -> None:
     """#763: it read every restaurant of the box's latitude band."""
     documents = CountingDocuments(InMemoryDocuments())
-    store = FirestoreStore(documents, store_settings())
+    store = FirestoreStore(documents)
     for index in range(40):
         await _put(store, f"scan/{index}", at=(TEL_AVIV[0], 34.6 + index / 100))
     around = Area(west=34.77, south=32.07, east=34.79, north=32.09)
@@ -402,7 +403,7 @@ class _Failing(InMemoryDocuments):
 async def test_a_failing_cache_is_a_miss_and_a_skipped_write(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    store = FirestoreStore(_Failing(), store_settings())
+    store = FirestoreStore(_Failing())
     analysis = MenuAnalysed.model_validate(MIXED)
 
     with caplog.at_level(logging.WARNING, logger="ketoclub.store"):
@@ -431,7 +432,7 @@ async def test_a_cache_entry_carries_its_expiry(
     await store.analysis_cache.write("k", MenuAnalysed.model_validate(MIXED), NOW)
 
     entry = documents.documents["analysis_cache/k"]
-    ttl = store_settings().ANALYSIS_CACHE_TTL_SECONDS
+    ttl = ANALYSIS_CACHE_TTL_SECONDS
     assert entry["created_at"] == NOW
     assert entry["expires_at"] == NOW + timedelta(seconds=ttl)
 

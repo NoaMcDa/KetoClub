@@ -550,7 +550,10 @@ Route<void>? generateRoute(
         currentIndex: AppShell.settingsIndex,
         pageTitle: AppLocalizations.of(context)!.moderationTitle,
         child: ChangeNotifierProvider<ModerationController>(
-          create: (_) => ModerationController(client: moderationClient),
+          create: (context) => ModerationController(
+            client: moderationClient,
+            onMapChanged: _mapReader(context),
+          ),
           child: const ModerationScreen(),
         ),
       ),
@@ -609,6 +612,7 @@ Route<void>? generateRoute(
               dependencies.menuStoreClient,
               dependencies.menuFacts,
               context.read<DietPreferencesController>(),
+              _mapReader(context),
             ),
           ),
           // The like, the marked dishes and the usual order (issue #655),
@@ -996,6 +1000,13 @@ class _VenueTitle extends StatelessWidget {
         : fetchFailureTitle(failure, l10n);
     return RouteTitle(page: failureTitle ?? name, child: child);
   }
+}
+
+/// Has the app's map read itself again (issue #830), for a screen that has
+/// just changed what it shows.
+VoidCallback _mapReader(BuildContext context) {
+  final map = context.read<RestaurantMapController>();
+  return () => unawaited(map.readAfterChange());
 }
 
 /// What the "Which restaurant is this?" step searches and checks with

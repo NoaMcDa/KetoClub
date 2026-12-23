@@ -3,7 +3,7 @@
 // signs in again and deletes the account. The sign-in itself is a fake (no
 // Firebase, no provider window); the profile goes through the real
 // BackendAccountClient to a faked `/v1/me`, so the flow also proves what
-// reaches the server: the bearer token and the install id, on `/v1/me`
+// reaches the server: the bearer token, on `/v1/me`
 // alone.
 
 import 'dart:convert';
@@ -136,7 +136,6 @@ FakeAppDependencies _fakesWith(_FlowAuth auth, _FlowServer server) =>
         client: server.client,
         baseUrl: Uri.parse('https://backend.flow.test'),
         authService: auth,
-        installIdStore: FlowFakeInstallIdStore(),
       );
 
 Future<void> _openSettingsAccount(WidgetTester tester) async {
@@ -174,15 +173,11 @@ void main() {
       await _signInWithGoogle(tester);
 
       // Assert: signed in, anonymous by default, the profile read once
-      // with the token and the install id.
+      // with the token.
       expect(find.byType(SignInSheet), findsNothing);
       expect(find.text(_en.accountShownAnonymous), findsOneWidget);
       expect(auth.signIns, [SignInProvider.google]);
       expect(server.requests.single.method, 'GET');
-      expect(
-        server.requests.single.headers['X-KetoClub-Install-Id'],
-        FlowFakeInstallIdStore.fixedId,
-      );
 
       // Act: show contributions under a nickname.
       await tester.ensureVisible(find.byKey(accountAnonymousSwitchKey));

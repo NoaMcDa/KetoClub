@@ -45,6 +45,10 @@ final AppLocalizations _en = AppLocalizationsEn();
 
 /// The restaurant website the user pastes (D19). Until D61 it was a
 /// Wolt link, which no device reads any more.
+///
+/// The fake repository stands for a menu already on the device: without the
+/// consent a new website is not read at all (D73,
+/// `website_paste_flow_test.dart`).
 const String _siteUrl = 'https://consent-withheld-venue.example';
 
 /// The [VenueRef] [_siteUrl] resolves to, and the key the fakes below

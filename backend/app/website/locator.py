@@ -1,6 +1,6 @@
 """Finding a restaurant page's menu, and reading it out of its text (D19, #326).
 
-The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
+Pure: no I/O and nothing raises.
 :func:`locate` tries, in order:
 
 1. JSON-LD ``Menu`` / ``MenuSection`` / ``MenuItem`` markup with named items.

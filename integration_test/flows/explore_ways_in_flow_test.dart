@@ -130,7 +130,7 @@ void main() {
       expect(find.text('Some Venue'), findsOneWidget);
       expect(find.text('some-venue'), findsNothing);
       expect(find.text(_en.fetchFailedPlatformNotRead('Wolt')), findsOneWidget);
-      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsNothing);
+      expect(find.text(_en.websiteNoServerTitle), findsNothing);
       expect(find.text(_en.actionRetry), findsNothing);
       expect(find.byTooltip(_en.actionOpenSettings), findsNothing);
 

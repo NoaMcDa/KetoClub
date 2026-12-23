@@ -85,12 +85,13 @@ from typing import Any, Final
 
 from pydantic import ValidationError
 
-from app.config import Settings
 from app.keto.models import MenuAnalysed, to_json
 from app.keto.score import VerdictCounts
 from app.services import menu_store
 from app.store import geohash
 from app.store.base import (
+    ANALYSIS_CACHE_TTL_SECONDS,
+    FACTS_CACHE_TTL_SECONDS,
     Area,
     Cluster,
     MenuSummary,
@@ -1138,17 +1139,15 @@ class FirestoreSpend:
 class FirestoreStore:
     """Every repository over one :class:`app.store.documents.Documents`."""
 
-    def __init__(self, documents: Documents, settings: Settings) -> None:
+    def __init__(self, documents: Documents) -> None:
         self.documents = documents
         self._menus = FirestoreMenus(documents)
         self._tiles = FirestoreTiles(documents)
         self._analysis_cache = FirestoreAnalysisCache(
-            documents, settings.ANALYSIS_CACHE_TTL_SECONDS
+            documents, ANALYSIS_CACHE_TTL_SECONDS
         )
         self._predictions = FirestorePredictions(documents)
-        self._facts_cache = FirestoreFactsCache(
-            documents, settings.FACTS_CACHE_TTL_SECONDS
-        )
+        self._facts_cache = FirestoreFactsCache(documents, FACTS_CACHE_TTL_SECONDS)
         self._spend = FirestoreSpend(documents)
         self._refresh: asyncio.Task[None] | None = None
 

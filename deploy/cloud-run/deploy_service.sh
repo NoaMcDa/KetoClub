@@ -18,7 +18,8 @@
 #   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
 #   FACTS_ENGINE        off (the default) or model: dish facts from the paid
 #                       model FACTS_MODEL, FACTS_MONTHLY_BUDGET_USD a month at
-#                       most (D64); its key must be in Secret Manager
+#                       most (D64); its key must be in Secret Manager,
+#                       unless this project itself reaches it (D75)
 #
 # A redeploy makes the service public again (--allow-unauthenticated): if
 # the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
@@ -65,6 +66,19 @@ esac
 gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
   die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
+if [[ "${FACTS_ENGINE}" == "model" ]] && facts_model_in_project "${FACTS_MODEL}"; then
+  # No key: the service signs with its own identity, which gets one
+  # permission (D75). Granted once, by hand: the GitHub deploys' account may
+  # read the project's roles, not change them (section 17).
+  caller_role="projects/${PROJECT_ID}/roles/ketoclubModelCaller"
+  if ! has_role "serviceAccount:${RUNTIME_SA}" "${caller_role}" \
+    projects get-iam-policy "${PROJECT_ID}"; then
+    say "the service may ask a hosted model, and nothing else of it (ketoclubModelCaller)"
+    gcloud services enable --project "${PROJECT_ID}" aiplatform.googleapis.com
+    caller_role="$(ensure_model_caller_role "${PROJECT_ID}")"
+    grant_project_role "serviceAccount:${RUNTIME_SA}" "${caller_role}"
+  fi
+fi
 
 # The hosts the backend's Host check admits (ALLOWED_HOSTS, #271): the
 # deterministic run.app URL, every URL the service already has, and any
@@ -104,10 +118,9 @@ trap 'rm -f "${env_file}"' EXIT
     echo "MODEL_BUNDLE_VERSION: $(yaml_quote "${BUNDLE_VERSION}")"
     echo "MODEL_BUNDLE_SHA256: $(yaml_quote "${BUNDLE_SHA256}")"
   fi
-  # One vCPU: one thread, one dish a run, one inference at a time (#532, #552).
+  # One vCPU: one thread (#532). One dish a run and one inference at a time
+  # are constants of the backend (#552, D74).
   echo "MODEL_THREADS: '1'"
-  echo "MODEL_BATCH_SIZE: '1'"
-  echo "MODEL_MAX_CONCURRENT_INFERENCES: '1'"
   # The second pass (D38) runs after the answer is sent; with CPU only
   # during requests it would barely run, so it is off here. Open decision.
   echo "KETON_BACKGROUND_TAIL: 'false'"
@@ -122,10 +135,6 @@ trap 'rm -f "${env_file}"' EXIT
   echo "MENU_STORE_WRITES_PER_HOUR: '${MENU_STORE_WRITES_PER_HOUR}'"
   echo "MENU_STORE_WRITES_PER_DAY: '${MENU_STORE_WRITES_PER_DAY}'"
   echo "TESSERACT_CMD: 'tesseract'"
-  # tessdata_best's slowest page took 19 s on a quiet desktop core (#571);
-  # a Cloud Run vCPU is likely slower, so a page may take 60 s here (the
-  # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
-  echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
   # The web build on Firebase Hosting and its custom domain (D65).
   echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
@@ -136,7 +145,7 @@ trap 'rm -f "${env_file}"' EXIT
   # The map's tile source the app is told (D63); empty keeps the app's own.
   echo "MAP_TILE_URL_TEMPLATE: $(yaml_quote "${MAP_TILE_URL_TEMPLATE}")"
   echo "MAP_TILE_ATTRIBUTION: $(yaml_quote "${MAP_TILE_ATTRIBUTION}")"
-  # Dish facts from a paid model (D64); its key is a secret, below.
+  # Dish facts from a paid model (D64); its key, if it has one, is a secret, below.
   echo "FACTS_ENGINE: $(yaml_quote "${FACTS_ENGINE}")"
   echo "FACTS_MODEL: $(yaml_quote "${FACTS_MODEL}")"
   echo "FACTS_MONTHLY_BUDGET_USD: $(yaml_quote "${FACTS_MONTHLY_BUDGET_USD}")"

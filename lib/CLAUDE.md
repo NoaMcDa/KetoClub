@@ -36,9 +36,11 @@ holds the names of removed classes that may not come back.
 - Every failure reason is distinct and has its own words. Two causes never share
   a reason or a message, and a test compares the messages in both languages.
 - The `switch`es over failure reasons have no `default`, so that a new reason is
-  placed on purpose. A website menu falls back from the backend to the phone's
-  own reader only for `backendUnreachable`, `backendUnavailable`,
-  `backendRateLimited` and `offline` (D25).
+  placed on purpose.
+- Only the server reads a restaurant's website (D73). No file here fetches a
+  site. With no backend address the adapter answers `websiteNoServer`, without
+  the analysis consent `websiteNoConsent`, and both send nothing. When the server
+  cannot answer, the page puts "Paste or scan a menu" first.
 - A failed `/v1/classify` falls back to the device's rules, with the reason kept
   so that the screen can say why. The exceptions are `noDishesFound`,
   `unsupportedLanguage` and `otherLanguage`, which are the answer (D40). A result
@@ -50,9 +52,8 @@ holds the names of removed classes that may not come back.
   itself.
 - `Connectivity` is a hint. It decides whether to try a request, never what the
   result means (D10).
-- A Wolt or 10bis link answers `platformNotRead`. Keep it apart from
-  `blockedByBrowser`, which is a restaurant's website read in a browser with no
-  backend (D61).
+- A Wolt or 10bis link answers `platformNotRead`: Komeet does not read the
+  platform on any device (D61).
 
 ## Judging dishes
 
@@ -61,8 +62,7 @@ holds the names of removed classes that may not come back.
   triggers use Unicode lookarounds: loose on the left, where Hebrew joins
   prefixes, and strict on the right.
 - After a change to `utils/constants.dart`, the normaliser, the rules, the menu
-  language, the pasted-text reader or the website
-  reader, run the golden steps in `/CLAUDE.md`. A new trigger word must also be
+  language or the pasted-text reader, run the golden steps in `/CLAUDE.md`. A new trigger word must also be
   in the word bank, with the facts it explains, written by hand.
 - An English base that is never keto matches its own plural. Do not add plural
   entries (#274).

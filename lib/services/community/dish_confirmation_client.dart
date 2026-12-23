@@ -278,11 +278,13 @@ enum DishConfirmationFailureReason {
 /// [DishConfirmationClient] backed by Komeet's backend: `POST
 /// {base}/v1/confirmations` and `GET {base}/v1/confirmations/{source}/{key}`.
 ///
-/// Sends the anonymous install id as `X-KetoClub-Install-Id` and never an
-/// `Authorization` header; a confirmation also carries an App Check token
-/// when the build has one (D52). The body names the menu's key and the dish
-/// as the menu prints it, nothing else. Each failure logs one line naming
-/// the reason and the status: never a body, a dish or the install id.
+/// A confirmation carries the anonymous install id as
+/// `X-KetoClub-Install-Id`, so that one install counts once, and an App
+/// Check token when the build has one (D52); reading the counts carries
+/// neither (D74). Never an `Authorization` header. The body names the menu's
+/// key and the dish as the menu prints it, nothing else. Each failure logs
+/// one line naming the reason and the status: never a body, a dish or the
+/// install id.
 final class BackendDishConfirmationClient implements DishConfirmationClient {
   /// Creates a client of [baseUrl]'s confirmation routes through [client].
   ///
@@ -313,7 +315,7 @@ final class BackendDishConfirmationClient implements DishConfirmationClient {
        // ignore: prefer_initializing_formals
        _appCheck = appCheck;
 
-  /// The header carrying the anonymous install id.
+  /// The header carrying the anonymous install id (`backend_plan.md` §3.4).
   static const String installIdHeader = 'X-KetoClub-Install-Id';
 
   /// Komeet's backend, or null when this build has none.
@@ -338,16 +340,12 @@ final class BackendDishConfirmationClient implements DishConfirmationClient {
         DishConfirmationFailureReason.notConfigured,
       );
     }
-    final installId = await _installIdStore.id();
     final http.Response response;
     try {
       response = await _client
           .get(
             _restaurantUri(baseUrl, restaurant),
-            headers: <String, String>{
-              'Accept': 'application/json',
-              installIdHeader: installId,
-            },
+            headers: <String, String>{'Accept': 'application/json'},
           )
           .timeout(timeout);
     } on TimeoutException {

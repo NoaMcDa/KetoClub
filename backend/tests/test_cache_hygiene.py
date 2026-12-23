@@ -15,68 +15,16 @@ from app.config import Settings
 from app.db import build_engine
 from app.main import create_app
 from app.models import AnalysisCache, Base, FactsCache, StoredMenu
-from app.services import rate_limit, website_fetch
+from app.services import website_fetch
 from app.services.cache_purge import (
     RETIRED_TABLES,
     drop_retired_tables,
     purge_expired,
 )
 from app.services.menu_store import delete_platform_rows
-from app.services.rate_limit import RateLimiter
 from app.services.website import RobotsRules, normalise_escapes, parse_robots
 
 _NOW = datetime(2026, 11, 13, 12, 0, 0)
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-# --- the rate limiter's map -------------------------------------------------------
-
-
-def test_a_refused_id_with_no_hit_is_never_stored() -> None:
-    limiter = RateLimiter(per_minute=0, per_day=10, clock=FakeClock())
-
-    assert limiter.allow("a" * 32) is False
-    assert len(limiter) == 0
-
-
-def test_ids_idle_for_a_day_are_swept(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(rate_limit, "SWEEP_EVERY", 4)
-    clock = FakeClock()
-    limiter = RateLimiter(per_minute=10, per_day=100, clock=clock)
-    for name in "abc":
-        limiter.allow(name * 32)
-    assert len(limiter) == 3
-
-    clock.now += 86400
-    limiter.allow("d" * 32)  # the fourth check sweeps
-
-    assert len(limiter) == 1
-
-
-def test_the_map_never_holds_more_than_max_ids() -> None:
-    limiter = RateLimiter(per_minute=10, per_day=100, clock=FakeClock(), max_ids=3)
-    for index in range(10):
-        assert limiter.allow(f"{index:032x}") is True
-
-    assert len(limiter) == 3
-
-
-def test_a_limited_id_stays_limited_while_others_come_and_go() -> None:
-    limiter = RateLimiter(per_minute=1, per_day=100, clock=FakeClock(), max_ids=3)
-    assert limiter.allow("a" * 32) is True
-    limiter.allow("b" * 32)
-    # "a" asked again: it moves to the most recent end and is not evicted.
-    assert limiter.allow("a" * 32) is False
-    limiter.allow("c" * 32)
-
-    assert limiter.allow("a" * 32) is False
 
 
 # --- the robots cache -------------------------------------------------------------
@@ -157,7 +105,6 @@ def _count(engine: Engine, model: type[Base]) -> int:
 
 
 def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:")
     old = _NOW - timedelta(days=30)
     with Session(engine) as session, session.begin():
         for stamp, suffix in ((old, "old"), (_NOW, "new")):
@@ -167,20 +114,19 @@ def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
                 )
             )
 
-    removed = purge_expired(engine, settings, _NOW.replace(tzinfo=UTC))
+    removed = purge_expired(engine, _NOW.replace(tzinfo=UTC))
 
     assert removed == 1
     assert _count(engine, AnalysisCache) == 1
 
 
 def test_a_menus_facts_are_kept_for_ninety_days(engine: Engine) -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:")
     with Session(engine) as session, session.begin():
         for days in (89, 91):
             stamp = _NOW - timedelta(days=days)
             session.add(FactsCache(key=f"{days}", facts_json="{}", created_at=stamp))
 
-    assert purge_expired(engine, settings, _NOW.replace(tzinfo=UTC)) == 1
+    assert purge_expired(engine, _NOW.replace(tzinfo=UTC)) == 1
     assert _count(engine, FactsCache) == 1
 
 

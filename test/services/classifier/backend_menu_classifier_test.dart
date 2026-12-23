@@ -13,16 +13,12 @@ import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/utils/constants.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 import 'menu_classifier_contract.dart';
 
 /// The backend base every test uses unless it is exercising the URL
 /// composition itself.
 final Uri _base = Uri.parse('https://api.ketoclub.test');
-
-/// The install id the fake store answers with in every test.
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// When the fake server says it analysed a menu.
 final DateTime _analysedAt = DateTime.utc(2026, 10, 8, 12);
@@ -114,12 +110,10 @@ BackendMenuClassifier _build(
   http.Client transport, {
   Uri? baseUrl,
   bool noBase = false,
-  FakeInstallIdStore? store,
   Duration timeout = const Duration(seconds: 120),
 }) => BackendMenuClassifier(
   client: transport,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   timeout: timeout,
 );
 
@@ -153,7 +147,6 @@ void main() {
     test('answers notConfigured without any I/O or announcement', () async {
       // Arrange
       var requests = 0;
-      final store = FakeInstallIdStore();
       final heard = <ClassifyingEngine>[];
       final classifier = _build(
         MockClient((_) async {
@@ -161,7 +154,6 @@ void main() {
           return http.Response('{}', 200);
         }),
         noBase: true,
-        store: store,
       );
 
       // Act
@@ -180,7 +172,6 @@ void main() {
         ),
       );
       expect(requests, equals(0));
-      expect(store.calls, equals(0));
       expect(heard, isEmpty);
     });
   });
@@ -262,7 +253,7 @@ void main() {
       );
     });
 
-    test('sends the install id and JSON content type, never '
+    test('sends the JSON content type and never '
         'Authorization', () async {
       // Arrange
       final requests = <http.Request>[];
@@ -273,13 +264,11 @@ void main() {
 
       // Assert
       final headers = requests.single.headers;
-      expect(headers['X-KetoClub-Install-Id'], equals(_installId));
       expect(headers['Content-Type'], startsWith('application/json'));
       expect(
         headers.keys.map((key) => key.toLowerCase()),
         isNot(contains('authorization')),
       );
-      expect(backendInstallIdHeader, equals('X-KetoClub-Install-Id'));
     });
 
     test(
@@ -715,7 +704,6 @@ void main() {
       final classifier = BackendMenuClassifier(
         client: _echoServer(),
         baseUrl: _base,
-        installIdStore: FakeInstallIdStore(),
       );
 
       // Assert

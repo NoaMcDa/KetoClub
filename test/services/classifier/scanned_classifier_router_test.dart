@@ -12,7 +12,6 @@ import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 
 import '../../fakes/fake_connectivity.dart';
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_scanned_menu_classifier.dart';
 import 'scanned_menu_classifier_contract.dart';
 
@@ -53,7 +52,6 @@ RoutingScannedMenuClassifier _overServer({
       return (server ?? (_) async => _error('notConfigured', 503))(request);
     }),
     baseUrl: Uri.parse('https://api.ketoclub.test'),
-    installIdStore: FakeInstallIdStore(),
   ),
   connectivity: FakeConnectivity(online: online),
 );

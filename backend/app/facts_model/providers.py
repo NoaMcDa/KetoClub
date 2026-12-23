@@ -18,12 +18,21 @@ the reply reader counts thinking tokens into the billed output.
 into one header, and is never returned, logged or put in an error: an error
 line is built from the status and the provider's own message, with every
 secret this request used replaced by ``[secret]``. A key never goes in a URL.
+
+**No key** (``google-cloud``, D75). The same Google models are also reached
+through the Google Cloud project the server runs in. Such a request is signed
+with the server's own identity: :func:`send_once` asks the instance's
+metadata server for the project's id and a short-lived token right before
+each request, and keeps neither. Nothing is asked when the module is imported
+or an extractor is built, and only the server can send one: anywhere else
+there is no such identity.
 """
 
 import asyncio
+import re
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final
 
 import httpx
@@ -37,13 +46,40 @@ MAX_RETRIES: Final = 2
 ANTHROPIC_VERSION: Final = "2026-10-21"
 """The ``anthropic-version`` header: the current API version."""
 
+_CLOUD_LOCATION: Final = "global"
+"""Where a ``google-cloud`` model answers: the global endpoint, whose prices
+the table holds (a region's are 10% higher). Google does not promise which
+country it answers from."""
+
+_METADATA: Final = "http://metadata.google.internal/computeMetadata/v1"
+"""The instance's metadata server, which answers inside Google Cloud only
+(https://docs.cloud.google.com/run/docs/securing/service-identity and
+https://docs.cloud.google.com/compute/docs/metadata/querying-metadata, read
+2026-12-23)."""
+
+_METADATA_SECONDS: Final = 5.0
+_PROJECT_ID: Final = re.compile(r"[a-z0-9][a-z0-9.:-]*")
+
 _MAX_RETRY_WAIT: Final = 60.0
 _ERROR_CHARS: Final = 200
 
 
 class MissingSecret(Exception):
-    """An environment variable a request needs is not set; the message
-    names the variable, which is not a secret."""
+    """Something a request is signed with is missing; the message names the
+    environment variable, which is not a secret, or says that only the
+    server can sign it."""
+
+
+class _NoIdentity(Exception):
+    """The metadata server gave no usable project or token."""
+
+
+@dataclass(frozen=True)
+class Identity:
+    """Who the server is to Google Cloud, for one request."""
+
+    project: str = field(repr=False)
+    token: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -149,6 +185,12 @@ def _gemini_body(
     ``responseJsonSchema``, ``maxOutputTokens``, ``thinkingConfig``) were
     also accepted by the live API's own request check, which runs before
     the key is looked at (a request with no key, 2026-12-22).
+
+    ``google-cloud`` takes the same fields, by Google's reference of its own
+    Python client (the page is in ``docs/decisions/D75.md``, read
+    2026-12-23). That page marks ``responseMimeType`` and
+    ``responseJsonSchema`` deprecated in favour of ``responseFormat``, whose
+    shape could not be read, so the documented older pair is sent.
     """
     config: dict[str, Any] = {"maxOutputTokens": ask.max_output_tokens}
     if entry.json_mode != "none":
@@ -204,6 +246,7 @@ def _openai_body(
 _BODIES: Final = {
     "anthropic": _anthropic_body,
     "gemini": _gemini_body,
+    "google-cloud": _gemini_body,
     "openai": _openai_body,
 }
 
@@ -234,6 +277,11 @@ def url_template(entry: ModelEntry) -> str:
         return f"{base}/v1/messages"
     if entry.provider == "gemini":
         return f"{base}/v1beta/models/{entry.model}:generateContent"
+    if entry.provider == "google-cloud":
+        return (
+            f"{base}/v1/projects/{{project}}/locations/{_CLOUD_LOCATION}"
+            f"/publishers/google/models/{entry.model}:generateContent"
+        )
     return f"{base}/chat/completions"
 
 
@@ -246,15 +294,43 @@ def _placeholders(template: str) -> list[str]:
     return names
 
 
+def can_sign(entry: ModelEntry, env: Mapping[str, str]) -> bool:
+    """Whether the server has what a request to ``entry`` is signed with. It
+    asks nobody: the server's own identity is taken to be there, and a
+    request without one fails before it costs anything."""
+    if entry.provider == "google-cloud":
+        return True
+    try:
+        destination(entry, env)
+    except MissingSecret:
+        return False
+    return True
+
+
 def destination(
-    entry: ModelEntry, env: Mapping[str, str]
+    entry: ModelEntry, env: Mapping[str, str], identity: Identity | None = None
 ) -> tuple[str, dict[str, str], list[str]]:
     """The URL, the headers and the secrets of a request to ``entry``.
 
     Raises :class:`MissingSecret` when the key, or a variable the base URL
-    names, is not in ``env``.
+    names, is not in ``env``, or when the model needs the server's own
+    ``identity`` and there is none.
     """
     url = url_template(entry)
+    if entry.provider == "google-cloud":
+        if identity is None:
+            raise MissingSecret(
+                f"{entry.name} is asked with the server's own identity on Google "
+                "Cloud, which this program does not have"
+            )
+        return (
+            url.replace("{project}", identity.project),
+            {
+                "content-type": "application/json",
+                "authorization": f"Bearer {identity.token}",
+            },
+            [identity.token, identity.project],
+        )
     secrets: list[str] = []
     for name in _placeholders(url):
         value = _secret(env, name)
@@ -383,6 +459,7 @@ def _read_openai(payload: dict[str, Any]) -> Reply:
 _READERS: Final = {
     "anthropic": _read_anthropic,
     "gemini": _read_gemini,
+    "google-cloud": _read_gemini,
     "openai": _read_openai,
 }
 
@@ -497,6 +574,33 @@ BUSY_STATUSES: Final = frozenset({429, 503, 529})
 or overloaded. Not billed, and worth asking again."""
 
 
+async def _own_identity(client: httpx.AsyncClient) -> Identity:
+    """The project this instance runs in and a token for its own service
+    account, from the metadata server. Raises :class:`_NoIdentity`, which
+    says nothing of the answer, when it gives no usable one."""
+
+    async def read(path: str) -> httpx.Response:
+        answer = await client.get(
+            f"{_METADATA}/{path}",
+            headers={"Metadata-Flavor": "Google"},
+            timeout=_METADATA_SECONDS,
+            follow_redirects=False,
+        )
+        if answer.status_code != 200:
+            raise _NoIdentity
+        return answer
+
+    try:
+        project = (await read("project/project-id")).text
+        payload = (await read("instance/service-accounts/default/token")).json()
+    except (httpx.HTTPError, ValueError) as error:
+        raise _NoIdentity from error
+    token = _dict(payload).get("access_token")
+    if not _PROJECT_ID.fullmatch(project) or not isinstance(token, str) or not token:
+        raise _NoIdentity
+    return Identity(project=project, token=token)
+
+
 async def send_once(
     client: httpx.AsyncClient,
     entry: ModelEntry,
@@ -514,9 +618,10 @@ async def send_once(
     whose reply is not JSON or names no tokens. A redirect is never followed
     (it would carry the key to another address). Raises
     :class:`MissingSecret` before anything is sent when the key is not in
-    ``env``, and nothing else.
+    ``env``, and nothing else. A ``google-cloud`` model's identity is fetched
+    here, inside ``timeout``; without one the model is not asked and nothing
+    can have been billed.
     """
-    url, headers, secrets = destination(entry, env)
     started = time.perf_counter()
 
     def ended(**fields: Any) -> Outcome:
@@ -524,6 +629,17 @@ async def send_once(
         fields.setdefault("error", None)
         return Outcome(seconds=time.perf_counter() - started, attempts=1, **fields)
 
+    identity: Identity | None = None
+    if entry.provider == "google-cloud":
+        try:
+            async with asyncio.timeout(timeout):
+                identity = await _own_identity(client)
+        except TimeoutError:
+            return ended(error="timeout: no identity", timed_out=True)
+        except _NoIdentity:
+            return ended(error="no identity from the metadata server")
+        timeout -= time.perf_counter() - started
+    url, headers, secrets = destination(entry, env, identity)
     try:
         async with asyncio.timeout(timeout):
             response = await client.post(

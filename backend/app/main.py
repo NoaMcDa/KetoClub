@@ -66,30 +66,35 @@ from app.services.admin_guard import AdminGuard
 from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
 from app.services.background_tail import BackgroundTail
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS
+from app.services.classify import KetonPass
 from app.services.facts import MenuLocks
 from app.services.facts_budget import SpendCap
 from app.services.facts_extract import extractor_for
-from app.services.ip_rate_limit import IpRateLimitMiddleware
+from app.services.ip_rate_limit import (
+    IP_LIGHT_RATE_LIMIT_PER_MINUTE,
+    IP_RATE_LIMIT_PER_MINUTE,
+    IpRateLimitMiddleware,
+)
 from app.services.metrics import Metrics
-from app.services.places import redact_geocoder_queries
+from app.services.places import GEOCODER_BASE_URL, redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
-from app.services.rate_limit import RateLimiter, WindowLimiter
+from app.services.rate_limit import WindowLimiter
 from app.services.request_logging import RequestLoggingMiddleware
-from app.services.scan import ScanSlots
+from app.services.scan import SCAN_MAX_CONCURRENT_READS, SCAN_MAX_WAITING, ScanSlots
 from app.services.scan_improve import MenuImprovementQueue
 from app.services.security_headers import SecurityHeadersMiddleware
 from app.services.store_analysis import own_analysis
-from app.services.tile_cache import TileCache
+from app.services.tile_cache import MAP_TILES_CACHE_SECONDS, TileCache
 from app.services.trusted_host import AllowedHostsMiddleware
+from app.services.website_fetch import (
+    WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,
+    SiteVisitor,
+)
 from app.services.website_transport import shared_ssl_context, website_client
 from app.services.write_cap import StoreWriteCap
 from app.store.base import Store
 from app.store.factory import build_store
 from app.store.sql import SqlStore
-
-# "No daily cap" expressed as a bound no real install could reach in a day,
-# so a minute-window-only limiter's day window never binds.
-_NO_DAILY_CAP = 10**9
 
 
 async def resolve_host_addresses(host: str) -> list[str]:
@@ -152,11 +157,11 @@ def _load_keton(settings: Settings) -> ModelState:
     if not settings.keton_selected:
         return KETON_OFF
     from app.model.bundle_pin import bundle_pin
-    from app.model.runtime import open_bundle
+    from app.model.runtime import MODEL_BATCH_SIZE, open_bundle
 
     state = open_bundle(
         settings.MODEL_BUNDLE_PATH,
-        batch_size=settings.MODEL_BATCH_SIZE,
+        batch_size=MODEL_BATCH_SIZE,
         threads=settings.MODEL_THREADS,
         pin=bundle_pin(settings.MODEL_BUNDLE_SHA256, settings.MODEL_BUNDLE_VERSION),
     )
@@ -213,16 +218,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.keton = await asyncio.to_thread(_load_keton, resolved_settings)
         # How many Keton inferences run at once (#527). Built inside the
         # lifespan so it belongs to the event loop that serves the requests.
-        app.state.keton_slots = asyncio.Semaphore(
-            resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
-        )
+        app.state.keton_slots = asyncio.Semaphore(app.state.keton_pass.inferences)
         # The rule engine judges one part of one menu at a time (#761).
         app.state.rules_slots = asyncio.Semaphore(1)
         # How many scans are read at once (D33, #506), on the same loop,
         # and how many wait for their turn (#764, #769).
         app.state.scan_slots = ScanSlots(
-            resolved_settings.SCAN_MAX_CONCURRENT_READS,
-            resolved_settings.SCAN_MAX_WAITING,
+            SCAN_MAX_CONCURRENT_READS,
+            SCAN_MAX_WAITING,
         )
         # Keton's prediction log (#535, D47): the store's predictions when
         # PREDICTION_LOG_ENABLED is set and Keton is on, else a null log.
@@ -264,99 +267,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # test can swap it before the lifespan opens it; building opens nothing.
     app.state.store = build_store(resolved_settings)
     # The map's tiles and clusters, kept in memory per cell (D47).
-    app.state.map_tile_cache = TileCache(resolved_settings.MAP_TILES_CACHE_SECONDS)
-    # Built here rather than in the lifespan so a test can reach it before the
-    # first request; in memory, so it resets whenever the process restarts.
-    app.state.rate_limiter = RateLimiter(
-        per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.RATE_LIMIT_PER_DAY,
-    )
-    # The per-address buckets (D52, split by D59), beside the per-install
-    # ones: the light reads IP_LIGHT_RATE_LIMIT_PER_MINUTE in any minute,
-    # every other request IP_RATE_LIMIT_PER_MINUTE, the address held as a
-    # keyed digest for at most a minute. Which request spends which is
+    app.state.map_tile_cache = TileCache(MAP_TILES_CACHE_SECONDS)
+    # The five limits (D74): requests per address, wrong admin passwords, the
+    # pace of reading outside sites, and, further down, the store's writes and
+    # the paid model's money. All in memory but the last, so a restart starts
+    # them again.
+    # Requests per address (D52), in two buckets (D59): the light reads and
+    # every other request, the address held as a keyed digest for at most a
+    # minute. Which request spends which is
     # ip_rate_limit.ROUTE_BUCKETS; IpRateLimitMiddleware spends them.
     app.state.ip_light_rate_limiter = WindowLimiter(
-        limit=resolved_settings.IP_LIGHT_RATE_LIMIT_PER_MINUTE
+        limit=IP_LIGHT_RATE_LIMIT_PER_MINUTE
     )
-    app.state.ip_rate_limiter = WindowLimiter(
-        limit=resolved_settings.IP_RATE_LIMIT_PER_MINUTE
-    )
+    app.state.ip_rate_limiter = WindowLimiter(limit=IP_RATE_LIMIT_PER_MINUTE)
     # Wrong admin tokens per address (D52): 5 in 15 minutes block it.
     app.state.admin_guard = AdminGuard()
-    # Keton's bucket (#527): spent only just before a Keton inference, never
-    # on an analysis-cache hit, never for a rules-only result. An empty one
-    # is the rule engine stamped rateLimited on every route (#557).
-    app.state.keton_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.KETON_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.KETON_RATE_LIMIT_PER_DAY,
-    )
-    # The rule engine's (#761): spent by every rules answer.
-    app.state.rules_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.RULES_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.RULES_RATE_LIMIT_PER_DAY,
-    )
-    # The website route's limits (D19): per site across every install, so
-    # Komeet never hammers one restaurant, and per install, so the route
-    # is no open proxy. Minute windows only.
-    app.state.website_host_limiter = RateLimiter(
-        per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
-    app.state.website_install_limiter = RateLimiter(
-        per_minute=resolved_settings.WEBSITE_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
-    # The place search's own bucket (#449), minute window only: it protects
-    # the public Photon instance's fair use.
-    app.state.place_search_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.PLACE_SEARCH_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
-    # The map's area and restaurant reads (#652), minute window only.
-    app.state.restaurants_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.RESTAURANTS_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
-    # The account routes (D50): their own minute limiter, spent before a
-    # token is verified, and the Firebase identity provider, None without
+    # How often everyone together may ask one outside site (D19): a
+    # restaurant's own, or Photon, which has a number of its own (D74).
+    app.state.site_pace = WindowLimiter(limit=WEBSITE_HOST_RATE_LIMIT_PER_MINUTE)
+    app.state.site_visitor = SiteVisitor()
+    app.state.keton_pass = KetonPass()
+    # The account routes' Firebase identity provider (D50), None without
     # FIREBASE_PROJECT_ID. Building it imports nothing; tests swap a fake.
-    app.state.account_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.ACCOUNT_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
     app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
     app.state.moderation_reminder_clock = moderation_reminder.ReminderClock()
-    # Reports (#660): their own bucket, both windows, since a report needs
-    # no account.
-    app.state.report_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.REPORT_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.REPORT_RATE_LIMIT_PER_DAY,
-    )
-    # Suggestions (#662): a signed-in diner's, their own bucket.
-    app.state.suggestion_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.SUGGESTION_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.SUGGESTION_RATE_LIMIT_PER_DAY,
-    )
     # App Check on the writes (D52): None when APP_CHECK_MODE is off, and
     # building it imports nothing. Tests swap a fake verifier.
     app.state.app_check = app_check_verifier_for(
         resolved_settings.APP_CHECK_MODE, resolved_settings.FIREBASE_PROJECT_ID
-    )
-    # The map's tiles and clusters (D47), minute window only.
-    app.state.map_tiles_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
-    # Dish confirmations (#656): the writes per minute and per day, the
-    # reads per minute only.
-    app.state.confirmations_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.CONFIRMATIONS_RATE_LIMIT_PER_DAY,
-    )
-    app.state.confirmations_read_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
     )
     # The classification counters (#539): in memory, labelled only with
     # closed-set names, reset whenever the process restarts; read through
@@ -371,8 +309,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # Dish facts a paid model reads (D64): the month's money, held in the
     # store; the extractor, None while FACTS_ENGINE is off; one lock a menu,
-    # so no menu is paid for twice at once; and the per-install bucket. A
-    # FACTS_MODEL the price table does not have stops the server here.
+    # so no menu is paid for twice at once. A FACTS_MODEL the price table does
+    # not have stops the server here.
     app.state.facts_spend = SpendCap(
         resolved_settings.FACTS_MONTHLY_BUDGET_USD,
         lambda: app.state.store.spend,
@@ -385,10 +323,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.metrics,
     )
     app.state.facts_locks = MenuLocks()
-    app.state.facts_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.FACTS_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.FACTS_RATE_LIMIT_PER_DAY,
-    )
     # What the shared store keeps as an upload's analysis (D55, #704): the
     # server's own, never the uploader's. A test swaps it for a stand-in
     # engine.
@@ -399,7 +333,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     tesseract = tesseract_configured(
         resolved_settings.TESSERACT_CMD,
         resolved_settings.TESSDATA_DIR,
-        resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
     )
     app.state.page_reader = PageReader(tesseract=tesseract)
     app.state.background_tail = BackgroundTail(app.state)
@@ -409,14 +342,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.menu_improvements = MenuImprovementQueue.from_settings(
         resolved_settings, app.state.background_tail, app.state.metrics
     )
-    # Polls of GET /v1/scan/improvements/{id}: a minute window only, roomy
-    # enough that the app's poll every 20 s is never refused.
-    app.state.scan_improve_limiter = RateLimiter(
-        per_minute=resolved_settings.SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE,
-        per_day=_NO_DAILY_CAP,
-    )
     # Photon's URL carries the typed street; httpx's request line must not.
-    redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
+    redact_geocoder_queries(GEOCODER_BASE_URL)
     app.state.robots_cache = {}
     app.state.website_clock = time.monotonic
     app.state.resolve_host = resolve_host_addresses
@@ -481,38 +408,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(website_menu.router, prefix="/v1")
     # Operator-only (#539): 503 until ADMIN_TOKEN is set, then a bearer token.
     app.include_router(admin.router, prefix="/v1")
-    # The place search (#449) is opt-out too: disabled, it is a plain 404.
-    if resolved_settings.PLACE_SEARCH_ENABLED:
-        app.include_router(places.router, prefix="/v1")
-    # The menu store (#310) is opt-out: when disabled it is not mounted at
-    # all, so its paths are an ordinary 404.
-    if resolved_settings.MENU_STORE_ENABLED:
-        app.include_router(menus.router, prefix="/v1")
-    # Accounts for contributors (D50), opt-out like the store: disabled,
-    # /v1/me is a plain 404.
-    if resolved_settings.ACCOUNTS_ENABLED:
-        app.include_router(account.router, prefix="/v1")
-    # Moderation (#660): diners' reports and the operator's review queue,
-    # opt-out like the store. The queue is ADMIN_TOKEN's, like /v1/admin/*.
-    if resolved_settings.MODERATION_ENABLED:
-        app.include_router(reports.router, prefix="/v1")
-        app.include_router(moderation_admin.router, prefix="/v1")
-        # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
-        app.include_router(moderation_reminder.router, prefix="/v1")
-        # Suggestions need an account to send (#649), so both switches.
-        if resolved_settings.ACCOUNTS_ENABLED:
-            app.include_router(suggestions.router, prefix="/v1")
-    # The map's tile source (D63): always mounted; null values while
-    # MAP_TILE_URL_TEMPLATE is empty, so the app keeps its own.
+    app.include_router(places.router, prefix="/v1")
+    app.include_router(menus.router, prefix="/v1")
+    app.include_router(account.router, prefix="/v1")
+    app.include_router(reports.router, prefix="/v1")
+    app.include_router(moderation_admin.router, prefix="/v1")
+    # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
+    app.include_router(moderation_reminder.router, prefix="/v1")
+    app.include_router(suggestions.router, prefix="/v1")
+    # The map's tile source (D63): null values while MAP_TILE_URL_TEMPLATE is
+    # empty, so the app keeps its own.
     app.include_router(map_config.router, prefix="/v1")
-    # The map's read side of the store (#652), opt-out like the store.
-    if resolved_settings.RESTAURANTS_ENABLED:
-        app.include_router(restaurants.router, prefix="/v1")
-        # The map's tiles and clusters (D47) are the same read side.
-        app.include_router(map_tiles.router, prefix="/v1")
-    # Dish confirmations (#656), opt-out like the store.
-    if resolved_settings.CONFIRMATIONS_ENABLED:
-        app.include_router(confirmations.router, prefix="/v1")
+    app.include_router(restaurants.router, prefix="/v1")
+    app.include_router(map_tiles.router, prefix="/v1")
+    app.include_router(confirmations.router, prefix="/v1")
 
     return app
 

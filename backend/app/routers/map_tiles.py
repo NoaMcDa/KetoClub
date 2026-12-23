@@ -27,23 +27,18 @@ answer is kept in memory for ``MAP_TILES_CACHE_SECONDS``
 read a cell at most every 10 minutes. A cell that is not a lower-case
 geohash of the right length is 400 ``badResponse``.
 
-Both require ``X-KetoClub-Install-Id`` to spend their own minute limiter
-(``MAP_TILES_RATE_LIMIT_PER_MINUTE``) and then drop it, as
-``app.routers.restaurants`` does; an ``Authorization`` header is refused.
-Mounted with that router (``RESTAURANTS_ENABLED``).
+Both refuse an ``Authorization`` header.
 """
 
 import json
 import logging
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.errors import BackendError
 from app.schemas import ErrorResponse
 from app.services.auth import reject_authorization
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
 from app.services.tile_cache import CachedAnswer, TileCache
 from app.store import geohash
 from app.store.base import Store
@@ -63,13 +58,6 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
 
 def _body(value: dict[str, Any]) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
-
-
-def _spend(request: Request, install_id: str) -> None:
-    limiter: RateLimiter = request.app.state.map_tiles_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("map rate limited")
-        raise BackendError(429, "rateLimited")
 
 
 def _matches(header: str | None, etag: str) -> bool:
@@ -94,14 +82,11 @@ def _answer(request: Request, answer: CachedAnswer) -> Response:
 @router.get("/map/tiles/{cell}", responses=_RESPONSES)
 async def read_tile(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     cell: str,
 ) -> Response:
     """The pins of one geohash5 cell (module docstring)."""
     if not geohash.is_cell(cell, geohash.TILE_PRECISION):
         raise BackendError(400, "badResponse")
-    _spend(request, install_id)
-    del install_id
     store: Store = request.app.state.store
     cache: TileCache = request.app.state.map_tile_cache
 
@@ -116,14 +101,11 @@ async def read_tile(
 @router.get("/map/clusters/{cell4}", responses=_RESPONSES)
 async def read_clusters(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     cell4: str,
 ) -> Response:
     """The non-empty geohash5 children of one geohash4 cell."""
     if not geohash.is_cell(cell4, geohash.CLUSTER_PRECISION):
         raise BackendError(400, "badResponse")
-    _spend(request, install_id)
-    del install_id
     store: Store = request.app.state.store
     cache: TileCache = request.app.state.map_tile_cache
 

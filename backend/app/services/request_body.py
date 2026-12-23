@@ -13,13 +13,22 @@ as a parameter. ``tests/test_body_caps.py`` fails on any route that lets
 FastAPI parse its body.
 """
 
-from typing import Any
+from typing import Any, Final
 
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from starlette.requests import Request
 
 from app.errors import BackendError
+
+QUERY_MAX_BODY_BYTES: Final = 64 * 1024
+"""The largest body of a route whose body is a short query, a URL and its
+options, or a profile (#689). A 2,048-character URL, every character
+JSON-escaped, is well under it."""
+
+CLASSIFY_MAX_BODY_BYTES: Final = 768 * 1024
+"""The largest body of a route that is sent one menu to read:
+``POST /v1/classify`` and ``POST /v1/facts``."""
 
 
 async def read_capped_body(request: Request, max_bytes: int) -> bytes:
@@ -40,6 +49,16 @@ async def read_capped_body(request: Request, max_bytes: int) -> bytes:
             raise BackendError(413, "payloadTooLarge")
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+async def read_query_body(request: Request) -> bytes:
+    """The body under :data:`QUERY_MAX_BODY_BYTES`."""
+    return await read_capped_body(request, QUERY_MAX_BODY_BYTES)
+
+
+async def read_menu_body(request: Request) -> bytes:
+    """The body under :data:`CLASSIFY_MAX_BODY_BYTES`."""
+    return await read_capped_body(request, CLASSIFY_MAX_BODY_BYTES)
 
 
 def json_body_openapi(model: type[BaseModel]) -> dict[str, Any]:

@@ -79,7 +79,7 @@ jobs:
           FIRESTORE_EMULATOR_REQUIRED: "1"
         run: |
           uv sync --locked
-          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py -rs
+          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py tests/test_launch_route.py -rs
 
   deploy-scripts:
     # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
@@ -312,6 +312,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Maven Central answers 429 when every run downloads everything.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

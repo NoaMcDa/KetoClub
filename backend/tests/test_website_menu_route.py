@@ -1,11 +1,10 @@
 """Tests for ``POST /v1/website-menu`` (D19, D25, #334, #557).
 
-The pages are the golden website corpus (``website.json``, exported from the
-Dart reader over ``test/fixtures/website/``); every site and robots.txt is a
-respx route nested inside the autouse network block from ``conftest``, and
-DNS is a stub table. Nothing leaves the sandbox. No language model is behind
-the route (#557): a menu is Keton's or the rule engine's. A PDF menu is read
-with no tokens (D33, #506): the PDFs here are built by hand
+The pages are the reader's own (``fixtures/website/``, D73); every site and
+robots.txt is a respx route nested inside the autouse network block from
+``conftest``, and DNS is a stub table. Nothing leaves the sandbox. No language
+model is behind the route (#557): a menu is Keton's or the rule engine's. A PDF
+menu is read with no tokens (D33, #506): the PDFs here are built by hand
 (``tests/reading_support.py``) and no test needs Tesseract.
 """
 
@@ -39,9 +38,9 @@ from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
     database_text,
-    golden_entry,
     keton_settings,
     settings,
+    website_page,
 )
 from tests.reading_support import FakeTesseract, TextLine, text_pdf, tsv
 
@@ -110,7 +109,7 @@ def app_client() -> Iterator[TestClient]:
 
 
 def _page(name: str) -> str:
-    return str(golden_entry("website.json", name)["html"])
+    return str(website_page(name)["html"])
 
 
 def _html(body: str, **headers: str) -> httpx.Response:
@@ -219,7 +218,7 @@ def test_a_json_ld_menu_is_read_and_classified_by_the_rules_with_keton_off(
     assert response.status_code == 200
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", "jsonld_menu.html")
+    entry = website_page("jsonld_menu.html")
     assert body["menu"]["categories"] == entry["located"]["categories"]
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
     assert body["menu"]["currency"] == "ILS"
@@ -241,7 +240,9 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
     caplog.set_level(logging.DEBUG)
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "website"})
+    )
     with _client(app_settings) as test_client:
         first = _post(test_client)
         second = _post(test_client)
@@ -277,25 +278,6 @@ def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
     assert not google.called
 
 
-def test_an_empty_keton_bucket_keeps_the_menu_with_the_rules(
-    keton_bundle: Path, web: respx.MockRouter
-) -> None:
-    web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(
-        keton_bundle, KETON_SOURCES="wolt,website", KETON_RATE_LIMIT_PER_MINUTE=0
-    )
-    with _client(app_settings) as test_client:
-        response = _post(test_client)
-
-    assert response.status_code == 200
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "rateLimited",
-    }
-    assert not google.called
-
-
 def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
@@ -312,9 +294,9 @@ def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
     assert _stored(app_client) == []
 
 
-def test_the_menu_store_is_not_written_when_disabled(web: respx.MockRouter) -> None:
+def test_the_menu_store_is_not_written_past_its_cap(web: respx.MockRouter) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    with _client(settings(MENU_STORE_ENABLED=False)) as test_client:
+    with _client(settings(MENU_STORE_WRITES_PER_HOUR=0)) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -375,7 +357,7 @@ def test_a_menu_link_is_followed_once_and_its_page_read(
     assert linked.call_count == 1
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", "menu_page_inline_prices.html")
+    entry = website_page("menu_page_inline_prices.html")
     assert body["menu"]["categories"] == entry["textMenu"]["categories"]
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
     assert body["analysis"]["engine"] == _NOT_CONFIGURED
@@ -394,14 +376,14 @@ def test_a_linked_page_is_never_followed_further(
     assert len(web.calls) == 3  # robots.txt, the page, the linked page
 
 
-def test_every_fetch_spends_the_install_website_budget(
+def test_every_fetch_spends_the_sites_pace(
     web: respx.MockRouter,
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("menu_link.html")))
     web.get(f"{_SITE}/food/menu/").mock(
         return_value=_html(_page("menu_page_inline_prices.html"))
     )
-    with _client(settings(WEBSITE_RATE_LIMIT_PER_MINUTE=3)) as test_client:
+    with _client(settings(WEBSITE_HOST_RATE_LIMIT_PER_MINUTE=3)) as test_client:
         first = _post(test_client)
         # One fetch left: the page, then the link hop is refused, and the
         # page has no text of its own to fall back on.
@@ -409,8 +391,8 @@ def test_every_fetch_spends_the_install_website_budget(
         third = _post(test_client)
 
     assert first.status_code == 200
-    assert second.json() == {"reason": "rateLimited", "status_code": 429}
-    assert third.json() == {"reason": "rateLimited", "status_code": 429}
+    assert second.json() == {"reason": "siteRateLimited", "status_code": 429}
+    assert third.json() == {"reason": "siteRateLimited", "status_code": 429}
 
 
 def test_the_link_hop_spends_the_site_budget_too(web: respx.MockRouter) -> None:
@@ -433,7 +415,7 @@ def test_a_failed_link_falls_back_to_the_pages_own_text(
     response = _post(app_client)
 
     assert response.status_code == 200
-    entry = golden_entry("website.json", "menu_page_separate_prices.html")
+    entry = website_page("menu_page_separate_prices.html")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
 
 
@@ -517,7 +499,7 @@ def test_a_menu_link_to_a_platform_is_skipped_and_the_page_read(
     assert not platform.called
     assert len(web.calls) == 2  # robots.txt and the page, nothing else
     assert response.status_code == 200
-    entry = golden_entry("website.json", "inline_currency_words")
+    entry = website_page("inline_currency_words")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
 
 
@@ -571,7 +553,9 @@ def test_a_pasted_pdf_is_classified_by_keton_and_stored(
 ) -> None:
     web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf(_MENU_PDF))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "website"})
+    )
     with _client(app_settings) as test_client:
         first = _post(test_client, url=f"{_SITE}/menu.pdf")
         second = _post(test_client, url=f"{_SITE}/menu.pdf")
@@ -594,7 +578,9 @@ def test_a_pdf_menu_is_classified_under_website_not_scan(
     and ``website`` not is the rules."""
     web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
     web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES=frozenset({"wolt", "scan"})
+    )
     with _client(app_settings) as test_client:
         response = _post(test_client)
 
@@ -672,7 +658,7 @@ def test_a_failed_pdf_link_falls_back_to_the_pages_own_text(
     response = _post(app_client)
 
     assert response.status_code == 200
-    entry = golden_entry("website.json", "menu_page_inline_prices.html")
+    entry = website_page("menu_page_inline_prices.html")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
     assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
 
@@ -827,12 +813,8 @@ def test_a_url_that_is_no_public_website_is_400_before_any_fetch(
 
 @pytest.mark.parametrize(
     "headers",
-    [
-        {},
-        {"X-KetoClub-Install-Id": "NOT-HEX"},
-        {**HEADERS, "Authorization": "Bearer x"},
-    ],
-    ids=["missing_install_id", "malformed_install_id", "authorization_header"],
+    [{**HEADERS, "Authorization": "Bearer x"}],
+    ids=["authorization_header"],
 )
 def test_a_refused_header_is_400(
     app_client: TestClient, web: respx.MockRouter, headers: dict[str, str]
@@ -886,7 +868,9 @@ def test_with_website_unlisted_a_website_menu_is_the_rules(
     """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    with _client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    with _client(
+        keton_settings(keton_bundle, KETON_SOURCES=frozenset({"wolt"}))
+    ) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -911,7 +895,7 @@ def test_a_text_page_is_answered_by_keton_by_default(
     assert response.status_code == 200
     body = response.json()
     _assert_round_trips(body)
-    entry = golden_entry("website.json", page)
+    entry = website_page(page)
     assert body["menu"]["categories"] == entry["textMenu"]["categories"]
     menu = Menu.model_validate(body["menu"])
     # Dishes read from the page's text, not from JSON-LD.

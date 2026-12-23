@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from tests.constants import put_back
 
 
 @pytest.fixture(autouse=True)
@@ -21,14 +22,20 @@ def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every ``Settings`` a test builds starts from the defaults (#691).
 
     Neither ``backend/.env`` nor the shell's environment reaches a test: a
-    developer's ``DATABASE_URL`` or ``GEOCODER_BASE_URL`` (or any other
-    setting) would otherwise reach the test's app, or move requests away
-    from the URLs the respx mocks expect. A test that
-    needs a value passes it to ``Settings`` or sets it with ``monkeypatch``.
+    developer's ``DATABASE_URL`` (or any other setting) would otherwise reach
+    the test's app. A test that needs a value passes it to ``Settings`` or
+    sets it with ``monkeypatch``.
     """
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     for name in Settings.model_fields:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _constants_put_back() -> Iterator[None]:
+    """Undo what ``tests.constants.settings_with`` changed (D74)."""
+    yield
+    put_back()
 
 
 @pytest.fixture

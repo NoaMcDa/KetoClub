@@ -31,7 +31,7 @@ lock is needed. Nothing here awaits, blocks or does I/O, and every method
 is a few dictionary updates, so counting cannot slow a request down.
 
 **Lifetime.** The counters live in process memory and start from zero at
-every restart (one process, one worker, like ``RateLimiter``; #109). The
+every restart (one process, one worker, like ``WindowLimiter``; #109). The
 snapshot carries :attr:`Metrics.started_at` so an operator reads the numbers
 as "since then".
 
@@ -65,7 +65,7 @@ DishEngine = Literal["keton", "rules"]
 did not validate (#544), or that came past ``KETON_MAX_DISHES`` (#552),
 holds the rule engine's verdict and counts as ``rules``."""
 
-RulesReason = Literal["notConfigured", "timeout", "rateLimited", "badResponse"]
+RulesReason = Literal["notConfigured", "timeout", "badResponse"]
 """``app.services.classify.RulesReason``, repeated here so this module
 imports nothing from a module that imports web code; a test pins the two
 equal."""
@@ -74,7 +74,6 @@ FallbackCause = Literal[
     "source_not_listed",
     "no_converter",
     "no_bundle",
-    "rate_limited",
     "invalid_input",
     "inference_error",
     "invalid_analysis",
@@ -85,8 +84,6 @@ FallbackCause = Literal[
 * ``source_not_listed``: the source is not in ``KETON_SOURCES`` (#536).
 * ``no_converter``: the source is listed but Keton has no converter for it.
 * ``no_bundle``: no bundle is loaded.
-* ``rate_limited``: Keton's bucket was empty (every route takes the rules,
-  #557).
 * ``invalid_input``: no dish's input validated, or the converter did not
   answer dish for dish (#544).
 * ``inference_error``: inference, the decision or the composer raised.
@@ -192,7 +189,6 @@ FACTS_ANSWERS: Final[tuple[FactsAnswer, ...]] = get_args(FactsAnswer)
 FactsRefusal = Literal[
     "notConfigured",
     "budgetSpent",
-    "rateLimited",
     "badResponse",
     "timeout",
     "internalError",

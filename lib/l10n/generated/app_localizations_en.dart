@@ -163,7 +163,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.';
+      'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.';
 
   @override
   String factsProviderNote(String provider) {
@@ -204,11 +204,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsMenusInstallId =>
-      'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
+      'When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
 
   @override
   String termsMenusTurnOff(String section) {
-    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan are not read; Komeet\'s own rules judge menus on this device instead.';
+    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.';
   }
 
   @override
@@ -400,14 +400,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
-
-  @override
-  String get fetchFailedBlockedByBrowserTitle => 'Not available in a browser';
-
-  @override
-  String fetchFailedBlockedByBrowser(String platform) {
-    return 'Komeet cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
-  }
 
   @override
   String get fetchFailedPlatformNotReadTitle => 'Not available in Komeet';
@@ -2079,6 +2071,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String websiteRateLimited(String site) {
     return 'Komeet read $site a moment ago. Wait a minute, then try again.';
+  }
+
+  @override
+  String get websiteNoServerTitle => 'Websites not available';
+
+  @override
+  String websiteNoServer(String site) {
+    return 'This version of Komeet is not connected to Komeet\'s server, which reads restaurant websites, so $site was not read. Paste the menu\'s text in the Scan tab instead.';
+  }
+
+  @override
+  String get websiteNoConsentTitle => 'Analysis is off';
+
+  @override
+  String websiteNoConsent(String site) {
+    return 'Analysis is off, so nothing was sent and $site was not read. Paste the menu\'s text in the Scan tab, or allow analysis in Settings.';
   }
 
   @override

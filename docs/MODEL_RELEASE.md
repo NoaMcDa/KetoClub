@@ -251,7 +251,6 @@ upload commands are in that section; they are not repeated here.
    | `MODEL_BUNDLE_TOKEN` | a read token for the repository (fetch tool only; a secret, never in git) |
    | `MODEL_BUNDLE_PATH` | the local folder the bundle goes in, e.g. `bundle/keton-<version>` |
    | `CLASSIFIER_ENGINE` | `keton` |
-   | `KETON_SOURCES` | the sources Keton answers (default `scan,website`, every source with a converter, #504) |
 
    One folder per version (`bundle/keton-0.4`, `bundle/keton-0.5.1`, ...)
    keeps the previous bundle on disk, so a rollback needs no download.
@@ -325,7 +324,7 @@ bring the previous bundle back afterwards.
    is on).
 4. **What outlives the rollback:**
    - **The analysis cache.** `analysis_cache` rows live 7 days
-     (`ANALYSIS_CACHE_TTL_SECONDS`, `backend/app/config.py`). A Keton row's
+     (`ANALYSIS_CACHE_TTL_SECONDS`, `backend/app/store/base.py`). A Keton row's
      key includes `keton-<version>+<copy fingerprint>` (`cache_model` in
      `backend/app/services/keton_classify.py`), so a row the bad bundle
      wrote is never served under another version or with the kill switch

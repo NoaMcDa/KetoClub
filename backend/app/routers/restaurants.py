@@ -17,12 +17,7 @@ map cells and one document for each restaurant it answers (#763,
 ``app.store.firestore_store``). The restaurant reads two documents. The map
 itself reads tiles (``app.routers.map_tiles``).
 
-Both routes require ``X-KetoClub-Install-Id`` to spend their own minute
-limiter (``RESTAURANTS_RATE_LIMIT_PER_MINUTE``) and then drop it: it is
-never logged, not even truncated, never passed to the store and
-never part of a response. No response carries anything that names who
-uploaded a menu. ``create_app`` mounts this router only when
-``RESTAURANTS_ENABLED`` is true; otherwise both routes are a plain 404.
+No response carries anything that names who uploaded a menu.
 """
 
 import logging
@@ -53,8 +48,6 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.auth import reject_authorization
-from app.services.install_id import require_install_id
-from app.services.rate_limit import RateLimiter
 from app.store.base import Area, MenuSummary, Store
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
@@ -113,14 +106,6 @@ def in_israel(area: Area) -> Area | None:
     return Area(west=west, south=south, east=east, north=north)
 
 
-def _spend(request: Request, install_id: str) -> None:
-    """Spend one unit of the install's restaurants quota, or 429."""
-    limiter: RateLimiter = request.app.state.restaurants_rate_limiter
-    if not limiter.allow(install_id):
-        logger.info("restaurants rate limited")
-        raise BackendError(429, "rateLimited")
-
-
 def _summary_fields(row: MenuSummary) -> dict[str, Any]:
     """The :class:`RestaurantSummary` fields of a menu that has coordinates."""
     assert row.latitude is not None and row.longitude is not None
@@ -152,7 +137,6 @@ def _summary_fields(row: MenuSummary) -> dict[str, Any]:
 @router.get("/restaurants", responses=_ERRORS)
 async def list_restaurants(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     bbox: Annotated[str, Query(max_length=200, description=_BBOX_DESCRIPTION)],
     min_score: Annotated[float | None, Query(ge=0, le=10)] = None,
     verdict: VerdictFilter | None = None,
@@ -170,11 +154,6 @@ async def list_restaurants(
     most ``limit``; ``next_offset`` asks for the next.
     """
     area = in_israel(parse_bbox(bbox))
-    _spend(request, install_id)
-    # From here on the install id is out of scope: nothing below can store,
-    # log or answer it.
-    del install_id
-
     if area is None:
         return RestaurantsResponse(restaurants=[], next_offset=None)
     store: Store = request.app.state.store
@@ -201,7 +180,6 @@ async def list_restaurants(
 )
 async def read_restaurant(
     request: Request,
-    install_id: Annotated[str, Depends(require_install_id)],
     source: MenuStoreSource,
     platform_id: Annotated[
         str, Path(min_length=1, max_length=MENU_STORE_MAX_PLATFORM_ID)
@@ -209,9 +187,6 @@ async def read_restaurant(
 ) -> RestaurantResponse:
     """One restaurant on the map with its stored menu and analysis, or 404
     ``restaurantNotFound`` (no such row, or a row with no coordinates)."""
-    _spend(request, install_id)
-    del install_id
-
     store: Store = request.app.state.store
     row = await store.menus.restaurant(source, platform_id)
     if row is None:

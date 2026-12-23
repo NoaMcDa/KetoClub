@@ -36,6 +36,7 @@ from tests.analysis_support import (
     keton_settings,
     steak_and_salad_menu,
 )
+from tests.constants import settings_with
 from tests.keton_bundle import build_bundle, seal_bundle
 
 # These menus are English and their subject is not the menu's language:
@@ -401,7 +402,7 @@ def _app_settings(folder: Path, **overrides: Any) -> Settings:
         "MODEL_BUNDLE_PATH": str(folder),
     }
     fields.update(overrides)
-    return Settings(**fields)
+    return settings_with(**fields)
 
 
 def test_a_pinned_bundle_is_verified_off_the_event_loop_then_loaded(

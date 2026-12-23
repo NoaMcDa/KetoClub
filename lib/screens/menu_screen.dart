@@ -776,6 +776,11 @@ class _MenuScreenState extends State<MenuScreen> {
               reason: failure,
               pdfFailure: controller.fetchPdfFailure,
               opener: opener,
+              // A map restaurant's website menu comes from the store, not
+              // from the site, so asking again comes first there.
+              website:
+                  widget.ref.source == MenuSource.website &&
+                  !isPlaceRef(widget.ref),
               // The open clears the failure at once, so this view gives
               // way to the loading skeleton; the guard covers a second tap
               // landing before that frame (issue #287).
@@ -842,7 +847,8 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.backendUnavailable ||
         MenuFetchFailureReason.backendRateLimited ||
         MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
-        MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.websiteNoServer ||
+        MenuFetchFailureReason.websiteNoConsent => Icons.public_off,
         MenuFetchFailureReason.platformNotRead => Icons.link_off,
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
         MenuFetchFailureReason.placeMenuNoServer => Icons.map_outlined,

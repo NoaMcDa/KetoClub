@@ -48,7 +48,7 @@ const serviceRank = <String, int>{
   // The restaurant map's stored restaurants (issue #653).
   'restaurant': 0,
   // Accounts for contributors (architecture.md D50): sign-in and the
-  // profile's client. Reads the install id from storage, of equal rank.
+  // profile's client.
   'account': 0,
   // Support Komeet's tip jar (issue #676, D51).
   'support': 0,
@@ -241,12 +241,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/confirmations', {
     'services/community/dish_confirmation_client.dart',
   }),
-  // A restaurant's own website (architecture.md D19): the web build asks
-  // the backend's fetch route, a phone fetches directly with the named
-  // User-Agent. Each lives in exactly one file.
-  _Boundary('/v1/website/fetch', {
-    'services/menu/website/backend_website_fetcher.dart',
-  }),
+  // Only the server reads a restaurant's website (architecture.md D73): the
+  // app asks `/v1/website-menu` below, and nothing under lib/ may fetch a
+  // page, through the backend's raw fetch route or as the named crawler.
+  _Boundary('/v1/website/fetch', <String>{}),
   // The thin client's complete-result routes (architecture.md D25, issue
   // #321), each pinned to the one Backend* service that calls it. The
   // backend's Wolt and 10bis routes are gone (D39): no part of the app may
@@ -308,11 +306,8 @@ const _boundaries = <_Boundary>[
   _Boundary('photon.komoot.io', {
     'services/place/photon/photon_place_search_service.dart',
   }),
-  _Boundary('KomeetBot/', {
-    'services/menu/website/direct_website_fetcher.dart',
-  }),
+  _Boundary('KomeetBot', <String>{}),
   _Boundary('github.com/NoaMcDa', {
-    'services/menu/website/direct_website_fetcher.dart',
     // The User-Agent a phone sends to Photon (issue #449, D28).
     'services/place/photon/photon_place_search_service.dart',
     // The issue tracker "Report a problem" opens (issue #258).
@@ -398,9 +393,19 @@ const _boundaries = <_Boundary>[
     'di.dart',
     'services/account/firebase_config.dart',
   }),
-  // Every client of Komeet's backend sends the install id and never an
-  // `Authorization` header (D12, D25), except the account client, which
-  // sends a Firebase ID token to `/v1/me` alone (D50): the header's
+  // The install id goes out with a dish confirmation alone, so that one
+  // install counts once (D74): the header, and the store that holds the id,
+  // are named by that client.
+  _Boundary('X-KetoClub-Install-Id', {
+    'services/community/dish_confirmation_client.dart',
+  }),
+  _Boundary('InstallIdStore', {
+    'di.dart',
+    'services/community/dish_confirmation_client.dart',
+    'services/storage/install_id_store.dart',
+  }),
+  // No client of Komeet's backend sends an `Authorization` header (D25),
+  // except the account client, which sends a Firebase ID token to `/v1/me` alone (D50): the header's
   // name as a literal appears in that one file.
   // The operator's review queue (issue #660) is the second: its routes
   // take the operator's token as `Bearer`.

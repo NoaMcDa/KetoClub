@@ -8,9 +8,7 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_place_search_service.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
@@ -35,12 +33,10 @@ MockClient _answering(
 BackendPlaceSearchService _service(
   http.Client client, {
   Uri? baseUrl,
-  FakeInstallIdStore? store,
   Duration timeout = const Duration(seconds: 15),
 }) => BackendPlaceSearchService(
   client: client,
   baseUrl: baseUrl,
-  installIdStore: store ?? FakeInstallIdStore(),
   timeout: timeout,
 );
 
@@ -60,14 +56,12 @@ String _places(List<Object?> places) =>
 void main() {
   group('BackendPlaceSearchService (issue #449)', () {
     test('posts the trimmed query and the language to /v1/places/search, '
-        'with the install id and no key', () async {
+        'with no key', () async {
       // Arrange
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore();
       final service = _service(
         _answering(200, _places(<Object?>[]), requests),
         baseUrl: Uri.parse('http://localhost:8000/'),
-        store: store,
       );
 
       // Act
@@ -81,7 +75,6 @@ void main() {
         'query': 'הרצל 10',
         'language': 'he',
       });
-      expect(request.headers[installIdHeader], await store.id());
       expect(request.headers['Content-Type'], startsWith('application/json'));
       final names = request.headers.keys.map((k) => k.toLowerCase());
       expect(names, isNot(contains('authorization')));
@@ -111,11 +104,9 @@ void main() {
         'shorter than two', () async {
       // Arrange
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore();
       final service = _service(
         _answering(200, _places(<Object?>[]), requests),
         baseUrl: _base,
-        store: store,
       );
 
       // Act
@@ -193,11 +184,7 @@ void main() {
         'id read', () async {
       // Arrange
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore();
-      final service = _service(
-        _answering(200, _places(<Object?>[]), requests),
-        store: store,
-      );
+      final service = _service(_answering(200, _places(<Object?>[]), requests));
 
       // Act
       final result = await service.search('herzl', language: 'en');
@@ -208,7 +195,6 @@ void main() {
         const PlaceSearchFailed(PlaceSearchFailureReason.backendUnreachable),
       );
       expect(requests, isEmpty);
-      expect(store.calls, 0);
     });
 
     test('a request that never reaches the server is backend '

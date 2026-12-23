@@ -19,7 +19,7 @@ enum RestaurantMapFailureReason {
 
   /// The backend could not be reached at all: a socket, DNS or TLS failure
   /// before any HTTP status came back, or a backend without the route (its
-  /// `RESTAURANTS_ENABLED` off, or older than it).
+  /// older than it).
   backendUnreachable,
 
   /// The backend answered 429: this install asked too often this minute.

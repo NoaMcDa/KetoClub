@@ -44,7 +44,7 @@ def counted() -> Iterator[tuple[TestClient, CountingDocuments]]:
     settings = _settings()
     app = create_app(settings=settings)
     documents = CountingDocuments(InMemoryDocuments())
-    store = FirestoreStore(documents, settings)
+    store = FirestoreStore(documents)
     app.state.store = store
     with TestClient(app) as client:
         # The startup refresh is a background task: let it finish first.

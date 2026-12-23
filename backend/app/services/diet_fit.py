@@ -28,10 +28,16 @@ from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.language import served_part
 from app.keto.models import Menu, to_json
 from app.schemas import MenuStoreSource
-from app.services.facts import facts_key, menu_dishes
+from app.services.facts import FACTS_MAX_DISHES, facts_key, menu_dishes
 from app.services.facts_extract import FactsRecord
 from app.services.write_cap import StoreWriteCap
-from app.store.base import PLACE_KEY_PREFIX, Store, StoredMenuRecord, same_dishes
+from app.store.base import (
+    FACTS_CACHE_TTL_SECONDS,
+    PLACE_KEY_PREFIX,
+    Store,
+    StoredMenuRecord,
+    same_dishes,
+)
 
 logger = logging.getLogger("ketoclub.facts")
 
@@ -64,9 +70,10 @@ async def _keep(
     stored = await _stored(store, menu.venue_ref.source, menu.venue_ref.platform_id)
     if stored is None or stored.fit == fit or not same_dishes(stored.menu_json, sent):
         return
-    # Every store write spends the server-wide cap (D56).
+    # Every store write spends the server-wide cap (D56); this one needed no
+    # account.
     cap: StoreWriteCap = request.app.state.store_write_cap
-    if not cap.spend().allowed:
+    if not cap.spend(anonymous=True).allowed:
         return
     cells = await store.menus.set_fit(
         stored.source, stored.platform_id, menu=sent, fit=fit
@@ -99,10 +106,10 @@ async def fit_from_cache(request: Request, menu: Menu) -> None:
     if state.facts_extractor is None:
         return
     try:
-        dishes = menu_dishes(served_part(menu).menu, state.settings.FACTS_MAX_DISHES)
+        dishes = menu_dishes(served_part(menu).menu, FACTS_MAX_DISHES)
         payload = await state.store.facts_cache.read(
             facts_key(dishes, state.facts_extractor),
-            state.settings.FACTS_CACHE_TTL_SECONDS,
+            FACTS_CACHE_TTL_SECONDS,
             datetime.now(UTC),
         )
     except Exception as error:  # noqa: BLE001 - never fails the upload

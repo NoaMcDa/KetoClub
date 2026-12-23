@@ -5,29 +5,25 @@ takes: ``POST /v1/classify`` and ``POST /v1/website-menu``. Nothing here makes a
 network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
 
 * ``keton``: the analysis cache, Keton, then the rule engine, in
-  :mod:`app.services.keton_classify`. Keton spends its own bucket; an empty
-  one is the rule engine stamped ``rateLimited`` on every route, never a
-  429 (#557). A source not listed in ``KETON_SOURCES`` (#536) is the rule
-  engine stamped ``notConfigured``, and so is every menu when the bundle is
-  missing or failed to load. :func:`engine_plan` decides which. Each dish
-  of a fresh Keton answer is handed to the prediction log
-  (``ClassifyContext.prediction_log``, #535), which never fails the answer
-  and holds it for ``PREDICTION_LOG_WAIT_SECONDS`` at most (#772).
+  :mod:`app.services.keton_classify`. A source not listed in ``KETON_SOURCES``
+  (#536) is the rule engine stamped ``notConfigured``, and so is every menu
+  when the bundle is missing or failed to load. :func:`engine_plan` decides
+  which. Each dish of a fresh Keton answer is handed to the prediction log
+  (``ClassifyContext.prediction_log``, #535), which never fails the answer and
+  holds it for ``PREDICTION_LOG_WAIT_SECONDS`` at most (#772).
 * ``off`` (the default, Keton's kill switch): the rule engine stamped
-  ``notConfigured`` for every menu, with no cache read, no bucket and no
-  bundle.
+  ``notConfigured`` for every menu, with no cache read and no bundle.
 
 **The rule engine runs off the event loop** (#761), in worker threads,
 :data:`RULES_PART_DISHES` dishes at a time and one part at a time across the
 server (``ClassifyContext.rules_slots``): a long menu neither stops the
-other routes nor holds back a short one. It spends a bucket of its own
-(``RULES_RATE_LIMIT_*``), and an empty one is :class:`RulesRateLimited`, a
-429, on which the app answers with the rule engine it carries. A menu with
+other routes nor holds back a short one, and however many ask, it keeps one
+core busy at most. A menu with
 more than ``CLASSIFY_MAX_DISHES`` dishes is 413 ``tooLarge`` before
 anything reads it.
 
 A menu with no dish has nothing to classify: ``None``, and nothing else
-happens (no cache read, no bucket, no Keton run), under either order.
+happens (no cache read, no Keton run), under either order.
 
 **The menu's language comes first** (D40, #579). :func:`engine_plan` reads
 it (``app.keto.language.menu_language``, pinned to the app's
@@ -45,9 +41,6 @@ counted and never in the cache.
 Every analysis returned carries the request's options snapshot and
 ``schemaVersion`` 1 (``app.keto.models.ANALYSIS_SCHEMA_VERSION``), so the
 client's ``tryFrom`` and options check accept it as one it made itself.
-
-The install id keys Keton's bucket only: it is never stored, never logged,
-and never leaves these modules except as the limiter's key.
 """
 
 import asyncio
@@ -72,6 +65,7 @@ from app.keto.models import (
     Menu,
     MenuAnalysed,
     MenuCategory,
+    MenuSourceName,
     RulesEngine,
     counts_as_analysis,
 )
@@ -79,7 +73,7 @@ from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
 from app.model.runtime_state import ModelReady, ModelState
 from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
-from app.services.rate_limit import RateLimiter
+from app.services.write_cap import StoreWriteCap
 from app.store.base import AnalysisCacheRepository
 
 if TYPE_CHECKING:
@@ -89,11 +83,37 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("ketoclub.classify")
 
+KETON_SOURCES: Final[frozenset[MenuSourceName]] = frozenset({"scan", "website"})
+"""The menu sources Keton answers: every one with a converter
+(``app.model.sources.CONVERTERS``), the owner's decision on #504. The
+platforms have none (D69)."""
+
+KETON_MAX_DISHES: Final = 110
+"""The most dishes of one menu Keton reads, in menu order (#552, D59). The
+rest take the rule engine's verdict until the second pass (D38). Such a menu
+takes about 40 s on the 1-vCPU estimate; measure it again on Cloud Run after
+the first deploy (``docs/DEPLOY_CLOUD_RUN.md``, step 11)."""
+
+KETON_DEADLINE_SECONDS: Final = 45.0
+"""The latest a Keton inference may start, from the start of the request's
+Keton step (#552). A request still waiting for a slot then gets the rule
+engine stamped ``timeout``. With one menu's run after it, an answer comes
+within about 85 s, under the app's 120 s wait."""
+
+MODEL_MAX_CONCURRENT_INFERENCES: Final = 1
+"""Keton inferences at once across the server (#527). With
+:data:`KETON_MAX_DISHES` it is what bounds Keton's share of the CPU, however
+many ask (D74). On one CPU a second slot answers no more menus a minute; on
+more cores raise ``MODEL_THREADS`` first (``docs/KETON_BUDGET.md``)."""
+
+CLASSIFY_MAX_DISHES: Final = 2000
+"""The most dishes a menu may hold to be analysed at all (#761)."""
+
 RULES_PART_DISHES: Final = 40
 """How many dishes the rule engine judges before another menu may have its
 turn (#761): about 0.1 s of work on a desktop core."""
 
-RulesReason = Literal["notConfigured", "timeout", "rateLimited", "badResponse"]
+RulesReason = Literal["notConfigured", "timeout", "badResponse"]
 """The reasons a server-side rules answer is stamped with, each one of the
 client's ``MenuAnalysisFailureReason`` names; the counters
 (``app.services.metrics.RulesReason``) share the set. ``timeout`` is Keton's
@@ -101,64 +121,71 @@ queue running out (#552), ``badResponse`` a Keton failure."""
 
 
 @dataclass(frozen=True, slots=True)
+class KetonPass:
+    """How much Keton does for one request. The defaults are what the server
+    does; the seed and the benchmark, which run the app themselves, put their
+    own in ``app.state.keton_pass``."""
+
+    max_dishes: int = field(default_factory=lambda: KETON_MAX_DISHES)
+    deadline_seconds: float = field(default_factory=lambda: KETON_DEADLINE_SECONDS)
+    inferences: int = field(default_factory=lambda: MODEL_MAX_CONCURRENT_INFERENCES)
+
+
+@dataclass(frozen=True, slots=True)
 class ClassifyContext:
     """Everything :func:`classify` reads from the app, bundled once per
-    request. ``install_id`` keys ``keton_limiter`` and nothing else.
-
-    ``install_id`` ``None`` is the second pass over a long menu's dishes
-    (D38, :meth:`background`): no request is waiting on it and no install
-    asked for it, so it spends no bucket."""
+    request. It holds nothing about who asked."""
 
     settings: Settings
     analysis_cache: AnalysisCacheRepository
     """The store's analysis cache (D47)."""
-    install_id: str | None
     keton: ModelState
     """The Keton bundle, loaded or not (#522)."""
-    keton_limiter: RateLimiter
-    """Keton's bucket (#527)."""
     keton_slots: asyncio.Semaphore
     """Bounds how many Keton inferences run at once (#527)."""
     prediction_log: PredictionSink = NULL_PREDICTION_LOG
-    """Where Keton's predictions are logged (#535); never handed
-    ``install_id``."""
+    """Where Keton's predictions are logged (#535)."""
     metrics: Metrics = field(default_factory=Metrics)
-    """The process's counters (#539); never handed ``install_id``."""
-    rules_limiter: RateLimiter | None = None
-    """The rule engine's bucket (#761); ``None``: none is spent."""
+    """The process's counters (#539)."""
+    keton_pass: KetonPass = field(default_factory=KetonPass)
+    """How many dishes Keton reads, and how long a request waits for it."""
     rules_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
     """Bounds how many parts of menus the rule engine judges at once
     (#761)."""
+    write_cap: StoreWriteCap | None = None
+    """What keeping a fresh Keton answer spends (D74); ``None``: nothing, as
+    for an upload, which has spent its own already."""
 
     @classmethod
-    def of(cls, request: Request, install_id: str) -> "ClassifyContext":
+    def of(cls, request: Request) -> "ClassifyContext":
         """The context for one request: the app's settings and analysis cache,
-        Keton's bundle, bucket, inference slots and prediction log, and the
+        Keton's bundle, inference slots and prediction log, and the
         counters (#539)."""
-        return cls._from_state(request.app.state, install_id)
+        return cls.from_state(request.app.state)
 
     @classmethod
-    def background(cls, state: Any) -> "ClassifyContext":
-        """The context for the second pass (D38): the app's
-        ``state`` (``app.state``) with no install id. Built on the event
-        loop, after the lifespan has opened the store and made Keton's
-        slots."""
-        return cls._from_state(state, None)
-
-    @classmethod
-    def _from_state(cls, state: Any, install_id: str | None) -> "ClassifyContext":
+    def from_state(cls, state: Any) -> "ClassifyContext":
+        """The context over ``state`` (``app.state``), for the second pass
+        too (D38). Built on the event loop, after the lifespan has opened the
+        store and made Keton's slots."""
         return cls(
             settings=state.settings,
             analysis_cache=state.store.analysis_cache,
-            install_id=install_id,
             keton=state.keton,
-            keton_limiter=state.keton_rate_limiter,
             keton_slots=state.keton_slots,
             prediction_log=state.prediction_log,
             metrics=state.metrics,
-            rules_limiter=state.rules_rate_limiter,
+            keton_pass=state.keton_pass,
             rules_slots=state.rules_slots,
+            write_cap=state.store_write_cap,
         )
+
+    def may_keep_answer(self) -> bool:
+        """Whether a fresh Keton answer may be written to the cache and the
+        prediction log (D74). It spends the store's write cap as a write that
+        needs no account, so no flood of menus fills the store. Refused, the
+        answer still goes out, and the same menu is judged again next time."""
+        return self.write_cap is None or self.write_cap.spend(anonymous=True).allowed
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,14 +220,6 @@ class UnsupportedLanguage(BackendError):
         )
 
 
-class RulesRateLimited(BackendError):
-    """The rule engine's bucket is empty (#761): 429 ``rateLimited``. The
-    app then judges the menu with its own rule engine."""
-
-    def __init__(self) -> None:
-        super().__init__(429, "rateLimited")
-
-
 def dart_now(now: datetime | None = None) -> str:
     """``now`` (default: the current UTC time) as the Dart
     ``toIso8601String()`` of a UTC ``DateTime`` at millisecond precision:
@@ -219,19 +238,18 @@ async def classify(
     """``menu`` classified under ``options``, or ``None`` when it has no dish.
 
     See the module docstring for the order of the steps. Never raises for a
-    Keton failure or an empty Keton bucket: each is a rules answer stamped
-    with its reason (#557). Raises :class:`UnsupportedLanguage` for a menu in
-    a language no engine answers yet (D40), 413 ``tooLarge`` for one with
-    more than ``CLASSIFY_MAX_DISHES`` dishes and :class:`RulesRateLimited`
-    when the rule engine must answer and its bucket is empty. ``now`` stamps
-    ``analysedAt`` (default: the clock) and measures the cache's TTL.
+    Keton failure: each is a rules answer stamped with its reason (#557).
+    Raises :class:`UnsupportedLanguage` for a menu in a language no engine
+    answers yet (D40), and 413 ``tooLarge`` for one with more than
+    ``CLASSIFY_MAX_DISHES`` dishes. ``now`` stamps ``analysedAt`` (default:
+    the clock) and measures the cache's TTL.
 
     Every answer is counted in ``context.metrics`` (#539) by
     :func:`_count_answer`: a menu with no dish is not an answer and is not
     counted.
     """
     dishes = sum(len(category.dishes) for category in menu.categories)
-    if dishes > context.settings.CLASSIFY_MAX_DISHES:
+    if dishes > CLASSIFY_MAX_DISHES:
         raise BackendError(413, "tooLarge")
     # A menu printed in Hebrew and then in English (#725): only its Hebrew
     # part goes to an engine, and so into the analysis cache's key.
@@ -339,7 +357,7 @@ async def _classify(
             menu, options, context, now=moment
         )
     if plan == "rules":
-        # Keton on, but not for this menu: no cache, no bucket.
+        # Keton on, but not for this menu: no cache.
         context.metrics.count_keton_fallback(
             "source_not_listed" if bundle_loaded else "no_bundle"
         )
@@ -383,13 +401,13 @@ def engine_plan(
       (:data:`UNSERVED_LANGUAGES`), whatever the engine setting. No engine
       runs: :func:`classify` raises :class:`UnsupportedLanguage`.
     * ``"off"``: ``CLASSIFIER_ENGINE`` is ``off``, the kill switch. The rule
-      engine stamped ``notConfigured``: no cache read or write, no bucket.
+      engine stamped ``notConfigured``: no cache read or write.
     * ``"keton"``: the engine is ``keton``, a bundle is loaded and
       ``source`` is listed in ``KETON_SOURCES``. The analysis cache, Keton,
       then the rule engine.
     * ``"rules"``: the engine is ``keton`` but the bundle is not loaded or
       ``source`` is not listed. The rule engine stamped ``notConfigured``,
-      counted as a Keton fallback: no cache read or write, no bucket.
+      counted as a Keton fallback: no cache read or write.
 
     Pure: it reads its arguments and nothing else.
     """
@@ -397,7 +415,7 @@ def engine_plan(
         return "unsupported"
     if not settings.keton_selected:
         return "off"
-    if bundle_loaded and source in settings.keton_sources:
+    if bundle_loaded and source in KETON_SOURCES:
         return "keton"
     return "rules"
 
@@ -433,14 +451,7 @@ async def rules_answer(
 ) -> Classified:
     """:func:`rules_analysis` as a request's answer, never cached: judged in
     parts in worker threads (#761), each dish exactly as in one pass, since
-    a dish's verdict depends on its own text and its heading alone.
-
-    Raises :class:`RulesRateLimited`; a context with no install
-    id spends no bucket.
-    """
-    limiter, install_id = context.rules_limiter, context.install_id
-    if limiter is not None and install_id is not None and not limiter.allow(install_id):
-        raise RulesRateLimited
+    a dish's verdict depends on its own text and its heading alone."""
     logger.info("classify engine=rules reason=%s", reason)
     parts: list[MenuAnalysed] = []
     for part in menu_parts(menu, RULES_PART_DISHES):

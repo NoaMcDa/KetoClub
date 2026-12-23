@@ -1,6 +1,6 @@
 """schema.org menu markup out of a page's JSON-LD blocks (D19, #326).
 
-The Python twin of ``JsonLdMenuMapper``: ``Menu`` -> ``MenuSection`` ->
+``Menu`` -> ``MenuSection`` ->
 ``MenuItem``, and a ``Restaurant``'s ``hasMenu`` link. Pure and never raises:
 a block of any other shape yields nothing. The markup is rare and often
 partial, so it is tried first because it is cheap, not because it is

@@ -3,8 +3,7 @@
 A shop's page counts its cart and its search results with a ``0`` above the
 menu; read as a price, it started the stretch read at the navigation
 (``סניפים`` / ``שירות לקוחות`` became a dish). And a site that prints
-``name |`` before each price kept the ``|`` in the name. Synthetic pages; the
-Dart twin's tests are ``website_menu_locator_test.dart``.
+``name |`` before each price kept the ``|`` in the name. Synthetic pages.
 """
 
 from app.website.locator import menu_text

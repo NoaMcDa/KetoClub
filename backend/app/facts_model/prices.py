@@ -17,9 +17,10 @@ from typing import Any, Final, Literal, cast, get_args
 PRICES_PATH: Final = Path(__file__).with_name("prices.json")
 """The committed price table."""
 
-Provider = Literal["gemini", "anthropic", "openai"]
-"""The three kinds of API: Google's, Anthropic's Messages API, and any
-endpoint that speaks OpenAI's chat-completions shape."""
+Provider = Literal["gemini", "google-cloud", "anthropic", "openai"]
+"""The kinds of API: Google's with a key, the same models through the
+server's own Google Cloud project with no key (D75), Anthropic's Messages
+API, and any endpoint that speaks OpenAI's chat-completions shape."""
 
 JsonMode = Literal["schema", "object", "none"]
 """How a model is held to JSON: the provider's schema-constrained output, a
@@ -65,7 +66,7 @@ class ModelEntry:
 
     key_env: str | None
     """The environment variable holding the key; ``None`` for an endpoint
-    that needs none (a local server)."""
+    that needs none (a local server, or the server's own project)."""
 
     input_usd_per_mtok: float
     """US dollars per 1,000,000 input tokens."""
@@ -135,6 +136,18 @@ def _choice(
     return cast(str, value)
 
 
+def _check_own_project(raw: dict[str, Any], name: str) -> None:
+    """The rules of a model asked with the server's own identity (D75). A
+    price of 0 would pass the money cap uncounted, so it is refused."""
+    if raw.get("key_env") is not None:
+        raise PriceTableError(f"{name}: a 'google-cloud' model needs no key")
+    if not _text(raw, "base_url", name).startswith("https://"):
+        raise PriceTableError(f"{name}: 'base_url' must be https, it gets a token")
+    for key in ("input_usd_per_mtok", "output_usd_per_mtok"):
+        if _price(raw, key, name) == 0:
+            raise PriceTableError(f"{name}: '{key}' is 0, and this is never free")
+
+
 def _entry(raw: object, position: int) -> ModelEntry:
     if not isinstance(raw, dict):
         raise PriceTableError(f"models[{position}]: must be an object")
@@ -151,6 +164,8 @@ def _entry(raw: object, position: int) -> ModelEntry:
     key_env = raw.get("key_env")
     if key_env is not None and (not isinstance(key_env, str) or not key_env):
         raise PriceTableError(f"{name}: 'key_env' must be a name or null")
+    if provider == "google-cloud":
+        _check_own_project(raw, name)
     batch_in = _optional_price(raw, "batch_input_usd_per_mtok", name)
     batch_out = _optional_price(raw, "batch_output_usd_per_mtok", name)
     if (batch_in is None) != (batch_out is None):

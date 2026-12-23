@@ -19,8 +19,10 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.services.tile_cache import MAP_TILES_CACHE_SECONDS
 from app.store import geohash
 from app.store.base import StoreFullError
+from tests.constants import settings_with
 from tests.server_engine import judge_honestly, sign_in, stand_in_engine, trust_uploader
 from tests.store_support import ALL_GREEN, HAIFA, JAFFA, MIXED, TEL_AVIV, menu
 
@@ -33,11 +35,9 @@ _CELL4 = _CELL[:4]
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "RATE_LIMIT_PER_MINUTE": 1000,
-        "RATE_LIMIT_PER_DAY": 10000,
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 class _Clock:
@@ -287,8 +287,8 @@ def test_a_tile_is_kept_for_ten_minutes(monkeypatch: pytest.MonkeyPatch) -> None
         assert reads == [_CELL, _CELL]
 
 
-def test_the_cache_time_is_a_setting() -> None:
-    assert _settings().MAP_TILES_CACHE_SECONDS == 600
+def test_the_cache_time_is_ten_minutes() -> None:
+    assert MAP_TILES_CACHE_SECONDS == 600
     with _client(_settings(MAP_TILES_CACHE_SECONDS=0)) as client:
         cache = client.app.state.map_tile_cache  # type: ignore[attr-defined]
         _tile(client)
@@ -378,35 +378,11 @@ def test_a_cell_that_is_not_a_geohash4_is_400(client: TestClient, cell4: str) ->
 @pytest.mark.parametrize(
     "path", [f"/v1/map/tiles/{_CELL}", f"/v1/map/clusters/{_CELL4}"]
 )
-def test_a_missing_install_id_is_400(client: TestClient, path: str) -> None:
-    response = client.get(path)
-
-    assert response.status_code == 400
-
-
-@pytest.mark.parametrize(
-    "path", [f"/v1/map/tiles/{_CELL}", f"/v1/map/clusters/{_CELL4}"]
-)
 def test_an_authorization_header_is_refused(client: TestClient, path: str) -> None:
     response = client.get(path, headers={**_HEADERS, "Authorization": "Bearer x"})
 
     assert response.status_code == 400
     assert response.json()["reason"] == "badResponse"
-
-
-def test_the_map_has_its_own_minute_limit() -> None:
-    with _client(_settings(MAP_TILES_RATE_LIMIT_PER_MINUTE=3)) as client:
-        assert [_tile(client).status_code for _ in range(3)] == [200, 200, 200]
-        limited = _clusters(client)
-        assert limited.status_code == 429
-        assert limited.json()["reason"] == "rateLimited"
-        # Another install has its own bucket.
-        other = {"X-KetoClub-Install-Id": "f" * 32}
-        assert _tile(client, headers=other).status_code == 200
-
-
-def test_the_default_limit_covers_a_screen_of_cells() -> None:
-    assert _settings().MAP_TILES_RATE_LIMIT_PER_MINUTE >= 12 * 4
 
 
 def test_the_install_id_reaches_no_answer_or_log(
@@ -422,14 +398,8 @@ def test_the_install_id_reaches_no_answer_or_log(
     assert all(_INSTALL_ID not in record.getMessage() for record in caplog.records)
 
 
-def test_the_map_is_off_with_the_restaurants() -> None:
-    with _client(_settings(RESTAURANTS_ENABLED=False)) as client:
-        assert _tile(client).status_code == 404
-        assert _clusters(client).status_code == 404
-
-
 def test_cors_lets_a_browser_send_if_none_match_and_read_the_etag() -> None:
-    settings = _settings(ALLOWED_ORIGINS=["http://localhost:5000"])
+    settings = _settings()
     with _client(settings) as client:
         preflight = client.options(
             f"/v1/map/tiles/{_CELL}",

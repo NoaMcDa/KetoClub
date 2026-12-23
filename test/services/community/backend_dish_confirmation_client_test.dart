@@ -151,7 +151,10 @@ void main() {
         request.url.toString(),
         'https://api.ketoclub.test/v1/confirmations/scan/place/osm%3Anode/42',
       );
-      expect(request.headers['X-KetoClub-Install-Id'], _installId);
+      expect(
+        request.headers.keys.map((name) => name.toLowerCase()),
+        isNot(contains('x-ketoclub-install-id')),
+      );
       expect(
         request.headers.keys.map((k) => k.toLowerCase()),
         isNot(contains('authorization')),

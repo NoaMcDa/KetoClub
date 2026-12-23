@@ -6,9 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
-import 'package:ketoclub/services/storage/install_id_store.dart';
 
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 final Uri _base = Uri.parse('http://localhost:8000');
@@ -37,18 +35,16 @@ BackendMapTileClient _client(
   http.Client client, {
   bool noBase = false,
   Uri? baseUrl,
-  FakeInstallIdStore? store,
   Duration timeout = const Duration(seconds: 15),
 }) => BackendMapTileClient(
   client: client,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: store ?? FakeInstallIdStore(),
   timeout: timeout,
 );
 
 void main() {
   group('BackendMapTileClient (D48)', () {
-    test('asks the tiles route for a cell with the install id and no '
+    test('asks the tiles route for a cell with no '
         'Authorization', () async {
       // Arrange
       final requests = <http.Request>[];
@@ -72,7 +68,6 @@ void main() {
         request.url.toString(),
         'http://localhost:8000/v1/map/tiles/sv8wr',
       );
-      expect(request.headers[installIdHeader], isNotEmpty);
       expect(request.headers.containsKey('Authorization'), isFalse);
       expect(request.headers.containsKey('If-None-Match'), isFalse);
     });
@@ -108,17 +103,15 @@ void main() {
       expect(result, const MapTileBody('{}'));
     });
 
-    test('with no backend sends nothing and reads no install id', () async {
+    test('with no backend sends nothing', () async {
       // Arrange
       var sent = 0;
-      final store = FakeInstallIdStore();
       final client = _client(
         MockClient((_) async {
           sent++;
           return http.Response('', 200);
         }),
         noBase: true,
-        store: store,
       );
 
       // Act
@@ -128,7 +121,6 @@ void main() {
       expect(client.isConfigured, isFalse);
       expect(result, const MapTileFailed(MapTileFailureReason.notConfigured));
       expect(sent, 0);
-      expect(store.calls, 0);
     });
 
     test(

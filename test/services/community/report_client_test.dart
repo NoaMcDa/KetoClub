@@ -11,12 +11,9 @@ import 'package:ketoclub/services/community/report_client.dart';
 
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_auth_service.dart';
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 final Uri _base = Uri.parse('https://api.ketoclub.test/');
-
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 const VenueRef _place = VenueRef(
   source: MenuSource.scan,
@@ -26,13 +23,11 @@ const VenueRef _place = VenueRef(
 BackendReportClient _build(
   MockClient transport, {
   bool noBase = false,
-  FakeInstallIdStore? store,
   FakeAppCheckTokenProvider? appCheck,
   FakeAuthService? auth,
 }) => BackendReportClient(
   client: transport,
   baseUrl: noBase ? null : _base,
-  installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   authService: auth ?? FakeAuthService(),
   timeout: const Duration(seconds: 1),
@@ -44,8 +39,8 @@ BackendReportClient _answering(int status, [String body = '{}']) =>
 String _error(String reason) => jsonEncode(<String, Object?>{'reason': reason});
 
 void main() {
-  test('a restaurant report posts the place and reason once, with the '
-      'install id and App Check, never Authorization', () async {
+  test('a restaurant report posts the place and reason once, with '
+      'App Check, never Authorization', () async {
     // Arrange
     final requests = <http.Request>[];
     final client = _build(
@@ -71,7 +66,6 @@ void main() {
       },
       'reason': 'closed',
     });
-    expect(request.headers['X-KetoClub-Install-Id'], _installId);
     expect(request.headers['X-Firebase-AppCheck'], 'app-check-token');
     final names = request.headers.keys.map((name) => name.toLowerCase());
     expect(names, isNot(contains('authorization')));
@@ -98,8 +92,7 @@ void main() {
     expect(names, isNot(contains('x-firebase-appcheck')));
   });
 
-  test('with no backend it sends nothing and reads no install id', () async {
-    final store = FakeInstallIdStore();
+  test('with no backend it sends nothing', () async {
     var sent = 0;
     final client = _build(
       MockClient((_) async {
@@ -107,7 +100,6 @@ void main() {
         return http.Response('{}', 202);
       }),
       noBase: true,
-      store: store,
     );
 
     final result = await client.reportRestaurant(_place, ReportReason.other);
@@ -115,7 +107,6 @@ void main() {
     expect(result, const ReportFailed(ReportFailureReason.notConfigured));
     expect(client.isConfigured, isFalse);
     expect(sent, 0);
-    expect(store.calls, 0);
   });
 
   test('maps every failure to its own reason', () async {

@@ -160,8 +160,7 @@ class MenuUploadRequest(BaseModel):
 
     ``(source, platform_id)`` names the venue's menu on its platform (a Wolt
     slug, a 10bis restaurant id, a scan's or website's own key) and is the
-    stored row's whole identity. Nothing in the body names the sender, and
-    the install id the route requires never reaches the store.
+    stored row's whole identity. Nothing in the body names the sender.
 
     ``menu`` is the client's normalised menu and ``analysis`` its optional
     analysis, each read as the Dart wire model (``Menu.toJson``,

@@ -7,12 +7,9 @@ public-address check that keeps the route from fetching anything on a private
 network. None of them performs I/O; the route owns the HTTP calls.
 
 The menu *locator* (JSON-LD, ``/menu`` / ``תפריט`` / ``.pdf`` links, the page
-itself) is deliberately not here: it runs in the app on every platform
-(``lib/services/menu/website/``), so phones, which fetch sites directly
-(D17), and the web build, which fetches through this route, read a page the
-same way. This module only decides whether a page may be fetched at all and
-what kind of document came back.
-"""
+itself) is deliberately not here: it is the reader, :mod:`app.website`, the
+only one there is (D73). This module only decides whether a page may be fetched
+at all and what kind of document came back."""
 
 import html
 import ipaddress
@@ -28,8 +25,8 @@ from app.website.linear import PairedTags, find_tags, sub_comments, sub_tags
 ROBOTS_TOKEN: Final = "komeetbot"
 
 # How much visible text a page may have and still be judged JavaScript-only
-# when it also carries a script: an app shell has next to none. The app
-# applies the same bounds (``WebsiteHtml`` in lib/services/menu/website/).
+# when it also carries a script: an app shell has next to none. The
+# reader applies the same bounds (``app/website/html.py``).
 JS_ONLY_TEXT_CHARS: Final = 50
 
 # The same bound when the page's own <noscript> asks for JavaScript.

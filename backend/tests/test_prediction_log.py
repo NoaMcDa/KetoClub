@@ -26,7 +26,6 @@ from typing import Any, cast
 import httpx
 import pytest
 import respx
-from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -54,7 +53,6 @@ from app.services.prediction_log import (
     prediction_record,
     record_key,
 )
-from app.services.rate_limit import RateLimiter
 from app.store.sql import SqlAnalysisCache
 from tests.analysis_support import (
     GOOGLE_HOST,
@@ -64,6 +62,7 @@ from tests.analysis_support import (
     keton_settings,
     steak_and_salad_menu,
 )
+from tests.constants import settings_with
 from tests.test_classify_keton import FakeRuntime
 
 # These menus are English and their subject is not the menu's language:
@@ -134,10 +133,10 @@ def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
-        "KETON_SOURCES": "website,scan",
+        "KETON_SOURCES": frozenset({"website", "scan"}),
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 def _context(
@@ -145,18 +144,14 @@ def _context(
     *,
     runtime: FakeRuntime | None = None,
     settings: Settings | None = None,
-    keton_limiter: RateLimiter | None = None,
     metrics: Metrics | None = None,
 ) -> ClassifyContext:
     engine = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
     Base.metadata.create_all(engine)
-    roomy = RateLimiter(per_minute=100, per_day=1000)
     return ClassifyContext(
         settings=settings or _settings(),
         analysis_cache=SqlAnalysisCache(lambda: engine),
-        install_id=_CONTEXT_INSTALL_ID,
         keton=ModelReady(cast(Any, runtime or FakeRuntime())),
-        keton_limiter=roomy if keton_limiter is None else keton_limiter,
         keton_slots=asyncio.Semaphore(1),
         prediction_log=sink,
         metrics=Metrics() if metrics is None else metrics,
@@ -409,21 +404,14 @@ def test_a_cache_hit_logs_nothing() -> None:
     assert len(writer.documents) == 1
 
 
-@pytest.mark.parametrize(
-    "case", ["unlisted source", "bucket empty", "inference failed"]
-)
+@pytest.mark.parametrize("case", ["unlisted source", "inference failed"])
 def test_a_rules_answer_logs_nothing(case: str) -> None:
     writer = FakeWriter()
     menu = _menu("tenbis") if case == "unlisted source" else _menu()
     runtime = FakeRuntime(
         error=RuntimeError("boom") if case == "inference failed" else None
     )
-    empty = RateLimiter(per_minute=0, per_day=0)
-    context = _context(
-        _log(writer),
-        runtime=runtime,
-        keton_limiter=empty if case == "bucket empty" else None,
-    )
+    context = _context(_log(writer), runtime=runtime)
 
     [result] = _classify(context, menu)
 
@@ -459,7 +447,7 @@ def test_a_pasted_menu_is_logged_by_default() -> None:
 
 def test_a_skipped_source_is_not_logged() -> None:
     writer = FakeWriter()
-    settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
+    settings = _settings(PREDICTION_LOG_SKIP_SOURCES=frozenset({"scan"}))
 
     results = _classify(
         _context(_log(writer), settings=settings),
@@ -471,17 +459,8 @@ def test_a_skipped_source_is_not_logged() -> None:
     assert [document["source"] for document in writer.documents] == ["website"]
 
 
-def test_an_unknown_skipped_source_fails_at_startup() -> None:
-    with pytest.raises(ValidationError, match="PREDICTION_LOG_SKIP_SOURCES"):
-        Settings(PREDICTION_LOG_SKIP_SOURCES="scan,paste")
-    assert Settings(PREDICTION_LOG_SKIP_SOURCES=" scan ").prediction_log_skip_sources
-    assert Settings().prediction_log_skip_sources == frozenset()
-
-
-def test_the_retention_is_ninety_days_and_at_least_one() -> None:
-    assert Settings().PREDICTION_LOG_RETENTION_DAYS == 90
-    with pytest.raises(ValidationError):
-        Settings(PREDICTION_LOG_RETENTION_DAYS=0)
+def test_the_retention_is_ninety_days() -> None:
+    assert prediction_log.PREDICTION_LOG_RETENTION_DAYS == 90
 
 
 def test_the_null_log_builds_no_record(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -567,8 +546,9 @@ def test_the_answer_waits_for_its_own_write() -> None:
     assert asyncio.run(run()) == (1, 0)
 
 
-def test_the_wait_for_a_write_is_the_settings() -> None:
-    settings = Settings(
+def test_the_wait_for_a_write_is_bounded() -> None:
+    assert prediction_log.PREDICTION_LOG_WAIT_SECONDS == 1.0
+    settings = settings_with(
         CLASSIFIER_ENGINE="keton",
         PREDICTION_LOG_ENABLED=True,
         PREDICTION_LOG_WAIT_SECONDS=0,
@@ -584,7 +564,6 @@ def test_the_wait_for_a_write_is_the_settings() -> None:
         await sink.aclose()
         return elapsed
 
-    assert Settings().PREDICTION_LOG_WAIT_SECONDS == 1.0
     assert asyncio.run(run()) < 0.5
 
 
@@ -838,7 +817,7 @@ def test_a_batch_that_cannot_be_queued_counts_as_failed() -> None:
 
 def test_a_skipped_source_counts_a_skipped_batch() -> None:
     metrics = Metrics()
-    settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
+    settings = _settings(PREDICTION_LOG_SKIP_SOURCES=frozenset({"scan"}))
     context = _context(
         _log(FakeWriter(), metrics=metrics), settings=settings, metrics=metrics
     )
@@ -869,7 +848,7 @@ def test_a_record_that_cannot_be_built_counts_a_failed_batch(
 
 def test_with_the_log_off_nothing_is_counted() -> None:
     metrics = Metrics()
-    settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
+    settings = _settings(PREDICTION_LOG_SKIP_SOURCES=frozenset({"scan"}))
     context = _context(NULL_PREDICTION_LOG, settings=settings, metrics=metrics)
 
     _classify(context, _menu("scan"), _menu())
@@ -900,7 +879,7 @@ def test_only_a_real_log_marks_the_counters_configured() -> None:
 
 
 def test_the_app_log_is_off_unless_enabled() -> None:
-    assert Settings().prediction_log_configured is False
+    assert Settings().PREDICTION_LOG_ENABLED is False
     assert prediction_log_for(_settings(), FakeWriter()) is NULL_PREDICTION_LOG
 
 

@@ -49,7 +49,7 @@ def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
     settings = _settings()
     app = create_app(settings=settings)
     if request.param != "sql":
-        app.state.store = FirestoreStore(InMemoryDocuments(), settings)
+        app.state.store = FirestoreStore(InMemoryDocuments())
     with TestClient(app) as test_client:
         stand_in_engine(test_client)
         yield test_client

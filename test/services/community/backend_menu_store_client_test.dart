@@ -16,15 +16,11 @@ import 'package:ketoclub/utils/constants.dart' show analysisRequestTimeout;
 import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_app_logger.dart';
 import '../../fakes/fake_auth_service.dart';
-import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 
 /// The backend base every test uses unless it is exercising the URL
 /// composition itself.
 final Uri _base = Uri.parse('https://api.ketoclub.test');
-
-/// The install id the fake store answers with in every test.
-const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// The venue every upload in this file belongs to.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
@@ -82,7 +78,6 @@ BackendMenuStoreClient _build(
   MockClient transport, {
   Uri? baseUrl,
   bool noBase = false,
-  FakeInstallIdStore? store,
   FakeAppLogger? logger,
   FakeAppCheckTokenProvider? appCheck,
   FakeAuthService? auth,
@@ -90,7 +85,6 @@ BackendMenuStoreClient _build(
 }) => BackendMenuStoreClient(
   client: transport,
   baseUrl: noBase ? null : (baseUrl ?? _base),
-  installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   logger: logger ?? FakeAppLogger(),
   appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   authService: auth ?? _signedIn(),
@@ -121,11 +115,10 @@ const RestaurantPlace _place = RestaurantPlace(
 
 void main() {
   group('BackendMenuStoreClient.lookup (issue #651)', () {
-    test("asks for the place's row once, with no install id, body or "
+    test("asks for the place's row once, with no body or "
         'Authorization', () async {
       // Arrange
       final requests = <http.Request>[];
-      final store = FakeInstallIdStore(installId: _installId);
       final client = _build(
         MockClient((request) async {
           requests.add(request);
@@ -136,7 +129,6 @@ void main() {
             200,
           );
         }),
-        store: store,
       );
 
       // Act
@@ -155,9 +147,7 @@ void main() {
       );
       expect(request.body, isEmpty);
       final headers = request.headers.keys.map((k) => k.toLowerCase());
-      expect(headers, isNot(contains('x-ketoclub-install-id')));
       expect(headers, isNot(contains('authorization')));
-      expect(store.calls, 0);
     });
 
     test('a 404 naming menuNotFound is absent; any other 404 is a bad '
@@ -269,14 +259,12 @@ void main() {
     test('is not configured and uploads nothing', () async {
       // Arrange
       var transportCalls = 0;
-      final store = FakeInstallIdStore(installId: _installId);
       final client = _build(
         MockClient((_) async {
           transportCalls++;
           return http.Response('{}', 201);
         }),
         noBase: true,
-        store: store,
       );
 
       // Act
@@ -291,7 +279,6 @@ void main() {
         ),
       );
       expect(transportCalls, equals(0));
-      expect(store.calls, equals(0));
     });
   });
 
@@ -371,16 +358,14 @@ void main() {
       );
     });
 
-    test('sends the install id, read per call, and the ID token', () async {
+    test('sends the ID token', () async {
       // Arrange
       final headers = <Map<String, String>>[];
-      final store = FakeInstallIdStore(installId: _installId);
       final client = _build(
         MockClient((request) async {
           headers.add(request.headers);
           return http.Response('{}', 201);
         }),
-        store: store,
       );
 
       // Act
@@ -388,12 +373,7 @@ void main() {
       await client.upload(_upload());
 
       // Assert
-      expect(store.calls, equals(2));
       for (final sent in headers) {
-        expect(
-          sent[BackendMenuStoreClient.installIdHeader],
-          equals(_installId),
-        );
         expect(sent['Authorization'], equals('Bearer fake-id-token'));
       }
     });
@@ -539,28 +519,18 @@ void main() {
       // Assert
       expect(appCheck.calls, equals(0));
     });
-
-    test('names the install id header', () {
-      // Assert
-      expect(
-        BackendMenuStoreClient.installIdHeader,
-        equals('X-KetoClub-Install-Id'),
-      );
-    });
   });
 
   group('BackendMenuStoreClient size cap', () {
     test('an upload over the cap is tooLarge with no request', () async {
       // Arrange
       var transportCalls = 0;
-      final store = FakeInstallIdStore(installId: _installId);
       final logger = FakeAppLogger();
       final client = _build(
         MockClient((_) async {
           transportCalls++;
           return http.Response('{}', 201);
         }),
-        store: store,
         logger: logger,
       );
       final upload = MenuUpload(
@@ -577,7 +547,6 @@ void main() {
         equals(const MenuStoreFailed(reason: MenuStoreFailureReason.tooLarge)),
       );
       expect(transportCalls, equals(0));
-      expect(store.calls, equals(0));
       expect(logger.warnings, equals(<String>['Menu upload failed: tooLarge']));
     });
 
@@ -916,7 +885,6 @@ void main() {
       final client = BackendMenuStoreClient(
         client: MockClient((_) async => http.Response('{}', 201)),
         baseUrl: _base,
-        installIdStore: FakeInstallIdStore(),
         logger: FakeAppLogger(),
         authService: _signedIn(),
       );
@@ -955,7 +923,6 @@ void main() {
       );
       final logged = logger.warnings.single;
       expect(logged, isNot(contains('secret-detail')));
-      expect(logged, isNot(contains(_installId)));
       expect(logger.warningErrors.single, isNull);
     });
 
@@ -964,7 +931,7 @@ void main() {
       final logger = FakeAppLogger();
       final client = _build(
         MockClient((request) async {
-          throw http.ClientException('refused $_installId', request.url);
+          throw http.ClientException('refused', request.url);
         }),
         logger: logger,
       );

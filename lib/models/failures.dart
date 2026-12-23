@@ -5,16 +5,6 @@ enum MenuFetchFailureReason {
   /// Showing the cached menu from {date}." when a cached menu exists.
   offline,
 
-  /// The adapter ran in a browser, where the site's missing CORS headers
-  /// make the browser refuse the request before any response is seen
-  /// (architecture.md §13): a restaurant's own website read with no
-  /// Komeet backend to fetch it (D19). Kept apart from [offline] because
-  /// the way out differs: no retry will help; the Scan tab will. Wolt and
-  /// 10bis answer [platformNotRead] instead, on every device (D61). Shown
-  /// as "Komeet cannot open {platform} menus in a web browser. …",
-  /// naming no phone app, since none is released (issue #604).
-  blockedByBrowser,
-
   /// The adapter got a 404. Shown as "Venue not found on {platform}.
   /// Check the link."
   notFound,
@@ -39,8 +29,7 @@ enum MenuFetchFailureReason {
   /// body names no reason this client knows): the server, or a proxy in
   /// front of it, is down or overloaded for now. Kept apart from
   /// [backendUnreachable], where no answer came at all (issue #608), and
-  /// treated exactly like it everywhere else: a fallback chain tries the
-  /// device's own reader, and the user may retry. Shown as "Komeet's
+  /// treated exactly like it everywhere else. Shown as "Komeet's
   /// server is unavailable right now, so the menu could not be read. Try
   /// again in a minute."
   backendUnavailable,
@@ -128,11 +117,9 @@ enum MenuFetchFailureReason {
   websitePageNotFound,
 
   /// The venue is on a delivery platform Komeet does not read, Wolt or
-  /// 10bis, on any device (architecture.md D61): nothing was sent. Kept
-  /// apart from [blockedByBrowser], which is a browser's limit on a
-  /// restaurant's own website, while this is Komeet's choice and the
-  /// same on a phone and in a browser. No retry will help; the Scan tab or
-  /// the restaurant's own website will. Shown as "Komeet does not open
+  /// 10bis, on any device (architecture.md D61): nothing was sent. No
+  /// retry will help; the Scan tab or the restaurant's own website will.
+  /// Shown as "Komeet does not open
   /// {platform} menus. …".
   platformNotRead,
 
@@ -158,6 +145,20 @@ enum MenuFetchFailureReason {
   /// sent this restaurant's menu in a form this version of the app cannot
   /// read."
   placeMenuUnreadable,
+
+  /// A restaurant's website, in a build with no Komeet backend: only the
+  /// server reads a website, and nothing was sent (architecture.md D73).
+  /// Kept apart from [backendUnreachable], where a server was asked. No
+  /// retry will help; pasting the menu will. Shown as "This version of
+  /// Komeet is not connected to Komeet's server, which reads restaurant
+  /// websites, so {site} was not read. …".
+  websiteNoServer,
+
+  /// A restaurant's website, while analysis is off in Settings: only the
+  /// server reads a website and it analyses what it reads, so nothing was
+  /// sent (architecture.md D73). Shown as "Analysis is off, so nothing was
+  /// sent and {site} was not read. …".
+  websiteNoConsent,
 }
 
 /// Why menu analysis could not be produced, or fell back to the rules

@@ -23,7 +23,8 @@ from app.main import create_app
 from app.services.app_check import APP_CHECK_HEADER
 from app.store.documents import InMemoryDocuments
 from app.store.firestore_store import FirestoreStore
-from tests.store_support import MIXED, TEL_AVIV, menu, store_settings
+from tests.constants import settings_with
+from tests.store_support import MIXED, TEL_AVIV, menu
 
 _INSTALL_A = "0123456789abcdef0123456789abcdef"
 _INSTALL_B = "fedcba9876543210fedcba9876543210"
@@ -38,18 +39,16 @@ def _headers(install_id: str = _INSTALL_A, **extra: str) -> dict[str, str]:
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "RATE_LIMIT_PER_MINUTE": 1000,
-        "RATE_LIMIT_PER_DAY": 10000,
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 @contextmanager
 def _client(settings: Settings, *, firestore: bool = False) -> Iterator[TestClient]:
     app = create_app(settings=settings)
     if firestore:
-        app.state.store = FirestoreStore(InMemoryDocuments(), store_settings())
+        app.state.store = FirestoreStore(InMemoryDocuments())
     with TestClient(app) as client:
         yield client
 
@@ -241,7 +240,8 @@ def test_no_install_id_is_400(client: TestClient) -> None:
     _store(client)
 
     assert _confirm(client, headers={}).status_code == 400
-    assert _counts(client, headers={}).status_code == 400
+    # Only the write marks an install (D74): the counts need none.
+    assert _counts(client, headers={}).status_code == 200
 
 
 def test_an_authorization_header_is_400(client: TestClient) -> None:
@@ -250,34 +250,6 @@ def test_an_authorization_header_is_400(client: TestClient) -> None:
 
     assert _confirm(client, headers=headers).status_code == 400
     assert _counts(client, headers=headers).status_code == 400
-
-
-def test_the_writes_have_a_minute_and_a_day_limit() -> None:
-    settings = _settings(
-        CONFIRMATIONS_RATE_LIMIT_PER_MINUTE=2, CONFIRMATIONS_RATE_LIMIT_PER_DAY=3
-    )
-    with _client(settings) as client:
-        _store(client)
-        assert _confirm(client).status_code == 201
-        assert _confirm(client).status_code == 200
-        limited = _confirm(client)
-        assert limited.status_code == 429
-        assert limited.json()["reason"] == "rateLimited"
-        # Another install has its own bucket.
-        assert _confirm(client, headers=_headers(_INSTALL_B)).status_code == 201
-
-
-def test_the_reads_have_their_own_limit() -> None:
-    with _client(_settings(CONFIRMATIONS_READ_RATE_LIMIT_PER_MINUTE=1)) as client:
-        assert _counts(client).status_code == 200
-        assert _counts(client).status_code == 429
-
-
-def test_disabled_the_routes_are_404() -> None:
-    with _client(_settings(CONFIRMATIONS_ENABLED=False)) as client:
-        _store(client)
-        assert _confirm(client).status_code == 404
-        assert _counts(client).status_code == 404
 
 
 def test_app_check_guards_the_write_but_not_the_read() -> None:
@@ -336,7 +308,7 @@ def test_no_install_id_reaches_a_table_a_log_or_a_body(
 def test_no_install_id_reaches_a_document() -> None:
     documents = InMemoryDocuments()
     app = create_app(settings=_settings())
-    app.state.store = FirestoreStore(documents, store_settings())
+    app.state.store = FirestoreStore(documents)
     with TestClient(app) as client:
         _store(client)
         _confirm(client)

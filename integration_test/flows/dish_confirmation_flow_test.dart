@@ -69,9 +69,11 @@ final class _Backend {
   late final http.Client client = MockClient((request) async {
     requests.add(request);
     // Refused rather than asserted here: an expect inside a handler would
-    // run in the middle of the test's own pumpAndSettle.
-    final installId = request.headers['X-KetoClub-Install-Id'];
-    if (installId == null || request.headers.containsKey('Authorization')) {
+    // run in the middle of the test's own pumpAndSettle. The install id goes
+    // with the confirmation alone (D74).
+    final namesInstall = request.headers.containsKey('X-KetoClub-Install-Id');
+    if (namesInstall != (request.method == 'POST') ||
+        request.headers.containsKey('Authorization')) {
       return http.Response('{}', 400);
     }
     final path = request.url.pathSegments.join('/');

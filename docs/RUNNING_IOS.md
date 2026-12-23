@@ -55,7 +55,7 @@ What a simulator can and cannot show you:
 | Every screen, both languages (Settings → Language), light/dark (Settings → Appearance) | Screen brightness (no backlight; the Waiter Card's raise is a no-op) |
 | Wolt and 10bis menus fetched directly — no backend needed, no CORS on native | The location prompt is real, but the position is whatever *Features → Location* in the Simulator menu says (set "Custom Location…" to 32.07, 34.77 for Tel Aviv) |
 | Share sheet (simulator has a limited set of targets) | Opening the Wolt app (not installed on a simulator; the link falls back to Safari) |
-| Analysis by the rules engine, or by a backend on the Mac (§3) | Performance numbers for `docs/RELEASE.md` §5 — measure on a device |
+| Analysis by the rules engine, or by a backend on the Mac (§3) | Performance numbers for `docs/RELEASE.md` §7 — measure on a device |
 
 ## 2. A physical iPhone
 
@@ -173,7 +173,7 @@ simulator can answer:
 - Share sheet exports the text summary to Messages/Notes.
 - "Open on Wolt" opens the Wolt app when installed.
 - Hebrew: RTL layout, and the location prompt is still English (known).
-- Time from tapping a card to a classified menu on 4G, for `docs/RELEASE.md` §5.
+- Time from tapping a card to a classified menu on 4G, for `docs/RELEASE.md` §7.
 
 ## Troubleshooting
 

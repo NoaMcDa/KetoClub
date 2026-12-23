@@ -595,9 +595,7 @@ class SqlStore:
 
     async def purge_expired(self, now: datetime) -> int:
         """Expired cache rows and predictions (``cache_purge``)."""
-        return await run_in_threadpool(
-            cache_purge.purge_expired, self.engine, self._settings, now
-        )
+        return await run_in_threadpool(cache_purge.purge_expired, self.engine, now)
 
     async def aclose(self) -> None:
         self._predictions.close()

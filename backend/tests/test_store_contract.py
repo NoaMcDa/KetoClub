@@ -20,7 +20,14 @@ from app.keto.models import MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.services import menu_store
 from app.store import firestore_store, geohash
-from app.store.base import Area, MonthSpend, Pin, Store, restaurant_id
+from app.store.base import (
+    FACTS_CACHE_TTL_SECONDS,
+    Area,
+    MonthSpend,
+    Pin,
+    Store,
+    restaurant_id,
+)
 from app.store.firestore_store import FirestoreStore
 from app.store.sql import SqlStore
 from app.store.uploads import UploadMode
@@ -34,7 +41,6 @@ from tests.store_support import (
     TEL_AVIV,
     menu,
     open_store,
-    store_settings,
 )
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -976,7 +982,7 @@ async def test_a_month_is_warned_about_once_a_limit(store: Store) -> None:
 
 async def test_the_facts_cache_keeps_a_payload_for_its_ttl(store: Store) -> None:
     payload = {"dishes": {"מנה/1": {"item_type": "dish"}}, "given_up": ["b"]}
-    ttl = store_settings().FACTS_CACHE_TTL_SECONDS
+    ttl = FACTS_CACHE_TTL_SECONDS
     await store.facts_cache.write("k", payload, NOW)
 
     assert await store.facts_cache.read("k", ttl, NOW) == payload
@@ -989,7 +995,7 @@ async def test_the_facts_cache_keeps_a_payload_for_its_ttl(store: Store) -> None
 
 async def test_the_facts_cache_replaces_an_entry(store: Store) -> None:
     later = NOW + timedelta(days=80)
-    ttl = store_settings().FACTS_CACHE_TTL_SECONDS
+    ttl = FACTS_CACHE_TTL_SECONDS
     await store.facts_cache.write("k", {"dishes": {}}, NOW)
     await store.facts_cache.write("k", {"dishes": {"a": {}}}, later)
 

@@ -61,8 +61,8 @@ sends nothing and answers a new reason, `platformNotRead` ("Not available
 in KetoClub" over "KetoClub does not open {platform} menus. …", with "Paste
 or scan a menu" first, then "Copy link" and the way back). A pasted or
 QR-scanned Wolt or 10bis link gets that page on a phone and in a browser
-alike; `blockedByBrowser` is left to a website read in a browser with no
-backend. Explore is the browser's layout everywhere (a website field,
+alike; `blockedByBrowser` was left to a website read in a browser with no
+backend, until D73 deleted it with the app's own website reader. Explore is the browser's layout everywhere (a website field,
 "Paste or scan a menu", the Continue row, the drinks card) and lists no
 venues; the map's link reads "More ways to open a menu". The terms' position
 paragraph names no Wolt and is the same on every platform. Deleted:
@@ -522,7 +522,7 @@ the fallback (#318, #319; sub-issues #320–#335, waves 0–4 on
   regenerates); `backend/tests/test_golden_*.py` replay every entry exactly.
   Building the corpus found a Dart bug, fixed in #320: the 300-unit caps could cut
   a surrogate pair in half.
-- **The thin client** (#327–#331): `BackendMenuAdapter` and `FallbackMenuAdapter`
+- **The thin client** (#327–#331; D73 deleted `FallbackMenuAdapter`): `BackendMenuAdapter` and `FallbackMenuAdapter`
   (`services/menu/`), `BackendMenuClassifier`, `BackendScannedMenuClassifier` and
   `fallback_classifiers.dart` (`services/classifier/`),
   `BackendVenueSearchService` with `FallbackVenueSearchService`
@@ -790,8 +790,7 @@ stored under `MenuSource.scan` and opened at `/venue/scan/{id}` like any venue:
 
 Also shipped: flow tests for the three scan paths (**#84**), menus read
 from a restaurant's own website (**#181**, D19: paste any restaurant URL; the
-backend's `POST /v1/website/fetch` on web, a direct fetch on phones, a PDF
-read by the vision path), and a table's QR code (**#182**: the Scan tab's
+backend alone reads it since D73, a PDF with the scan reader), and a table's QR code (**#182**: the Scan tab's
 "Scan QR code" reads it with the camera through `MobileQrScanner`, and the
 pure `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that menu
 — since D61 a Wolt or 10bis one reaches the `platformNotRead` page —
@@ -1214,8 +1213,8 @@ this is the short list.
 - **Any change to the Dart vocabulary, normaliser, rules or the golden corpus
   needs `flutter test --dart-define=UPDATE_GOLDEN=true test/golden`, a copy of
   the new `vocabulary.json` to `backend/app/keto/vocabulary.json`, and a
-  Python replay (`backend/check.sh`) (D25).** The corpus is 10 documents
-  since D69. A change that should retire stored analyses needs a
+  Python replay (`backend/check.sh`) (D25).** The corpus is 9 documents
+  since D73, whose website reader is Python only. A change that should retire stored analyses needs a
   `schemaVersion` bump (weigh the D22 cost) or waits out the 7 days.
 - **Python parity (D25): `re.ASCII` for Latin `\b`, the `regex` module for
   `\p{}`, UTF-16 code units for the 300-char caps and the fingerprint, Dart's
@@ -1225,9 +1224,8 @@ this is the short list.
   website links. `normalise` is not idempotent (`Ÿ`→`ÿ`→`y`); keep it so.
   `jsonDecode` rejects NaN/Infinity, so Python uses `parse_constant`.
 - **A fallback chain falls through only when the backend could not answer
-  (D25), and its `switch`es have no `default`.** Website menus:
-  `backendUnreachable`, `backendUnavailable` (a 5xx naming no reason, #608),
-  `backendRateLimited`, `offline`. Venue search has no chain since D39.
+  (D25), and its `switch`es have no `default`.** Website menus have no chain
+  since D73: only the server reads a site. Venue search has none since D39.
   The classifier, scan and chat chains are gone (D32): a text menu's
   `/v1/classify` failure goes to the router's rule engine, a scan has no
   fallback. A new failure reason must be placed deliberately.
@@ -1235,9 +1233,7 @@ this is the short list.
   quick score, venue search or Discovery card; `UnreadPlatformAdapter`
   answers `platformNotRead` for both and sends nothing. Do not bring a Wolt
   or 10bis route, proxy, adapter, venue search, upload or image URL back,
-  on the backend or the device: `docs/RESTAURANT_SOURCES.md` §2.3. Keep
-  `platformNotRead` and `blockedByBrowser` apart: the latter is a website
-  read in a browser with no backend.
+  on the backend or the device: `docs/RESTAURANT_SOURCES.md` §2.3.
 - **Each D25 route name is pinned to one client file** by the architecture test,
   and the removed ones (`/v1/proxy/`, `/v1/venue-menus`, `/v1/venues/nearby`,
   `/v1/venues/search`) to none (D39). `/v1/text-menu` is not pinned: nothing

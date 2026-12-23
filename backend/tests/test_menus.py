@@ -27,6 +27,7 @@ from app.config import Settings
 from app.main import create_app
 from app.routers import menus
 from app.services import menu_store
+from tests.constants import settings_with
 from tests.server_engine import UPLOADER_TOKEN, judge_honestly, sign_in, stand_in_engine
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
@@ -103,11 +104,9 @@ _ANALYSIS = _analysis()
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "RATE_LIMIT_PER_MINUTE": 100,
-        "RATE_LIMIT_PER_DAY": 1000,
     }
     fields.update(overrides)
-    return Settings(**fields)  # type: ignore[arg-type]
+    return settings_with(**fields)
 
 
 @contextmanager
@@ -396,31 +395,7 @@ def test_nan_in_the_menu_is_422(menus_client: TestClient) -> None:
     assert _rows(menus_client) == []
 
 
-def test_a_422_spends_no_quota() -> None:
-    with _client(_settings(RATE_LIMIT_PER_MINUTE=1)) as client:
-        assert _post(client, _body(source="nope")).status_code == 422
-        assert _post(client).status_code == 201
-
-
 # --- POST: install id, Authorization, rate limit, size ---------------------------
-
-
-@pytest.mark.parametrize(
-    "headers",
-    [
-        {},
-        {"X-KetoClub-Install-Id": "not-hex"},
-        {"X-KetoClub-Install-Id": _INSTALL_ID.upper()},
-    ],
-)
-def test_missing_or_malformed_install_id_is_400(
-    menus_client: TestClient, headers: dict[str, str]
-) -> None:
-    response = _post(menus_client, headers=headers)
-
-    assert response.status_code == 400
-    assert response.json() == {"reason": "badResponse", "status_code": 400}
-    assert _rows(menus_client) == []
 
 
 def test_an_upload_without_an_account_is_401(menus_client: TestClient) -> None:
@@ -431,17 +406,6 @@ def test_an_upload_without_an_account_is_401(menus_client: TestClient) -> None:
         assert response.status_code == 401
         assert response.json() == {"reason": "unauthorized", "status_code": 401}
     assert _rows(menus_client) == []
-
-
-def test_the_sixth_post_in_a_minute_is_429() -> None:
-    with _client(_settings(RATE_LIMIT_PER_MINUTE=5)) as client:
-        statuses = [_post(client).status_code for _ in range(5)]
-        sixth = _post(client)
-
-        assert statuses == [201, 200, 200, 200, 200]
-        assert sixth.status_code == 429
-        assert sixth.json() == {"reason": "rateLimited", "status_code": 429}
-        assert _rows(client)[0]["submission_count"] == 5
 
 
 def test_an_oversized_content_length_is_413() -> None:
@@ -485,12 +449,6 @@ def test_a_body_at_the_cap_is_accepted() -> None:
 
 
 # --- disabled ------------------------------------------------------------------
-
-
-def test_disabled_store_is_404() -> None:
-    with _client(_settings(MENU_STORE_ENABLED=False)) as client:
-        assert _post(client).status_code == 404
-        assert client.get("/v1/menus/website/inventa").status_code == 404
 
 
 # --- GET ------------------------------------------------------------------------
@@ -664,11 +622,11 @@ def test_get_with_authorization_is_400(menus_client: TestClient) -> None:
 def test_the_install_id_is_never_logged(caplog: pytest.LogCaptureFixture) -> None:
     with (
         caplog.at_level(logging.DEBUG),
-        _client(_settings(RATE_LIMIT_PER_MINUTE=2)) as client,
+        _client(_settings(MENU_STORE_WRITES_PER_HOUR=2)) as client,
     ):
         _post(client)
         _post(client)
-        _post(client)  # rate limited
+        _post(client)  # past the cap
         _post(client, _body(source="nope"))
         client.get("/v1/menus/website/inventa")
 
@@ -679,7 +637,7 @@ def test_the_install_id_is_never_logged(caplog: pytest.LogCaptureFixture) -> Non
         assert _INSTALL_ID[:8] not in rendered
     menu_lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.menus"]
     assert "menus store source=website created=True analysis=stored" in menu_lines
-    assert "menus store rate limited" in menu_lines
+    assert "menus store refused=storeRateLimited window=hour" in menu_lines
 
 
 def test_the_install_id_is_in_no_column_of_any_table(
