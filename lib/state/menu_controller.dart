@@ -250,6 +250,12 @@ final class MenuController extends ChangeNotifier {
   /// falls back to the classifier when there are none.
   bool get _asksFacts => judgedByPreferences || _facts.answersKeto;
 
+  /// The load ([_generation]) whose facts are on their way, or null.
+  int? _factsAskedBy;
+
+  /// Whether the load shown waits for the facts ([_readFacts]).
+  bool get _readsFacts => _factsAskedBy == _generation;
+
   /// Whether the verdicts shown are the phone's own, worked out from the
   /// dishes' facts, whatever was chosen.
   bool get answeredFromFacts => engine is FactsEngine;
@@ -1426,7 +1432,7 @@ final class MenuController extends ChangeNotifier {
     if (!judged.dishes.every((dish) => ids.contains(dish.dishId))) {
       return false;
     }
-    if (judgedByPreferences || answeredFromFacts) {
+    if (judgedByPreferences || answeredFromFacts || _readsFacts) {
       // The classifier's verdicts, for the day keto needs them: what is on
       // screen is judged from the facts and does not change (D64, D82).
       final kept = (await _repository.cached(ref))?.analysis;
@@ -1557,7 +1563,9 @@ final class MenuController extends ChangeNotifier {
         final options = _optionsFrom(await _settings.read());
         if (!_isCurrent(generation)) return;
         if (unchanged &&
-            !judgedByPreferences &&
+            // Where the facts answer, the classifier's analysis is only what
+            // was shown without them: ask for them again (D82).
+            !_asksFacts &&
             previousAnalysis is MenuAnalysed &&
             previousAnalysis.engine is! FactsEngine &&
             options.matches(previousAnalysis.options)) {
@@ -1653,8 +1661,10 @@ final class MenuController extends ChangeNotifier {
     notifyListeners();
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!_isCurrent(generation)) return;
+    _factsAskedBy = generation;
     final result = await _facts.factsOf(menu, consentGiven: consentGiven);
     if (!_isCurrent(generation)) return;
+    _factsAskedBy = null;
     switch (result) {
       case MenuFactsRead(:final facts):
         _menuFacts = facts;

@@ -27,8 +27,9 @@ text and scan pages. The website-fetch route below still
 exists for the web build's fallback.
 
 **Every verdict is made on this server and costs nothing to run.** (Dish
-facts for diets other than keto are read by a paid model, off by default:
-see "Dish facts".) A text
+facts are read by a paid model, off by default: for the diets other than keto,
+and for keto alone too where the app's build names the model's company, D82.
+See "Dish facts".) A text
 menu is analysed by Keton, the trained dish classifier
 (`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its reason.
 Since #506/#507 (`architecture.md` D33) `/v1/scan` reads photographed and

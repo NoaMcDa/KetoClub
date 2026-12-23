@@ -519,7 +519,8 @@ final class RestaurantMapController extends ChangeNotifier {
     _preferences = preferences;
     _filters = _filters.suitedTo(preferences);
     _show(_found);
-    _dropHiddenSelection();
+    // The open card too: its numbers are the new choice's.
+    _reselect();
     _notify();
     unawaited(refreshJudgedHere());
   }
