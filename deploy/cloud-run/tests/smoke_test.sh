@@ -166,13 +166,14 @@ MODEL_BUNDLE_URL="https://huggingface.co/owner/keton/resolve/keton-0.5.1" \
 expect "builds backend/Dockerfile from backend/" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile .* -t me-west1-docker.pkg.dev/test-project/ketoclub/backend:[^ ]*-keton-0.5.1 .*/backend$"
 expect "the build fetches from the given URL" "docker build .*--build-arg MODEL_BUNDLE_URL=https://huggingface.co/owner/keton/resolve/keton-0.5.1 "
 expect "and verifies against the pin in config.sh" "docker build .*--build-arg MODEL_BUNDLE_VERSION=0.5.1 --build-arg MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f "
+expect "one push is one version in the repository" "docker build .* --provenance=false "
 expect "the token goes as a build secret" "docker build .*--secret id=model_bundle_token,env=MODEL_BUNDLE_TOKEN "
 expect "the token reaches docker's environment" "^docker env: MODEL_BUNDLE_TOKEN is set$"
 absent "the token is on no command line" "${token}"
 expect "pushes the image" "^docker push me-west1-docker.pkg.dev/test-project/ketoclub/backend:"
 fresh
 NO_BUNDLE=1 NO_PUSH=1 "${scripts}/build_image.sh" >/dev/null
-expect "no bundle: a plain build, tagged nobundle" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile -t [^ ]*-nobundle .*/backend$"
+expect "no bundle: a plain build, tagged nobundle" "^docker build --platform linux/amd64 -f .*/backend/Dockerfile --provenance=false -t [^ ]*-nobundle .*/backend$"
 absent "no bundle: no bundle argument" "MODEL_BUNDLE_URL"
 absent "not pushed with NO_PUSH" "^docker push"
 refuses "a bundle needs its URL" env -u MODEL_BUNDLE_URL NO_PUSH=1 \
@@ -336,6 +337,7 @@ BUDGET_AMOUNT=5 "${scripts}/install_cost_cap.sh" >/dev/null
 expect "alerts at 50, 90 and 100%" "budgets create .*--threshold-rule percent=0.50 --threshold-rule percent=0.90 --threshold-rule percent=1.00"
 expect "the budget counts this project, after credits" "budgets create .*--filter-projects projects/test-project --credit-types-treatment include-all-credits"
 expect "the budget publishes to the topic" "budgets create .*--notifications-rule-pubsub-topic projects/test-project/topics/ketoclub-budget"
+expect "it is built where a new project may build" "functions deploy ketoclub-cost-cap --project test-project --region europe-west1 .*TARGET_REGION=me-west1,"
 expect "the switch listens on the topic" "functions deploy ketoclub-cost-cap .*--trigger-topic ketoclub-budget"
 expect "the switch closes the service, for real" "functions deploy .*KILL_SWITCH_MODE=close-service,KILL_SWITCH_DRY_RUN=false,"
 expect "the switch may change only the service" "run services add-iam-policy-binding ketoclub-backend .*--role roles/run.admin"
@@ -343,6 +345,12 @@ fresh
 FAKE_BUDGET="billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" BUDGET_AMOUNT=7.50 \
   "${scripts}/install_cost_cap.sh" >/dev/null
 expect "an existing budget is updated" "budgets update b-1 .*--budget-amount 7.50 "
+fresh
+refuses "a limit that watches another project is not taken from it" env \
+  FAKE_BUDGET="billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" FAKE_BUDGET_PROJECT=987654321 \
+  "${scripts}/install_cost_cap.sh"
+absent "nor is a second 10 dollars made beside it" "budgets (create|update)|functions deploy"
+check "and it names that project" grep -q "projects/987654321" "${work}/out"
 fresh
 BUDGET_AMOUNT=5 KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true \
   "${scripts}/install_cost_cap.sh" >/dev/null
@@ -414,6 +422,12 @@ FAKE_REMINDER_JOB=1 ALERT_EMAIL="${address}" "${scripts}/alerts_setup.sh" >/dev/
 expect "an existing reminder job is updated" "scheduler jobs update http ketoclub-moderation-reminder"
 absent "no second reminder job" "scheduler jobs create"
 
+fresh
+FAKE_NO_SERVICE=1 FAKE_NO_COUNT=1 "${scripts}/alerts_setup.sh" "${address}" >/dev/null 2>"${work}/err"
+expect "before the server, a refused count alert does not stop the others" "policies create .*queue-overdue.json"
+check "it says to come back" grep -q "after the first upload" "${work}/err"
+refuses "with a server, it is an error" env FAKE_NO_COUNT=1 "${scripts}/alerts_setup.sh" "${address}"
+
 echo "== test_cost_cap.sh"
 fresh
 "${scripts}/test_cost_cap.sh" >/dev/null
@@ -456,12 +470,14 @@ in_order "the limit and its switch come before anything billable" \
   "functions add-invoker-policy-binding" \
   "artifacts repositories create" "firestore databases create" "secrets create"
 absent "it deploys no server and no web app" "gcloud run deploy|^firebase |^docker "
-condition="assertion.repository=='example/app' && assertion.environment=='production'"
+condition="assertion.repository=='example/app' && assertion.environment=='production' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref.startsWith('example/app/.github/workflows/deploy.yml@')"
 check "Google trusts this repository's approved deploys only" grep -qE -- \
-  "providers create-oidc ketoclub .*--issuer-uri https://token.actions.githubusercontent.com .*--attribute-condition ${condition}\$" "${FAKE_LOG}"
+  "providers create-oidc ketoclub .*--issuer-uri https://token.actions.githubusercontent.com .*--attribute-condition ${condition//[()]/.}\$" "${FAKE_LOG}"
 expect "GitHub may act as the deploy account" "service-accounts add-iam-policy-binding ketoclub-deployer@test-server.iam.gserviceaccount.com .*--member principalSet://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/github/attribute.repository/example/app --role roles/iam.workloadIdentityUser"
 expect "which may upload the web app" "projects add-iam-policy-binding test-web --member serviceAccount:ketoclub-deployer@test-server.iam.gserviceaccount.com --role roles/firebasehosting.admin"
 expect "and read the model's download key" "secrets add-iam-policy-binding ketoclub-model-bundle-token .*--role roles/secretmanager.secretAccessor"
+expect "with the roles Firebase's upload tool needs" "projects add-iam-policy-binding test-web .*--role roles/serviceusage.apiKeysViewer"
+expect "and its APIs on where the deploy account lives" "services enable --project test-server firebase.googleapis.com firebasehosting.googleapis.com"
 absent "the web project is never linked to a card" "billing projects link test-web"
 check "the key is on no command line or screen" nowhere "${hf_token}"
 absent "nor is the address on a command line" "^gcloud .*${address}"
@@ -480,6 +496,35 @@ check "and asks nothing" test "$(grep -c 'Already done' "${work}/out")" = 7
 fresh
 env "${who[@]}" BUDGET_AMOUNT=99 "${entry}" </dev/null >/dev/null 2>&1
 absent "nor does it touch a budget that is there" "${changes}"
+
+fresh
+sed -i '/too-many-/d' "${FAKE_STATE}"
+env "${who[@]}" "${entry}" </dev/null >"${work}/out" 2>&1
+check "before the first upload, missing count alerts are no unfinished step" \
+  test "$(grep -c 'Already done' "${work}/out")" = 7
+fresh
+env "${who[@]}" FAKE_NO_SERVICE= FAKE_REMINDER_JOB=1 "${entry}" </dev/null >"${work}/out" 2>&1
+check "after it, they are" test "$(grep -c 'Already done' "${work}/out")" = 4
+
+for once in "billing projects link" "billing budgets create" "functions deploy" \
+  "projects add-iam-policy-binding" "firestore databases create" "secrets add-iam-policy-binding"; do
+  fresh
+  : >"${FAKE_STATE}"
+  code=0
+  answers 7 | env "${who[@]}" FAKE_FAIL_ONCE="${once}" "${entry}" >/dev/null 2>&1 || code=$?
+  check "a new project that is slow once does not stop it (${once})" test "${code}" = 0
+done
+
+fresh
+: >"${FAKE_STATE}"
+refuses "a mistyped name does not start a second setup" env "${who[@]}" \
+  FAKE_OTHER_PROJECT="$(printf 'komeet-first\tKomeet')" "${entry}"
+absent "before anything is made" "${changes}"
+check "and it says the name to give" grep -q "komeet-first" "${work}/out"
+fresh
+refuses "37 shekels typed as 370 is refused" bash -c \
+  'printf "yes\n370\nyes\n" | env "$@"' _ "${who[@]}" FAKE_CURRENCY=ILS "${entry}"
+absent "so there is no such limit" "billing budgets create"
 
 for ((yes = 0; yes < 7; yes++)); do
   fresh
@@ -541,7 +586,7 @@ refuses "a repository name that is none" env "${who[@]}" GITHUB_REPO="a/b' || 'x
 fresh
 answers 1 | env "${who[@]}" FAKE_CONDITION="assertion.repository=='example/app'" "${entry}" >/dev/null 2>&1
 check "a looser condition is put right" grep -qE -- \
-  "providers update-oidc ketoclub .*--attribute-condition ${condition}\$" "${FAKE_LOG}"
+  "providers update-oidc ketoclub .*--attribute-condition ${condition//[()]/.}\$" "${FAKE_LOG}"
 
 fresh
 : >"${FAKE_STATE}"

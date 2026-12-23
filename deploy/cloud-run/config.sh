@@ -14,9 +14,11 @@ PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || true)
 # me-west1 (Tel Aviv): nearest the app's users, and a Tier 1 region, so the
 # free tier is spent at Tier 1 prices (https://cloud.google.com/run/pricing).
 REGION="${REGION:-me-west1}"
-# The kill switch's region. Same as the service unless Cloud Run functions
-# refuses it there; any region works, it only calls Google's APIs.
-FUNCTION_REGION="${FUNCTION_REGION:-$REGION}"
+# The kill switch's region. Any region works: it only calls Google's APIs.
+# Not the service's, because a new project may be refused builds in most
+# regions; europe-west1 is one that Google's support names as always open
+# (docs/DEPLOY_CLOUD_RUN.md, step 7). Tier 1 prices too.
+FUNCTION_REGION="${FUNCTION_REGION:-europe-west1}"
 
 # --- Names -------------------------------------------------------------------
 SERVICE="${SERVICE:-ketoclub-backend}"
