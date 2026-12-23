@@ -57,6 +57,13 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
 | `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64) |
 
+The deploy also saves the map's restaurants to `/map_restaurants.json`, so the
+map has pins while the server wakes or is down (D72). It needs no variable: the
+deploy account's `roles/datastore.viewer` is enough. If the run warns that they
+could not be read, the site works without the file. A phone build reads the
+same file with
+`--dart-define=KETOCLUB_MAP_FILE_URL=https://<web address>/map_restaurants.json`.
+
 **To deploy**: Actions → **Deploy** → Run workflow, on the branch to deploy,
 with "web app", then approve the run. The site is at
 `https://<WEB_PROJECT_ID>.web.app` and `https://<WEB_PROJECT_ID>.firebaseapp.com`.

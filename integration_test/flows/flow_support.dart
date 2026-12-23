@@ -319,6 +319,9 @@ final class FakeAppDependencies {
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
 
+  /// The restaurants saved with the web app (D72): none by default.
+  MapTileService mapFileTiles = const NoMapTileService();
+
   /// The build's own background tiles (issue #653): none by default, so a
   /// flow's map fetches no tiles. A tile-source flow sets one.
   MapTileSource? mapTiles;
@@ -391,6 +394,7 @@ final class FakeAppDependencies {
     accountClient: accountClient,
     accountHints: accountHints,
     mapTileService: mapTileService,
+    mapFileTiles: mapFileTiles,
     mapTiles: mapTiles,
     mapTileConfig: mapTileConfig,
     mapTileSourceStore: mapTileSourceStore,

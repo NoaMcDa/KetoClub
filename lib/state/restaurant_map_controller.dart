@@ -163,6 +163,10 @@ final class RestaurantMapController extends ChangeNotifier {
   /// (D48) and [_service] serves only a restaurant's own read, and the
   /// area as a whole once the tiles routes answer 404 (an older backend).
   ///
+  /// [savedTiles] is the file shipped with the web app (D72): its
+  /// restaurants show until the server has answered for a cell, and stay
+  /// when it cannot.
+  ///
   /// [facts] is asked only for what the device keeps of a menu it judged
   /// itself ([refreshJudgedHere]); nothing is sent for it.
   new(
@@ -172,6 +176,7 @@ final class RestaurantMapController extends ChangeNotifier {
     this._repository, {
     this.debounce = const Duration(milliseconds: 350),
     MapTileService tiles = const NoMapTileService(),
+    MapTileService savedTiles = const NoMapTileService(),
     MenuFactsService facts = const NoMenuFactsService(),
   })
     // The fields are private and the parameters are not, so initializing
@@ -180,12 +185,16 @@ final class RestaurantMapController extends ChangeNotifier {
     : _tiles = tiles,
        // As above.
        // ignore: prefer_initializing_formals
+       _savedTiles = savedTiles,
+       // As above.
+       // ignore: prefer_initializing_formals
        _facts = facts;
 
   /// How long the map must rest before its area is read.
   final Duration debounce;
 
   final MapTileService _tiles;
+  final MapTileService _savedTiles;
   final MenuFactsService _facts;
   final RestaurantMapService _service;
   final SettingsStore _settings;
@@ -229,6 +238,12 @@ final class RestaurantMapController extends ChangeNotifier {
   MapCellPlan? _plan;
   bool _showsClusters = false;
   List<MapCluster> _clusters = const <MapCluster>[];
+  bool _showsSaved = false;
+
+  /// What the server last answered for each cell since the app started, a
+  /// [PinTile] or a [ClusterTile]: it stands in place of the saved file's
+  /// cell, so a restaurant the server no longer has does not come back.
+  final Map<String, Object> _answered = <String, Object>{};
 
   /// Whether this build has a store of restaurants at all. Without one the
   /// map shows no pins and says how the first restaurant gets there.
@@ -255,6 +270,11 @@ final class RestaurantMapController extends ChangeNotifier {
 
   /// Why the last read failed, or null.
   RestaurantMapFailureReason? get failure => _failure;
+
+  /// Whether some of what shows is the saved file's (D72), because the
+  /// server could not answer for it: it may be out of date. True only with
+  /// a [failure].
+  bool get showsSaved => _showsSaved;
 
   /// Every restaurant the area answered, before filters and search.
   List<Restaurant> get restaurants => _restaurants;
@@ -635,6 +655,7 @@ final class RestaurantMapController extends ChangeNotifier {
     final generation = ++_generation;
     _phase = MapPhase.loading;
     _failure = null;
+    _showsSaved = false;
     _notify();
     final found = <Restaurant>[];
     var truncated = false;
@@ -672,72 +693,140 @@ final class RestaurantMapController extends ChangeNotifier {
 
   /// Reads the cells [plan] names (D48), all at once: the pins of each,
   /// put together into one list best score first, or the count bubbles of
-  /// each. A cell that fails leaves the others shown, with the failure's
-  /// notice and Retry. When the tiles routes answer 404 (a backend older
-  /// than them), reads the area from the restaurants route instead, from
-  /// then on.
+  /// each. Until they are all in, a cell the server has not answered for
+  /// shows what is saved of it ([_showSaved], D72). A cell that fails keeps
+  /// that, or leaves the others shown, with the failure's notice and Retry.
+  /// When the tiles routes answer 404 (a backend older than them), reads
+  /// the area from the restaurants route instead, from then on.
   Future<void> _readTiles(MapCellPlan plan) async {
-    final generation = ++_generation;
+    var generation = ++_generation;
     _plan = plan;
     _phase = MapPhase.loading;
     _failure = null;
+    _showsSaved = false;
     _notify();
-    final failures = <MapTileFailureReason>[];
-    final restaurants = <VenueRef, Restaurant>{};
-    final clusters = <String, MapCluster>{};
-    if (plan.clusters) {
-      final results = await Future.wait(<Future<ClusterTileResult>>[
-        for (final cell in plan.cells) _tiles.clusters(cell),
-      ]);
-      if (_isStale(generation)) return;
-      for (final result in results) {
-        switch (result) {
-          case ClusterTileRead(:final tile):
-            for (final cluster in tile.clusters) {
-              clusters[cluster.cell] = cluster;
-            }
-          case MapTileFailed(:final reason):
-            failures.add(reason);
-        }
-      }
-    } else {
-      final results = await Future.wait(<Future<PinTileResult>>[
-        for (final cell in plan.cells) _tiles.pins(cell),
-      ]);
-      if (_isStale(generation)) return;
-      for (final result in results) {
-        switch (result) {
-          case PinTileRead(:final tile):
-            for (final pin in tile.pins) {
-              final restaurant = pin.toRestaurant();
-              restaurants[restaurant.ref] = restaurant;
-            }
-          case MapTileFailed(:final reason):
-            failures.add(reason);
-        }
-      }
+    final tiles = <String, Object>{};
+    final failures = <String, MapTileFailureReason>{};
+    final reads = Future.wait(<Future<void>>[
+      for (final cell in plan.cells)
+        _readCell(_tiles, plan, cell).then((read) {
+          final (:tile, :failure) = read;
+          if (tile != null) tiles[cell] = _answered[cell] = tile;
+          if (failure != null) failures[cell] = failure;
+        }),
+    ]);
+    if (_savedTiles.isConfigured) {
+      unawaited(_showSaved(plan, tiles, generation));
     }
-    if (failures.contains(MapTileFailureReason.routeMissing)) {
+    await reads;
+    if (_isStale(generation)) return;
+    // Every cell has answered: a late [_showSaved] must not show.
+    generation = ++_generation;
+    if (failures.containsValue(MapTileFailureReason.routeMissing)) {
       _tilesMissing = true;
       _plan = null;
       final area = _area;
       if (area != null) await _read(area);
       return;
     }
+    final saved = await _savedFor(plan, failures.keys);
+    if (_isStale(generation)) return;
+    if (!await _showCells(plan, {...saved, ...tiles}, generation)) return;
+    final failure = plan.cells
+        .map((cell) => failures[cell])
+        .nonNulls
+        .firstOrNull;
+    _phase = failure == null ? MapPhase.ready : MapPhase.failed;
+    _failure = failure == null ? null : _restaurantReason(failure);
+    _showsSaved = saved.isNotEmpty;
+    _notify();
+  }
+
+  /// What [from] holds of [cell]: a [ClusterTile] or a [PinTile], as
+  /// [plan] reads it, or why not.
+  static Future<({Object? tile, MapTileFailureReason? failure})> _readCell(
+    MapTileService from,
+    MapCellPlan plan,
+    String cell,
+  ) async {
+    if (plan.clusters) {
+      return switch (await from.clusters(cell)) {
+        ClusterTileRead(:final tile) => (tile: tile, failure: null),
+        MapTileFailed(:final reason) => (tile: null, failure: reason),
+      };
+    }
+    return switch (await from.pins(cell)) {
+      PinTileRead(:final tile) => (tile: tile, failure: null),
+      MapTileFailed(:final reason) => (tile: null, failure: reason),
+    };
+  }
+
+  /// What is saved of [cells], by cell (D72): the server's last answer
+  /// since the app started, else the saved file's. Empty with no file.
+  Future<Map<String, Object>> _savedFor(
+    MapCellPlan plan,
+    Iterable<String> cells,
+  ) async {
+    if (!_savedTiles.isConfigured) return const <String, Object>{};
+    final saved = <String, Object>{};
+    await Future.wait(<Future<void>>[
+      for (final cell in cells)
+        () async {
+          final tile =
+              _answered[cell] ??
+              (await _readCell(_savedTiles, plan, cell)).tile;
+          if (tile != null) saved[cell] = tile;
+        }(),
+    ]);
+    return saved;
+  }
+
+  /// Shows what is saved of [plan]'s cells while the server is asked, with
+  /// what it has answered so far, [tiles], in place of the saved.
+  Future<void> _showSaved(
+    MapCellPlan plan,
+    Map<String, Object> tiles,
+    int generation,
+  ) async {
+    final saved = await _savedFor(plan, plan.cells);
+    if (saved.isEmpty || _isStale(generation)) return;
+    if (await _showCells(plan, {...saved, ...tiles}, generation)) _notify();
+  }
+
+  /// Holds [tiles], by cell, as what [plan] shows. False, with nothing
+  /// changed, when [generation] is over.
+  Future<bool> _showCells(
+    MapCellPlan plan,
+    Map<String, Object> tiles,
+    int generation,
+  ) async {
+    final restaurants = <VenueRef, Restaurant>{};
+    final clusters = <String, MapCluster>{};
+    // In the plan's order, whichever cell answered first.
+    for (final cell in plan.cells) {
+      switch (tiles[cell]) {
+        case PinTile(:final pins):
+          for (final pin in pins) {
+            final restaurant = pin.toRestaurant();
+            restaurants[restaurant.ref] = restaurant;
+          }
+        case ClusterTile(clusters: final held):
+          for (final cluster in held) {
+            clusters[cluster.cell] = cluster;
+          }
+      }
+    }
     final found = restaurants.values.toList()..sort(_byScore);
     final judged = await _readJudgedHere(found);
-    if (_isStale(generation)) return;
+    if (_isStale(generation)) return false;
     _judgedHere = judged;
     _show(found);
     _clusters = List<MapCluster>.unmodifiable(clusters.values);
     _showsClusters = plan.clusters;
     _truncated = plan.truncated;
     _loadedArea = null;
-    final failure = failures.firstOrNull;
-    _phase = failure == null ? MapPhase.ready : MapPhase.failed;
-    _failure = failure == null ? null : _restaurantReason(failure);
     _reselect();
-    _notify();
+    return true;
   }
 
   /// Holds [found] as what the last read answered, in the order shown,

@@ -323,6 +323,11 @@ class MapTileRepository(Protocol):
         """The non-empty geohash5 children of a geohash4 cell, by cell."""
         ...
 
+    async def every_pin(self) -> list[Pin]:
+        """Every pin of the map, by id: for the file shipped with the web
+        app (``tools/export_map_file.py``, D72), never for a route."""
+        ...
+
 
 class AnalysisCacheRepository(Protocol):
     """The D25 analysis cache: one Keton analysis per key (#333)."""

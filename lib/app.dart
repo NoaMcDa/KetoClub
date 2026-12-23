@@ -131,6 +131,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.locationService,
       dependencies.menuRepository,
       tiles: dependencies.mapTileService,
+      savedTiles: dependencies.mapFileTiles,
       facts: dependencies.menuFacts,
     );
     // The map's background (D63): the build's own source until the

@@ -3527,6 +3527,12 @@ abstract class AppLocalizations {
   /// **'The map was moved many times in a row. Wait a moment, then try again.'**
   String get mapFailureRateLimited;
 
+  /// Follows a sentence saying why the server did not answer, when the map shows the restaurants saved with the app (issue #823).
+  ///
+  /// In en, this message translates to:
+  /// **'The list shown may be out of date.'**
+  String get mapMayBeOutdated;
+
   /// No description provided for @mapFailureNotFound.
   ///
   /// In en, this message translates to:

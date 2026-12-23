@@ -454,6 +454,7 @@ ketoclub/
 │   │   │   ├── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   │   ├── map_tile_service.dart     # interfaces MapTileClient, MapTileService + sealed results (D48)
 │   │   │   ├── backend_map_tile_client.dart # the ONLY file naming `/v1/map/tiles/` and `/v1/map/clusters/` (D48)
+│   │   │   ├── map_file_tile_service.dart # the file of restaurants shipped with the web app (#823, D72)
 │   │   │   └── cached_map_tile_service.dart # ETag revalidation over the device's tile cache (D48)
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
@@ -2808,6 +2809,7 @@ earlier text: the file is the record of why.
 | D68 | [The second photo reader is deleted](docs/decisions/D68.md) | In force |
 | D69 | [The Wolt and 10bis readers' leftovers and `/v1/text-menu` are deleted](docs/decisions/D69.md) | In force |
 | D70 | [The app launches with Google sign-in only](docs/decisions/D70.md) | In force |
+| D72 | [The map's restaurants ship in a file beside the web app](docs/decisions/D72.md) | In force |
 
 ---
 

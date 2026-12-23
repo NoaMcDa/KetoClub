@@ -562,6 +562,25 @@ async def test_the_same_dishes_keep_a_fit_and_others_drop_it(store: Store) -> No
 # --- tiles and clusters --------------------------------------------------------
 
 
+async def test_every_pin_is_each_restaurant_once(store: Store) -> None:
+    assert await store.tiles.every_pin() == []
+    await _put(store, "place/b", at=HAIFA)
+    await _put(store, "place/a", at=TEL_AVIV)
+    await _put(store, "place/a", at=TEL_AVIV, source="website")
+    await _put(store, "scan/nowhere", at=None)
+    await _put(store, "place/gone", at=JAFFA)
+    await store.menus.take_down("scan", "place/gone")
+
+    pins = await store.tiles.every_pin()
+
+    assert [pin.id for pin in pins] == ["place_a", "place_b"]
+    assert [pin.as_json() for pin in pins] == [
+        pin.as_json()
+        for at in (TEL_AVIV, HAIFA)
+        for pin in await store.tiles.tile(_cell(at))
+    ]
+
+
 async def test_a_tile_holds_its_pins_in_the_wire_shape(store: Store) -> None:
     await _put(store, "place/osm:node/123", analysis=MIXED, origin="paste")
 

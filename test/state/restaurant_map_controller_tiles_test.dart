@@ -405,6 +405,145 @@ void main() {
     );
   });
 
+  group('The file saved with the app (D72)', () {
+    late FakeMapTileService file;
+    late Completer<void> server;
+
+    List<String?> names() =>
+        controller.restaurants.map((restaurant) => restaurant.name).toList();
+
+    setUp(() {
+      // The file knows a restaurant that has since been removed, and not
+      // the server's new one.
+      file = FakeMapTileService(
+        heldPins: <TilePin>[
+          samplePin('place_1', name: 'Grill', score: 8.6),
+          samplePin('place_old', name: 'Removed', score: 5),
+          samplePin('place_4', name: 'Sushi', score: 6.4, latitude: 32.085),
+        ],
+        heldClusters: const <MapCluster>[
+          MapCluster(cell: 'sv8wr', count: 2, latitude: 32, longitude: 34.78),
+        ],
+      );
+      server = Completer<void>();
+      tiles = FakeMapTileService(
+        heldPins: <TilePin>[
+          samplePin('place_1', name: 'Grill', score: 8.6),
+          samplePin('place_new', name: 'Added', score: 7),
+          samplePin('place_4', name: 'Sushi', score: 6.4, latitude: 32.085),
+        ],
+      )..gate = server.future;
+      controller = RestaurantMapController(
+        service,
+        FakeSettingsStore(),
+        FakeLocationService(),
+        repository,
+        debounce: Duration.zero,
+        tiles: tiles,
+        savedTiles: file,
+      );
+    });
+
+    test("shows at once, until the server's answer replaces it", () async {
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(controller.phase, MapPhase.loading);
+      expect(names(), ['Grill', 'Sushi', 'Removed']);
+
+      // Act
+      server.complete();
+      await _settle();
+
+      // Assert
+      expect(controller.phase, MapPhase.ready);
+      expect(names(), ['Grill', 'Added', 'Sushi']);
+      expect(controller.showsSaved, isFalse);
+    });
+
+    test('stays when the server cannot be reached, with the reason', () async {
+      // Arrange
+      tiles.failAll = const MapTileFailed(
+        MapTileFailureReason.backendUnreachable,
+      );
+      server.complete();
+
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(names(), ['Grill', 'Sushi', 'Removed']);
+      expect(controller.phase, MapPhase.failed);
+      expect(controller.failure, RestaurantMapFailureReason.backendUnreachable);
+      expect(controller.showsSaved, isTrue);
+    });
+
+    test('stays only for the cells the server did not answer', () async {
+      // Arrange
+      tiles.failures['sv8wx'] = const MapTileFailed(
+        MapTileFailureReason.timeout,
+      );
+      server.complete();
+
+      // Act
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+
+      // Assert
+      expect(names(), ['Grill', 'Added', 'Sushi']);
+      expect(controller.showsSaved, isTrue);
+    });
+
+    test('never comes back for a cell the server answered', () async {
+      // Arrange
+      server.complete();
+      controller.setArea(_streets, zoom: 15);
+      await _settle();
+      tiles.failAll = const MapTileFailed(MapTileFailureReason.timeout);
+
+      // Act
+      await controller.retry();
+
+      // Assert
+      expect(names(), ['Grill', 'Added', 'Sushi']);
+    });
+
+    test('shows its counts when zoomed out', () async {
+      // Act
+      controller.setArea(_streets, zoom: 11);
+      await _settle();
+
+      // Assert
+      expect(controller.showsClusters, isTrue);
+      expect(controller.clusterTotal, 2);
+    });
+
+    test(
+      'with nothing in it, the map waits for the server as before',
+      () async {
+        // Arrange
+        file
+          ..heldPins = const <TilePin>[]
+          ..failAll = const MapTileFailed(MapTileFailureReason.badResponse);
+        tiles.failAll = const MapTileFailed(MapTileFailureReason.timeout);
+
+        // Act
+        controller.setArea(_streets, zoom: 15);
+        await _settle();
+        expect(names(), isEmpty);
+        server.complete();
+        await _settle();
+
+        // Assert
+        expect(controller.failure, RestaurantMapFailureReason.timeout);
+        expect(controller.showsSaved, isFalse);
+      },
+    );
+  });
+
   group('From the bubbles to the restaurants (issue #782)', () {
     test('moves to them and reads their pins at once', () async {
       // Arrange

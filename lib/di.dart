@@ -66,6 +66,7 @@ import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
+import 'package:ketoclub/services/restaurant/map_file_tile_service.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
@@ -141,6 +142,14 @@ const String _menuFactsBoxName = 'menu_facts';
 /// sends nothing anywhere.
 const String _configuredBackendUrl = String.fromEnvironment(
   'KETOCLUB_BACKEND_URL',
+);
+
+/// The file of the map's restaurants that ships beside the web app (issue
+/// #823, D72): `--dart-define=KETOCLUB_MAP_FILE_URL=…`. The web build names
+/// a path of its own address (`deploy/firebase-hosting/build.sh`), a phone
+/// build the whole web address. Empty means no file.
+const String _configuredMapFileUrl = String.fromEnvironment(
+  'KETOCLUB_MAP_FILE_URL',
 );
 
 /// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
@@ -371,6 +380,21 @@ Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
     return null;
   }
   return uri;
+}
+
+/// Where the map's file is (D72), or null for none: [configured], which in
+/// a browser may be a path beside [page], under [backendBaseUrl]'s rules.
+Uri? mapFileUrl(
+  String configured, {
+  Uri? page,
+  bool releaseBuild = kReleaseMode,
+}) {
+  final named = Uri.tryParse(configured);
+  if (configured.isEmpty || named == null) return null;
+  return backendBaseUrl(
+    (page == null ? named : page.resolveUri(named)).toString(),
+    releaseBuild: releaseBuild,
+  );
 }
 
 /// Whether the device's own website reader ([websiteFetcherFor]) should
@@ -861,6 +885,12 @@ AppDependencies buildDependencies() {
         clock: clock,
       ),
       clock: clock,
+    ),
+    // The restaurants shown until the server answers (D72). Fetched when
+    // the map first reads a cell.
+    mapFileTiles: MapFileTileService(
+      client: client,
+      uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
     ),
     // The map's background (issue #653): OpenStreetMap's tiles unless the
     // build names another provider. Nothing is fetched until the map is

@@ -112,7 +112,8 @@ class AppDependencies {
   /// [mapTileService] defaults to [NoMapTileService], which answers
   /// `notConfigured` with no I/O, so the map reads whole areas from
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
-  /// the device (D48).
+  /// the device (D48). [mapFileTiles] defaults to the same: no file;
+  /// `di.dart` passes the one the build names (D72).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
@@ -165,6 +166,7 @@ class AppDependencies {
     this.myPlaces = const NoMyPlacesStore(),
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTileService = const NoMapTileService(),
+    this.mapFileTiles = const NoMapTileService(),
     this.mapTiles,
     this.mapTileConfig = const NoMapTileConfigClient(),
     this.mapTileSourceStore = const NoMapTileSourceStore(),
@@ -307,6 +309,10 @@ class AppDependencies {
   /// The map's pins and count bubbles, cell by cell (D48), or
   /// [NoMapTileService] for a build that reads whole areas.
   final MapTileService mapTileService;
+
+  /// The restaurants in the file shipped with the web app (D72), shown
+  /// until the server answers, or [NoMapTileService] for no file.
+  final MapTileService mapFileTiles;
 
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.

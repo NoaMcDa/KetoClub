@@ -57,6 +57,7 @@ check "the backend reaches the app" "${FAKE_LOG}" \
   "--dart-define=KETOCLUB_BACKEND_URL=https://api.ketoclub.example( |$)"
 check "a define with spaces stays one argument" "${FAKE_LOG}" \
   "--dart-define=KETOCLUB_MAP_ATTRIBUTION=© OpenStreetMap contributors"
+lacks "no map file: the app looks for none" "${FAKE_LOG}" "KETOCLUB_MAP_FILE_URL"
 lacks "an unset value is not defined" "${FAKE_LOG}" "KETOCLUB_FIREBASE"
 check "writes firebase.json beside the app" "${headers}" '^    "public": "web",$'
 check "the policy names the backend's origin" "${headers}" \
@@ -71,6 +72,15 @@ if KETOCLUB_BACKEND_URL=http://api.ketoclub.example \
 else
   echo "  ok: an http backend stops the build at its headers"
 fi
+
+: >"${FAKE_LOG}"
+echo '{"version":1,"pins":[]}' >"${work}/made.json"
+MAP_FILE="${work}/made.json" KETOCLUB_BACKEND_URL=https://api.ketoclub.example \
+  "${scripts}/build.sh" >"${work}/out"
+check "the app reads the map's file from its own address (D72)" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_MAP_FILE_URL=/map_restaurants.json( |$)"
+check "and the file ships beside it" \
+  "${repo}/build/web/map_restaurants.json" '^\{"version":1,"pins":\[\]\}$'
 
 if ((failures)); then
   echo "${failures} smoke check(s) failed"
