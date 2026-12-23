@@ -243,15 +243,31 @@ class _MapScreenState extends State<MapScreen> {
                   ? _listLayer(controller, l10n, showToggle: true)
                   : map;
             }
-            return Row(
-              children: [
-                SizedBox(
-                  width: mapSidePanelWidth,
-                  child: _listLayer(controller, l10n, showToggle: false),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: map),
-              ],
+            // The list and the map are each a traversal group of their own,
+            // the list first (issue #703): reading order alone took Tab from
+            // a card to whichever pin or map button stood beside it.
+            return FocusTraversalGroup(
+              policy: OrderedTraversalPolicy(),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: mapSidePanelWidth,
+                    child: FocusTraversalOrder(
+                      order: const NumericFocusOrder(0),
+                      child: FocusTraversalGroup(
+                        child: _listLayer(controller, l10n, showToggle: false),
+                      ),
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: FocusTraversalOrder(
+                      order: const NumericFocusOrder(1),
+                      child: FocusTraversalGroup(child: map),
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         ),

@@ -117,11 +117,19 @@ def test_only_the_facts_route_and_the_bake_off_use_the_provider_package() -> Non
 
 
 def test_the_server_never_imports_the_bake_off_tool() -> None:
-    importers = _importers(r"app\.facts_bakeoff|tools\.fact_bakeoff")
+    importers = _importers(
+        r"app\.facts_bakeoff|tools\.(?:fact|photo)_bakeoff|tools\.sample_dishes"
+    )
     assert {
         name
         for name in importers
-        if not name.startswith("app/facts_bakeoff/") and name != "tools/fact_bakeoff.py"
+        if not name.startswith("app/facts_bakeoff/")
+        and name
+        not in (
+            "tools/fact_bakeoff.py",
+            "tools/photo_bakeoff.py",
+            "tools/sample_dishes.py",
+        )
     } == set()
 
 

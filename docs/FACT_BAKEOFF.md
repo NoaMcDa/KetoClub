@@ -135,6 +135,25 @@ for a dish that is not in the dishes file is never scored.
 An error in either file names the file's line and the rule that was broken,
 never the dish's words.
 
+**Picking the dishes** (the owner's choice, 2026-12-23: real dishes, not
+invented ones). `tools/sample_dishes.py` picks them from Keton's training
+rows, `ml/tags/train_data.jsonl`, which are on the owner's computer and never
+in git:
+
+```bash
+uv run python tools/sample_dishes.py --rows ../ml/tags/train_data.jsonl
+```
+
+It writes 100 dishes in four menus of 25 to `bakeoff_work/sample/`
+(`--count`, `--per-menu`, `--seed`, `--out`). Only real dishes of the `test`
+split are picked, which Keton never saw, at most two from one restaurant, and
+always the dish that adds most of what the sample still lacks: verdicts,
+languages, foods. `dishes.jsonl` carries new ids and no restaurant field;
+read it before a run all the same, since a dish's own words can name one.
+`key.jsonl` ties each dish to its row and holds Keton's labels, from which
+the truth's `item_type`, `carb_facts` and `carb_flags` come. For a retest on
+new dishes, pass the first sample's key as `--exclude`.
+
 ## 4. The commands
 
 Run from `backend/`.
@@ -255,10 +274,23 @@ fails on the hard dishes is scored on the easy ones.
   `core` roles. **This is the dangerous error**: a person avoiding that
   group would be told the dish is fine. The table under each model shows
   it per group.
-- *Protein level*, *Item type*: the share of dishes right.
+- *Protein level*, *Carb load*, *Item type*: the share of dishes right.
+- *Kind of dairy*, *Kind of sugar*: the share right among the dishes where
+  the truth or the model names a kind. The rest say `none` on both sides and
+  are left out, since they would make any model look good.
+- *Keto verdict*: Keton's own tree over the truth's carb facts against the
+  same tree over the model's. *Keto greens right* is the share of the
+  model's order-as-is dishes that are so in the truth, and *Keto red called
+  green* counts the dishes the truth refuses and the model orders as is.
+  These are the numbers `docs/KETON_0_5_1.md` gives for Keton.
 - *Carb facts micro-F1*, *Carb flags micro-F1*: every fact the truth or the
   model lists for a dish is one decision; F1 = 2 x right / (2 x right +
   extra + missed), over all dishes together. 1.000 is perfect.
+
+**Who passes the owner's bar** (2026-12-23). A valid answer for every
+approved dish; core called none on at most 1 in 100 of the truth's `core`
+roles, and never on meat, dairy, gluten or shellfish; present or none right
+on at least 95 in 100. The report says "passes" or names each reason.
 
 **How alike the models answer.** For each pair of models, on the dishes
 both answered validly: the share of roles they give alike. Without a truth
@@ -354,11 +386,6 @@ Your own estimate, on your own dishes: the `--dry-run` command of section 4.
 - **The prices** are a reading of public pages on one day. Each entry of
   `prices.json` carries its source and date; read the source again before a
   run that matters, and edit the table, never the code.
-- **Three facts are not scored.** The scorer compares the
-  fourteen roles, the protein level, the item type and Keton's carb facts
-  and flags. It does not compare `carb_load`, `dairy_kind` or
-  `sugar_kind`, so a model's reading of them is checked for validity
-  only.
 - **The prompt's definitions** are a draft (section 5). Scores measure the
   model *with this prompt*; a better prompt changes them.
 - **The token estimate** of the dry run is rough (section 7).

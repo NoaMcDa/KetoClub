@@ -7,7 +7,7 @@ import json
 import pytest
 
 from app.facts_bakeoff.cost import Budget, batch_usd
-from app.facts_bakeoff.score import agreement, ratio, score
+from app.facts_bakeoff.score import agreement, pass_mark, ratio, score
 from app.facts_model.cost import estimate_tokens, request_usd, usd
 from app.facts_model.parse import parse_reply
 from tests.fact_bakeoff_support import SCHEMA, answer_text, entry, facts
@@ -221,6 +221,95 @@ def test_nothing_to_score_gives_no_number_instead_of_a_zero() -> None:
     assert result["protein_level"]["accuracy"] is None
     assert result["carb_facts"]["micro_f1"] is None
     assert ratio(0, 0) is None
+
+
+def test_the_kinds_are_scored_only_where_one_is_named() -> None:
+    truth = {
+        "a": facts(dairy="core", dairy_kind="low_lactose"),
+        "b": facts(dairy="core", dairy_kind="other", carb_load="moderate"),
+        "c": facts(),
+        "d": facts(),
+    }
+    answers = {
+        "a": facts(dairy="core", dairy_kind="low_lactose"),
+        "b": facts(),
+        "c": facts(dairy="possible", dairy_kind="other"),
+        "d": facts(),
+    }
+
+    result = score(truth, answers, SCHEMA)
+
+    assert result["dairy_kind"] == {"n": 3, "correct": 1, "accuracy": 1 / 3}
+    assert result["sugar_kind"] == {"n": 0, "correct": 0, "accuracy": None}
+    assert result["carb_load"] == {"n": 4, "correct": 3, "accuracy": 0.75}
+
+
+def test_the_keto_verdict_is_scored_through_ketons_own_tree() -> None:
+    truth = {
+        "green": facts(carb_facts=["keto_core"]),
+        "yellow": facts(carb_facts=["keto_core", "fixed_carb_side"]),
+        "red": facts(carb_facts=["carb_body"]),
+        "red too": facts(carb_facts=["coated"]),
+    }
+    answers = {
+        "green": facts(carb_facts=["keto_core"]),
+        "yellow": facts(carb_facts=["keto_core", "carb_choice"]),
+        "red": facts(carb_facts=["keto_core"]),
+        "red too": facts(carb_facts=["carb_body"]),
+    }
+
+    assert score(truth, answers, SCHEMA)["keto"] == {
+        "n": 4,
+        "correct": 3,
+        "accuracy": 0.75,
+        "called_green": 2,
+        "green_precision": 0.5,
+        "truth_red": 2,
+        "red_called_green": 1,
+    }
+
+
+# --- the owner's bar -------------------------------------------------------------
+
+
+def _many(count: int, **changes: str) -> dict[str, dict[str, object]]:
+    return {str(n): facts(**changes) for n in range(count)}
+
+
+def test_a_perfect_model_passes() -> None:
+    assert pass_mark(score(TRUTH, TRUTH, SCHEMA)) == []
+
+
+def test_one_dangerous_error_in_a_hundred_passes_and_two_do_not() -> None:
+    truth = _many(100, egg="core")
+
+    one = pass_mark(score(truth, {**truth, "0": facts()}, SCHEMA))
+    two = pass_mark(score(truth, {**truth, "0": facts(), "1": facts()}, SCHEMA))
+
+    assert one == []
+    assert two == ["core called none 2 times of 100"]
+
+
+@pytest.mark.parametrize("group", ["meat", "dairy", "gluten", "shellfish"])
+def test_one_dangerous_error_on_a_strict_group_fails(group: str) -> None:
+    truth = _many(200, **{group: "core"})
+
+    assert pass_mark(score(truth, {**truth, "0": facts()}, SCHEMA)) == [
+        f"{group} called none 1 times when it is core"
+    ]
+
+
+def test_a_dish_with_no_answer_and_a_weak_reading_fail() -> None:
+    truth = _many(4)
+    answers = {str(n): facts(egg="possible") for n in range(3)}
+
+    reasons = pass_mark(score(truth, answers, SCHEMA))
+
+    assert reasons == [
+        "1 dishes have no valid answer",
+        "present or none is right on 92.9% only",
+    ]
+    assert "nothing was scored" in pass_mark(score(truth, {}, SCHEMA))
 
 
 def test_two_models_agreement_counts_roles_and_whole_dishes() -> None:
