@@ -1274,14 +1274,14 @@
   "dietPreferencesShow": "להראות לי איפה לאכול",
   "dietPreferencesSave": "שמירה",
   "dietPreferencesSkip": "לדלג בינתיים",
-  "dietSafetyNotice": "האפליקציה קוראת תפריטים, לא מטבחים. {names} {count, plural, =1{היא כאן העדפה} other{הם כאן העדפות}}. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.",
+  "dietSafetyNotice": "האפליקציה קוראת תפריטים, לא מטבחים. {names} {count, plural, =1{היא כאן העדפה} other{{pronoun, select, feminine{הן} other{הם}} כאן העדפות}}. אין להסתמך על האפליקציה במקרה של {lactose, select, yes{אי-סבילות ללקטוז, } other{}}צליאק, אלרגיה או תזונה רפואית. היא לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול במסעדה.",
   "@dietSafetyNotice": {
-    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" } }
+    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" }, "pronoun": { "type": "String" }, "lactose": { "type": "String" } }
   },
   "dietSafetyNameGlutenFree": "ללא גלוטן",
   "dietSafetyNameDairyFree": "ללא חלב",
-  "dietSafetyNameLactoseFree": "ללא לקטוז",
-  "dietSafetyNameNoShellfish": "בלי פירות ים",
+  "dietSafetyNameLactoseFree": "״ללא לקטוז״",
+  "dietSafetyNameNoShellfish": "״בלי פירות ים״",
   "dietSafetyNamesNext": "{names}, {next}",
   "@dietSafetyNamesNext": {
     "placeholders": { "names": { "type": "String" }, "next": { "type": "String" } }
@@ -1357,7 +1357,7 @@
     }
   },
   "dietReasonProteinLow": "מעט חלבון",
-  "dietReasonProteinMedium": "קצת חלבון",
+  "dietReasonProteinMedium": "יש חלבון, אבל לא הרבה",
   "dietReasonUnknown": "אין מספיק פרטים בתפריט",
   "dietGroupDairy": "מוצרי חלב",
   "dietGroupGluten": "גלוטן",
@@ -1373,8 +1373,8 @@
   "dietGroupDeepFried": "טיגון עמוק",
   "dietGroupProcessedMeat": "בשר מעובד",
   "dietGroupGelatin": "ג'לטין",
-  "dietNoteLowCarbLegumes": "קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן.",
-  "dietNoteDairyCookingFat": "מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום.",
+  "dietNoteLowCarbLegumes": "קטניות: בתזונה דלת פחמימות יש מי שאוכלים אותן ויש מי שנמנעים.",
+  "dietNoteDairyCookingFat": "מעט חמאה או גהי, שהם מוצרי חלב. כדאי לשאול אם אפשר להכין בשמן.",
   "dietNotePaleoButter": "חמאה: תלוי בגרסת הפליאו שלך.",
   "dietNotePaleoHoney": "דבש: תלוי בגרסת הפליאו שלך.",
   "dietNotePaleoSyrup": "סילאן או מייפל: תלוי בגרסת הפליאו שלך.",

@@ -69,9 +69,15 @@ String? dietSafetyText(AppLocalizations l10n, Set<DietProfile> chosen) {
         ? l10n.dietSafetyNamesLast(list, names[i])
         : l10n.dietSafetyNamesNext(list, names[i]);
   }
-  // The list opens its sentence; Hebrew has no capitals to change.
+  final namesGlutenOrDairy =
+      chosen.contains(DietProfile.glutenFree) ||
+      chosen.contains(DietProfile.dairyFree);
   return l10n.dietSafetyNotice(
-    list[0].toUpperCase() + list.substring(1),
+    // The list opens its sentence, maybe with a quotation mark; Hebrew has
+    // no capitals to change.
+    list.replaceFirstMapped(RegExp('[a-z]'), (m) => m[0]!.toUpperCase()),
     names.length,
+    namesGlutenOrDairy ? 'masculine' : 'feminine',
+    chosen.contains(DietProfile.lactoseFree) ? 'yes' : 'no',
   );
 }

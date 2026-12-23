@@ -25,7 +25,6 @@ the launch is GitHub epic #851.
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
-- The words of the waiter lines and notes for them are drafts.
 
 **Keton**
 

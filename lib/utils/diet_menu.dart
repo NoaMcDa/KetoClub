@@ -321,9 +321,9 @@ class _WaiterLine {
   final bool isQuestion;
 }
 
-_WaiterLine get _askContents => _WaiterLine(
-  en: ketonWaiterLinesEn[CarbFact.missingInfo.wire]!,
-  he: ketonWaiterLinesHe[CarbFact.missingInfo.wire]!,
+const _WaiterLine _askContents = _WaiterLine(
+  en: dietAskContentsEn,
+  he: dietAskContentsHe,
   isQuestion: true,
 );
 
@@ -349,12 +349,11 @@ List<_WaiterLine> _ketoLines(DishFacts facts) {
   final carbFlags = <String>{for (final flag in facts.carbFlags) flag.wire};
   final lines = <_WaiterLine>[
     for (final MapEntry(:key, value: en) in ketonWaiterLinesEn.entries)
-      if (carbFacts.contains(key))
-        _WaiterLine(
-          en: en,
-          he: ketonWaiterLinesHe[key]!,
-          isQuestion: key == CarbFact.missingInfo.wire,
-        ),
+      // Said as the preferences beside keto say it, so it is said once.
+      if (key == CarbFact.missingInfo.wire && carbFacts.contains(key))
+        _askContents
+      else if (carbFacts.contains(key))
+        _WaiterLine(en: en, he: ketonWaiterLinesHe[key]!),
     for (final MapEntry(:key, value: en) in ketonHiddenCarbQuestionsEn.entries)
       if (carbFlags.contains(key))
         _WaiterLine(

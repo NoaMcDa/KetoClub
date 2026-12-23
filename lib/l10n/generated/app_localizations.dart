@@ -5405,11 +5405,16 @@ abstract class AppLocalizations {
   /// **'Skip for now'**
   String get dietPreferencesSkip;
 
-  /// The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. The Hebrew for gluten-free with dairy-free is approved word for word; the other lists and the singular are drafts.
+  /// The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. Approved word for word by the owner: gluten-free with dairy-free (2026-12-22); lactose-free, no shellfish, and the two together (2026-12-23, issue #841). lactose is yes when lactose-free is chosen, which names the intolerance. pronoun is masculine or feminine and is for the Hebrew alone: the two approved pairs differ in it.
   ///
   /// In en, this message translates to:
-  /// **'This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.'**
-  String dietSafetyNotice(String names, int count);
+  /// **'This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have {lactose, select, yes{a lactose intolerance, } other{}}coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.'**
+  String dietSafetyNotice(
+    String names,
+    int count,
+    String pronoun,
+    String lactose,
+  );
 
   /// One name inside dietSafetyNotice, mid-sentence.
   ///
@@ -5432,7 +5437,7 @@ abstract class AppLocalizations {
   /// No description provided for @dietSafetyNameNoShellfish.
   ///
   /// In en, this message translates to:
-  /// **'no shellfish'**
+  /// **'“no shellfish”'**
   String get dietSafetyNameNoShellfish;
 
   /// Adds a name that is not the last to the list in dietSafetyNotice.
@@ -5582,7 +5587,7 @@ abstract class AppLocalizations {
   /// Why a dish suits high protein only with an addition.
   ///
   /// In en, this message translates to:
-  /// **'Some protein'**
+  /// **'Some protein, but not a lot'**
   String get dietReasonProteinMedium;
 
   /// Why a dish has to be asked about.
@@ -5678,13 +5683,13 @@ abstract class AppLocalizations {
   /// A remark on a dish that does not change its verdict.
   ///
   /// In en, this message translates to:
-  /// **'Legumes: some low-carb plans include them and some avoid them.'**
+  /// **'Legumes: on low carb, some people eat them and some avoid them.'**
   String get dietNoteLowCarbLegumes;
 
   /// A remark on a dish that does not change its verdict.
   ///
   /// In en, this message translates to:
-  /// **'A little dairy (butter or ghee). It can usually be cooked in oil instead.'**
+  /// **'A little butter or ghee, which is dairy. Worth asking if it can be made with oil.'**
   String get dietNoteDairyCookingFat;
 
   /// A remark on a dish that does not change its verdict.

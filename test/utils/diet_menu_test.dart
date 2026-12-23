@@ -163,7 +163,7 @@ void main() {
           ),
           {DietProfile.dairyFree},
         ).dish?.modification,
-        'לבחור בתפריט את האפשרות בלי מוצרי חלב',
+        'את האפשרות בלי מוצרי חלב, בבקשה',
       );
     });
 
@@ -249,7 +249,7 @@ void main() {
       final unknown = _judge(dishFacts(proteinLevel: ProteinLevel.unknown), {
         DietProfile.highProtein,
       });
-      expect(unknown.dish?.modification, ketonWaiterLinesHe['missing_info']);
+      expect(unknown.dish?.modification, dietAskContentsHe);
       expect(unknown.report?.askFirst, isTrue);
     });
 

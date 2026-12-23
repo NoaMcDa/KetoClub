@@ -1644,10 +1644,10 @@
   "@dietPreferencesSkip": {
     "description": "The dietary preferences picker (D64). The quiet button on first run: keeps keto alone. The Hebrew is a draft."
   },
-  "dietSafetyNotice": "This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.",
+  "dietSafetyNotice": "This app reads menus, not kitchens. {names} here {count, plural, =1{is a preference} other{are preferences}}. Do not rely on this app if you have {lactose, select, yes{a lactose intolerance, } other{}}coeliac disease, an allergy or any medical diet. It cannot see cross-contamination, a shared fryer, or an ingredient the menu does not list. Always ask the restaurant.",
   "@dietSafetyNotice": {
-    "description": "The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. The Hebrew for gluten-free with dairy-free is approved word for word; the other lists and the singular are drafts.",
-    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" } }
+    "description": "The fixed safety wording of docs/DIET_PROFILES.md section 13; do not reword. {names} lists the chosen preferences among gluten-free, dairy-free, lactose-free and no shellfish. Approved word for word by the owner: gluten-free with dairy-free (2026-12-22); lactose-free, no shellfish, and the two together (2026-12-23, issue #841). lactose is yes when lactose-free is chosen, which names the intolerance. pronoun is masculine or feminine and is for the Hebrew alone: the two approved pairs differ in it.",
+    "placeholders": { "names": { "type": "String" }, "count": { "type": "int" }, "pronoun": { "type": "String" }, "lactose": { "type": "String" } }
   },
   "dietSafetyNameGlutenFree": "gluten-free",
   "@dietSafetyNameGlutenFree": {
@@ -1655,7 +1655,7 @@
   },
   "dietSafetyNameDairyFree": "dairy-free",
   "dietSafetyNameLactoseFree": "lactose-free",
-  "dietSafetyNameNoShellfish": "no shellfish",
+  "dietSafetyNameNoShellfish": "“no shellfish”",
   "dietSafetyNamesNext": "{names}, {next}",
   "@dietSafetyNamesNext": {
     "description": "Adds a name that is not the last to the list in dietSafetyNotice.",
@@ -1787,7 +1787,7 @@
   "@dietReasonProteinLow": {
     "description": "Why a dish does not suit high protein."
   },
-  "dietReasonProteinMedium": "Some protein",
+  "dietReasonProteinMedium": "Some protein, but not a lot",
   "@dietReasonProteinMedium": {
     "description": "Why a dish suits high protein only with an addition."
   },
@@ -1851,11 +1851,11 @@
   "@dietGroupGelatin": {
     "description": "An ingredient a dietary preference avoids, as a dish card names it."
   },
-  "dietNoteLowCarbLegumes": "Legumes: some low-carb plans include them and some avoid them.",
+  "dietNoteLowCarbLegumes": "Legumes: on low carb, some people eat them and some avoid them.",
   "@dietNoteLowCarbLegumes": {
     "description": "A remark on a dish that does not change its verdict."
   },
-  "dietNoteDairyCookingFat": "A little dairy (butter or ghee). It can usually be cooked in oil instead.",
+  "dietNoteDairyCookingFat": "A little butter or ghee, which is dairy. Worth asking if it can be made with oil.",
   "@dietNoteDairyCookingFat": {
     "description": "A remark on a dish that does not change its verdict."
   },

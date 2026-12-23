@@ -46,7 +46,7 @@ Contents:
 9. [The profiles of version 1 of the app](#9-the-profiles-of-version-1-of-the-app)
 10. [Combining preferences](#10-combining-preferences)
 11. [Restaurant mode and delivery mode](#11-restaurant-mode-and-delivery-mode)
-12. [The waiter lines (draft copy)](#12-the-waiter-lines-draft-copy)
+12. [The waiter lines](#12-the-waiter-lines)
 13. [The fixed safety wording](#13-the-fixed-safety-wording)
 14. [The unit table](#14-the-unit-table)
 15. [What the facts cannot know](#15-what-the-facts-cannot-know)
@@ -866,13 +866,13 @@ A note **never changes a verdict**. It says that the published versions of
 a diet disagree about something in the dish, or adds a soft caution. A dish
 the profile refuses has no notes: the refusal is the message.
 
-The English and Hebrew lines are **draft copy** for the owner, like every
-line in section 12.
+The owner approved the English and Hebrew lines on 2026-12-23 (section
+16.1), like every line in section 12.
 
 | Note | Profile | When | English | Hebrew |
 |---|---|---|---|---|
-| `low_carb_legumes` | low carb | `legumes` is `core` and the carb load is `moderate` | Legumes: some low-carb plans include them and some avoid them. | קטניות: יש תוכניות דלות פחמימה שכוללות אותן ויש שנמנעות מהן. |
-| `dairy_cooking_fat` | dairy-free | `dairy` is `possible` or `removable`, of kind `butter` or `clarified` | A little dairy (butter or ghee). It can usually be cooked in oil instead. | מעט מוצר חלב (חמאה או גהי). בדרך כלל אפשר להכין בשמן במקום. |
+| `low_carb_legumes` | low carb | `legumes` is `core` and the carb load is `moderate` | Legumes: on low carb, some people eat them and some avoid them. | קטניות: בתזונה דלת פחמימות יש מי שאוכלים אותן ויש מי שנמנעים. |
+| `dairy_cooking_fat` | dairy-free | `dairy` is `possible` or `removable`, of kind `butter` or `clarified` | A little butter or ghee, which is dairy. Worth asking if it can be made with oil. | מעט חמאה או גהי, שהם מוצרי חלב. כדאי לשאול אם אפשר להכין בשמן. |
 | `paleo_butter` | paleo | the dish has dairy of kind `butter` | Butter: it depends on your version of paleo. | חמאה: תלוי בגרסת הפליאו שלך. |
 | `paleo_honey` | paleo | `honey` is not `none` | Honey: it depends on your version of paleo. | דבש: תלוי בגרסת הפליאו שלך. |
 | `paleo_syrup` | paleo | the added sugar is of kind `syrup` | Date syrup or maple: it depends on your version of paleo. | סילאן או מייפל: תלוי בגרסת הפליאו שלך. |
@@ -1252,12 +1252,13 @@ one dish cannot hold it. Not modelled. Section 15.
 
 ---
 
-## 12. The waiter lines (draft copy)
+## 12. The waiter lines
 
-**Draft. Not approved. Not in `constants.dart`.** The code returns actions,
-not sentences (`waiter_actions`): the kind, the group and the evidence.
-Wording is the owner's, as it was for Keton. Like Keton's lines, these are
-said in the menu's language.
+**Approved by the owner on 2026-12-23** (issue #841). The rules return
+actions, not sentences (`waiter_actions`): the kind, the group and the
+evidence. The app words them, from `lib/utils/constants.dart`. Like Keton's
+lines, these are said in the menu's language, and the words change only with
+the owner.
 
 **The line the app never offers.** "Without the cheese" on a pizza, and any
 request to change a recipe: a sauce's sugar, a schnitzel's coating, the
@@ -1267,14 +1268,14 @@ suitable", and the app suggests another dish (**owner's ruling** R1).
 | Action | When | English | Hebrew |
 |---|---|---|---|
 | `without` | a `removable` group | Without {evidence} | בלי {evidence} |
-| `choose` | a `removable` group in `option_exists` | Choose the menu's option without {name}. For bread: order the plate version. | לבחור בתפריט את האפשרות בלי {name}. ללחם: להזמין את המנה בצלחת. |
+| `choose` | a `removable` group in `option_exists` | The option without {evidence}, please. For bread: The plate version, please. | את האפשרות בלי {evidence}, בבקשה. ללחם: את המנה בצלחת, בבקשה. |
 | `ask` | a `possible` group | the group's question, below | |
-| `ask_contents` | `M3`, `LM3` | Ask what the dish contains (Keton's approved line) | לברר מה המנה מכילה |
+| `ask_contents` | `M3`, `LM3` | What is in this dish? | מה יש במנה הזאת? |
 | `without_bread` | low carb, `in_bread` | Without the bread, on a plate | בלי הלחם, בצלחת |
 | `swap_side` | low carb, `fixed_carb_side` or `carb_choice` | Swap the side for a salad or vegetables, or have half of it | להחליף את התוספת בסלט או בירקות, או לקבל חצי ממנה |
-| `without_topping` | low carb, `carb_base_or_topping` | Without the starchy topping or base | בלי התוספת העמילנית שמעל או מתחת |
+| `without_topping` | low carb, `carb_base_or_topping` | Without the starchy part, such as mash, rice or croutons | בלי הפחמימה שבמנה, כמו פירה, אורז או קרוטונים |
 
-"Order the plate version" must not read as a free favour. On the one menu
+"The plate version, please" must not read as a free favour. On the one menu
 read, the plate cost ₪25 to ₪65 more than the same filling in bread
 (**sourced**, one Wolt menu; no second menu was checked).
 
@@ -1285,20 +1286,24 @@ read, the plate cost ₪25 to ₪65 more than the same filling in bread
 | `grains` | grains | דגנים | Does it contain flour, breadcrumbs, rice or corn? | יש במנה קמח, פירורי לחם, אורז או תירס? |
 | `refined_grain` | white flour or white rice | קמח לבן או אורז לבן | Does it contain white flour or breadcrumbs? | יש במנה קמח לבן או פירורי לחם? |
 | `legumes` | legumes | קטניות | Does it contain legumes, soy or peanuts? | יש במנה קטניות, סויה או בוטנים? |
-| `meat` | meat | בשר | Is it made with meat or a meat stock? | יש במנה בשר או ציר בשר? |
+| `meat` | meat | בשר | Is it made with meat, chicken, or a meat or chicken stock? | יש במנה בשר, עוף, או ציר של בשר או עוף? |
 | `fish_seafood` | fish or seafood | דגים או פירות ים | Does it contain fish, anchovy or fish sauce? | יש במנה דג, אנשובי או רוטב דגים? |
 | `shellfish` | shellfish | פירות ים | Does it contain shrimp, oyster sauce or other shellfish? | יש במנה שרימפס, רוטב צדפות או פירות ים אחרים? |
 | `egg` | egg | ביצה | Does it contain egg or mayonnaise? | יש במנה ביצה או מיונז? |
 | `honey` | honey | דבש | Does it contain honey? | יש במנה דבש? |
-| `added_sugar` | sugar | סוכר | Is sugar or a sweet sauce added? | מוסיפים למנה סוכר או רוטב מתוק? |
-| `deep_fried` | frying | טיגון | Is it deep-fried? | המנה מטוגנת בשמן עמוק? |
+| `added_sugar` | sugar | סוכר | Is sugar, honey, date syrup or a sweet sauce added? | מוסיפים למנה סוכר, דבש, סילאן או רוטב מתוק? |
+| `deep_fried` | the fried part | החלק המטוגן | Is it deep-fried? | המנה מטוגנת בשמן עמוק? |
 | `processed_meat` | sausage or cured meat | נקניק או בשר מעובד | Does it contain sausage or cured meat? | יש במנה נקניק או בשר מעובד? |
-| `gelatin` | gelatin | ג'לטין | Is it set with gelatin? | הקינוח מיוצב בג'לטין? |
+| `gelatin` | gelatin | ג'לטין | Is there gelatin in it? | יש בזה ג'לטין? |
 
-When no evidence was given, `without` uses the group's name.
+When no evidence was given, `without` and `choose` use the group's name.
 
 Keto's lines are Keton's own and high protein's one line is fixed, so
 `waiter_actions` answers for the avoidance profiles and for low carb only.
+High protein's line: "Can I add a protein, or have more of the one in the
+dish?", "אפשר להוסיף חלבון, או להגדיל את כמות החלבון במנה?". When keto is
+chosen with another preference, a dish the menu says too little about gets
+"What is in this dish?" once, not Keton's "Ask what the dish contains" too.
 
 ---
 
@@ -1323,9 +1328,7 @@ The rules:
    (**owner's ruling** R5).
 
 The wording. The owner approved the Hebrew text below on 2026-12-22
-(decision 22); the English is its source. She approved it for gluten-free
-and dairy-free. For `lactose_free` and `no_shellfish` only the names in the
-second sentence change, and that variant is still hers to approve:
+(decision 22), for gluten-free and dairy-free; the English is its source:
 
 > **English.** This app reads menus, not kitchens. Gluten-free and
 > dairy-free here are preferences. Do not rely on this app if you have
@@ -1337,6 +1340,20 @@ second sentence change, and that variant is still hers to approve:
 > העדפות. אין להסתמך על האפליקציה במקרה של צליאק, אלרגיה או תזונה רפואית. היא
 > לא רואה זיהום צולב, מטגנת משותפת או מרכיב שלא כתוב בתפריט. תמיד כדאי לשאול
 > במסעדה.
+
+On 2026-12-23 she approved the text for `lactose_free`, for `no_shellfish`
+and for the two together (issue #841). It is the text above with these
+differences:
+
+| Chosen | Second sentence | Third sentence |
+|---|---|---|
+| `lactose_free` | Lactose-free here is a preference. / ״ללא לקטוז״ היא כאן העדפה. | Names the intolerance first: "if you have a lactose intolerance, coeliac disease, ..." / "במקרה של אי-סבילות ללקטוז, צליאק, ..." |
+| `no_shellfish` | “No shellfish” here is a preference. / ״בלי פירות ים״ היא כאן העדפה. | As above |
+| Both | Lactose-free and “no shellfish” here are preferences. / ״ללא לקטוז״ ו״בלי פירות ים״ הן כאן העדפות. | As for `lactose_free` |
+
+A choice that mixes one of these with gluten-free or dairy-free is put
+together from the same parts, and says "הם" as the first approved text does.
+She has not been shown those mixes word for word.
 
 In the code these four profiles are `NOT_MEDICAL_PROFILES`
 (`backend/app/facts/names.py`), so a screen can find them without a list of
@@ -1850,7 +1867,7 @@ here. **Bold** marks an answer that differs from version 2's default.
 | 20 | Which hidden gluten is flagged | The list of 4.2, as written |
 | 21 | Date syrup and maple under paleo | **Accepted with a note, like honey** |
 | 22 | The safety wording | Approved, in both places |
-| 23 | The waiter lines and the notes | Stay drafts until she approves or rewrites them |
+| 23 | The waiter lines and the notes | Stayed drafts then. **Approved on 2026-12-23**, with the wording of sections 8.1, 12 and 13 (issue #841) |
 | 24 | Where the rules run | On the phone |
 | 25 | The border of a `trace` carb load | About 10 g |
 
@@ -1860,7 +1877,6 @@ Until she answers, the code follows the last column.
 
 | # | Question | Default the code follows |
 |---|---|---|
-| 1 | **The safety wording for `lactose_free` and `no_shellfish`** (section 13). | The approved text, with the preference's name changed. |
 | 2 | **Which cheeses are low in lactose.** Mozzarella and feta are counted as dairy with lactose. | The list of 3.3. |
 | 3 | **Crab sticks**: ask about shellfish, or treat as fish. | Ask. |
 | 4 | **`possible` in delivery mode.** | Still `modifiable`, as Keton keeps `Y5` and `Y6`. |
