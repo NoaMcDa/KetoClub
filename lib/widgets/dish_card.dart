@@ -675,6 +675,9 @@ class _FullScreenAction extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return ControlSemantics(
       label: l10n.dishCardFullScreenSemanticLabel(dishName),
+      // Its own node: folded into the dish card's, it made the whole card
+      // one button and left no "Full screen" to find.
+      container: true,
       onTap: onPressed,
       child: OutlinedButton.icon(
         onPressed: onPressed,

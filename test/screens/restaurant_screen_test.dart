@@ -61,6 +61,23 @@ RestaurantDetail _detail({bool withMenu = true}) => RestaurantDetail(
   analysis: null,
 );
 
+/// Records what the navigator pushed and took away.
+final class _RouteLog extends NavigatorObserver {
+  /// The pushed routes' names, in order.
+  final List<String?> pushed = <String?>[];
+
+  /// How many routes were removed from under a push.
+  int removed = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      pushed.add(route.settings.name);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      removed++;
+}
+
 /// Pumps a [RestaurantScreen] for [_grill] over [service], recording
 /// every pushed route into [pushed].
 Future<FakeMenuRepository> _pump(
@@ -72,6 +89,7 @@ Future<FakeMenuRepository> _pump(
   ReportClient reportClient = const NoReportClient(),
   SuggestionClient suggestionClient = const NoSuggestionClient(),
   AccountController? account,
+  NavigatorObserver? observer,
 }) async {
   tester.view.physicalSize = const Size(420, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -93,6 +111,7 @@ Future<FakeMenuRepository> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
+        navigatorObservers: [?observer],
         home: RestaurantScreen(
           ref: _grill.ref,
           hint: hint,
@@ -383,16 +402,34 @@ void main() {
       expect(find.text(_en.mapRestaurantOpenFullMenu(50)), findsOneWidget);
     });
 
-    testWidgets('a restaurant no longer stored says so, and retries', (
-      tester,
-    ) async {
+    testWidgets('a restaurant no longer stored says so, and leads to the '
+        'map', (tester) async {
       // Arrange
-      final service = FakeRestaurantMapService();
-      await _pump(tester, service);
+      final routes = _RouteLog();
+      await _pump(tester, FakeRestaurantMapService(), observer: routes);
+      routes.pushed.clear();
 
-      // Assert
+      // Assert: asking again cannot bring it back.
       expect(find.text(_en.mapFailureNotFound), findsOneWidget);
       expect(find.text(_en.mapRestaurantTitle), findsOneWidget);
+      expect(find.text(_en.actionRetry), findsNothing);
+
+      // Act
+      await tester.tap(find.text(_en.notFoundAction));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(routes.pushed, ['/']);
+      expect(routes.removed, 1);
+    });
+
+    testWidgets('a read that failed is asked again by Retry', (tester) async {
+      // Arrange
+      final service = FakeRestaurantMapService()
+        ..readFailure = const RestaurantMapFailed(
+          RestaurantMapFailureReason.backendUnreachable,
+        );
+      await _pump(tester, service);
 
       // Act
       service.details[_grill.ref] = _detail();
@@ -401,7 +438,7 @@ void main() {
       await tester.pump();
 
       // Assert
-      expect(find.text(_en.mapFailureNotFound), findsNothing);
+      expect(find.text(_en.mapReadFailureUnreachable), findsNothing);
       expect(service.reads, hasLength(2));
     });
 

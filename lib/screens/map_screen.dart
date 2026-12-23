@@ -437,6 +437,15 @@ class _MapScreenState extends State<MapScreen> {
                     label: Text(l10n.mapShowMap),
                   ),
                 ),
+              // A server that was asleep takes seconds to answer, and an
+              // empty List looked like no restaurants. Beside the map
+              // (wide), the map says it.
+              if (showToggle &&
+                  visible.isEmpty &&
+                  controller.phase == MapPhase.loading) ...[
+                const SizedBox(height: 8),
+                KetoLoaderStrip(status: l10n.mapLoading, talk: false),
+              ],
               if (notice != null) ...[const SizedBox(height: 8), notice],
               Wrap(
                 spacing: 8,
@@ -614,7 +623,8 @@ class _MapScreenState extends State<MapScreen> {
   /// empty area, places hidden because nobody checked them (issue #780),
   /// nothing matching, or too many to show. While the map
   /// shows count bubbles (D48), the List ([inList]) says to zoom in, and
-  /// offers to (issue #782).
+  /// offers to (issue #782). So does the map once a name is searched or a
+  /// filter is set, since both work on pins only.
   AppNotice? _notice(
     RestaurantMapController controller,
     AppLocalizations l10n, {
@@ -664,7 +674,10 @@ class _MapScreenState extends State<MapScreen> {
         );
       }
       if (controller.clusters.isNotEmpty) {
-        if (!inList) return null;
+        // On the map a search or a filter changes no bubble, so it would
+        // seem to do nothing: the same notice says why.
+        final searching = controller.query.trim().isNotEmpty;
+        if (!inList && !searching && controller.filters.isEmpty) return null;
         return AppNotice.info(
           icon: Icons.zoom_in,
           message: l10n.mapClustersZoomIn(controller.clusterTotal),

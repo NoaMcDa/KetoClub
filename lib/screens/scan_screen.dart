@@ -639,6 +639,9 @@ class _ScanScreenState extends State<ScanScreen> {
       Text(l10n.scanPasteIntro, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
       TextField(
+        // A key each for this field and the address below: without one, a
+        // browser kept the menu's many-line box for the address.
+        key: const ValueKey<String>('scanPasteField'),
         controller: _field,
         onChanged: (value) => controller.text = value,
         keyboardType: TextInputType.multiline,
@@ -713,6 +716,7 @@ class _ScanScreenState extends State<ScanScreen> {
       Text(l10n.scanWebsiteIntro, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
       TextField(
+        key: const ValueKey<String>('scanWebsiteField'),
         controller: _website,
         keyboardType: websiteKeyboardType(),
         textInputAction: TextInputAction.go,
