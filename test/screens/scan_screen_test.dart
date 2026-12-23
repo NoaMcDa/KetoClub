@@ -2438,6 +2438,20 @@ void main() {
       ]);
     });
 
+    testWidgets('is a field of its own, not the paste box with another '
+        'label', (tester) async {
+      // Arrange
+      await _pump(tester, controller);
+      await _selectMode(tester, _en.scanScreenModePaste);
+      final paste = tester.state(find.byType(TextField));
+
+      // Act
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      // Assert: a browser would keep its many-line box for the address.
+      expect(tester.state(find.byType(TextField)), isNot(same(paste)));
+    });
+
     testWidgets('a bare domain opens from the keyboard too', (tester) async {
       // Arrange
       await _pump(tester, controller, pushed: pushed);
