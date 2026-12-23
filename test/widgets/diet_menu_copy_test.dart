@@ -38,6 +38,23 @@ void main() {
         ]);
       });
 
+      test('a little lactose is said of the cheese the menu names', () {
+        final little = l10n.dietNoteLowLactose('');
+
+        expect(
+          dietNoteText(l10n, DietNote.lowLactose, dairy: 'מוצרלה'),
+          'מוצרלה$little',
+        );
+        expect(
+          dietNoteText(l10n, DietNote.lowLactose, dairy: 'mozzarella'),
+          'Mozzarella$little',
+        );
+        expect(
+          dietNoteText(l10n, DietNote.lowLactose),
+          '${l10n.dietNoteLowLactoseCheese}$little',
+        );
+      });
+
       test("an ingredient names the menu's own words when it has them", () {
         final dairy = l10n.dietGroupDairy;
 

@@ -5711,6 +5711,24 @@ abstract class AppLocalizations {
   /// **'Sausage or cured meat: it depends on your version of paleo.'**
   String get dietNotePaleoProcessedMeat;
 
+  /// A remark on a dish that does not change its verdict (approved by the owner, issue #843).
+  ///
+  /// In en, this message translates to:
+  /// **'Potato: it depends on your version of paleo.'**
+  String get dietNotePaleoPotato;
+
+  /// A remark on a dish that suits lactose-free: its cheese has a little lactose. {food} is the menu's own word for it, such as Mozzarella (approved by the owner, issue #843).
+  ///
+  /// In en, this message translates to:
+  /// **'{food}: a little lactose'**
+  String dietNoteLowLactose(String food);
+
+  /// Stands for {food} in dietNoteLowLactose when the menu gave no word of its own. DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheese'**
+  String get dietNoteLowLactoseCheese;
+
   /// Why a menu shows no verdicts under the chosen dietary preferences. The build or the server cannot read dishes for other preferences.
   ///
   /// In en, this message translates to:

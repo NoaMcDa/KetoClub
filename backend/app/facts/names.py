@@ -62,7 +62,9 @@ class CarbLoad(StrEnum):
 
 class DairyKind(StrEnum):
     """Which dairy is in the dish, from none to the heaviest. When several
-    kinds are present the heaviest is recorded."""
+    kinds are present the heaviest is recorded. ``low_lactose`` is hard
+    cheese, mozzarella (the owner's answer of 2026-12-23, D78) and dairy
+    the menu calls lactose-free."""
 
     NONE = "none"
     CLARIFIED = "clarified"
@@ -117,6 +119,8 @@ class Note(StrEnum):
     PALEO_HONEY = "paleo_honey"
     PALEO_SYRUP = "paleo_syrup"
     PALEO_PROCESSED_MEAT = "paleo_processed_meat"
+    PALEO_POTATO = "paleo_potato"
+    LOW_LACTOSE = "low_lactose"
 
 
 ROLE_STRENGTH: Final[Mapping[Role, int]] = MappingProxyType(
@@ -176,8 +180,9 @@ DAIRY_KINDS_AVOIDED: Final[Mapping[Profile, frozenset[DairyKind]]] = MappingProx
     }
 )
 """The kinds of dairy avoided by the profiles that do not avoid every kind.
-Lactose-free accepts ghee, butter, hard cheese and lactose-free milk. Paleo
-accepts ghee, and butter with :attr:`Note.PALEO_BUTTER`."""
+Lactose-free accepts ghee, butter, lactose-free milk, and hard cheese and
+mozzarella with :attr:`Note.LOW_LACTOSE`. Paleo accepts ghee, and butter with
+:attr:`Note.PALEO_BUTTER`."""
 
 SUGAR_KINDS_AVOIDED: Final[Mapping[Profile, frozenset[SugarKind]]] = MappingProxyType(
     {Profile.PALEO: frozenset({SugarKind.OTHER})}

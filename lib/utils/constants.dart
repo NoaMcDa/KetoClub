@@ -530,6 +530,57 @@ const Map<String, String> dietGroupQuestionsHe = <String, String>{
   'gelatin': "הקינוח מיוצב בג'לטין?",
 };
 
+// --- Asking for a change on a menu that says it makes none (D78). ----------
+//
+// **Draft: every line of this block is the owner's to approve.** Each says
+// as a question what the app otherwise says as a change.
+
+/// [dietWithoutEn] as a question.
+const String dietMayBeWithoutEn =
+    'Could I have it without $dietEvidencePlaceholder?';
+
+/// [dietWithoutHe] as a question.
+const String dietMayBeWithoutHe =
+    'אפשר לקבל את המנה בלי $dietEvidencePlaceholder?';
+
+/// Asks for a dish without its bread, English.
+const String dietMayBeOnPlateEn =
+    'Could I have it on a plate, without the bread?';
+
+/// Asks for a dish without its bread, Hebrew.
+const String dietMayBeOnPlateHe = 'אפשר לקבל את המנה בצלחת, בלי הלחם?';
+
+/// Asks for another side than the starchy one, English.
+const String dietMaySwapSideEn =
+    'Could I have a salad or vegetables instead of the side?';
+
+/// Asks for another side than the starchy one, Hebrew.
+const String dietMaySwapSideHe = 'אפשר לקבל סלט או ירקות במקום התוספת?';
+
+/// Asks for a dish without its starchy topping or base, English.
+const String dietMayBeWithoutToppingEn =
+    'Could I have it without the starchy part, such as mash, rice or croutons?';
+
+/// Asks for a dish without its starchy topping or base, Hebrew.
+const String dietMayBeWithoutToppingHe =
+    'אפשר לקבל את המנה בלי הפחמימה שבה, כמו פירה, אורז או קרוטונים?';
+
+/// Asks for a dish without its sweet sauce, English.
+const String dietMayBeWithoutSauceEn =
+    'Could I have it without the sweet sauce, or with the sauce on the side?';
+
+/// Asks for a dish without its sweet sauce, Hebrew.
+const String dietMayBeWithoutSauceHe =
+    'אפשר לקבל את המנה בלי הרוטב המתוק, או עם הרוטב בצד?';
+
+/// Asks for a drink without its sugar and milk, English.
+const String dietMayAdjustDrinkEn =
+    'Could I have it with cream or unsweetened almond milk, and no sugar?';
+
+/// Asks for a drink without its sugar and milk, Hebrew.
+const String dietMayAdjustDrinkHe =
+    'אפשר לקבל את המשקה עם שמנת או חלב שקדים לא ממותק, בלי סוכר?';
+
 // ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------

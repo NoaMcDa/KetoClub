@@ -27,7 +27,8 @@ and its note are gone.
 * :mod:`app.facts.repair` holds what the server mends in a model's record
   before it trusts it, and what it then still refuses.
 * :mod:`app.facts.dish_table` holds what such a dish usually hides and its
-  menu does not write (D77).
+  menu does not write (D77), and adds the three keys of a record that no
+  model is asked for (D78).
 * :mod:`app.facts.profiles` holds :func:`~app.facts.profiles.verdict`,
   :func:`~app.facts.profiles.combined_verdict` and
   :func:`~app.facts.profiles.waiter_actions`.

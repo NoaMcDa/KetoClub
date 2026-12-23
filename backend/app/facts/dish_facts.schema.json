@@ -121,7 +121,7 @@
       }
     },
     "dairy_kind": {
-      "description": "Which dairy is in the dish. Required whenever the dairy role is not 'none', and 'none' (or left out) when it is. clarified: ghee, samneh or clarified butter only. butter: butter (and maybe ghee), nothing heavier. low_lactose: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyere, Israeli yellow cheese) or dairy the menu calls lactose-free, and nothing heavier. other: milk, cream, yogurt, labaneh, fresh, soft or brined cheese (mozzarella, feta, cream cheese), an unnamed cheese, whey or anything else made of milk. When several are present the heaviest wins: other, then low_lactose, then butter, then clarified.",
+      "description": "Which dairy is in the dish. Required whenever the dairy role is not 'none', and 'none' (or left out) when it is. clarified: ghee, samneh or clarified butter only. butter: butter (and maybe ghee), nothing heavier. low_lactose: hard or aged cheese (Parmesan, pecorino, cheddar, gouda, Emmental, Gruyere, Israeli yellow cheese), mozzarella, or dairy the menu calls lactose-free, and nothing heavier. other: milk, cream, yogurt, labaneh, fresh, soft or brined cheese (feta, burrata, cream cheese), an unnamed cheese, whey or anything else made of milk. When several are present the heaviest wins: other, then low_lactose, then butter, then clarified.",
       "enum": [
         "none",
         "clarified",

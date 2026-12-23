@@ -3772,6 +3772,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sausage or cured meat: it depends on your version of paleo.';
 
   @override
+  String get dietNotePaleoPotato =>
+      'Potato: it depends on your version of paleo.';
+
+  @override
+  String dietNoteLowLactose(String food) {
+    return '$food: a little lactose';
+  }
+
+  @override
+  String get dietNoteLowLactoseCheese => 'Cheese';
+
+  @override
   String get dietFactsNotConfigured =>
       'For now the app can judge menus for keto only, so this one is shown without verdicts.';
 

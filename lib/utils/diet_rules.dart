@@ -64,7 +64,13 @@ enum DietNote {
   paleoSyrup('paleo_syrup'),
 
   /// Paleo versions differ on processed meat.
-  paleoProcessedMeat('paleo_processed_meat');
+  paleoProcessedMeat('paleo_processed_meat'),
+
+  /// Paleo versions differ on potatoes.
+  paleoPotato('paleo_potato'),
+
+  /// The cheese has a little lactose, which lactose-free accepts.
+  lowLactose('low_lactose');
 
   /// Creates a note the backend calls [wire].
   new(this.wire);
@@ -259,50 +265,60 @@ const _starchActions = <(DietActionKind, Set<CarbFact>)>[
 
 /// The groups [profile] avoids in this dish, or null for the preferences
 /// that are not an avoidance.
+Set<FactGroup>? _avoidSet(DishFacts facts, DietProfile profile) =>
+    _avoided(profile, facts.dairyKind, facts.sugarKind);
+
+/// The groups [profile] avoids that the dish writes in one part and usually
+/// hides in another. A sugar that is only usual is of the kind everyone who
+/// avoids added sugar avoids.
+Set<FactGroup> _alsoHidden(DishFacts facts, DietProfile profile) =>
+    (_avoided(profile, facts.alsoDairyKind, SugarKind.other) ?? const {})
+        .intersection(facts.alsoPossible);
+
+/// The groups [profile] avoids where the dairy is [dairy] and the added
+/// sugar is [sugar], or null for the preferences that are not an avoidance.
 ///
 /// Lactose-free and paleo accept some kinds of dairy, and paleo accepts
 /// date syrup and maple syrup, so those two groups depend on their kind.
-Set<FactGroup>? _avoidSet(DishFacts facts, DietProfile profile) =>
-    switch (profile) {
-      DietProfile.keto ||
-      DietProfile.lowCarb ||
-      DietProfile.highProtein => null,
-      DietProfile.noAddedSugar => _sweeteners,
-      DietProfile.dairyFree => const {FactGroup.dairy},
-      DietProfile.lactoseFree => {
-        if (facts.dairyKind == DairyKind.other) FactGroup.dairy,
-      },
-      DietProfile.glutenFree => const {FactGroup.gluten},
-      DietProfile.vegetarian => const {
-        FactGroup.meat,
-        FactGroup.fishSeafood,
-        FactGroup.gelatin,
-      },
-      DietProfile.pescatarian => const {FactGroup.meat},
-      DietProfile.noShellfish => const {FactGroup.shellfish},
-      DietProfile.vegan => const {
-        FactGroup.meat,
-        FactGroup.fishSeafood,
-        FactGroup.egg,
-        FactGroup.dairy,
-        FactGroup.honey,
-        FactGroup.gelatin,
-      },
-      DietProfile.paleo => {
-        FactGroup.grains,
-        FactGroup.legumes,
-        if (facts.sugarKind == SugarKind.other) FactGroup.addedSugar,
-        if (facts.dairyKind == DairyKind.lowLactose ||
-            facts.dairyKind == DairyKind.other)
-          FactGroup.dairy,
-      },
-      DietProfile.wholeFood => const {
-        FactGroup.refinedGrain,
-        FactGroup.addedSugar,
-        FactGroup.deepFried,
-        FactGroup.processedMeat,
-      },
-    };
+Set<FactGroup>? _avoided(
+  DietProfile profile,
+  DairyKind dairy,
+  SugarKind sugar,
+) => switch (profile) {
+  DietProfile.keto || DietProfile.lowCarb || DietProfile.highProtein => null,
+  DietProfile.noAddedSugar => _sweeteners,
+  DietProfile.dairyFree => const {FactGroup.dairy},
+  DietProfile.lactoseFree => {if (dairy == DairyKind.other) FactGroup.dairy},
+  DietProfile.glutenFree => const {FactGroup.gluten},
+  DietProfile.vegetarian => const {
+    FactGroup.meat,
+    FactGroup.fishSeafood,
+    FactGroup.gelatin,
+  },
+  DietProfile.pescatarian => const {FactGroup.meat},
+  DietProfile.noShellfish => const {FactGroup.shellfish},
+  DietProfile.vegan => const {
+    FactGroup.meat,
+    FactGroup.fishSeafood,
+    FactGroup.egg,
+    FactGroup.dairy,
+    FactGroup.honey,
+    FactGroup.gelatin,
+  },
+  DietProfile.paleo => {
+    FactGroup.grains,
+    FactGroup.legumes,
+    if (sugar == SugarKind.other) FactGroup.addedSugar,
+    if (dairy == DairyKind.lowLactose || dairy == DairyKind.other)
+      FactGroup.dairy,
+  },
+  DietProfile.wholeFood => const {
+    FactGroup.refinedGrain,
+    FactGroup.addedSugar,
+    FactGroup.deepFried,
+    FactGroup.processedMeat,
+  },
+};
 
 /// A verdict, its rule code and the groups responsible.
 typedef _Decision = (DietVerdict, String, List<FactGroup>);
@@ -340,10 +356,10 @@ _Decision _lowCarb(DishFacts facts, {required bool delivery}) {
   }
   final cookedIn = _having(facts, _sweeteners, const {FactRole.core});
   if (cookedIn.isNotEmpty) return (DietVerdict.notSuitable, 'LX2', cookedIn);
-  if (facts.carbFacts.contains(CarbFact.missingInfo)) {
-    return (DietVerdict.modifiable, 'LM3', const []);
-  }
   final sweet = _having(facts, _sweeteners, const {FactRole.removable});
+  if (facts.carbFacts.contains(CarbFact.missingInfo)) {
+    return (DietVerdict.modifiable, 'LM3', sweet);
+  }
   final starch = _starchActions.any(
     (action) => action.$2.any(facts.carbFacts.contains),
   );
@@ -377,6 +393,7 @@ _Decision _highProtein(DishFacts facts) {
 
 _Decision _avoidance(
   DishFacts facts,
+  DietProfile profile,
   Set<FactGroup> avoid, {
   required bool delivery,
 }) {
@@ -387,10 +404,15 @@ _Decision _avoidance(
   if (delivery && stuck.isNotEmpty) {
     return (DietVerdict.notSuitable, 'X2', stuck);
   }
-  final soft = _having(facts, avoid, const {
-    FactRole.removable,
-    FactRole.possible,
-  });
+  final hidden = _alsoHidden(facts, profile);
+  final asked = _having(facts, avoid, const {FactRole.possible});
+  final soft = <FactGroup>[
+    for (final group in FactGroup.values)
+      if (removable.contains(group) ||
+          asked.contains(group) ||
+          hidden.contains(group))
+        group,
+  ];
   if (soft.isNotEmpty) {
     return (DietVerdict.modifiable, removable.isEmpty ? 'M2' : 'M1', soft);
   }
@@ -406,6 +428,11 @@ List<FactGroup> _withNoOption(DishFacts facts, List<FactGroup> groups) =>
       for (final group in groups)
         if (!facts.optionExists.contains(group)) group,
     ];
+
+/// Whether the menu's own words say it: a milk "ללא לקטוז" needs no note
+/// that it has a little.
+bool _speaksOfLactose(String words) =>
+    words.contains('לקטוז') || words.toLowerCase().contains('lactose');
 
 /// The notes [profile] adds to a dish it does not refuse, in [DietNote]'s
 /// order.
@@ -430,6 +457,13 @@ List<DietNote> _notes(DishFacts facts, DietProfile profile) {
       if (facts.sugarKind == SugarKind.syrup) DietNote.paleoSyrup,
       if (facts.roleOf(FactGroup.processedMeat) != FactRole.none)
         DietNote.paleoProcessedMeat,
+      if (facts.potato) DietNote.paleoPotato,
+    ],
+    DietProfile.lactoseFree => [
+      if ((dairy == FactRole.removable || dairy == FactRole.core) &&
+          facts.dairyKind == DairyKind.lowLactose &&
+          !_speaksOfLactose(facts.evidence[FactGroup.dairy] ?? ''))
+        DietNote.lowLactose,
     ],
     _ => const [],
   };
@@ -450,7 +484,12 @@ DietAnswer dietVerdict(
   }
   final avoid = _avoidSet(facts, profile);
   final (verdict, rule, groups) = switch (profile) {
-    _ when avoid != null => _avoidance(facts, avoid, delivery: delivery),
+    _ when avoid != null => _avoidance(
+      facts,
+      profile,
+      avoid,
+      delivery: delivery,
+    ),
     DietProfile.keto => _keto(facts, delivery: delivery),
     DietProfile.lowCarb => _lowCarb(facts, delivery: delivery),
     _ => _highProtein(facts),
@@ -523,33 +562,41 @@ CombinedDietAnswer combinedDietVerdict(
 /// What to say to the waiter for the [answer] an avoidance or low carb gave
 /// on the dish with these [facts], in the order the waiter should hear it.
 ///
-/// An avoidance gives one action per group responsible. Low carb gives the
-/// sweet sauce first, then one action per starch that can go. Empty unless
+/// An avoidance gives one action per group responsible, and a question
+/// after the change for a group that may also hide elsewhere in the dish.
+/// Low carb gives the sweet sauce first, then one action per starch that can
+/// go. A dish the menu says too little about ends with
+/// [DietActionKind.askContents], after what its text does state. Empty unless
 /// the verdict is [DietVerdict.modifiable], and always for keto and high
 /// protein: keto's lines are Keton's own and high protein's one line is
 /// fixed.
 List<DietWaiterAction> dietWaiterActions(DishFacts facts, DietAnswer answer) {
   if (answer.verdict != DietVerdict.modifiable) return const [];
-  if (answer.rule == 'M3' || answer.rule == 'LM3') {
-    return const [DietWaiterAction(DietActionKind.askContents)];
-  }
   final profile = answer.profile;
   if (profile == DietProfile.keto || profile == DietProfile.highProtein) {
     return const [];
   }
+  final written = _avoidSet(facts, profile);
+  final hidden = _alsoHidden(facts, profile);
   return <DietWaiterAction>[
-    for (final group in answer.groups)
-      DietWaiterAction(
-        switch (facts.roleOf(group)) {
-          FactRole.possible => DietActionKind.ask,
-          _ when facts.optionExists.contains(group) => DietActionKind.choose,
-          _ => DietActionKind.without,
-        },
-        group: group,
-        evidence: facts.evidence[group] ?? '',
-      ),
+    for (final group in answer.groups) ...[
+      if (written == null || written.contains(group))
+        DietWaiterAction(
+          switch (facts.roleOf(group)) {
+            FactRole.possible => DietActionKind.ask,
+            _ when facts.optionExists.contains(group) => DietActionKind.choose,
+            _ => DietActionKind.without,
+          },
+          group: group,
+          evidence: facts.evidence[group] ?? '',
+        ),
+      if (hidden.contains(group))
+        DietWaiterAction(DietActionKind.ask, group: group),
+    ],
     if (profile == DietProfile.lowCarb)
       for (final (kind, named) in _starchActions)
         if (named.any(facts.carbFacts.contains)) DietWaiterAction(kind),
+    if (answer.rule == 'LM3' || facts.carbFacts.contains(CarbFact.missingInfo))
+      const DietWaiterAction(DietActionKind.askContents),
   ];
 }

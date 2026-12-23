@@ -18,10 +18,12 @@ What the file holds:
 * ``combinations``: the preferences chosen together that the rows answer;
 * ``tree``: Keton's tree and its consistency rules over **every**
   combination of the twelve facts;
-* ``dishes``: the eighty-six dishes of the unit table;
+* ``dishes``: the ninety-one dishes of the unit table;
 * ``edges`` and ``generated``: records at the edge of the validator, and
   seeded random ones, all valid;
-* ``invalid``: records the validator refuses, each with its reasons.
+* ``invalid``: records the validator refuses, each with its reasons. A break
+  in the keys the server adds (:data:`~app.facts.record.SERVER_KEYS`) is not
+  among them: the phone skips what it does not know there.
 
 A row's answer is its rule code alone, or ``[code, groups, notes, actions]``
 when it has any of the three; an action is ``kind:group:evidence``. In
@@ -220,6 +222,7 @@ def _pick(rng: Random, weights: Mapping[str, float]) -> str:
 
 
 _ROLES: Final = {"none": 5.0, "possible": 1.0, "removable": 1.6, "core": 1.2}
+_WRITTEN: Final = ("removable", "core")
 _FACT_ODDS: Final = {
     "keto_core": 0.5,
     "missing_info": 0.1,
@@ -263,6 +266,16 @@ def _random_record(rng: Random) -> dict[str, Any]:
         "carb_facts": [f for f in FACTS if rng.random() < _FACT_ODDS.get(f, 0.16)],
         "carb_flags": [f for f in FLAGS if rng.random() < 0.12],
     }
+    # What the server adds (D78): seldom on a dish that says nothing of it.
+    written = [name for name, role in groups.items() if role in _WRITTEN]
+    also = [name for name in written if rng.random() < 0.15]
+    if also:
+        record["also_possible"] = also
+    if "dairy" in also:
+        names = [kind.value for kind in DairyKind][1:]
+        record["also_dairy_kind"] = _pick(rng, dict.fromkeys(names, 1))
+    if rng.random() < 0.15:
+        record["potato"] = True
     # An optional key that says nothing may be left out.
     for key in OPTIONAL_KEYS:
         if record[key] in ({}, [], "none") and rng.random() < 0.3:
@@ -344,6 +357,9 @@ def _edges() -> list[dict[str, Any]]:
         # Python's strip does not call these three characters blank.
         *(_base(evidence={"dairy": c}) for c in "\ufeff\u200b\u180e"),
         _base(evidence={"dairy": "\n גבינה \t"}),
+        # The server's own keys, saying nothing and saying something.
+        _base(also_possible=[], also_dairy_kind="none", potato=False),
+        _base(also_possible=["dairy"], also_dairy_kind="butter", potato=True),
         # The order of a list means nothing.
         _base(carb_facts=["keto_option_exists", "carb_choice", "keto_core"]),
         {

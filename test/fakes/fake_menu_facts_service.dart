@@ -44,6 +44,9 @@ DishFacts dishFacts({
   CarbLoad carbLoad = CarbLoad.trace,
   Set<CarbFact> carbFacts = const <CarbFact>{CarbFact.ketoCore},
   Set<CarbFlag> carbFlags = const <CarbFlag>{},
+  Set<FactGroup> alsoPossible = const <FactGroup>{},
+  DairyKind alsoDairyKind = DairyKind.none,
+  bool potato = false,
 }) => DishFacts(
   itemType: itemType,
   groups: <FactGroup, FactRole>{
@@ -63,6 +66,9 @@ DishFacts dishFacts({
   carbLoad: carbLoad,
   carbFacts: carbFacts,
   carbFlags: carbFlags,
+  alsoPossible: alsoPossible,
+  alsoDairyKind: alsoDairyKind,
+  potato: potato,
 );
 
 /// The facts of a menu with [dishes] read, by id.

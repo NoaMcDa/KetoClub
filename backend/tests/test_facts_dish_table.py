@@ -97,7 +97,13 @@ def test_a_stronger_role_and_its_words_stay() -> None:
         evidence={"dairy": "חמאה"},
     )
     fixed = with_usual(given, name="ריזוטו פטריות")
-    assert fixed == given
+    # Parmesan and the stock are a second question; the butter and the meat
+    # that are written keep their roles and their words.
+    assert fixed == {
+        **given,
+        "also_possible": ["dairy", "meat"],
+        "also_dairy_kind": "low_lactose",
+    }
 
 
 def test_a_guess_about_the_same_role_takes_the_heavier_dairy() -> None:
@@ -153,6 +159,191 @@ def test_an_option_the_menu_offers_is_left_alone() -> None:
     fixed = with_usual(given, name="דאל מקאני")
     assert fixed["groups"]["dairy"] == "removable"
     assert fixed["option_exists"] == ["dairy"]
+
+
+# --- Written here, hidden there (D78) -------------------------------------------
+
+
+def _also(record: dict[str, Any], **dish: str) -> list[str]:
+    fixed = with_usual(record, **dish)
+    assert answer_errors(fixed) == []
+    assert ("also_dairy_kind" in fixed) == ("dairy" in fixed.get("also_possible", []))
+    return fixed.get("also_possible", [])
+
+
+def _pita(**changes: Any) -> dict[str, Any]:
+    return facts(
+        **dict.fromkeys(WHEAT, "removable"),
+        legumes="core",
+        carb_facts=["carb_body", "in_bread"],
+        carb_load="moderate",
+        evidence=dict.fromkeys(WHEAT, "פיתה"),
+        **changes,
+    )
+
+
+def test_a_falafel_in_a_pita_asks_about_the_mix_too() -> None:
+    fixed = with_usual(_pita(), name="פלאפל בפיתה")
+    assert {fixed["groups"][group] for group in WHEAT} == {"removable"}
+    assert fixed["also_possible"] == list(WHEAT)
+    assert fixed["evidence"]["gluten"] == "פיתה"
+
+
+def test_an_offer_about_one_part_still_leaves_the_question() -> None:
+    plate = _pita(option_exists=list(WHEAT))
+    assert _also(plate, name="פלאפל בפיתה או בצלחת") == list(WHEAT)
+    whole = {"name": "פלאפל בפיתה", "description": "ניתן ללא גלוטן"}
+    assert "gluten" not in _also(plate, **whole)
+
+
+def test_a_mark_and_a_dish_without_a_hiding_place_ask_nothing_more() -> None:
+    marked = {"name": "פלאפל בפיתה", "description": "ללא גלוטן"}
+    assert "gluten" not in _also(_pita(), **marked)
+    assert _also(_pita(), name="ביצה בפיתה") == []
+
+
+def test_the_food_the_row_is_about_is_not_asked_about_twice() -> None:
+    croutons = facts(
+        **dict.fromkeys(WHEAT, "removable"),
+        dairy="removable",
+        dairy_kind="low_lactose",
+        evidence={**dict.fromkeys(WHEAT, "קרוטונים"), "dairy": "פרמזן"},
+    )
+    assert _also(croutons, name="סלט קיסר") == []
+    sauce = facts(egg="removable", evidence={"egg": "איולי"}, carb_facts=["keto_core"])
+    assert "egg" not in _also(sauce, name="סטייק", description="ברוטב איולי")
+
+
+def test_a_lighter_dairy_can_lie_over_a_heavier_one() -> None:
+    mozzarella = facts(
+        **dict.fromkeys(WHEAT, "core"),
+        dairy="core",
+        dairy_kind="low_lactose",
+        evidence={"dairy": "מוצרלה"},
+        carb_facts=["carb_body"],
+        carb_load="high",
+    )
+    fixed = with_usual(mozzarella, name="לזניה עם מוצרלה")
+    assert fixed["dairy_kind"] == "low_lactose"
+    assert "dairy" in fixed["also_possible"]
+    assert fixed["also_dairy_kind"] == "other"
+    answer = verdict(parse(fixed), "lactose_free")
+    assert (answer.rule, answer.groups) == ("M2", (Group.DAIRY,))
+    feta = {**mozzarella, "dairy_kind": "other"}
+    assert "dairy" not in _also(feta, name="לזניה עם פטה")
+
+
+def test_a_syrup_on_the_dish_does_not_hide_the_sugar_in_the_sauce() -> None:
+    silan = facts(
+        added_sugar="core", sugar_kind="syrup", carb_facts=["sweet_or_starch_cooked_in"]
+    )
+    assert _also(silan, name="עוף בטריאקי") == ["added_sugar"]
+    sugar = facts(
+        added_sugar="core", sugar_kind="other", carb_facts=["sweet_or_starch_cooked_in"]
+    )
+    assert _also(sugar, name="עוף בטריאקי") == []
+
+
+# --- A potato (D78) -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        {"name": "סטייק", "description": "מוגש עם תפוחי אדמה אפויים"},
+        {"name": "דג לבן ופירה"},
+        {"name": "המבורגר עם צ'יפס"},
+        {"name": "המבורגר עם ציפס"},
+        {"name": 'קציצות ותפו"א'},
+        {"name": "פירה תפוחי אדמה"},
+        {"name": "Fish and chips"},
+        {"name": "Steak with mashed potatoes"},
+        {"name": "צלחת ילדים", "description": "פירה בטטה או צ'יפס"},
+    ],
+)
+def test_a_potato_that_is_named_is_noted(dish: dict[str, str]) -> None:
+    fixed = with_usual(facts(), **dish)
+    assert fixed["potato"] is True
+    assert answer_errors(fixed) == []
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        {"name": "סטייק עם פירה כרובית"},
+        {"name": "פירה בטטה"},
+        {"name": "צ'יפס בטטה"},
+        {"name": "Sweet potato fries"},
+        {"name": "Cauliflower mash"},
+        {"name": "עוגיות שוקולד צ'יפס", "description": "chocolate chips"},
+        {"name": "סטייק ללא צ'יפס"},
+        {"name": "Burger without fries"},
+        {"name": "סלט תפוחים"},
+    ],
+)
+def test_what_only_sounds_like_a_potato_is_none(dish: dict[str, str]) -> None:
+    assert "potato" not in with_usual(facts(), **dish)
+
+
+# --- A dish marked vegan that names honey or fish sauce (D78) -------------------
+
+
+@pytest.mark.parametrize(
+    ("dish", "group", "words"),
+    [
+        ({"name": "טופו בדבש", "description": "טבעוני"}, "honey", "דבש"),
+        ({"name": "סלט טבעוני", "description": "ברוטב דבש וחרדל"}, "honey", "דבש"),
+        (
+            {"name": "סלט טבעוני", "description": "ללא גלוטן, ברוטב דבש"},
+            "honey",
+            "דבש",
+        ),
+        (
+            {
+                "name": "טופו מוקפץ",
+                "description": "רוטב דגים, בצל",
+                "category": "טבעוני",
+            },
+            "fish_seafood",
+            "רוטב דגים",
+        ),
+        ({"name": "Tofu (vegan)", "description": "honey glaze"}, "honey", "honey"),
+    ],
+)
+def test_a_vegan_dish_that_names_one_is_asked(
+    dish: dict[str, str], group: str, words: str
+) -> None:
+    fixed = with_usual(facts(), **dish)
+    assert fixed["groups"][group] == "possible"
+    assert fixed["evidence"][group] == words
+    assert verdict(parse(facts()), "vegan").verdict is Verdict.SUITABLE
+    assert verdict(parse(fixed), "vegan").rule == "M2"
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        {"name": "סלט טבעוני", "description": "ללא דבש"},
+        {"name": "סלט טבעוני", "description": "ללא חלב, ביצים ודבש"},
+        {"name": "סלט טבעוני", "description": "ברוטב דבש תמרים"},
+        {"name": "סלט טבעוני", "description": "תחליף דבש וחרדל"},
+        {"name": "Vegan salad", "description": "no dairy, eggs or honey"},
+        {"name": "Vegan salad", "description": "honey-free dressing"},
+        {"name": "Vegan salad", "description": "vegan fish sauce"},
+        # With no mark the menu's own label is not in doubt: the model says
+        # what the honey is.
+        {"name": "סלט ברוטב דבש"},
+    ],
+)
+def test_a_vegan_dish_without_one_is_not(dish: dict[str, str]) -> None:
+    fixed = with_usual(facts(), **dish)
+    assert {fixed["groups"][g] for g in ("honey", "fish_seafood")} == {"none"}
+
+
+def test_a_stronger_role_is_not_lowered_by_the_question() -> None:
+    given = facts(honey="core", added_sugar="core", sugar_kind="honey")
+    fixed = with_usual(given, name="טופו בדבש", description="טבעוני")
+    assert fixed["groups"]["honey"] == "core"
 
 
 # --- The words ------------------------------------------------------------------

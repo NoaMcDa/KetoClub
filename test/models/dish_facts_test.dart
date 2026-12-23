@@ -57,6 +57,51 @@ void main() {
       expect(DishFacts.tryFrom(_salad())!.toJson(), _salad());
     });
 
+    test('reads and writes the keys the server adds (D78)', () {
+      final record = {
+        ..._salad(),
+        'also_possible': ['dairy'],
+        'also_dairy_kind': 'butter',
+        'potato': true,
+      };
+      final facts = DishFacts.tryFrom(record)!;
+
+      expect(facts.alsoPossible, {FactGroup.dairy});
+      expect(facts.alsoDairyKind, DairyKind.butter);
+      expect(facts.potato, isTrue);
+      expect(facts.toJson(), record);
+      expect(DishFacts.tryFrom(record), facts);
+      expect(DishFacts.tryFrom(record).hashCode, facts.hashCode);
+      expect(facts, isNot(DishFacts.tryFrom(_salad())));
+    });
+
+    test('a record without them, or with what this build does not know in '
+        'them, still reads', () {
+      final plain = DishFacts.tryFrom(_salad())!;
+      expect(plain.alsoPossible, isEmpty);
+      expect(plain.alsoDairyKind, DairyKind.none);
+      expect(plain.potato, isFalse);
+
+      for (final odd in <_Json>[
+        {'also_possible': null, 'also_dairy_kind': 7, 'potato': 'yes'},
+        // A group the dish does not write, and one nobody knows.
+        {
+          'also_possible': ['egg', 'alcohol', 3],
+          'also_dairy_kind': 'other',
+        },
+      ]) {
+        expect(DishFacts.tryFrom({..._salad(), ...odd}), plain);
+      }
+      // Dairy of a kind nobody knows is the kind everyone avoids.
+      final unknown = DishFacts.tryFrom({
+        ..._salad(),
+        'also_possible': ['dairy', 'alcohol'],
+        'also_dairy_kind': 'whey',
+      });
+      expect(unknown?.alsoPossible, {FactGroup.dairy});
+      expect(unknown?.alsoDairyKind, DairyKind.other);
+    });
+
     test('a group the constructor is not given is none', () {
       const facts = DishFacts(
         itemType: DishItemType.dish,
