@@ -949,7 +949,7 @@ def test_the_operator_sees_the_month(upstream: respx.MockRouter) -> None:
         "engine": "model",
         "model": MODEL,
         "month": datetime.now(UTC).strftime("%Y-%m"),
-        "budget_usd": 10.0,
+        "budget_usd": 7.0,
         "billed_usd": 0.0002,
         "held_usd": 0.0,
         "requests": 1,
@@ -963,9 +963,9 @@ def test_the_operator_sees_the_month(upstream: respx.MockRouter) -> None:
 # --- the settings --------------------------------------------------------------
 
 
-def test_the_month_is_ten_dollars_by_default() -> None:
+def test_the_model_stops_at_seven_dollars_by_default() -> None:
     settings = Settings(DATABASE_URL="sqlite:///:memory:")
-    assert settings.FACTS_MONTHLY_BUDGET_USD == 10.0
+    assert settings.FACTS_MONTHLY_BUDGET_USD == 7.0
 
 
 def test_the_engine_needs_a_model_of_the_table() -> None:

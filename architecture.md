@@ -7856,7 +7856,7 @@ is its summary.
   of D32 and D34 are untouched here and still pass.
 - **#537** ("menu analysis must cost nothing"): reversed by the same
   plan, under a hard monthly cap of $10 to start (the owner's decision 4
-  of 2026-12-22). No cap is built here.
+  of 2026-12-22; since D65 $7, inside one $10 for everything). No cap is built here.
 - **D37** (the dietary toggles left Settings): profiles are their
   successor. The dormant `ClassificationOptions` and its three
   constraints are not reused.
@@ -7954,6 +7954,16 @@ backend by itself after every green run on `main`.
    reviewer. Google enforces the same: the identity provider accepts only a
    token that names that environment, which GitHub issues after the approval.
    So a merge to `main` can never reach the cloud.
+
+2. **One limit of $10 a month, and the model stops at $7 of it.** D60's
+   budget and D64's model cap were $10 each, so a bad month could reach $20.
+   `FACTS_MONTHLY_BUDGET_USD` is 7 by default, and `deploy_service.sh`
+   refuses more. When the model stops, cached menus, the map and the keto
+   check go on; at $10 the kill switch closes the server. The sum holds by
+   itself only when Google bills the model in the same project; another
+   company's bill needs the Google budget lowered to $3
+   (`docs/DEPLOY_CLOUD_RUN.md` section 18). Google reports costs hours late,
+   so $10 can still be passed by a little.
 
 **Rejected.** Keeping the automatic run behind the reviewer alone: every
 merge would then ask her for an approval, and one careless click is a deploy.

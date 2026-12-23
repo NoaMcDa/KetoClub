@@ -125,9 +125,13 @@ MAP_TILE_ATTRIBUTION="${MAP_TILE_ATTRIBUTION:-}"
 FACTS_ENGINE="${FACTS_ENGINE:-off}"
 FACTS_MODEL="${FACTS_MODEL:-}"
 # The most the model may cost in a calendar month (UTC), in US dollars. The
-# provider bills it, not Google, so the budget below never sees it: this,
-# and a limit set at the provider, are its cap.
-FACTS_MONTHLY_BUDGET_USD="${FACTS_MONTHLY_BUDGET_USD:-10}"
+# owner's limit is $10 for everything (D65): the model stops at $7, so the
+# map and the saved menus keep the rest. deploy_service.sh refuses more than
+# this ceiling, whatever the environment says. A model that Google bills in
+# this project is inside the budget below as well; one another company bills
+# is not, so then lower BUDGET_AMOUNT to 3 and the two still add up to $10.
+readonly FACTS_BUDGET_CEILING_USD=7
+FACTS_MONTHLY_BUDGET_USD="${FACTS_MONTHLY_BUDGET_USD:-${FACTS_BUDGET_CEILING_USD}}"
 
 # --- The web build's origins (Cloudflare Pages, D60) --------------------------------
 # The browser origins the backend answers (its CORS_ORIGIN_REGEX). The web
@@ -175,7 +179,8 @@ BUNDLE_SHA256="${BUNDLE_SHA256:-c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba
 BUNDLE_PATH_IN_IMAGE="/srv/bundle/keton"
 
 # --- The budget (the owner's decision of 2026-12-16, architecture.md D60) -------
-# $10 a month. install_cost_cap.sh makes the budget with these, and the kill
+# $10 a month for everything, the dish facts model included (D65).
+# install_cost_cap.sh makes the budget with these, and the kill
 # switch shuts the service down when the month's cost reaches it. The
 # environment may override them (a test project, a raised cap after the
 # switch fired: docs/DEPLOY_CLOUD_RUN.md, section 7); a lasting change of
