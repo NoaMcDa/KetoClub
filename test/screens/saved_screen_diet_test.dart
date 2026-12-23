@@ -12,8 +12,10 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
+import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
@@ -23,6 +25,7 @@ import '../fakes/chosen_preferences.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_facts_service.dart';
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_my_places_store.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_visit_history_store.dart';
 
@@ -79,6 +82,7 @@ Future<
     SavedController controller,
     DietPreferencesController preferences,
     FakeMenuFactsService facts,
+    FakeVisitHistoryStore history,
   })
 >
 _rig({
@@ -112,14 +116,20 @@ _rig({
     facts,
     preferences,
   );
-  return (controller: controller, preferences: preferences, facts: facts);
+  return (
+    controller: controller,
+    preferences: preferences,
+    facts: facts,
+    history: history,
+  );
 }
 
 Future<void> _pump(
   WidgetTester tester,
   SavedController controller,
-  DietPreferencesController preferences,
-) async {
+  DietPreferencesController preferences, {
+  MyPlacesController? places,
+}) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -127,6 +137,8 @@ Future<void> _pump(
         ChangeNotifierProvider<DietPreferencesController>.value(
           value: preferences,
         ),
+        if (places != null)
+          ChangeNotifierProvider<MyPlacesController>.value(value: places),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -224,6 +236,32 @@ void main() {
       );
       await rig.controller.load();
       expect(rig.controller.entries.single.score, 9.1);
+    });
+
+    testWidgets("a liked place's card shows the score its Recent row shows "
+        '(D82)', (tester) async {
+      final rig = await _rig(profiles: {DietProfile.keto});
+      rig.facts
+        ..answersKeto = true
+        ..result = MenuFactsRead(
+          menuFacts({
+            'fish': dishFacts(),
+            'salad': dishFacts(carbFacts: {CarbFact.carbBody}),
+          }),
+        );
+      final places = FakeMyPlacesStore()
+        ..seed(const PlaceMemory(ref: _ref).withLiked(_now, name: 'Inventa'));
+
+      await _pump(
+        tester,
+        rig.controller,
+        rig.preferences,
+        places: MyPlacesController(places, rig.history),
+      );
+
+      final badge = tester.widget<KetoScoreBadge>(find.byType(KetoScoreBadge));
+      expect(find.text(_en.savedPlaceholderBody), findsNothing);
+      expect(badge.score, 5);
     });
 
     testWidgets('a row shows what fits, and no keto number', (tester) async {

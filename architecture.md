@@ -116,7 +116,7 @@ parts of it that are not built.
 | The server | Python and FastAPI, `backend/` | Google Cloud Run: at most one instance, which sleeps when nobody asks |
 | The store | Firestore. A local server and the tests use SQL through the same interface (D47) | In the server's project |
 | Keton | Komeet's own trained model. It judges keto (D31, D43) | Inside the server, on its processor. Off by default (`CLASSIFIER_ENGINE`) |
-| The paid model | Reads what is in a dish, for the other preferences (§9) | At Google, asked by the server with its own identity and no key (D75). Off by default (`FACTS_ENGINE`), and no model is chosen |
+| The paid model | Reads what is in a dish, for the other preferences, and for keto too where it is switched on (§9, D82) | At Google, asked by the server with its own identity and no key (D75). Off by default (`FACTS_ENGINE`), and no model is chosen |
 | The map's file | A ready-made list of the restaurants, made at each deploy (D72) | Beside the web app |
 
 **The server is a helper and never a condition.** A build with no
@@ -278,7 +278,8 @@ always says why it is not Keton's.
 ### 4.3 The other preferences (off by default)
 
 When a person chose anything other than keto alone, the app asks `POST /v1/facts`
-for what is in each dish. It then judges the dishes on the device, by the rules of
+for what is in each dish. A build that names the model's company asks for keto alone
+too, and falls back to the engines above when there are no facts (D82). It then judges the dishes on the device, by the rules of
 `docs/DIET_PROFILES.md`. With no facts the dishes show with no answers, and the
 reason. The answer for keto never stands in for another preference. Such a build
 needs `KETOCLUB_DIET_PREFERENCES`, and a server with `FACTS_ENGINE=model` (§9).
@@ -2048,7 +2049,7 @@ device, what the server keeps, and the rules that hold both.
 | "It worked" is shared | The restaurant, the dish, and the anonymous install id, so that one install counts once (D54). The server keeps a one-way mark and never the id. No other request carries the id (D74) | Komeet's server |
 | A report or a suggestion is sent | Its content. A suggestion needs an account, so the sign-in token goes too. A report needs none, and carries the token only when the person is signed in | Komeet's server |
 | Someone signs in | What Google's sign-in asks for | Google |
-| The other preferences are on (off by default, §9) | The dishes' text, with no restaurant and no person. The app first names the company that will get it | Komeet's server, which asks that company |
+| The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it | Komeet's server, which asks that company |
 
 The device's exact position never leaves it. The preferences a person chose, and what
 they liked, opened or noted, are never sent. There are no analytics. With App Check on,
