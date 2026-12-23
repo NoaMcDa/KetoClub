@@ -906,6 +906,57 @@ void main() {
         handle.dispose();
       });
 
+      testWidgets('"Full screen" is a node of its own in the menu, and the '
+          'card is no button', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        final row = DishRow(
+          dish: _dish(),
+          category: 'Mains',
+          analysis: const AnalysedDish(
+            dishId: 'dish_1',
+            name: 'Grilled Salmon',
+            verdict: DishVerdict.modifiable,
+            why: 'A side to swap.',
+            modification: 'No fries.',
+          ),
+        );
+        await _pump(
+          tester,
+          // In a list, as the menu screen shows it.
+          ListView(
+            children: [
+              DishCard(
+                row: row,
+                localeTag: 'en',
+                onShowScript: (_) {},
+                onEditNote: (_) {},
+              ),
+            ],
+          ),
+        );
+
+        // Act
+        await tester.tap(find.text('Ask your waiter'));
+        await tester.pump();
+
+        // Assert
+        final nodes = find.semantics
+            .byPredicate((node) => node.label.contains('Show the waiter card'))
+            .evaluate()
+            .toList();
+        expect(nodes, hasLength(1));
+        expect(
+          nodes.single,
+          isSemantics(
+            label: 'Show the waiter card for Grilled Salmon',
+            isButton: true,
+            hasTapAction: true,
+          ),
+        );
+        handle.dispose();
+      });
+
       testWidgets('two cards on one screen have buttons a screen reader '
           'can tell apart (issue #625)', (tester) async {
         // Arrange
