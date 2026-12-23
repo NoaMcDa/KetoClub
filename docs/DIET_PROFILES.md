@@ -399,6 +399,18 @@ are what makes "low carb is never stricter than keto" true (9.4).
 | C5 | `added_sugar` or `honey` is `removable` only on a dish Keton's tree changes, asks the contents of, or refuses (not `G1` to `G3`, not `Y6`). | a sweet sauce on the side with no `sweet_sauce_separable` |
 | C6 | `sweet_sauce_separable` needs `added_sugar` or `honey` at a role that is not `none`. | a separable sweet sauce with no sugar in the record |
 
+### 3.6 What the server mends
+
+A model's record can break these rules. Before it checks the record, the
+server mends a mistake that has only one careful reading, and never so that
+a dish looks better for any preference (`backend/app/facts/repair.py`). For
+example, it drops the question about a coating when the coating is already
+written, and it records dairy of an unknown kind as `other`. Everything else
+stays refused, and the app shows the dish as not read. The server also
+refuses a `dish` whose `grains` is `core` when no carb fact says where the
+grain is and keto or low carb would say it fits: cabbage stuffed with rice is
+an example. The file lists what is mended, what is not, and why.
+
 ---
 
 ## 4. The fourteen ingredient groups
@@ -1871,6 +1883,7 @@ Until she answers, the code follows the last column.
 | The schema, version 3 | `backend/app/facts/dish_facts.schema.json` |
 | The names: groups, roles, loads, dairy and sugar kinds, notes, profiles, avoid-sets | `backend/app/facts/names.py` |
 | The record and its validator | `backend/app/facts/record.py` (`validate`, `parse`, `carb_consistency`) |
+| What the server mends or refuses in a model's record | `backend/app/facts/repair.py` (`repair`, `answer_errors`) |
 | The rules | `backend/app/facts/profiles.py` (`verdict`, `combined_verdict`, `avoid_set`, `waiter_actions`) |
 | The unit table, as data | `backend/tests/test_diet_profiles_table.py` |
 | The tests of every rule | `backend/tests/test_diet_profiles.py` |
