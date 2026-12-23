@@ -13,6 +13,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # By hand, for a branch's own commit: a deploy asks that CI passed on the
+  # exact commit it ships (deploy-backend.yml).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

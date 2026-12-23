@@ -7371,7 +7371,8 @@ the rule; a bill she cannot pay stays the first threat (D52).
    `_Default` log sink for `run.googleapis.com/requests`; the backend's
    own lines (no IP) and every D52 alert keep working, the 429/5xx alerts
    reading the request-count metric (`docs/DEPLOY_CLOUD_RUN.md` §16).
-7. **The backend deploys itself after every green CI run on `main`**
+7. *(Reversed by D65: nothing deploys by itself.)* **The backend deploys
+   itself after every green CI run on `main`**
    (`.github/workflows/deploy-backend.yml`), keyless through Workload
    Identity Federation: no JSON key and no secret in GitHub or the
    repository; the Hugging Face token is read from Secret Manager. It does
@@ -7935,6 +7936,30 @@ rests on the owner's ruling with a note. No dietitian and no diner has
 read the definitions. Her answers and the points still open, each with the
 default the code follows until she answers, are `docs/DIET_PROFILES.md`
 section 16.
+
+### D65 — The owner's cloud answers: nothing deploys without her
+
+*(The owner's answers of 2026-12-23. Amends D60. Nothing is deployed.)*
+
+**Why.** Her rule for anything that costs money or goes to the cloud is that
+it happens only with her permission each time. D60's point 7 deployed the
+backend by itself after every green run on `main`.
+
+**What was decided.**
+
+1. **A deploy starts by hand and waits for her approval.**
+   `deploy-backend.yml` has one trigger, `workflow_dispatch`; it runs for the
+   repository's owner only, refuses when CI has not passed on that exact
+   commit, and refuses when the `production` environment has no required
+   reviewer. Google enforces the same: the identity provider accepts only a
+   token that names that environment, which GitHub issues after the approval.
+   So a merge to `main` can never reach the cloud.
+
+**Rejected.** Keeping the automatic run behind the reviewer alone: every
+merge would then ask her for an approval, and one careless click is a deploy.
+
+**Not verified.** No run has reached GitHub's button (it appears once the
+file is on `main`) or Google.
 
 ---
 

@@ -1091,11 +1091,19 @@ for a debugging hour: `gcloud logging sinks update _Default
 --remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
 back.
 
-## 17. Automatic deploys on every merge to main (D60)
+## 17. Deploys from GitHub, each one approved by the owner (D65)
 
 `.github/workflows/deploy-backend.yml` builds the image and runs
-`deploy_service.sh` after every green CI run on `main` (and by hand from
-the Actions tab). It signs in to Google **keyless**, with Workload Identity
+`deploy_service.sh` **only when the owner starts it** (Actions → Deploy
+backend → Run workflow, on the branch to deploy) **and then approves it**.
+No push or merge deploys anything. The run stops by itself when CI has not
+passed on that exact commit (a branch's merge commit has no run of its own:
+start the CI workflow on the branch first), or when the `production`
+environment has no required reviewer. GitHub shows the button only once the
+workflow file is on the default branch, `main`; until then a deploy is by
+hand from Cloud Shell (steps 1 to 7).
+
+It signs in to Google **keyless**, with Workload Identity
 Federation: GitHub's short-lived OIDC token is exchanged for one deploy
 service account's token. There is no JSON key and no secret in GitHub or
 the repository. **It does nothing until the four repository variables
@@ -1130,13 +1138,15 @@ gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
 gcloud secrets add-iam-policy-binding ketoclub-admin-token \
   --member "serviceAccount:$SA" --role roles/secretmanager.viewer
 
-# The pool and a provider that trusts only this repository's main branch.
+# The pool and a provider that trusts only this repository's `production`
+# environment: GitHub puts that name in the token after the owner approves
+# the run, so Google refuses a run she did not approve.
 gcloud iam workload-identity-pools create github --location global
 gcloud iam workload-identity-pools providers create-oidc ketoclub \
   --location global --workload-identity-pool github \
   --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
-  --attribute-condition "assertion.repository=='${REPO}' && assertion.ref=='refs/heads/main'"
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment' \
+  --attribute-condition "assertion.repository=='${REPO}' && assertion.environment=='production'"
 gcloud iam service-accounts add-iam-policy-binding "$SA" \
   --role roles/iam.workloadIdentityUser \
   --member "principalSet://iam.googleapis.com/projects/${NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
@@ -1153,9 +1163,11 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
 | `MODEL_BUNDLE_URL` | as for step 4 |
 
-and Settings → Environments → **production** (the job names it): limit it
-to the `main` branch, and add a required reviewer if every deploy should
-wait for a click. To stop automatic deploys, delete `GCP_WIF_PROVIDER`.
+and Settings → Environments → **production** (the job names it): add
+yourself under **Required reviewers**, leave "Prevent self-review" off (you
+both start and approve), and limit the deployment branches to the ones you
+deploy from. **Without the reviewer the workflow refuses to run.** To close
+this way of deploying altogether, delete `GCP_WIF_PROVIDER`.
 
 Not verified: no workflow run has reached Google (there is no project).
 The roles above are the least the scripts' calls appear to need, read from
@@ -1193,7 +1205,7 @@ provider's own console as well.
    The script stops when the model is not in the price table or a secret
    does not exist. **Every deploy sets these again**, so to keep them on, set
    the three in `config.sh` in a reviewed commit, or as repository variables
-   of the same names for the automatic deploys (section 17). The deploy
+   of the same names for the deploys from GitHub (section 17). The deploy
    account must be able to see the secret, as it does the admin token.
 
 4. Build the app with the company that receives the dishes, the `company`
