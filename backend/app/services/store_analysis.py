@@ -4,7 +4,7 @@
 can reach the backend could otherwise put a pasta menu on the map as all
 green. The upload's ``analysis`` is still read and checked (#688), then
 dropped. What the store keeps beside the menu is :func:`own_analysis`'s:
-the server's own engine, the one ``/v1/classify``, ``/v1/text-menu``,
+the server's own engine, the one ``/v1/classify``,
 ``/v1/scan`` and ``/v1/website-menu`` answer with (D25, #527), never a
 language model (D34).
 

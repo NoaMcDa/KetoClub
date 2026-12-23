@@ -2,8 +2,8 @@
 
 A person-run tool. ``tools/ocr_read.py`` turns menu pages into text, one
 file per reader and menu; this tool reads each file as the server reads a
-pasted menu (``app.keto.text_menu.parse``, the parser behind
-``/v1/text-menu``), matches the dishes it gives to a hand-made transcription
+pasted menu (``app.keto.text_menu.parse``, the port of the
+app's paste reader), matches the dishes it gives to a hand-made transcription
 of the menu, and runs both through Keton the way the server serves it
 (``app.model.sources.text`` → ``dish_text`` → the runtime → ``decide`` →
 ``compose_menu``). It makes no network call and calls no model but the

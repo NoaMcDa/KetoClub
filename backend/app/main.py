@@ -59,7 +59,6 @@ from app.routers import (
     scan,
     scan_improvements,
     suggestions,
-    text_menu,
     website,
     website_menu,
 )
@@ -506,7 +505,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(classify.router, prefix="/v1")
     # Mounted while FACTS_ENGINE is off too (D64): it answers notConfigured.
     app.include_router(facts.router, prefix="/v1")
-    app.include_router(text_menu.router, prefix="/v1")
     app.include_router(scan.router, prefix="/v1")
     app.include_router(scan_improvements.router, prefix="/v1")
     app.include_router(website_menu.router, prefix="/v1")

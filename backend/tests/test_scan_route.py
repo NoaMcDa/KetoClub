@@ -221,7 +221,7 @@ def test_a_pdf_is_classified_by_keton_and_cached(
 def test_with_scan_unlisted_a_scan_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
         _use_reader(test_client, None)
         response = _post_pdf(test_client)
 

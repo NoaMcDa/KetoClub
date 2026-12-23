@@ -38,7 +38,7 @@ from app.keto.vocabulary import VOCABULARY_PATH, vocabulary
 from app.model import copy_fingerprint
 from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
-from app.model.sources import CONVERTERS, wolt
+from app.model.sources import CONVERTERS, website
 from app.model.word_bank import BANK_PATH
 from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
@@ -203,7 +203,7 @@ def _menu_of(source: str, categories: Sequence[tuple[str, Sequence[Any]]]) -> Me
 
 
 def _menu(
-    source: str = "wolt",
+    source: str = "website",
     *,
     dishes: Sequence[tuple[str, str]] = (
         ("d1", "Steak with fries"),
@@ -352,7 +352,7 @@ def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
         dietary_constraints=[vocabulary().dietary.dairy_free_constraint],
     )
     menu = _menu_of(
-        "wolt",
+        "website",
         [("Mains", [("d1", "Cheese omelette")]), (" ", [("d2", "Cheese platter")])],
     )
 
@@ -372,7 +372,7 @@ def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
 def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(db: Engine) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
-        "wolt",
+        "website",
         [("Mains", [("d1", "Steak"), ("d2", "Pasta")]), (" ", [("d3", "Bread")])],
     )
     first = _run(menu, _context(db, keton=runtime))
@@ -406,7 +406,7 @@ def test_a_not_a_dish_is_left_out_of_the_verdicts(db: Engine) -> None:
 def test_one_invalid_dish_takes_the_rule_engines_verdict(db: Engine) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
-        "wolt",
+        "website",
         [
             ("Mains", [("d1", "Steak with fries"), ("d2", "Pasta carbonara")]),
             (" ", [("d9", "Pasta bolognese")]),
@@ -427,7 +427,7 @@ def test_one_invalid_dish_takes_the_rule_engines_verdict(db: Engine) -> None:
 
 def test_the_invalid_dish_keeps_its_place_in_menu_order(db: Engine) -> None:
     menu = _menu_of(
-        "wolt",
+        "website",
         [
             (" ", [("d0", "Bread")]),
             ("Mains", [("d1", "Steak"), ("d2", "Napkin"), ("d3", "Pasta")]),
@@ -626,14 +626,14 @@ def test_an_empty_keton_bucket_is_the_rules_rate_limited(db: Engine) -> None:
 # --- the rules reasons ------------------------------------------------------
 
 
-@pytest.mark.parametrize("source", ["tenbis", "scan", "website"])
+@pytest.mark.parametrize("source", ["scan"])
 def test_a_source_not_listed_is_the_rules_not_configured(
     source: str, db: Engine
 ) -> None:
     runtime = FakeRuntime()
-    wolt_only = _settings(KETON_SOURCES="wolt")
+    website_only = _settings(KETON_SOURCES="website")
 
-    result = _run(_menu(source), _context(db, keton=runtime, settings=wolt_only))
+    result = _run(_menu(source), _context(db, keton=runtime, settings=website_only))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
     assert result.cache == "bypass"
@@ -641,7 +641,7 @@ def test_a_source_not_listed_is_the_rules_not_configured(
     assert _rows(db) == 0
 
 
-@pytest.mark.parametrize("source", ["wolt", "tenbis", "scan", "website"])
+@pytest.mark.parametrize("source", ["scan", "website"])
 def test_every_source_with_a_converter_reaches_keton_by_default(
     source: str, db: Engine
 ) -> None:
@@ -654,12 +654,14 @@ def test_every_source_with_a_converter_reaches_keton_by_default(
     assert len(runtime.calls) == 1
 
 
+@pytest.mark.parametrize("source", ["wolt", "tenbis", "tabit"])
 def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
-    db: Engine,
+    source: str, db: Engine
 ) -> None:
-    settings = _settings(KETON_SOURCES="wolt,tabit")
+    """A menu of a platform's that a phone still keeps gets the rules (D69)."""
+    settings = _settings(KETON_SOURCES="website,wolt,tenbis,tabit")
 
-    result = _run(_menu("tabit"), _context(db, keton=FakeRuntime(), settings=settings))
+    result = _run(_menu(source), _context(db, keton=FakeRuntime(), settings=settings))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
 
@@ -667,17 +669,16 @@ def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
 def test_the_default_allow_list_admits_every_source_with_a_converter() -> None:
     settings = _settings()
     assert settings.keton_sources == frozenset(CONVERTERS)
-    for source in ("wolt", "tenbis", "scan", "website"):
+    for source in ("scan", "website"):
         assert keton_classify.keton_reads(source, settings) is True
-    for source in ("tabit", "ontopo"):
+    for source in ("wolt", "tenbis", "tabit", "ontopo"):
         assert keton_classify.keton_reads(source, settings) is False
 
 
 def test_the_allow_list_is_the_setting() -> None:
-    settings = _settings(KETON_SOURCES="tenbis, scan")
-    assert keton_classify.keton_reads("tenbis", settings) is True
+    settings = _settings(KETON_SOURCES="scan")
     assert keton_classify.keton_reads("scan", settings) is True
-    assert keton_classify.keton_reads("wolt", settings) is False
+    assert keton_classify.keton_reads("website", settings) is False
 
 
 def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
@@ -686,9 +687,9 @@ def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
     runtime = FakeRuntime()
     result = asyncio.run(
         keton_classify.classify_with_keton(
-            _menu("tenbis"),
+            _menu("scan"),
             _OPTIONS,
-            _context(db, keton=runtime, settings=_settings(KETON_SOURCES="wolt")),
+            _context(db, keton=runtime, settings=_settings(KETON_SOURCES="website")),
             now=_NOW,
         )
     )
@@ -723,7 +724,7 @@ def test_a_failing_keton_is_the_rules_bad_response(db: Engine) -> None:
 
 def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(db: Engine) -> None:
     runtime = FakeRuntime()
-    menu = _menu_of("wolt", [(" ", [("d0", "Bread")])])
+    menu = _menu_of("website", [(" ", [("d0", "Bread")])])
 
     result = _run(menu, _context(db, keton=runtime))
 
@@ -737,7 +738,7 @@ def test_a_converter_that_loses_a_dish_is_the_rules_bad_response(
     monkeypatch.setattr(
         keton_classify,
         "converter_for",
-        lambda source: lambda menu: wolt.dish_inputs(menu)[1:],
+        lambda source: lambda menu: website.dish_inputs(menu)[1:],
     )
 
     result = _run(_menu(), _context(db, keton=FakeRuntime()))
@@ -900,7 +901,7 @@ def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
 ) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
-        "wolt",
+        "website",
         [
             ("Mains", [("d1", "Steak"), ("d2", "Pasta"), ("d3", "Napkin")]),
             ("More", [("d4", "Pasta salad"), ("d5", "Fish")]),
@@ -932,7 +933,7 @@ def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
 def test_the_cap_counts_invalid_inputs_and_dishes_past_it_apart(db: Engine) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
-        "wolt",
+        "website",
         [(" ", [("d0", "Bread")]), ("Mains", [("d1", "Steak"), ("d2", "Fish")])],
     )
     context = _context(db, keton=runtime, settings=_settings(KETON_MAX_DISHES=2))

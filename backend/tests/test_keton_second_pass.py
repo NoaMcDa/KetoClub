@@ -47,7 +47,7 @@ def _seven() -> Menu:
     """Seven dishes: three under the cap, four past it (one a napkin, which
     Keton calls not a dish)."""
     return _menu_of(
-        "wolt",
+        "website",
         [
             ("Mains", [("d1", "Steak"), ("d2", "Pasta"), ("d3", "Fish")]),
             (
@@ -106,7 +106,7 @@ def test_an_answer_past_the_cap_carries_its_tail(db: Engine) -> None:
 
 
 def test_a_menu_at_the_cap_has_no_tail(db: Engine) -> None:
-    menu = _menu_of("wolt", [("Mains", [("d1", "Steak"), ("d2", "Fish")])])
+    menu = _menu_of("website", [("Mains", [("d1", "Steak"), ("d2", "Fish")])])
 
     result = _classified(menu, _context(db, keton=FakeRuntime(), settings=_capped()))
 

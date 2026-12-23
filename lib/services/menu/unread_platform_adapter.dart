@@ -18,9 +18,6 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// of this platform the device opened before D61 is still served from the
 /// cache while it is fresh or kept; once stale, the cache serves it with
 /// this reason as its stale banner (`CachedMenuRepository`).
-///
-/// The platforms' mappers (`WoltMenuMapper`, `TenBisMenuMapper`) stay:
-/// the golden corpus and Keton's tooling read dish text through them.
 final class UnreadPlatformAdapter implements PlatformMenuAdapter {
   /// Creates the adapter for [source].
   const new(this.source);

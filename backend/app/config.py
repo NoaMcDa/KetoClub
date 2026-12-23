@@ -230,15 +230,15 @@ class Settings(BaseSettings):
     # value fails at startup.
     CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
     # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
-    # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
+    # comma-separated MenuSourceName values ("scan,website"); spaces are
     # ignored, a repeat counts once, "" is none, and an unknown name fails at
     # startup. A plain string, because pydantic-settings would decode a list
     # field as JSON. A source not listed gets the rule engine. Read it as
     # ``keton_sources``. The default is every source with a converter
     # (``app.model.sources.CONVERTERS``), the owner's decision on #504
     # (2026-12-03): "Keton answers everything for now; we will make more
-    # model versions." tabit and ontopo have no converter yet.
-    KETON_SOURCES: str = "wolt,tenbis,scan,website"
+    # model versions." The platforms have none (D69).
+    KETON_SOURCES: str = "scan,website"
     # How many Keton inferences run at once across the whole server (#527).
     # One request's dishes already run as one sorted, batched job, so extra
     # requests wait their turn instead of competing for the same cores.
@@ -713,7 +713,7 @@ class Settings(BaseSettings):
     # GET /v1/suggestions (and /mine), GET /v1/confirmations, the health
     # check and the other cheap GETs.
     IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
-    # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
+    # Every other request: an analysis (/v1/classify), a scan,
     # a website read, a street search, every write (POST /v1/menus,
     # POST /v1/reports, POST /v1/suggestions, POST /v1/confirmations, PUT
     # and DELETE /v1/me), every
@@ -761,11 +761,6 @@ class Settings(BaseSettings):
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.
     CLASSIFY_MAX_BODY_BYTES: int = 786_432
-    # Largest POST /v1/text-menu body in bytes (1.25 MiB, #689): the text's
-    # 100,000 characters, even each one JSON-escaped as a surrogate pair
-    # (12 bytes), plus the options. Over it → 413 payloadTooLarge before
-    # any parsing.
-    TEXT_MENU_MAX_BODY_BYTES: int = 1_310_720
     # Largest body in bytes (64 KiB, #689) of a route whose body is a short
     # query, a URL and its options, or a profile: POST /v1/places/search,
     # /v1/website/fetch and /v1/website-menu, and PUT /v1/me. A 2,048-

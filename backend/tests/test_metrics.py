@@ -19,7 +19,7 @@ from app.config import Settings
 from app.db import build_engine
 from app.keto.models import AnalysisOptionsSnapshot, MenuSourceName, Verdict
 from app.model.runtime_state import NO_BUNDLE
-from app.model.sources import wolt
+from app.model.sources import website
 from app.models import Base
 from app.services import classify, keton_classify, metrics
 from app.services.metrics import (
@@ -227,7 +227,7 @@ def test_the_key_set_is_fixed_whatever_the_labels_carry() -> None:
     free_text = ("Pasta carbonara", "venue-1", "fedcba98", "", "rules ", "+Inf")
 
     for text in free_text:
-        counters.count_menu(text, "wolt")
+        counters.count_menu(text, "website")
         counters.count_menu("keton", text)
         counters.count_dish(text, "orderAsIs")
         counters.count_dish("keton", text)
@@ -245,10 +245,10 @@ def test_the_key_set_is_fixed_whatever_the_labels_carry() -> None:
 def test_a_snapshot_is_a_copy() -> None:
     counters = Metrics()
     snapshot = counters.snapshot()
-    snapshot["menus"]["keton"]["wolt"] = 99
+    snapshot["menus"]["keton"]["website"] = 99
     snapshot["keton"]["fallbacks"]["no_bundle"] = 99
 
-    assert counters.snapshot()["menus"]["keton"]["wolt"] == 0
+    assert counters.snapshot()["menus"]["keton"]["website"] == 0
     assert counters.snapshot()["keton"]["fallbacks"]["no_bundle"] == 0
 
 
@@ -257,9 +257,9 @@ def test_a_snapshot_is_a_copy() -> None:
 
 def test_each_counter_counts_its_own_label_only() -> None:
     counters = Metrics()
-    counters.count_menu("keton", "wolt")
-    counters.count_menu("keton", "wolt")
-    counters.count_menu("cache_hit", "tenbis")
+    counters.count_menu("keton", "website")
+    counters.count_menu("keton", "website")
+    counters.count_menu("cache_hit", "scan")
     counters.count_dish("keton", "modifiable")
     counters.count_dish("rules", "nonKeto")
     counters.count_unclassified(3)
@@ -269,8 +269,8 @@ def test_each_counter_counts_its_own_label_only() -> None:
     counters.count_keton_answer(dishes=4, unsure=1, not_a_dish=2, invalid_input=1)
 
     s = counters.snapshot()
-    assert s["menus"]["keton"]["wolt"] == 2
-    assert s["menus"]["cache_hit"]["tenbis"] == 1
+    assert s["menus"]["keton"]["website"] == 2
+    assert s["menus"]["cache_hit"]["scan"] == 1
     assert sum(sum(row.values()) for row in s["menus"].values()) == 3
     assert s["dishes"]["keton"]["modifiable"] == 1
     assert s["dishes"]["rules"]["nonKeto"] == 1
@@ -388,7 +388,7 @@ def _snapshot(context: classify.ClassifyContext) -> dict[str, Any]:
 def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
     context = _context(db, keton=UnsureRuntime())
     menu = _menu_of(
-        "wolt",
+        "website",
         [
             ("Mains", [("d1", "Steak"), ("d2", "Pasta"), ("d3", "Napkin")]),
             (" ", [("d4", "Bread")]),  # does not validate: the rule engine
@@ -398,7 +398,7 @@ def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
     _run(menu, context)
 
     s = _snapshot(context)
-    assert s["menus"]["keton"]["wolt"] == 1
+    assert s["menus"]["keton"]["website"] == 1
     assert s["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 1, "nonKeto": 1}
     assert sum(s["dishes"]["rules"].values()) == 1
     assert set(s["dishes"]) == {"keton", "rules"}
@@ -417,8 +417,8 @@ def test_a_keton_cache_hit_counts_dishes_but_no_inference(db: Engine) -> None:
     _run(_menu(), context)
 
     s = _snapshot(context)
-    assert s["menus"]["keton"]["wolt"] == 1
-    assert s["menus"]["cache_hit"]["wolt"] == 1
+    assert s["menus"]["keton"]["website"] == 1
+    assert s["menus"]["cache_hit"]["website"] == 1
     assert sum(s["dishes"]["keton"].values()) == 4
     assert s["keton"]["dishes"] == 2  # the fresh answer's only
     assert s["keton"]["inference_seconds"]["count"] == 1
@@ -432,9 +432,9 @@ def _fallbacks(context: classify.ClassifyContext) -> dict[str, int]:
 def test_each_fallback_from_keton_is_counted_by_cause(
     db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    wolt_only = _settings(KETON_SOURCES="wolt")
-    unlisted = _context(db, keton=FakeRuntime(), settings=wolt_only)
-    _run(_menu("tenbis"), unlisted)
+    website_only = _settings(KETON_SOURCES="website")
+    unlisted = _context(db, keton=FakeRuntime(), settings=website_only)
+    _run(_menu("scan"), unlisted)
     assert _fallbacks(unlisted) == {"source_not_listed": 1}
 
     no_bundle = _context(db, keton=NO_BUNDLE)
@@ -442,7 +442,7 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     assert _fallbacks(no_bundle) == {"no_bundle": 1}
 
     no_converter = _context(
-        db, keton=FakeRuntime(), settings=_settings(KETON_SOURCES="wolt,tabit")
+        db, keton=FakeRuntime(), settings=_settings(KETON_SOURCES="website,tabit")
     )
     _run(_menu("tabit"), no_converter)
     assert _fallbacks(no_converter) == {"no_converter": 1}
@@ -454,7 +454,7 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     assert _fallbacks(limited) == {"rate_limited": 1}
 
     invalid = _context(db, keton=FakeRuntime())
-    _run(_menu_of("wolt", [(" ", [("d0", "Bread")])]), invalid)
+    _run(_menu_of("website", [(" ", [("d0", "Bread")])]), invalid)
     assert _fallbacks(invalid) == {"invalid_input": 1}
 
     failing = _context(db, keton=FakeRuntime(error=RuntimeError("boom")))
@@ -498,7 +498,7 @@ def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(db: Engine) -> None
 
     assert _fallbacks(context) == {"queue_timeout": 1}
     s = _snapshot(context)
-    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["menus"]["rules"]["website"] == 1
     assert s["rules_reasons"]["timeout"] == 1
 
     capped = _context(db, keton=FakeRuntime(), settings=_settings(KETON_MAX_DISHES=1))
@@ -515,7 +515,7 @@ def test_a_misaligned_converter_is_an_invalid_input_fallback(
     monkeypatch.setattr(
         keton_classify,
         "converter_for",
-        lambda source: lambda menu: wolt.dish_inputs(menu)[1:],
+        lambda source: lambda menu: website.dish_inputs(menu)[1:],
     )
     context = _context(db, keton=FakeRuntime())
 
@@ -523,7 +523,7 @@ def test_a_misaligned_converter_is_an_invalid_input_fallback(
 
     assert _fallbacks(context) == {"invalid_input": 1}
     s = _snapshot(context)
-    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["menus"]["rules"]["website"] == 1
     assert s["rules_reasons"]["badResponse"] == 1
     assert sum(s["dishes"]["rules"].values()) == 2
 
@@ -538,7 +538,7 @@ def test_the_kill_switch_counts_a_rules_not_configured_answer(
     _run(_menu(), context)
 
     s = _snapshot(context)
-    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["menus"]["rules"]["website"] == 1
     assert s["rules_reasons"] == {
         **dict.fromkeys(RULES_REASONS, 0),
         "notConfigured": 1,
@@ -549,7 +549,7 @@ def test_the_kill_switch_counts_a_rules_not_configured_answer(
 
 def test_an_empty_menu_is_not_counted(db: Engine) -> None:
     context = _context(db, keton=FakeRuntime())
-    empty = _menu_of("wolt", [])
+    empty = _menu_of("website", [])
     assert asyncio.run(classify.classify(empty, _OPTIONS, context, now=_NOW)) is None
 
     assert _zero(_snapshot(context))
@@ -564,7 +564,7 @@ def test_an_empty_keton_bucket_is_counted_as_a_rules_answer(db: Engine) -> None:
     _run(_menu(), context)
 
     s = _snapshot(context)
-    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["menus"]["rules"]["website"] == 1
     assert s["rules_reasons"]["rateLimited"] == 1
     assert _fallbacks(context) == {"rate_limited": 1}
 
@@ -603,7 +603,7 @@ def test_concurrent_answers_are_all_counted(tmp_path: Path) -> None:
         file_db.dispose()
 
     s = _snapshot(context)
-    assert s["menus"]["keton"]["wolt"] == 12
+    assert s["menus"]["keton"]["website"] == 12
     assert s["keton"]["dishes"] == 12
     assert s["keton"]["inference_seconds"]["count"] == 12
 

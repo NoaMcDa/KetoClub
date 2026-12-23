@@ -3,17 +3,16 @@
 ///
 /// Times, over a 60-dish menu (the size the issue budgets for):
 ///
-/// - **decode + map** — `jsonDecode` of a platform payload followed by
-///   `WoltMenuMapper.toMenu` or `TenBisMenuMapper.toMenu`, the step the
-///   issue says moves to `compute` if it exceeds [mappingBudgetMs] on a
-///   phone;
+/// - **decode**: `jsonDecode` of a stored or served menu followed by
+///   `Menu.tryFrom`, the step the issue says moves to `compute` if it
+///   exceeds [mappingBudgetMs] on a phone;
 /// - **fingerprint** — `TextNormaliser.menuFingerprint`, which a refresh
 ///   runs twice to decide whether to reclassify (issue #49);
 /// - **rules engine** — `HeuristicMenuClassifier.classify`, the fallback
 ///   every no-consent or offline open runs.
 ///
-/// The 60-dish payloads are generated in code by [syntheticWoltPayload]
-/// and [syntheticTenBisPayload], not read from disk, so [main] runs
+/// The 60-dish menu is generated in code by [syntheticMenuJson], not read
+/// from disk, so [main] runs
 /// unchanged on a phone (`flutter run --profile -t tool/perf_menu.dart`)
 /// where `test/fixtures/` does not exist. A caller that *can* read the
 /// checked-in fixtures passes them to [runMenuPerf] as [PerfFixture]s, and
@@ -43,15 +42,11 @@ library;
 import 'dart:convert';
 
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 
-/// The per-step budget for decoding and mapping a menu payload on the
+/// The per-step budget for decoding a menu's JSON on the
 /// main thread, in milliseconds: one frame at 60 Hz. Issue #65 moves a
 /// step to `compute` when a phone measurement exceeds it.
 const double mappingBudgetMs = 16;
@@ -63,28 +58,16 @@ const int defaultDishCount = 60;
 /// the wall clock inside a measurement.
 final DateTime _fixedNow = DateTime.utc(2026);
 
-/// Which platform mapper a [PerfFixture]'s payload is fed to.
-enum PerfPayloadFormat {
-  /// A Wolt consumer-assortment payload, mapped by `WoltMenuMapper`.
-  wolt,
-
-  /// A 10bis `Menu` payload, mapped by `TenBisMenuMapper`.
-  tenbis,
-}
-
-/// One checked-in fixture to time decode + map over, in addition to the
-/// synthetic 60-dish payloads [runMenuPerf] always times.
+/// One checked-in menu to time decoding over, in addition to the
+/// synthetic 60-dish menu [runMenuPerf] always times.
 final class PerfFixture {
-  /// Creates a fixture named [name] holding [json] in [format].
-  const new({required this.name, required this.format, required this.json});
+  /// Creates a fixture named [name] holding [json].
+  const new({required this.name, required this.json});
 
   /// A short label for the table, e.g. the fixture's file name.
   final String name;
 
-  /// Which mapper [json] is fed to.
-  final PerfPayloadFormat format;
-
-  /// The raw payload text, exactly as it would arrive over HTTP.
+  /// The menu's JSON text, as the cache or the backend holds it.
   final String json;
 }
 
@@ -100,7 +83,7 @@ final class PerfResult {
     this.budgetMs,
   });
 
-  /// What was timed, e.g. `decode + map (Wolt, synthetic)`.
+  /// What was timed, e.g. `decode (synthetic)`.
   final String label;
 
   /// How many dishes the menu this step ran over held.
@@ -167,66 +150,9 @@ bool _hasSides(int index) => index % 3 == 0;
 /// How many categories the [dishCount] synthetic dishes are spread over.
 int _categoryCount(int dishCount) => dishCount < 6 ? 1 : 6;
 
-/// A Wolt consumer-assortment payload holding [dishCount] dishes in the
-/// shape `WoltMenuMapper` reads: flat `categories`, `items` and `options`
-/// joined by id, item options pointing into `options` by `option_id`,
-/// prices in agorot, photos under `images[].url`.
-Map<String, Object?> syntheticWoltPayload({int dishCount = defaultDishCount}) {
-  final categoryCount = _categoryCount(dishCount);
-  final itemIdsByCategory = List.generate(categoryCount, (_) => <String>[]);
-  final items = <Map<String, Object?>>[];
-  for (var i = 0; i < dishCount; i++) {
-    final (name, description) = _dishText(i);
-    final id = 'dish_$i';
-    itemIdsByCategory[i % categoryCount].add(id);
-    items.add(<String, Object?>{
-      'id': id,
-      'name': '$name #$i',
-      'description': description,
-      'price': 4200 + i * 100,
-      'options': <Map<String, Object?>>[
-        if (_hasSides(i))
-          <String, Object?>{
-            'id': 'item_opt_$i',
-            'option_id': 'opt_sides',
-            'name': _sideGroupName,
-          },
-      ],
-      'images': <Map<String, Object?>>[
-        <String, Object?>{'url': 'https://example.invalid/dish_$i.jpg'},
-      ],
-    });
-  }
-  return <String, Object?>{
-    'categories': <Map<String, Object?>>[
-      for (var c = 0; c < categoryCount; c++)
-        <String, Object?>{
-          'id': 'cat_$c',
-          'name': 'Category $c',
-          'item_ids': itemIdsByCategory[c],
-          'subcategories': <Object?>[],
-        },
-    ],
-    'items': items,
-    'options': <Map<String, Object?>>[
-      <String, Object?>{
-        'id': 'opt_sides',
-        'name': _sideGroupName,
-        'values': <Map<String, Object?>>[
-          for (final (i, value) in _sideValues.indexed)
-            <String, Object?>{'id': 'val_$i', 'name': value, 'price': 0},
-        ],
-      },
-    ],
-  };
-}
-
-/// A 10bis `Menu` payload holding [dishCount] dishes in the shape
-/// `TenBisMenuMapper` reads: a `Data.categoriesList` with nested
-/// `dishList`s, `dishPrice`s and inline `choices` (#468).
-Map<String, Object?> syntheticTenBisPayload({
-  int dishCount = defaultDishCount,
-}) {
+/// The JSON of a menu holding [dishCount] dishes, in the shape
+/// `Menu.tryFrom` reads.
+Map<String, Object?> syntheticMenuJson({int dishCount = defaultDishCount}) {
   final categoryCount = _categoryCount(dishCount);
   final dishesByCategory = List.generate(
     categoryCount,
@@ -235,34 +161,31 @@ Map<String, Object?> syntheticTenBisPayload({
   for (var i = 0; i < dishCount; i++) {
     final (name, description) = _dishText(i);
     dishesByCategory[i % categoryCount].add(<String, Object?>{
-      'dishId': 1000 + i,
-      'dishName': '$name #$i',
-      'dishDescription': description,
-      'dishPrice': 42.0 + i,
-      'dishImageUrl': 'https://example.invalid/dish_$i.jpg',
-      'choices': <Map<String, Object?>>[
+      'id': 'dish_$i',
+      'name': '$name #$i',
+      'description': description,
+      'price': 42.0 + i,
+      'options': <Map<String, Object?>>[
         if (_hasSides(i))
-          <String, Object?>{
-            'textBeforeChoosing': _sideGroupName,
-            'subs': <Map<String, Object?>>[
-              for (final value in _sideValues) <String, Object?>{'name': value},
-            ],
-          },
+          <String, Object?>{'name': _sideGroupName, 'values': _sideValues},
       ],
     });
   }
   return <String, Object?>{
-    'Success': true,
-    'Data': <String, Object?>{
-      'categoriesList': <Map<String, Object?>>[
-        for (var c = 0; c < categoryCount; c++)
-          <String, Object?>{
-            'categoryID': c,
-            'categoryName': 'Category $c',
-            'dishList': dishesByCategory[c],
-          },
-      ],
+    'venueRef': <String, Object?>{
+      'source': 'website',
+      'platformId': 'perf-harness',
     },
+    'currency': 'ILS',
+    'fetchedAt': _fixedNow.toIso8601String(),
+    'categories': <Map<String, Object?>>[
+      for (var c = 0; c < categoryCount; c++)
+        <String, Object?>{
+          'id': 'cat_$c',
+          'name': 'Category $c',
+          'dishes': dishesByCategory[c],
+        },
+    ],
   };
 }
 
@@ -275,39 +198,17 @@ final class _FixedClock implements Clock {
   DateTime now() => _fixedNow;
 }
 
-/// Decodes [json] and maps it with the mapper for [format], returning
-/// the menu; throws [StateError] if the mapper rejects it, since a
-/// harness timing a failure path would report a meaningless number.
-Menu decodeAndMap(String json, PerfPayloadFormat format) {
+/// Decodes [json] into a menu; throws [StateError] when it is not one,
+/// since a harness timing a failure path would report a
+/// meaningless number.
+Menu decodeMenu(String json) {
   final decoded = jsonDecode(json);
   if (decoded is! Map<String, Object?>) {
     throw StateError('payload is not a JSON object');
   }
-  final ref = VenueRef(
-    source: switch (format) {
-      PerfPayloadFormat.wolt => MenuSource.wolt,
-      PerfPayloadFormat.tenbis => MenuSource.tenbis,
-    },
-    platformId: 'perf-harness',
-  );
-  final result = switch (format) {
-    PerfPayloadFormat.wolt => WoltMenuMapper.toMenu(
-      decoded,
-      ref: ref,
-      fetchedAt: _fixedNow,
-    ),
-    PerfPayloadFormat.tenbis => TenBisMenuMapper.toMenu(
-      decoded,
-      ref: ref,
-      fetchedAt: _fixedNow,
-    ),
-  };
-  return switch (result) {
-    MenuFetched(:final menu) => menu,
-    MenuFetchFailed(:final reason) => throw StateError(
-      'the ${format.name} mapper rejected the payload: $reason',
-    ),
-  };
+  final menu = Menu.tryFrom(decoded);
+  if (menu == null) throw StateError('payload is not a menu');
+  return menu;
 }
 
 /// Times [body] [runs] times after [warmup] untimed calls, returning the
@@ -337,9 +238,9 @@ Future<(double, double)> _time(
 /// Runs every measurement and returns one [PerfResult] per step, in the
 /// order the table prints them.
 ///
-/// Always times the synthetic [dishCount]-dish Wolt and 10bis payloads,
-/// then each of [fixtures] (decode + map only), then fingerprinting and
-/// the rules engine over the synthetic Wolt menu.
+/// Always times the synthetic [dishCount]-dish menu, then each of
+/// [fixtures] (decode only), then fingerprinting and the rules engine
+/// over the synthetic menu.
 /// [runs] measured calls follow [warmup] untimed ones for every step, so
 /// the JIT's first-call compilation is not billed to the first sample.
 Future<List<PerfResult>> runMenuPerf({
@@ -351,16 +252,12 @@ Future<List<PerfResult>> runMenuPerf({
   if (runs < 1) throw ArgumentError.value(runs, 'runs', 'must be positive');
   final results = <PerfResult>[];
 
-  Future<void> timeMapping(
-    String label,
-    String json,
-    PerfPayloadFormat format,
-  ) async {
-    // Mapped once untimed, both to fail fast on a bad payload and to
+  Future<void> timeDecoding(String label, String json) async {
+    // Decoded once untimed, both to fail fast on a bad payload and to
     // learn its dish count for the table.
-    final menu = decodeAndMap(json, format);
+    final menu = decodeMenu(json);
     final (median, max) = await _time(
-      () async => decodeAndMap(json, format),
+      () async => decodeMenu(json),
       runs: runs,
       warmup: warmup,
     );
@@ -376,27 +273,13 @@ Future<List<PerfResult>> runMenuPerf({
     );
   }
 
-  final woltJson = jsonEncode(syntheticWoltPayload(dishCount: dishCount));
-  final tenbisJson = jsonEncode(syntheticTenBisPayload(dishCount: dishCount));
-  await timeMapping(
-    'decode + map (Wolt, synthetic)',
-    woltJson,
-    PerfPayloadFormat.wolt,
-  );
-  await timeMapping(
-    'decode + map (10bis, synthetic)',
-    tenbisJson,
-    PerfPayloadFormat.tenbis,
-  );
+  final syntheticJson = jsonEncode(syntheticMenuJson(dishCount: dishCount));
+  await timeDecoding('decode (synthetic)', syntheticJson);
   for (final fixture in fixtures) {
-    await timeMapping(
-      'decode + map (${fixture.name})',
-      fixture.json,
-      fixture.format,
-    );
+    await timeDecoding('decode (${fixture.name})', fixture.json);
   }
 
-  final menu = decodeAndMap(woltJson, PerfPayloadFormat.wolt);
+  final menu = decodeMenu(syntheticJson);
   final menuDishes = menu.allDishes.length;
 
   final (fingerprintMedian, fingerprintMax) = await _time(
@@ -462,7 +345,7 @@ String formatPerfTable(List<PerfResult> results) {
   return buffer.toString();
 }
 
-/// Times the synthetic 60-dish menus and prints the table.
+/// Times the synthetic 60-dish menu and prints the table.
 ///
 /// Run on a device with `flutter run --profile -t tool/perf_menu.dart`;
 /// on the host, `flutter test test/tool/perf_menu_test.dart` prints the

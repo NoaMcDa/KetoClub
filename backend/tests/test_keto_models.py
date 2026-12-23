@@ -35,7 +35,6 @@ from app.schemas import (
     ClassifyResponse,
     ScannedMenuResponse,
     ScanRequest,
-    TextMenuRequest,
     WebsiteMenuRequest,
     WebsiteMenuResponse,
     known_dietary_constraints,
@@ -631,11 +630,7 @@ def test_scanned_and_website_responses() -> None:
     assert to_json(website)["analysis"] is None
 
 
-def test_text_and_website_requests_are_bounded() -> None:
-    assert TextMenuRequest.model_validate({"text": "Steak 90", "options": _OPTIONS})
-    for text in ("", "x" * 100_001):
-        with pytest.raises(ValidationError):
-            TextMenuRequest.model_validate({"text": text, "options": _OPTIONS})
+def test_website_requests_are_bounded() -> None:
     assert WebsiteMenuRequest.model_validate(
         {"url": "https://example.com", "options": _OPTIONS}
     ).url == ("https://example.com")

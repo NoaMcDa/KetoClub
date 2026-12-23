@@ -63,28 +63,6 @@ release runbook (`docs/MODEL_RELEASE.md`).
       Keton's or the server's rules verdicts, and a photographed page is read
       (D33).
 
-### Fixtures (#22, #44)
-
-The Wolt and 10bis menu fixtures (`wolt_inventa_menu.json`,
-`tenbis_inventa_menu.json`) are invented menus in the shape of real replies
-(the owner's decision of 2026-12-08, `test/fixtures/README.md`); a real reply
-is never committed. Check the upstream shape against a live venue when it
-may have drifted, or at least once before a release that changes either
-adapter or mapper, and carry any change of shape into the invented fixtures.
-
-- [ ] Wolt: `tool/record_wolt_fixture.sh <venue-slug>` directly against Wolt
-      (it sends the web-client headers, redacts, writes the `_fixture_note`
-      and runs the shape test); compare, then delete the recording. An
-      empty body means Wolt moved the menu endpoint again (#168). The
-      backend has no proxy route to record through any more
-      (architecture.md D39).
-- [ ] 10bis: record the menu directly, outside the repository;
-      `test/fixtures/README.md` has the curl. The backend has no proxy
-      route for it any more (architecture.md D39).
-- [ ] Both curls need a machine with a real network path to
-      `consumer-api.wolt.com` and `www.10bis.co.il`; neither is reachable
-      from this repository's sandbox or CI.
-
 ### Release builds
 
 - [ ] Web: built and served by **Firebase Hosting** (architecture.md D65),
@@ -296,7 +274,6 @@ and undo what was published if one slipped through.
 | Limitation | Detail |
 |---|---|
 | No Wolt or 10bis menus | Komeet opens no Wolt or 10bis menu on any device (D39, D61): a link to one says so and points to the Scan tab and the restaurant's own website. The map lists restaurants from OpenStreetMap |
-| 10bis fixture is invented | `test/fixtures/tenbis_inventa_menu.json` is an invented 38-dish menu in the shape of a real reply (#468); no build has fetched a live 10bis menu on a phone yet |
 | Mobile without the backend define is rules-only | Analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |
 
@@ -360,15 +337,14 @@ about Keton. Fill the rows in during #166.
 
 ### Main-thread steps on a phone
 
-`tool/perf_menu.dart` times decode + map (Wolt and 10bis), the menu
+`tool/perf_menu.dart` times decoding a menu's JSON, the menu
 fingerprint and the rules engine over generated 60-dish menus (the reply
 parse step went with the parser, D34). `tool/README.md` has the commands. Only a `--profile` run on the
 device counts; the host numbers from `flutter test` do not.
 
 | Step (60 dishes) | iOS median / max ms | Android median / max ms |
 |---|---|---|
-| decode + map (Wolt, synthetic) | | |
-| decode + map (10bis, synthetic) | | |
+| decode (synthetic) | | |
 | fingerprint | | |
 | rules engine | | |
 

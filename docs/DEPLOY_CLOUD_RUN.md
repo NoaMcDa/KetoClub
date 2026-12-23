@@ -887,8 +887,8 @@ sends a 5-dish warm-up, then one menu at a time. Each request is a whole
 `POST /v1/classify` over HTTP, from send to answer, of a menu the analysis
 cache has never seen. Two kinds of menu:
 
-- **pool**: Hebrew dishes of committed fixtures (`wolt_inventa_menu.json`,
-  `tenbis_inventa_menu.json` and the golden corpus's menus), 237 unique
+- **pool**: Hebrew dishes of committed fixtures (today's
+  `test/fixtures/menus/` and the golden corpus's menus), 237 unique
   dishes in a fixed shuffle, from the start again past the end. Their text
   is shorter than real dishes' (median 37 tokens a dish against the real
   Wolt median of 79), so they are the light case. A few do not validate and

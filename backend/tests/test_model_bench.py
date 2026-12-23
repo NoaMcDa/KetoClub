@@ -14,7 +14,7 @@ from app.keto.models import Menu, to_json
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import MANDATORY_MARK, PAID_MARK, dish_text
 from app.model.runtime import load_bundle
-from app.model.sources import wolt
+from app.model.sources import website
 from app.services.analysis_cache import menu_digest
 from tests.keton_bundle import build_bundle
 from tools.model_bench import (
@@ -48,14 +48,14 @@ from tools.model_bench import (
     time_runs,
 )
 
-_FIXTURE = Path(__file__).resolve().parents[2] / "test" / "fixtures"
+_FIXTURE = Path(__file__).resolve().parents[2] / "test" / "fixtures" / "menus"
 
 
 @pytest.mark.parametrize("dishes", [1, 60, 150])
 def test_the_generator_gives_that_many_valid_keton_inputs(dishes: int) -> None:
     menu = generate_menu(dishes, seed=1)
     assert len(menu.all_dishes()) == dishes
-    inputs = wolt.dish_inputs(menu)
+    inputs = website.dish_inputs(menu)
     assert len(inputs) == dishes
     assert all(isinstance(d, KetonDishInput) for _, d in inputs)
     assert len(dish_inputs(menu)) == dishes
@@ -72,10 +72,10 @@ def test_the_same_seed_gives_the_same_menu_and_another_seed_another() -> None:
 def test_a_generated_menu_is_a_wire_menu() -> None:
     menu = generate_menu(60, seed=7)
     assert Menu.model_validate(to_json(menu)) == menu
-    assert menu.venue_ref.source == "wolt"
+    assert menu.venue_ref.source == "website"
 
 
-def test_the_menu_is_hebrew_from_the_word_list_with_both_marks() -> None:
+def test_the_menu_is_hebrew_from_the_word_list() -> None:
     menus = [generate_menu(150, seed=s) for s in range(3)]
     words = set(WORDS)
     texts = []
@@ -88,8 +88,9 @@ def test_the_menu_is_hebrew_from_the_word_list_with_both_marks() -> None:
                 assert all(set(v.split()) <= words for v in option.values)
         texts += [dish_text(d) for d in dish_inputs(menu)]
     joined = "\n".join(texts)
-    assert MANDATORY_MARK in joined
-    assert PAID_MARK in joined
+    # The website converter does not know which group is mandatory or paid.
+    assert MANDATORY_MARK not in joined
+    assert PAID_MARK not in joined
 
 
 def test_the_shape_follows_the_measured_quantiles() -> None:
@@ -163,7 +164,7 @@ def test_the_loop_warms_up_untimed_then_times_each_run() -> None:
 
 
 def test_the_committed_wolt_fixture_maps_to_56_valid_dishes() -> None:
-    menu = fixture_menu(_FIXTURE / "wolt_inventa_menu.json")
+    menu = fixture_menu(_FIXTURE / "inventa_with_options.json")
     assert len(dish_inputs(menu)) == 56
 
 
@@ -175,7 +176,7 @@ def test_a_file_the_mapper_refuses_is_an_error(tmp_path: Path) -> None:
 
 
 def test_the_bench_menus_are_60_150_and_the_fixture() -> None:
-    menus = bench_menus(_FIXTURE / "wolt_inventa_menu.json")
+    menus = bench_menus(_FIXTURE / "inventa_with_options.json")
     assert {k: len(m.all_dishes()) for k, m in menus.items()} == {
         "gen60": 60,
         "gen150": 150,
@@ -352,7 +353,7 @@ def test_a_measure_reports_the_load_the_menus_and_each_dish(tmp_path: Path) -> N
         max_length=64,
         runs=2,
         warmup=0,
-        fixture=_FIXTURE / "wolt_inventa_menu.json",
+        fixture=_FIXTURE / "inventa_with_options.json",
         per_dish=True,
     )
     assert result["cpus"] is None
@@ -389,7 +390,7 @@ def test_a_pool_menu_has_that_many_valid_dishes_with_unique_ids(dishes: int) -> 
     assert len(menu.all_dishes()) == dishes
     assert len({d.id for d in menu.all_dishes()}) == dishes
     assert len({c.id for c in menu.categories}) == len(menu.categories)
-    assert all(isinstance(d, KetonDishInput) for _, d in wolt.dish_inputs(menu))
+    assert all(isinstance(d, KetonDishInput) for _, d in website.dish_inputs(menu))
     assert [d.name for d in menu.all_dishes()][: min(dishes, len(pool))] == [
         d.name for _, d in pool[:dishes]
     ]
@@ -400,7 +401,7 @@ def test_repeats_read_the_same_text_but_are_never_a_cache_hit() -> None:
     first, second = pool_menu(pool, 150, repeat=0), pool_menu(pool, 150, repeat=1)
 
     def texts(menu: Menu) -> list[str]:
-        return [dish_text(d) for _, d in wolt.dish_inputs(menu)]  # type: ignore[arg-type]
+        return [dish_text(d) for _, d in website.dish_inputs(menu)]  # type: ignore[arg-type]
 
     assert texts(first) == texts(second)
     assert menu_digest(first) != menu_digest(second)
@@ -412,7 +413,7 @@ def test_a_tag_keeps_the_text_and_moves_the_cache_key() -> None:
         once, again = tagged_menu(menu, "t1-"), tagged_menu(menu, "t2-")
 
         def texts(m: Menu) -> list[str]:
-            return [dish_text(d) for _, d in wolt.dish_inputs(m)]  # type: ignore[arg-type]
+            return [dish_text(d) for _, d in website.dish_inputs(m)]  # type: ignore[arg-type]
 
         assert texts(once) == texts(again) == texts(menu)
         assert len({menu_digest(menu), menu_digest(once), menu_digest(again)}) == 3

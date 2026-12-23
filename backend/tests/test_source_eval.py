@@ -66,7 +66,7 @@ def test_read_labels_takes_either_shape_and_refuses_bad_rows() -> None:
 
 
 def test_load_menu_reads_a_bare_or_wrapped_menu() -> None:
-    menu = _menu("tenbis")
+    menu = _menu("scan")
     assert load_menu(to_json(menu)) == menu
     assert load_menu({"url": "u", "menu": to_json(menu)}) == menu
 
@@ -83,7 +83,7 @@ def _card(bundle: Path) -> dict[str, Any]:
     return card
 
 
-@pytest.mark.parametrize("source", ["tenbis", "website"])
+@pytest.mark.parametrize("source", ["scan", "website"])
 def test_venue_answers_runs_the_served_path_and_the_rule_engine(
     bundle: Path, source: str
 ) -> None:
@@ -112,7 +112,7 @@ def test_venue_answers_gives_an_invalid_input_to_the_rule_engine(
 ) -> None:
     runtime = load_bundle(bundle, batch_size=2, threads=1)
     answers = venue_answers(
-        _menu("tenbis", blank_category=True),
+        _menu("scan", blank_category=True),
         runtime.infer,
         runtime.card_settings,
         _card(bundle),
@@ -160,7 +160,7 @@ def _write_run(tmp_path: Path, bundle: Path, labels: list[dict[str, Any]]) -> li
     menus = tmp_path / "menus"
     menus.mkdir(exist_ok=True)
     (menus / "v1.json").write_text(
-        json.dumps({"menu": to_json(_menu("tenbis"))}), encoding="utf-8"
+        json.dumps({"menu": to_json(_menu("scan"))}), encoding="utf-8"
     )
     (menus / "v2.json").write_text(
         json.dumps(to_json(_menu("website"))), encoding="utf-8"
@@ -195,7 +195,7 @@ def test_main_scores_a_labelled_set(tmp_path: Path, bundle: Path) -> None:
     assert "the rule engine (classify_heuristic)" in text
     assert "steak" not in text  # no dish text is printed
     result = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
-    assert result["sources"] == {"tenbis": 1, "website": 1}
+    assert result["sources"] == {"scan": 1, "website": 1}
     rows = [
         json.loads(line)
         for line in (tmp_path / "verdicts.jsonl").read_text("utf-8").splitlines()

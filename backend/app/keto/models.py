@@ -169,7 +169,7 @@ class DishOption(WireModel):
 
     ``required`` (whether the diner must choose from the group) and ``paid``
     (whether each value costs extra, parallel to ``values``) are facts only
-    Wolt supplies today (#516); every other source leaves both null. Both are
+    Wolt supplied (#516), until D69; every other source leaves both null. Both are
     read tolerantly, as Dart does: ``required`` is null unless it is a bool,
     ``paid`` is null unless it is a list of bools as long as ``values``. A
     wrong type never fails the entry, and an entry written before these

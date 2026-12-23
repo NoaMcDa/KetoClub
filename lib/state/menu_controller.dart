@@ -344,11 +344,11 @@ final class MenuController extends ChangeNotifier {
   /// The restaurant name from [menu], when the source platform named it;
   /// null otherwise.
   ///
-  /// **Null is the normal case here, not the exception.** Wolt's
-  /// consumer-assortment payload does not name the venue (see
-  /// `WoltMenuMapper`). A header reading this value falls back to
-  /// something else — the pasted venue reference, per [Menu.venueName]'s
-  /// own doc comment — never to a placeholder guessed in this class.
+  /// **Null is the normal case here, not the exception.** A pasted or
+  /// scanned menu does not name its restaurant. A header reading this value
+  /// falls back to something else (the pasted venue reference, per
+  /// [Menu.venueName]'s own doc comment), never to a placeholder guessed in
+  /// this class.
   String? get venueName => _menu?.venueName;
 
   /// The name the visit history remembers for the open venue (issue #307),

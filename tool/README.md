@@ -5,18 +5,6 @@
 The gate. See `CLAUDE.md` / `architecture.md` §18.5 — run
 `flock /tmp/ketoclub.lock tool/check.sh` before pushing.
 
-## `record_wolt_fixture.sh` — re-record the Wolt fixture (issue #22)
-
-`test/fixtures/wolt_inventa_menu.json` is an invented menu in the shape of
-Wolt's consumer-assortment endpoint, the one `WoltMenuAdapter` fetched (issue
-#168) until D61 removed it, and the shape `WoltMenuMapper` still reads for the
-golden corpus; a real reply is never committed (`test/fixtures/README.md`). This
-script records a venue, to check the live shape, from any machine that can
-reach `consumer-api.wolt.com` — this repository's build environment cannot.
-Delete the recording once compared. It sends the web-client header set the recording needed and fails
-loudly on an empty body, the symptom that retired Wolt's older menu
-endpoint.
-
 ## `perf_menu.dart`: main-thread timings for a 60-dish menu (issue #65)
 
 Times the CPU-bound steps of opening a menu, on the thread that also draws
@@ -24,11 +12,11 @@ frames, over generated 60-dish menus:
 
 | Step | What runs | Budget |
 |---|---|---|
-| decode + map (Wolt / 10bis) | `jsonDecode` then `WoltMenuMapper.toMenu` / `TenBisMenuMapper.toMenu` | 16 ms |
+| decode | `jsonDecode` then `Menu.tryFrom` | 16 ms |
 | fingerprint | `TextNormaliser.menuFingerprint` (a refresh runs it twice) | none, informational |
 | rules engine | `HeuristicMenuClassifier.classify` | none, informational |
 
-The 16 ms budget is one frame at 60 Hz. Issue #65's rule: if decode + map
+The 16 ms budget is one frame at 60 Hz. Issue #65's rule: if decoding
 takes longer than that **on a phone**, that step moves to `compute`. Nothing has been moved yet. The move depends on a phone
 measurement, and `compute` gains nothing on web, where it runs on the
 main thread anyway.
@@ -49,8 +37,7 @@ It cannot be run with `dart run`: everything it times imports
   flutter test test/tool/perf_menu_test.dart --reporter expanded
   ```
   One test prints the same table with the two checked-in fixtures
-  (`test/fixtures/wolt_inventa_menu.json`,
-  `tenbis_inventa_menu.json`) added as extra decode + map rows. These are
+  (`test/fixtures/menus/`) added as extra decode rows. These are
   unoptimised JIT timings on a desktop CPU. The test asserts no duration,
   so CI never fails on a slow runner.
 
@@ -89,13 +76,12 @@ D39), so the web build no longer renders a Wolt list or menu.
 so a Python port of it can be proven byte-equal to the Dart source of
 truth. `golden_corpus.dart` holds the inputs (edge-case strings, rule
 texts and dishes, hand-built bilingual menus, pasted texts, scanned menus
-and hand-built analyses, synthetic platform payloads, website pages);
+and hand-built analyses, website pages);
 `golden_export.dart` runs the real Dart code over them, the vocabulary in
 `lib/utils/constants.dart` and the fixtures in `test/fixtures/`, and
 returns one JSON document per file: the vocabulary, the normaliser, menu
 fingerprints, the rule engine, the heuristic classifier, pasted menus,
-website pages, the Wolt and 10bis mappers, Wolt venues, dish kinds and the
-keto score. Every file is written with
+website pages, dish kinds, the keto score and the menu's language. Every file is written with
 sorted keys, two-space indentation and a fixed clock, so a rebuild is
 byte-identical.
 

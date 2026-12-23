@@ -117,7 +117,7 @@ async def _settled(log: PredictionLog) -> None:
     raise AssertionError("writes still pending")
 
 
-def _document(*keys: str, source: str = "wolt") -> dict[str, Any]:
+def _document(*keys: str, source: str = "website") -> dict[str, Any]:
     return {
         "bundle_version": "0.4",
         "source": source,
@@ -134,7 +134,7 @@ def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
         "CLASSIFIER_ENGINE": "keton",
-        "KETON_SOURCES": "wolt,scan",
+        "KETON_SOURCES": "website,scan",
     }
     fields.update(overrides)
     return Settings(**fields)  # type: ignore[arg-type]
@@ -164,7 +164,7 @@ def _context(
 
 
 def _menu(
-    source: str = "wolt",
+    source: str = "website",
     dishes: Sequence[tuple[str, str]] = (
         ("d1", "Steak with fries"),
         ("d2", "Pasta carbonara"),
@@ -236,7 +236,7 @@ def test_a_dish_has_exactly_its_keys() -> None:
         logits={head: [0.5, -1.0] for head in HEADS},
         decision=decision,
         bundle_version="0.4",
-        source="wolt",
+        source="website",
     )
 
     assert set(dish) == set(DISH_KEYS)
@@ -252,7 +252,7 @@ def test_a_dish_has_exactly_its_keys() -> None:
         "flags": [],
         "confidence": decision.confidence,
     }
-    assert dish["key"] == record_key("wolt", "0.4", _INPUT)
+    assert dish["key"] == record_key("website", "0.4", _INPUT)
     json.dumps(dish)
 
 
@@ -262,7 +262,7 @@ def test_a_document_has_exactly_its_keys_and_expires_after_the_retention() -> No
     [document] = prediction_documents(
         [{"key": "a"}, {"key": "b"}],
         bundle_version="0.4",
-        source="wolt",
+        source="website",
         created_at=later,
         retention_days=90,
     )
@@ -272,14 +272,18 @@ def test_a_document_has_exactly_its_keys_and_expires_after_the_retention() -> No
     assert document["created_at"].utcoffset() == timedelta(0)
     assert document["expires_at"] == _NOW + timedelta(days=90)
     assert [dish["key"] for dish in document["dishes"]] == ["a", "b"]
-    assert (document["bundle_version"], document["source"]) == ("0.4", "wolt")
+    assert (document["bundle_version"], document["source"]) == ("0.4", "website")
 
 
 def test_a_long_menu_is_split_so_no_document_passes_the_limit() -> None:
     dishes = [{"key": str(n)} for n in range(MAX_DISHES_PER_DOCUMENT * 2 + 1)]
 
     documents = prediction_documents(
-        dishes, bundle_version="0.4", source="wolt", created_at=_NOW, retention_days=1
+        dishes,
+        bundle_version="0.4",
+        source="website",
+        created_at=_NOW,
+        retention_days=1,
     )
 
     assert [len(d["dishes"]) for d in documents] == [
@@ -292,7 +296,11 @@ def test_a_long_menu_is_split_so_no_document_passes_the_limit() -> None:
     ]
     assert (
         prediction_documents(
-            [], bundle_version="0.4", source="wolt", created_at=_NOW, retention_days=1
+            [],
+            bundle_version="0.4",
+            source="website",
+            created_at=_NOW,
+            retention_days=1,
         )
         == []
     )
@@ -302,17 +310,17 @@ def test_the_key_is_sha256_of_source_version_and_sorted_input() -> None:
     reordered = dict(reversed(list(_INPUT.items())))
     expected = hashlib.sha256(
         json.dumps(
-            {"bundle_version": "0.4", "input": _INPUT, "source": "wolt"},
+            {"bundle_version": "0.4", "input": _INPUT, "source": "website"},
             sort_keys=True,
             ensure_ascii=False,
             separators=(",", ":"),
         ).encode("utf-8")
     ).hexdigest()
 
-    assert record_key("wolt", "0.4", _INPUT) == expected
-    assert record_key("wolt", "0.4", reordered) == expected
-    assert record_key("tenbis", "0.4", _INPUT) != expected
-    assert record_key("wolt", "0.5", _INPUT) != expected
+    assert record_key("website", "0.4", _INPUT) == expected
+    assert record_key("website", "0.4", reordered) == expected
+    assert record_key("scan", "0.4", _INPUT) != expected
+    assert record_key("website", "0.5", _INPUT) != expected
 
 
 def test_neither_builder_takes_an_install_id_or_a_request() -> None:
@@ -344,7 +352,7 @@ def test_one_analysis_is_one_document_with_every_dish_keton_decided() -> None:
     assert result.cache == "miss"
     [document] = writer.documents
     assert set(document) == set(DOCUMENT_KEYS)
-    assert (document["source"], document["bundle_version"]) == ("wolt", "0.4")
+    assert (document["source"], document["bundle_version"]) == ("website", "0.4")
     assert document["created_at"] == _NOW
     assert document["expires_at"] == _NOW + timedelta(days=90)
     for dish in document["dishes"]:
@@ -456,11 +464,11 @@ def test_a_skipped_source_is_not_logged() -> None:
     results = _classify(
         _context(_log(writer), settings=settings),
         _menu("scan"),
-        _menu("wolt", dishes=(("d5", "Fish"),)),
+        _menu("website", dishes=(("d5", "Fish"),)),
     )
 
     assert all(r.analysis.engine.kind == "model" for r in results)
-    assert [document["source"] for document in writer.documents] == ["wolt"]
+    assert [document["source"] for document in writer.documents] == ["website"]
 
 
 def test_an_unknown_skipped_source_fails_at_startup() -> None:
@@ -835,7 +843,7 @@ def test_a_skipped_source_counts_a_skipped_batch() -> None:
         _log(FakeWriter(), metrics=metrics), settings=settings, metrics=metrics
     )
 
-    _classify(context, _menu("scan"), _menu("wolt", dishes=(("d5", "Fish"),)))
+    _classify(context, _menu("scan"), _menu("website", dishes=(("d5", "Fish"),)))
 
     block = _block(metrics)
     assert block["skipped_source_batches"] == 1
@@ -986,7 +994,7 @@ def test_the_route_logs_one_document_to_the_store_and_no_install_id(
     document = json.loads(row.document_json)
     assert set(document) == set(DOCUMENT_KEYS)
     assert len(document["dishes"]) == len(menu.all_dishes())
-    assert document["source"] == "wolt" and document["bundle_version"] == "0.4"
+    assert document["source"] == "website" and document["bundle_version"] == "0.4"
     assert row.expires_at - row.created_at == timedelta(days=90)
     stored = row.document_json + row.id
     for secret in (INSTALL_ID, INSTALL_ID[:8], "testclient", "testserver"):

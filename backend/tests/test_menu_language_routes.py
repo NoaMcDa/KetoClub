@@ -1,7 +1,7 @@
 """A menu in a language no engine answers yet, on every route (D40, #579).
 
 Today that is English, and since #632 any language but Hebrew (422
-``otherLanguage``): ``/v1/classify``, ``/v1/text-menu`` and
+``otherLanguage``): ``/v1/classify`` and
 ``/v1/scan`` answer 422 ``unsupportedLanguage`` with nothing spent, cached
 or stored; ``/v1/website-menu`` answers the menu with no analysis and stores
 nothing; ``POST /v1/menus`` refuses it. A Hebrew menu that names some dishes
@@ -85,7 +85,7 @@ _ARABIC_PDF = text_pdf(
 )
 
 
-def _menu(*names: str, source: str = "wolt") -> dict[str, Any]:
+def _menu(*names: str, source: str = "website") -> dict[str, Any]:
     """A one-category menu, one dish per name, as the app's ``toJson``."""
     return {
         "venueRef": {"source": source, "platformId": "language-venue"},
@@ -120,7 +120,7 @@ def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> i
 @pytest.fixture
 def keton_client(keton_bundle: Path) -> Iterator[TestClient]:
     """Keton on for every source a route can name, with a roomy bucket."""
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan,website")
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="scan,website")
     with client(app_settings) as test_client:
         yield test_client
 
@@ -173,42 +173,6 @@ def test_classify_serves_a_hebrew_menu_with_english_names(
 
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"]["kind"] == "model"
-
-
-# --- /v1/text-menu --------------------------------------------------------
-
-
-def _paste(test_client: TestClient, text: str) -> httpx.Response:
-    return test_client.post(
-        "/v1/text-menu", json={"text": text, "options": _OPTIONS}, headers=HEADERS
-    )
-
-
-def test_text_menu_refuses_pasted_english(keton_client: TestClient) -> None:
-    response = _paste(keton_client, "Grilled salmon 68\nCaesar salad 39\nRibeye 112")
-
-    assert response.status_code == 422
-    assert response.json() == _UNSUPPORTED
-    assert _rows(keton_client, AnalysisCache) == 0
-
-
-def test_text_menu_refuses_pasted_russian(keton_client: TestClient) -> None:
-    response = _paste(
-        keton_client, "Греческий салат 42\nЛосось на гриле 78\nШницель 60"
-    )
-
-    assert response.status_code == 422
-    assert response.json() == _OTHER
-    assert _rows(keton_client, AnalysisCache) == 0
-
-
-def test_text_menu_serves_pasted_hebrew_with_an_english_name(
-    keton_client: TestClient,
-) -> None:
-    response = _paste(keton_client, "סלמון על הגריל 68\nCaesar salad 39\nשניצל 52")
-
-    assert response.status_code == 200
-    assert response.json()["analysis"] is not None
 
 
 # --- /v1/scan -------------------------------------------------------------
@@ -304,9 +268,7 @@ def test_website_menu_answers_an_english_menu_unanalysed_and_unstored(
             200, content=_ENGLISH_PDF, headers={"content-type": "application/pdf"}
         )
     )
-    app = create_app(
-        settings=keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
-    )
+    app = create_app(settings=keton_settings(keton_bundle, KETON_SOURCES="website"))
 
     async def resolve(host: str) -> list[str]:
         return [_PUBLIC]
@@ -340,9 +302,7 @@ def test_website_menu_names_a_russian_pdf_other_language(
             200, content=_RUSSIAN_PDF, headers={"content-type": "application/pdf"}
         )
     )
-    app = create_app(
-        settings=keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
-    )
+    app = create_app(settings=keton_settings(keton_bundle, KETON_SOURCES="website"))
 
     async def resolve(host: str) -> list[str]:
         return [_PUBLIC]
@@ -412,7 +372,7 @@ def test_the_store_keeps_a_hebrew_menu_with_english_names(
 
 _BILINGUAL_COPIES = ["Grilled salmon", "Schnitzel", "Greek salad", "Fish of the day"]
 _BILINGUAL: dict[str, Any] = {
-    "venueRef": {"source": "wolt", "platformId": "bilingual-venue"},
+    "venueRef": {"source": "website", "platformId": "bilingual-venue"},
     "currency": "ILS",
     "fetchedAt": "2026-12-08T10:00:00.000Z",
     "categories": [
@@ -462,18 +422,6 @@ def test_classify_judges_only_the_hebrew_part_of_a_bilingual_menu(
     # The cache holds the Hebrew part's analysis: the copies are added once.
     assert again.headers["X-KetoClub-Cache"] == "hit"
     assert again.json()["analysis"] == analysis
-
-
-def test_text_menu_serves_a_pasted_bilingual_menu(keton_client: TestClient) -> None:
-    text = "\n".join(["סלמון על הגריל", "שניצל", "סלט יווני", *_BILINGUAL_COPIES])
-
-    response = _paste(keton_client, text)
-
-    assert response.status_code == 200
-    analysis = response.json()["analysis"]
-    hebrew = {"סלמון על הגריל", "שניצל", "סלט יווני"}
-    assert {dish["name"] for dish in analysis["dishes"]} <= hebrew
-    assert analysis["unclassified"][-len(_BILINGUAL_COPIES) :] == _BILINGUAL_COPIES
 
 
 def test_the_store_keeps_a_bilingual_menu(keton_client: TestClient) -> None:

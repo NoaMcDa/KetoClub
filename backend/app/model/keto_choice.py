@@ -14,7 +14,7 @@ conservative and anything uncertain returns ``None`` (the generic line
 stays):
 
 * **Only mandatory groups.** A group is read only when its ``required`` is
-  ``True`` (#516). ``None`` (10bis, pasted and website menus) is treated as
+  ``True`` (#516). ``None`` (pasted, scanned and website menus) is treated as
   not mandatory; nothing is guessed from the group's title.
 * **Only a carb choice.** A group is read only when at least one of its
   values is one :func:`app.keto.rules.match` calls ``red`` or ``yellow``;

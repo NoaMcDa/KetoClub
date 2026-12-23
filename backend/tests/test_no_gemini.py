@@ -235,7 +235,7 @@ def test_a_typo_of_a_live_setting_is_named_and_does_not_apply(
         built = Settings(_env_file=env)  # type: ignore[call-arg]
 
     assert "KETON_SORCES" in caplog.text
-    assert "wolt" not in caplog.text
+    assert "website" not in caplog.text
     assert built.KETON_SOURCES == Settings.model_fields["KETON_SOURCES"].default
 
 
@@ -301,7 +301,7 @@ def test_no_analysis_route_answers_429_for_a_model_bucket(
 
 def _menu() -> dict[str, object]:
     return {
-        "venueRef": {"source": "wolt", "platformId": "venue-1"},
+        "venueRef": {"source": "website", "platformId": "venue-1"},
         "currency": "ILS",
         "fetchedAt": "2026-12-01T12:00:00.000Z",
         "categories": [
@@ -327,7 +327,7 @@ def test_no_analysis_route_reaches_googles_host(
     keton_bundle: Path, google: respx.Route, engine: str
 ) -> None:
     app_settings = (
-        keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+        keton_settings(keton_bundle, KETON_SOURCES="website,scan")
         if engine == "keton"
         else settings()
     )
@@ -335,11 +335,6 @@ def test_no_analysis_route_reaches_googles_host(
         classified = test_client.post(
             "/v1/classify",
             json={"menu": _menu(), "options": _OPTIONS},
-            headers=HEADERS,
-        )
-        pasted = test_client.post(
-            "/v1/text-menu",
-            json={"text": "Steak with fries\nPasta carbonara", "options": _OPTIONS},
             headers=HEADERS,
         )
         scanned = test_client.post(
@@ -357,6 +352,5 @@ def test_no_analysis_route_reaches_googles_host(
         else {"kind": "rules", "reason": "notConfigured"}
     )
     assert classified.json()["analysis"]["engine"] == expected
-    assert pasted.json()["analysis"]["engine"] == expected
     assert scanned.json() == {"reason": "notConfigured", "status_code": 503}
     assert not google.called

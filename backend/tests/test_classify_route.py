@@ -45,7 +45,7 @@ _KETON = {"kind": "model", "model": "keton", "version": "0.4"}
 _NOT_CONFIGURED = {"kind": "rules", "reason": "notConfigured"}
 
 
-def _menu(*dishes: tuple[str, str], source: str = "wolt") -> dict[str, Any]:
+def _menu(*dishes: tuple[str, str], source: str = "website") -> dict[str, Any]:
     """A one-category menu of ``(id, name)`` dishes."""
     return {
         "venueRef": {"source": source, "platformId": "classify-route-venue"},
@@ -319,7 +319,7 @@ def test_a_hit_for_the_same_text_under_other_ids_is_a_miss(
 
 def _collision_menu(description: str) -> dict[str, Any]:
     return {
-        "venueRef": {"source": "wolt", "platformId": "trattoria"},
+        "venueRef": {"source": "website", "platformId": "trattoria"},
         "currency": "ILS",
         "fetchedAt": "2026-11-12T10:00:00.000Z",
         "categories": [
@@ -385,8 +385,8 @@ def test_with_keton_on_an_unlisted_source_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
     menu = dict(_STEAK_AND_SALAD)
-    menu["venueRef"] = {"source": "tenbis", "platformId": "9001"}
-    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    menu["venueRef"] = {"source": "scan", "platformId": "9001"}
+    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.status_code == 200
@@ -470,7 +470,7 @@ def test_with_scan_unlisted_a_device_parsed_paste_is_the_rules(
 ) -> None:
     """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     menu = _pasted_menu()
-    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="website")) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.headers["X-KetoClub-Cache"] == "bypass"

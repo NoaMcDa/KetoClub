@@ -79,6 +79,47 @@ helpers (`report.py`, `step5_page.py`, `step9_report.py`) are not committed.
 builder script**: nothing under `ml/tags/` writes it, so those runs cannot be
 rebuilt from this folder.
 
+## The Wolt and 10bis code this data came from
+
+Keton was trained on dishes of Wolt menus. D69 deleted the app's and the server's
+code for Wolt and 10bis menus. The last commit that has it is
+
+```
+fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4
+```
+
+**What the training data needs.** `tags/step1_items.py` is still here and reads
+the raw Wolt menus by itself, so building and training need none of the deleted
+files. What does need them is checking new data against the served path: that a
+raw Wolt menu becomes the same dish text on the server as in training.
+
+| Deleted file | What it did |
+|---|---|
+| `backend/app/platforms/` (`wolt_menu.py`, `tenbis_menu.py`, `_dart.py`) | A raw Wolt or 10bis menu to a `Menu` |
+| `backend/app/model/sources/wolt.py`, `tenbis.py` | That `Menu` to Keton's dish input |
+| `backend/tools/build_dish_text_fixture.py` | Wrote `dish_text_rows.json` from raw menus with `step1_items.py` and `step8_data.py` |
+| `backend/tools/model_eval.py`, checks 1 and 8 (`--menus`) | Compared the served text with the training text |
+| `backend/tools/model_bench.py`, `gold --menus` | Counted the tokens of the raw menus |
+| `backend/tests/fixtures/golden/wolt_menu.json`, `tenbis_menu.json`, `test/fixtures/wolt_*.json`, `tenbis_*.json` | The invented menus the code was tested on |
+| `lib/services/menu/wolt/`, `lib/services/menu/tenbis/` | The Dart originals |
+
+**To bring them back for a check**, make a separate worktree and leave this one
+alone:
+
+```bash
+git worktree add ../with-platform-code fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4
+```
+
+Run the tools there. To bring one file back into a branch:
+
+```bash
+git checkout fb41be2e7a00f89d13a8f9f9d4b45a2d58df79b4 -- backend/app/platforms
+```
+
+A converter then needs its line in `CONVERTERS`
+(`backend/app/model/sources/__init__.py`) again. The app must not read Wolt or
+10bis menus (D39, D61), whatever comes back here.
+
 ## Commands
 
 From the repository root, with Python 3.12 and `ml/requirements.txt`:

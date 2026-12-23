@@ -61,7 +61,7 @@ holds the names of removed classes that may not come back.
   triggers use Unicode lookarounds: loose on the left, where Hebrew joins
   prefixes, and strict on the right.
 - After a change to `utils/constants.dart`, the normaliser, the rules, the menu
-  language, the two platform mappers, the pasted-text reader or the website
+  language, the pasted-text reader or the website
   reader, run the golden steps in `/CLAUDE.md`. A new trigger word must also be
   in the word bank, with the facts it explains, written by hand.
 - An English base that is never keto matches its own plural. Do not add plural

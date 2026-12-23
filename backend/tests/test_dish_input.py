@@ -244,4 +244,4 @@ def test_a_registered_converter_is_returned(
 
 
 def test_every_source_with_a_converter_today() -> None:
-    assert sorted(CONVERTERS) == ["scan", "tenbis", "website", "wolt"]
+    assert sorted(CONVERTERS) == ["scan", "website"]

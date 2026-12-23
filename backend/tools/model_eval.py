@@ -18,19 +18,15 @@ functions on synthetic input)::
         --outputs ../ml/runs/tags_v2_tags_r1/seed_2026/r2out_full.npz \\
         --outputs-rows ../ml/tags/train_data_r2.jsonl \\
         --approved ../ml/tags/APPROVED_170.json \\
-        --ml-tags ../ml/tags --menus ../ml/newdata/menus \\
+        --ml-tags ../ml/tags \\
         --expect ../ml/tags/R2_EVAL.json \\
         --expect-key runs r1/v2/seed_2026 full test
 
 The checks, in order (each prints one block; the run exits 1 when a
-required one fails, 2 on a usage error):
+required one fails, 2 on a usage error). Checks 1 and 8 rebuilt each text
+from its raw Wolt menu; D69 removed them with the Wolt mapper, and the other
+checks keep their numbers so that older reports still read the same:
 
-1. **Text.** Where a raw Wolt assortment exists for a row (``--menus``), the
-   row's dish is mapped with ``map_wolt_menu``, converted by the Wolt source
-   (#516) and written by ``dish_text`` (#521); the result is compared with
-   the row's training ``text``. Differences are counted and characterised per
-   field, never printed as text unless ``--show-text`` asks for it.
-   Required: zero differing rows.
 2. **Logits.** The row texts go through the runtime (#522). Per head, the
    largest absolute difference against the saved PyTorch logits and the rows
    whose argmax changes (facts and flags also by the card's thresholds).
@@ -64,10 +60,6 @@ required one fails, 2 on a usage error):
    red called green, the unsure share, each with a 95% Wilson interval.
 7. **Shape.** Every ``modifiable`` dish has a ``modification``; no
    ``notADish`` row is in ``dishes``. Required.
-8. **End to end.** Where the served text of step 1 differs from the
-   training text, those rows are run again on the served text, and the
-   served rule is scored on what the server would really read.
-
 The table starts with the bundle's version and the sha256 of its graph and
 tokenizer.
 
@@ -75,8 +67,8 @@ tokenizer.
 line before inference, ``options-description`` its options and description
 lines, as the text builder writes an empty field (the label and one space).
 This asks how Keton does on a dish with less text, as a 10bis or website
-dish often is. The saved logits, the raw menus and the reference numbers all
-belong to the full text, so checks 1, 2, 3 and 8 are skipped and
+dish often is. The saved logits and the reference numbers belong to the
+full text, so checks 2 and 3 are skipped and
 ``--outputs`` is not needed; checks 4 to 7 run on the ablated text::
 
     uv run python tools/model_eval.py --bundle bundle/keton-0.4 \\
@@ -90,7 +82,6 @@ import importlib
 import json
 import math
 import sys
-from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -103,10 +94,6 @@ import numpy.typing as npt
 from app.keto.models import AnalysedDish, Dish, Menu, MenuCategory, VenueRef
 from app.model.compose import compose_menu, keton_engine
 from app.model.decision import HEADS, LABELS, CardSettings, Decision, decide
-from app.model.dish_input import KetonDishInput
-from app.model.dish_text import MANDATORY_MARK, PAID_MARK, dish_text
-from app.model.sources import wolt
-from app.platforms.wolt_menu import map_wolt_menu
 
 Z_95: Final = 1.959963984540054
 """The normal quantile of a two-sided 95% interval."""
@@ -276,141 +263,6 @@ def ablate_text(text: str, fields: Iterable[str]) -> str:
         prefix + ("" if name in drop else value)
         for prefix, name, value in zip(_PREFIXES, FIELDS, values, strict=True)
     )
-
-
-def _bare(text: str) -> str:
-    """``text`` without format (Cf) characters, whitespace collapsed."""
-    import unicodedata
-
-    kept = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return " ".join(kept.split())
-
-
-def _unmarked_groups(options: str) -> list[str]:
-    groups = [g for g in _bare(options).split("; ") if g]
-    out = []
-    for group in groups:
-        for mark in (MANDATORY_MARK + " ", PAID_MARK + " "):
-            if group.startswith(mark):
-                group = group[len(mark) :]
-        out.append(group)
-    return out
-
-
-def field_difference(name: str, training: str, served: str) -> str:
-    """How one field of the served text differs from the training text, as a
-    category that never holds the text itself."""
-    if training == served:
-        return "equal"
-    if _bare(training) == _bare(served):
-        return "invisible characters only"
-    if name != "options":
-        if _bare(training).casefold() == _bare(served).casefold():
-            return "letter case only"
-        return "other"
-    if not training.strip():
-        return "options only in served"
-    if not served.strip():
-        return "options only in training"
-    a, b = _unmarked_groups(training), _unmarked_groups(served)
-    if a == b:
-        return "group marks only"
-    if sorted(a) == sorted(b):
-        return "group order"
-    if set(a) < set(b):
-        return "served has more groups"
-    if set(b) < set(a):
-        return "training has more groups"
-    return "other"
-
-
-def text_difference(training: str, served: str) -> dict[str, str]:
-    """Per field, :func:`field_difference`; ``{"text": "unparsable"}`` when
-    either text is not four labelled lines."""
-    a, b = split_text(training), split_text(served)
-    if a is None or b is None:
-        return {"text": "unparsable"}
-    return {
-        name: field_difference(name, x, y)
-        for name, x, y in zip(FIELDS, a, b, strict=True)
-    }
-
-
-def wolt_location(row_id: str) -> tuple[str, str] | None:
-    """``(venue slug, item id)`` of a row id: ``slug/item`` (new data) or
-    ``wolt/slug/item`` (old data); ``None`` for any other id."""
-    parts = row_id.split("/")
-    if len(parts) == 3 and parts[0] == "wolt":
-        return parts[1], parts[2]
-    if len(parts) == 2 and all(parts):
-        return parts[0], parts[1]
-    return None
-
-
-@dataclass
-class ServedText:
-    """What the served path builds for one row from its raw Wolt file."""
-
-    status: str
-    """``built``, ``no raw file``, ``menu not mapped``, ``item not in menu``,
-    ``invalid input`` or ``not a Wolt id``."""
-    text: str | None = None
-    dish: Dish | None = None
-    category: str | None = None
-
-
-def served_texts(
-    row_ids: Sequence[str], load_menu: Callable[[str], object | None]
-) -> list[ServedText]:
-    """The served text of each row, from ``load_menu(slug)`` (the parsed raw
-    assortment, or ``None`` when there is no file)."""
-    menus: dict[str, dict[str, tuple[str, Dish, KetonDishInput | None]] | None] = {}
-    out: list[ServedText] = []
-    for row_id in row_ids:
-        where = wolt_location(row_id)
-        if where is None:
-            out.append(ServedText("not a Wolt id"))
-            continue
-        slug, item = where
-        if slug not in menus:
-            menus[slug] = _menu_index(slug, load_menu(slug))
-        index = menus[slug]
-        if index is None:
-            raw_missing = load_menu(slug) is None
-            out.append(ServedText("no raw file" if raw_missing else "menu not mapped"))
-            continue
-        if item not in index:
-            out.append(ServedText("item not in menu"))
-            continue
-        category, dish, dish_input = index[item]
-        if dish_input is None:
-            out.append(ServedText("invalid input"))
-            continue
-        out.append(ServedText("built", dish_text(dish_input), dish, category))
-    return out
-
-
-def _menu_index(
-    slug: str, raw: object | None
-) -> dict[str, tuple[str, Dish, KetonDishInput | None]] | None:
-    if raw is None:
-        return None
-    menu = map_wolt_menu(
-        raw,
-        ref=VenueRef(source="wolt", platform_id=slug),
-        fetched_at="1970-01-01T00:00:00.000",
-    )
-    if menu is None:
-        return None
-    # The mapper gives each dish to the first category that lists it, so a
-    # dish id appears once in the menu and once in ``dish_inputs``.
-    dishes = {d.id: (c.name, d) for c in menu.categories for d in c.dishes}
-    index: dict[str, tuple[str, Dish, KetonDishInput | None]] = {}
-    for dish_id, dish_input in wolt.dish_inputs(menu):
-        category, dish = dishes[dish_id]
-        valid = dish_input if isinstance(dish_input, KetonDishInput) else None
-        index[dish_id] = (category, dish, valid)
-    return index
 
 
 # --- logits -----------------------------------------------------------------
@@ -648,7 +500,7 @@ def served_dishes(
     """The composer's answer per row (``None`` for a ``notADish``), through
     :func:`compose_menu` over a menu of one category per row."""
     menu = Menu(
-        venue_ref=VenueRef(source="wolt", platform_id="model-eval"),
+        venue_ref=VenueRef(source="website", platform_id="model-eval"),
         currency="ILS",
         fetched_at="1970-01-01T00:00:00.000",
         categories=[
@@ -845,7 +697,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         "--ablate",
         choices=tuple(ABLATIONS),
         default="none",
-        help="empty these fields of every text first (skips checks 1-3 and 8)",
+        help="empty these fields of every text first (skips checks 2 and 3)",
     )
     p.add_argument(
         "--outputs-rows",
@@ -856,18 +708,11 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument(
         "--ml-tags", type=Path, required=True, help="the folder of derive.py"
     )
-    p.add_argument("--menus", type=Path, help="raw Wolt assortments, <slug>.json")
     p.add_argument("--expect", type=Path, help="the offline numbers (JSON)")
     p.add_argument("--expect-key", nargs="+", help="the keys to the split's entry")
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--json-out", type=Path, help="write every number as JSON")
-    p.add_argument(
-        "--show-text",
-        type=int,
-        default=0,
-        help="print the texts of this many differing rows (default none)",
-    )
     return p.parse_args(argv)
 
 
@@ -932,61 +777,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         texts = [ablate_text(t, ABLATIONS[a.ablate]) for t in texts]
         say(
             f"ablation {a.ablate}: emptied {', '.join(ABLATIONS[a.ablate])}; "
-            "checks 1, 2, 3 and 8 compare with the full text and are skipped"
+            "checks 2 and 3 compare with the full text and are skipped"
         )
-
-    # 1. text
-    built: list[ServedText] = []
-    if a.menus is not None and not ablated:
-        menus_dir: Path = a.menus
-
-        cache: dict[str, object | None] = {}
-
-        def load_menu(slug: str) -> object | None:
-            if slug not in cache:
-                path = menus_dir / f"{slug}.json"
-                cache[slug] = (
-                    json.loads(path.read_text(encoding="utf-8"))
-                    if path.is_file()
-                    else None
-                )
-            return cache[slug]
-
-        built = served_texts(ids, load_menu)
-        status = Counter(b.status for b in built)
-        diffs = [
-            (i, text_difference(texts[i], b.text))
-            for i, b in enumerate(built)
-            if b.text is not None and b.text != texts[i]
-        ]
-        kinds: Counter[str] = Counter()
-        for _, d in diffs:
-            for name, kind in d.items():
-                if kind != "equal":
-                    kinds[f"{name}: {kind}"] += 1
-        say("1. text (served from the raw Wolt file against the training text)")
-        for key, count in sorted(status.items()):
-            say(f"  {key:28} {count}")
-        say(f"  differing rows             {len(diffs)} of {status['built']}")
-        for key, count in kinds.most_common():
-            say(f"    {key:40} {count}")
-        for i, d in diffs[:10]:
-            say(f"    {ids[i]}  {d}")
-        for i, _ in diffs[: a.show_text]:
-            say(f"    training: {texts[i]!r}\n    served:   {built[i].text!r}")
-        if diffs:
-            failures.append(f"text: {len(diffs)} rows differ")
-        result["text"] = {
-            "status": dict(status),
-            "differing": len(diffs),
-            "kinds": dict(kinds),
-            "differing_fields_per_row": dict(
-                Counter(
-                    ", ".join(sorted(k for k, v in d.items() if v != "equal"))
-                    for _, d in diffs
-                )
-            ),
-        }
 
     # 2. logits
     # The int8 graph of #508 is scored too; the header names the precision.
@@ -1119,41 +911,6 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     if problems:
         failures.append(f"shape: {len(problems)} problems")
     result["shape_problems"] = len(problems)
-
-    # 8. end to end on the served text
-    if built:
-        redo = [
-            i for i, b in enumerate(built) if b.text is not None and b.text != texts[i]
-        ]
-        say(f"8. end to end: {len(redo)} rows run again on the served text")
-        if redo:
-            served_text_logits = runtime.infer([str(built[i].text) for i in redo])
-            redo_decisions = decide(served_text_logits, settings)
-            redo_dishes = [built[i].dish or dishes[i] for i in redo]
-            redo_mine = served_verdicts(served_dishes(redo_dishes, redo_decisions))
-            e2e = list(mine)
-            for k, i in enumerate(redo):
-                e2e[i] = redo_mine[k]
-            changed = differing(mine, e2e)
-            right_to_wrong = sum(
-                1 for i in changed if mine[i].colour == truth[i] != e2e[i].colour
-            )
-            wrong_to_right = sum(
-                1 for i in changed if mine[i].colour != truth[i] == e2e[i].colour
-            )
-            say(f"  verdicts that change       {len(changed)}")
-            say(f"    right to wrong           {right_to_wrong}")
-            say(f"    wrong to right           {wrong_to_right}")
-            e2e_scores = rule_scores(truth, e2e)
-            for line in rule_lines(e2e_scores):
-                say(line)
-            result["end_to_end"] = {
-                "rows_rerun": len(redo),
-                "verdicts_changed": len(changed),
-                "right_to_wrong": right_to_wrong,
-                "wrong_to_right": wrong_to_right,
-                "served_rule": rule_dict(e2e_scores),
-            }
 
     say("")
     say("PASS" if not failures else "FAIL: " + "; ".join(failures))

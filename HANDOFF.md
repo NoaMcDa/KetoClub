@@ -45,6 +45,12 @@ request.
 
 ## What shipped
 
+**D69: the leftovers of the Wolt and 10bis readers are deleted (2026-12-23,
+#821).** The Dart mappers, their Python ports, Keton's two converters, the
+fixtures and two goldens, `tool/record_wolt_fixture.sh`,
+`build_dish_text_fixture.py` and `POST /v1/text-menu` are gone. Entries below
+that name them are history. `ml/README.md` says how to bring them back.
+
 **D61 — A phone reads Wolt and 10bis no more: it does what the browser does
 (2026-12-16, branch `feature/phone-like-browser-platforms`).** Read
 `architecture.md` D61. The owner's decision: "We're removing the Wolt menus
@@ -420,7 +426,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   for a text menu is the analysis cache, Keton, the rule engine
   (`backend/app/services/keton_classify.py`, #527); **no Gemini call on that
   path**, not even as a fallback. `KETON_SOURCES` (#536; default
-  `wolt,tenbis,scan,website`, every source with a converter, since the
+  `scan,website` since D69, every source with a converter, since the
   owner's decision on #504 of 2026-12-03)
   lists the sources Keton answers; any other, or no bundle, gets the rules
   stamped `notConfigured`. `off` is the default and the kill switch. The device
@@ -1240,8 +1246,8 @@ this is the short list.
 - **Any change to the Dart vocabulary, normaliser, rules or the golden corpus
   needs `flutter test --dart-define=UPDATE_GOLDEN=true test/golden`, a copy of
   the new `vocabulary.json` to `backend/app/keto/vocabulary.json`, and a
-  Python replay (`backend/check.sh`) (D25).** The corpus is 12 documents
-  since D34. A change that should retire stored analyses needs a
+  Python replay (`backend/check.sh`) (D25).** The corpus is 10 documents
+  since D69. A change that should retire stored analyses needs a
   `schemaVersion` bump (weigh the D22 cost) or waits out the 7 days.
 - **Python parity (D25): `re.ASCII` for Latin `\b`, the `regex` module for
   `\p{}`, UTF-16 code units for the 300-char caps and the fingerprint, Dart's

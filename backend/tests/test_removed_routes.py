@@ -1,5 +1,6 @@
-"""The server fetches nothing from Wolt or 10bis (D39): every route that did
-answers 404 like any unknown path, and sends nothing upstream."""
+"""The server fetches nothing from Wolt or 10bis (D39), and reads no pasted
+text (D69): every route that did answers 404 like any unknown path, and
+sends nothing upstream."""
 
 from collections.abc import Iterator
 
@@ -27,9 +28,10 @@ def upstream() -> Iterator[respx.MockRouter]:
         ("GET", "/v1/venue-menus/tenbis/4242"),
         ("GET", "/v1/venues/nearby?lat=32.07&lon=34.77"),
         ("POST", "/v1/venues/search"),
+        ("POST", "/v1/text-menu"),
     ],
 )
-def test_a_removed_platform_route_is_404(
+def test_a_removed_route_is_404(
     client: TestClient, upstream: respx.MockRouter, method: str, path: str
 ) -> None:
     json_body = {"query": "sushi"} if method == "POST" else None

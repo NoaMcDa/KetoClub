@@ -1,5 +1,5 @@
 """Tests for ``tools/model_eval.py`` (#533): the row picker, the text
-comparison, the logit parity, the scoring functions, the reference verdicts
+ablation, the logit parity, the scoring functions, the reference verdicts
 and a whole run over the stand-in bundle. Every input is synthetic: no real
 bundle and no file from ``ml/`` (beyond the committed example card the
 stand-in bundle is built from)."""
@@ -22,7 +22,6 @@ from tests.keton_bundle import build_bundle, example_card
 from tools.model_eval import (
     ABLATIONS,
     Rate,
-    ServedText,
     Verdict,
     ablate_text,
     align_saved,
@@ -33,7 +32,6 @@ from tools.model_eval import (
     differing,
     dig,
     dish_of,
-    field_difference,
     gold_ids,
     load_offline,
     logit_parity,
@@ -46,14 +44,11 @@ from tools.model_eval import (
     rule_lines,
     rule_scores,
     served_dishes,
-    served_texts,
     served_verdicts,
     sha256_of,
     shape_problems,
     split_text,
-    text_difference,
     wilson,
-    wolt_location,
 )
 
 
@@ -169,28 +164,6 @@ def test_split_text_reads_the_four_lines_or_refuses() -> None:
     assert split_text("a\nb\nc\nd") is None
 
 
-@pytest.mark.parametrize(
-    ("name", "training", "served", "kind"),
-    [
-        ("name", "x", "x", "equal"),
-        ("name", "‫x", "x", "invisible characters only"),
-        ("name", "Steak", "steak", "letter case only"),
-        ("name", "steak", "salad", "other"),
-        ("options", "", "a: b", "options only in served"),
-        ("options", "a: b", "", "options only in training"),
-        ("options", PAID + "a: b", "a: b", "group marks only"),
-        ("options", MUST + "a: b; c: d", "c: d; a: b", "group order"),
-        ("options", "a: b", "a: b; c: d", "served has more groups"),
-        ("options", "a: b; c: d", "c: d", "training has more groups"),
-        ("options", "a: b", "c: d", "other"),
-    ],
-)
-def test_field_difference_names_the_kind(
-    name: str, training: str, served: str, kind: str
-) -> None:
-    assert field_difference(name, training, served) == kind
-
-
 def test_ablate_text_empties_the_named_fields_only() -> None:
     text = _text("fish", "steak", "with fries", MUST + "side: rice, salad")
     assert ablate_text(text, ()) == text
@@ -215,88 +188,6 @@ def test_ablate_text_refuses_a_bad_text_or_field() -> None:
         ablate_text("one line", ["options"])
     with pytest.raises(ValueError, match="unknown fields"):
         ablate_text(_text("a", "b", "c", "d"), ["price"])
-
-
-def test_text_difference_is_per_field() -> None:
-    a = _text("c", "n", "d", "")
-    b = _text("c", "n", "d", "g: v")
-    assert text_difference(a, b) == {
-        "category": "equal",
-        "name": "equal",
-        "description": "equal",
-        "options": "options only in served",
-    }
-    assert text_difference(a, "x") == {"text": "unparsable"}
-
-
-def test_wolt_location_reads_both_id_shapes() -> None:
-    assert wolt_location("venue/item1") == ("venue", "item1")
-    assert wolt_location("wolt/venue/item1") == ("venue", "item1")
-    assert wolt_location("syn-1") is None
-    assert wolt_location("a/b/c") is None
-
-
-def _assortment() -> dict[str, Any]:
-    return {
-        "categories": [
-            {"id": "c1", "name": "Mains", "item_ids": ["i1", "i2"]},
-            {"id": "c2", "name": " ", "item_ids": ["i3"]},
-        ],
-        "items": [
-            {
-                "id": "i1",
-                "name": "Steak",
-                "description": "With  butter",
-                "price": 9000,
-                "options": [
-                    {
-                        "option_id": "o1",
-                        "name": "Side",
-                        "multi_choice_config": {"total_range": {"min": 1}},
-                    }
-                ],
-            },
-            {"id": "i2", "name": "Salad", "price": 4000},
-            {"id": "i3", "name": "Water", "price": 1000},
-            {"id": "i4", "name": "Orphan", "price": 1000},
-        ],
-        "options": [
-            {
-                "id": "o1",
-                "name": "Side",
-                "values": [{"name": "Fries", "price": 0}, {"name": "Rice"}],
-            }
-        ],
-    }
-
-
-def test_served_texts_builds_each_row_or_says_why_not() -> None:
-    menus: dict[str, object | None] = {"v": _assortment(), "bad": {"x": 1}}
-    loads: list[str] = []
-
-    def load(slug: str) -> object | None:
-        loads.append(slug)
-        return menus.get(slug)
-
-    got = served_texts(
-        ["v/i1", "wolt/v/i2", "v/i3", "v/i4", "none/i1", "bad/i1", "syn"], load
-    )
-    assert [g.status for g in got] == [
-        "built",
-        "built",
-        "invalid input",
-        "item not in menu",
-        "no raw file",
-        "menu not mapped",
-        "not a Wolt id",
-    ]
-    assert got[0].text == _text(
-        "Mains", "Steak", "With butter", MUST + "Side: Fries, Rice"
-    )
-    assert got[0].category == "Mains"
-    assert got[0].dish is not None and got[0].dish.id == "i1"
-    assert got[1].text == _text("Mains", "Salad", "", "")
-    assert isinstance(got[6], ServedText) and got[6].text is None
 
 
 # --- logits and scores ------------------------------------------------------
@@ -489,8 +380,8 @@ _WORDS = ["steak", "salad", "fries", "pasta", "soup", "fish", "cheese", "rice"]
 
 @pytest.fixture
 def run_files(tmp_path: Path) -> dict[str, Path]:
-    """A bundle whose card holds its real checksums, an assortment, data
-    rows that match it, saved logits from the same graph and offline
+    """A bundle whose card holds its real checksums, data rows, saved
+    logits from the same graph and offline
     ``derive``/``decide`` stand-ins re-exporting the served module."""
     bundle = build_bundle(tmp_path / "bundle")
     card = json.loads((bundle / "model_card.json").read_text(encoding="utf-8"))
@@ -499,19 +390,8 @@ def run_files(tmp_path: Path) -> dict[str, Path]:
     (bundle / "model_card.json").write_text(json.dumps(card), encoding="utf-8")
 
     items = [
-        {"id": f"i{k}", "name": f"{w} {_WORDS[-k - 1]}", "price": 100}
-        for k, w in enumerate(_WORDS)
+        {"id": f"i{k}", "name": f"{w} {_WORDS[-k - 1]}"} for k, w in enumerate(_WORDS)
     ]
-    assortment = {
-        "categories": [
-            {"id": "c", "name": "fish", "item_ids": [i["id"] for i in items]}
-        ],
-        "items": items,
-        "options": [],
-    }
-    menus = tmp_path / "menus"
-    menus.mkdir()
-    (menus / "v.json").write_text(json.dumps(assortment), encoding="utf-8")
     rows = [
         {
             "id": f"v/{item['id']}",
@@ -548,7 +428,6 @@ def run_files(tmp_path: Path) -> dict[str, Path]:
         "bundle": bundle,
         "data": data,
         "outputs": outputs,
-        "menus": menus,
         "expect": expect,
         "tags": tags,
         "json": tmp_path / "out.json",
@@ -568,8 +447,6 @@ def _run(files: dict[str, Path], *extra: str) -> tuple[int, str]:
         str(files["outputs"]),
         "--ml-tags",
         str(files["tags"]),
-        "--menus",
-        str(files["menus"]),
         "--expect",
         str(files["expect"]),
         "--expect-key",
@@ -587,7 +464,6 @@ def test_main_passes_when_the_served_path_matches(run_files: dict[str, Path]) ->
     code, text = _run(run_files)
     assert code == 0, text
     assert text.rstrip().endswith("PASS")
-    assert "differing rows             0 of 8" in text
     assert "differing dishes           0 of 8" in text
     result = json.loads(run_files["json"].read_text(encoding="utf-8"))
     assert result["rows"] == 8
@@ -595,28 +471,6 @@ def test_main_passes_when_the_served_path_matches(run_files: dict[str, Path]) ->
     assert result["verdicts"]["differing"] == 0
     assert result["logits"]["heads_not_saved"] == []
     assert result["served_rule"]["n"] == 8
-
-
-def test_main_fails_on_a_text_difference_and_reruns_it_end_to_end(
-    run_files: dict[str, Path],
-) -> None:
-    rows = [
-        json.loads(line)
-        for line in run_files["data"].read_text(encoding="utf-8").splitlines()
-    ]
-    rows[0]["text"] = rows[0]["text"].replace("קטגוריה: fish", "קטגוריה: soup")
-    run_files["data"].write_text(
-        "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
-    )
-    code, text = _run(run_files, "--show-text", "1")
-    assert code == 1
-    assert "category: other" in text
-    assert "training: " in text
-    assert "8. end to end: 1 rows run again on the served text" in text
-    result = json.loads(run_files["json"].read_text(encoding="utf-8"))
-    assert result["text"]["differing"] == 1
-    assert result["end_to_end"]["rows_rerun"] == 1
-    assert any(f.startswith("text:") for f in result["failures"])
 
 
 def test_main_fails_on_logits_checksums_and_the_reference(
@@ -660,8 +514,6 @@ def test_main_ablates_without_saved_outputs(run_files: dict[str, Path]) -> None:
         "test",
         "--ml-tags",
         str(run_files["tags"]),
-        "--menus",
-        str(run_files["menus"]),
         "--ablate",
         "options-description",
         "--json-out",
@@ -670,7 +522,6 @@ def test_main_ablates_without_saved_outputs(run_files: dict[str, Path]) -> None:
     code, text = main(argv, out), out.getvalue()
     assert code == 0, text
     assert "ablation options-description" in text
-    assert "1. text" not in text
     assert "3. reproduction" not in text
     assert "(text ablated: options-description)" in text
     result = json.loads(run_files["json"].read_text(encoding="utf-8"))

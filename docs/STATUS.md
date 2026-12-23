@@ -15,8 +15,6 @@ the launch is GitHub epic #851.
   says so (#176). Wolt and 10bis are left out on purpose (D39, D61).
 - Nothing on the device reads photos or PDFs. A build with no backend, or a backend
   with no Tesseract, says that photos are not available yet (D33).
-- `POST /v1/text-menu` exists, but the app does not call it: a paste is read on the
-  device.
 - The app cannot answer questions about a menu. That feature was removed (D32).
 
 **The dietary preferences other than keto (D64)**
@@ -118,7 +116,6 @@ the launch is GitHub epic #851.
   has never read a site in a browser or on a phone.
 - The rules for the other diets were checked against dishes written by hand by their
   own author. No dietitian and no diner has read them (D64).
-- The Wolt and 10bis fixtures are invented, in the shape of one real reply each.
   Only the golden documents and Keton's tools read them, since no app calls either.
 
 **The code**

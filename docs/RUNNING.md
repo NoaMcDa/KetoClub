@@ -152,7 +152,7 @@ or to leave empty: since D32 no code reads one.
    MODEL_BUNDLE_VERSION=0.5.1                  # the card's version
    MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f
    CLASSIFIER_ENGINE=keton
-   KETON_SOURCES=wolt,tenbis,scan,website      # the default; list fewer to narrow it
+   KETON_SOURCES=scan,website      # the default; list fewer to narrow it
    ```
 
    `sha256sum model_card.json` gives the digest. A bundle that does not match
@@ -332,18 +332,9 @@ cd backend && uv run pytest
 
 ## 5. Things that need a real network path
 
-The CI runners and the cloud sandbox cannot reach `restaurant-api.wolt.com`,
-`consumer-api.wolt.com` or `www.10bis.co.il`, and every checked-in fixture
-is synthetic or invented: the Wolt and 10bis menus (`wolt_inventa_menu.json`,
-`tenbis_inventa_menu.json`) are invented menus in the shape of real replies,
-and a real reply is never committed. From a normal machine:
-
-```bash
-tool/record_wolt_fixture.sh <venue-slug>  # check the live shape; do not commit
-```
-
-`phase2_discovery_research.md` §2.4 has the two discovery requests to record
-for issue #38, and `backend/README.md` the 10bis curl for issue #44.
+The CI runners and the cloud sandbox cannot reach most restaurants'
+websites, and every checked-in fixture menu is invented. A real menu is never
+committed.
 
 ## Troubleshooting
 

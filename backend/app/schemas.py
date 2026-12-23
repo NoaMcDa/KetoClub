@@ -336,8 +336,8 @@ class RestaurantResponse(RestaurantSummary):
 # Every model below is camelCase on the wire (``WireModel``), unlike the
 # snake_case bodies above: they carry the Dart ``Menu``/``MenuAnalysed``
 # JSON (``app.keto.models``) and are read by the same Dart ``tryFrom`` code,
-# so one casing runs through each body. Routes are added by #333 (classify,
-# text-menu) and #334 (scan, website-menu); ``backend_plan.md`` §3.3 is the
+# so one casing runs through each body. Routes are added by #333 (classify)
+# and #334 (scan, website-menu); ``backend_plan.md`` §3.3 is the
 # route contract.
 
 MAX_DIETARY_CONSTRAINTS: Final = 3
@@ -347,8 +347,6 @@ MAX_DIETARY_CONSTRAINT_CHARS: Final = 1000
 
 MAX_SCAN_PAGES: Final = 6
 """The schema's hard bound; ``SCAN_MAX_PAGES`` may only lower it."""
-
-MAX_TEXT_MENU_CHARS: Final = 100_000
 
 DietaryConstraint = Annotated[
     str, Field(min_length=1, max_length=MAX_DIETARY_CONSTRAINT_CHARS)
@@ -534,9 +532,9 @@ class ScanRequest(WireModel):
 
 
 class ScannedMenuResponse(WireModel):
-    """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``: the menu
-    read from the user's pages or text (``venueRef.source`` is ``scan``) and
-    its analysis, which is never null on these routes.
+    """A successful ``POST /v1/scan``: the menu
+    read from the user's pages (``venueRef.source`` is ``scan``) and
+    its analysis, which is never null here.
 
     The fields after ``analysis`` are optional and additive: each is
     written only when set, so an older app reads the same body it always
@@ -553,7 +551,7 @@ class ScannedMenuResponse(WireModel):
 
 
 class ScanResponse(ScannedMenuResponse):
-    """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``:
+    """A successful ``POST /v1/scan``:
     :class:`ScannedMenuResponse`, and ``improvement`` when a background job
     was queued (#567, D36, D38). The key is left out, not null, when there is
     none, so an older app sees the answer it always did."""
@@ -576,13 +574,6 @@ class ScanImprovementStatus(WireModel):
     pages_total: int
     kept_first: bool | None = Field(default=None, exclude_if=_is_none)
     result: ScannedMenuResponse | None = Field(default=None, exclude_if=_is_none)
-
-
-class TextMenuRequest(WireModel):
-    """``POST /v1/text-menu``: a menu pasted as text (D18)."""
-
-    text: str = Field(..., min_length=1, max_length=MAX_TEXT_MENU_CHARS)
-    options: ClassificationOptionsBody
 
 
 class WebsiteMenuRequest(WireModel):

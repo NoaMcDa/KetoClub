@@ -3,8 +3,8 @@
 /// port of the menu logic byte-equal to the Dart source of truth.
 ///
 /// [buildGoldens] runs the real Dart code — the normaliser, the rule
-/// engine, the heuristic classifier, the pasted-menu reader, the platform
-/// mappers, the website locator, dish kinds, the keto score and a menu's
+/// engine, the heuristic classifier, the pasted-menu reader, the website
+/// locator, dish kinds, the keto score and a menu's
 /// language (D40) — over the
 /// inputs in `golden_corpus.dart`,
 /// the vocabulary in `constants.dart` and the fixtures in
@@ -26,13 +26,10 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/services/menu/website/json_ld_menu_mapper.dart';
 import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
-import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -58,8 +55,6 @@ const List<String> goldenFileNames = <String>[
   'heuristic.json',
   'text_menu.json',
   'website.json',
-  'wolt_menu.json',
-  'tenbis_menu.json',
   'dish_kind.json',
   'score.json',
   'menu_language.json',
@@ -94,8 +89,6 @@ Future<Map<String, Object?>> buildGoldens() async {
     'heuristic.json': await _heuristic(inputs),
     'text_menu.json': _textMenu(),
     'website.json': _website(),
-    'wolt_menu.json': _woltMenus(inputs),
-    'tenbis_menu.json': _tenBisMenus(inputs),
     'dish_kind.json': _dishKinds(inputs),
     'score.json': await _scores(inputs),
     'menu_language.json': _menuLanguages(inputs),
@@ -121,41 +114,23 @@ String _read(String path) => File(path).readAsStringSync();
 Map<String, Object?> _readJson(String path) =>
     jsonDecode(_read(path)) as Map<String, Object?>;
 
-/// The checked-in fixtures, read and mapped once.
+/// The [Menu] stored as plain JSON at [path].
+Menu _menu(String path) => Menu.tryFrom(_readJson(path))!;
+
+/// The checked-in menus, read once.
 final class _Inputs {
-  new({
-    required this.woltRaw,
-    required this.tenBisRaw,
-    required this.wolt,
-    required this.tenBis,
-  });
+  new({required this.wolt, required this.tenBis});
 
-  factory load() {
-    final woltRaw = _readJson('test/fixtures/wolt_inventa_menu.json');
-    final tenBisRaw = _readJson('test/fixtures/tenbis_inventa_menu.json');
-    return _Inputs(
-      woltRaw: woltRaw,
-      tenBisRaw: tenBisRaw,
-      wolt: _mapped(
-        WoltMenuMapper.toMenu(
-          woltRaw,
-          ref: goldenWoltRef,
-          fetchedAt: goldenNow,
-        ),
-      )!,
-      tenBis: _mapped(
-        TenBisMenuMapper.toMenu(
-          tenBisRaw,
-          ref: goldenTenBisRef,
-          fetchedAt: goldenNow,
-        ),
-      )!,
-    );
-  }
+  factory load() => _Inputs(
+    wolt: _menu('test/fixtures/menus/inventa_with_options.json'),
+    tenBis: _menu('test/fixtures/menus/inventa_hebrew_sections.json'),
+  );
 
-  final Map<String, Object?> woltRaw;
-  final Map<String, Object?> tenBisRaw;
+  /// An invented menu of 56 dishes with option groups, as the Wolt mapper
+  /// wrote it before D69 removed that mapper.
   final Menu wolt;
+
+  /// An invented Hebrew menu of 38 dishes, as the 10bis mapper wrote it.
   final Menu tenBis;
 
   /// Every menu the classifier-facing goldens run over, by name.
@@ -165,11 +140,6 @@ final class _Inputs {
     ...goldenHandBuiltMenus,
   };
 }
-
-Menu? _mapped(MenuFetchResult result) => switch (result) {
-  MenuFetched(:final menu) => menu,
-  MenuFetchFailed() => null,
-};
 
 /// The four option sets the classifier-facing goldens run under.
 final Map<String, ClassificationOptions> _optionSets =
@@ -887,60 +857,6 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
               looksCharacterReversed(dish.description),
         ),
   };
-}
-
-// ---------------------------------------------------------------------------
-// wolt_menu.json, tenbis_menu.json
-// ---------------------------------------------------------------------------
-
-List<Object?> _woltMenus(_Inputs inputs) {
-  final payloads = <String, Map<String, Object?>>{
-    'wolt_inventa_menu.json': inputs.woltRaw,
-    'wolt_malformed_menu.json': _readJson(
-      'test/fixtures/wolt_malformed_menu.json',
-    ),
-    ...woltSyntheticPayloads(),
-  };
-  return <Object?>[
-    for (final MapEntry(key: name, value: raw) in payloads.entries)
-      <String, Object?>{
-        'name': name,
-        'ref': goldenWoltRef.toJson(),
-        'fetchedAt': goldenNow.toIso8601String(),
-        'raw': raw,
-        'menu': _mapped(
-          WoltMenuMapper.toMenu(raw, ref: goldenWoltRef, fetchedAt: goldenNow),
-        )?.toJson(),
-        'shop': WoltMenuMapper.isShopAssortment(raw),
-      },
-  ];
-}
-
-List<Object?> _tenBisMenus(_Inputs inputs) {
-  final payloads = <String, Map<String, Object?>>{
-    'tenbis_inventa_menu.json': inputs.tenBisRaw,
-    'tenbis_malformed_menu.json': _readJson(
-      'test/fixtures/tenbis_malformed_menu.json',
-    ),
-    ...tenBisSyntheticPayloads(),
-  };
-  return <Object?>[
-    for (final MapEntry(key: name, value: raw) in payloads.entries)
-      <String, Object?>{
-        'name': name,
-        'ref': goldenTenBisRef.toJson(),
-        'fetchedAt': goldenNow.toIso8601String(),
-        'raw': raw,
-        'menu': _mapped(
-          TenBisMenuMapper.toMenu(
-            raw,
-            ref: goldenTenBisRef,
-            fetchedAt: goldenNow,
-          ),
-        )?.toJson(),
-        'notFound': TenBisMenuMapper.isNotFound(raw),
-      },
-  ];
 }
 
 // ---------------------------------------------------------------------------

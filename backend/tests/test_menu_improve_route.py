@@ -1,6 +1,6 @@
 """Tests for the second pass as the routes serve it (D38): the
-``improvement`` ticket on ``POST /v1/classify`` and ``POST /v1/text-menu``,
-the menu job behind it, and ``GET /v1/scan/improvements/{id}`` answering it.
+``improvement`` ticket on ``POST /v1/classify``, the menu job behind
+it, and ``GET /v1/scan/improvements/{id}`` answering it.
 
 Keton is the fake runtime of ``test_classify_keton``, put in
 ``app.state.keton`` once the app has started. Every dish is invented.
@@ -18,6 +18,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.keto.models import to_json
+from app.keto.text_menu import parse
 from app.model.runtime_state import ModelReady
 from app.services.scan_improve import MenuImprovementQueue
 from tests.analysis_support import HEADERS, INSTALL_ID, client, settings
@@ -35,7 +37,7 @@ _NAMES = ("Steak", "Pasta carbonara", "Grilled fish", "Pasta bake")
 
 def _menu(names: tuple[str, ...] = _NAMES) -> dict[str, Any]:
     return {
-        "venueRef": {"source": "wolt", "platformId": "venue-9"},
+        "venueRef": {"source": "website", "platformId": "venue-9"},
         "currency": "ILS",
         "fetchedAt": "2026-12-08T12:00:00.000Z",
         "categories": [
@@ -154,7 +156,7 @@ def test_the_same_menu_opened_while_it_is_judged_is_one_job() -> None:
 
 _COPIES = ["Steak", "Grilled fish", "Pasta bake", "Fish of the day"]
 _BILINGUAL: dict[str, Any] = {
-    "venueRef": {"source": "wolt", "platformId": "venue-725"},
+    "venueRef": {"source": "website", "platformId": "venue-725"},
     "currency": "ILS",
     "fetchedAt": "2026-12-08T12:00:00.000Z",
     "categories": [
@@ -225,18 +227,6 @@ def test_a_failed_job_keeps_the_rules_verdicts() -> None:
     assert "result" not in done
 
 
-def test_the_text_menu_route_carries_the_ticket_too() -> None:
-    with _app(FakeRuntime()) as test_client:
-        response = test_client.post(
-            "/v1/text-menu",
-            json={"text": "\n".join(_NAMES), "options": _OPTIONS},
-            headers=HEADERS,
-        )
-
-    assert response.status_code == 200
-    assert response.json()["improvement"]["kind"] == "dishes"
-
-
 _LETTERS = "אבגדהוזחטיכלמנסעפצקרשת"
 
 
@@ -266,11 +256,12 @@ def test_a_long_hebrew_paste_keeps_its_first_hundred_and_judges_each_tail_dish()
     # Issue #578, end to end: 150 pasted Hebrew dishes, the server's real cap
     # of 100. After the job, dishes 1-100 keep the first answer's verdicts
     # exactly, and each tail verdict is on its own dish id.
+    pasted = parse("\n".join(_hebrew_lines(150)), now="2026-12-23T12:00:00.000")
+    assert pasted is not None
+    menu = to_json(pasted)
     with _app(FakeRuntime(), KETON_MAX_DISHES=100) as test_client:
         first = test_client.post(
-            "/v1/text-menu",
-            json={"text": "\n".join(_hebrew_lines(150)), "options": _OPTIONS},
-            headers=HEADERS,
+            "/v1/classify", json={"menu": menu, "options": _OPTIONS}, headers=HEADERS
         )
         assert first.status_code == 200
         body = first.json()
@@ -278,7 +269,7 @@ def test_a_long_hebrew_paste_keeps_its_first_hundred_and_judges_each_tail_dish()
         _until(lambda: _status(test_client, job_id)["state"] == "done")
         done = _status(test_client, job_id)
 
-    dishes = _dishes_of(body["menu"])
+    dishes = _dishes_of(menu)
     assert len(dishes) == 150
     assert _dishes_of(done["result"]["menu"]) == dishes
     before = {dish["dishId"]: dish for dish in body["analysis"]["dishes"]}

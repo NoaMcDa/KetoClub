@@ -355,7 +355,7 @@ def test_the_light_bucket_holds_only_reads() -> None:
     assert all(method == "GET" for method, _ in light)
     for write in [("POST", "/v1/menus"), ("PUT", "/v1/me"), ("DELETE", "/v1/me")]:
         assert ROUTE_BUCKETS[write] == "heavy"
-    for heavy in ["/v1/classify", "/v1/text-menu", "/v1/scan", "/v1/website-menu"]:
+    for heavy in ["/v1/classify", "/v1/scan", "/v1/website-menu"]:
         assert ROUTE_BUCKETS[("POST", heavy)] == "heavy"
 
 
