@@ -10,7 +10,8 @@ is done already.
 
 | Where | What it costs | The most it can reach |
 |---|---|---|
-| The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts some hours late, so a very bad month can reach about **$12.50** |
+| The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts up to a day late, so a bad month can reach about **$12.50**. An attack on that day could cost more: about $5 from one computer, and tens of dollars from many |
+| The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** until the trial ends |
 | The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
 | Google sign-in, App Check, GitHub | $0 | $0 |
 | Apple and the stores | Not needed for the web | $0 |
@@ -33,6 +34,8 @@ sections 1 and 3. Nobody has seen a real bill yet.
 
 - **Where:** <https://console.cloud.google.com/billing>
 - **Do:** make a billing account and add the card.
+- If Google offers the 90-day free trial, take it. Later, do not press
+  "Activate" or "Upgrade" until the trial is about to end.
 - **Cost:** nothing by itself. **At most:** $0 now. Step 3 makes the $10 limit
   before anything that can cost money.
 
@@ -43,6 +46,10 @@ sections 1 and 3. Nobody has seen a real bill yet.
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6, "The one command".
 - **Do:** read each step on the screen and type `yes`, or `no` to stop. You can
   run it again at any time.
+- **Write down the two project names you choose.** If the window closes, open
+  it again, type `cd ~/KetoClub`, then `deploy/cloud_setup.sh`, and give the
+  same names.
+- If Google opens a small window, press **Authorize**.
 - **It makes:** the $10 limit and the off switch, the database, **the emails
   that warn you**, the link to GitHub, and the web app's project.
 - **Cost:** about $0 while nobody uses it. The emails are free until at least
@@ -77,8 +84,9 @@ It helps the server know that a menu came from our site and not from a robot.
 - **Do:** the **Web** line of [`ACCOUNTS_SETUP.md`](ACCOUNTS_SETUP.md),
   section 7. If Google asks which project the key belongs to, choose the
   **web app's** project, because it has no card.
-- **Cost:** free for a number of checks a month. Read the number on Google's
-  page when you make the key; we have not checked it. **At most:** $0, because
+- **Cost:** free for 10,000 checks a month
+  ([Google's page](https://docs.cloud.google.com/recaptcha/docs/billing-information)).
+  Past that the checks fail until the next month. **At most:** $0, because
   that project has no card.
 - **Two weeks after the launch** it is made stricter:
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 15.
@@ -88,7 +96,9 @@ It helps the server know that a menu came from our site and not from a robot.
 You need it to open the review page: reports, and menus that wait for you.
 
 - **Where:** the same black window as step 3.
-- **Do:** type `openssl rand -base64 48`. It prints a long password. Save it in
+- **Do:** first type `gcloud config set project` and, after a space, the
+  server's project name, so that the password lands in the right project.
+  Then type `openssl rand -base64 48`. It prints a long password. Save it in
   your password manager. Then store it with the command in
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6, step 5. **Then run
   the script of step 3 again**, so that the server may read it.
@@ -107,10 +117,17 @@ You need it to open the review page: reports, and menus that wait for you.
 ### 9. Finish the emails and test the off switch
 
 - **Where:** the black window again.
-- **Do:** run the script of step 3 once more. It adds a daily email when a
+- **Do:** type the `gcloud config set project` line of step 7 again. Then run
+  the script of step 3 once more. It adds a daily email when a
   report waits too long. Then
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6: step 7b sends you a
   test email, and step 8 tests the off switch.
+- **The next day**, one more look, to see that Google's own count reaches the
+  switch: type
+  `gcloud functions logs read ketoclub-cost-cap --region europe-west1`. A line
+  must say `under budget`. If none does, the limit will not work: close the
+  server ([`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 7) and ask for
+  help.
 - **Do not go on if the email does not arrive or the switch does not work.**
 - **Cost:** free. **At most:** inside the $10 limit.
 
