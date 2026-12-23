@@ -43,10 +43,20 @@ Pure: no I/O, no clock, no network.
 """
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Mapping
 from functools import cache
 from typing import Any, Final
 
+from app.facts.edits import (
+    Record,
+    at_least,
+    change_facts,
+    guessed,
+    has,
+    put,
+    shown_by,
+    taken,
+)
 from app.facts.menu_words import (
     NOT_THE_DISH,
     PHRASES,
@@ -59,14 +69,12 @@ from app.facts.menu_words import (
     sold_as_keto,
     uses,
 )
-from app.facts.names import ROLE_STRENGTH, Group, Role
+from app.facts.names import Group, Role
 from app.facts.repair import answer_errors
 
 LOGIC_VERSION: Final = 3
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
-
-_Record = dict[str, Any]
 
 _WHEAT: Final = (Group.GLUTEN, Group.GRAINS, Group.REFINED_GRAIN)
 _ANIMAL: Final = (
@@ -82,50 +90,6 @@ _ANIMAL: Final = (
 _RED: Final = ("carb_body", "coated", "sweet_or_starch_cooked_in")
 
 
-def _put(record: _Record, roles: Mapping[Group, Role]) -> _Record:
-    """``record`` with these roles, and with the evidence, options and kinds
-    that go with them."""
-    fixed = {
-        **record,
-        "groups": {**record["groups"], **{g.value: r.value for g, r in roles.items()}},
-    }
-    none = {g for g, role in roles.items() if role is Role.NONE}
-    kept = {g for g, role in roles.items() if role is not Role.REMOVABLE}
-    if "evidence" in record:
-        fixed["evidence"] = {
-            g: words for g, words in record["evidence"].items() if g not in none
-        }
-    if "option_exists" in record:
-        fixed["option_exists"] = [g for g in record["option_exists"] if g not in kept]
-    if Group.DAIRY in none:
-        fixed["dairy_kind"] = "none"
-    if Group.ADDED_SUGAR in none:
-        fixed["sugar_kind"] = "none"
-    return fixed
-
-
-def _facts(
-    record: _Record, *, add: Iterable[str] = (), drop: Iterable[str] = ()
-) -> _Record:
-    added, gone = tuple(add), {*drop, *add}
-    kept = [fact for fact in record["carb_facts"] if fact not in gone]
-    return {**record, "carb_facts": [*kept, *added]}
-
-
-def _has(record: _Record, *facts: str) -> bool:
-    return not set(facts).isdisjoint(record["carb_facts"])
-
-
-def _guessed(record: _Record, groups: Iterable[Group]) -> dict[Group, Role]:
-    """The groups of ``groups`` that the record only asks about, at none."""
-    return {g: Role.NONE for g in groups if record["groups"][g] == Role.POSSIBLE}
-
-
-def _shown_by(record: _Record, group: Group) -> str:
-    words: str = record.get("evidence", {}).get(group, "")
-    return words
-
-
 # --- The restaurant's own word --------------------------------------------------
 
 _ANIMAL_CHEESE: Final = anywhere(
@@ -137,16 +101,16 @@ def _off(line: MenuLine) -> frozenset[Group]:
     return ruled_out(line.name, line.description, line.category)
 
 
-def _trust_the_mark(record: _Record, line: MenuLine) -> _Record:
+def _trust_the_mark(record: Record, line: MenuLine) -> Record:
     """A dish marked vegan is not asked about the fish sauce that such a dish
     usually has. A cheese that is an animal's by its name still is; honey and
     fish sauce that are named are put back by the table (D78)."""
     named = {
         group
         for group in (Group.DAIRY,)
-        if _ANIMAL_CHEESE.search(_shown_by(record, group))
+        if _ANIMAL_CHEESE.search(shown_by(record, group))
     }
-    return _put(record, _guessed(record, _off(line) - named))
+    return put(record, guessed(record, _off(line) - named))
 
 
 _STARCH_OR_SUGAR: Final = anywhere(
@@ -163,7 +127,7 @@ _WITHOUT_SUGAR: Final = anywhere(
 )
 
 
-def _trust_keto(record: _Record, line: MenuLine) -> _Record:
+def _trust_keto(record: Record, line: MenuLine) -> Record:
     """A dish sold as keto and naming no starch hides none."""
     groups = record["groups"]
     if (
@@ -172,13 +136,13 @@ def _trust_keto(record: _Record, line: MenuLine) -> _Record:
         or Role.CORE
         in (groups[g] for g in (Group.GRAINS, Group.ADDED_SUGAR, Group.HONEY))
         or groups[Group.LEGUMES] == Role.CORE
-        or _has(record, "missing_info")
+        or has(record, "missing_info")
         or _STARCH_OR_SUGAR.search(_WITHOUT_SUGAR.sub("", line.everything))
     ):
         return record
     guesses = (Group.GRAINS, Group.REFINED_GRAIN, Group.ADDED_SUGAR)
-    fixed = _put(record, _guessed(record, guesses))
-    fixed = _facts(fixed, add=("keto_core",), drop=_RED)
+    fixed = put(record, guessed(record, guesses))
+    fixed = change_facts(fixed, add=("keto_core",), drop=_RED)
     flags = [f for f in record["carb_flags"] if not f.startswith("check_")]
     return {**fixed, "carb_flags": flags, "carb_load": "trace"}
 
@@ -253,7 +217,7 @@ _SALAD_OF_MEAT: Final = re.compile(
 """A salad that is called by its meat: without it, only leaves are left."""
 
 
-def _meat_by_name(record: _Record, line: MenuLine) -> _Record:
+def _meat_by_name(record: Record, line: MenuLine) -> Record:
     """A dish that is called a steak, a schnitzel or a shawarma is meat, and a
     whole cut with no coating or sauce hides no flour."""
     if (
@@ -268,19 +232,19 @@ def _meat_by_name(record: _Record, line: MenuLine) -> _Record:
     word = (hit["he"] or hit["en"]) if hit else ""
     fixed = record
     if record["groups"][Group.MEAT] in (Role.NONE, Role.POSSIBLE):
-        fish = _guessed(record, (Group.FISH_SEAFOOD, Group.SHELLFISH))
-        fixed = _put(record, {**fish, Group.MEAT: Role.CORE})
+        fish = guessed(record, (Group.FISH_SEAFOOD, Group.SHELLFISH))
+        fixed = put(record, {**fish, Group.MEAT: Role.CORE})
         fixed["evidence"] = {**fixed.get("evidence", {}), Group.MEAT.value: word}
         fixed["protein_level"] = "high"
     if Use.IS not in uses(line.name, _CUT) or _NOT_A_PLAIN_CUT.search(line.text):
         return fixed
-    if _has(fixed, "missing_info"):
-        fixed = _facts(fixed, add=("keto_core",), drop=("missing_info",))
+    if has(fixed, "missing_info"):
+        fixed = change_facts(fixed, add=("keto_core",), drop=("missing_info",))
         if fixed["carb_load"] == "unknown":
             fixed["carb_load"] = "trace"
-    said = _shown_by(fixed, Group.GLUTEN)
-    if said and not _has(fixed, "coated") and not _besides(_CUT, said):
-        fixed = _put(fixed, _guessed(fixed, _WHEAT))
+    said = shown_by(fixed, Group.GLUTEN)
+    if said and not has(fixed, "coated") and not _besides(_CUT, said):
+        fixed = put(fixed, guessed(fixed, _WHEAT))
     return fixed
 
 
@@ -329,7 +293,7 @@ _ANIMALS_BY_NAME: Final[tuple[tuple[Words, tuple[Group, ...]], ...]] = (
 """Names of fish, seafood and cuts of meat with no other meaning on a menu.
 Left out, for each has one: "קוד" and "סול" alone, "אמנון" (a man), "צדפות"
 (also a mushroom), "סרטן", "הודו", "כבד", "צלעות", "לחיים", "פילה"."""
-_NAMED_LIKE_IT: Final = re.compile(
+NAMED_LIKE_IT: Final = re.compile(
     r"בסגנון|כמו|בטעם|דמוי|תחליף|תיבול|תבלין|נקניקי\w*|טבעונ|צמחונ|צמחי|של $"
     r"|\b(?:style|like|flavou?r|mock|vegan|vegetarian|veggie|plant|seasoning|free)",
     re.IGNORECASE,
@@ -340,20 +304,20 @@ _ADDED: Final = re.compile(
     re.IGNORECASE,
 )
 """What makes a food an extra that the dish comes without."""
-_OR: Final = re.compile(r"/|(?<![א-ת])או(?![א-ת])|\bor\b", re.IGNORECASE)
+OR: Final = re.compile(r"/|(?<![א-ת])או(?![א-ת])|\bor\b", re.IGNORECASE)
 _A_DANISH: Final = re.compile(
     r"מאפ|קינוח|מתוק|קינמון|שוקולד|וניל|פטיסייר|ריבת|תפוחים|pastr|dessert",
     re.IGNORECASE,
 )
 """A "דניס" that is a Danish pastry after all, written with the wrong letter."""
-_ANY_ANIMAL: Final[Words] = tuple(  # type: ignore[assignment]
+ANY_ANIMAL: Final[Words] = tuple(  # type: ignore[assignment]
     "|".join(words[i] for words, _ in _ANIMALS_BY_NAME) for i in (0, 1)
 )
 
 
 def _names_it(phrase: str, words: Words) -> str:
     """The word of ``words`` that ``phrase`` names as a food in the dish."""
-    if _NAMED_LIKE_IT.search(phrase) or _of_a_vegetable(words).search(phrase):
+    if NAMED_LIKE_IT.search(phrase) or _of_a_vegetable(words).search(phrase):
         return ""
     hit = find(*words).search(phrase)
     if hit is None or re.search(r"(?<![א-ת])(?:של|ליד)\s+$", phrase[: hit.start()]):
@@ -361,13 +325,13 @@ def _names_it(phrase: str, words: Words) -> str:
     return hit["he"] or hit["en"]
 
 
-def _named_animal(record: _Record, line: MenuLine) -> _Record:
+def _named_animal(record: Record, line: MenuLine) -> Record:
     """The least that the dish holds when it names a fish, a seafood or a cut of
     meat: the dish itself when that is its name ("דניס צלוי"), and a part of it
     otherwise. A dish that the menu calls vegan names something else."""
     if (
         record["item_type"] not in ("dish", "deal")
-        or _NAMED_LIKE_IT.search(line.category)
+        or NAMED_LIKE_IT.search(line.category)
         and not NOT_THE_DISH.search(line.category)
     ):
         return record
@@ -382,33 +346,16 @@ def _named_animal(record: _Record, line: MenuLine) -> _Record:
                 word = next(filter(None, (_names_it(p, words) for p in phrases)), "")
                 if not word or (word == "דניס" and _A_DANISH.search(line.everything)):
                     continue
-                values = _OR.split(field)
+                values = OR.split(field)
                 itself = (
                     field is line.name
                     and Use.IS in uses(field, words)
-                    and all(find(*_ANY_ANIMAL).search(value) for value in values)
+                    and all(find(*ANY_ANIMAL).search(value) for value in values)
                 )
-                fixed = _at_least(
+                fixed = at_least(
                     fixed, groups, Role.CORE if itself else Role.REMOVABLE, word
                 )
     return fixed
-
-
-def _at_least(
-    record: _Record, groups: tuple[Group, ...], role: Role, word: str
-) -> _Record:
-    low = {
-        g: role
-        for g in groups
-        if ROLE_STRENGTH[record["groups"][g]] < ROLE_STRENGTH[role]
-        and record["groups"][g] in (Role.NONE, Role.POSSIBLE)
-    }
-    if not low:
-        return record
-    fixed = _put(record, low)
-    shown = {g.value: word for g in low}
-    fixed["evidence"] = {**fixed.get("evidence", {}), **shown}
-    return record if answer_errors(fixed) else fixed
 
 
 _SEA_BREAM: Final[Words] = ("דניס", "denis")
@@ -420,13 +367,13 @@ _MORE_THAN_THE_FISH: Final = re.compile(
 )
 
 
-def _no_danish_after_all(record: _Record, line: MenuLine) -> _Record:
+def _no_danish_after_all(record: Record, line: MenuLine) -> Record:
     """A sea bream ("דניס") that the model read as a Danish pastry, which is one
     letter away: the flour that only its name shows is not in the dish, and what
     else came with the pastry is a question. Any word of a flour, a coating or a
     starch keeps the record as it was."""
     groups = record["groups"]
-    said = _shown_by(record, Group.GRAINS)
+    said = shown_by(record, Group.GRAINS)
     if (
         record["item_type"] != "dish"
         or Use.IS not in uses(line.name, _SEA_BREAM)
@@ -434,8 +381,8 @@ def _no_danish_after_all(record: _Record, line: MenuLine) -> _Record:
         or groups[Group.FISH_SEAFOOD] != Role.CORE
         or not said
         or _besides(_SEA_BREAM, said)
-        or _has(record, "coated")
-        or _WHEAT_WORDS.search(line.everything)
+        or has(record, "coated")
+        or WHEAT_WORDS.search(line.everything)
         or _STARCH_OR_SUGAR.search(line.text)
         or _MORE_THAN_THE_FISH.search(line.text)
     ):
@@ -449,8 +396,8 @@ def _no_danish_after_all(record: _Record, line: MenuLine) -> _Record:
         and g in shown
         and not _besides(_SEA_BREAM, shown[g])
     }
-    fixed = _facts(
-        _put(record, guessed),
+    fixed = change_facts(
+        put(record, guessed),
         add=("keto_core",),
         drop=("carb_body", "in_bread", "sweet_or_starch_cooked_in"),
     )
@@ -473,7 +420,7 @@ _MAYBE_WHEAT: Final[Words] = (
     "אינג'?י?רה|טף|שיבולת שועל|גרנולה|קוואקר|רוטב|סויה|סוי|ג'ינג'ר|צ'ילי",
     "injera|teff|oats?|oatmeal|granola|soy|sauce|ginger|chill?i",
 )
-_WHEAT_WORDS: Final = re.compile(
+WHEAT_WORDS: Final = re.compile(
     r"חיטה|קמח(?! טף)|לחם|לחמני|פיתה|לאפה|בצק|פסטה|קוסקוס|בורגול|פתיתים|נודלס|אטריות"
     r"|אודון|ראמן|רמן|באו|באן|באנים|גיוזה|וונטון|אגרול|לתת|מאלט"
     r"|שניצל|פנקו|פירור|טמפורה|סייטן|בירה|כוסמין|שעורה|שיפון|טריאקי|הויסין|גלייז"
@@ -484,21 +431,21 @@ _WHEAT_WORDS: Final = re.compile(
 )
 
 
-def _wheat_is_a_question(record: _Record, line: MenuLine) -> _Record:
+def _wheat_is_a_question(record: Record, line: MenuLine) -> Record:
     """Teff bread, oats and a soy sauce that seasons may hold wheat or barley:
     the answer is to ask (``docs/DIET_PROFILES.md`` 4.2). A teriyaki or a glaze
     is the dish itself, and refused."""
     if record["groups"][Group.GLUTEN] not in (Role.CORE, Role.REMOVABLE):
         return record
-    said = _shown_by(record, Group.GLUTEN)
+    said = shown_by(record, Group.GLUTEN)
     if (
         not find(*_MAYBE_WHEAT).search(said)
         or _besides(_MAYBE_WHEAT, said)
-        or _WHEAT_WORDS.search(line.everything)
+        or WHEAT_WORDS.search(line.everything)
         or Use.IN in uses(line.name, ("רוטב סויה|סויה|סוי", "soy"))
     ):
         return record
-    return _put(record, {Group.GLUTEN: Role.POSSIBLE})
+    return put(record, {Group.GLUTEN: Role.POSSIBLE})
 
 
 _NOT_MILK: Final = re.compile(
@@ -515,7 +462,7 @@ _NOT_MILK: Final = re.compile(
 butter, sugar, eggs and almonds (https://en.wikipedia.org/wiki/Frangipane), and
 a trout with almonds is cooked in butter
 (https://en.wikipedia.org/wiki/Almondine)."""
-_MILK: Final = re.compile(
+MILK: Final = re.compile(
     r"חלב|שמנת|חמא|גהי|סמנה|יוגורט|לבנה|לאבנה|לבאנה|גבינ|פטה|בולגרית|צפתית|מוצרלה"
     r"|בורטה|פרמז|פרמיג|פקורינו|חלומי|קוטג|קשקבל|רוקפור|גורגונזולה|ברי(?![א-ת])|קממבר"
     r"|גלידה|גלידת(?! (?:ה)?קוקוס)|פניר|ראיטה|צ[א]?זיקי|מילקי|קינדר|גרוי?ייר|סטרצ"
@@ -533,19 +480,19 @@ _MILK: Final = re.compile(
 _JOINS: Final = re.compile(r"(?<![^\W\d_])(?:עם|with|and|of)(?![^\W\d_])|[\W\d_]+")
 
 
-def _no_dairy_after_all(record: _Record, line: MenuLine) -> _Record:
+def _no_dairy_after_all(record: Record, line: MenuLine) -> Record:
     """Dairy whose only word is a pistachio or a coconut's milk is none. Any
     other word in the evidence keeps it, also one that no list here knows."""
-    said = _shown_by(record, Group.DAIRY)
+    said = shown_by(record, Group.DAIRY)
     left = _JOINS.sub("", _NOT_MILK.sub(" ", said))
     if (
         record["groups"][Group.DAIRY] == Role.NONE
         or not _NOT_MILK.search(said)
         or left
-        or _MILK.search(_NOT_MILK.sub("", line.everything))
+        or MILK.search(_NOT_MILK.sub("", line.everything))
     ):
         return record
-    return _put(record, {Group.DAIRY: Role.NONE})
+    return put(record, {Group.DAIRY: Role.NONE})
 
 
 # --- Facts that contradict each other ---------------------------------------------
@@ -563,10 +510,10 @@ _THIN_SHEET: Final = anywhere(
 )
 
 
-def _starch_agrees(record: _Record, line: MenuLine) -> _Record:
+def _starch_agrees(record: Record, line: MenuLine) -> Record:
     """A body that is starch, where only a grain can be the starch, is that
     grain; and a body of grain is a high load, but for one thin sheet of it."""
-    if not _has(record, "carb_body"):
+    if not has(record, "carb_body"):
         return record
     groups, fixed = record["groups"], record
     if (
@@ -577,7 +524,7 @@ def _starch_agrees(record: _Record, line: MenuLine) -> _Record:
         and groups[Group.HONEY] != Role.CORE
         and not _ANOTHER_STARCH.search(line.text)
     ):
-        fixed = _put(
+        fixed = put(
             fixed,
             {
                 g: Role.CORE
@@ -590,7 +537,7 @@ def _starch_agrees(record: _Record, line: MenuLine) -> _Record:
         and record["item_type"] == "dish"
         and groups[Group.GRAINS] == Role.CORE
         and groups[Group.LEGUMES] in (Role.NONE, Role.POSSIBLE)
-        and not _has(record, "coated")
+        and not has(record, "coated")
         and not _THIN_SHEET.search(line.text)
     ):
         fixed = {**fixed, "carb_load": "high"}
@@ -599,7 +546,7 @@ def _starch_agrees(record: _Record, line: MenuLine) -> _Record:
 
 # --- Frying, dough and cream -------------------------------------------------------
 
-_FRIES: Final[Words] = ("צ'יפס|ציפס|הום פרייז", "fries|chips")
+FRIES: Final[Words] = ("צ'יפס|ציפס|הום פרייז", "fries|chips")
 _NOT_FRIES: Final = anywhere(
     "(?:שוקולד|טורטי?יה|בננה) צ'יפס|(?:tortilla|corn|chocolate|banana) chips"
 )
@@ -610,52 +557,52 @@ _ONLY_A_COATING: Final = re.compile(
 )
 
 
-def _flour_of_fries(record: _Record, line: MenuLine) -> _Record:
+def _flour_of_fries(record: Record, line: MenuLine) -> Record:
     """Fries may be dusted with flour, and a coating that is asked about may be
     of flour (``docs/DIET_PROFILES.md`` 4.2): ask."""
-    groups, fried = record["groups"], _shown_by(record, Group.DEEP_FRIED)
+    groups, fried = record["groups"], shown_by(record, Group.DEEP_FRIED)
     if (
         Group.GLUTEN in _off(line)
         or groups[Group.GLUTEN] != Role.NONE
         or groups[Group.DEEP_FRIED] == Role.NONE
     ):
         return record
-    fries = find(*_FRIES).search(fried) and not _NOT_FRIES.search(line.everything)
+    fries = find(*FRIES).search(fried) and not _NOT_FRIES.search(line.everything)
     if not fries and "check_coating" not in record["carb_flags"]:
         return record
-    return _at_least(record, _WHEAT, Role.POSSIBLE, fried)
+    return at_least(record, _WHEAT, Role.POSSIBLE, fried)
 
 
-def _unnamed_coating(record: _Record, line: MenuLine) -> _Record:
+def _unnamed_coating(record: Record, line: MenuLine) -> Record:
     """A coating that the menu calls only crispy may be of flour, or of corn or
     almonds: a question, and no refusal (4.2)."""
     groups = record["groups"]
     if (
         groups[Group.GLUTEN] != Role.CORE
-        or not _ONLY_A_COATING.fullmatch(_shown_by(record, Group.GLUTEN))
-        or _has(record, "in_bread", "carb_body", "sweet_or_starch_cooked_in")
-        or _WHEAT_WORDS.search(line.everything)
+        or not _ONLY_A_COATING.fullmatch(shown_by(record, Group.GLUTEN))
+        or has(record, "in_bread", "carb_body", "sweet_or_starch_cooked_in")
+        or WHEAT_WORDS.search(line.everything)
     ):
         return record
     core = [g for g in _WHEAT if groups[g] == Role.CORE]
-    fixed = _put(record, dict.fromkeys(core, Role.POSSIBLE))
+    fixed = put(record, dict.fromkeys(core, Role.POSSIBLE))
     return {**fixed, "carb_load": "moderate"}
 
 
 _SEAFOOD: Final = anywhere("פירות ים|seafood")
 
 
-def _seafood_is_shellfish(record: _Record, line: MenuLine) -> _Record:
+def _seafood_is_shellfish(record: Record, line: MenuLine) -> Record:
     """The word seafood on a menu is shrimp, calamari and the like (4.8)."""
     groups = record["groups"]
-    said = _shown_by(record, Group.FISH_SEAFOOD)
+    said = shown_by(record, Group.FISH_SEAFOOD)
     if (
         groups[Group.SHELLFISH] not in (Role.NONE, Role.POSSIBLE)
         or not _SEAFOOD.search(said)
-        or _NAMED_LIKE_IT.search(said)
+        or NAMED_LIKE_IT.search(said)
     ):
         return record
-    return _at_least(record, (Group.SHELLFISH,), Role(groups[Group.FISH_SEAFOOD]), said)
+    return at_least(record, (Group.SHELLFISH,), Role(groups[Group.FISH_SEAFOOD]), said)
 
 
 _CIGAR: Final = anywhere("סיגר|סיגרים|סיגריות|אגרול|אגרולים|cigars?|egg rolls?")
@@ -666,7 +613,7 @@ _DUMPLING: Final[Words] = (
 _SOUP: Final = anywhere("מרק|מרקים|soups?")
 
 
-def _one_thin_sheet(record: _Record, line: MenuLine) -> _Record:
+def _one_thin_sheet(record: Record, line: MenuLine) -> Record:
     """One thin sheet round a filling of meat, fish or cheese, with no starch in
     the dish beside it, is a moderate load (3.2)."""
     groups = record["groups"]
@@ -678,17 +625,17 @@ def _one_thin_sheet(record: _Record, line: MenuLine) -> _Record:
         or Role.CORE
         not in (groups[g] for g in (Group.MEAT, Group.FISH_SEAFOOD, Group.DAIRY))
         or not (_CIGAR.search(line.name) or _CIGAR.match(line.description.strip()))
-        or _has(record, "in_bread")
+        or has(record, "in_bread")
         or _STARCH_OR_SUGAR.search(line.text)
         or _ANOTHER_STARCH.search(_SEAFOOD.sub("", line.text))
     ):
         return record
-    fixed = _facts(record, add=("coated", "keto_core"), drop=("carb_body",))
+    fixed = change_facts(record, add=("coated", "keto_core"), drop=("carb_body",))
     flags = [f for f in record["carb_flags"] if f != "check_coating"]
     return {**fixed, "carb_flags": flags, "carb_load": "moderate"}
 
 
-def _shell_of_dough(record: _Record, line: MenuLine) -> _Record:
+def _shell_of_dough(record: Record, line: MenuLine) -> Record:
     """A shell of dough that the diner bites through is a high load (3.2)."""
     if (
         record["item_type"] != "dish"
@@ -698,7 +645,7 @@ def _shell_of_dough(record: _Record, line: MenuLine) -> _Record:
         or _SOUP.search(line.text)
     ):
         return record
-    fixed = _facts(record, add=("carb_body",), drop=("keto_core", "coated"))
+    fixed = change_facts(record, add=("carb_body",), drop=("keto_core", "coated"))
     return {**fixed, "carb_load": "high"}
 
 
@@ -713,20 +660,20 @@ _PASTA: Final[Words] = (
 )
 
 
-def _cream_of_a_pasta(record: _Record, line: MenuLine) -> _Record:
+def _cream_of_a_pasta(record: Record, line: MenuLine) -> Record:
     """The cream of a pasta is its sauce, and the pasta is cooked in it
     (section 5), unless the menu gives a choice of sauces."""
     if (
         record["groups"][Group.DAIRY] != Role.REMOVABLE
-        or not _has(record, "carb_body")
-        or not _CREAM.search(_shown_by(record, Group.DAIRY))
+        or not has(record, "carb_body")
+        or not _CREAM.search(shown_by(record, Group.DAIRY))
         or not find(*_PASTA).search(f"{line.name}\n{line.category}")
         or line.options
-        or _OR.search(line.text)
+        or OR.search(line.text)
         or NOT_THE_DISH.search(line.text)
     ):
         return record
-    return _put(record, {Group.DAIRY: Role.CORE})
+    return put(record, {Group.DAIRY: Role.CORE})
 
 
 _NEVER_SWEETENED: Final = re.compile(
@@ -734,24 +681,24 @@ _NEVER_SWEETENED: Final = re.compile(
     r"|tomato(?:es| sauce)|shakshuka|pickles|marinade)\W*",
     re.IGNORECASE,
 )
-_SWEETENED: Final = re.compile(
+SWEETENED: Final = re.compile(
     r"רוטב(?! עגבניות)|רטבים|גלייז|זיגוג|ויניגרט|מתוק|סוכר|דבש|סילאן|מייפל|ריבת"
     r"|sauce|dressing|glaze|sweet|sugar|honey|syrup|\bjam\b",
     re.IGNORECASE,
 )
 
 
-def _no_sugar_to_ask_about(record: _Record, line: MenuLine) -> _Record:
+def _no_sugar_to_ask_about(record: Record, line: MenuLine) -> Record:
     """A tomato sauce, pickles and a marinade are never asked about (4.11, the
     owner's decision 10), where no other sauce and no sweet word is."""
     if (
         record["groups"][Group.ADDED_SUGAR] != Role.POSSIBLE
-        or not _NEVER_SWEETENED.fullmatch(_shown_by(record, Group.ADDED_SUGAR))
-        or _SWEETENED.search(re.sub(r"(?i)tomato sauce", "", line.text))
+        or not _NEVER_SWEETENED.fullmatch(shown_by(record, Group.ADDED_SUGAR))
+        or SWEETENED.search(re.sub(r"(?i)tomato sauce", "", line.text))
     ):
         return record
     flags = [f for f in record["carb_flags"] if f != "check_sugar_or_starch"]
-    return {**_put(record, {Group.ADDED_SUGAR: Role.NONE}), "carb_flags": flags}
+    return {**put(record, {Group.ADDED_SUGAR: Role.NONE}), "carb_flags": flags}
 
 
 # --- Milk and cheese that can go ---------------------------------------------------
@@ -775,25 +722,25 @@ _PLAIN_MILK: Final = re.compile(
 )
 
 
-def _milk_of_a_coffee(record: _Record, line: MenuLine) -> _Record:
+def _milk_of_a_coffee(record: Record, line: MenuLine) -> Record:
     """Every place that makes coffee has another milk (section 6, question 5)."""
     if (
         record["item_type"] != "drink"
         or record["groups"][Group.DAIRY] != Role.CORE
         or not find(*_COFFEE).search(line.name)
         or _MADE_AHEAD.search(line.text)
-        or _MILK.search(
-            _PLAIN_MILK.sub("", f"{line.text} {_shown_by(record, Group.DAIRY)}")
+        or MILK.search(
+            _PLAIN_MILK.sub("", f"{line.text} {shown_by(record, Group.DAIRY)}")
         )
     ):
         return record
-    return _put(record, {Group.DAIRY: Role.REMOVABLE})
+    return put(record, {Group.DAIRY: Role.REMOVABLE})
 
 
 _WITH_CHEESE: Final = re.compile(
     r"^(?P<base>[^,(|/]*?)\s(?:עם|with)\s(?P<tail>[^|/]*)$", re.IGNORECASE
 )
-_BUILT_ON_CHEESE: Final = re.compile(
+BUILT_ON_CHEESE: Final = re.compile(
     r"פיצ|טוסט|לחם|כריך|סנדו|בייגל|באגט|פיתה|לאפה|פוקצ|טורטי|קסדי|בורק|חצ['’׳]?אפ"
     r"|חצ['’׳]?פור|קיש|פשטיד|פאי|מאפה|לזני|רביולי|טורטל|ניוקי|פסטה|ספגטי|פנה|ריזוטו"
     r"|מק(?:רוני)? |גרטן|קרפ|פנקייק|בלינצ|מלאווח|מלוואח|ג['’׳]?חנון|סמבוס|סיגר|מרק|עוג"
@@ -808,7 +755,7 @@ _BUILT_ON_CHEESE: Final = re.compile(
 """What cheese is baked, melted or cooked into, whatever joins the two words."""
 
 
-def _with_cheese(record: _Record, line: MenuLine) -> _Record:
+def _with_cheese(record: Record, line: MenuLine) -> Record:
     """The cheese that a name adds after "with" lies on top, and can be left
     (section 6): "polenta with cheese". The cheese must be all the dairy there
     is, and the dish no pizza, pastry or pasta, which hold theirs."""
@@ -817,16 +764,16 @@ def _with_cheese(record: _Record, line: MenuLine) -> _Record:
         record["item_type"] != "dish"
         or record["groups"][Group.DAIRY] != Role.CORE
         or named is None
-        or not _CHEESE.search(named["tail"])
-        or _BUILT_ON_CHEESE.search(line.text)
+        or not CHEESE.search(named["tail"])
+        or BUILT_ON_CHEESE.search(line.text)
         or (_TOMATO.search(named["base"]) and _FRESH.search(named["tail"]))
     ):
         return record
-    said = re.findall(r"[^\W\d_]+", _shown_by(record, Group.DAIRY))
+    said = re.findall(r"[^\W\d_]+", shown_by(record, Group.DAIRY))
     rest = _CHEESE_WORD.sub("", f"{line.text} {' '.join(said)}")
-    if not said or _MILK.search(rest) or any(w not in named["tail"] for w in said):
+    if not said or MILK.search(rest) or any(w not in named["tail"] for w in said):
         return record
-    return _put(record, {Group.DAIRY: Role.REMOVABLE})
+    return put(record, {Group.DAIRY: Role.REMOVABLE})
 
 
 _TOMATO: Final = re.compile(r"עגבני|tomato", re.IGNORECASE)
@@ -848,19 +795,19 @@ _SAVOURY: Final = anywhere(
     "רועים|פאי בשר|פאי עוף|פשטידה|תפוחי אדמה|עוגת בשר|אורז|דג|דגים|סרטן|fish|crab|rice"
     "|potato(?:es)?|shepherd'?s|meat|chicken|savou?ry"
 )
-_CHEESE: Final = re.compile(
+CHEESE: Final = re.compile(
     r"גבינ(?!\w* טבעוני)|פטה|בולגרית|חלומי|מוצרלה|בורטה|צפתית|מנצ['׳]?גו|רוקפור"
     r"|ברי(?![א-ת])|קממבר|לאבנה|feta|chees|halloumi|mozzarella|burrata|manchego|brie",
     re.IGNORECASE,
 )
 _CHEESE_WORD: Final = re.compile(
-    rf"[ושהבכלמ]{{0,3}}(?:{_CHEESE.pattern})(?:\w*)", re.IGNORECASE
+    rf"[ושהבכלמ]{{0,3}}(?:{CHEESE.pattern})(?:\w*)", re.IGNORECASE
 )
 _SALAD: Final[Words] = ("סלט|סלטים|אנטיפסטי|אנטי פסטי", "salads?|antipasti")
 _HUMMUS_PLATE: Final[Words] = ("חומוס|מסבחה|משאוושה|פול", "hummus|masabacha|ful")
 
 
-def _protein(record: _Record, line: MenuLine) -> _Record:
+def _protein(record: Record, line: MenuLine) -> Record:
     """A dessert is low in protein, a cheesecake too. Cheese on a salad makes
     it medium. A plate of hummus is a dish and not a dip."""
     groups, level = record["groups"], record["protein_level"]
@@ -868,7 +815,7 @@ def _protein(record: _Record, line: MenuLine) -> _Record:
     if (
         level == "medium"
         and record["item_type"] == "dish"
-        and _has(record, "carb_body")
+        and has(record, "carb_body")
         and groups[Group.MEAT] == groups[Group.FISH_SEAFOOD] == Role.NONE
         and groups[Group.LEGUMES] != Role.CORE
         and not _SAVOURY.search(line.text)
@@ -883,8 +830,8 @@ def _protein(record: _Record, line: MenuLine) -> _Record:
         level == "low"
         and record["item_type"] == "dish"
         and groups[Group.DAIRY] == Role.REMOVABLE
-        and not _has(record, "carb_body")
-        and _CHEESE.search(_shown_by(record, Group.DAIRY))
+        and not has(record, "carb_body")
+        and CHEESE.search(shown_by(record, Group.DAIRY))
         and find(*_SALAD).search(f"{line.name} {line.category}")
     ):
         fixed = {**fixed, "protein_level": "medium"}
@@ -897,7 +844,7 @@ def _protein(record: _Record, line: MenuLine) -> _Record:
     if (
         record["item_type"] == "dip"
         and level == "medium"
-        and _has(record, "carb_body")
+        and has(record, "carb_body")
         and find(*_HUMMUS_PLATE).search(line.name)
     ):
         fixed = {**fixed, "item_type": "dish"}
@@ -942,7 +889,7 @@ _RICE_PAPER_ROLL: Final = anywhere(
 )
 
 
-def _vegan_version(record: _Record, line: MenuLine) -> _Record:
+def _vegan_version(record: Record, line: MenuLine) -> Record:
     """A dish that the menu also makes vegan can lose every animal food. A rice
     paper roll whose sauce can be vegan has one that is not."""
     groups = record["groups"]
@@ -953,7 +900,7 @@ def _vegan_version(record: _Record, line: MenuLine) -> _Record:
         for given in (built_in, [g for g in built_in if g is not Group.HONEY]):
             if not given:
                 continue
-            fixed = _put(record, dict.fromkeys(given, Role.REMOVABLE))
+            fixed = put(record, dict.fromkeys(given, Role.REMOVABLE))
             options = [*record.get("option_exists", []), *(g.value for g in given)]
             fixed["option_exists"] = options
             if not answer_errors(fixed):
@@ -965,7 +912,7 @@ def _vegan_version(record: _Record, line: MenuLine) -> _Record:
         and all(groups[g] == Role.NONE for g in _ANIMAL)
     ):
         fish = (Group.FISH_SEAFOOD, Group.SHELLFISH)
-        fixed = _put(record, dict.fromkeys(fish, Role.POSSIBLE))
+        fixed = put(record, dict.fromkeys(fish, Role.POSSIBLE))
         hit = _VEGAN_SAUCE.search(line.text)
         words = hit[0].strip() if hit else ""
         shown = {g.value: words for g in fish}
@@ -976,36 +923,20 @@ def _vegan_version(record: _Record, line: MenuLine) -> _Record:
 # --- A dish the menu says little about ---------------------------------------------
 
 
-def _mark_answers(record: _Record, line: MenuLine) -> _Record:
+def _mark_answers(record: Record, line: MenuLine) -> Record:
     """The soup of the day of a vegan restaurant: what is in it is unknown, and
     that it holds no milk is not."""
-    if not _has(record, "missing_info"):
+    if not has(record, "missing_info"):
         return record
     off = _off(line)
     groups = [g.value for g in Group if g in off and record["groups"][g] == Role.NONE]
     return {**record, "ruled_out": groups} if groups else record
 
 
-_Step = Callable[[_Record, MenuLine], _Record]
-
-
-def _taken(
-    record: Mapping[str, Any], line: MenuLine, steps: Iterable[_Step]
-) -> _Record:
-    fixed, line = dict(record), line.heard()
-    if answer_errors(fixed) or fixed["item_type"] == "not_a_dish":
-        return fixed
-    for step in steps:
-        changed = step(fixed, line)
-        if not answer_errors(changed):
-            fixed = changed
-    return fixed
-
-
-def before_the_table(record: Mapping[str, Any], line: MenuLine) -> _Record:
+def before_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
     """``record``, already mended, corrected where the menu's words settle it
     (module docstring). A new object; ``record`` is not changed."""
-    return _taken(
+    return taken(
         record,
         line,
         (
@@ -1030,7 +961,7 @@ def before_the_table(record: Mapping[str, Any], line: MenuLine) -> _Record:
     )
 
 
-def after_the_table(record: Mapping[str, Any], line: MenuLine) -> _Record:
+def after_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
     """The same for what the table added, and for what rests on the whole
     record."""
-    return _taken(record, line, (_trust_keto, _protein, _vegan_version, _mark_answers))
+    return taken(record, line, (_trust_keto, _protein, _vegan_version, _mark_answers))

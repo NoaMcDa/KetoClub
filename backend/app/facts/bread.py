@@ -91,7 +91,7 @@ _SLICE: Final[Words] = (
     "bread|brioche|sourdough|challah|focaccia|" + _OPEN[1],
 )
 _POCKET: Final[Words] = ("פיתה|פיתות|לאפה|לאפות", "pitas?|laffas?")
-_INJERA: Final[Words] = ("אינג'?י?רה", "injera")
+INJERA: Final[Words] = ("אינג'?י?רה", "injera")
 _BURGER: Final[Words] = (
     "המבורגר|המבורגרים|בורגר|בורגרים|[א-ת]{2,}בורגר|צ'יז'?בורגר|צ'יזי בורגר",
     "[a-z]*burgers?|sliders?",
@@ -99,7 +99,7 @@ _BURGER: Final[Words] = (
 _BUN: Final[Words] = ("לחמני?יה|לחמני?ית|לחמניות", "buns?|rolls?")
 _HOT_DOG: Final[Words] = ("הוט דוג|הוט דוגס|הוטדוג", "hot dogs?|hotdogs?")
 _SAUSAGE: Final[Words] = ("נקניקיי?ה|נקניקיות", "sausages?|frankfurters?")
-_ROLL: Final[Words] = (
+ROLL: Final[Words] = (
     "רול|רולים|מגולגל|מגולגלת|ממולא|ממולאת|במילוי",
     "rolls?|rolled|stuffed|filled",
 )
@@ -114,7 +114,7 @@ _BREADS: Final[Words] = tuple(  # type: ignore[assignment]
             _OPEN,
             _SLICE,
             _POCKET,
-            _INJERA,
+            INJERA,
             _BUN,
         )
     )
@@ -201,12 +201,12 @@ _BREAD_WITH_NO_GLUTEN: Final = re.compile(
     rf"|\b(?:{_BREADS[1]}) \(?gluten[ \-]free",
     re.IGNORECASE,
 )
-_WHOLE: Final = anywhere(
+WHOLE: Final = anywhere(
     "(?:לחם|באגט|לחמני?יה|לחמני?יות|טורטי?יה|פיתה|קמח|חיטה|כוסמין|שיפון)"
     "(?: [א-ת\u0590-\u05c7]+)? (?:מלא|מלאה|מלאים|מלאות)"
     "|whole (?:wheat|grain|meal)|wholewheat|wholegrain|wholemeal"
 )
-_CORN: Final = anywhere(
+CORN: Final = anywhere(
     "(?:טורטי?ה|טורטי?יה|טורטי?ית|טורטי?יות|טאקו|טאקוס|לחם|קמח|פיתה|צדף|צדפי|קונכיית)"
     " (?:[א-ת]+ )?(?:של |מ|מקמח )?תירס"
     "|(?:blue |yellow |white )?corn (?:flour |masa )?(?:tortillas?|tacos?|shells?|bread"
@@ -215,7 +215,7 @@ _CORN: Final = anywhere(
 )
 """Corn that the bread is made of, and not in a salsa beside it."""
 _ONLY_CORN: Final = re.compile(r"\W*(?:תירס|corn)\W*", re.IGNORECASE)
-_NOT_ALL_WHOLE: Final = re.compile(
+NOT_ALL_WHOLE: Final = re.compile(
     r"(?<![א-ת])חצי (?:מלא|מלאה)(?![א-ת])|\bhalf whole"
     r"|(?:מלא|מלאה|whole wheat|whole grain)\s*\(?\d\d?\s*%"
     r"|(?<!\d)\d\d?\s*% (?:קמח|חיטה|לחם|whole)",
@@ -232,7 +232,7 @@ def _is_a_choice(text: str) -> bool:
     return any(
         _BY_ITSELF.match(text[hit.end() :])
         or _AFTER_A_CHOICE.search(text[: hit.start()])
-        for hit in _WHOLE.finditer(text)
+        for hit in WHOLE.finditer(text)
     )
 
 
@@ -300,7 +300,7 @@ def _by_name(record: Mapping[str, Any], line: MenuLine) -> _Kind | None:
     too = find(*_SOLD_ON_A_PLATE_TOO).search(line.text) is not None
     filled = _is_filled(record, line)
     if _used(name, _POCKET, *_WITH_ITS_FILLING) and filled:
-        rolled = find(*_ROLL).search(name) is not None and not too
+        rolled = find(*ROLL).search(name) is not None and not too
         return _Kind.THE_DISH if rolled else _Kind.ASK
     if any(_used(name, words, Use.IN) for words in (_LOAF, _WRAP, _TACO)):
         return _Kind.THE_DISH
@@ -313,7 +313,7 @@ def _by_name(record: Mapping[str, Any], line: MenuLine) -> _Kind | None:
             find(*_POCKET).search(value) for value in line.options
         )
         return _Kind.ASK if in_pocket and too else _Kind.THE_DISH
-    if find(*_INJERA).search(name) and find(*_ROLL).search(name):
+    if find(*INJERA).search(name) and find(*ROLL).search(name):
         return _Kind.THE_DISH
     if find(*_HOT_DOG).search(name):
         return _Kind.THE_DISH if "in_bread" in record["carb_facts"] else None
@@ -540,8 +540,8 @@ def _of_injera(line: MenuLine) -> bool:
     """Whether the bread is an injera, and no word names wheat, in it or in
     what fills it."""
     return (
-        find(*_INJERA).search(line.name) is not None
-        or _used(line.description, _INJERA, Use.IN)
+        find(*INJERA).search(line.name) is not None
+        or _used(line.description, INJERA, Use.IN)
     ) and find(*_WHEAT_NAMED).search(_NO_WHEAT.sub("", line.text)) is None
 
 
@@ -551,13 +551,13 @@ def _ask_about_the_injera(draft: _Draft) -> None:
     role = draft.role(Group.GLUTEN)
     shown = draft.record["evidence"].get(Group.GLUTEN, "")
     of_the_bread = draft.only_bread_shows(Group.GLUTEN) or (
-        find(*_INJERA).search(shown) is not None
+        find(*INJERA).search(shown) is not None
         and _OTHER_GRAIN.search(shown) is None
         and not draft.has("coated")
     )
     if role in (Role.NONE, Role.POSSIBLE) or of_the_bread:
         draft.put(Group.GLUTEN, Role.POSSIBLE)
-        hit = find(*_INJERA).search(draft.line.text)
+        hit = find(*INJERA).search(draft.line.text)
         if hit and not shown:
             draft.record["evidence"][Group.GLUTEN.value] = hit["he"] or hit["en"]
     elif role is Role.REMOVABLE:
@@ -569,7 +569,7 @@ def _ask_about_the_injera(draft: _Draft) -> None:
 def _make_it_the_dish(draft: _Draft) -> None:
     line, record = draft.line, draft.record
     words = line.everything
-    corn = _CORN.search(words) is not None or any(
+    corn = CORN.search(words) is not None or any(
         _ONLY_CORN.fullmatch(value) for value in line.options
     )
     for group in (Group.GRAINS, *(() if corn else (Group.REFINED_GRAIN,))):
@@ -582,14 +582,14 @@ def _make_it_the_dish(draft: _Draft) -> None:
         else:
             draft.at_least(Group.GLUTEN, Role.CORE)
     if (
-        _WHOLE.search(words)
-        and not _NOT_ALL_WHOLE.search(words)
+        WHOLE.search(words)
+        and not NOT_ALL_WHOLE.search(words)
         and not _OTHER_GRAIN.search(line.text.replace("קמח", ""))
     ):
         by_choice = (
             _OFFER.search(line.text) is not None
             or _is_a_choice(line.text)
-            or any(_WHOLE.search(value) for value in line.options)
+            or any(WHOLE.search(value) for value in line.options)
             and len(line.options) > 1
         )
         if by_choice:
