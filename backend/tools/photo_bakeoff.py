@@ -59,8 +59,8 @@ from app.facts_model.prices import (
 )
 from app.facts_model.providers import MissingSecret, destination, send
 
-sys.path.insert(0, str(Path(__file__).parents[1]))
-from tools.ocr_eval import (  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ocr_eval import (  # noqa: E402
     ParsedDish,
     TruthDish,
     match_dishes,
@@ -331,7 +331,7 @@ class Score:
             price = _number(photo.prices[index])
             if price is not None:
                 self.prices += 1
-                self.right_prices += bool(copy) and _number(copy.price) == price
+                self.right_prices += copy is not None and _number(copy.price) == price
 
     def as_json(self) -> dict[str, Any]:
         """The numbers, with no word of any menu but the lost danger words'
