@@ -70,7 +70,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   objects each carrying a non-empty `name`. A missing `choices` is no
 ///   options. A sub's `price`, `isForced` and `maxPicksAllowed` are not
 ///   part of [DishOption] and are read nowhere.
-/// - `dishImageUrl` is never read: KetoClub shows no platform's
+/// - `dishImageUrl` is never read: Komeet shows no platform's
 ///   photographs (architecture.md D39).
 /// - A dish id already used by an earlier category is dropped from every
 ///   later category: first category wins, as in `WoltMenuMapper`

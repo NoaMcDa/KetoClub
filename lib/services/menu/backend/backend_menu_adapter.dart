@@ -14,7 +14,7 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Reads a restaurant website's complete menu, and usually its analysis,
-/// from KetoClub's backend in one request (architecture.md D19, D25,
+/// from Komeet's backend in one request (architecture.md D19, D25,
 /// issue #327; `backend_plan.md` §3.3).
 ///
 /// It serves [MenuSource.website] only, with `POST {base}/v1/website-menu`,
@@ -45,7 +45,7 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 ///
 /// **No answer on a device that looks offline is
 /// [MenuFetchFailureReason.offline] (issue #637).** With the browser
-/// offline the page said KetoClub's server could not be reached, under a
+/// offline the page said Komeet's server could not be reached, under a
 /// banner saying there was no connection: two causes on one page. So a
 /// request that got no answer asks the [Connectivity] hint, and reports
 /// `offline` only when the device looks offline. `offline` stays on the
@@ -90,7 +90,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// §3.4).
   static const String installIdHeader = 'X-KetoClub-Install-Id';
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long the single HTTP request is given before it is abandoned.

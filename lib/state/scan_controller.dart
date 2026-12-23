@@ -195,7 +195,7 @@ final class ScanController extends ChangeNotifier {
   }
 
   /// The venue [text] links to, when the paste is one line carrying a web
-  /// address KetoClub can open (issue #580): a restaurant's own site, or a
+  /// address Komeet can open (issue #580): a restaurant's own site, or a
   /// Wolt or 10bis page, read as Explore reads a pasted link
   /// ([VenueRefResolver.resolve]). Null for a menu's text, for more than
   /// one line, and for a bare id or slug, which is no address. The screen
@@ -258,7 +258,7 @@ final class ScanController extends ChangeNotifier {
   bool get qrScanning => _qrScanning;
 
   /// What the last [scanQr] found when it was not a venue: a
-  /// [QrUnsupportedSource] (a platform KetoClub cannot read yet) or a
+  /// [QrUnsupportedSource] (a platform Komeet cannot read yet) or a
   /// [QrPhotographInstead] (a code with no menu link in it). Null before a
   /// scan, after a cancelled or venue scan, and once the user edits the
   /// pages or the paste.

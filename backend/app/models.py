@@ -93,7 +93,7 @@ class StoredMenu(Base):
     food_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     counts_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # --- D47: what the upload said the menu came from, for the map's pin ------
-    # ("paste", "pdf"; "seed" only from KetoClub's own script, never an
+    # ("paste", "pdf"; "seed" only from Komeet's own script, never an
     # upload). Null: the pin shows ``source``. Like the name, a null never
     # erases a stored value.
     origin: Mapped[str | None] = mapped_column(String(16), nullable=True)

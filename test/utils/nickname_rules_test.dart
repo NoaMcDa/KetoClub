@@ -30,7 +30,7 @@ void main() {
         '12345': AccountFailureReason.nicknameCharacters,
         'noa  keto': AccountFailureReason.nicknameCharacters,
         'noa😀': AccountFailureReason.nicknameCharacters,
-        'KetoClub': AccountFailureReason.nicknameReserved,
+        'Komeet': AccountFailureReason.nicknameReserved,
         'keto_club': AccountFailureReason.nicknameReserved,
         'Anonymous': AccountFailureReason.nicknameReserved,
         'אנונימי': AccountFailureReason.nicknameReserved,

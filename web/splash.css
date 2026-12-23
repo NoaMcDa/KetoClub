@@ -1,6 +1,6 @@
 /* The loading splash (issues #226, #450): without it a first visit is a
    blank page until CanvasKit arrives. A steak, an egg and a lettuce leaf
-   circle the KetoClub mark, drawn inline in index.html (no request of their
+   circle the Komeet mark, drawn inline in index.html (no request of their
    own) in the app's tokens: AppTokens and LoaderColors, pinned by
    test/web_shell_test.dart. Removed on Flutter's first frame (splash.js).
    A file, not an inline <style>, so the page's Content-Security-Policy

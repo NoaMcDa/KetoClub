@@ -310,7 +310,7 @@ void main() {
       await _pump(tester, rig.controller, const AccountPanel());
 
       expect(
-        find.text("KetoClub's server could not be reached. Try again later."),
+        find.text("Komeet's server could not be reached. Try again later."),
         findsOneWidget,
       );
       rig.client.readFailure = null;
@@ -370,7 +370,7 @@ void main() {
 
       expect(
         find.text(
-          "The sign-in service is not answering KetoClub's server right "
+          "The sign-in service is not answering Komeet's server right "
           'now. Try again later.',
         ),
         findsOneWidget,

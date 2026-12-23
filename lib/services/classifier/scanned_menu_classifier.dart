@@ -81,7 +81,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';
 }
 
-/// What a background job of KetoClub's server is making better (issue
+/// What a background job of Komeet's server is making better (issue
 /// #568, architecture.md D36, D38), so the menu screen can say it plainly.
 enum ImprovementKind {
   /// A slower, better reading of a scan's photographs (issue #568).
@@ -93,7 +93,7 @@ enum ImprovementKind {
   dishes,
 }
 
-/// A background job KetoClub's server is running for the menu it answered
+/// A background job Komeet's server is running for the menu it answered
 /// (issue #568, D36, D38): the `improvement` field of an answer,
 /// `{"id": …, "state": "queued"}`, with `"kind": "dishes"` when the job
 /// judges the dishes past the per-request limit rather than reading a
@@ -138,7 +138,7 @@ final class ScanImprovementTicket {
   String toString() => 'ScanImprovementTicket($id, ${kind.name})';
 }
 
-/// Why the pages of a scan gave no dish, when KetoClub's server could tell
+/// Why the pages of a scan gave no dish, when Komeet's server could tell
 /// (issue #588): a [ScannedMenuFailed] whose reason is
 /// [MenuAnalysisFailureReason.noDishesFound] may name one, so the Scan tab
 /// can say what to do rather than one sentence for every empty scan.

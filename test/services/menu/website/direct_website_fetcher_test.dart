@@ -74,7 +74,7 @@ void main() {
         expect(result.finalUrl, _home);
         final page = seen.last;
         expect(page.headers['User-Agent'], websiteUserAgent);
-        expect(websiteUserAgent, contains('KetoClubBot/1.0 (+https://'));
+        expect(websiteUserAgent, contains('KomeetBot/1.0 (+https://'));
         expect(page.followRedirects, isFalse);
         expect(page.headers.containsKey('Cookie'), isFalse);
       },

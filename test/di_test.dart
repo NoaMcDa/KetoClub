@@ -304,7 +304,7 @@ void main() {
       );
       final result = await classifier.classify(_menu, options: consent);
 
-      // Assert: one request, to KetoClub's server; none to any model host.
+      // Assert: one request, to Komeet's server; none to any model host.
       expect(network.targets, <String>['localhost/v1/classify']);
       expect(heuristic.calls, hasLength(1));
       expect(
@@ -752,7 +752,7 @@ void main() {
     });
   });
 
-  group('Support KetoClub wiring (issue #676, D51)', () {
+  group('Support Komeet wiring (issue #676, D51)', () {
     test('the test VM, a phone, sells tips in the store', () {
       // Act
       final jar = buildDependencies().tipJar;
@@ -843,7 +843,7 @@ void main() {
     });
   });
 
-  group('KetoClub Premium wiring (issue #664, D53)', () {
+  group('Komeet Premium wiring (issue #664, D53)', () {
     test('the production graph sells nothing unless the build asks', () {
       // KETOCLUB_PREMIUM is not defined in a test run.
       final entitlement = buildDependencies().entitlement;

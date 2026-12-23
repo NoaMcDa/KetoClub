@@ -12,7 +12,7 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 ///
 /// [MenuAnalysisFailureReason.notConfigured] says reading photographs is
 /// not available yet (D32): a build with no backend has no reader at all,
-/// and a KetoClub server with no Tesseract answers it to photographs (D33,
+/// and a Komeet server with no Tesseract answers it to photographs (D33,
 /// #506). The Scan tab offers no Retry for it, nor for
 /// [MenuAnalysisFailureReason.unsupportedLanguage] (D40) or
 /// [MenuAnalysisFailureReason.otherLanguage] (issue #632): the same pages

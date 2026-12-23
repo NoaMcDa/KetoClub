@@ -100,7 +100,7 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
     assert "read: 1 websites with a menu" in read[1]
     assert reported == (0, f"report: 7 rows in {work / 'report.csv'}\n")
     html = (work / "report.html").read_text(encoding="utf-8")
-    assert "robots.txt does not allow KetoClubBot" in html
+    assert "robots.txt does not allow KomeetBot" in html
     assert "page not found" in html
 
     _mark(work, {"osm:node/1001": "yes", "osm:node/1003": "yes"})

@@ -7,11 +7,11 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// Reads the map's restaurants from KetoClub's own backend (issue #653,
+/// Reads the map's restaurants from Komeet's own backend (issue #653,
 /// the routes of #652): `GET /v1/restaurants?bbox=…` for an area and
 /// `GET /v1/restaurants/{source}/{platform_id}` for one restaurant.
 ///
-/// Sends KetoClub's install id header (the routes' rate-limit key, which
+/// Sends Komeet's install id header (the routes' rate-limit key, which
 /// the backend drops at once) and never a key or an `Authorization`
 /// header. Reads snake_case bodies (`RestaurantsResponse`,
 /// `RestaurantResponse`).
@@ -52,7 +52,7 @@ final class BackendRestaurantMapService implements RestaurantMapService {
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits for an answer.

@@ -60,7 +60,7 @@
   "@unclassifiedTitle": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "unclassifiedExplain": "KetoClub saw these dishes but could not place them. Read them yourself before ordering.",
+  "unclassifiedExplain": "Komeet saw these dishes but could not place them. Read them yourself before ordering.",
   "unclassifiedBadge": "Not classified",
   "engineChipRules": "Rules",
   "rulesNotVerifiedHint": "Based on keywords only.",
@@ -86,8 +86,8 @@
 
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.",
-  "factsProviderNote": "One exception: when you choose preferences other than keto alone, KetoClub's server sends the dishes' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.",
+  "settingsConsentBody": "Analysis by Komeet's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. The app also sends a random number made on this device, used only to limit how often one device can ask. How you use the app is not tracked. Untick this to keep every menu on this device.",
+  "factsProviderNote": "One exception: when you choose preferences other than keto alone, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.",
   "@factsProviderNote": {
     "description": "Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.",
     "placeholders": {
@@ -96,11 +96,11 @@
       }
     }
   },
-  "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
+  "settingsConsentBodyOnDevice": "This build is not connected to Komeet's server, so every menu is analysed on this device by Komeet's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
   "settingsConsentAccept": "Allow analysis",
-  "consentTurnedOff": "Analysis by KetoClub's server is off. Menus now stay on this device.",
+  "consentTurnedOff": "Analysis by Komeet's server is off. Menus now stay on this device.",
   "@consentTurnedOff": {
-    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604)."
+    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with Komeet's server (issue #604)."
   },
   "consentTurnedOffOnDevice": "Analysis is off.",
   "@consentTurnedOffOnDevice": {
@@ -110,37 +110,37 @@
   "@termsTitle": {
     "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page."
   },
-  "termsIntro": "Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.",
+  "termsIntro": "Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.",
   "termsMenusHeading": "Menus and their analysis",
-  "termsMenusServer": "Analysis by KetoClub's server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub's server the menu's dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant's website, and the server analyses the menu itself.",
+  "termsMenusServer": "Analysis by Komeet's server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet's server the menu's dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant's website, and the server analyses the menu itself.",
   "@termsMenusServer": {
-    "description": "Terms of use, a build with KetoClub's server (D25, D32, D42)."
+    "description": "Terms of use, a build with Komeet's server (D25, D32, D42)."
   },
-  "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant's website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
+  "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant's website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
   "@termsMenusKept": {
-    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
+    "description": "Terms of use, a build with Komeet's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
   },
   "termsMenusInstallId": "The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
   "@termsMenusInstallId": {
-    "description": "Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24)."
+    "description": "Terms of use, a build with Komeet's server: the install id is for rate limiting only (D12, D24)."
   },
-  "termsMenusTurnOff": "You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub's server to be analysed or kept, and pages you scan are not read; KetoClub's own rules judge menus on this device instead.",
+  "termsMenusTurnOff": "You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet's server to be analysed or kept, and pages you scan are not read; Komeet's own rules judge menus on this device instead.",
   "@termsMenusTurnOff": {
-    "description": "Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.",
+    "description": "Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.",
     "placeholders": { "section": { "type": "String" } }
   },
-  "termsMenusOnDevice": "This version of KetoClub is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics.",
+  "termsMenusOnDevice": "This version of Komeet is not connected to Komeet's server, so every menu is analysed on this device by Komeet's own rules and no dish text leaves it. There are no analytics.",
   "@termsMenusOnDevice": {
     "description": "Terms of use, a build with no server (D32)."
   },
   "termsLocationHeading": "Your position",
-  "termsLocationMap": "The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; KetoClub does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.",
+  "termsLocationMap": "The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.",
   "@termsLocationMap": {
     "description": "Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44)."
   },
-  "termsStreetSearchServer": "A street search sends what you type to KetoClub's server and to Photon, an OpenStreetMap search service.",
+  "termsStreetSearchServer": "A street search sends what you type to Komeet's server and to Photon, an OpenStreetMap search service.",
   "@termsStreetSearchServer": {
-    "description": "Terms of use, on any device with KetoClub's server (D28)."
+    "description": "Terms of use, on any device with Komeet's server (D28)."
   },
   "termsStreetSearchDirect": "A street search sends what you type to Photon, an OpenStreetMap search service.",
   "@termsStreetSearchDirect": {
@@ -179,15 +179,15 @@
   },
   "settingsAboutPrivacy": "Privacy",
   "settingsAboutReport": "Report a problem",
-  "settingsAboutReportHint": "Opens KetoClub's issue tracker on GitHub",
+  "settingsAboutReportHint": "Opens Komeet's issue tracker on GitHub",
   "settingsAboutLinkFailed": "Could not open the link.",
-  "supportTitle": "Support KetoClub",
-  "@supportTitle": {"description": "The Support KetoClub page's title and the Settings row that opens it (issue #676)."},
-  "supportSettingsHint": "Buy Noa, who makes KetoClub, a coffee",
-  "supportStoryHeading": "Why KetoClub exists",
+  "supportTitle": "Support Komeet",
+  "@supportTitle": {"description": "The Support Komeet page's title and the Settings row that opens it (issue #676)."},
+  "supportSettingsHint": "Buy Noa, who makes Komeet, a coffee",
+  "supportStoryHeading": "Why Komeet exists",
   "supportStory": "[Noa's story goes here. This is a placeholder until she writes it.]",
   "@supportStory": {"description": "The owner's own story. A placeholder, in brackets, until the owner writes the text (issue #676)."},
-  "supportUnlocksNothing": "A tip is a thank-you and unlocks nothing: KetoClub stays the same for everyone, whether you tip or not.",
+  "supportUnlocksNothing": "A tip is a thank-you and unlocks nothing: Komeet stays the same for everyone, whether you tip or not.",
   "supportTipsHeading": "Leave a tip",
   "supportTipSmall": "Small tip",
   "supportTipMedium": "Medium tip",
@@ -196,7 +196,7 @@
   "@supportTipLabel": {"description": "What a screen reader says for a tip button.", "placeholders": {"name": {"type": "String"}, "price": {"type": "String"}}},
   "supportTipBusy": "Waiting for the store…",
   "supportThanksTitle": "Thank you!",
-  "supportThanksBody": "Your tip went through. Thank you for supporting KetoClub.",
+  "supportThanksBody": "Your tip went through. Thank you for supporting Komeet.",
   "supportPending": "Your tip is waiting for the store to approve it. Thank you!",
   "supportUnavailable": "The store can't be reached on this device right now, so no tip was taken.",
   "supportFailedProductMissing": "This tip isn't on sale in the store yet, so nothing was charged.",
@@ -207,19 +207,19 @@
 
   "fetchFailedOffline": "No connection, so the menu could not be read.",
   "fetchFailedBlockedByBrowserTitle": "Not available in a browser",
-  "fetchFailedBlockedByBrowser": "KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
+  "fetchFailedBlockedByBrowser": "Komeet cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
   "@fetchFailedBlockedByBrowser": {
-    "description": "A restaurant's own website opened in a web browser with no KetoClub server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).",
+    "description": "A restaurant's own website opened in a web browser with no Komeet server to fetch it, which the browser refuses (architecture.md D19, issue #575); {platform} is the site's host. Wolt and 10bis have their own message, fetchFailedPlatformNotRead (D61). Names no phone app: none is released (issue #604).",
     "placeholders": { "platform": { "type": "String" } }
   },
-  "fetchFailedPlatformNotReadTitle": "Not available in KetoClub",
-  "fetchFailedPlatformNotRead": "KetoClub does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
+  "fetchFailedPlatformNotReadTitle": "Not available in Komeet",
+  "fetchFailedPlatformNotRead": "Komeet does not open {platform} menus. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
   "@fetchFailedPlatformNotRead": {
-    "description": "A Wolt or 10bis link, pasted or scanned as a QR code: KetoClub reads neither platform, on a phone or in a browser (architecture.md D61). Names no device: the page is the same on every one. {platform} is Wolt or 10bis.",
+    "description": "A Wolt or 10bis link, pasted or scanned as a QR code: Komeet reads neither platform, on a phone or in a browser (architecture.md D61). Names no device: the page is the same on every one. {platform} is Wolt or 10bis.",
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "No venue found on {platform}. Check the link.",
-  "fetchFailedNotARestaurant": "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read.",
+  "fetchFailedNotARestaurant": "{platform} lists this place as a shop, not a restaurant, so there is no menu for Komeet to read.",
   "@fetchFailedNotARestaurant": {
     "description": "A Wolt venue that is a supermarket, pet shop or other store (issue #476).",
     "placeholders": { "platform": { "type": "String" } }
@@ -227,37 +227,37 @@
   "@fetchFailedNotFound": {
     "placeholders": { "platform": { "type": "String" } }
   },
-  "fetchFailedPlatformChanged": "{platform} changed its menu format (HTTP {statusCode}), so KetoClub could not read it. Please report this.",
+  "fetchFailedPlatformChanged": "{platform} changed its menu format (HTTP {statusCode}), so Komeet could not read it. Please report this.",
   "@fetchFailedPlatformChanged": {
     "placeholders": {
       "platform": { "type": "String" },
       "statusCode": { "type": "String" }
     }
   },
-  "fetchFailedUnsupportedSource": "KetoClub cannot read menus from that site yet.",
-  "fetchFailedBackendUnreachable": "KetoClub's server could not be reached, so the menu could not be read.",
-  "fetchFailedBackendUnavailable": "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute.",
+  "fetchFailedUnsupportedSource": "Komeet cannot read menus from that site yet.",
+  "fetchFailedBackendUnreachable": "Komeet's server could not be reached, so the menu could not be read.",
+  "fetchFailedBackendUnavailable": "Komeet's server is unavailable right now, so the menu could not be read. Try again in a minute.",
   "@fetchFailedBackendUnavailable": {
-    "description": "KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all."
+    "description": "Komeet's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all."
   },
 
 
   "analysisNotConfigured": "These results are based on keywords only. Double-check with your waiter.",
   "analysisOffline": "Offline. Showing rule-based results.",
-  "analysisTimeout": "KetoClub's server took too long to answer. Showing rule-based results.",
-  "analysisRateLimited": "This device has reached KetoClub's analysis limit for now. Showing rule-based results.",
-  "analysisBadResponse": "KetoClub's analysis failed ({detail}). Showing rule-based results.",
+  "analysisTimeout": "Komeet's server took too long to answer. Showing rule-based results.",
+  "analysisRateLimited": "This device has reached Komeet's analysis limit for now. Showing rule-based results.",
+  "analysisBadResponse": "Komeet's analysis failed ({detail}). Showing rule-based results.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "KetoClub's server gave an unusable answer. Showing rule-based results.",
-  "analysisUnavailable": "KetoClub's server is busy right now. Showing rule-based results. Try again in a minute.",
-  "analysisNoDishesFound": "KetoClub could not identify any dishes on this menu.",
-  "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
+  "analysisBadResponseNoDetail": "Komeet's server gave an unusable answer. Showing rule-based results.",
+  "analysisUnavailable": "Komeet's server is busy right now. Showing rule-based results. Try again in a minute.",
+  "analysisNoDishesFound": "Komeet could not identify any dishes on this menu.",
+  "analysisBackendUnreachable": "Komeet's server could not be reached. Showing rule-based results.",
   "analysisConsentWithheld": "Allow analysis in Settings to analyse this menu. Showing rule-based results.",
-  "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
-  "analysisUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
-  "analysisOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
+  "analysisTooLarge": "This menu is too large for Komeet's server. Showing rule-based results.",
+  "analysisUnsupportedLanguage": "This menu is in English. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.",
+  "analysisOtherLanguage": "This menu is not in Hebrew. Komeet reads Hebrew menus only for now, so it shows no verdicts for this one.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
   "@pillSemanticLabel": {
@@ -280,7 +280,7 @@
 
   "engineChipModelSemanticLabel": "{name} classifier, version {version}",
   "@engineChipModelSemanticLabel": {
-    "description": "Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
+    "description": "Screen-reader label of the engine chip for a result from Komeet's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
     "placeholders": {
       "name": { "type": "String" },
       "version": { "type": "String" }
@@ -455,7 +455,7 @@
   },
 
   "discoveryTitle": "Where to eat",
-  "discoveryWebBody": "KetoClub does not open Wolt or 10bis menus. Here it reads a menu in two ways.",
+  "discoveryWebBody": "Komeet does not open Wolt or 10bis menus. Here it reads a menu in two ways.",
   "@discoveryWebBody": {
     "description": "Explore's opening line, on every device: it lists no restaurants and no device opens Wolt or 10bis menus (architecture.md D39, D61, issues #574, #607), above the two ways in. Names no browser."
   },
@@ -463,7 +463,7 @@
   "@discoveryWebWebsiteTitle": {
     "description": "Explore, on every device since D61: the heading of the card holding the website field (issue #607)."
   },
-  "discoveryWebWebsiteBody": "Enter its address and KetoClub looks for the menu there.",
+  "discoveryWebWebsiteBody": "Enter its address and Komeet looks for the menu there.",
   "discoveryWebScanTitle": "From the menu itself",
   "@discoveryWebScanTitle": {
     "description": "Explore, on every device since D61: the heading of the card leading to the Scan tab (issue #607)."
@@ -488,7 +488,7 @@
   "@locationPickerStreetSearch": {
     "placeholders": { "query": { "type": "String" } }
   },
-  "locationPickerStreetCaptionBackend": "Sends what you typed to KetoClub's server and to Photon, an OpenStreetMap search service.",
+  "locationPickerStreetCaptionBackend": "Sends what you typed to Komeet's server and to Photon, an OpenStreetMap search service.",
   "locationPickerStreetCaptionDirect": "Sends what you typed to Photon, an OpenStreetMap search service.",
   "locationPickerStreetSearching": "Searching streets…",
   "locationPickerStreetsHeading": "Streets",
@@ -501,15 +501,15 @@
   "placeSearchFailedRateLimited": "Too many street searches in a row. Wait a minute, then try again.",
   "placeSearchFailedBackendUnreachable": "The street search could not be reached. Check your connection, then try again.",
   "@placeSearchFailedBackendUnreachable": {
-    "description": "Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
+    "description": "Neither Komeet's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
   },
-  "placeSearchFailedProviderChanged": "The street search service answered in a way KetoClub could not read. Please report this.",
+  "placeSearchFailedProviderChanged": "The street search service answered in a way Komeet could not read. Please report this.",
   "namePlaceTitle": "Which restaurant is this?",
   "@namePlaceTitle": {
     "description": "Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651)."
   },
-  "namePlaceCardBody": "Pick its exact place to put this menu on KetoClub's map, for everyone to find.",
-  "namePlaceCardBodyKept": "Name it to find it later in My places. Menus in this language do not go on KetoClub's map yet, so this one stays on this device.",
+  "namePlaceCardBody": "Pick its exact place to put this menu on Komeet's map, for everyone to find.",
+  "namePlaceCardBodyKept": "Name it to find it later in My places. Menus in this language do not go on Komeet's map yet, so this one stays on this device.",
   "@namePlaceCardBodyKept": {
     "description": "In place of namePlaceCardBody for a menu in a language the map does not take (issue #785, D40)."
   },
@@ -551,7 +551,7 @@
   "namePlaceSearchFailedTimeout": "The place search took too long to answer. Try again in a moment.",
   "namePlaceSearchFailedRateLimited": "Too many place searches in a row. Wait a minute, then try again.",
   "namePlaceSearchFailedBackendUnreachable": "The place search could not be reached. Check your connection, then try again.",
-  "namePlaceSearchFailedProviderChanged": "The place search service answered in a way KetoClub could not read. Please report this.",
+  "namePlaceSearchFailedProviderChanged": "The place search service answered in a way Komeet could not read. Please report this.",
   "namePlaceAddByHand": "It is not in the list. Add the place by hand",
   "namePlaceByHandHeading": "Add the place by hand",
   "namePlaceByHandStreetLabel": "Street and number",
@@ -577,14 +577,14 @@
   "@namePlaceMissingStreet": {
     "description": "As namePlaceMissingPlace, for a place added by hand whose street is typed or empty but not picked yet (issue #793)."
   },
-  "namePlaceShareFailedNotConfigured": "The name is saved. This app has no KetoClub server set up, so the menu was not shared.",
+  "namePlaceShareFailedNotConfigured": "The name is saved. This app has no Komeet server set up, so the menu was not shared.",
   "namePlaceShareFailedTooLarge": "The name is saved. The menu is too large to share.",
-  "namePlaceShareFailedTimeout": "The name is saved. KetoClub's server took too long to answer. Try again in a moment.",
-  "namePlaceShareFailedBackendUnreachable": "The name is saved. KetoClub's server could not be reached. Check your connection, then try again.",
+  "namePlaceShareFailedTimeout": "The name is saved. Komeet's server took too long to answer. Try again in a moment.",
+  "namePlaceShareFailedBackendUnreachable": "The name is saved. Komeet's server could not be reached. Check your connection, then try again.",
   "namePlaceShareFailedRateLimited": "The name is saved. Too many menus shared in a row. Wait a minute, then try again.",
-  "namePlaceShareFailedRejected": "The name is saved. KetoClub's server did not accept this menu.",
-  "namePlaceShareFailedAppNotVerified": "The name is saved. KetoClub's server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.",
-  "namePlaceShareFailedBadResponse": "The name is saved. KetoClub's server answered in a way the app could not read. Please report this.",
+  "namePlaceShareFailedRejected": "The name is saved. Komeet's server did not accept this menu.",
+  "namePlaceShareFailedAppNotVerified": "The name is saved. Komeet's server could not confirm this is the official Komeet app, so the menu was not shared. Update the app, then try again.",
+  "namePlaceShareFailedBadResponse": "The name is saved. Komeet's server answered in a way the app could not read. Please report this.",
   "namePlaceDoneShared": "{name} is on the map.",
   "@namePlaceDoneShared": {
     "placeholders": { "name": { "type": "String" } }
@@ -597,7 +597,7 @@
   "@namePlaceDoneKeptNotShared": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "namePlaceDoneKeptConsentOff": "Named {name}. Analysis by KetoClub's server is off in Settings, so the menu stays on this device.",
+  "namePlaceDoneKeptConsentOff": "Named {name}. Analysis by Komeet's server is off in Settings, so the menu stays on this device.",
   "@namePlaceDoneKeptConsentOff": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -700,17 +700,17 @@
   },
   "legendToggle": "What do the colours mean?",
   "legendHide": "Hide the legend",
-  "legendNote": "How KetoClub's rules define each verdict.",
-  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate.",
+  "legendNote": "How Komeet's rules define each verdict.",
+  "legendEngines": "Rules: Komeet's own keyword checks on the dish text, with no carb estimate.",
   "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
   "@legendKetonOrderAsIs": {
-    "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
+    "description": "Legend definition of the order-as-is verdict for a menu Komeet's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
   },
   "legendKetonModifiable": "Keto after a change or a question to the kitchen: follow the instruction on the card.",
   "legendKetonNonKeto": "Built on carbs that no change can fix: skip it.",
-  "legendEngineModel": "{name}: KetoClub's own classifier. It reads each dish's text on KetoClub's server and gives no carb estimate.",
+  "legendEngineModel": "{name}: Komeet's own classifier. It reads each dish's text on Komeet's server and gives no carb estimate.",
   "@legendEngineModel": {
-    "description": "Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.",
+    "description": "Legend line naming Komeet's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.",
     "placeholders": { "name": { "type": "String" } }
   },
   "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
@@ -759,7 +759,7 @@
   "menuSearchClear": "Clear search",
   "menuNoResults": "No dishes match your search.",
   "menuNoResultsInGroup": "No dishes in this group.",
-  "menuNoResultsAllUnread": "KetoClub could not place any dish on this menu. They are all listed below.",
+  "menuNoResultsAllUnread": "Komeet could not place any dish on this menu. They are all listed below.",
   "menuUncountedHeading": "Drinks and extras, not in the count",
   "menuClearFilter": "Clear filter",
   "menuRenameAction": "Rename",
@@ -773,12 +773,12 @@
   },
 
   "scanTitle": "Scan a menu",
-  "scanPasteIntro": "Paste a menu from anywhere, one dish per line. KetoClub reads the dishes and checks each one.",
+  "scanPasteIntro": "Paste a menu from anywhere, one dish per line. Komeet reads the dishes and checks each one.",
   "scanPasteLabel": "Menu text",
   "scanPasteHint": "Grilled salmon\nCaesar salad, no croutons\nPasta carbonara",
-  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.",
+  "scanPasteDisclosure": "When analysis by Komeet's server is on, the text is sent to Komeet's server to be analysed. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanAnalyse": "Analyse",
-  "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
+  "scanEmptyPaste": "Komeet found no dishes in that text. Paste the menu with one dish per line.",
   "scanPasteLinkNotice": "This is a link, not the text of a menu.",
   "@scanPasteLinkNotice": {
     "description": "Under the Scan tab's paste field when the paste is one web address (#580)."
@@ -816,17 +816,17 @@
   "@fetchFailedScanNotSavedTitle": {
     "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
   },
-  "fetchFailedPlaceMenuNotFound": "This restaurant's menu is no longer on KetoClub's map.",
+  "fetchFailedPlaceMenuNotFound": "This restaurant's menu is no longer on Komeet's map.",
   "@fetchFailedPlaceMenuNotFound": {
-    "description": "A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): KetoClub's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps."
+    "description": "A menu the map opened by its restaurant's place (place/<id>, issues #736, #738): Komeet's server holds no menu for that restaurant any more (404 restaurantNotFound). Shown on its own page, or under a copy the device still keeps."
   },
   "fetchFailedPlaceMenuNotFoundTitle": "No longer on the map",
-  "fetchFailedPlaceMenuNoServer": "This menu comes from KetoClub's map, which this version of the app cannot open.",
+  "fetchFailedPlaceMenuNoServer": "This menu comes from Komeet's map, which this version of the app cannot open.",
   "@fetchFailedPlaceMenuNoServer": {
-    "description": "A menu the map opened by its restaurant's place, in a build with no KetoClub server to read the map from (issues #736, #738): nothing was sent."
+    "description": "A menu the map opened by its restaurant's place, in a build with no Komeet server to read the map from (issues #736, #738): nothing was sent."
   },
   "fetchFailedPlaceMenuNoServerTitle": "Map not available",
-  "fetchFailedPlaceMenuUnreadable": "KetoClub's server sent this restaurant's menu in a form this version of the app cannot read.",
+  "fetchFailedPlaceMenuUnreadable": "Komeet's server sent this restaurant's menu in a form this version of the app cannot read.",
   "@fetchFailedPlaceMenuUnreadable": {
     "description": "A menu the map opened by its restaurant's place: the server answered, but not with a menu this build reads (issues #736, #738)."
   },
@@ -844,7 +844,7 @@
   "websiteDisallowedByRobotsTitle": "Site asks not to be read",
   "websiteJsOnlyPageTitle": "Menu needs JavaScript",
   "websiteUnreachableTitle": "Could not reach the site",
-  "websiteRefusedTitle": "Site turned KetoClub away",
+  "websiteRefusedTitle": "Site turned Komeet away",
   "websiteTooLargeTitle": "Menu too large",
   "websiteRateLimitedTitle": "Read a moment ago",
   "websitePdfUnreadTitle": "PDF menu not read",
@@ -854,7 +854,7 @@
 
   "scannedMenuReadFromPages": "Read from your pages",
   "@scannedMenuReadFromPages": {
-    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on Komeet's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."
   },
   "scannedMenuViewPages": "View pages",
   "scannedMenuPagesTitle": "Your pages",
@@ -881,7 +881,7 @@
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "Page unknown",
-  "scannedPageUnknownExplain": "KetoClub's reader could not tell which page these dishes are on.",
+  "scannedPageUnknownExplain": "Komeet's reader could not tell which page these dishes are on.",
   "scannedPageDishCount": "{count, plural, =1{1 dish} other{{count} dishes}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -905,26 +905,26 @@
     "description": "Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.",
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
-  "menuDishCapNotice": "KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.",
+  "menuDishCapNotice": "Komeet reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.",
   "@menuDishCapNotice": {
     "description": "A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.",
     "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
   },
   "scannedMenuRetakeAction": "Take again",
-  "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
-  "scanImprovedNotice": "KetoClub read your photos again and updated the menu.",
-  "menuImprovingLine": "KetoClub is still checking the rest of the dishes…",
-  "menuImprovingCount": "{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}",
+  "scanImprovingLine": "Komeet is reading your photos again, more closely…",
+  "scanImprovedNotice": "Komeet read your photos again and updated the menu.",
+  "menuImprovingLine": "Komeet is still checking the rest of the dishes…",
+  "menuImprovingCount": "{count, plural, one{Komeet is still checking 1 dish, so it is not in the counters or the score yet…} other{Komeet is still checking {count} dishes, so they are not in the counters or the score yet…}}",
   "@menuImprovingCount": {
     "description": "Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.",
     "placeholders": { "count": { "type": "num" } }
   },
-  "menuImprovedNotice": "KetoClub finished checking every dish and updated the menu.",
-  "menuImproveStoppedNotice": "KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.",
+  "menuImprovedNotice": "Komeet finished checking every dish and updated the menu.",
+  "menuImproveStoppedNotice": "Komeet could not finish checking the rest of the dishes, so their verdicts come from the rules only.",
   "provisionalBadge": "Still checking",
-  "provisionalBadgeSemanticLabel": "Not final yet: KetoClub is still checking this dish",
-  "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
-  "scanScreenIntroNoCamera": "Choose photos of a menu's pages, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
+  "provisionalBadgeSemanticLabel": "Not final yet: Komeet is still checking this dish",
+  "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. Komeet reads the dishes off the pages and analyses them.",
+  "scanScreenIntroNoCamera": "Choose photos of a menu's pages, or choose a PDF. Komeet reads the dishes off the pages and analyses them.",
   "@scanScreenIntroNoCamera": {
     "description": "The photo mode's introduction where the Take a photo button is not offered (the web build): it names only the pickers that are there."
   },
@@ -936,7 +936,7 @@
   "@scanScreenModeWebsite": {
     "description": "The Scan tab's mode that opens a restaurant's own website (issue #598)."
   },
-  "scanWebsiteIntro": "Paste the address of a restaurant's own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.",
+  "scanWebsiteIntro": "Paste the address of a restaurant's own website. Komeet finds the menu on it, as a page or a PDF, and reads it.",
   "scanWebsiteLabel": "Website address",
   "scanWebsiteHint": "www.restaurant.co.il",
   "scanWebsiteOpen": "Open the menu",
@@ -1016,23 +1016,23 @@
   "scanScreenAnalysePages": "Analyse pages",
   "scanScreenSettingsLink": "Settings",
   "scanScreenFailureOffline": "You look offline. Your pages are kept; reconnect and try again.",
-  "scanScreenFailureTimeout": "KetoClub's server took too long to read your pages. Your pages are kept; try again.",
-  "scanScreenFailureRateLimited": "This device has reached KetoClub's scanning limit for now. Your pages are kept; try again later.",
-  "scanScreenFailureBadResponse": "KetoClub's server gave an unusable answer. Your pages are kept; try again.",
-  "scanScreenFailureUnavailable": "KetoClub's server is busy right now. Your pages are kept; try again in a minute.",
+  "scanScreenFailureTimeout": "Komeet's server took too long to read your pages. Your pages are kept; try again.",
+  "scanScreenFailureRateLimited": "This device has reached Komeet's scanning limit for now. Your pages are kept; try again later.",
+  "scanScreenFailureBadResponse": "Komeet's server gave an unusable answer. Your pages are kept; try again.",
+  "scanScreenFailureUnavailable": "Komeet's server is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
-  "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
-  "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
-  "scanScreenDisclosure": "The pages are sent to KetoClub's server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.",
+  "scanScreenFailureBackendUnreachable": "Komeet's server could not be reached. Your pages are kept; try again.",
+  "scanScreenFailureConsentWithheld": "Scanning sends the pages to Komeet's server to be read. Allow analysis in Settings to scan a menu.",
+  "scanScreenDisclosure": "The pages are sent to Komeet's server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.",
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open the restaurant's own website.",
   "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
   "@scanScreenFailurePagesTooLarge": {
     "description": "The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).",
     "placeholders": { "count": { "type": "int" } }
   },
-  "scanScreenFailureTooLarge": "{count, plural, =1{KetoClub's server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub's server says these pages are too large to send. Remove a page and try again.}}",
-  "scanScreenFailureUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now.",
-  "scanScreenFailureOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.",
+  "scanScreenFailureTooLarge": "{count, plural, =1{Komeet's server says this page is too large to send. Choose a smaller photo or PDF.} other{Komeet's server says these pages are too large to send. Remove a page and try again.}}",
+  "scanScreenFailureUnsupportedLanguage": "This menu is in English. Komeet reads Hebrew menus only for now.",
+  "scanScreenFailureOtherLanguage": "This menu is not in Hebrew. Komeet reads Hebrew menus only for now.",
   "@scanScreenFailureTooLarge": {
     "description": "The server refused the scan as too large (413); count is how many pages the scan holds (#587).",
     "placeholders": { "count": { "type": "int" } }
@@ -1054,7 +1054,7 @@
   "scanScreenPdfPicturesNotRead": "{count, plural, =1{One more page of this PDF is a picture with no text. Only {max} such pages are read at a time, so it will not be read.} other{{count} more pages of this PDF are pictures with no text. Only {max} such pages are read at a time, so they will not be read.}}",
   "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
-  "websiteMenuNotFound": "KetoClub could not find a menu it can read on {site}.",
+  "websiteMenuNotFound": "Komeet could not find a menu it can read on {site}.",
   "@websiteMenuNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
@@ -1062,54 +1062,54 @@
   "@websitePageNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteDisallowedByRobots": "{site} asks apps like KetoClub not to read its pages, so KetoClub does not.",
+  "websiteDisallowedByRobots": "{site} asks apps like Komeet not to read its pages, so Komeet does not.",
   "@websiteDisallowedByRobots": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteJsOnlyPage": "{site} only shows its menu with JavaScript, which KetoClub cannot read yet.",
+  "websiteJsOnlyPage": "{site} only shows its menu with JavaScript, which Komeet cannot read yet.",
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "KetoClub could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.",
+  "websiteUnreachable": "Komeet could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.",
   "@websiteUnreachable": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRefused": "{site} turned KetoClub's request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.",
+  "websiteRefused": "{site} turned Komeet's request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.",
   "@websiteRefused": {
     "description": "A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.",
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteTooLarge": "The menu on {site} is too large for KetoClub to read.",
+  "websiteTooLarge": "The menu on {site} is too large for Komeet to read.",
   "@websiteTooLarge": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRateLimited": "KetoClub read {site} a moment ago. Wait a minute, then try again.",
+  "websiteRateLimited": "Komeet read {site} a moment ago. Wait a minute, then try again.",
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "The menu on {site} is a PDF, which only KetoClub's server can read, and it could not be read now. Try again later.",
+  "websitePdfUnread": "The menu on {site} is a PDF, which only Komeet's server can read, and it could not be read now. Try again later.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only KetoClub's server can read. {why}",
+  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only Komeet's server can read. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
   "websitePdfWhyNotConfigured": "Reading PDFs is not available on this build or server.",
   "websitePdfWhyOffline": "You look offline. Reconnect, then try again.",
-  "websitePdfWhyTimeout": "KetoClub's server took too long to read it. Try again.",
-  "websitePdfWhyRateLimited": "This device has reached KetoClub's limit for now. Try again later.",
-  "websitePdfWhyBadResponse": "KetoClub's server gave an unusable answer. Try again.",
-  "websitePdfWhyUnavailable": "KetoClub's server is busy right now. Try again in a minute.",
+  "websitePdfWhyTimeout": "Komeet's server took too long to read it. Try again.",
+  "websitePdfWhyRateLimited": "This device has reached Komeet's limit for now. Try again later.",
+  "websitePdfWhyBadResponse": "Komeet's server gave an unusable answer. Try again.",
+  "websitePdfWhyUnavailable": "Komeet's server is busy right now. Try again in a minute.",
   "websitePdfWhyNoDishesFound": "No dishes could be read from it.",
-  "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
+  "websitePdfWhyBackendUnreachable": "Komeet's server could not be reached. Try again.",
   "websitePdfWhyConsentWithheld": "Allow analysis in Settings to read it.",
-  "websitePdfWhyTooLarge": "It is too large for KetoClub's server.",
-  "websitePdfWhyUnsupportedLanguage": "It is in English, and KetoClub reads Hebrew menus only for now.",
-  "websitePdfWhyOtherLanguage": "It is not in Hebrew, and KetoClub reads Hebrew menus only for now.",
-  "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
-  "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
-  "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",
+  "websitePdfWhyTooLarge": "It is too large for Komeet's server.",
+  "websitePdfWhyUnsupportedLanguage": "It is in English, and Komeet reads Hebrew menus only for now.",
+  "websitePdfWhyOtherLanguage": "It is not in Hebrew, and Komeet reads Hebrew menus only for now.",
+  "fetchFailedBackendRateLimited": "Komeet's server has had many requests from this device in the last minute. Wait a minute, then try again.",
+  "scanPickCameraDenied": "Komeet is not allowed to use the camera. Allow camera access in your device settings, then try again.",
+  "scanPickLibraryDenied": "Komeet is not allowed to open your photos or files. Allow access in your device settings, then try again.",
   "scanPickFailed": "The file could not be opened. Try again.",
   "scanPickNotAnImage": "That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.",
   "scanPickNotAPdf": "That file is not a PDF, so it was not added.",
@@ -1121,13 +1121,13 @@
   "scanQrAction": "Scan QR code",
   "scanQrTitle": "Scan QR code",
   "scanQrInstruction": "Point the camera at the QR code on the table.",
-  "scanQrCameraDenied": "KetoClub cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.",
+  "scanQrCameraDenied": "Komeet cannot use the camera. Allow camera access in your device settings, or paste the menu link instead.",
   "scanQrCameraUnavailable": "The camera could not start. Close this screen and paste the menu link instead.",
   "scanQrUnsupportedSource": "{name} menus are not supported yet. Photograph the menu instead.",
   "@scanQrUnsupportedSource": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "scanQrPhotographInstead": "This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.",
+  "scanQrPhotographInstead": "This QR code does not lead to a menu Komeet can read. Photograph the menu instead.",
 
   "hiddenCarbsSectionLabel": "Possible hidden carbs",
   "hiddenCarbsCertaintySuspected": "Suspected",
@@ -1165,7 +1165,7 @@
   "mapShowList": "List",
   "mapShowMap": "Map",
   "mapCentreOnMe": "Centre on my location",
-  "mapLocationDenied": "KetoClub cannot use your location. Choose a location instead.",
+  "mapLocationDenied": "Komeet cannot use your location. Choose a location instead.",
   "mapLocationUnavailable": "Your location could not be found. Choose a location instead.",
   "mapAround": "Around {place}",
   "@mapAround": {"placeholders": {"place": {"type": "String"}}},
@@ -1205,13 +1205,13 @@
   "@mapClustersGo": {"description": "After mapClustersZoomIn or mapClustersTruncated: moves the map to where most of the restaurants are, close enough to list them (issue #782). A draft."},
   "mapFailureNotConfigured": "This version of the app has no restaurant map.",
   "mapFailureTimeout": "The map's restaurants took too long to arrive.",
-  "mapFailureUnreachable": "KetoClub's server could not be reached, so restaurants may be missing from the map.",
+  "mapFailureUnreachable": "Komeet's server could not be reached, so restaurants may be missing from the map.",
   "mapFailureRateLimited": "The map was moved many times in a row. Wait a moment, then try again.",
   "mapFailureNotFound": "This restaurant is no longer on the map.",
-  "mapFailureBadResponse": "KetoClub's server sent something the app cannot read.",
-  "mapReadFailureTimeout": "KetoClub's server took too long to answer.",
+  "mapFailureBadResponse": "Komeet's server sent something the app cannot read.",
+  "mapReadFailureTimeout": "Komeet's server took too long to answer.",
   "@mapReadFailureTimeout": {"description": "Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft."},
-  "mapReadFailureUnreachable": "KetoClub's server could not be reached.",
+  "mapReadFailureUnreachable": "Komeet's server could not be reached.",
   "@mapReadFailureUnreachable": {"description": "Beside mapReadFailureTimeout: says nothing about the map, which may be full of restaurants. A draft."},
   "mapReadFailureRateLimited": "Too many requests in a row. Wait a moment, then try again.",
   "@mapReadFailureRateLimited": {"description": "Beside mapReadFailureTimeout. A draft."},
@@ -1255,9 +1255,9 @@
   "mapOpenMenuFailed": "The menu could not be opened. {reason}",
   "@mapOpenMenuFailed": {"placeholders": {"reason": {"type": "String"}}},
   "reportRestaurantAction": "Report this restaurant",
-  "@reportRestaurantAction": {"description": "On a restaurant's page: opens the sheet that reports the restaurant to KetoClub's review queue (issue #660)."},
+  "@reportRestaurantAction": {"description": "On a restaurant's page: opens the sheet that reports the restaurant to Komeet's review queue (issue #660)."},
   "reportSheetTitle": "What is wrong with it?",
-  "reportSheetIntro": "KetoClub's owner reviews every report. The report says nothing about you.",
+  "reportSheetIntro": "Komeet's owner reviews every report. The report says nothing about you.",
   "reportReasonIncorrect": "Wrong place, name or menu",
   "reportReasonClosed": "Closed for good",
   "reportReasonOffensive": "Offensive or inappropriate",
@@ -1265,13 +1265,13 @@
   "reportReasonOther": "Something else",
   "reportSend": "Send report",
   "reportSent": "Thank you. The report is waiting for review.",
-  "reportFailureNotConfigured": "This version of KetoClub has no server, so it cannot send reports.",
-  "reportFailureBackendUnreachable": "KetoClub's server could not be reached, so the report was not sent. Try again later.",
-  "reportFailureTimeout": "KetoClub's server did not answer in time, so the report was not sent. Try again.",
+  "reportFailureNotConfigured": "This version of Komeet has no server, so it cannot send reports.",
+  "reportFailureBackendUnreachable": "Komeet's server could not be reached, so the report was not sent. Try again later.",
+  "reportFailureTimeout": "Komeet's server did not answer in time, so the report was not sent. Try again.",
   "reportFailureRateLimited": "Too many reports from this device for now. Wait a while and try again.",
   "reportFailureNotFound": "This is no longer on the map, so there is nothing to report.",
-  "reportFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app, so the report was not sent. Update the app, then try again.",
-  "reportFailureBadResponse": "Something went wrong on KetoClub's server, so the report was not sent. Try again.",
+  "reportFailureAppNotVerified": "Komeet's server could not confirm this is the official Komeet app, so the report was not sent. Update the app, then try again.",
+  "reportFailureBadResponse": "Something went wrong on Komeet's server, so the report was not sent. Try again.",
   "moderationTitle": "Review queue",
   "@moderationTitle": {"description": "The owner's review queue page (issue #660), reached at /admin with the operator token."},
   "moderationIntro": "Reports and contributions wait here for the owner's decision. Enter the operator token to open the queue. It stays in this page's memory and is forgotten when you leave.",
@@ -1318,16 +1318,16 @@
   "moderationLogEmpty": "Nothing is logged yet.",
   "moderationLogFailed": "The log could not be read. {reason}",
   "@moderationLogFailed": {"placeholders": {"reason": {"type": "String"}}},
-  "moderationFailureNotConfigured": "This version of KetoClub has no server, so there is no queue.",
-  "moderationFailureBackendUnreachable": "KetoClub's server could not be reached, or it has no review queue.",
-  "moderationFailureTimeout": "KetoClub's server did not answer in time. Try again.",
+  "moderationFailureNotConfigured": "This version of Komeet has no server, so there is no queue.",
+  "moderationFailureBackendUnreachable": "Komeet's server could not be reached, or it has no review queue.",
+  "moderationFailureTimeout": "Komeet's server did not answer in time. Try again.",
   "moderationFailureTokenRejected": "The server refused this token.",
   "moderationFailureTooManyAttempts": "Too many wrong tokens. The server stopped listening for a while.",
   "moderationFailureServerNotConfigured": "The server has no operator token set, so its queue is closed.",
   "moderationFailureNotFound": "This item is no longer there.",
   "moderationFailureAlreadyDecided": "This item was already decided. Refresh to see the queue as it is now.",
   "moderationFailureNotEditable": "This item cannot be changed that way.",
-  "moderationFailureBadResponse": "KetoClub's server answered in a way the app could not read.",
+  "moderationFailureBadResponse": "Komeet's server answered in a way the app could not read.",
   "moderationCorrectionWarning": "Approving changes this restaurant's name, address or city on the map for everyone.",
   "moderationNewRestaurantWarning": "Approving only records the suggestion: adding the restaurant and its menu is still up to you.",
   "moderationForDish": "For: {dish}",
@@ -1335,7 +1335,7 @@
   "suggestChangeAction": "Suggest a change",
   "@suggestChangeAction": {"description": "On a restaurant's page: opens the sheet that suggests a better waiter line, an out-of-date menu or a correction (issue #662)."},
   "suggestSheetTitle": "Suggest a change",
-  "suggestSheetIntro": "KetoClub's owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.",
+  "suggestSheetIntro": "Komeet's owner reviews every suggestion before anyone sees it. It shows under your nickname, or as anonymous.",
   "suggestKindWaiterLine": "A better line for the waiter",
   "suggestKindOutdatedMenu": "The menu is out of date",
   "suggestKindPlaceCorrection": "The name or place is wrong",
@@ -1358,15 +1358,15 @@
   "suggestProblemNameRequired": "A name is needed.",
   "suggestProblemLinkInvalid": "A link must start with https://.",
   "suggestProblemDishNotFound": "That dish is no longer on the menu.",
-  "suggestProblemOther": "KetoClub's server did not accept this suggestion as written.",
-  "suggestFailureNotConfigured": "This version of KetoClub has no server, so it cannot send suggestions.",
+  "suggestProblemOther": "Komeet's server did not accept this suggestion as written.",
+  "suggestFailureNotConfigured": "This version of Komeet has no server, so it cannot send suggestions.",
   "suggestFailureSignedOut": "You were signed out. Sign in again to send a suggestion.",
-  "suggestFailureBackendUnreachable": "KetoClub's server could not be reached, so nothing was sent. Try again later.",
-  "suggestFailureTimeout": "KetoClub's server did not answer in time. Try again.",
+  "suggestFailureBackendUnreachable": "Komeet's server could not be reached, so nothing was sent. Try again later.",
+  "suggestFailureTimeout": "Komeet's server did not answer in time. Try again.",
   "suggestFailureRateLimited": "Too many suggestions from this device for now. Wait a while and try again.",
   "suggestFailureNotFound": "This restaurant is no longer on the map.",
-  "suggestFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app, so the suggestion was not sent. Update the app, then try again.",
-  "suggestFailureBadResponse": "Something went wrong on KetoClub's server, so the suggestion may not have been sent. Check My suggestions.",
+  "suggestFailureAppNotVerified": "Komeet's server could not confirm this is the official Komeet app, so the suggestion was not sent. Update the app, then try again.",
+  "suggestFailureBadResponse": "Something went wrong on Komeet's server, so the suggestion may not have been sent. Check My suggestions.",
   "suggestedLinesHeading": "Waiter lines from diners",
   "suggestedLineBy": "For {dish}, from {author}",
   "@suggestedLineBy": {"description": "Under an approved waiter line on a restaurant's page: the dish and the contributor's nickname (issue #662).", "placeholders": {"dish": {"type": "String"}, "author": {"type": "String"}}},
@@ -1411,35 +1411,35 @@
   "accountSignOut": "Sign out",
   "accountDelete": "Delete account",
   "accountDeleteConfirmTitle": "Delete your account?",
-  "accountDeleteConfirmBody": "This deletes your account and your nickname from KetoClub's server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.",
+  "accountDeleteConfirmBody": "This deletes your account and your nickname from Komeet's server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.",
   "accountDeleteConfirmAction": "Delete",
   "accountDeleted": "Your account is deleted.",
   "authFailureCancelled": "Sign-in was cancelled.",
   "authFailureNetwork": "No connection to the sign-in service. Check your internet and try again.",
-  "authFailureNotConfigured": "Signing in is not set up in this version of KetoClub yet.",
+  "authFailureNotConfigured": "Signing in is not set up in this version of Komeet yet.",
   "authFailureRejected": "The sign-in was refused. If you signed in before with the other provider, use that one.",
   "authFailureUnsupported": "This way of signing in is not offered on this device.",
   "authFailureSignedOut": "Nobody is signed in on this device.",
   "authFailurePopupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
   "authFailureFailed": "Sign-in did not work. Try again.",
-  "accountFailureNotConfigured": "This version of KetoClub has no server, so accounts are not available.",
+  "accountFailureNotConfigured": "This version of Komeet has no server, so accounts are not available.",
   "accountFailureSignedOut": "You were signed out. Sign in again.",
-  "accountFailureBackendUnreachable": "KetoClub's server could not be reached. Try again later.",
-  "accountFailureTimeout": "KetoClub's server did not answer in time. Try again.",
+  "accountFailureBackendUnreachable": "Komeet's server could not be reached. Try again later.",
+  "accountFailureTimeout": "Komeet's server did not answer in time. Try again.",
   "accountFailureRateLimited": "Too many tries for now. Wait a minute and try again.",
-  "accountFailureServerNotConfigured": "KetoClub's server does not offer accounts yet.",
-  "accountFailureIdentityUnavailable": "The sign-in service is not answering KetoClub's server right now. Try again later.",
+  "accountFailureServerNotConfigured": "Komeet's server does not offer accounts yet.",
+  "accountFailureIdentityUnavailable": "The sign-in service is not answering Komeet's server right now. Try again later.",
   "accountFailureNicknameTooShort": "A nickname needs at least 3 characters.",
   "accountFailureNicknameTooLong": "A nickname can have at most 24 characters.",
   "accountFailureNicknameCharacters": "Use letters, digits, spaces, _ - or ., starting with a letter or a digit.",
-  "accountFailureNicknameReserved": "KetoClub keeps that nickname. Choose another.",
+  "accountFailureNicknameReserved": "Komeet keeps that nickname. Choose another.",
   "accountFailureNicknameRequired": "Choose a nickname, or stay anonymous.",
-  "accountFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app. Update the app, then try again.",
-  "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again.",
-  "premiumTitle": "KetoClub Premium",
+  "accountFailureAppNotVerified": "Komeet's server could not confirm this is the official Komeet app. Update the app, then try again.",
+  "accountFailureBadResponse": "Something went wrong on Komeet's server. Try again.",
+  "premiumTitle": "Komeet Premium",
   "@premiumTitle": {"description": "DRAFT copy, not yet signed off by the owner (issue #664). The paywall's title and the Settings row that opens it."},
   "premiumSectionTitle": "Premium",
-  "@premiumSectionTitle": {"description": "DRAFT copy (issue #664). The Settings group holding the KetoClub Premium row."},
+  "@premiumSectionTitle": {"description": "DRAFT copy (issue #664). The Settings group holding the Komeet Premium row."},
   "premiumMark": "Premium",
   "@premiumMark": {"description": "DRAFT copy (issue #664). The small lock mark beside a control the free plan locks."},
   "premiumSettingsHint": "Synced history, offline menus and advanced filters",
@@ -1452,7 +1452,7 @@
   "@paywallReasonOffline": {"description": "DRAFT copy (issue #664). Why the paywall opened: Recent's Keep."},
   "paywallReasonFilters": "This filter is part of Premium.",
   "@paywallReasonFilters": {"description": "DRAFT copy (issue #664). Why the paywall opened: an advanced map filter."},
-  "paywallIntro": "Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep KetoClub running.",
+  "paywallIntro": "Everything you need to find what to eat stays free. Premium adds a few conveniences and helps keep Komeet running.",
   "@paywallIntro": {"description": "DRAFT copy (issue #664)."},
   "paywallFeaturesHeading": "What Premium adds",
   "@paywallFeaturesHeading": {"description": "DRAFT copy (issue #664)."},
@@ -1496,7 +1496,7 @@
   "@paywallCancelled": {"description": "DRAFT copy (issue #664)."},
   "paywallPending": "Your purchase is waiting for the store to approve it. Premium turns on once it does.",
   "@paywallPending": {"description": "DRAFT copy (issue #664)."},
-  "paywallFailedNotSold": "Premium isn't sold in this version of KetoClub.",
+  "paywallFailedNotSold": "Premium isn't sold in this version of Komeet.",
   "@paywallFailedNotSold": {"description": "DRAFT copy (issue #664)."},
   "paywallFailedStoreUnavailable": "The store can't be reached on this device right now, so nothing was charged.",
   "@paywallFailedStoreUnavailable": {"description": "DRAFT copy (issue #664)."},
@@ -1547,19 +1547,19 @@
   },
   "dishConfirmCounted": "Thanks. You are counted for this dish.",
   "dishConfirmRepeat": "You already shared this dish. It counts once.",
-  "dishConfirmFailureNotConfigured": "This version of KetoClub has no server, so sharing is not available.",
-  "dishConfirmFailureTimeout": "KetoClub's server did not answer in time, so it was not shared. Try again.",
-  "dishConfirmFailureBackendUnreachable": "KetoClub's server could not be reached, so it was not shared.",
+  "dishConfirmFailureNotConfigured": "This version of Komeet has no server, so sharing is not available.",
+  "dishConfirmFailureTimeout": "Komeet's server did not answer in time, so it was not shared. Try again.",
+  "dishConfirmFailureBackendUnreachable": "Komeet's server could not be reached, so it was not shared.",
   "dishConfirmFailureRateLimited": "Too many shares for now. Try again later.",
-  "dishConfirmFailureRestaurantNotFound": "This restaurant is no longer on KetoClub's map, so it was not shared.",
+  "dishConfirmFailureRestaurantNotFound": "This restaurant is no longer on Komeet's map, so it was not shared.",
   "dishConfirmFailureDishNotFound": "The shared menu no longer lists this dish, so it was not shared.",
   "dishConfirmFailureFull": "This restaurant cannot count more dishes for now.",
-  "dishConfirmFailureRejected": "KetoClub's server refused this dish, so it was not shared.",
-  "dishConfirmFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app, so it was not shared. Update the app.",
-  "dishConfirmFailureNotOffered": "KetoClub's server does not count shared dishes yet.",
-  "dishConfirmFailureBadResponse": "Something went wrong on KetoClub's server, so it was not shared.",
+  "dishConfirmFailureRejected": "Komeet's server refused this dish, so it was not shared.",
+  "dishConfirmFailureAppNotVerified": "Komeet's server could not confirm this is the official Komeet app, so it was not shared. Update the app.",
+  "dishConfirmFailureNotOffered": "Komeet's server does not count shared dishes yet.",
+  "dishConfirmFailureBadResponse": "Something went wrong on Komeet's server, so it was not shared.",
   "namePlaceShareFailedSignedOut": "The name is saved. Sign in to share menus on the map; until then the menu stays on this device.",
-  "namePlaceDoneSentForReview": "Thanks! {name} already has a menu on the map, so yours goes to KetoClub for review. The current menu stays until it is approved.",
+  "namePlaceDoneSentForReview": "Thanks! {name} already has a menu on the map, so yours goes to Komeet for review. The current menu stays until it is approved.",
   "@namePlaceDoneSentForReview": {
     "placeholders": { "name": { "type": "String" } }
   },

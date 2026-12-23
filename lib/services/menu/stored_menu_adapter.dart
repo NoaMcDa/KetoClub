@@ -7,7 +7,7 @@ import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 
 /// Reads a menu the map opened by its restaurant's place (`place/<id>`,
 /// [isPlaceRef]; architecture.md D44, D46, D48; issues #736, #738) from
-/// KetoClub's shared menu store, again: once the device's copy is stale,
+/// Komeet's shared menu store, again: once the device's copy is stale,
 /// when the user refreshes it, and on a device that never opened it (a
 /// shared link, a bookmark).
 ///

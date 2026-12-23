@@ -23,9 +23,9 @@ from urllib.parse import urlsplit
 
 from app.website.linear import PairedTags, find_tags, sub_comments, sub_tags
 
-# The product token KetoClub's fetcher answers to in robots.txt, matched
+# The product token Komeet's fetcher answers to in robots.txt, matched
 # case-insensitively against each ``User-agent`` line (RFC 9309 §2.2.1).
-ROBOTS_TOKEN: Final = "ketoclubbot"
+ROBOTS_TOKEN: Final = "komeetbot"
 
 # How much visible text a page may have and still be judged JavaScript-only
 # when it also carries a script: an app shell has next to none. The app
@@ -71,10 +71,10 @@ class _Rule:
 
 @dataclass
 class RobotsRules:
-    """The ``Allow`` / ``Disallow`` rules that apply to KetoClub on one host.
+    """The ``Allow`` / ``Disallow`` rules that apply to Komeet on one host.
 
     ``allow_all`` marks a host with no usable robots.txt (a 4xx, or no group
-    for KetoClub or ``*``), which RFC 9309 §2.3.1.3 reads as "no rules".
+    for Komeet or ``*``), which RFC 9309 §2.3.1.3 reads as "no rules".
     """
 
     rules: list[_Rule] = field(default_factory=list)
@@ -105,7 +105,7 @@ def parse_robots(text: str) -> RobotsRules:
     """Parse ``text`` into the rules for ``ROBOTS_TOKEN``, else for ``*``.
 
     Consecutive ``User-agent`` lines open one group; every group naming
-    KetoClub is merged, and only when none does are the ``*`` groups used
+    Komeet is merged, and only when none does are the ``*`` groups used
     (RFC 9309 §2.2.1). Unknown keys (``Sitemap``, ``Crawl-delay``) and lines
     without a colon are ignored.
     """
@@ -252,7 +252,7 @@ def header_reserves_ai(headers: dict[str, str]) -> bool:
 def html_reserves_ai(page: str) -> bool:
     """Whether ``page`` opts out of AI use in its own ``<meta>`` tags.
 
-    ``<meta name="robots" content="noai">`` (or a ``name`` naming KetoClub)
+    ``<meta name="robots" content="noai">`` (or a ``name`` naming Komeet)
     and ``<meta name="tdm-reservation" content="1">``.
     """
     for meta in find_tags(_META, page):

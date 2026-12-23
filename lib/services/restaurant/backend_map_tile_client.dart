@@ -6,12 +6,12 @@ import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/geohash.dart';
 
-/// The map tiles routes of KetoClub's backend (architecture.md D48):
+/// The map tiles routes of Komeet's backend (architecture.md D48):
 /// `GET /v1/map/tiles/{cell}` for one 5-character geohash cell's pins and
 /// `GET /v1/map/clusters/{cell4}` for one 4-character cell's count
 /// bubbles, each revalidated with `If-None-Match`.
 ///
-/// Sends KetoClub's install id header (the routes' rate-limit key) and
+/// Sends Komeet's install id header (the routes' rate-limit key) and
 /// never a key or an `Authorization` header.
 ///
 /// Failure mapping:
@@ -48,7 +48,7 @@ final class BackendMapTileClient implements MapTileClient {
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request waits for an answer.

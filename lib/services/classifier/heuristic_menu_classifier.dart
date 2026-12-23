@@ -38,7 +38,7 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// every dish it is given, and so never reports
 /// [MenuAnalysed.unclassified].
 ///
-/// This class does not know *why* it is running instead of KetoClub's
+/// This class does not know *why* it is running instead of Komeet's
 /// server — that reason belongs to `RoutingMenuClassifier`, which calls
 /// it, not to this class's constructor. A direct call therefore stamps
 /// the honest default, [MenuAnalysisFailureReason.notConfigured] ("no

@@ -2,7 +2,7 @@
 
 The ``read`` step runs the backend's own ``POST /v1/website-menu`` in this
 process (:mod:`app.seed.reader`), so every rule of the website fetch
-already applies: robots.txt for ``ketoclubbot`` (else ``*``), public hosts
+already applies: robots.txt for ``komeetbot`` (else ``*``), public hosts
 only, the AI opt-out headers, size caps, one menu link followed at most.
 :class:`PoliteClient` wraps that route's HTTP client and adds the seed's own
 rules, checked before every request it sends, robots.txt included:

@@ -48,7 +48,7 @@ FIXED_CPU: Final[dict[str, str]] = {
 # reader -> (label, licence, install size)
 KNOWN: Final[dict[str, tuple[str, str, str]]] = {
     "served": (
-        "KetoClub served reader (/v1/scan: Tesseract fast heb+eng, rows, "
+        "Komeet served reader (/v1/scan: Tesseract fast heb+eng, rows, "
         "text layer for PDFs)",
         "Apache-2.0",
         "Tesseract 5 + tessdata_fast heb+eng about 60 MB",

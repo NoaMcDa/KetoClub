@@ -1,4 +1,4 @@
-/// The client that asks KetoClub's backend how the better reading of a
+/// The client that asks Komeet's backend how the better reading of a
 /// scan is going, `GET /v1/scan/improvements/{id}` (issue #568).
 ///
 /// The server answers a photographed scan at once with its quick reader
@@ -208,7 +208,7 @@ final class NoScanImprovementClient implements ScanImprovementClient {
       );
 }
 
-/// [ScanImprovementClient] backed by KetoClub's backend: one
+/// [ScanImprovementClient] backed by Komeet's backend: one
 /// `GET /v1/scan/improvements/{id}` per [check] (issue #568).
 ///
 /// The request carries the anonymous install id as
@@ -249,7 +249,7 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
   /// make; a done one carries a menu, still far under this.
   static const Duration defaultTimeout = Duration(seconds: 15);
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long the single HTTP request is given before it is abandoned.

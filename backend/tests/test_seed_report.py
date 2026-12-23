@@ -115,7 +115,7 @@ def test_the_report_lists_every_candidate_with_what_its_read_came_to(
     assert one["why"] == ""
     assert rows["osm:node/3"]["why"].startswith("website is on Wolt, 10bis")
     assert rows["osm:node/4"]["why"].startswith("website is not the restaurant")
-    assert rows["osm:node/5"]["why"] == "robots.txt does not allow KetoClubBot"
+    assert rows["osm:node/5"]["why"] == "robots.txt does not allow KomeetBot"
     assert rows["osm:node/5"]["menu_found"] == "no"
     assert rows["osm:node/6"]["why"] == "not read yet (run the read step)"
     assert rows["osm:node/7"]["classified"] == "not classified: English menu (D40)"

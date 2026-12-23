@@ -1,4 +1,4 @@
-# Running KetoClub on iOS
+# Running Komeet on iOS
 
 The iOS-specific steps: a simulator, a physical iPhone, and pointing the
 phone at a backend for analysis. `docs/RUNNING.md` covers everything that is the same
@@ -25,7 +25,7 @@ Facts about the project you will meet in Xcode:
 
 - Bundle identifier `club.keto.app` (tests: `club.keto.app.RunnerTests`).
 - Deployment target **iOS 15.0**.
-- Display name **KetoClub**.
+- Display name **Komeet**.
 - `Info.plist` already declares `NSLocationWhenInUseUsageDescription`
   (English inline as the default). Hebrew and English localised strings
   live under `ios/Runner/en.lproj/InfoPlist.strings` and
@@ -38,7 +38,7 @@ Facts about the project you will meet in Xcode:
 ## 1. Simulator
 
 ```bash
-git clone https://github.com/NoaMcDa/KetoClub.git && cd KetoClub
+git clone https://github.com/NoaMcDa/KetoClub.git && cd Komeet
 flutter pub get
 open -a Simulator            # or: xcrun simctl boot "iPhone 16"
 flutter devices              # note the simulator id
@@ -130,13 +130,13 @@ required by App Store policy:
 **Choose a PDF** uses the document picker and needs no permission string.
 Neither prompt appears on launch. To see the denied path, tap **Don't Allow**
 on the camera prompt: **Take a photo** then adds nothing (the picker answers as
-if cancelled), and Settings → KetoClub → Camera turns it back on. The camera
+if cancelled), and Settings → Komeet → Camera turns it back on. The camera
 does not exist in the iOS simulator, so **Take a photo** needs a real iPhone;
 **Choose photos** and **Choose a PDF** work in the simulator (HEIC pictures do
 not, an Apple issue the plugin's README describes; use JPEG or PNG there).
 
 Reading photographed and PDF pages also needs a backend (§3): the pages go
-to KetoClub's server, which reads them with no tokens (D33). With no
+to Komeet's server, which reads them with no tokens (D33). With no
 backend the Scan tab says reading is not available yet.
 
 ## iOS Hebrew permission string
@@ -184,5 +184,5 @@ simulator can answer:
 | "Untrusted Developer" on launch | §2 step 4 |
 | Build fails after switching Flutter versions | `flutter clean && rm -rf ios/Pods ios/Podfile.lock && flutter pub get && flutter run` |
 | `backendUnreachable` on a device, fine on a simulator | ATS — §3; or the Mac firewall, or `--host 0.0.0.0` missing |
-| Location button does nothing | permission denied permanently: Settings → KetoClub → Location → While Using |
+| Location button does nothing | permission denied permanently: Settings → Komeet → Location → While Using |
 | `flutter devices` does not list the phone | unlock it, tap Trust, `sudo xcode-select` to the right Xcode, Xcode → Devices shows it |

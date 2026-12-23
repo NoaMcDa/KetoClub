@@ -1,7 +1,7 @@
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The last tile source KetoClub's backend named (architecture.md D63),
+/// The last tile source Komeet's backend named (architecture.md D63),
 /// kept on the device so the next launch draws the map from it before the
 /// backend has answered, and when it cannot be reached.
 abstract interface class MapTileSourceStore {

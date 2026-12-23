@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/utils/map_tiles.dart';
 
-/// Asks KetoClub's backend where the map's background tiles come from
+/// Asks Komeet's backend where the map's background tiles come from
 /// (architecture.md D63), so the tile provider can change without an app
 /// update. Interface only: `di.dart` picks the implementation. Never
 /// throws.
@@ -90,7 +90,7 @@ final class MapTileConfigFailed extends MapTileConfigResult {
   int get hashCode => reason.hashCode;
 }
 
-/// [MapTileConfigClient] over KetoClub's backend's `GET /v1/map/config`.
+/// [MapTileConfigClient] over Komeet's backend's `GET /v1/map/config`.
 ///
 /// Sends no install id, no key and no `Authorization` header: the answer
 /// is the same for everyone. The body is read only up to [maxBodyBytes].
@@ -119,7 +119,7 @@ final class BackendMapTileConfigClient implements MapTileConfigClient {
     // ignore: prefer_initializing_formals
     : _client = client;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// The app's id in a served source's tile requests.

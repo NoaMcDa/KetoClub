@@ -3,5 +3,5 @@
     <!-- Brand name, unlocalized — see values/strings.xml. This file exists
          so the launcher label resolves correctly (not just "falls back")
          under a Hebrew device locale. -->
-    <string name="app_name">KetoClub</string>
+    <string name="app_name">Komeet</string>
 </resources>

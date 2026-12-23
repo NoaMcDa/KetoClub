@@ -49,7 +49,7 @@ final class ReminderPrompt extends PremiumPrompt {
   int get hashCode => reminder.hashCode;
 }
 
-/// App-lifetime state for KetoClub Premium (issue #664, architecture.md
+/// App-lifetime state for Komeet Premium (issue #664, architecture.md
 /// D53): whether it is sold and active, the store's prices, and the
 /// purchase and restore the paywall calls. `KetoClubApp` owns one and
 /// provides it above every route, so a gate on any screen reads the same
@@ -171,7 +171,7 @@ final class PremiumController extends ChangeNotifier {
   Future<void> noteMilestone(PaywallMilestone milestone) =>
       _update((history) => PaywallPolicy.reach(history, milestone));
 
-  /// Records that the Support KetoClub page was shown now: no unasked
+  /// Records that the Support Komeet page was shown now: no unasked
   /// paywall opens for the rest of the day.
   Future<void> noteTipShown() {
     final now = _clock.now();

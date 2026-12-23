@@ -3,7 +3,7 @@
 // pin, when the copy the device kept from an earlier visit is days old.
 //
 // Such a menu is addressed by its place's store key (`place/<id>`), no
-// website address, so it is read again from KetoClub's shared store, never
+// website address, so it is read again from Komeet's shared store, never
 // through the website reader, which could only say it cannot read that
 // "site". When the store answers, its menu replaces the old one; when it
 // cannot, the old one is shown with when it was kept and why, and Refresh
@@ -40,7 +40,7 @@ final AppLocalizations _en = AppLocalizationsEn();
 /// The restaurant's name as the store keeps it.
 const String _stored = 'Example grill';
 
-/// A restaurant KetoClub seeded from its own website (D49), as the tiles
+/// A restaurant Komeet seeded from its own website (D49), as the tiles
 /// route answers its pin: keyed by an Overture place.
 const TilePin _pin = TilePin(
   id: 'place_overture%3A0b5e1c',

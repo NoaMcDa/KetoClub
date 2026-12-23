@@ -2,7 +2,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/utils/constants.dart';
 
-/// Whether [menu] reached the most dishes KetoClub keeps from a menu it
+/// Whether [menu] reached the most dishes Komeet keeps from a menu it
 /// reads itself (issue #581): a pasted or scanned one ([MenuSource.scan])
 /// or a restaurant's own website ([MenuSource.website]), whose readers on
 /// the device and on the server stop at [maxAnalysedDishes] dishes.

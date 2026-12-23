@@ -41,7 +41,7 @@ final class VerdictCounts {
 
   /// The food-only counts of [analysis] over [menu].
   ///
-  /// With [leaveOutUnconfirmed] (issue #605), while KetoClub's server
+  /// With [leaveOutUnconfirmed] (issue #605), while Komeet's server
   /// judges the dishes past its limit in a second pass (architecture.md
   /// D38), a verdict with no confidence (the quick one the rules gave a
   /// dish Keton has not judged yet, which may change) is in no verdict

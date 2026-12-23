@@ -186,7 +186,7 @@ class AppDependencies {
   /// Loads a venue's menu, cache first (architecture.md §6.1).
   final MenuRepository menuRepository;
 
-  /// Classifies a whole menu in one call, KetoClub's backend first and the
+  /// Classifies a whole menu in one call, Komeet's backend first and the
   /// device's rules as the fallback (architecture.md §6.2, D32).
   final MenuClassifier menuClassifier;
 
@@ -220,7 +220,7 @@ class AppDependencies {
   /// #258). Defaults to [NoAppInfo], which answers null with no plugin I/O.
   final AppInfo appInfo;
 
-  /// Opens a venue's own page on its platform outside KetoClub (issue #53).
+  /// Opens a venue's own page on its platform outside Komeet (issue #53).
   final ExternalLinkOpener externalLinkOpener;
 
   /// Shares the classified menu's green and yellow dishes as plain text
@@ -233,7 +233,7 @@ class AppDependencies {
   final LocationService locationService;
 
   /// Reads photographed or PDF menu pages and classifies them in one
-  /// request (architecture.md §6.2, D15; issue #89), on KetoClub's backend
+  /// request (architecture.md §6.2, D15; issue #89), on Komeet's backend
   /// only (D32). A sibling of [menuClassifier], because a scan has no
   /// `Menu` until it is read.
   final ScannedMenuClassifier scannedMenuClassifier;
@@ -270,18 +270,18 @@ class AppDependencies {
   final VisitHistoryStore visitHistory;
 
   /// Contributes each newly seen menu, and its Keton analysis, to
-  /// KetoClub's shared menu store on the backend (issue #312, D24), with
+  /// Komeet's shared menu store on the backend (issue #312, D24), with
   /// the user's analysis consent. Sends no personal setting: see `MenuUpload`.
   final MenuStoreClient menuStoreClient;
 
-  /// Whether this build has a KetoClub backend (a build-time backend URL).
+  /// Whether this build has a Komeet backend (a build-time backend URL).
   /// With one, menu text and scan pages go to the server; without one,
   /// nothing is sent for analysis, the rule engine answers and scanning is
   /// not available (D32). The consent and scan disclosures follow it.
   final bool backendConfigured;
 
   /// Turns what the user typed in the location picker into streets (issue
-  /// #449, D28), only when they tap "Search streets": KetoClub's backend
+  /// #449, D28), only when they tap "Search streets": Komeet's backend
   /// first and Photon directly as the fallback with a backend URL, Photon
   /// alone without one. Null offers cities only.
   final PlaceSearchService? placeSearchService;
@@ -291,7 +291,7 @@ class AppDependencies {
   /// straight from the device. Null offers no step.
   final RestaurantSearchService? restaurantSearchService;
 
-  /// Asks KetoClub's backend how the better reading of a scan is going
+  /// Asks Komeet's backend how the better reading of a scan is going
   /// (issue #568), for the menu screen while a scanned menu is open.
   final ScanImprovementClient scanImprovementClient;
 
@@ -300,7 +300,7 @@ class AppDependencies {
   /// only: see [MyPlacesStore]'s library doc.
   final MyPlacesStore myPlaces;
 
-  /// The restaurants on the map (issue #653): the menus KetoClub's backend
+  /// The restaurants on the map (issue #653): the menus Komeet's backend
   /// keeps with coordinates, read with their stored score and counts.
   final RestaurantMapService restaurantMapService;
 
@@ -312,7 +312,7 @@ class AppDependencies {
   /// none.
   final MapTileSource? mapTiles;
 
-  /// Where KetoClub's backend says the map's tiles come from now (D63),
+  /// Where Komeet's backend says the map's tiles come from now (D63),
   /// or [NoMapTileConfigClient], which asks nothing, so [mapTiles] stays.
   final MapTileConfigClient mapTileConfig;
 
@@ -324,18 +324,18 @@ class AppDependencies {
   /// contributing to the shared map needs it.
   final AuthService authService;
 
-  /// The signed-in contributor's profile on KetoClub's backend (D50).
+  /// The signed-in contributor's profile on Komeet's backend (D50).
   final AccountClient accountClient;
 
   /// Whether this device was signed in last time, so a person who never
   /// signed in never starts Firebase (D50).
   final AccountHintStore accountHints;
 
-  /// How this build takes a tip for Support KetoClub (issue #676, D51);
+  /// How this build takes a tip for Support Komeet (issue #676, D51);
   /// null when it takes none.
   final TipJar? tipJar;
 
-  /// Whether this install holds KetoClub Premium, and how to buy it (issue
+  /// Whether this install holds Komeet Premium, and how to buy it (issue
   /// #664, D53). [NullEntitlement] in every build until the owner turns
   /// Premium on: nothing is gated and no Premium surface shows.
   final Entitlement entitlement;

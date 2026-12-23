@@ -20,7 +20,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   not at the top level, not in `compliance_info`, not per item
 ///   (`unit_info` and `unit_price` are null on every recorded item) — so
 ///   [Menu.currency] is `ILS`, the currency of every Wolt Israel venue,
-///   which is the only market KetoClub serves. A non-empty top-level
+///   which is the only market Komeet serves. A non-empty top-level
 ///   `currency` string, should Wolt ever add one, wins over that default.
 /// - Each category's `item_ids` are resolved against `items[]` by id. An
 ///   id with no matching item is skipped, not an error — Wolt can list
@@ -58,7 +58,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   (the real recording has two such references).
 /// - A missing or null `description` becomes `''`, never null. A missing
 ///   item `options` list is treated as no options.
-/// - `images` is never read: KetoClub shows no platform's photographs
+/// - `images` is never read: Komeet shows no platform's photographs
 ///   (architecture.md D39).
 /// - **Disabled items** (a non-null `disabled_info`, e.g. sold out today)
 ///   are kept. A dish's keto verdict does not depend on whether it can be
@@ -77,7 +77,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// **A shop is not a menu (issue #476).** A `loading_strategy` of
 /// `partial` is how Wolt answers for a supermarket, pet shop or other
 /// store: `items` is empty and the products load per category, which
-/// KetoClub never asks for. [toMenu] answers
+/// Komeet never asks for. [toMenu] answers
 /// [MenuFetchFailureReason.notARestaurant] for it ([isShopAssortment]),
 /// never an empty menu that reads as a fault.
 ///

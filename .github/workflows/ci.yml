@@ -1,4 +1,4 @@
-# KetoClub continuous integration.
+# Komeet continuous integration.
 #
 # Every job here is a required status check on pull requests (see
 # architecture.md §18.5). Green since the first skeleton (build-order step 1);

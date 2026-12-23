@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §10, §18.4;
-// issue #102): "KetoClub's server is down → rules with the reason". With a
-// backend configured and consent given, the request to KetoClub's server
+// issue #102): "Komeet's server is down → rules with the reason". With a
+// backend configured and consent given, the request to Komeet's server
 // fails before any HTTP status arrives (`BackendMenuClassifier` maps that
 // `ClientException` to `backendUnreachable`).
 // The real `RoutingMenuClassifier` must fall back to the real heuristic and
@@ -75,7 +75,7 @@ Menu _menu() => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for KetoClub's server when it cannot be
+/// A [MenuClassifier] standing in for Komeet's server when it cannot be
 /// reached: every call records the menu and fails with
 /// [MenuAnalysisFailureReason.backendUnreachable], exactly as
 /// `BackendMenuClassifier` reports a `ClientException`.
@@ -96,7 +96,7 @@ final class _UnreachableBackendClassifier implements MenuClassifier {
 }
 
 /// A [Connectivity] that always reports the device online: the device has
-/// a route, only KetoClub's server is down.
+/// a route, only Komeet's server is down.
 final class _OnlineConnectivity implements Connectivity {
   @override
   Future<bool> isOnline() async => true;

@@ -18,7 +18,7 @@ const double _thumbnailHeight = 128;
 /// The pages a scanned menu was read from, as thumbnails (architecture.md
 /// D33; issue #89).
 ///
-/// The transcription's honest source: KetoClub's server read these pages,
+/// The transcription's honest source: Komeet's server read these pages,
 /// and the user can check the dish names against them. An image page
 /// opens full screen, zoomable, on a tap, titled "Page N of M" with
 /// buttons and keys that step to the page before and after it (issue

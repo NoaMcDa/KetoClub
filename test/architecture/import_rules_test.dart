@@ -50,9 +50,9 @@ const serviceRank = <String, int>{
   // Accounts for contributors (architecture.md D50): sign-in and the
   // profile's client. Reads the install id from storage, of equal rank.
   'account': 0,
-  // Support KetoClub's tip jar (issue #676, D51).
+  // Support Komeet's tip jar (issue #676, D51).
   'support': 0,
-  // KetoClub Premium's entitlement (issue #664, D53).
+  // Komeet Premium's entitlement (issue #664, D53).
   'premium': 0,
   'menu': 1,
   'classifier': 1,
@@ -212,13 +212,13 @@ const _boundaries = <_Boundary>[
   // No device reads Wolt or 10bis (architecture.md D39, D61): neither
   // platform's API host, menu endpoint or discovery path may be named
   // anywhere under lib/. A Wolt or 10bis link is still parsed
-  // (`venue_ref_resolver.dart`), only to open the page saying KetoClub does
+  // (`venue_ref_resolver.dart`), only to open the page saying Komeet does
   // not read it.
   _Boundary('restaurant-api.wolt.com', <String>{}),
   _Boundary('consumer-api.wolt.com', <String>{}),
   _Boundary('/consumer-assortment/', <String>{}),
   _Boundary('x-wolt-web-clientid', <String>{}, caseSensitive: false),
-  // KetoClub's backend fetches nothing from Wolt or 10bis (architecture.md
+  // Komeet's backend fetches nothing from Wolt or 10bis (architecture.md
   // D39): no part of the app may name the raw proxy routes it once had.
   _Boundary('/v1/proxy/', <String>{}),
   // Wolt's retired menu endpoint answers every anonymous caller with a
@@ -311,7 +311,7 @@ const _boundaries = <_Boundary>[
   _Boundary('photon.komoot.io', {
     'services/place/photon/photon_place_search_service.dart',
   }),
-  _Boundary('KetoClubBot/', {
+  _Boundary('KomeetBot/', {
     'services/menu/website/direct_website_fetcher.dart',
   }),
   _Boundary('github.com/NoaMcDa', {
@@ -401,7 +401,7 @@ const _boundaries = <_Boundary>[
     'di.dart',
     'services/account/firebase_config.dart',
   }),
-  // Every client of KetoClub's backend sends the install id and never an
+  // Every client of Komeet's backend sends the install id and never an
   // `Authorization` header (D12, D25), except the account client, which
   // sends a Firebase ID token to `/v1/me` alone (D50): the header's
   // name as a literal appears in that one file.
@@ -422,13 +422,13 @@ const _boundaries = <_Boundary>[
   }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),
-  // Support KetoClub's tips (issue #676, D51): the store plugin in its one
+  // Support Komeet's tips (issue #676, D51): the store plugin in its one
   // wrapper, and the owner's tip page read in the composition root only.
   _Boundary('package:in_app_purchase/', {
     'services/support/store_tip_store.dart',
   }),
   _Boundary('KETOCLUB_TIP_URL', {'di.dart'}),
-  // KetoClub Premium (issue #664, D53): whether a build sells it is read
+  // Komeet Premium (issue #664, D53): whether a build sells it is read
   // in the composition root only, and no file sells it through a store
   // yet (the store plugin stays in the tip wrapper above).
   _Boundary('KETOCLUB_PREMIUM', {'di.dart'}),

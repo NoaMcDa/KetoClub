@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D19, D25;
-// issue #547): a phone built with a KetoClub backend opens a restaurant
+// issue #547): a phone built with a Komeet backend opens a restaurant
 // website link pasted on Explore, and its menu arrives from the backend's
 // `POST /v1/website-menu` already placed by Keton, the trained dish
 // classifier, in one request: the server read the site, so the device

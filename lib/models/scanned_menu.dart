@@ -18,7 +18,7 @@ int _contentHashOf(Uint8List bytes) {
 ///
 /// Deliberately has no `toJson`: a page must never enter the Hive cache,
 /// a log or the settings store. It lives from the moment the user picks
-/// it until the one request to KetoClub's server that reads it, and on the
+/// it until the one request to Komeet's server that reads it, and on the
 /// Scan screen
 /// as a thumbnail. [toString] names the type and size only, never the
 /// bytes.
@@ -78,7 +78,7 @@ final class ScannedPage {
   String toString() => 'ScannedPage($mimeType, ${bytes.length} bytes)';
 }
 
-/// The pages of one scanned menu, in reading order, sent to KetoClub's
+/// The pages of one scanned menu, in reading order, sent to Komeet's
 /// server's page reader in a single request (architecture.md D6, D33;
 /// issue #89).
 ///

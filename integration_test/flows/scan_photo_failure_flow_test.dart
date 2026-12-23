@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §10, §18.4; issue
-// #84, D15, D32): the scan request to KetoClub's server drops, and the Scan
+// #84, D15, D32): the scan request to Komeet's server drops, and the Scan
 // tab says so in its own scan copy (there is no rules fallback for a
 // photograph), keeps the pages, and Retry sends them again.
 //

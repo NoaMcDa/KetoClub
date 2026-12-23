@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>KetoClub</string>
+		<string>Komeet</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>KetoClub</string>
+		<string>Komeet</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -38,18 +38,18 @@
 		     string from the matching `.lproj/InfoPlist.strings` and this
 		     inline value is only the last-resort default. See
 		     docs/RUNNING_IOS.md's "iOS Hebrew permission string" note. -->
-		<string>KetoClub uses your location once to list nearby restaurants. It is sent only to the restaurant platform as a search parameter and is never stored.</string>
+		<string>Komeet uses your location once to list nearby restaurants. It is sent only to the restaurant platform as a search parameter and is never stored.</string>
 		<key>NSCameraUsageDescription</key>
 		<!-- The Scan tab's "Take a photo" (architecture.md D15, issue #82):
 		     the camera is opened only when the user taps it, and the photo
 		     is read once and kept in memory only. English inline as the
 		     default; he.lproj/InfoPlist.strings carries the Hebrew, see
 		     the location key above. -->
-		<string>KetoClub uses the camera to photograph a menu page or to scan a table's QR code. A menu photo is sent to KetoClub's server to read the dishes and is not saved on this device; a scanned QR code stays on this device.</string>
+		<string>Komeet uses the camera to photograph a menu page or to scan a table's QR code. A menu photo is sent to Komeet's server to read the dishes and is not saved on this device; a scanned QR code stays on this device.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<!-- The Scan tab's "Choose photos" (issue #82): only the pictures
 		     the user picks are read. -->
-		<string>KetoClub reads the menu photos you choose. They are sent to KetoClub's server to read the dishes and are not saved on this device.</string>
+		<string>Komeet reads the menu photos you choose. They are sent to Komeet's server to read the dishes and are not saved on this device.</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<!-- Lets url_launcher open a venue's own page on Wolt or 10bis

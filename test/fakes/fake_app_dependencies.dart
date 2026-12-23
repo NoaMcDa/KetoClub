@@ -138,7 +138,7 @@ final class FakeAppDependencies {
   /// whole areas from [restaurantMapService].
   FakeMapTileService mapTileService = FakeMapTileService(isConfigured: false);
 
-  /// Whether the app is built as one with a KetoClub backend, which picks
+  /// Whether the app is built as one with a Komeet backend, which picks
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
 
@@ -156,7 +156,7 @@ final class FakeAppDependencies {
   /// takes none, so no Support row shows.
   TipJar? tipJar;
 
-  /// Whether the app sells KetoClub Premium (issue #664): by default a
+  /// Whether the app sells Komeet Premium (issue #664): by default a
   /// build that sells nothing, so nothing is gated; set a
   /// `FakeEntitlement` to drive the gates and the paywall.
   Entitlement entitlement = const NullEntitlement();

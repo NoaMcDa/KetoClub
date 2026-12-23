@@ -1,4 +1,4 @@
-# KetoClub — Architecture
+# Komeet (formerly KetoClub) — Architecture
 
 **Status:** living design document. **Phase 1 is built** — build-order steps 1 to 5
 (§16): the models and service contracts, the bilingual heuristic engine, Wolt
@@ -7985,6 +7985,30 @@ merge would then ask her for an approval, and one careless click is a deploy.
 file is on `main`) or Google. The web app's own project does not exist yet;
 how `firebase-tools` signs in with the workflow's keyless token, and whether
 `roles/firebasehosting.admin` is enough for it, are read from the documents.
+
+### D66 — The app is called Komeet
+
+*(The owner's decision of 2026-12-23. Issue #844.)*
+
+**Why.** The app serves 13 dietary preferences, most of them not keto, and the
+name is hardest to change after people arrive.
+
+**What changed.** Every place a person meets the name says Komeet: both ARB
+files, the web title, manifest and splash, the iOS and Android labels and
+permission texts, the server's pages, and the robot that reads restaurant
+websites (`KomeetBot`, robots.txt token `komeetbot`). In Hebrew text the name
+is written in Latin letters, and a one-letter prefix joins it with a hyphen
+("ב-Komeet"); a test pins it. This replaces #616's Hebrew spelling.
+
+**What keeps the old name,** because nobody sees it: the repository, the Dart
+package `ketoclub`, class names such as `KetoClubApp`, the `KETOCLUB_*`
+settings, the `X-KetoClub-*` headers, the Hive boxes and stored ids, and the
+cloud resource names. Older decisions and documents say KetoClub and mean this
+app.
+
+**Not decided.** The logo and the loading animation (#846). The iOS and Android
+app ids (`club.keto.app`) and the store product ids, which must be settled
+before the first store release. No trademark or web-address check was made.
 
 ---
 

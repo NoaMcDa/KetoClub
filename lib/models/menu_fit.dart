@@ -45,7 +45,7 @@ final class FitCounts {
 
 /// What every preference says of a restaurant's dishes, small enough for a
 /// map pin (D64): how many dishes got each combination of answers. Made on
-/// KetoClub's server (`backend/app/facts/fit.py`, whose docstring has the
+/// Komeet's server (`backend/app/facts/fit.py`, whose docstring has the
 /// encoding), so the phone can count a restaurant under any choice of
 /// preferences with no request. A menu judged on this device has one of
 /// its own ([tally]).

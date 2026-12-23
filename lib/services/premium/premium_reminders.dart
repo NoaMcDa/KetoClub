@@ -1,4 +1,4 @@
-/// The reminders before KetoClub Premium charges (architecture.md D53, the
+/// The reminders before Komeet Premium charges (architecture.md D53, the
 /// owner's decisions of 2026-12-17), as pure decisions.
 ///
 /// Two, each given once for the charge it announces: before a free trial

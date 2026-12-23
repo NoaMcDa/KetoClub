@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 
-/// Which engine produced a menu analysis: KetoClub's own trained
+/// Which engine produced a menu analysis: Komeet's own trained
 /// classifier, Keton (issue #528), or the rules fallback (architecture.md
 /// §6.2, §6.6).
 ///
@@ -61,7 +61,7 @@ class EngineChip extends StatelessWidget {
           ),
         ),
       ),
-      // KetoClub's own classifier (issue #528): the name and version come
+      // Komeet's own classifier (issue #528): the name and version come
       // from the stamp, never from Dart or ARB, so a new bundle reads
       // right without a release. No tooltip: it is not a fallback, so
       // there is nothing "not checked" to explain.

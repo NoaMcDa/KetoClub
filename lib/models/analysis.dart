@@ -536,7 +536,7 @@ sealed class AnalysisEngine {
 }
 
 /// Tags a result as produced by the rule engine (on the device or on the
-/// server), and why KetoClub's server did not answer with Keton.
+/// server), and why Komeet's server did not answer with Keton.
 @immutable
 final class RulesEngine extends AnalysisEngine {
   /// Creates a tag naming the [reason] the rules answered.
@@ -562,7 +562,7 @@ final class RulesEngine extends AnalysisEngine {
   String toString() => 'RulesEngine($reason)';
 }
 
-/// Tags a result as produced by KetoClub's own trained dish classifier,
+/// Tags a result as produced by Komeet's own trained dish classifier,
 /// Keton, served from the backend (issue #514).
 ///
 /// On the wire: `{"kind": "model", "model": "keton", "version": "0.4"}`.

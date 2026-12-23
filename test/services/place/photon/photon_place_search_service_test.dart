@@ -76,7 +76,7 @@ void main() {
       );
     });
 
-    test('on a phone names KetoClub in the User-Agent: Photon refuses '
+    test('on a phone names Komeet in the User-Agent: Photon refuses '
         "Dart's own with a 403", () async {
       // Arrange
       final requests = <http.Request>[];
@@ -88,7 +88,7 @@ void main() {
       // Assert
       expect(
         requests.single.headers['User-Agent'],
-        'KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)',
+        'Komeet/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)',
       );
       expect(
         requests.single.headers['User-Agent'],

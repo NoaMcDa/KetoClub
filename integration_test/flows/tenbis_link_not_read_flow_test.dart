@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §10, D39, D61;
-// issues #46, #693): KetoClub reads no 10bis menu on any platform (D61). A
-// 10bis link pasted on Explore opens a titled page that says KetoClub does
+// issues #46, #693): Komeet reads no 10bis menu on any platform (D61). A
+// 10bis link pasted on Explore opens a titled page that says Komeet does
 // not open 10bis menus, naming no browser, with no Retry, and whose way out
 // is the Scan tab. A 10bis link whose id is not a number, which #693 once
 // answered with the not-found copy, now meets the same page: nothing is

@@ -264,7 +264,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await store.aclose()
 
     app = FastAPI(
-        title="KetoClub backend",
+        title="Komeet backend",
         version=__version__,
         lifespan=lifespan,
     )
@@ -306,7 +306,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=resolved_settings.RULES_RATE_LIMIT_PER_DAY,
     )
     # The website route's limits (D19): per site across every install, so
-    # KetoClub never hammers one restaurant, and per install, so the route
+    # Komeet never hammers one restaurant, and per install, so the route
     # is no open proxy. Minute windows only.
     app.state.website_host_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,

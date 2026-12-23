@@ -134,7 +134,7 @@ final class DishOption {
 @immutable
 final class Dish {
   /// Creates a dish. [description] should be `''`, never null, when the
-  /// platform did not supply one. A dish carries no photo: KetoClub
+  /// platform did not supply one. A dish carries no photo: Komeet
   /// shows no platform's photographs (architecture.md D39). [page] is the
   /// 1-based page of a scanned menu the dish is printed on, and null for
   /// every platform menu and whenever the page is unknown.

@@ -75,9 +75,9 @@ _RULES_REASONS: Final = {
 
 
 def user_agent(contact_url: str = DEFAULT_CONTACT_URL) -> str:
-    """The seed's User-Agent: the ``KetoClubBot`` token robots.txt rules
+    """The seed's User-Agent: the ``KomeetBot`` token robots.txt rules
     name, what it is doing and where to read about it. No e-mail."""
-    return f"KetoClubBot/1.0 (+{contact_url}; map seed from restaurant websites)"
+    return f"KomeetBot/1.0 (+{contact_url}; map seed from restaurant websites)"
 
 
 def reader_settings(

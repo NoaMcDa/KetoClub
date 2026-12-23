@@ -6,12 +6,12 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// Searches for streets through KetoClub's own backend (issue #449,
+/// Searches for streets through Komeet's own backend (issue #449,
 /// architecture.md D28): `POST /v1/places/search`, which asks Photon on
 /// the server and maps its reply by the same rules as
 /// `PhotonPlaceMapper`.
 ///
-/// Sends `{query, language}` and KetoClub's install id header (the
+/// Sends `{query, language}` and Komeet's install id header (the
 /// route's rate-limit key), exactly as `BackendVenueSearchService` does,
 /// and never a key or an `Authorization` header. The backend answers
 /// `{places: [{label, city, latitude, longitude}]}`, at most six.
@@ -51,7 +51,7 @@ final class BackendPlaceSearchService implements PlaceSearchService {
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore;
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long a search waits for an answer before reporting

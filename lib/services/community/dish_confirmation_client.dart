@@ -15,7 +15,7 @@ import 'package:ketoclub/utils/dish_identity.dart';
 const int maxConfirmationTextLength = 300;
 
 /// "I ordered this and it worked", shared as a count (issue #656): asks
-/// KetoClub's backend how many diners each dish of a restaurant on the map
+/// Komeet's backend how many diners each dish of a restaurant on the map
 /// worked for, and adds this diner to one dish's count.
 ///
 /// No account: the backend keeps the counts, and the install id only for
@@ -275,7 +275,7 @@ enum DishConfirmationFailureReason {
   badResponse,
 }
 
-/// [DishConfirmationClient] backed by KetoClub's backend: `POST
+/// [DishConfirmationClient] backed by Komeet's backend: `POST
 /// {base}/v1/confirmations` and `GET {base}/v1/confirmations/{source}/{key}`.
 ///
 /// Sends the anonymous install id as `X-KetoClub-Install-Id` and never an
@@ -316,7 +316,7 @@ final class BackendDishConfirmationClient implements DishConfirmationClient {
   /// The header carrying the anonymous install id.
   static const String installIdHeader = 'X-KetoClub-Install-Id';
 
-  /// KetoClub's backend, or null when this build has none.
+  /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
   /// How long one request is given before it is abandoned.

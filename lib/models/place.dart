@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/venue.dart';
 
 /// A place the user can choose to look around instead of the device's own
-/// position (issue #443): a city KetoClub knows by name, with the
+/// position (issue #443): a city Komeet knows by name, with the
 /// coordinates a nearby search is made at.
 ///
 /// Its names are data, not UI copy: a proper noun in each of the two UI
@@ -140,7 +140,7 @@ final class StreetPlace {
   String toString() => 'StreetPlace(…)';
 }
 
-/// The southern edge of the area a restaurant on KetoClub's map may lie
+/// The southern edge of the area a restaurant on Komeet's map may lie
 /// in, in degrees of latitude (issue #651): the backend's Israel box
 /// (#652), which is also the street search's.
 const double mapAreaMinLatitude = 29.4;
@@ -280,7 +280,7 @@ final class RestaurantPlace {
   /// from a search.
   bool get isByHand => id.startsWith(byHandIdPrefix);
 
-  /// Whether the place lies in the area KetoClub's map covers (the
+  /// Whether the place lies in the area Komeet's map covers (the
   /// backend refuses coordinates outside it) and its [id] fits the store.
   bool get canGoOnMap =>
       latitude >= mapAreaMinLatitude &&

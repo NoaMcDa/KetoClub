@@ -116,7 +116,7 @@ golden means the Python port must change with it.
 ## No model to verify from here (D32, D34)
 
 There is no client-side model call to measure. Menus are analysed by
-KetoClub's own model, Keton, on the backend (D31, D32), or by the rule
+Komeet's own model, Keton, on the backend (D31, D32), or by the rule
 engine on the device; neither spends tokens or needs a key. Keton's
 accuracy and speed are measured by the backend's own tools
 (`backend/tools/model_bench.py`, `backend/tools/model_eval.py`).

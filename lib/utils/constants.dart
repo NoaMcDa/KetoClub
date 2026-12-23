@@ -12,7 +12,7 @@ library;
 // ---------------------------------------------------------------------------
 
 /// The product name as shown in the app bar and the browser tab.
-const String appName = 'KetoClub';
+const String appName = 'Komeet';
 
 // ---------------------------------------------------------------------------
 // Cache and request tuning (architecture.md §6.4)
@@ -22,7 +22,7 @@ const String appName = 'KetoClub';
 /// (architecture.md §6.4, §17.5).
 const Duration menuCacheTtl = Duration(hours: 24);
 
-/// How long the app waits for KetoClub's server to analyse a menu, or to
+/// How long the app waits for Komeet's server to analyse a menu, or to
 /// read and analyse scanned pages, where a scan may need Tesseract at about
 /// 2 s a page (D33). A slow server is not an offline device, so running
 /// out maps to `timeout`, never to `offline`.
@@ -98,7 +98,7 @@ String verdictDefinitionsFor(int netCarbLimitGrams) =>
 /// The dietary constraint the "Strict seed-oil free" toggle records.
 ///
 /// It is the toggle's identity, not copy the user reads: the value in
-/// `ClassificationOptions.dietaryConstraints`, sent to KetoClub's server
+/// `ClassificationOptions.dietaryConstraints`, sent to Komeet's server
 /// with a menu, recorded in a cached analysis's options snapshot, and
 /// looked for by the rule engine on the device and on the server (D25,
 /// through the golden vocabulary). Editing it re-analyses every menu
@@ -4179,7 +4179,7 @@ const List<String> menuTitleWords = <String>['תפריט', 'menu'];
 /// server's scan route (D6).
 ///
 /// The image picker's own `limit` is unreliable on Android, so the Scan
-/// controller enforces this in Dart (issue #82). KetoClub's backend
+/// controller enforces this in Dart (issue #82). Komeet's backend
 /// enforces the same bound as `SCAN_MAX_PAGES` (once `VISION_MAX_IMAGES`);
 /// `backend/tests/test_scan_limits.py` pins the two equal, or a scan the
 /// app accepts would be refused by the server.
@@ -4254,7 +4254,7 @@ const int scanPageUnknown = 0;
 
 /// The currency a scanned menu is stored with. A photograph's prices are
 /// not kept (every scanned dish has price 0 and none is shown), and
-/// KetoClub only serves Israeli venues, so this is only ever stored.
+/// Komeet only serves Israeli venues, so this is only ever stored.
 const String scannedMenuCurrency = 'ILS';
 
 // ---------------------------------------------------------------------------

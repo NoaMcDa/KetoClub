@@ -51,7 +51,7 @@ Future<void> openManageSubscription(
   if (!opened) messenger?.showSnackBar(SnackBar(content: Text(failed)));
 }
 
-/// Asks, once its screen has opened, whether KetoClub Premium has anything
+/// Asks, once its screen has opened, whether Komeet Premium has anything
 /// to show unasked (architecture.md D53, the owner's decisions of
 /// 2026-12-17): a reminder before a charge, or the paywall for a
 /// milestone ([PremiumController.takePrompt], which applies the limits).
@@ -243,7 +243,7 @@ class _PremiumMenuMilestonesState extends State<PremiumMenuMilestones> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Records that the Support KetoClub page was shown today (D53): no
+/// Records that the Support Komeet page was shown today (D53): no
 /// unasked paywall opens on the same day. Records only that the page
 /// opened, never whether anyone tipped (D51).
 class PremiumQuietDay extends StatefulWidget {

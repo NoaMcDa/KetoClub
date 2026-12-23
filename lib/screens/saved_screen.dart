@@ -57,7 +57,7 @@ String? _sourceLabel(RecentEntry entry, String title, AppLocalizations l10n) =>
 /// on this device (opens online), or — for a scan, which no platform can
 /// serve again — gone. Null when there is nothing true to say: a map
 /// restaurant's menu ([isPlaceRef]) is dated from the day it was stored on
-/// KetoClub's server, so one opened a moment ago would read as expired,
+/// Komeet's server, so one opened a moment ago would read as expired,
 /// and as it still would once refreshed (issue #786).
 String? _availabilityLabel(
   RecentEntry entry,

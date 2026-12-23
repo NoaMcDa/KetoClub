@@ -1,4 +1,4 @@
-/// KetoClub Premium's entitlement (issue #664, architecture.md D53):
+/// Komeet Premium's entitlement (issue #664, architecture.md D53):
 /// whether this install holds Premium, and the way to buy or restore it.
 ///
 /// Premium sells convenience, never the analysis: history synced across
@@ -184,7 +184,7 @@ final class EntitlementFailed extends EntitlementResult {
   String toString() => 'EntitlementFailed($reason)';
 }
 
-/// Whether this install holds KetoClub Premium, and the way to buy or
+/// Whether this install holds Komeet Premium, and the way to buy or
 /// restore it (issue #664, D53).
 ///
 /// The gates read [isPremium] through `PremiumController`, never this

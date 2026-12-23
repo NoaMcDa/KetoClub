@@ -15,7 +15,7 @@ import 'package:ketoclub/utils/public_web_address.dart';
 /// fetcher (the `robots.txt` token [robotsToken]) and a contact URL, the
 /// same string the backend sends (`WEBSITE_USER_AGENT`).
 const String websiteUserAgent =
-    'KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)';
+    'KomeetBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)';
 
 /// Fetches a restaurant's page straight from the site: iOS and Android
 /// (architecture.md D17, D19), and a web build with no backend, where the
@@ -82,7 +82,7 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
   /// The final statuses by which a site answered and turned the reader
   /// away (issue #617): a login wanted (401), forbidden (403, the usual
   /// answer of a firewall or bot protection to a named reader), asked too
-  /// often (429: one request from KetoClub is a reader it does not want,
+  /// often (429: one request from Komeet is a reader it does not want,
   /// not a burst to wait out) or not served (451). They are
   /// [MenuFetchFailureReason.websiteRefused], as the backend's
   /// `REFUSING_STATUSES` are `siteRefused`; any other non-2xx but 404 and
@@ -215,7 +215,7 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
 
   Future<WebsiteFetchFailed> _clientFailure() async {
     // A browser reports a cross-origin refusal exactly as it reports a
-    // dead network, and almost no restaurant site allows KetoClub's
+    // dead network, and almost no restaurant site allows Komeet's
     // origin, so in a browser a failed request is the block (§13).
     if (runsInBrowser) {
       return const WebsiteFetchFailed(

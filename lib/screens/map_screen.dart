@@ -47,7 +47,7 @@ const Key mapSuggestRestaurantKey = ValueKey<String>('map-suggest-restaurant');
 /// menu": a restaurant's website, or the Scan tab. It lists no Wolt or
 /// 10bis venues on any device since D61.
 ///
-/// With no KetoClub backend there are no stored restaurants: the map
+/// With no Komeet backend there are no stored restaurants: the map
 /// shows no pins and a card saying how restaurants get there, with a way
 /// to the Scan tab, rather than an error.
 class MapScreen extends StatefulWidget {
@@ -67,7 +67,7 @@ class MapScreen extends StatefulWidget {
   /// The location picker's street search, or null for cities only.
   final PlaceSearchService? placeSearchService;
 
-  /// Whether the street search asks KetoClub's server first.
+  /// Whether the street search asks Komeet's server first.
   final bool streetSearchThroughBackend;
 
   /// Sends "Suggest a restaurant" from the list (issue #662);

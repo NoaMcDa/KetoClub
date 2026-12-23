@@ -12,7 +12,7 @@ import 'package:intl/intl.dart';
 /// currency string for [localeTag].
 ///
 /// [currency] is an ISO 4217 code; it defaults to `'ILS'` because every
-/// restaurant platform KetoClub reads from (README's Platform
+/// restaurant platform Komeet reads from (README's Platform
 /// Architectural Comparison table) prices in Israeli shekels. Symbol
 /// placement and decimal grouping follow [localeTag] via `package:intl`
 /// (`NumberFormat.simpleCurrency`), so `formatPrice(64, localeTag: 'en')`

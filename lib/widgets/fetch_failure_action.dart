@@ -58,7 +58,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.websitePageNotFound] (issue #637), and
 ///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] says
 ///   asking again gets the same answer: no dishes in the PDF, no reader
-///   on this server, too large, a language KetoClub does not read, or no
+///   on this server, too large, a language Komeet does not read, or no
 ///   consent (issue #637)),
 ///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
 ///   will ever succeed, issue #575),

@@ -14,7 +14,7 @@ void main() {
     test('load answers the platform version and build', () async {
       // Arrange
       PackageInfo.setMockInitialValues(
-        appName: 'KetoClub',
+        appName: 'Komeet',
         packageName: 'club.keto',
         version: '2.0.1',
         buildNumber: '77',

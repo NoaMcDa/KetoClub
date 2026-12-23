@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
 
 /// The colours of the loaders (issues #450, #451): the three foods that
-/// circle while KetoClub waits — a steak, a fried egg and a lettuce leaf —
+/// circle while Komeet waits — a steak, a fried egg and a lettuce leaf —
 /// the dashed ring they circle, and the highlight that sweeps across a
 /// loading placeholder.
 ///

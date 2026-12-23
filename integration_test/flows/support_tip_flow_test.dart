@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #676,
-// D51): Support KetoClub. A person opens it from Settings → About, reads
+// D51): Support Komeet. A person opens it from Settings → About, reads
 // the owner's story, leaves a tip and is thanked. About is the only way in:
 // the app never offers a tip on its own (owner's decision, 2026-12-16). The
 // store is the flow fake.
@@ -27,7 +27,7 @@ final AppLocalizations _en = AppLocalizationsEn();
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Support KetoClub flow (issue #676)', () {
+  group('Support Komeet flow (issue #676)', () {
     testWidgets('open Support from Settings, leave a tip, see thanks', (
       tester,
     ) async {
@@ -35,7 +35,7 @@ void main() {
       final tipping = _tipping();
       await pumpApp(tester, tipping.fakes);
 
-      // Act: Settings → About → Support KetoClub.
+      // Act: Settings → About → Support Komeet.
       await tapAndSettle(tester, navDestination(_en.navSettings));
       await tester.ensureVisible(find.byKey(aboutSupportKey));
       await tester.pumpAndSettle();

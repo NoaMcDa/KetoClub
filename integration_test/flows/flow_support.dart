@@ -331,7 +331,7 @@ final class FakeAppDependencies {
   /// nothing kept by default.
   MapTileSourceStore mapTileSourceStore = const NoMapTileSourceStore();
 
-  /// Whether the app is told it has a KetoClub backend (issues #330,
+  /// Whether the app is told it has a Komeet backend (issues #330,
   /// #331). False by default, the no-backend build's value — in which the
   /// Scan tab reads no photographs (D32): a flow that picks pages sets it,
   /// as [wireScanServer] and [wireBackendBuild] do.
@@ -341,7 +341,7 @@ final class FakeAppDependencies {
   /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
 
-  /// Whether the app sells KetoClub Premium (issue #664): a build that
+  /// Whether the app sells Komeet Premium (issue #664): a build that
   /// sells nothing by default, so nothing is gated. A Premium flow sets the
   /// app's own `PreviewEntitlement`, which charges nothing.
   Entitlement entitlement = const NullEntitlement();
@@ -1062,7 +1062,7 @@ typedef FlowScanRequest = ({
   Map<String, Object?> options,
 });
 
-/// KetoClub's backend at [flowBackendUrl] as the Scan tab reaches it
+/// Komeet's backend at [flowBackendUrl] as the Scan tab reaches it
 /// (architecture.md D25, D32, D33; issue #84): `POST /v1/scan` answered
 /// from a queue, every request recorded. Nothing on the device reads a
 /// page, so this is the only reader a scan flow has.
@@ -1293,7 +1293,7 @@ const List<String> scannedReplyDishNames = <String>[
   'Lamb Chops',
 ];
 
-/// The menu and verdicts KetoClub's server answers for a read of the
+/// The menu and verdicts Komeet's server answers for a read of the
 /// first [n] of [scannedReplyDishNames] (1 to 4), the way its reader
 /// shapes one (D33): ids `v1..vN` under the scanned category, no price,
 /// addressed `scan/<fingerprint hex>`; a green, a yellow with its waiter
@@ -1431,7 +1431,7 @@ const String flowBackendUrl = 'http://localhost:8000';
 /// The host of [flowBackendUrl].
 const String flowBackendHost = 'localhost';
 
-/// A scripted network for the D25 flows (issue #331): KetoClub's backend
+/// A scripted network for the D25 flows (issue #331): Komeet's backend
 /// at [flowBackendUrl], as one `MockClient` that records every request.
 /// Any other host answers 599 and is recorded too, so [strayHosts] shows a
 /// request that should never have been made — to Wolt or 10bis, which no
@@ -1463,7 +1463,7 @@ final class FlowBackendNetwork {
   /// The menu the backend's website route reads from every site.
   final Menu menu;
 
-  /// Whether KetoClub's backend answers at all.
+  /// Whether Komeet's backend answers at all.
   bool backendReachable;
 
   /// The engine every backend analysis is stamped with.

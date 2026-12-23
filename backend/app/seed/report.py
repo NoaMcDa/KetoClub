@@ -65,7 +65,7 @@ REASONS: Final[dict[str, str]] = {
     NO_WEBSITE: "no usable website address",
     PAGE_BUDGET_SPENT: "this site's page budget for the run was spent",
     "notReadYet": "not read yet (run the read step)",
-    "disallowedByRobots": "robots.txt does not allow KetoClubBot",
+    "disallowedByRobots": "robots.txt does not allow KomeetBot",
     "aiReserved": "the site opts out of AI use",
     "menuNotFound": "no menu on the page or its one menu link",
     "noDishesFound": "a menu was found but no dish could be read",
@@ -268,9 +268,9 @@ def write_html(path: Path, rows: Sequence[ReportRow]) -> None:
     lines = [
         "<!DOCTYPE html>",
         '<html lang="en" dir="auto"><head><meta charset="utf-8">',
-        "<title>KetoClub seed report</title>",
+        "<title>Komeet seed report</title>",
         f"<style>{_STYLE}</style></head><body>",
-        "<h1>KetoClub seed report</h1>",
+        "<h1>Komeet seed report</h1>",
         (
             f"<p>{len(rows)} restaurants; {len(skipped)} skipped before any "
             f"request; {len(found)} menus found; {len(keton)} classified by "

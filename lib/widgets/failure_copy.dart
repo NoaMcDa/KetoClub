@@ -178,7 +178,7 @@ String pagePickFailureMessage(
 ///
 /// [detail] is read only by [MenuAnalysisFailureReason.badResponse]; a
 /// caller that omits it, or passes a blank one, gets the detail-free
-/// sentence rather than "KetoClub's analysis failed ()" — which is what
+/// sentence rather than "Komeet's analysis failed ()" — which is what
 /// every rules-fallback banner rendered, since a `RulesEngine` carries no
 /// detail to pass (issue #189).
 ///

@@ -765,13 +765,13 @@ def _attributes_of(tag: str) -> dict[str, str]:
 
 def reserves_ai(html: str) -> bool:
     """Whether the page opts out of AI use in its own ``<meta>`` tags:
-    ``robots`` (or ``ketoclubbot``) with ``noai``, or ``tdm-reservation`` = 1.
+    ``robots`` (or ``komeetbot``) with ``noai``, or ``tdm-reservation`` = 1.
     """
     for match in find_tags(_META, html):
         attributes = _attributes_of(match.group(0))
         name = _lower(dart_trim(attributes.get("name", "")))
         content = _lower(dart_trim(attributes.get("content", "")))
-        if name in ("robots", "ketoclubbot") and "noai" in [
+        if name in ("robots", "komeetbot") and "noai" in [
             dart_trim(part) for part in content.split(",")
         ]:
             return True

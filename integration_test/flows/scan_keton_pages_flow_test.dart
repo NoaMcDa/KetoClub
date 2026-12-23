@@ -1,6 +1,6 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D22, D33;
 // issue #506): the journey of photographing two menu pages on the Scan tab,
-// having KetoClub's server read them with no tokens and classify them with
+// having Komeet's server read them with no tokens and classify them with
 // Keton, and seeing the dishes grouped by the page each was read from, with
 // Keton's verdicts and its engine chip.
 //
@@ -171,7 +171,7 @@ void main() {
         // Act: analyse them.
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: one request to KetoClub's server, both pages in the order
+        // Assert: one request to Komeet's server, both pages in the order
         // they were taken.
         expect(server.requests, hasLength(1));
         final pages = server.requests.single.pages;

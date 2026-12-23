@@ -7,7 +7,7 @@ sealed class QrTarget {
   const new();
 }
 
-/// A menu KetoClub can open: a Wolt or 10bis venue page, or any other web
+/// A menu Komeet can open: a Wolt or 10bis venue page, or any other web
 /// page or PDF, which is read as a restaurant website (D19). [ref] is what
 /// the menu screen loads.
 @immutable
@@ -25,7 +25,7 @@ final class QrVenue extends QrTarget {
   int get hashCode => ref.hashCode;
 }
 
-/// A code that names a platform KetoClub cannot read yet. [name] is the
+/// A code that names a platform Komeet cannot read yet. [name] is the
 /// platform's display name, for the copy that says so.
 @immutable
 final class QrUnsupportedSource extends QrTarget {
@@ -43,7 +43,7 @@ final class QrUnsupportedSource extends QrTarget {
   int get hashCode => name.hashCode;
 }
 
-/// A code with no menu behind it that KetoClub can follow: a social profile
+/// A code with no menu behind it that Komeet can follow: a social profile
 /// or link-in-bio page, plain text, or a URL that names no venue. The
 /// useful advice is to photograph the menu itself.
 @immutable
@@ -70,7 +70,7 @@ final class QrPhotographInstead extends QrTarget {
 ///   Israeli QR-menu SaaS page (tafryt, C-MENU, OurMenu, qrmenu.co.il):
 ///   [QrVenue], through [VenueRefResolver.resolve]. Wolt and 10bis reach
 ///   their adapters, everything else the website adapter, which fetches a
-///   `.pdf` and hands it to KetoClub's server's page reader as one page.
+///   `.pdf` and hands it to Komeet's server's page reader as one page.
 /// - A Tabit ordering page: [QrUnsupportedSource], since no Tabit adapter
 ///   exists (issue #176 tracks it).
 /// - Instagram, Linktree, any payload that is not a URL, and a URL that is
