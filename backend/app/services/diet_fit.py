@@ -22,7 +22,8 @@ from typing import get_args
 from fastapi import Request
 
 from app.facts.fit import menu_fit
-from app.facts.record import parse, validate
+from app.facts.record import parse
+from app.facts.repair import answer_errors
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.language import served_part
 from app.keto.models import Menu, to_json
@@ -113,5 +114,5 @@ async def fit_from_cache(request: Request, menu: Menu) -> None:
         await keep_fit(
             request,
             menu,
-            {i: r for i, r in records.items() if i in asked and not validate(r)},
+            {i: r for i, r in records.items() if i in asked and not answer_errors(r)},
         )

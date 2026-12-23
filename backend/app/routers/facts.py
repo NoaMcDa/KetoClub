@@ -4,7 +4,7 @@ The body is ``FactsRequest {menu}`` (camelCase, the Dart ``Menu`` JSON
 verbatim, as ``POST /v1/classify`` takes it) and the answer
 ``FactsResponse {facts: {schemaVersion, model, dishes, unread}}``: per dish
 id a record of ``app/facts/dish_facts.schema.json`` that passed
-``app.facts.record.validate``, and the ids of the dishes that have none.
+``app.facts.repair.answer_errors``, and the ids of the dishes that have none.
 There is no verdict in it: the app turns facts into one for the diet its
 user chose. ``X-KetoClub-Cache`` is ``hit`` when the facts cache answered
 alone, ``miss`` when the model read something for this answer.
