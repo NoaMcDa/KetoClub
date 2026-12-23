@@ -1,6 +1,7 @@
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/account.dart';
@@ -617,6 +618,97 @@ void main() {
       expect(find.byType(MapPin), findsNWidgets(3));
       expect(find.byType(RestaurantCard), findsNWidgets(3));
       expect(find.text(_en.mapShowList), findsNothing);
+    });
+
+    /// Sixteen restaurants round Tel Aviv: more cards than one screenful,
+    /// and pins beside the list in the map's first view.
+    List<Restaurant> sixteen() => <Restaurant>[
+      for (var i = 0; i < 16; i++)
+        sampleRestaurant(
+          'r$i',
+          name: 'Grill $i',
+          score: 8,
+          latitude: 32.05 + 0.3 * (i ~/ 4),
+          longitude: 34.8 + 0.3 * (i % 4),
+        ),
+    ];
+
+    /// Presses Tab and says what now has the keyboard focus: `card 3`,
+    /// `pin`, `map` or the control's own text or tooltip.
+    Future<String> tab(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await _settle(tester);
+      final node = primaryFocus!;
+      final context = node.context!;
+      if (node.debugLabel == 'FlutterMap') return 'map';
+      if (context.findAncestorWidgetOfExactType<MapPin>() != null) return 'pin';
+      final card = context.findAncestorWidgetOfExactType<RestaurantCard>();
+      if (card != null) return 'card ${card.restaurant.name}';
+      final button = context.findAncestorWidgetOfExactType<IconButton>();
+      if (button != null) return button.tooltip ?? 'button';
+      final within = find.descendant(
+        of: find.byElementPredicate((element) => element == context),
+        matching: find.byType(Text),
+      );
+      return within.evaluate().isEmpty
+          ? 'other'
+          : tester.widget<Text>(within.first).data ?? 'other';
+    }
+
+    testWidgets('beside the map, Tab goes through the whole list before the '
+        'map, and no stop repeats (issue #703)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        service: FakeRestaurantMapService(restaurants: sixteen()),
+        size: const Size(1280, 800),
+      );
+      await tester.tap(find.byType(TextField));
+      await _settle(tester);
+
+      // Act: the two links, two stops a card, then into the map.
+      final list = <String>[for (var i = 0; i < 1 + 32; i++) await tab(tester)];
+      final nodes = <FocusNode>[];
+      final pane = <String>[];
+      while (pane.length < 30 && !pane.contains(_en.mapCentreOnMe)) {
+        pane.add(await tab(tester));
+        nodes.add(primaryFocus!);
+      }
+
+      // Assert
+      expect(list.first, _en.mapExploreLink);
+      expect(list.skip(1), [
+        for (var i = 0; i < 16; i++) ...['card Grill $i', 'card Grill $i'],
+      ]);
+      expect(pane, contains('pin'));
+      expect(pane.last, _en.mapCentreOnMe);
+      expect(pane.any((stop) => stop.startsWith('card')), isFalse);
+      expect(nodes.toSet(), hasLength(nodes.length));
+    });
+
+    testWidgets('on a phone the List is walked as it was', (tester) async {
+      // Arrange
+      final harness = await _pump(
+        tester,
+        service: FakeRestaurantMapService(restaurants: sixteen()),
+        size: const Size(390, 844),
+      );
+      harness.controller.setView(MapView.list);
+      await _settle(tester);
+      await tester.tap(find.byType(TextField));
+      await _settle(tester);
+
+      // Act
+      final stops = <String>[for (var i = 0; i < 10; i++) await tab(tester)];
+
+      // Assert
+      expect(stops, [
+        _en.mapFiltersButton,
+        _en.discoveryChooseLocation,
+        _en.mapShowMap,
+        _en.mapExploreLink,
+        for (var i = 0; i < 3; i++) ...['card Grill $i', 'card Grill $i'],
+      ]);
     });
   });
 }
