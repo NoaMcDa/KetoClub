@@ -19,6 +19,7 @@ from app.facts_bakeoff.dishes import BakeoffDish
 from app.facts_bakeoff.run import ModelRun
 from app.facts_bakeoff.score import Facts, agreement, pass_mark, score
 from app.facts_model.schema import Schema
+from app.services.facts_extract import served
 
 
 def prediction_lines(run: ModelRun, dishes: list[BakeoffDish]) -> Iterator[str]:
@@ -39,9 +40,17 @@ def prediction_lines(run: ModelRun, dishes: list[BakeoffDish]) -> Iterator[str]:
         yield json.dumps(row, ensure_ascii=False)
 
 
-def valid_facts(run: ModelRun) -> dict[str, Facts]:
-    """The model's valid fact records, by dish id."""
-    return {i: a.facts for i, a in run.answers.items() if a.status == "ok"}
+def valid_facts(
+    run: ModelRun, dishes: list[BakeoffDish], dish_table: bool
+) -> dict[str, Facts]:
+    """The model's valid fact records, by dish id, mended as the server mends
+    them and, with ``dish_table``, with what such dishes usually hide (D77)."""
+    read = {dish.id: dish.dish for dish in dishes}
+    return {
+        i: served(a.facts, read[i], dish_table=dish_table)
+        for i, a in run.answers.items()
+        if a.status == "ok"
+    }
 
 
 def _menus(run: ModelRun) -> dict[str, list[Any]]:
@@ -152,27 +161,29 @@ def ratio_money(amount: float, count: int) -> float | None:
 
 def build_report(
     runs: list[ModelRun],
+    dishes: list[BakeoffDish],
     schema: Schema,
     truth: dict[str, Facts] | None,
     header: dict[str, Any],
 ) -> dict[str, Any]:
     """The whole report as plain data. ``header`` says what was run (the
     time, the file names, the counts, the settings)."""
+    records = [valid_facts(run, dishes, header["dish_table"]) for run in runs]
     models = []
-    for run in runs:
+    for run, found in zip(runs, records, strict=True):
         summary = summarise(run)
         if truth is not None:
-            summary["scores"] = score(truth, valid_facts(run), schema)
+            summary["scores"] = score(truth, found, schema)
             summary["fails"] = pass_mark(summary["scores"])
         models.append(summary)
     pairs = [
         {
             "first": first.entry.name,
             "second": second.entry.name,
-            **agreement(valid_facts(first), valid_facts(second), schema),
+            **agreement(records[index], records[other], schema),
         }
         for index, first in enumerate(runs)
-        for second in runs[index + 1 :]
+        for other, second in enumerate(runs[index + 1 :], start=index + 1)
     ]
     return {
         **header,
@@ -459,7 +470,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"Spending limit ${report['max_usd']:.2f}; spent ${report['usd_spent']:.4f} "
         f"at the table's prices. Output cap {report['max_output_tokens']} tokens a "
-        f"request. Prompt `{report['prompt_sha256'][:12]}`.",
+        f"request. Prompt `{report['prompt_sha256'][:12]}`. Scored "
+        f"{'with' if report['dish_table'] else 'without'} the table of what dishes "
+        "usually hide.",
         "",
         *_setup(report),
         *_validity(report),

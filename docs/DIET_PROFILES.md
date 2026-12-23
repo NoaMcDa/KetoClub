@@ -411,6 +411,11 @@ refuses a `dish` whose `grains` is `core` when no carb fact says where the
 grain is and keto or low carb would say it fits: cabbage stuffed with rice is
 an example. The file lists what is mended, what is not, and why.
 
+Then the server looks the dish up in a table of what such dishes usually hide
+(`backend/app/facts/dish_table.py`, D77). A moussaka usually has a white
+sauce, so its `dairy` and `gluten` become at least `possible`. The table only
+raises roles and adds questions.
+
 ---
 
 ## 4. The fourteen ingredient groups
