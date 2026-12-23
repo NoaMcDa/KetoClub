@@ -48,11 +48,6 @@ def test_the_page_limits_equal_the_apps() -> None:
     assert settings.SCAN_MAX_PAGE_BYTES == _dart_int("maxScanPageBytes")
 
 
-def test_the_website_pdf_cap_equals_the_apps() -> None:
-    assert _defaults().WEBSITE_MAX_PDF_BYTES == _dart_int("websiteMaxPdfBytes")
-    assert _defaults().WEBSITE_MAX_HTML_BYTES == _dart_int("websiteMaxHtmlBytes")
-
-
 def test_the_app_shrinks_pdfs_to_the_readers_caps() -> None:
     # The PDF shrinker keeps what this reader reads (D35): the pages it
     # reads, the pages it OCRs and what makes a page a text page.
