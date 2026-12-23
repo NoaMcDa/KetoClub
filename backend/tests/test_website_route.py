@@ -506,6 +506,41 @@ def test_a_redirect_to_a_private_address_is_refused(settings: Settings) -> None:
     assert _reason(response) == "invalidUrl"
 
 
+_PLATFORM_URLS = [
+    "https://wolt.com/he/isr/tel-aviv/restaurant/inventa",
+    "https://WWW.Wolt.com./inventa",
+    "https://wolt.app.link/inventa",
+    "https://www.10bis.co.il/next/restaurants/menu/delivery/1",
+]
+
+
+@pytest.mark.parametrize("url", _PLATFORM_URLS)
+@pytest.mark.parametrize("redirected", [False, True])
+def test_wolt_and_10bis_are_never_asked_for_anything(
+    settings: Settings, url: str, redirected: bool
+) -> None:
+    looked_up: list[str] = []
+    app = _build(settings, {})
+    known = app.state.resolve_host
+
+    async def resolve(host: str) -> list[str]:
+        looked_up.append(host)
+        addresses: list[str] = await known(host)
+        return addresses
+
+    app.state.resolve_host = resolve
+    with TestClient(app) as client, respx.mock(assert_all_called=False) as web:
+        platform = web.route(host__regex=r"wolt|10bis").mock(return_value=_html())
+        _no_robots(web)
+        web.get(_HOME).mock(return_value=httpx.Response(302, headers={"location": url}))
+        response = _post(client, _HOME if redirected else url)
+
+    assert response.status_code == 403
+    assert _reason(response) == "disallowedByRobots"
+    assert not platform.called
+    assert not [host for host in looked_up if "wolt" in host or "10bis" in host]
+
+
 def test_an_unresolvable_host_is_offline(settings: Settings) -> None:
     app = _build(settings, {"gone.example": []})
     with TestClient(app) as client:

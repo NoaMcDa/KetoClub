@@ -110,7 +110,7 @@ rules and reads the menu too.
   | Status | `reason` | When |
   |---|---|---|
   | 400 | `invalidUrl` | not `http`/`https`, user info in the URL, a port other than 80/443, or a host that resolves to a non-public address (checked again on every redirect, and by the connection itself) |
-  | 403 | `disallowedByRobots` | the site's `robots.txt` disallows `komeetbot` (or `*`) for the path |
+  | 403 | `disallowedByRobots` | the site's `robots.txt` disallows `komeetbot` (or `*`) for the path, or the address, or a redirect, is Wolt's or 10bis's, which are never asked (D39) |
   | 403 | `aiReserved` | `X-Robots-Tag: noai`, `tdm-reservation: 1`, or their `<meta>` forms |
   | 404 | `notFound` | the site answered 404 or 410 |
   | 413 | `tooLarge` | over `WEBSITE_MAX_HTML_BYTES` or `WEBSITE_MAX_PDF_BYTES` (declared or streamed) |
