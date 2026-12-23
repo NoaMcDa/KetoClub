@@ -17,6 +17,10 @@
 #                            sign-in and App Check (docs/ACCOUNTS_SETUP.md)
 #   KETOCLUB_APPLE_SIGN_IN=true  Apple sign-in too; unset: Google only (D70)
 #   KETOCLUB_DIET_PREFERENCES, KETOCLUB_FACTS_PROVIDER (D64, #812)
+#   MAP_FILE                 the file backend/tools/export_map_file.py made
+#                            (D72): shipped as /map_restaurants.json, which
+#                            the app is told to read. Unset: no file. Not a
+#                            --dart-define itself
 #   KETOCLUB_CSP_REPORT_ONLY=true  report, do not block (web_headers.py)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -44,11 +48,21 @@ for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION 
   fi
 done
 
+if [[ -n "${MAP_FILE:-}" ]]; then
+  [[ -f "${MAP_FILE}" ]] || die "MAP_FILE names no file: ${MAP_FILE}"
+  defines+=("--dart-define=KETOCLUB_MAP_FILE_URL=/map_restaurants.json")
+fi
+
 echo "== flutter build web"
 # --csp: no code generated at run time (no eval). --no-web-resources-cdn:
 # CanvasKit is served from the page's own origin, not www.gstatic.com, so
 # the policy names one origin fewer for scripts.
 flutter build web --release --csp --no-web-resources-cdn "${defines[@]}"
+
+if [[ -n "${MAP_FILE:-}" ]]; then
+  echo "== the map's restaurants"
+  cp "${MAP_FILE}" build/web/map_restaurants.json
+fi
 
 echo "== firebase.json"
 python3 deploy/firebase-hosting/web_headers.py --out build/firebase.json

@@ -937,6 +937,7 @@
   "mapFailureTimeout": "המסעדות של המפה התעכבו יותר מדי.",
   "mapFailureUnreachable": "לא הצלחנו להגיע לשרת של Komeet, ולכן ייתכן שחסרות מסעדות במפה.",
   "mapFailureRateLimited": "המפה הוזזה הרבה פעמים ברצף. כדאי לחכות רגע ולנסות שוב.",
+  "mapMayBeOutdated": "ייתכן שהרשימה המוצגת אינה מעודכנת.",
   "mapFailureNotFound": "המסעדה הזו כבר לא במפה.",
   "mapFailureBadResponse": "השרת של Komeet שלח תשובה שהאפליקציה לא יודעת לקרוא.",
   "mapReadFailureTimeout": "השרת של Komeet לא ענה בזמן.",

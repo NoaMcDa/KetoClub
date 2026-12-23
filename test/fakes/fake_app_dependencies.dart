@@ -138,6 +138,9 @@ final class FakeAppDependencies {
   /// whole areas from [restaurantMapService].
   FakeMapTileService mapTileService = FakeMapTileService(isConfigured: false);
 
+  /// The saved file's restaurants (D72); not configured by default.
+  FakeMapTileService mapFileTiles = FakeMapTileService(isConfigured: false);
+
   /// Whether the app is built as one with a Komeet backend, which picks
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
@@ -222,6 +225,7 @@ final class FakeAppDependencies {
     accountClient: accountClient,
     accountHints: accountHints,
     mapTileService: mapTileService,
+    mapFileTiles: mapFileTiles,
     tipJar: tipJar,
     entitlement: entitlement,
     paywallHistory: paywallHistory,

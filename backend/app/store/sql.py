@@ -291,6 +291,11 @@ class SqlTiles:
     async def clusters(self, cell4: str) -> list[Cluster]:
         return clusters_of(await self._pins_in(cell4))
 
+    async def every_pin(self) -> list[Pin]:
+        world = Area(west=-180, south=-90, east=180, north=90)
+        shown = await run_in_threadpool(restaurants_in, self._engine(), world)
+        return sorted((pin for pin, _ in shown.values()), key=lambda pin: pin.id)
+
 
 class SqlAnalysisCache:
     """:class:`app.store.base.AnalysisCacheRepository` over
