@@ -13,9 +13,11 @@ description, options) under a short id of the batch's own, ``d1`` to ``dN``:
 no dish id, install id, venue name, address or place is ever in a request.
 
 **Every record is checked.** An answer counts only for an id the batch asked
-about, exactly once, and only when :func:`app.facts.record.validate` finds
-nothing wrong with it. Dishes with no such answer are asked for once more,
-in one retry batch; a dish that fails there too is given up on.
+about, exactly once. :func:`app.facts.repair.repair` mends what has one
+careful reading, and the record counts only when
+:func:`app.facts.repair.answer_errors` then finds nothing wrong with it.
+Dishes with no such answer are asked for once more, in one retry batch; a
+dish that fails there too is given up on.
 
 **Every request is paid for first.** The most it can cost is held from the
 month's budget (:class:`app.services.facts_budget.SpendCap`) before it is
@@ -42,7 +44,7 @@ from typing import Any, Final, Literal, Protocol
 import httpx
 
 from app.config import Settings
-from app.facts.record import validate
+from app.facts.repair import answer_errors, repair
 from app.facts_model.cost import ceiling_usd, request_usd
 from app.facts_model.parse import parse_reply
 from app.facts_model.prices import ModelEntry, PriceTableError, load_prices
@@ -340,8 +342,8 @@ class ModelExtractor:
         for short, answer in parse_reply(
             text, list(local), self._schema
         ).answers.items():
-            record = tidied(answer.facts) if answer.status == "ok" else None
-            if record is None or validate(record):
+            record = repair(tidied(answer.facts)) if answer.status == "ok" else None
+            if record is None or answer_errors(record):
                 asked.refused.append(local[short])
             else:
                 asked.records[local[short]] = record
@@ -353,7 +355,7 @@ def tidied(facts: FactsRecord) -> FactsRecord:
 
     A provider's strict mode needs every group named under ``evidence``, so
     the instructions ask for an empty string where there is nothing to show;
-    in a record, no evidence is no entry. Nothing else is mended. A lone
+    in a record, no evidence is no entry. A lone
     surrogate in the copied words, which no reply could be written with,
     becomes U+FFFD.
     """
