@@ -64,7 +64,12 @@ from app.config import Settings
 from app.facts.menu_words import MenuLine
 from app.facts.reading import READING_FINGERPRINT, as_kept
 from app.facts.repair import answer_errors, repair
-from app.facts_model.cost import ceiling_usd, request_usd
+from app.facts_model.cost import (
+    BYTES_PER_TOKEN,
+    ceiling_usd,
+    estimate_tokens,
+    request_usd,
+)
 from app.facts_model.parse import parse_reply
 from app.facts_model.prices import ModelEntry, PriceTableError, load_prices
 from app.facts_model.prompt import system_prompt, user_message
@@ -120,6 +125,9 @@ MAX_BATCH_CHARS: Final = 40_000
 bounds what a request is held at, and keeps it under the prompt length past
 which a provider charges more a token than the price table says."""
 
+TOKENS_PER_DISH: Final = 280
+"""A guess of the output of one dish, for :attr:`Plan.expected_usd` only."""
+
 MIN_REQUEST_SECONDS: Final = 5.0
 """A request is not started with less time than this left: it would be paid
 for and thrown away."""
@@ -153,6 +161,23 @@ class Extraction:
     """Set exactly when :attr:`records` is empty."""
 
 
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """What reading one menu would send, worked out without sending it."""
+
+    requests: int
+    """Requests when every one is answered well."""
+
+    most_requests: int
+    """With the retry."""
+
+    expected_usd: float
+    """A rough guess."""
+
+    most_usd: float
+    """A bound: every request at the most it can cost."""
+
+
 class FactsExtractor(Protocol):
     """Something that reads dishes into fact records."""
 
@@ -175,6 +200,10 @@ class FactsExtractor(Protocol):
     @property
     def ready(self) -> bool:
         """Whether it has what it needs to be asked (a key, or none)."""
+        ...
+
+    def plan(self, dishes: Sequence[tuple[str, KetonDishInput]]) -> Plan:
+        """What :meth:`extract` would send for ``dishes`` and could cost."""
         ...
 
     async def extract(
@@ -295,6 +324,39 @@ class ModelExtractor:
             cache_system=cached,
         )
         return build_body(self._entry, self._system, user, self._schema, ask)
+
+    def plan(self, dishes: Ask) -> Plan:
+        batches = list(self._batches(dishes))
+        if not batches:
+            return Plan(0, 0, 0.0, 0.0)
+        costs = [self._cost(batch) for batch in batches]
+        # The retry is one request, at worst of the longest dishes.
+        longest = sorted(dishes, key=lambda d: len(dish_text(d[1])), reverse=True)
+        retry = self._cost(next(self._batches(longest)))[1]
+        requests = len(batches)
+        expected = sum(cost for cost, _ in costs)
+        most = sum(cost for _, cost in costs) + retry
+        if self._cache and requests > 1:
+            body = self._body(WARM_UP_TEXT, max_output=1, cached=True)
+            warm = ceiling_usd(self._entry, body, 1, cached=True)
+            requests += 1
+            expected += warm / BYTES_PER_TOKEN
+            most += warm
+        return Plan(requests, requests + 1, expected, most)
+
+    def _cost(self, batch: Ask) -> tuple[float, float]:
+        """The expected and the most of one batch."""
+        numbered = [(f"d{n}", dish) for n, (_, dish) in enumerate(batch, start=1)]
+        body = self._body(
+            user_message(numbered), max_output=self._max_output, cached=self._cache
+        )
+        tokens = estimate_tokens(json.dumps(body, ensure_ascii=False))
+        kept = estimate_tokens(self._system) if self._cache else 0
+        output = min(self._max_output, len(batch) * TOKENS_PER_DISH)
+        return (
+            request_usd(self._entry, tokens, output, cache_read_tokens=kept),
+            ceiling_usd(self._entry, body, self._max_output, cached=self._cache),
+        )
 
     async def extract(self, dishes: Ask, *, deadline: float) -> Extraction:
         batches = list(self._batches(dishes))

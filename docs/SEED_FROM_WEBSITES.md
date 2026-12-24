@@ -244,6 +244,10 @@ between uploads (`--interval`) and waits a minute and tries again after a
 `ADMIN_TOKEN`; either stops the run. The outcome of every row is in
 `seed_work/uploads.csv`.
 
+The seed judges for keto only. For the other preferences, each restaurant's
+dishes are read once more by the paid model: `docs/DEPLOY_CLOUD_RUN.md`,
+section 18, step 5.
+
 ### Keeping a run, and uploading it to a hosted backend later
 
 `approve` reads only the work folder: `candidates.json`, the menus in

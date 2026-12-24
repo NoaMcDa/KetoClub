@@ -57,6 +57,7 @@ Routes shipped so far:
 | `POST /v1/website-menu` | #334 | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
+| `GET`, `POST /v1/admin/map-facts` | #840 | Operator only: the restaurants on the map with no tally and what reading them can cost (asks the model nothing), and the reading of one of them, which **costs money** under `/v1/facts`'s own monthly budget; walked by `tools/read_map_facts.py`. 503 `notConfigured` while `FACTS_ENGINE` is off |
 
 **The install id.** One route needs the `X-KetoClub-Install-Id` header (32
 lowercase hex characters): `POST /v1/confirmations`, so that one install counts
