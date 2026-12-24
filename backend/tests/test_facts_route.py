@@ -5,6 +5,7 @@ sent, kept or logged."""
 import asyncio
 import json
 import logging
+import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -726,6 +727,39 @@ def test_a_cached_menu_costs_nothing_for_anyone(
 
     assert second.headers["X-KetoClub-Cache"] == "hit"
     assert second.json() == first.json()
+    assert len(model.requests) == 1
+
+
+def test_doubts_are_kept_beside_the_records_and_not_answered(
+    upstream: respx.MockRouter, tmp_path: Path
+) -> None:
+    said = {"1": ["egg", "carbs", "salt"], "2": "nonsense", "3": []}
+
+    def answer(_id: str, words: str) -> dict[str, Any]:
+        number = words.split("סטייק מספר ")[1][0]
+        return facts() | {"unsure": said[number]}
+
+    model = FakeModel(answer)
+    upstream.post(URL).mock(side_effect=model)
+    path = tmp_path / "facts.db"
+    with client(facts_settings(DATABASE_URL=f"sqlite:///{path}")) as test_client:
+        first = post(test_client, numbered_menu(3))
+        again = post(test_client, numbered_menu(3))
+        with sqlite3.connect(path) as rows:
+            [(kept,)] = rows.execute("SELECT facts_json FROM facts_cache").fetchall()
+            # An entry from before the doubts were kept.
+            old = {k: v for k, v in json.loads(kept).items() if k != "unsure"}
+            rows.execute("UPDATE facts_cache SET facts_json = ?", (json.dumps(old),))
+        older = post(test_client, numbered_menu(3))
+
+    records = first.json()["facts"]["dishes"]
+    assert records["dish-1"]["groups"]["egg"] == "possible"
+    assert records["dish-2"]["groups"]["egg"] == "none"
+    assert all(validate(record) == [] for record in records.values())
+    assert "unsure" not in first.text
+    assert json.loads(kept)["unsure"] == {"dish-1": ["egg", "carbs"]}
+    assert again.json() == older.json() == first.json()
+    assert older.headers["X-KetoClub-Cache"] == "hit"
     assert len(model.requests) == 1
 
 

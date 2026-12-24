@@ -38,3 +38,33 @@ def test_a_false_carb_fact_beside_the_list_is_left_out() -> None:
 )
 def test_any_other_unknown_key_still_breaks_the_record(extra: dict[str, Any]) -> None:
     assert _read(record() | extra).status == "invalid"
+
+
+@pytest.mark.parametrize(
+    ("said", "read"),
+    [
+        (["shellfish", "gluten", "shellfish"], ("gluten", "shellfish")),
+        (["honey", "Dairy", 3, None, {"dairy": 1}, "dairy"], ("dairy",)),
+        (["food", "carbs", "protein", "added_sugar"],)
+        + (("food", "added_sugar", "carbs", "protein"),),
+        ([], ()),
+        (None, ()),
+        ("gluten", ()),
+        ({"gluten": True}, ()),
+    ],
+)
+@pytest.mark.parametrize("inside", [False, True])
+def test_doubts_are_read_and_never_cost_the_dish(
+    said: object, read: tuple[str, ...], inside: bool
+) -> None:
+    entry: dict[str, Any] = {"id": "d1", "facts": record()}
+    (entry["facts"] if inside else entry)["unsure"] = said
+
+    answer = parse_reply(json.dumps({"dishes": [entry]}), ["d1"], SCHEMA).answers["d1"]
+
+    assert (answer.status, answer.unsure) == ("ok", read)
+    assert answer.facts == record()
+
+
+def test_a_reply_with_no_doubts_has_none() -> None:
+    assert _read(record()).unsure == ()

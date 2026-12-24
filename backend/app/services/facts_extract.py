@@ -15,8 +15,9 @@ no dish id, install id, venue name, address or place is ever in a request.
 **Every record is checked.** An answer counts only for an id the batch asked
 about, exactly once. :func:`app.facts.repair.repair` mends what has one
 careful reading, :func:`app.facts.reading.as_kept` then corrects it from the
-menu's own words, reads its bread by the owner's rule (D80) and adds what such
-a dish usually hides (D77), and the record counts only when
+menu's own words, reads its bread by the owner's rule (D80), adds what such a
+dish usually hides (D77) and asks about what the model was not sure of (D90), and
+the record counts only when
 :func:`app.facts.repair.answer_errors` then finds nothing wrong with it.
 Dishes with no such answer are asked for once more, in one retry batch; a
 dish that fails there too is given up on.
@@ -39,7 +40,14 @@ import json
 import logging
 import os
 import time
-from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from collections.abc import (
+    Awaitable,
+    Callable,
+    Collection,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, Protocol
 
@@ -74,7 +82,7 @@ logger = logging.getLogger("ketoclub.facts")
 
 FACTS_BATCH_DISHES: Final = 25
 """Dishes in one request. Every request carries the instructions again (about
-6,500 tokens), so fewer dishes cost more a dish; more take longer, and a reply
+7,600 tokens), so fewer dishes cost more a dish; more take longer, and a reply
 cut off at :data:`FACTS_MAX_OUTPUT_TOKENS` loses them all. A guess until the
 chosen model is measured, like the two below."""
 
@@ -109,6 +117,11 @@ class Extraction:
 
     records: dict[str, FactsRecord] = field(default_factory=dict)
     """The valid records, by dish id."""
+
+    unsure: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    """What the model said it had to guess in one of :attr:`records` (D90), by
+    dish id; a dish with no doubt is not in it. The records already ask about
+    it where that changes an answer: this is kept to be counted."""
 
     given_up: frozenset[str] = frozenset()
     """The dishes the model was asked about twice and gave no valid record
@@ -158,6 +171,7 @@ class _Asked:
     """How one batch ended."""
 
     records: dict[str, FactsRecord] = field(default_factory=dict)
+    unsure: dict[str, tuple[str, ...]] = field(default_factory=dict)
     refused: list[str] = field(default_factory=list)
     """Dishes the model answered badly, or left out of its answer."""
     lost: list[str] = field(default_factory=list)
@@ -255,6 +269,7 @@ class ModelExtractor:
             *(self._ask(batch, deadline) for batch in self._batches(dishes))
         )
         records = {k: v for asked in first for k, v in asked.records.items()}
+        unsure = {k: v for asked in first for k, v in asked.unsure.items()}
         # Bad answers before lost ones: a lost dish is asked for again when
         # the menu is next opened, a badly answered one only here.
         wanted = [i for asked in first if asked.again for i in asked.refused]
@@ -269,11 +284,12 @@ class ModelExtractor:
                 await self._sleep(wait)
             asked = await self._ask(retry, deadline)
             records.update(asked.records)
+            unsure.update(asked.unsure)
             given_up = frozenset(asked.refused)
             failures.append(asked.failure)
         if records:
-            return Extraction(records, given_up)
-        return Extraction({}, given_up, _worst(failures))
+            return Extraction(records, unsure, given_up)
+        return Extraction({}, {}, given_up, _worst(failures))
 
     def _batches(self, dishes: Ask) -> Iterator[Ask]:
         """``dishes`` in order, cut by count and by text."""
@@ -362,21 +378,30 @@ class ModelExtractor:
             text, list(local), self._schema
         ).answers.items():
             record = (
-                served(answer.facts, dishes[short]) if answer.status == "ok" else None
+                served(answer.facts, dishes[short], unsure=answer.unsure)
+                if answer.status == "ok"
+                else None
             )
             if record is None or answer_errors(record):
                 asked.refused.append(local[short])
             else:
                 asked.records[local[short]] = record
+                if answer.unsure:
+                    asked.unsure[local[short]] = answer.unsure
         return asked
 
 
 def served(
-    facts: FactsRecord, dish: KetonDishInput, *, dish_table: bool = True
+    facts: FactsRecord,
+    dish: KetonDishInput,
+    *,
+    unsure: Collection[str] = (),
+    dish_table: bool = True,
 ) -> FactsRecord:
     """A model's record of ``dish`` as the server would keep it: tidied,
     mended and, unless ``dish_table`` is off (only the bake-off turns it off),
-    corrected from the dish's words (:mod:`app.facts.reading`)."""
+    corrected from the dish's words and with a question for each fact that is
+    ``unsure`` (:mod:`app.facts.reading`)."""
     if not dish_table:
         return repair(tidied(facts))
     line = MenuLine(
@@ -385,7 +410,7 @@ def served(
         category=dish.category,
         options=tuple(value.name for group in dish.options for value in group.values),
     )
-    return as_kept(tidied(facts), line)
+    return as_kept(tidied(facts), line, unsure)
 
 
 def tidied(facts: FactsRecord) -> FactsRecord:
