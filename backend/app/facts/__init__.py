@@ -34,6 +34,7 @@ and its note are gone.
 * :mod:`app.facts.bread` holds the owner's bread rule (D80).
 * :mod:`app.facts.by_kind` holds what the kind of a dish settles: cheese and egg as
   protein, starters, usual milk, and a pizza named for its meat (D96).
+* :mod:`app.facts.sauces` says which sauces are asked about sugar (D97).
 * :mod:`app.facts.dish_table` holds what such a dish usually hides and its
   menu does not write (D77).
 * :mod:`app.facts.doubts` turns what the reader was not sure of into a question
