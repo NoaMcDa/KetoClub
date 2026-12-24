@@ -185,50 +185,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentTurnedOffOnDevice => 'Analysis is off.';
 
   @override
+  String get privacyTitle => 'Privacy policy';
+
+  @override
+  String get legalLoadFailed =>
+      'This text could not be loaded. Check your internet connection and try again.';
+
+  @override
+  String get legalOperatorMissing => '[full name]';
+
+  @override
+  String get legalContactLink => 'the contact form';
+
+  @override
+  String get legalPrivacyLink => 'privacy policy';
+
+  @override
+  String get contactTitle => 'Contact us';
+
+  @override
   String get termsTitle => 'Terms of use';
-
-  @override
-  String get termsIntro =>
-      'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.';
-
-  @override
-  String get termsMenusHeading => 'Menus and their analysis';
-
-  @override
-  String get termsMenusServer =>
-      'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
-
-  @override
-  String get termsMenusKept =>
-      'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
-
-  @override
-  String get termsMenusInstallId =>
-      'When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
-
-  @override
-  String termsMenusTurnOff(String section) {
-    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.';
-  }
-
-  @override
-  String get termsMenusOnDevice =>
-      'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.';
-
-  @override
-  String get termsLocationHeading => 'Your position';
-
-  @override
-  String get termsLocationMap =>
-      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
-
-  @override
-  String get termsStreetSearchServer =>
-      'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.';
-
-  @override
-  String get termsStreetSearchDirect =>
-      'A street search sends what you type to Photon, an OpenStreetMap search service.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -312,9 +288,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get settingsAboutPrivacy => 'Privacy';
 
   @override
   String get settingsAboutReport => 'Report a problem';
@@ -3006,6 +2979,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountSignInPrivacy =>
       'Your contributions show a nickname you choose, or no name at all. Never your real name or email.';
+
+  @override
+  String get accountSignInLegal =>
+      'Google\'s sign-in service keeps your email address. Komeet\'s server does not. An account is for people aged 14 and over; under 18 you need a parent\'s or guardian\'s approval.';
 
   @override
   String get accountContinueGoogle => 'Continue with Google';

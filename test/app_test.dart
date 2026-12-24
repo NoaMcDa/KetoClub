@@ -23,6 +23,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
+import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
@@ -33,7 +34,6 @@ import 'package:ketoclub/screens/paywall_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -49,6 +49,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/komeet_mark.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
@@ -786,47 +787,48 @@ void main() {
     });
   });
 
-  group('/terms (issue #604)', () {
-    for (final backend in [false, true]) {
-      testWidgets('opens the terms page under the Settings tab, for a build '
-          '${backend ? 'with' : 'without'} a backend', (tester) async {
-        // Arrange
-        final fakes = FakeAppDependencies()..backendConfigured = backend;
+  group('/privacy and /terms (D99)', () {
+    for (final (path, page, title) in <(String, Type, String)>[
+      (privacyRoutePath, LegalScreen, _en.privacyTitle),
+      (termsRoutePath, LegalScreen, _en.termsTitle),
+    ]) {
+      testWidgets('$path opens for anyone, under the Settings tab', (
+        tester,
+      ) async {
+        // Arrange: nobody is signed in, and there is no backend.
+        final fakes = FakeAppDependencies();
         await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
         await tester.pumpAndSettle();
 
         // Act
         tester
             .state<NavigatorState>(find.byType(Navigator).first)
-            .pushNamed(termsRoutePath);
+            .pushNamed(path);
         await tester.pumpAndSettle();
 
-        // Assert: the page, its tab, and the text of this build.
-        expect(find.byType(TermsScreen), findsOneWidget);
+        // Assert
+        expect(find.byType(page), findsOneWidget);
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+          findsOneWidget,
+        );
         final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
         expect(bar.selectedIndex, AppShell.settingsIndex);
-        expect(
-          find.text(_en.termsMenusOnDevice),
-          backend ? findsNothing : findsOneWidget,
+        expect(fakes.authService.signInCalls, isEmpty);
+      });
+
+      testWidgets('a deep link to $path opens it over the map', (tester) async {
+        // Act
+        final routes = generateInitialRoutes(
+          path,
+          FakeAppDependencies().dependencies,
         );
-        expect(
-          find.text(_en.termsMenusServer),
-          backend ? findsOneWidget : findsNothing,
-        );
+
+        // Assert
+        expect(routes, hasLength(2));
+        expect(routes.last.settings.name, path);
       });
     }
-
-    testWidgets('a deep link to /terms opens it over Explore', (tester) async {
-      // Arrange
-      final dependencies = FakeAppDependencies().dependencies;
-
-      // Act
-      final routes = generateInitialRoutes(termsRoutePath, dependencies);
-
-      // Assert
-      expect(routes, hasLength(2));
-      expect(routes.last.settings.name, termsRoutePath);
-    });
   });
 
   group('/premium (issue #664, D53)', () {
@@ -1391,7 +1393,7 @@ void main() {
       await launchAt(tester, termsRoutePath);
 
       // Assert: the terms page is no tab root: Back goes to Explore.
-      expect(find.byType(TermsScreen), findsOneWidget);
+      expect(find.byType(LegalScreen), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
     });
   });

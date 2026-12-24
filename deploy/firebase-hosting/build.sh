@@ -11,6 +11,10 @@
 # variables of the same names), each passed to Flutter as a --dart-define
 # and read by web_headers.py for the policy:
 #   KETOCLUB_BACKEND_URL     required: the backend's https URL
+#   KETOCLUB_OPERATOR_NAME   required: the full name of the person who runs
+#                            Komeet, for the privacy policy and the terms
+#                            (D99). A repository secret, so that no log of
+#                            this public repository shows it
 #   KETOCLUB_MAP_TILE_URL, KETOCLUB_MAP_ATTRIBUTION, KETOCLUB_TIP_URL
 #   KETOCLUB_FIREBASE_API_KEY, _APP_ID, _SENDER_ID, _PROJECT_ID,
 #   _AUTH_DOMAIN, KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY
@@ -33,6 +37,22 @@ die() {
 [[ -n "${KETOCLUB_BACKEND_URL:-}" ]] ||
   die "set KETOCLUB_BACKEND_URL to the backend's https URL (docs/DEPLOY_WEB.md)"
 
+# The two legal texts are published with the app (D99).
+[[ -n "${KETOCLUB_OPERATOR_NAME:-}" ]] ||
+  die "set KETOCLUB_OPERATOR_NAME to the full name of the person who runs Komeet (docs/DEPLOY_WEB.md)"
+if open_places="$(grep -noE '\[[^]]*\]' assets/legal/*.md)"; then
+  printf '%s\n' "${open_places}" >&2
+  die "the privacy policy or the terms still have a place to fill in (above)"
+fi
+for page in privacy_he privacy_en terms_he terms_en; do
+  [[ -s "assets/legal/${page}.md" ]] || die "assets/legal/${page}.md is missing"
+done
+# The privacy policy names the company that receives the dishes.
+if [[ -n "${KETOCLUB_FACTS_PROVIDER:-}" ]] &&
+  ! grep -qiF -- "${KETOCLUB_FACTS_PROVIDER}" assets/legal/privacy_en.md; then
+  die "the privacy policy does not name ${KETOCLUB_FACTS_PROVIDER}, the company in KETOCLUB_FACTS_PROVIDER"
+fi
+
 case "${KETOCLUB_DIET_PREFERENCES:-false}" in
 true)
   # The privacy text must say who receives the dishes (#812, #842).
@@ -52,7 +72,8 @@ for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION 
   KETOCLUB_TIP_URL KETOCLUB_FIREBASE_API_KEY KETOCLUB_FIREBASE_APP_ID \
   KETOCLUB_FIREBASE_SENDER_ID KETOCLUB_FIREBASE_PROJECT_ID \
   KETOCLUB_FIREBASE_AUTH_DOMAIN KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY \
-  KETOCLUB_APPLE_SIGN_IN KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER; do
+  KETOCLUB_APPLE_SIGN_IN KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER \
+  KETOCLUB_OPERATOR_NAME; do
   if [[ -n "${!name:-}" ]]; then
     defines+=("--dart-define=${name}=${!name}")
   fi

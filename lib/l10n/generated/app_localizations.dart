@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// **'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
-  /// Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
+  /// Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:
   /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
@@ -407,77 +407,47 @@ abstract class AppLocalizations {
   /// **'Analysis is off.'**
   String get consentTurnedOffOnDevice;
 
-  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page.
+  /// The privacy policy page's title, its row in Settings, About, and its link (architecture.md D99). The text itself is in assets/legal/.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyTitle;
+
+  /// No description provided for @legalLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This text could not be loaded. Check your internet connection and try again.'**
+  String get legalLoadFailed;
+
+  /// In the legal texts, in place of the operator's name in a build that was not given one (KETOCLUB_OPERATOR_NAME). Never seen in a published build.
+  ///
+  /// In en, this message translates to:
+  /// **'[full name]'**
+  String get legalOperatorMissing;
+
+  /// The link to the contact form inside a sentence of the legal texts: 'Contact: …', 'Ask through …'.
+  ///
+  /// In en, this message translates to:
+  /// **'the contact form'**
+  String get legalContactLink;
+
+  /// The link to the privacy policy inside a sentence of the terms: 'What happens to personal information is in the …'.
+  ///
+  /// In en, this message translates to:
+  /// **'privacy policy'**
+  String get legalPrivacyLink;
+
+  /// The contact form's title, its row in Settings, About, and its link (architecture.md D99).
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get contactTitle;
+
+  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D99).
   ///
   /// In en, this message translates to:
   /// **'Terms of use'**
   String get termsTitle;
-
-  /// No description provided for @termsIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.'**
-  String get termsIntro;
-
-  /// No description provided for @termsMenusHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Menus and their analysis'**
-  String get termsMenusHeading;
-
-  /// Terms of use, a build with Komeet's server (D25, D32, D42).
-  ///
-  /// In en, this message translates to:
-  /// **'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
-  String get termsMenusServer;
-
-  /// Terms of use, a build with Komeet's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
-  ///
-  /// In en, this message translates to:
-  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
-  String get termsMenusKept;
-
-  /// Terms of use, a build with Komeet's server: the install id goes out only with a dish confirmation, so that one device counts once (D74).
-  ///
-  /// In en, this message translates to:
-  /// **'When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.'**
-  String get termsMenusInstallId;
-
-  /// Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.
-  ///
-  /// In en, this message translates to:
-  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.'**
-  String termsMenusTurnOff(String section);
-
-  /// Terms of use, a build with no server (D32).
-  ///
-  /// In en, this message translates to:
-  /// **'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.'**
-  String get termsMenusOnDevice;
-
-  /// No description provided for @termsLocationHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Your position'**
-  String get termsLocationHeading;
-
-  /// Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44).
-  ///
-  /// In en, this message translates to:
-  /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
-  String get termsLocationMap;
-
-  /// Terms of use, on any device with Komeet's server (D28).
-  ///
-  /// In en, this message translates to:
-  /// **'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.'**
-  String get termsStreetSearchServer;
-
-  /// Terms of use, on any device with no server (D28).
-  ///
-  /// In en, this message translates to:
-  /// **'A street search sends what you type to Photon, an OpenStreetMap search service.'**
-  String get termsStreetSearchDirect;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -604,12 +574,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 licence} other{{count} licences}}'**
   String licencesPackageCount(num count);
-
-  /// No description provided for @settingsAboutPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy'**
-  String get settingsAboutPrivacy;
 
   /// No description provided for @settingsAboutReport.
   ///
@@ -4486,6 +4450,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your contributions show a nickname you choose, or no name at all. Never your real name or email.'**
   String get accountSignInPrivacy;
+
+  /// On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D99). It says in short what those texts say; change them together.
+  ///
+  /// In en, this message translates to:
+  /// **'Google\'s sign-in service keeps your email address. Komeet\'s server does not. An account is for people aged 14 and over; under 18 you need a parent\'s or guardian\'s approval.'**
+  String get accountSignInLegal;
 
   /// No description provided for @accountContinueGoogle.
   ///

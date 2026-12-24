@@ -142,7 +142,7 @@ final class FakeAppDependencies {
   FakeMapTileService mapFileTiles = FakeMapTileService(isConfigured: false);
 
   /// Whether the app is built as one with a Komeet backend, which picks
-  /// the consent text and the terms page's paragraphs (issue #604).
+  /// the consent text.
   bool backendConfigured = false;
 
   /// The contributor sign-in (architecture.md D50); configured, offering
@@ -191,6 +191,9 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// Who runs Komeet, on the legal pages (D99): an invented name.
+  String operatorName = 'Example Person';
+
   /// Whether the build offers the dietary preferences (D64); false by
   /// default, as in every build until the menu and the map follow them.
   bool dietPreferencesEnabled = false;
@@ -235,5 +238,6 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    operatorName: operatorName,
   );
 }

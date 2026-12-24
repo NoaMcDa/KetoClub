@@ -13,6 +13,7 @@ import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/account_failure_copy.dart';
 import 'package:ketoclub/widgets/account_panel.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -178,6 +179,30 @@ void main() {
   });
 
   group('SignInSheet', () {
+    for (final (locale, email, age) in const [
+      (Locale('en'), "Google's sign-in service keeps your email", '14'),
+      (Locale('he'), 'Google שומר את כתובת האימייל', '14'),
+    ]) {
+      testWidgets('says who keeps the email and the age, and links to both '
+          'texts, above the button (D99, $locale)', (tester) async {
+        await _pump(
+          tester,
+          _rig().controller,
+          const SignInSheet(),
+          locale: locale,
+        );
+        final line = find.textContaining(email);
+        expect(line, findsOneWidget);
+        expect(tester.widget<Text>(line).data, contains(age));
+        expect(find.byKey(legalPrivacyLinkKey), findsOneWidget);
+        expect(find.byKey(legalTermsLinkKey), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.byKey(legalTermsLinkKey)).dy,
+          lessThan(tester.getTopLeft(find.byKey(signInGoogleKey)).dy),
+        );
+      });
+    }
+
     for (final (locale, google, notNow) in const [
       (Locale('en'), 'Continue with Google', 'Not now'),
       (Locale('he'), 'המשך עם Google', 'לא עכשיו'),

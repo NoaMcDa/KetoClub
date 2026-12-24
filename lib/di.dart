@@ -147,6 +147,15 @@ const String _configuredMapFileUrl = String.fromEnvironment(
   'KETOCLUB_MAP_FILE_URL',
 );
 
+/// The full name of the person who runs Komeet, on the privacy policy and
+/// the terms (architecture.md D99):
+/// `--dart-define=KETOCLUB_OPERATOR_NAME=…`. It is never written in the
+/// repository, which is public. The web build that is published refuses to be
+/// made without it (`deploy/firebase-hosting/build.sh`).
+const String _configuredOperatorName = String.fromEnvironment(
+  'KETOCLUB_OPERATOR_NAME',
+);
+
 /// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
 /// `--dart-define=KETOCLUB_MAP_TILE_URL=…`. Empty means OpenStreetMap's own
 /// tiles ([defaultMapTileUrl]), whose usage policy then applies.
@@ -870,6 +879,7 @@ AppDependencies buildDependencies() {
     // kept on the device, then the backend, with consent. The box is
     // opened on first use; the constructors send and read nothing.
     factsProvider: factsProvider,
+    operatorName: _configuredOperatorName.trim(),
     menuFacts: menuFactsFor(
       enabled: kDietPreferencesEnabled,
       backendBase: backendBase,

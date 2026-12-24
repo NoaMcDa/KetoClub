@@ -15,6 +15,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/diet_first_run_gate.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
+import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
@@ -27,7 +28,6 @@ import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/support_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
@@ -63,6 +63,7 @@ import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/browser_history_navigator.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
@@ -509,18 +510,17 @@ Route<void>? generateRoute(
     );
   }
 
-  // Opened from Settings → About (issue #604, D42), so it sits under the
-  // Settings tab; Back returns to Settings, and a deep link to the map.
-  if (name == termsRoutePath) {
+  // The privacy policy and the terms of use (issue #604, D99), under the
+  // Settings tab; Back returns to the page the link was on, and a deep link
+  // to the map.
+  for (final page in LegalPage.values) {
+    if (name != page.path) continue;
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (context) => AppShell(
         currentIndex: AppShell.settingsIndex,
-        pageTitle: AppLocalizations.of(context)!.termsTitle,
-        child: TermsScreen(
-          backendConfigured: dependencies.backendConfigured,
-          factsProvider: dependencies.factsProvider,
-        ),
+        pageTitle: page.title(AppLocalizations.of(context)!),
+        child: LegalScreen(page: page, operatorName: dependencies.operatorName),
       ),
     );
   }
@@ -783,6 +783,7 @@ const Set<String> _fixedRoutePaths = <String>{
   recentRoutePath,
   settingsRoutePath,
   termsRoutePath,
+  privacyRoutePath,
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,

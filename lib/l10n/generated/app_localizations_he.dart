@@ -185,50 +185,26 @@ class AppLocalizationsHe extends AppLocalizations {
   String get consentTurnedOffOnDevice => 'הניתוח כבוי.';
 
   @override
+  String get privacyTitle => 'מדיניות הפרטיות';
+
+  @override
+  String get legalLoadFailed =>
+      'לא הצלחנו לטעון את הטקסט הזה. בדקו את החיבור לאינטרנט ונסו שוב.';
+
+  @override
+  String get legalOperatorMissing => '[שם מלא]';
+
+  @override
+  String get legalContactLink => 'טופס הפנייה';
+
+  @override
+  String get legalPrivacyLink => 'מדיניות הפרטיות';
+
+  @override
+  String get contactTitle => 'פנייה אלינו';
+
+  @override
   String get termsTitle => 'תנאי שימוש';
-
-  @override
-  String get termsIntro =>
-      'השימוש ב-Komeet הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
-
-  @override
-  String get termsMenusHeading => 'תפריטים והניתוח שלהם';
-
-  @override
-  String get termsMenusServer =>
-      'הניתוח בשרת של Komeet פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של Komeet את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
-
-  @override
-  String get termsMenusKept =>
-      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של Komeet עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שסרקתם או הדבקתם ולא שיתפתם נשאר במכשיר הזה, ותפריט שנקרא מאתר של מסעדה נשמר בשרת אבל לא מופיע במפה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
-
-  @override
-  String get termsMenusInstallId =>
-      'כשאתם משתפים שמנה עבדה לכם, נשלח גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי לספור כל מכשיר פעם אחת, ולעולם לא שומר את המספר עצמו. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.';
-
-  @override
-  String termsMenusTurnOff(String section) {
-    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של Komeet לניתוח או לשמירה, ועמודים שאתם סורקים ואתרים של מסעדות לא נקראים; במקום זה, הכללים של Komeet מנתחים את התפריטים על המכשיר הזה.';
-  }
-
-  @override
-  String get termsMenusOnDevice =>
-      'הגרסה הזאת של Komeet לא מחוברת לשרת של Komeet, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של Komeet, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
-
-  @override
-  String get termsLocationHeading => 'המיקום שלכם';
-
-  @override
-  String get termsLocationMap =>
-      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; Komeet לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
-
-  @override
-  String get termsStreetSearchServer =>
-      'חיפוש רחוב שולח את מה שהקלדתם לשרת של Komeet ול‑Photon, שירות חיפוש של OpenStreetMap.';
-
-  @override
-  String get termsStreetSearchDirect =>
-      'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -314,9 +290,6 @@ class AppLocalizationsHe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get settingsAboutPrivacy => 'פרטיות';
 
   @override
   String get settingsAboutReport => 'דיווח על תקלה';
@@ -3005,6 +2978,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get accountSignInPrivacy =>
       'התרומות שלך מוצגות עם כינוי שבחרת, או בלי שם בכלל. אף פעם לא השם האמיתי או האימייל שלך.';
+
+  @override
+  String get accountSignInLegal =>
+      'שירות ההתחברות של Google שומר את כתובת האימייל שלך. השרת של Komeet לא שומר אותה. חשבון מיועד לבני 14 ומעלה, ומתחת לגיל 18 צריך אישור של הורה או אפוטרופוס.';
 
   @override
   String get accountContinueGoogle => 'המשך עם Google';
