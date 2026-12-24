@@ -498,6 +498,7 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/admin/trusted",
         "/admin/trusted/{handle}",
         "/me",
+        "/me/history",
         # D62: an upload to the shared store needs an account.
         "/menus",
         # D63: a report may carry a token, to say a trusted account sent it.

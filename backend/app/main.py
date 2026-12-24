@@ -31,6 +31,7 @@ from app.errors import (
     handle_backend_error,
     handle_validation_error,
 )
+from app.history.repository import HistoryRepository, history_repository_for
 from app.logs import configure_logging
 from app.model.runtime_state import (
     KETON_OFF,
@@ -50,6 +51,7 @@ from app.routers import (
     confirmations,
     facts,
     health,
+    history,
     map_config,
     map_facts,
     map_tiles,
@@ -110,13 +112,14 @@ async def resolve_host_addresses(host: str) -> list[str]:
     return [str(info[4][0]) for info in infos]
 
 
-async def _purge_periodically(store: Store) -> None:
+async def _purge_periodically(store: Store, history: HistoryRepository) -> None:
     """Delete expired cache rows every ``PURGE_INTERVAL_SECONDS`` (#272).
     The Firestore store deletes nothing here: its TTL policy does (D47)."""
     while True:
         await asyncio.sleep(PURGE_INTERVAL_SECONDS)
         try:
             await store.purge_expired(datetime.now(UTC))
+            await history.purge_expired(datetime.now(UTC))
         except Exception:  # noqa: BLE001 - housekeeping must never stop the app
             logging.getLogger("ketoclub.cache").warning("cache purge failed")
 
@@ -228,6 +231,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.confirmations = confirmation_repository_for(store)
         # The review queue and its log (#660), in the same store.
         app.state.contributions = contribution_repository_for(store)
+        # People's own histories, for their other devices (D104), in the same
+        # store.
+        app.state.history = history_repository_for(store)
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -257,7 +263,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             resolved_settings, store.predictions, app.state.metrics
         )
         await store.purge_expired(datetime.now(UTC))
-        purger = asyncio.create_task(_purge_periodically(store))
+        await app.state.history.purge_expired(datetime.now(UTC))
+        purger = asyncio.create_task(_purge_periodically(store, app.state.history))
         forgetter = asyncio.create_task(
             _forget_addresses_periodically(
                 (app.state.ip_light_rate_limiter, app.state.ip_rate_limiter),
@@ -439,6 +446,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(places.router, prefix="/v1")
     app.include_router(menus.router, prefix="/v1")
     app.include_router(account.router, prefix="/v1")
+    # Mounted while HISTORY_SYNC is off too (D104): it answers notConfigured,
+    # and a copy can still be deleted.
+    app.include_router(history.router, prefix="/v1")
     app.include_router(reports.router, prefix="/v1")
     app.include_router(moderation_admin.router, prefix="/v1")
     # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
