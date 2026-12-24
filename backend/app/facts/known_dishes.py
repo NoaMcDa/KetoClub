@@ -37,6 +37,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from app.facts.bread import BLT, CORN
+from app.facts.by_kind import of_plants
 from app.facts.edits import (
     Record,
     at_least,
@@ -51,7 +52,7 @@ from app.facts.menu_words import MenuLine, Use, Words, anywhere, find, ruled_out
 from app.facts.names import Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 1
+LOGIC_VERSION: Final = 2
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -160,6 +161,7 @@ def _meat_dish_by_name(record: Record, line: MenuLine) -> Record:
         or record["item_type"] not in ("dish", "deal")
         or _OF_A_PLANT_DISH.search(line.name)
         or NAMED_LIKE_IT.search(line.name)
+        or of_plants(_MEAT_DISH, line.text)
         or Group.MEAT in ruled_out(line.name, line.description, line.category)
     ):
         return record
