@@ -35,13 +35,18 @@ passes to Flutter as ``--dart-define``s:
 ``KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY``
     With Firebase: App Check on the web (D52), so reCAPTCHA v3's scripts and
     frames and App Check's token exchange.
+``KETOCLUB_CANVASKIT_CDN=true``
+    ``build.sh`` left CanvasKit to ``www.gstatic.com``. The policy then allows
+    the one folder there that holds this build's CanvasKit, whose name is read
+    from the build's ``flutter_bootstrap.js``.
 ``KETOCLUB_CSP_REPORT_ONLY=true``
     Sends the policy as ``Content-Security-Policy-Report-Only``: the browser
     reports what it would block and blocks nothing. For checking a build
     whose policy has not been seen working yet.
 
 Always allowed: the page's own files; CanvasKit's WebAssembly, served from
-the page's origin (``build.sh`` builds with ``--no-web-resources-cdn``), so
+the page's origin (``build.sh`` builds with ``--no-web-resources-cdn``, unless
+``KETOCLUB_CANVASKIT_CDN`` is on), so
 ``'wasm-unsafe-eval'``; Photon (``photon.komoot.io``, the street and place
 search, D28); Flutter's fallback fonts from ``fonts.gstatic.com`` (emoji and
 any script no bundled font covers); ``blob:`` for a picked photo's bytes;
@@ -76,6 +81,7 @@ OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 PHOTON = "https://photon.komoot.io"
 FALLBACK_FONTS = "https://fonts.gstatic.com"
+CANVASKIT_CDN = "https://www.gstatic.com/flutter-canvaskit"
 LOOPBACK = frozenset({"localhost", "127.0.0.1", "[::1]"})
 
 FIREBASE_REQUIRED = (
@@ -275,8 +281,33 @@ def flutterfire_hashes(package_config: Path) -> list[str]:
     return hashes
 
 
-def policy(env: Mapping[str, str], script_hashes: list[str]) -> str:
-    """The Content-Security-Policy for a build with these settings."""
+def canvaskit_on_cdn(env: Mapping[str, str]) -> bool:
+    """Whether Google's address serves this build's CanvasKit."""
+    return _value(env, "KETOCLUB_CANVASKIT_CDN").lower() == "true"
+
+
+def canvaskit_source(bootstrap: Path) -> str:
+    """The folder on Google's address that this build loads CanvasKit from.
+
+    Raises :class:`ConfigError` when ``bootstrap`` does not say so, rather
+    than ship a policy that leaves every visitor on the splash."""
+    try:
+        text = bootstrap.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ConfigError(f"cannot read {bootstrap}: build the app first") from error
+    revision = re.search(r'"engineRevision":"([0-9a-f]{40})"', text)
+    if CANVASKIT_CDN not in text or not revision or '"useLocalCanvasKit":true' in text:
+        raise ConfigError(f"{bootstrap} does not load CanvasKit from {CANVASKIT_CDN}")
+    return f"{CANVASKIT_CDN}/{revision.group(1)}/"
+
+
+def policy(
+    env: Mapping[str, str], script_hashes: list[str], canvaskit: str = ""
+) -> str:
+    """The Content-Security-Policy for a build with these settings.
+
+    ``canvaskit`` is :func:`canvaskit_source`'s answer, or empty when the page
+    serves its own."""
     backend = _value(env, "KETOCLUB_BACKEND_URL")
     if not backend:
         raise ConfigError(
@@ -301,6 +332,10 @@ def policy(env: Mapping[str, str], script_hashes: list[str]) -> str:
         FALLBACK_FONTS,
         "blob:",
     ]
+    if canvaskit:
+        # Its script is imported and its WebAssembly fetched.
+        script.append(canvaskit)
+        connect.append(canvaskit)
     frames: list[str] = []
     if firebase_on(env):
         project = _value(env, "KETOCLUB_FIREBASE_PROJECT_ID")
@@ -348,7 +383,9 @@ Flutter's files keep their names between builds, so a longer life would mix
 two builds in one page; Firebase Hosting's own default is one hour."""
 
 
-def headers(env: Mapping[str, str], script_hashes: list[str]) -> dict[str, str]:
+def headers(
+    env: Mapping[str, str], script_hashes: list[str], canvaskit: str = ""
+) -> dict[str, str]:
     """Every header sent with every file of the build."""
     csp_name = (
         "Content-Security-Policy-Report-Only"
@@ -356,15 +393,17 @@ def headers(env: Mapping[str, str], script_hashes: list[str]) -> dict[str, str]:
         else "Content-Security-Policy"
     )
     return {
-        csp_name: policy(env, script_hashes),
+        csp_name: policy(env, script_hashes, canvaskit),
         **dict(OTHER_HEADERS),
         "Cache-Control": CACHE_CONTROL,
     }
 
 
-def config_file(env: Mapping[str, str], script_hashes: list[str]) -> str:
+def config_file(
+    env: Mapping[str, str], script_hashes: list[str], canvaskit: str = ""
+) -> str:
     """The whole ``firebase.json``, for a file beside the ``web`` folder."""
-    sent = headers(env, script_hashes)
+    sent = headers(env, script_hashes, canvaskit)
     config = {
         "hosting": {
             "public": "web",
@@ -391,11 +430,18 @@ def main(argv: list[str] | None = None) -> int:
         default=Path(".dart_tool/package_config.json"),
         help="the build's package_config.json (for FlutterFire's hashes)",
     )
+    parser.add_argument(
+        "--bootstrap",
+        type=Path,
+        default=Path("build/web/flutter_bootstrap.js"),
+        help="the build's flutter_bootstrap.js (for KETOCLUB_CANVASKIT_CDN)",
+    )
     args = parser.parse_args(argv)
     env = dict(os.environ)
     try:
         hashes = flutterfire_hashes(args.package_config) if firebase_on(env) else []
-        text = config_file(env, hashes)
+        canvaskit = canvaskit_source(args.bootstrap) if canvaskit_on_cdn(env) else ""
+        text = config_file(env, hashes, canvaskit)
     except ConfigError as error:
         print(f"web_headers.py: {error}", file=sys.stderr)
         return 1

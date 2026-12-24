@@ -10,6 +10,28 @@ The owner decided on 2026-12-13 (#649): "OpenStreetMap's public tiles for the
 Tel Aviv pilot, with credit shown; free tile providers are compared before the
 public store release." This is that comparison.
 
+## Checked again on 2026-12-24
+
+- **OpenStreetMap's tiles may be used for a site that is open to everyone.** The
+  [policy](https://operations.osmfoundation.org/policies/tiles/) does not forbid
+  commercial use. It promises nothing: access "may be withdrawn at any point".
+- The web build keeps the rules a browser can keep. In a release build at six screen
+  sizes, tile requests carried a `Referer` and no `no-cache`, and the credit was
+  on the map.
+- **One opening of the map asks for 20 to 24 tiles on a phone** and 42 on a small
+  tablet, counted at the map's first view, before any move. The table below
+  assumed about 35.
+- The two things the answer asked for: the server can now switch the tiles (D63),
+  and the CARTO key still has to be requested. It is free, needs an email address
+  and no card ([key page](https://www.carto.com/basemaps/apikey/)).
+- To be able to switch without a new web deploy, set
+  `KETOCLUB_MAP_TILE_ALT_URLS=https://basemaps.cartocdn.com` **before** the first
+  one. If OpenStreetMap blocks the app, set on the server
+  `MAP_TILE_URL_TEMPLATE=https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=<key>`
+  and `MAP_TILE_ATTRIBUTION=© OpenStreetMap contributors, © CARTO`, and name CARTO
+  in the privacy policy. The key reaches every browser, so restrict it to the
+  site's address in CARTO's dashboard.
+
 ## The answer
 
 Keep OpenStreetMap's own tiles for the public release. They cost nothing, they

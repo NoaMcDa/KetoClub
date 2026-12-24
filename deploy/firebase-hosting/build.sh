@@ -29,6 +29,11 @@
 #                            the app is told to read. Unset: no file. Not a
 #                            --dart-define itself
 #   KETOCLUB_CSP_REPORT_ONLY=true  report, do not block (web_headers.py)
+#   KETOCLUB_CANVASKIT_CDN=true  Google's own address serves CanvasKit, more
+#                            than half of a first visit, so the free 10 GB a
+#                            month last for more people. Read "Room for more
+#                            visitors" in docs/DEPLOY_WEB.md first: the
+#                            privacy policy has to say so. Not a --dart-define
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -69,6 +74,13 @@ false) ;;
 *) die "KETOCLUB_DIET_PREFERENCES must be true, false or unset" ;;
 esac
 
+canvaskit=(--no-web-resources-cdn)
+case "${KETOCLUB_CANVASKIT_CDN:-false}" in
+true) canvaskit=() ;;
+false) ;;
+*) die "KETOCLUB_CANVASKIT_CDN must be true, false or unset" ;;
+esac
+
 command -v flutter >/dev/null || die "flutter is not on the PATH"
 flutter --version
 flutter config --no-analytics >/dev/null
@@ -93,8 +105,9 @@ fi
 echo "== flutter build web"
 # --csp: no code generated at run time (no eval). --no-web-resources-cdn:
 # CanvasKit is served from the page's own origin, not www.gstatic.com, so
-# the policy names one origin fewer for scripts.
-flutter build web --release --csp --no-web-resources-cdn "${defines[@]}"
+# the policy names one origin fewer for scripts. KETOCLUB_CANVASKIT_CDN=true
+# leaves it out.
+flutter build web --release --csp "${canvaskit[@]}" "${defines[@]}"
 
 if [[ -n "${MAP_FILE:-}" ]]; then
   echo "== the map's restaurants"
