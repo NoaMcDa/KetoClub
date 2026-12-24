@@ -826,7 +826,7 @@ Not verified, and not to be reported as done:
 - **The delay between cost and notification** is Google's "several hours",
   not observed.
 
-## 10. Open decisions (for Noa)
+## 10. Open decisions
 
 1. ~~**The budget amount**~~ Settled 2026-12-16 (D60): **$10 a month**, the
    default of `install_cost_cap.sh`.
@@ -1434,15 +1434,22 @@ and its maximums**:
 cd ~/KetoClub/backend
 uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku-5-5 \
   --cache --batch-dishes 10 --dry-run
+```
+
+This sends nothing and prints the most the check can cost. It should say about
+26.5 cents: more than D93, because the instructions have grown since. **If it prints
+more than 26.5 cents or 24 requests, stop and ask.** Only then, and with the yes, the
+one that costs money:
+
+```bash
+cd ~/KetoClub/backend
+gcloud config set project <the server's project>
 ANTHROPIC_API_KEY="$(gcloud secrets versions access latest --secret ketoclub-anthropic-api-key)" \
   uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku-5-5 \
   --cache --batch-dishes 10 --out ~/check --max-usd 0.265 --max-requests 24
 ```
 
-The first command sends nothing and prints the most the second can cost. It should
-say about 26.5 cents: more than D93, because the instructions have grown since.
-The second stops at 26.5 cents and 24 requests all the same. If it prints more
-than 24 requests, stop and ask. The tool says how many dishes were read, never
+It stops at 26.5 cents and 24 requests. The tool says how many dishes were read, never
 "passed": the scoring is done after, from the folder `~/check` (the three dots →
 **Download**). That folder must be new or empty for each run. If `uv` is not found,
 [uv's page](https://docs.astral.sh/uv/getting-started/installation/) has the line
@@ -1509,6 +1516,7 @@ is then keto only and the key is not mounted. The other two variables may stay.
 To stop the spending at once, before that deploy, from Cloud Shell:
 
 ```bash
+gcloud config set project <the server's project>
 gcloud run services update ketoclub-backend --region me-west1 \
   --update-env-vars FACTS_ENGINE=off
 ```
