@@ -25,6 +25,7 @@ from tests.test_diet_profiles_table import TABLE
 from tests.test_diet_rules_fixture import _random_record
 
 WHEAT = ("gluten", "grains", "refined_grain")
+SEA = ("fish_seafood", "shellfish")
 
 
 def _ids(name: str, description: str = "", category: str = "") -> set[str]:
@@ -41,7 +42,7 @@ def _groups(record: dict[str, Any], **dish: str) -> dict[str, str]:
 
 
 def test_the_table_is_well_formed() -> None:
-    assert 40 <= len(ROWS) <= 55
+    assert 40 <= len(ROWS) <= 90
     assert len({row.id for row in ROWS}) == len(ROWS)
     for row in ROWS:
         assert row.reason.endswith("."), row.id
@@ -67,7 +68,19 @@ def test_only_a_few_rows_say_core() -> None:
         "nachos",
         "cakes, tarts and pies",
         "the white flour of a cake",
+        "French toast",
+        "falafel is legumes",
+        "onion rings",
+        "papaya salad",
         "milk chocolate, spreads and mascarpone",
+        # The rulings of 2026-12-24 (D89).
+        "pancakes, waffles and crepes",
+        "crème brûlée",
+        "caprese and Margherita",
+        "siniya",
+        "gnocchi, tiramisu and pani puri",
+        "firfir",
+        "the cream of a panna cotta",
     }
 
 
@@ -321,14 +334,9 @@ def test_a_sweet_that_may_have_no_flour_is_asked_about(dish: tuple[str, ...]) ->
         ("Crispy rice cakes",),
         ("עוגת תפוחי אדמה",),
         ("Potato cakes",),
-        # The cake is beside the dish, in its description or in the heading.
-        ("קפה ועוגה",),
-        ("גלידה עם עוגיות",),
-        ("Coffee and cake",),
-        ("Coffee & apple pie",),
-        ("Ice cream with a brownie",),
+        # The cake is only in the heading, or is no cake of flour.
         ("סלט פירות", "", "עוגות"),
-        ("קינוח היום", "עוגת שוקולד"),
+        ("סלט אצות", "עם עוגת אורז"),
         # Words that only look like one.
         ("Tart cherry salad",),
         ("Waffle fries",),
@@ -341,7 +349,36 @@ def test_what_is_no_cake_of_flour_is_left_alone(dish: tuple[str, ...]) -> None:
 
 
 @pytest.mark.parametrize(
-    "dish", [("עוגת גזר מקמח מלא",), ("Carrot cake", "whole wheat"), ("עוגת כוסמין",)]
+    "dish",
+    [
+        ("קפה ועוגה",),
+        ("גלידה עם עוגיות",),
+        ("גלידה עם פונדנט",),
+        ("קינוח היום", "עוגת שוקולד"),
+        ("סורבה מנגו", "על שברי בראוני"),
+        ("Coffee and cake",),
+        ("Coffee & apple pie",),
+        ("Ice cream with a brownie",),
+        ("Ice cream and cheesecake",),
+        ("Mango sorbet", "cookie crumble"),
+    ],
+)
+def test_a_cake_beside_another_dish_is_asked_about(dish: tuple[str, ...]) -> None:
+    assert _flour(*dish) == {"possible"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Cookie milk shake", "Cookie milkshake", "Cookie milk-shake", "מילקשייק עוגיות"],
+)
+def test_a_cake_that_flavours_a_shake_is_asked_about(name: str) -> None:
+    assert _flour(name) == {"possible"}
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [("עוגת גזר מקמח מלא",), ("Carrot cake", "whole wheat"), ("עוגת כוסמין",)]
+    + [("Wholegrain carrot cake",), ("Whole-meal muffin",), ("Whole grain pie",)],
 )
 def test_flour_that_is_not_white_is_still_gluten(dish: tuple[str, ...]) -> None:
     given = _baked(**dict.fromkeys(WHEAT, "none"))
@@ -374,7 +411,7 @@ def test_a_cake_that_the_menu_also_makes_without_gluten_keeps_its_offer() -> Non
 
 
 def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
-    dish = {"name": "וופל", "description": "עם נוטלה"}
+    dish = {"name": "בננה", "description": "עם נוטלה"}
     assert with_usual(facts(), **dish)["groups"]["dairy"] == "core"
     topping = facts(dairy="removable", dairy_kind="other")
     assert with_usual(topping, **dish)["groups"]["dairy"] == "removable"
@@ -397,6 +434,11 @@ def test_milk_chocolate_is_dairy_and_a_topping_stays_one() -> None:
         ("ירקות בטמפורה", True),
         ("ירקות בטמפורה, אפשר טבעוני", True),
         ("גבינה טבעונית בטמפורה", True),
+        ("(אפשר טבעוני) ירקות בטמפורה", True),
+        ("אופציה טבעונית | ירקות בטמפורה", True),
+        ("ירקות. אפשרות טבעונית - ירקות בטמפורה", True),
+        ("ניתן להזמין טבעוני עם אורז, ירקות בטמפורה", True),
+        ("(vegan option) tempura vegetables", True),
     ],
 )
 def test_a_row_does_not_read_what_the_vegan_version_holds(
@@ -553,6 +595,16 @@ def test_what_only_sounds_like_a_potato_is_none(dish: dict[str, str]) -> None:
             "רוטב דגים",
         ),
         ({"name": "Tofu (vegan)", "description": "honey glaze"}, "honey", "honey"),
+        (
+            {"name": "כרוב טבעוני", "description": "ברוטב צדפות"},
+            "shellfish",
+            "רוטב צדפות",
+        ),
+        (
+            {"name": "Cabbage (vegan)", "description": "oyster sauce"},
+            "shellfish",
+            "oyster sauce",
+        ),
     ],
 )
 def test_a_vegan_dish_that_names_one_is_asked(
@@ -575,6 +627,8 @@ def test_a_vegan_dish_that_names_one_is_asked(
         {"name": "Vegan salad", "description": "no dairy, eggs or honey"},
         {"name": "Vegan salad", "description": "honey-free dressing"},
         {"name": "Vegan salad", "description": "vegan fish sauce"},
+        {"name": "Vegan salad", "description": "mushroom oyster sauce"},
+        {"name": "סלט טבעוני", "description": "רוטב צדפות טבעוני"},
         # With no mark the menu's own label is not in doubt: the model says
         # what the honey is.
         {"name": "סלט ברוטב דבש"},
@@ -612,7 +666,7 @@ def test_a_stronger_role_is_not_lowered_by_the_question() -> None:
         ("מרק היום", "soup"),
         ("פילה בטמפורה", "breaded and battered"),
         ("קובה סלק", "kubbeh"),
-        ("קבב טלה", "kebab, sausage and falafel"),
+        ("קבב טלה", "kebab and falafel"),
         ("קציצות פראסה", "patties and dumplings in broth"),
         ("שייק פירות ומילקשייק", "iced coffee, shakes and chai"),
     ],
@@ -795,3 +849,83 @@ def test_every_row_alone_only_adds_caution_and_adds_something() -> None:
         name = row.hebrew.split("|")[0]
         assert row.id in _ids(name), row.id
         assert any([_check(given, {"name": name}) for given in plain]), row.id
+
+
+# --- The rows of the third check (2026-12-24) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("dish", "added"),
+    [
+        (("פילה מוסר", "על ריזוטו כמהין"), {"dairy": "possible", "meat": "possible"}),
+        (("ארנצ'יני תרד",), {"dairy": "possible", "meat": "possible"}),
+        (("Spinach arancini",), {"dairy": "possible", "meat": "possible"}),
+        (("פרנץ' טוסט",), {"dairy": "core", "egg": "core"}),
+        (("French toast", "berries"), {"dairy": "core", "egg": "core"}),
+        (("ביצים מקושקשות",), {}),  # Milk only when written (D89).
+        (("נקניקיות",), {"gluten": "possible", "added_sugar": "possible"}),
+        (("סלט אבוקדו", "עם שברי נאצ'וס"), {"deep_fried": "possible"}),
+        (("Avocado salad", "crushed nachos"), {"deep_fried": "possible"}),
+        (("סביח בצלחת",), {"egg": "possible"}),
+        (("דלעת צלויה", "בקארי אדום"), dict.fromkeys(SEA, "possible")),
+        (("Roast pumpkin", "red curry"), dict.fromkeys(SEA, "possible")),
+        (("עוגיית אגוזים", "שוקולד"), {"dairy": "possible"}),
+        (("Pear", "chocolate"), {"dairy": "possible"}),
+    ],
+)
+def test_a_dish_asks_about_what_it_usually_hides(
+    dish: tuple[str, ...], added: dict[str, str]
+) -> None:
+    fixed = _groups(facts(), **dict(zip(("name", "description"), dish, strict=False)))
+    assert added.items() <= fixed.items()
+
+
+@pytest.mark.parametrize(
+    "dish",
+    [
+        # Milk in an omelette is not flagged (docs/DIET_PROFILES.md 4.1).
+        ("חביתת עשבים",),
+        ("Herb omelette",),
+        ("Pear", "dark chocolate"),
+        ("אגס", "שוקולד מריר"),
+        ("סלט עגבניות", "טבעות בצל סגול"),
+        ("סלט עגבניות עם טבעות בצל סגול",),
+        ("Tomato salad with red onion rings",),
+        # What only comes beside it is not what the dish is.
+        ("סלט ירוק עם פלאפל",),
+        ("Green salad with falafel",),
+        ("פלאפל דג",),
+    ],
+)
+def test_what_a_dish_does_not_hide_is_not_asked_about(dish: tuple[str, ...]) -> None:
+    fixed = _groups(facts(), **dict(zip(("name", "description"), dish, strict=False)))
+    assert {"dairy", "deep_fried", "legumes"}.isdisjoint(fixed)
+
+
+@pytest.mark.parametrize("name", ["פלאפל בפיתה", "Falafel plate"])
+def test_falafel_is_legumes(name: str) -> None:
+    assert _groups(facts(legumes="possible"), name=name)["legumes"] == "core"
+
+
+@pytest.mark.parametrize("name", ["סלט פפאיה", "Green papaya salad", "סום טאם"])
+def test_a_papaya_salad_is_pounded_with_fish_sauce(name: str) -> None:
+    fixed = _groups(facts(fish_seafood="possible"), name=name)
+    assert (fixed["fish_seafood"], fixed["shellfish"]) == ("core", "possible")
+    marked = _groups(
+        facts(), name=f"{name} ({'vegan' if name.isascii() else 'טבעוני'})"
+    )
+    assert "fish_seafood" not in marked
+
+
+def test_onion_rings_are_fried_and_may_have_flour() -> None:
+    fixed = _groups(facts(), name="טבעות בצל")
+    assert fixed["deep_fried"] == "core"
+    assert {fixed[group] for group in WHEAT} == {"possible"}
+    beside = _groups(facts(meat="core"), name="Steak with onion rings")
+    assert beside["deep_fried"] == beside["gluten"] == "possible"
+
+
+@pytest.mark.parametrize("crumbs", ["בציפוי פירורים זהובים", "מצופה פירורי עשבים"])
+def test_a_coating_of_crumbs_may_have_egg(crumbs: str) -> None:
+    fixed = _groups(facts(), name="כרובית", description=crumbs)
+    assert (fixed.get("egg") == "possible") is ("פירורי " in crumbs)

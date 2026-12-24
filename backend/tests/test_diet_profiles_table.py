@@ -655,19 +655,22 @@ TABLE: tuple[Row, ...] = (
         "Merguez sausages with mashed potato",
         groups="dairy=possible:פירה; "
         + _MAYBE_FLOUR.format("נקניקיות")
-        + "; meat=core:נקניקיות מרגז; processed_meat=core:נקניקיות",
+        + "; meat=core:נקניקיות מרגז; processed_meat=core:נקניקיות"
+        + "; added_sugar=possible:נקניקיות",
         kind="other",
+        sugar="other",
         protein="high",
         load="trace",
         carb="keto_core fixed_carb_side",
-        expect="Y1 LM2 S0 P1 M2 M2 M2 X1 X1 S0 X1 M2 X1",
+        expect="Y1 LM2 M2 P1 M2 M2 M2 X1 X1 S0 X1 M2 X1",
         delivery="keto=R7 low_carb=LX3",
         notes="paleo=paleo_processed_meat,paleo_potato",
         potato=True,
         note=(
             "Mashed potato usually holds butter or milk: dairy is "
             "possible, and the heavier kind is recorded. Processed meats "
-            "are a named hidden source of gluten: ask. Paleo no longer "
+            "are a named hidden source of gluten: ask. Some hold sugar: ask, "
+            "and keto does not (the owner, 2026-12-24). Paleo no longer "
             "refuses a sausage; it adds a note."
         ),
     ),
