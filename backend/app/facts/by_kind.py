@@ -16,10 +16,16 @@ here are for what a row cannot say:
   for it, is asked too.
 * **A pizza named for its meat or its fish** (:func:`_named_for_its_meat`) does not
   exist without it.
+* **Dips beside bread that the menu does not name** (:func:`_dips_with_bread`) are a
+  question about milk, and none about sugar.
+* **A patty of plants in a bun** (:func:`_plant_patty_in_a_bun`) does not fit keto: what
+  the patty is made of is not written (unit row 53).
 
-**Two steps take a caution away.** A guessed ``core`` milk becomes a question only
+**Four steps take a caution away.** A guessed ``core`` milk becomes a question only
 when no word of dairy stands anywhere in the dish. A question about milk goes when
-the dish is made with a plant's milk, or is a black coffee.
+the dish is made with a plant's milk, or is a black coffee. A question about sugar
+goes from a black iced coffee and from unnamed dips beside bread, when no other word
+of the menu is sweet.
 
 :func:`before_the_table` runs first of all the steps, so that the offer of a vegan
 version is still read after it. :func:`after_the_table` runs last. A step whose
@@ -34,7 +40,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from app.facts.edits import Record, has, put, shown_by, taken
-from app.facts.menu_says import MILK, OR, SPRINKLED
+from app.facts.menu_says import MILK, OR, SPRINKLED, SWEETENED
 from app.facts.menu_words import (
     NOT_THE_DISH,
     PHRASES,
@@ -44,12 +50,13 @@ from app.facts.menu_words import (
     anywhere,
     find,
     ruled_out,
+    sold_as_keto,
     uses,
 )
 from app.facts.names import Bread, Group, Role
 from app.facts.rulings import STARTER
 
-LOGIC_VERSION: Final = 1
+LOGIC_VERSION: Final = 2
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -375,17 +382,21 @@ def _not_judged(record: Record, line: MenuLine) -> Record:
 # --- Milk that is usual and not written ----------------------------------------------
 
 _SET_WITH_MILK: Final[Words] = (
-    "מלבי|מלאבי|מוהלביה|מוהלבייה",
-    "malabi|muhallebi|muhalabia",
+    "מלבי|מלאבי|מוהלביה|מוהלבייה|קרם (?:של )?(?:ה)?חלבה",
+    "malabi|muhallebi|muhalabia|hal[vw]ah? creams?|creams? of hal[vw]ah?",
 )
 _HOT_CHOCOLATE: Final[Words] = (
     "שוקו|שוקו חם|שוקולד חם|שוקולטה",
     "hot (?:dark |belgian )?chocolates?|hot cocoa",
 )
+_BLACK_ICED: Final[Words] = (
+    "אמריקנו קר|אייס אמריקנו|קפה שחור קר|קפה קר שחור",
+    "iced? (?:americano|black coffee)|black iced? coffee|americano on ice",
+)
+"""Coffee and water over ice: no milk, and no sugar that anyone adds."""
 _BLACK_COFFEE: Final[Words] = (
-    "קולד ברו|אמריקנו קר|אייס אמריקנו|אספרסו קר|אייס אספרסו|קפה שחור קר|קפה קר שחור",
-    "cold brew|iced? (?:americano|espresso|black coffee|long black)"
-    "|(?:americano|espresso) on ice",
+    f"קולד ברו|אספרסו קר|אייס אספרסו|{_BLACK_ICED[0]}",
+    f"cold brew|iced? (?:espresso|long black)|espresso on ice|{_BLACK_ICED[1]}",
 )
 _ICED_COFFEE: Final[Words] = (
     f"אייס קפה|קפה קר|קפה קפוא|ברד קפה|קפה ברד|פראפה|פרפוצ'ינו|{_BLACK_COFFEE[0]}",
@@ -412,7 +423,8 @@ _SWEET_MILK: Final = re.compile(
 """Words that name a milk and are not in :data:`app.facts.menu_says.MILK`, or are
 taken out with the chocolate."""
 _OF_THE_KIND: Final = re.compile(
-    r"שוקולד|שוקו|עוג(?:ה|ת|ות)|מוס(?![א-ת])|פאי(?![א-ת])|טארט|קרמו|chocolate"
+    r"קרם (?:של )?ה?חלבה|hal[vw]ah? creams?|creams? of hal[vw]ah?"
+    r"|שוקולד|שוקו|עוג(?:ה|ת|ות)|מוס(?![א-ת])|פאי(?![א-ת])|טארט|קרמו|chocolate"
     r"|(?:cup)?cakes?|\bpies?\b|\btarts?\b|fondant|mousse|souffl[eé]|frapp?uccino",
     re.IGNORECASE,
 )
@@ -480,6 +492,8 @@ def _only_a_guess(record: Record, line: MenuLine) -> Record:
     said = shown_by(record, Group.DAIRY)
     word = _milk_words(line)
     itself = _tokens(word)
+    if said and _tokens(said) <= itself:
+        said = word  # "קרם" alone, of a "קרם חלבה", names no other food.
     if (
         record["groups"][Group.DAIRY] != Role.CORE
         or not word
@@ -516,6 +530,164 @@ def _usual_milk(record: Record, line: MenuLine) -> Record:
     if not shown_by(record, Group.DAIRY):
         fixed["evidence"] = {**fixed.get("evidence", {}), Group.DAIRY.value: word}
     return fixed
+
+
+_SWEET_IN_COFFEE: Final = re.compile(
+    rf"{SWEETENED.pattern}|סירופ|וניל|קרמל|שוקולד|מוקה|טוניק|ליקר|מרוכז|גלידה"
+    r"|vanilla|caramel|chocolate|moch?a|tonic|liqueur|condensed|ice cream",
+    re.IGNORECASE,
+)
+
+
+def _no_sugar_in_black_coffee(record: Record, line: MenuLine) -> Record:
+    """A black iced coffee is not asked about sugar, unless a sweet word is there."""
+    said = shown_by(record, Group.ADDED_SUGAR)
+    word = _word(_BLACK_ICED, line.name)
+    if (
+        record["item_type"] != "drink"
+        or record["groups"][Group.ADDED_SUGAR] != Role.POSSIBLE
+        or Use.IS not in uses(line.name, _BLACK_ICED)
+        or _tokens(said) - _tokens(word)
+        or _SWEET_IN_COFFEE.search("\n".join((line.text, *line.options)))
+    ):
+        return record
+    flags = [f for f in record["carb_flags"] if f != "check_sugar_or_starch"]
+    return {**put(record, {Group.ADDED_SUGAR: Role.NONE}), "carb_flags": flags}
+
+
+# --- Dips beside bread ---------------------------------------------------------------
+
+_BREAD: Final[Words] = (
+    "לחם|לחמים|לחמי|לחמני?יה|לחמניות|פוקצ'ה|פוקאצ'ה|פוקצ'ות|פיתה|פיתות|לאפה|חלה|חלות"
+    "|באגט|ג'בטה|פרנה|בייגלה|קרוסטיני",
+    "breads?|focaccias?|pitas?|laffas?|challahs?|baguettes?|ciabattas?|sourdough"
+    "|flatbreads?|(?:bread )?rolls|toasts?|crostinis?",
+)
+_DIPS: Final[Words] = ("מטבל|מטבלים|מטבלי", "dips?")
+_NAMED_DIP: Final = anywhere(
+    "טחינה|שמן(?: ה)?(?: ?זית)?|סלסה|חומוס|מטבוחה|איולי|מיונז|פסטו|יוגורט|לאבנה|לבנה"
+    "|צזיקי|צ'זיקי|סחוג|זחוג|אריסה|הריסה|טפנד|גוואקמולי|צ'ימיצ'ורי|עמבה|בלסמי|חציל"
+    "|חצילים|סקורדליה|מוחמרה|איקרה"
+    "|tahini|olive oil|salsa|hummus|matbucha|aioli|mayo|mayonnaise|pesto|yogh?urt"
+    "|labneh?|labaneh?|tzatziki|zhu?g|schug|harissa|tapenade|guacamole|chimichurri"
+    "|amba|balsamic|eggplant|aubergine|baba ghanoush|muhammara"
+)
+"""Dips by name, whatever words join them to the bread."""
+_NO_KIND: Final = re.compile(
+    r"(?:ו.*|ה?(?:בית|יום|שף|מסעדה|מקום)|(?:ביתי|שונ|מגוונ|משתנ|מתחלפ|טרי|נבחר|מיוחד"
+    r"|קטנ|טעימ|חמ|קר)(?:ים|ות|י|ה)?|של|עם|ליד|לצד|על|או|מבחר|לבחירה|היום|ללא|חם|קר"
+    r"|a|an|the|our|and|with|or|of|plus|in|for|to|house|homemade|home|made|assorted"
+    r"|various|different|selected|selection|daily|seasonal|chef['’]?s?|fresh|special"
+    r"|signature|some|side|mixed|two|three|four|five|warm|cold|small|day|your|choice"
+    r"|breads?|bread|focaccia|pita|challah|served)",
+    re.IGNORECASE,
+)
+"""A word beside "dips" that does not say of what they are."""
+_LETTERS: Final = re.compile(r"[^\W\d_]+(?:['’׳][^\W\d_]+)*")
+_A_LIST_OF_THEM: Final = re.compile(r"\s*[:(–—-]\s*(?P<first>[^\W\d_]+)")
+
+
+def _says_which(line: MenuLine) -> bool:
+    """Whether the menu says of what the dips are: a dip by its name anywhere,
+    a word of a food joined to "dip", or a list right after it."""
+    if _NAMED_DIP.search("\n".join((line.text, *line.options))):
+        return True
+    for field in (line.name, line.description):
+        for hit in find(*_DIPS).finditer(field):
+            near = PHRASES.split(field[hit.end() :])[0]
+            if hit["en"]:
+                near = PHRASES.split(field[: hit.start()])[-1]
+            words = _LETTERS.findall(near)
+            after = re.match(r"\s*(?:של|of)\s", field[hit.end() :])
+            if after:
+                words = _LETTERS.findall(field[hit.end() + after.end() :])
+            beside = words[-1:] if hit["en"] and not after else words[:1]
+            if any(_NO_KIND.fullmatch(word) is None for word in beside):
+                return True
+            listed = _A_LIST_OF_THEM.match(field[hit.end() :])
+            if listed and _NO_KIND.fullmatch(listed["first"]) is None:
+                return True
+    return False
+
+
+def _dips_with_bread(record: Record, line: MenuLine) -> Record:
+    """Dips that the menu only calls dips, beside bread: some are of yogurt or of
+    cheese, so ask about milk. Bread and a dip are not asked about sugar."""
+    word = _word(_DIPS, line.text)
+    if (
+        not word
+        or record["item_type"] not in ("dish", "deal", "dip")
+        or not find(*_BREAD).search(line.text)
+        or _says_which(line)
+    ):
+        return record
+    fixed, groups = record, record["groups"]
+    left = find(*_DIPS).sub(" ", find(*_BREAD).sub(" ", line.text))
+    said = find(*_DIPS).sub(" ", shown_by(record, Group.ADDED_SUGAR))
+    said = find(*_BREAD).sub(" ", said)
+    if (
+        groups[Group.ADDED_SUGAR] == Role.POSSIBLE
+        and all(_NO_KIND.fullmatch(each) for each in _LETTERS.findall(said))
+        and not SWEETENED.search("\n".join((left, *line.options)))
+    ):
+        fixed = put(fixed, {Group.ADDED_SUGAR: Role.NONE})
+    if groups[Group.DAIRY] not in (Role.NONE, Role.POSSIBLE) or Group.DAIRY in _off(
+        line
+    ):
+        return fixed
+    fixed = {**put(fixed, {Group.DAIRY: Role.POSSIBLE}), "dairy_kind": "other"}
+    if not shown_by(record, Group.DAIRY):
+        fixed["evidence"] = {**fixed.get("evidence", {}), Group.DAIRY.value: word}
+    return fixed
+
+
+# --- A patty of plants ---------------------------------------------------------------
+
+_PATTY: Final[Words] = (
+    "המבורגר|המבורגרים|בורגר|בורגרים|[א-ת]{2,}בורגר|קציצה|קציצת|קציצות",
+    "[a-z]*burgers?|sliders?|patty|patties",
+)
+_PLANT_MEAT: Final = re.compile(
+    r"ביונד|אימפוסיבל|(?:בשר|קציצה|חלבון) (?:מה|מן ה)?(?:צומח|צמחית?|טבעונית?|אפונה)"
+    r"|\bbeyond (?:meat|burger|patty)|\bimpossible\b|\bpea protein\b"
+    r"|\bplant[ \-]based (?:meat|patty|protein)",
+    re.IGNORECASE,
+)
+"""The patty when the phrase that says so does not call it a burger."""
+_A_WHOLE_VEGETABLE: Final = anywhere(
+    "פורטובלו|פטריה|פטרייה|פטריית|פטריות|חציל|חלומי|portobello|mushrooms?|eggplant"
+    "|aubergine|halloumi"
+)
+
+
+def _plant_patty_in_a_bun(record: Record, line: MenuLine) -> Record:
+    """A patty that stands in for meat, in a bun: the bun can go, and what stays is not
+    known to be low in carbohydrate. A mushroom in a bun is a vegetable, and a patty
+    on a plate, or one that the menu also sells on a plate, stays as it was read."""
+    groups = record["groups"]
+    if (
+        record["item_type"] not in ("dish", "deal")
+        or not has(record, "in_bread")
+        or not has(record, "keto_core")
+        or has(record, "keto_option_exists")
+        or record.get("bread") == Bread.ASK_FOR_PLATE
+        or any(groups[g] in _WRITTEN for g in (Group.MEAT, Group.FISH_SEAFOOD))
+        or not find(*_PATTY).search(f"{line.text}\n{line.category}")
+        or not (of_plants(_PATTY, line.text) or _PLANT_MEAT.search(line.text))
+        or (
+            _A_WHOLE_VEGETABLE.search(line.name)
+            and "check_binder" not in record["carb_flags"]
+        )
+        or sold_as_keto(line)
+    ):
+        return record
+    facts = [f for f in record["carb_facts"] if f != "keto_core"]
+    load = record["carb_load"]
+    return {
+        **record,
+        "carb_facts": facts,
+        "carb_load": load if load == "high" else "unknown",
+    }
 
 
 # --- A pizza that is named for its meat ----------------------------------------------
@@ -654,4 +826,15 @@ def before_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
 
 def after_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
     """The same for what rests on the whole record."""
-    return taken(record, line, (_usual_milk, _cheese_or_egg, _not_judged))
+    return taken(
+        record,
+        line,
+        (
+            _usual_milk,
+            _no_sugar_in_black_coffee,
+            _dips_with_bread,
+            _plant_patty_in_a_bun,
+            _cheese_or_egg,
+            _not_judged,
+        ),
+    )

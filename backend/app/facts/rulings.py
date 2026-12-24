@@ -11,9 +11,10 @@ read where a food lies, or touch the carbohydrate facts and the protein level.
 is not valid is not taken (:func:`app.facts.edits.taken`).
 
 **The steps that take a caution away** are :func:`_milk_of_eggs`,
-:func:`_fried_potatoes`, :func:`_plain_ice_cream`, :func:`_bun_has_no_milk` and
-:func:`_plain_sausage`. Each needs the menu to name nothing else that could hold
-the food.
+:func:`_fried_potatoes`, :func:`_plain_ice_cream`, :func:`_bun_has_no_milk`,
+:func:`_plain_sausage`, :func:`_no_flour_beside_the_rice` and
+:func:`_white_sauce_is_a_question`. Each needs the menu to name nothing else that
+could hold the food.
 
 Pure: no I/O, no clock, no network.
 """
@@ -54,7 +55,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, SEPARABLE_STARCH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 3
+LOGIC_VERSION: Final = 4
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -221,6 +222,64 @@ def _plain_sausage(record: Record, line: MenuLine) -> Record:
     return {**record, "carb_flags": flags}
 
 
+# --- Foods that do not exist without an ingredient ------------------------------------
+
+_SOUFFLE: Final[Words] = ("סופלה|סופלא", "souffl[eé]s?")
+_CHOCOLATE: Final = anywhere("שוקולד|chocolate")
+_NO_EGG: Final = re.compile(
+    r"(?:ללא|בלי) ביצ|\begg(?:less|[ \-]free)|\b(?:no|without) eggs?\b", re.IGNORECASE
+)
+
+
+def _egg_of_a_souffle(record: Record, line: MenuLine) -> Record:
+    """A soufflé of chocolate or of cheese is raised by its egg (B2)."""
+    hit = find(*_SOUFFLE).search(line.name)
+    if (
+        hit is None
+        or record["item_type"] != "dish"
+        or Use.IS not in uses(line.name, _SOUFFLE)
+        or not (_CHOCOLATE.search(line.text) or CHEESE.search(line.text))
+        or _NO_EGG.search(line.text)
+    ):
+        return record
+    return _raised(record, (Group.EGG,), Role.CORE, hit["he"] or hit["en"], line)
+
+
+_CHALLAH: Final[Words] = ("חלה|חלות|חלת (?:ה)?(?:שבת|בית)", "challahs?|hallah|challot")
+_ONLY_A_CHALLAH: Final = re.compile(
+    r"\W*(?:(?:פרוסת|פרוסות|ה?בית|ביתית|ביתיות|קלועה|קלועות|טרייה|טריה|טריות|חמה|חמות"
+    r"|מתוקה|מתוקות|קטנה|גדולה|שבת|לשבת|אפויה|רכה|שלמה|של|a|the|of|our|fresh|freshly"
+    r"|baked|braided|homemade|house|home|made|warm|sweet|small|large|whole|sliced?"
+    r"|loaf|bread|shabbat|sabbath)\W+)*",
+    re.IGNORECASE,
+)
+_WATER_CHALLAH: Final = anywhere(
+    "חלת מים|חלות מים|חלה על בסיס מים|water challah|challah of water"
+)
+
+
+def _a_challah_alone(record: Record, line: MenuLine) -> Record:
+    """A challah that is itself the dish has egg and sugar in its dough, and perhaps
+    honey (unit row 67). One round a dish or beside it is only asked about its egg."""
+    name = PHRASES.split(line.name.strip())[0]
+    own = re.split(r"\s(?:עם|with|and|&)\s|\s\+|\sו(?=[א-ת])", name)[0]
+    hit = find(*_CHALLAH).search(own)
+    if (
+        hit is None
+        or record["item_type"] != "dish"
+        or has(record, "in_bread", "keto_core", "missing_info")
+        or not has(record, "carb_body")
+        or any(record["groups"][g] in (Role.CORE, Role.REMOVABLE) for g in _FLESH)
+        or _ONLY_A_CHALLAH.fullmatch(find(*_CHALLAH).sub(" ", own) + " ") is None
+    ):
+        return record
+    word = hit["he"] or hit["en"]
+    eggs = _WATER_CHALLAH.search(line.text) or _NO_EGG.search(line.text)
+    sure = (Group.ADDED_SUGAR,) if eggs else (Group.EGG, Group.ADDED_SUGAR)
+    fixed = _raised(record, sure, Role.CORE, word, line)
+    return _raised(fixed, (Group.HONEY,), Role.POSSIBLE, word, line)
+
+
 # --- Fried potatoes -----------------------------------------------------------------
 
 _POTATO: Final[Words] = (
@@ -343,6 +402,49 @@ def _which_cheese_on_a_pizza(record: Record, line: MenuLine) -> Record:
     return {**record, "dairy_kind": "other"}
 
 
+_WHITE_SAUCE_BAKE: Final[Words] = (
+    "לזניה|לזניות|לזניית|קנלוני|פסטיציו|מוסקה|מוסאקה|גרטן|(?:פסטה|פנה|זיטי|מקרוני) "
+    "(?:אפויה|אפוי|בתנור)",
+    "lasagn[ae]s?|cannelloni|pastitsio|moussaka|gratins?|baked (?:pasta|penne|ziti"
+    "|macaroni)|(?:pasta|penne) al forno",
+)
+_LITTLE_LACTOSE: Final = re.compile(
+    r"(?:[ושהבכלמ]{0,3}(?:גבינה|גבינת|גבינות)\s+)?[ושהבכלמ]{0,3}(?:"
+    + _NAMED_CHEESE.pattern
+    + r")[א-תa-zé'’׳]*(?:\s+cheese)?",
+    re.IGNORECASE,
+)
+_WHITE_SAUCE: Final = re.compile(
+    r"רוטב לבן|קרמי|בשמל|מורניי|לקטוז|white sauce|b[eé]chamel|mornay|lactose",
+    re.IGNORECASE,
+)
+
+
+def _white_sauce_is_a_question(record: Record, line: MenuLine) -> Record:
+    """An oven bake whose only written dairy is a cheese with little lactose: its kind
+    is that cheese's, and the white sauce that nobody wrote may hide under it. So
+    lactose-free asks (unit row 90)."""
+    said = shown_by(record, Group.DAIRY)
+    text = "\n".join((line.text, *line.options, said))
+    if (
+        record["groups"][Group.DAIRY] not in (Role.CORE, Role.REMOVABLE)
+        or record["item_type"] not in ("dish", "deal")
+        or Use.IS not in uses(line.name, _WHITE_SAUCE_BAKE)
+        or not _NAMED_CHEESE.search(line.text)
+        or _WHITE_SAUCE.search(text)
+        or MILK.search(_LITTLE_LACTOSE.sub(" ", text))
+        or Group.DAIRY in record.get("option_exists", [])
+    ):
+        return record
+    also = {*record.get("also_possible", []), Group.DAIRY.value}
+    return {
+        **record,
+        "dairy_kind": "low_lactose",
+        "also_possible": [g.value for g in Group if g in also],
+        "also_dairy_kind": "other",
+    }
+
+
 # --- White flour --------------------------------------------------------------------
 
 _FLAT: Final[Words] = (
@@ -444,6 +546,46 @@ def _rice_in_the_leaves(record: Record, line: MenuLine) -> Record:
     fixed = change_facts(put(record, guess), add=("keto_core",), drop=_COOKED_IN)
     fixed = {**fixed, "carb_load": "moderate", "protein_level": "unknown"}
     return _flagged(fixed, "check_sugar_or_starch")
+
+
+_RICE_STUFFED: Final[Words] = (
+    f"{_VINE_LEAVES[0]}|כרוב ממולא|עלי כרוב|גלילות כרוב|סרמה|סרמלה"
+    "|פלפל ממולא|פלפלים ממולאים|(?:פלפל|פלפלים|כרוב) במילוי",
+    f"{_VINE_LEAVES[1]}|stuffed (?:(?:red|green|bell|sweet) )?(?:peppers?|cabbage"
+    "(?: (?:leaves|rolls?))?)|cabbage rolls?|(?:peppers?|cabbage) stuffed|sarmale?",
+)
+_RICE: Final = anywhere("אורז|rice")
+_OF_THE_FILLING: Final = re.compile(
+    r"(?<![א-ת])[ושהבכלמ]{0,3}(?:בשר|בקר|טלה|כבש|עוף|הודו|טחון|טחונה|קצוץ|קציצה"
+    r"|קציצות|אורז|מילוי|ממולא|ממולאים|ממולאת|ממולאות|כרוב|פלפל|פלפלים|עלי|גפן|עם|של)"
+    r"(?![א-ת])"
+    r"|\b(?:minced|ground|meat|beef|lamb|chicken|turkey|rice|stuffed|stuffing|filling"
+    r"|filled|cabbage|peppers?|leaves|rolls?|vine|grape|with|and|of)\b|[\W\d_]+",
+    re.IGNORECASE,
+)
+"""The words that show no more than the filling and what holds it."""
+_MORE_WHEAT: Final = anywhere(
+    "פריקה|פריקי|גריסים|סולת|סויה|לחם|קמח|freekeh|farro|semolina|soy|bread|flour"
+)
+
+
+def _no_flour_beside_the_rice(record: Record, line: MenuLine) -> Record:
+    """Rice holds the filling of a stuffed cabbage, pepper or vine leaf together, so
+    its minced meat is no question of flour (unit row 79). Any word of wheat keeps
+    the question."""
+    text, said = line.everything, shown_by(record, Group.GLUTEN)
+    if (
+        record["item_type"] != "dish"
+        or record["groups"][Group.GLUTEN] != Role.POSSIBLE
+        or not find(*_RICE_STUFFED).search(line.name)
+        or not _RICE.search(line.text)
+        or WHEAT_WORDS.search(text)
+        or _MORE_WHEAT.search(text)
+        or _OF_THE_FILLING.sub("", find(*_RICE_STUFFED).sub(" ", said))
+    ):
+        return record
+    flags = [f for f in record["carb_flags"] if f != "check_binder"]
+    return {**put(record, {Group.GLUTEN: Role.NONE}), "carb_flags": flags}
 
 
 # --- A sweet spoon on top -----------------------------------------------------------
@@ -906,10 +1048,13 @@ def before_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
             _milk_of_eggs,
             _plain_ice_cream,
             _bun_has_no_milk,
+            _egg_of_a_souffle,
+            _a_challah_alone,
             _fried_potatoes,
             _cheese_of_a_pizza,
             _flour_is_refined,
             _rice_in_the_leaves,
+            _no_flour_beside_the_rice,
             _sweet_spoon,
             _sugar_of_a_cocktail,
             _egg_of_a_wok,
@@ -926,6 +1071,7 @@ def after_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
         (
             _plain_sausage,
             _which_cheese_on_a_pizza,
+            _white_sauce_is_a_question,
             _side_with_no_name,
             _filling_in_the_description,
             _starter_is_a_dip,
