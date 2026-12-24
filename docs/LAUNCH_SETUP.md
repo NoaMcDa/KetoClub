@@ -13,10 +13,12 @@ is done already.
 | The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts up to a day late, so a bad month can reach about **$12.50**. An attack on that day could cost more: about $5 from one computer, and tens of dollars from many |
 | The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** until the trial ends |
 | The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
+| Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$7 a month**, or what you bought in advance if that is less |
 | Google sign-in, App Check, GitHub | $0 | $0 |
 | Apple and the stores | Not needed for the web | $0 |
 
-The $10 is one limit for everything in the server's project together. The
+The $10 is one limit for everything in the server's project together. Haiku is
+not in it, because Anthropic bills it: step 8 says how to keep both under $10. The
 numbers are explained in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md),
 sections 1 and 3. Nobody has seen a real bill yet.
 
@@ -24,7 +26,7 @@ sections 1 and 3. Nobody has seen a real bill yet.
 
 ### 1. Protect your accounts
 
-- **Where:** the security page of your Google, GitHub and Hugging Face
+- **Where:** the security page of your Google, GitHub and Anthropic
   accounts.
 - **Do:** turn on two-step sign-in with an app or a passkey, not SMS.
 - **Cost:** free. **At most:** $0.
@@ -106,7 +108,46 @@ You need it to open the review page: reports, and menus that wait for you.
 - **Cost:** free (6 stored keys are free, then 6 cents each a month).
   **At most:** inside the $10 limit.
 
-### 8. Press the Deploy button for the server
+### 8. Make the dish reader's key
+
+All thirteen preferences go up together (D95), and Claude Haiku reads the
+dishes for them. Its key comes from Anthropic, not from Google.
+
+- **Where:** <https://platform.claude.com>. With a **Claude Max** plan, first
+  link it to the credit that comes with the plan: claude.ai → **Settings** →
+  **Billing**. A new subscriber can do this after 7 days. A **Pro** plan has no
+  such credit, so there you buy some in advance.
+- **Do:** set the monthly spending limit there to **$7** and leave
+  **auto-reload off**. Make a key. Store it in the black window with the command
+  in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 2, under the
+  name `ketoclub-anthropic-api-key`. **Then run the script of step 3 again**, so
+  that the server may read it.
+- **If you pay for this credit**, lower Google's limit to $3 with the command at
+  the top of the same section, so that both together stay under $10.
+- Never send the key to anyone, and never put it in GitHub.
+- **Cost:** making a key is free. **At most:** what you bought, or the plan's
+  credit. When it is used up the requests stop.
+
+### 9. Check the dish reader once
+
+It passed our check, but not yet in the way the server asks it (D93, D94).
+
+- **Do:** only after your yes to this run. The command is in
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on".
+- **Cost:** about 4 cents. **At most:** 26 cents.
+- **If it does not pass, stop here.** Then you choose: wait, or go up with keto
+  only.
+
+### 10. Turn the preferences on
+
+- **Where:** GitHub, where you copied the names in step 4.
+- **Do:** add all four in one sitting: `KETOCLUB_DIET_PREFERENCES` = `true`,
+  `KETOCLUB_FACTS_PROVIDER` = `Anthropic`, `FACTS_ENGINE` = `model`,
+  `FACTS_MODEL` = `claude-haiku-5-5`.
+- **Cost:** nothing by itself. After the upload, about one cent for each new
+  menu. **At most:** $7 a month. Then the dish reader stops until the next month.
+
+### 11. Press the Deploy button for the server
 
 - **Where:** GitHub → **Actions** → **Deploy** → **Run workflow**. Choose
   **server**. Then open the run and **approve** it.
@@ -114,7 +155,7 @@ You need it to open the review page: reports, and menus that wait for you.
   free. **At most:** the $10 limit.
 - This is the first moment the server is online.
 
-### 9. Finish the emails and test the off switch
+### 12. Finish the emails and test the off switch
 
 - **Where:** the black window again.
 - **Do:** type the `gcloud config set project` line of step 7 again. Then run
@@ -131,18 +172,28 @@ You need it to open the review page: reports, and menus that wait for you.
 - **Do not go on if the email does not arrive or the switch does not work.**
 - **Cost:** free. **At most:** inside the $10 limit.
 
-### 10. Press the Deploy button for the web app
+### 13. Press the Deploy button for the web app
 
-- **Where:** as in step 8, and choose **web app**. The site's address is in
+- **Where:** as in step 11, and choose **web app**. The site's address is in
   [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1.
 - **Cost:** free. **At most:** $0.
 
-### 11. Try it before you tell people
+### 14. Try it before you tell people
 
 - **Where:** your phone.
 - **Do:** the list in [`RELEASE.md`](RELEASE.md), section 1, "After it, on the
   real site". The review page is the site's address with `/admin` at the end.
 - **Cost:** free. **At most:** inside the $10 limit.
+
+### 15. Read the launch restaurants
+
+After the approved restaurants are on the map, each is read once, so that every
+pin says how it suits each preference.
+
+- **Do:** only after your yes to the amount, which the first command prints:
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 5.
+- **Cost:** about half a dollar for 42 restaurants, a rough guess. **At most:**
+  the amount you approve.
 
 ## Not now
 
