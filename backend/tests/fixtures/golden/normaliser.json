@@ -1633,6 +1633,54 @@
   },
   {
     "containsHebrew": false,
+    "in": "fava beans",
+    "isRemovalOptionValue": false,
+    "normalised": "fava beans"
+  },
+  {
+    "containsHebrew": false,
+    "in": "refried beans",
+    "isRemovalOptionValue": false,
+    "normalised": "refried beans"
+  },
+  {
+    "containsHebrew": false,
+    "in": "black-eyed peas",
+    "isRemovalOptionValue": false,
+    "normalised": "black eyed peas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "frijoles",
+    "isRemovalOptionValue": false,
+    "normalised": "frijoles"
+  },
+  {
+    "containsHebrew": false,
+    "in": "bruschetta",
+    "isRemovalOptionValue": false,
+    "normalised": "bruschetta"
+  },
+  {
+    "containsHebrew": false,
+    "in": "bruschettas",
+    "isRemovalOptionValue": false,
+    "normalised": "bruschettas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "crostini",
+    "isRemovalOptionValue": false,
+    "normalised": "crostini"
+  },
+  {
+    "containsHebrew": false,
+    "in": "floured",
+    "isRemovalOptionValue": false,
+    "normalised": "floured"
+  },
+  {
+    "containsHebrew": false,
     "in": "buckwheat",
     "isRemovalOptionValue": false,
     "normalised": "buckwheat"
@@ -2095,6 +2143,18 @@
   },
   {
     "containsHebrew": false,
+    "in": "Please leave out the bread and add salad or vegetables instead.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the bread and add salad or vegetables instead"
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please cook it without the flour coating.",
+    "isRemovalOptionValue": false,
+    "normalised": "please cook it without the flour coating"
+  },
+  {
+    "containsHebrew": false,
     "in": "Please leave out the buckwheat and add double vegetables instead.",
     "isRemovalOptionValue": false,
     "normalised": "please leave out the buckwheat and add double vegetables instead"
@@ -2272,6 +2332,12 @@
     "in": "טריקי",
     "isRemovalOptionValue": false,
     "normalised": "טריקי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טריאיקי",
+    "isRemovalOptionValue": false,
+    "normalised": "טריאיקי"
   },
   {
     "containsHebrew": true,
@@ -2752,6 +2818,72 @@
     "in": "שעועית אדומה",
     "isRemovalOptionValue": false,
     "normalised": "שעועית אדומה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פול",
+    "isRemovalOptionValue": false,
+    "normalised": "פול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לוביה",
+    "isRemovalOptionValue": false,
+    "normalised": "לוביה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לובייה",
+    "isRemovalOptionValue": false,
+    "normalised": "לובייה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פריחולס",
+    "isRemovalOptionValue": false,
+    "normalised": "פריחולס"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטה",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטות",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטת",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומח",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומח"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחת",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחים",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחות",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחות"
   },
   {
     "containsHebrew": true,
@@ -3466,6 +3598,24 @@
     "in": "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?",
     "isRemovalOptionValue": false,
     "normalised": "אפשר בבקשה בלי השעועית ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הפול ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הלוביה ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה להכין את המנה בלי הקמח?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה להכינ את המנה בלי הקמח"
   },
   {
     "containsHebrew": true,
@@ -4285,6 +4435,18 @@
   },
   {
     "containsHebrew": false,
+    "in": "khachapuri",
+    "isRemovalOptionValue": false,
+    "normalised": "khachapuri"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mamaliga",
+    "isRemovalOptionValue": false,
+    "normalised": "mamaliga"
+  },
+  {
+    "containsHebrew": false,
     "in": "chocolate",
     "isRemovalOptionValue": false,
     "normalised": "chocolate"
@@ -4714,6 +4876,18 @@
     "in": "shake",
     "isRemovalOptionValue": false,
     "normalised": "shake"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mojito",
+    "isRemovalOptionValue": false,
+    "normalised": "mojito"
+  },
+  {
+    "containsHebrew": false,
+    "in": "spritz",
+    "isRemovalOptionValue": false,
+    "normalised": "spritz"
   },
   {
     "containsHebrew": true,
@@ -6301,6 +6475,36 @@
   },
   {
     "containsHebrew": true,
+    "in": "קרם בורלה",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמ בורלה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרם ברולי",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמ ברולי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ממליגה",
+    "isRemovalOptionValue": false,
+    "normalised": "ממליגה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חצ'פורי",
+    "isRemovalOptionValue": false,
+    "normalised": "חצפורי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חאצ'פורי",
+    "isRemovalOptionValue": false,
+    "normalised": "חאצפורי"
+  },
+  {
+    "containsHebrew": true,
     "in": "בצק",
     "isRemovalOptionValue": false,
     "normalised": "בצק"
@@ -6544,6 +6748,18 @@
     "in": "גזוז",
     "isRemovalOptionValue": false,
     "normalised": "גזוז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מוחיטו",
+    "isRemovalOptionValue": false,
+    "normalised": "מוחיטו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ספריץ",
+    "isRemovalOptionValue": false,
+    "normalised": "ספריצ"
   },
   {
     "containsHebrew": false,

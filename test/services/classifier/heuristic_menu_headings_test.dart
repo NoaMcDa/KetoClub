@@ -325,5 +325,49 @@ void main() {
       final wines = await judged('יינות', ['שאטו דוגמה 2024']);
       expect(wines.dishes.single.verdict, DishVerdict.orderAsIs);
     });
+
+    test('legumes, bread slices and a floured coating need a change', () async {
+      final result = await judged('עיקריות', [
+        'ביצים עם פול',
+        'סלט לוביה',
+        'טאקו סלט עם פריחולס',
+        'ברוסקטת טונה',
+        'דג מקומח',
+        'עוף טריאיקי',
+        'Tuna bruschetta',
+        'Floured trout',
+      ]);
+      expect({
+        for (final dish in result.dishes)
+          if (dish.verdict == DishVerdict.orderAsIs) dish.name,
+      }, isEmpty);
+      expect(result.dishes, hasLength(8));
+    });
+
+    test('sweets, dough and sweet cocktails under other spellings are '
+        'skipped', () async {
+      final result = await judged('תפריט', [
+        'קרם בורלה',
+        'ממליגה עם פטריות',
+        'חצ׳פורי הבית',
+        'מוחיטו קלאסי',
+        'Crème brûlée',
+        'Spinach khachapuri',
+      ]);
+      expect([
+        for (final dish in result.dishes) dish.verdict,
+      ], List.filled(6, DishVerdict.nonKeto));
+    });
+
+    test('green beans and edamame stay as they were', () async {
+      final result = await judged('תוספות', [
+        'שעועית ירוקה בשום',
+        'Green beans',
+        'אדממה',
+      ]);
+      expect([
+        for (final dish in result.dishes) dish.verdict,
+      ], List.filled(3, DishVerdict.orderAsIs));
+    });
   });
 }

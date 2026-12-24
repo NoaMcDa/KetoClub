@@ -22,7 +22,10 @@
     "beetroot": "סלק",
     "beets": "סלק",
     "black beans": "שעועית שחורה",
+    "black-eyed peas": "לוביה",
     "bread": "לחם",
+    "bruschetta": "ברוסקטה",
+    "bruschettas": "ברוסקטה",
     "buckwheat": "כוסמת",
     "bulgur": "בורגול",
     "bun": "לחמנייה",
@@ -46,15 +49,19 @@
     "cranberries": "חמוציות",
     "cranberry sauce": "רוטב חמוציות",
     "crispy onion": "בצל מטוגן",
+    "crostini": "ברוסקטה",
     "croutons": "קרוטונים",
     "crumble": "קראמבל",
     "date honey": "דבש תמרים",
     "dates": "תמרים",
+    "fava beans": "פול",
     "flatbread": "לחם",
     "flatbreads": "לחם",
     "flavoured syrup": "סירופ",
+    "floured": "מקומח",
     "frappe": "קפה קר",
     "fries": "צ'יפס",
+    "frijoles": "פריחולס",
     "fruit": "פירות",
     "gochujang": "גוצ'וג'אנג",
     "granola": "גרנולה",
@@ -95,6 +102,7 @@
     "puree": "פירה",
     "quinoa": "קינואה",
     "red beans": "שעועית אדומה",
+    "refried beans": "פריחולס",
     "rice": "אורז",
     "sandwich": "כריך",
     "sandwiches": "כריך",
@@ -144,6 +152,9 @@
     "בצל קריספי": "crispy onion",
     "ברביקיו": "bbq",
     "ברבקיו": "bbq",
+    "ברוסקטה": "bruschetta",
+    "ברוסקטות": "bruschetta",
+    "ברוסקטת": "bruschetta",
     "ג'בטה": "bread",
     "גוצ'וג'אנג": "gochujang",
     "גוצ'וג'נג": "gochujang",
@@ -179,6 +190,7 @@
     "טורטיות": "tortilla",
     "טורטייה": "tortilla",
     "טחינה מתוקה": "sweet tahini",
+    "טריאיקי": "teriyaki",
     "טריאקי": "teriyaki",
     "טריקי": "teriyaki",
     "כוסמת": "buckwheat",
@@ -187,6 +199,8 @@
     "לאטה": "latte",
     "לאפה": "laffa",
     "לאפות": "laffa",
+    "לוביה": "black-eyed peas",
+    "לובייה": "black-eyed peas",
     "לחוח": "flatbread",
     "לחם": "toast",
     "לחמניה": "burger",
@@ -202,6 +216,10 @@
     "מירין": "teriyaki",
     "מנגו": "fruit",
     "מסבחה": "hummus",
+    "מקומח": "floured",
+    "מקומחות": "floured",
+    "מקומחים": "floured",
+    "מקומחת": "floured",
     "מקורמל": "caramelized",
     "מקורמלים": "caramelized",
     "מתקתק": "sweet sauce",
@@ -222,6 +240,7 @@
     "עמבה": "amba",
     "פוטטו": "potatoes",
     "פוטטוס": "potatoes",
+    "פול": "fava beans",
     "פומלה": "fruit",
     "פירה": "puree",
     "פירה תפו\"א": "mashed potatoes",
@@ -232,6 +251,7 @@
     "פסיפלורה": "fruit",
     "פפאיה": "fruit",
     "פרי עונתי": "fruit",
+    "פריחולס": "frijoles",
     "פרייז": "fries",
     "פרנה": "flatbread",
     "פרעצל": "bun",
@@ -680,6 +700,38 @@
       "Please leave out the beans and add steamed vegetables instead."
     ],
     [
+      "fava beans",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "refried beans",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "black-eyed peas",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "frijoles",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "bruschetta",
+      "Please leave out the bread and add salad or vegetables instead."
+    ],
+    [
+      "bruschettas",
+      "Please leave out the bread and add salad or vegetables instead."
+    ],
+    [
+      "crostini",
+      "Please leave out the bread and add salad or vegetables instead."
+    ],
+    [
+      "floured",
+      "Please cook it without the flour coating."
+    ],
+    [
       "buckwheat",
       "Please leave out the buckwheat and add double vegetables instead."
     ],
@@ -819,6 +871,10 @@
     ],
     [
       "טריקי",
+      "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
+    ],
+    [
+      "טריאיקי",
       "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
     ],
     [
@@ -1144,6 +1200,50 @@
     [
       "שעועית אדומה",
       "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "פול",
+      "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "לוביה",
+      "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "לובייה",
+      "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "פריחולס",
+      "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "ברוסקטה",
+      "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+    ],
+    [
+      "ברוסקטות",
+      "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+    ],
+    [
+      "ברוסקטת",
+      "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+    ],
+    [
+      "מקומח",
+      "אפשר בבקשה להכין את המנה בלי הקמח?"
+    ],
+    [
+      "מקומחת",
+      "אפשר בבקשה להכין את המנה בלי הקמח?"
+    ],
+    [
+      "מקומחים",
+      "אפשר בבקשה להכין את המנה בלי הקמח?"
+    ],
+    [
+      "מקומחות",
+      "אפשר בבקשה להכין את המנה בלי הקמח?"
     ],
     [
       "כוסמת",
@@ -2113,6 +2213,8 @@
       "becks",
       "blue moon",
       "shake",
+      "mojito",
+      "spritz",
       "latte",
       "iced latte",
       "cappuccino",
@@ -2188,6 +2290,8 @@
       "שייק",
       "שוקו",
       "גזוז",
+      "מוחיטו",
+      "ספריץ",
       "הפוך",
       "הפוך קר",
       "לאטה",
@@ -5248,6 +5352,8 @@
     "popcorn chicken",
     "crispy chicken",
     "halva",
+    "khachapuri",
+    "mamaliga",
     "chocolate",
     "fudge",
     "panna cotta",
@@ -5319,7 +5425,9 @@
     "peroni",
     "becks",
     "blue moon",
-    "shake"
+    "shake",
+    "mojito",
+    "spritz"
   ],
   "nonKetoBasesHe": [
     "פסטה",
@@ -5586,6 +5694,11 @@
     "אסאי",
     "סום טאם",
     "צ'ירשי",
+    "קרם בורלה",
+    "קרם ברולי",
+    "ממליגה",
+    "חצ'פורי",
+    "חאצ'פורי",
     "בצק",
     "קולה",
     "קוקה קולה",
@@ -5626,7 +5739,9 @@
     "מאלטי",
     "שייק",
     "שוקו",
-    "גזוז"
+    "גזוז",
+    "מוחיטו",
+    "ספריץ"
   ],
   "nonKetoDrinkBasesEn": [
     "cola",
@@ -5663,7 +5778,9 @@
     "peroni",
     "becks",
     "blue moon",
-    "shake"
+    "shake",
+    "mojito",
+    "spritz"
   ],
   "nonKetoDrinkBasesHe": [
     "קולה",
@@ -5705,7 +5822,9 @@
     "מאלטי",
     "שייק",
     "שוקו",
-    "גזוז"
+    "גזוז",
+    "מוחיטו",
+    "ספריץ"
   ],
   "optionAddOnGroupWordsEn": [
     "add a drink",

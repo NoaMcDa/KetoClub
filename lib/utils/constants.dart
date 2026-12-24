@@ -634,6 +634,8 @@ const String _sSweetSour =
     'Please leave out the sweet and sour sauce; it contains sugar.';
 const String _sCaramelised =
     'Please leave out the caramelised part; it is cooked with sugar.';
+const String _sToastSlices =
+    'Please leave out the bread and add salad or vegetables instead.';
 const String _sBeans =
     'Please leave out the beans and add steamed vegetables instead.';
 
@@ -814,6 +816,15 @@ const Map<String, String> carbModifiersEn = <String, String>{
   'white beans': _sBeans,
   'black beans': _sBeans,
   'red beans': _sBeans,
+  // More legumes, bread slices and a floured coating (D91).
+  'fava beans': _sBeans,
+  'refried beans': _sBeans,
+  'black-eyed peas': _sBeans,
+  'frijoles': _sBeans,
+  'bruschetta': _sToastSlices,
+  'bruschettas': _sToastSlices,
+  'crostini': _sToastSlices,
+  'floured': 'Please cook it without the flour coating.',
   'buckwheat':
       'Please leave out the buckwheat and add double vegetables '
       'instead.',
@@ -881,6 +892,7 @@ const String _sLachmaniya =
     'אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף '
     "בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?";
 const String _sKarich = 'אפשר בבקשה את המילוי בצלחת, בלי הלחם?';
+const String _sFlouredHe = 'אפשר בבקשה להכין את המנה בלי הקמח?';
 const String _sToastHe = 'אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?';
 const String _sTortiyaHe = 'אפשר בבקשה לקבל את המנה בקערה, בלי הטורטייה?';
 const String _sPitaHe = 'אפשר בבקשה לקבל את זה בצלחת, בלי הפיתה?';
@@ -940,6 +952,7 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'תפוח אדמה מתוק': _sBatata,
   'טריאקי': _sTeriyakiHe,
   'טריקי': _sTeriyakiHe,
+  'טריאיקי': _sTeriyakiHe,
   'דבש': _sDvash,
   'זיגוג דבש': 'אפשר בבקשה להכין את המנה בלי זיגוג הדבש?',
   'חרדל דבש': 'אפשר בבקשה בלי רוטב חרדל־דבש? אפשר שמן זית ולימון בצד במקום.',
@@ -1052,6 +1065,19 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'שעועית לבנה': _sBeansHe,
   'שעועית שחורה': _sBeansHe,
   'שעועית אדומה': _sBeansHe,
+  // More legumes, bread slices and a floured coating (D91). `פול` finds the
+  // dish of fava beans; `פולי סויה` is another word to the strict pattern.
+  'פול': 'אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?',
+  'לוביה': 'אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?',
+  'לובייה': 'אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?',
+  'פריחולס': _sBeansHe,
+  'ברוסקטה': _sToastHe,
+  'ברוסקטות': _sToastHe,
+  'ברוסקטת': _sToastHe,
+  'מקומח': _sFlouredHe,
+  'מקומחת': _sFlouredHe,
+  'מקומחים': _sFlouredHe,
+  'מקומחות': _sFlouredHe,
   'כוסמת': 'אפשר בבקשה בלי הכוסמת, ועם כפול ירקות במקום?',
   'רייס': _sOrez,
   'מסבחה': 'אפשר בבקשה בלי המסבחה, ועם טחינה או סלט ירוק במקום?',
@@ -1260,6 +1286,14 @@ const Map<String, String> carbModifierCounterpartsEn = <String, String>{
   'white beans': 'שעועית לבנה',
   'black beans': 'שעועית שחורה',
   'red beans': 'שעועית אדומה',
+  'fava beans': 'פול',
+  'refried beans': 'פריחולס',
+  'black-eyed peas': 'לוביה',
+  'frijoles': 'פריחולס',
+  'bruschetta': 'ברוסקטה',
+  'bruschettas': 'ברוסקטה',
+  'crostini': 'ברוסקטה',
+  'floured': 'מקומח',
   'buckwheat': 'כוסמת',
   'latte': 'לאטה',
   'iced latte': 'הפוך קר',
@@ -1301,6 +1335,7 @@ const Map<String, String> carbModifierCounterpartsHe = <String, String>{
   'תפוח אדמה מתוק': 'sweet potato',
   'טריאקי': 'teriyaki',
   'טריקי': 'teriyaki',
+  'טריאיקי': 'teriyaki',
   'דבש': 'honey',
   'זיגוג דבש': 'honey',
   'חרדל דבש': 'honey',
@@ -1382,6 +1417,17 @@ const Map<String, String> carbModifierCounterpartsHe = <String, String>{
   'שעועית לבנה': 'white beans',
   'שעועית שחורה': 'black beans',
   'שעועית אדומה': 'red beans',
+  'פול': 'fava beans',
+  'לוביה': 'black-eyed peas',
+  'לובייה': 'black-eyed peas',
+  'פריחולס': 'frijoles',
+  'ברוסקטה': 'bruschetta',
+  'ברוסקטות': 'bruschetta',
+  'ברוסקטת': 'bruschetta',
+  'מקומח': 'floured',
+  'מקומחת': 'floured',
+  'מקומחים': 'floured',
+  'מקומחות': 'floured',
   'כוסמת': 'buckwheat',
   'רייס': 'rice',
   'מסבחה': 'hummus',
@@ -1495,6 +1541,9 @@ const List<String> nonKetoDrinkBasesEn = <String>[
   // Issue #525: `milkshake` is a base of its own; a "vanilla shake" or a
   // "protein shake" was green on labelled menus.
   'shake',
+  // Cocktails that are always made with sugar or syrup (D91).
+  'mojito',
+  'spritz',
 ];
 
 /// Dough, English: a dish built on dough — a pizza, a calzone, dough
@@ -1628,6 +1677,7 @@ const List<String> nonKetoBasesEn = <String>[
   // (see [ketoQualifierGuardsEn]); `mousse` is guarded against the
   // savoury mousses. A truffle on its own is a mushroom, so only the
   // chocolate one is here.
+  'khachapuri', 'mamaliga', // D91
   'chocolate', 'fudge', 'panna cotta', 'profiterole', 'candy', 'candies',
   'chocolate truffle', 'praline', 'mousse', 'biscuit', 'eclair',
   'cannoli', 'gelato', 'sorbet', 'marshmallow', 'toffee', 'nutella',
@@ -1704,6 +1754,8 @@ const List<String> nonKetoDrinkBasesHe = <String>[
   // Sweet drinks that are not a brand: a shake that is not written
   // `מילקשייק`, chocolate milk, a syrup soda.
   'שייק', 'שוקו', 'גזוז',
+  // Cocktails that are always made with sugar or syrup (D91).
+  'מוחיטו', 'ספריץ',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1865,6 +1917,9 @@ const List<String> nonKetoBasesHe = <String>[
   'טפיוקה', 'קרמל', "מוצ'י", 'מרנג', "צ'ורוס", 'לוטוס', 'אוראו', 'כנאפה',
   'בקלוואה', 'שיבולת שועל', 'ריבת חלב', 'פודינג', 'אסאי',
   'סום טאם', "צ'ירשי",
+  // Spellings and dishes the rules called safe (D91). The normaliser turns
+  // every geresh into one, so `חצ׳פורי` is found too.
+  'קרם בורלה', 'קרם ברולי', 'ממליגה', "חצ'פורי", "חאצ'פורי",
   // Dough itself: see [doughBasesHe]. After `בצק עלים` in this list, so
   // that longer trigger keeps its own label where both start together.
   ...doughBasesHe,
