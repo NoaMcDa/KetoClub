@@ -112,7 +112,8 @@ void main() {
       await tapAndSettle(tester, find.text('Example bistro'));
       await _rest(tester);
 
-      // Assert: the map is there, with its pin and its card.
+      // Assert: the map is there, with its pin and its card. A wide window
+      // has the card in the List too.
       expect(find.byKey(mapSearchResultsKey), findsNothing);
       expect(
         find.descendant(of: find.byType(MapPin), matching: find.text('6.4')),
@@ -123,7 +124,7 @@ void main() {
           of: find.byType(RestaurantCard),
           matching: find.text('Example bistro'),
         ),
-        findsOneWidget,
+        findsWidgets,
       );
     });
   });
