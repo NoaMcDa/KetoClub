@@ -326,7 +326,8 @@ The fifth wording of the instructions (D90) is about 7,600 tokens by the same
 guess. That adds about 5,000 tokens to the four requests, and the word `unsure`
 adds about 5 to the answer for each dish. The table below is from before it: at
 the prices of the first two models the difference is about $0.001, and at most
-about $0.015 (Helium).
+about $0.015 (Helium). The sixth wording (D98) is about 8,400 tokens, 800 more a
+request, and has not been measured.
 
 Output is the real unknown. Two cases:
 
