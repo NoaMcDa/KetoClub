@@ -116,7 +116,7 @@ parts of it that are not built.
 | The server | Python and FastAPI, `backend/` | Google Cloud Run: at most one instance, which sleeps when nobody asks |
 | The store | Firestore. A local server and the tests use SQL through the same interface (D47) | In the server's project |
 | Keton | Komeet's own trained model. It judges keto (D31, D43) | Inside the server, on its processor. Off by default (`CLASSIFIER_ENGINE`) |
-| The paid model | Reads what is in a dish, for the other preferences, and for keto too where it is switched on (§9, D82) | At Google, asked by the server with its own identity and no key (D75). Off by default (`FACTS_ENGINE`), and no model is chosen |
+| The paid model | Reads what is in a dish, for the other preferences, and for keto too where it is switched on (§9, D82) | At Google, asked by the server with its own identity and no key (D75). Off by default (`FACTS_ENGINE`), and the model is Claude Haiku 5.5 (D93) |
 | The map's file | A ready-made list of the restaurants, made at each deploy (D72) | Beside the web app |
 
 **The server is a helper and never a condition.** A build with no
@@ -1830,9 +1830,10 @@ Komeet asks a language model for one thing only: **what is in a dish** (D64). Th
 model never gives a verdict. The rules of `docs/DIET_PROFILES.md` turn the facts
 into verdicts, on the device.
 
-**It is off.** `FACTS_ENGINE` is `off` by default, no model is chosen, and the
-server has never sent a request to one. Turning it on needs the owner's yes, with the
-exact cost and the monthly maximum stated first (D65). Keto does not use it. Keton
+**It is off.** `FACTS_ENGINE` is `off` by default, the chosen model is
+Claude Haiku 5.5 (D93), and the server has never sent a request to it. Turning it on
+needs one more passed check, through the server itself (D93), and the owner's yes,
+with the exact cost and the monthly maximum stated first (D65). Keto does not use it. Keton
 and the word rules answer keto, and they use no prompt (§6.2).
 
 Only the server may ask a model, and only from `backend/app/facts_model/`. A test
@@ -2314,7 +2315,7 @@ earlier text: the file is the record of why.
 | D78 | [The owner's eleven answers on the diet rules](docs/decisions/D78.md) | In force, amended by D80 and D82; off by default with the facts engine |
 | D79 | [The logo is a comet that is also a map pin, and the loader is its landing](docs/decisions/D79.md) | In force |
 | D80 | [The bread rule, and what the menu's own words settle](docs/decisions/D80.md) | In force, amended by D82 and D89; off by default with the facts engine |
-| D81 | [Claude Haiku through the server's own Google project](docs/decisions/D81.md) | In force; off by default, and no model is chosen |
+| D81 | [Claude Haiku through the server's own Google project](docs/decisions/D81.md) | In force; off by default. The model is chosen in D93 |
 | D82 | [Keto is answered from the dish facts too, where a build reads them](docs/decisions/D82.md) | In force; off by default with the facts engine |
 | D83 | [The launch: the web first, with the community features on](docs/decisions/D83.md) | In force; not launched |
 | D84 | [One database: Firestore only](docs/decisions/D84.md) | Decided, not built |
@@ -2325,6 +2326,7 @@ earlier text: the file is the record of why.
 | D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force; off by default with the facts engine |
 | D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
 | D92 | [A pizza whose cheese is not named does not fit lactose free](docs/decisions/D92.md) | In force; off by default with the facts engine |
+| D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 
 ---

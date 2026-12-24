@@ -2,7 +2,8 @@
 
 **Status: the rules are decided (decision D64 in `architecture.md`). The
 owner answered the open questions on 2026-12-22. Nothing in the app or the
-server uses them yet, and the model that fills the facts is not chosen.**
+server uses them yet, and the model that fills the facts (Claude Haiku 5.5,
+D93) is not switched on.**
 
 **Version 2, 2026-12-22.** Version 1 was written the same day from general
 knowledge. The owner said it lacked research. A research round followed
