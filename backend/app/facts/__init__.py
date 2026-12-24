@@ -34,6 +34,8 @@ and its note are gone.
 * :mod:`app.facts.bread` holds the owner's bread rule (D80).
 * :mod:`app.facts.dish_table` holds what such a dish usually hides and its
   menu does not write (D77).
+* :mod:`app.facts.doubts` turns what the reader was not sure of into a question
+  (D90).
   Between them these steps add the five keys of a record that no model is
   asked for (D78, D80).
 * :mod:`app.facts.profiles` holds :func:`~app.facts.profiles.verdict`,

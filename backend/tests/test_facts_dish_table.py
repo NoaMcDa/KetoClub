@@ -163,7 +163,10 @@ def test_what_is_not_a_dish_gets_nothing() -> None:
 def test_a_row_is_about_its_own_item_types() -> None:
     drink = facts(item_type="drink")
     assert with_usual(drink, name="קובה ליברה") == drink
-    assert _groups(drink, name="אייס קפה") == {"added_sugar": "possible"}
+    assert _groups(drink, name="אייס קפה") == {
+        "added_sugar": "possible",
+        "dairy": "possible",
+    }
 
 
 def test_an_option_the_menu_offers_is_left_alone() -> None:

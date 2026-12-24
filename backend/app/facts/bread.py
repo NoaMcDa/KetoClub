@@ -58,7 +58,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 6
+LOGIC_VERSION: Final = 7
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -70,9 +70,16 @@ WHEAT: Final = (Group.GLUTEN, Group.GRAINS, Group.REFINED_GRAIN)
 
 _SANDWICH: Final[Words] = (
     "כריך|כריכים|כריכון|כריכונים|כריכוני"
+    "|קרוק (?:מסייה|מסיה|מאדאם|מדאם)|באן מי"
     "|ס[א]?נדו?ו?[יב]י?ץ'|ס[א]?נדו?ו?[יב]י?צ'(?:ים|ון|ונים)?|פריקסה|פריקסות",
-    "sandwich(?:es)?|panini|paninis|fricasse",
+    "sandwich(?:es)?|panini|paninis|fricasse|croque (?:monsieur|madame)"
+    "|reuben|banh mi|po'?boys?",
 )
+BLT: Final = re.compile(
+    r"(?<![A-Za-z])b\.?l\.?t(?![A-Za-z])|(?<![א-ת])בי ?אל ?טי(?![א-ת])", re.IGNORECASE
+)
+"""A sandwich by its name, also with dots. Under a heading of burgers alone it is
+a burger with bacon."""
 _LOAF: Final[Words] = (
     "באגט|באגטים|בגט|בגטים|ג'בטה|ג'בטות|צ'אבטה|בייגל|בייגלים|בייגלס",
     "baguettes?|ciabattas?|bagels?",
@@ -303,6 +310,11 @@ def _by_name(record: Mapping[str, Any], line: MenuLine) -> _Kind | None:
         rolled = find(*ROLL).search(name) is not None and not too
         return _Kind.THE_DISH if rolled else _Kind.ASK
     if any(_used(name, words, Use.IN) for words in (_LOAF, _WRAP, _TACO)):
+        return _Kind.THE_DISH
+    if BLT.search(name) and (
+        find(*_BURGER).search(line.category) is None
+        or find(*_SANDWICH).search(line.category) is not None
+    ):
         return _Kind.THE_DISH
     if find(*_BURGER).search(name) and not _used(name, _SANDWICH, Use.IS):
         return _Kind.COMES_OFF

@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from app.facts import bread, menu_says, reading
+from app.facts import bread, doubts, menu_says, reading
 from app.facts.menu_says import after_the_table, before_the_table
 from app.facts.menu_words import MenuLine
 from app.facts.profiles import verdict
@@ -958,6 +958,7 @@ def test_the_fingerprint_holds_the_word_lists_and_the_versions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert len(READING_FINGERPRINT) == 64
+    assert "LOGIC_VERSION" in dict(reading._words_of(doubts))
     words = dict(reading._words_of(bread))
     assert "כריכון" in words["_SANDWICH"]
     assert words["LOGIC_VERSION"] == str(bread.LOGIC_VERSION)

@@ -1854,6 +1854,7 @@ One record for each dish, in the shape of
 `backend/app/facts/dish_facts.schema.json` (version 3): the kind of item, a role for
 each of 14 ingredient groups, the level of protein and of carbohydrate, and the facts
 that Keton's rules use. `docs/DIET_PROFILES.md` section 3 explains each field.
+Beside each record the model may give `unsure`, the facts it had to guess (D90).
 Providers accept a smaller schema language than ours, so `schema.py` writes a simpler
 copy for them. The full schema still checks the answer.
 
@@ -1890,7 +1891,10 @@ An answer is data from outside, and nothing in it is an instruction.
 3. Where a contradiction has exactly one careful reading, the code mends it.
 4. Code then corrects it by the menu's own words and the owner's rule about bread
    (D80), and adds what such a dish usually hides (D77).
-5. A dish with no good record is asked for once more. If that fails too, it is
+5. Beside the facts the model names what it had to guess (`unsure`). Such a guess
+   about gluten, dairy, meat, fish, shellfish or egg becomes "ask" in the record,
+   unless the menu's own words settle it (D90).
+6. A dish with no good record is asked for once more. If that fails too, it is
    "unread", and the app shows it with no verdict.
 
 **On the device**, for every analysis that the server sends, Keton's too:
@@ -2317,6 +2321,7 @@ earlier text: the file is the record of why.
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
 | D88 | [The server answers before Keton is loaded](docs/decisions/D88.md) | In force; [D85](docs/decisions/D85.md) may end it |
 | D89 | [What to say of a dish that the menu describes only in part](docs/decisions/D89.md) | In force; off by default with the facts engine |
+| D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force; off by default with the facts engine |
 | D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
 
 ---

@@ -72,7 +72,7 @@ from app.facts.menu_words import (
 from app.facts.names import Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 3
+LOGIC_VERSION: Final = 4
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -250,7 +250,7 @@ def _meat_by_name(record: Record, line: MenuLine) -> Record:
 
 _OF_THE_SEA: Final = (Group.FISH_SEAFOOD, Group.SHELLFISH)
 _CURED: Final = (Group.MEAT, Group.PROCESSED_MEAT)
-_ANIMALS_BY_NAME: Final[tuple[tuple[Words, tuple[Group, ...]], ...]] = (
+ANIMALS_BY_NAME: Final[tuple[tuple[Words, tuple[Group, ...]], ...]] = (
     (
         (
             "דניס|לברק|מוסר|מוסר ים|אינטיאס|פורל|לוקוס|ברבוניה|ברבוניות|ברבונים|מושט"
@@ -300,6 +300,8 @@ NAMED_LIKE_IT: Final = re.compile(
 )
 _ADDED: Final = re.compile(
     r"להוסיף|(?<![א-ת])ה?תוספ(?:ת|ות)(?![א-ת])|להמיר|להחליף"
+    r"|(?<![א-ת])(?:ניתן|אפשר) (?:גם )?(?:להזמין )?עם(?![א-ת])"
+    r"|\b(?:can|may) (?:also )?be (?:ordered|served) with\b|\bavailable with\b"
     r"|\+|\b(?:add|extra|additional|optional|swap)\b",
     re.IGNORECASE,
 )
@@ -311,7 +313,7 @@ _A_DANISH: Final = re.compile(
 )
 """A "דניס" that is a Danish pastry after all, written with the wrong letter."""
 ANY_ANIMAL: Final[Words] = tuple(  # type: ignore[assignment]
-    "|".join(words[i] for words, _ in _ANIMALS_BY_NAME) for i in (0, 1)
+    "|".join(words[i] for words, _ in ANIMALS_BY_NAME) for i in (0, 1)
 )
 
 
@@ -337,7 +339,7 @@ def _named_animal(record: Record, line: MenuLine) -> Record:
         return record
     off, fixed = _off(line), record
     vegan = Group.EGG in off
-    for words, groups in _ANIMALS_BY_NAME:
+    for words, groups in ANIMALS_BY_NAME:
         if vegan or not off.isdisjoint(groups):
             continue
         for field in (line.name, line.description):
