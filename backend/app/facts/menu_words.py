@@ -109,7 +109,10 @@ MARKS: Final[tuple[Mark, ...]] = (
     _VEGAN,
     _VEGETARIAN,
     _NO_GLUTEN,
-    Mark("ללא חלב|ללא מוצרי חלב|dairy free", frozenset({Group.DAIRY})),
+    Mark(
+        "ללא חלב|ללא מוצרי חלב|פרווה|dairy free|parve|pareve",
+        frozenset({Group.DAIRY}),
+    ),
     Mark(
         "ללא סוכר|ללא תוספת סוכר|sugar free|no added sugar",
         frozenset({Group.ADDED_SUGAR}),

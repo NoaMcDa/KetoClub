@@ -2339,6 +2339,7 @@ earlier text: the file is the record of why.
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
+| D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
 | D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
 
 ---
