@@ -5,7 +5,8 @@ import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 
 /// The signed-in contributor's own profile on Komeet's backend
-/// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`.
+/// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`, and
+/// `POST /v1/me/pass` (D105).
 ///
 /// Every method answers a sealed result and never throws.
 abstract interface class AccountClient {
@@ -21,6 +22,9 @@ abstract interface class AccountClient {
     required String? nickname,
     required bool anonymous,
   });
+
+  /// Opens a pass with [code], and answers the profile with it.
+  Future<ProfileResult> openPass(String code);
 
   /// Deletes the account: the profile and the Firebase user, on the
   /// backend.
@@ -91,15 +95,19 @@ final class NoAccountClient implements AccountClient {
   }) async => const ProfileFailed(AccountFailureReason.notConfigured);
 
   @override
+  Future<ProfileResult> openPass(String code) async =>
+      const ProfileFailed(AccountFailureReason.notConfigured);
+
+  @override
   Future<DeletionResult> delete() async =>
       const DeletionFailed(AccountFailureReason.notConfigured);
 }
 
 /// [AccountClient] over Komeet's backend: the profile routes, sent through
 /// [AccountRequests], which says what goes with each and what a failure
-/// reads as. A [save], the one write here that the backend guards with App
-/// Check (D52), carries the build's App Check token; a [read] and a [delete]
-/// never do.
+/// reads as. A [save] and an [openPass], the writes here that the backend
+/// guards with App Check (D52), carry the build's App Check token; a [read]
+/// and a [delete] never do.
 final class BackendAccountClient implements AccountClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
   /// with tokens from [authService] and, on a [save], an App Check
@@ -139,6 +147,16 @@ final class BackendAccountClient implements AccountClient {
       'PUT',
       _route,
       body: <String, Object?>{'nickname': nickname, 'anonymous': anonymous},
+      proveApp: true,
+    ),
+  );
+
+  @override
+  Future<ProfileResult> openPass(String code) async => _profile(
+    await _requests.send(
+      'POST',
+      '$_route/pass',
+      body: <String, Object?>{'code': code},
       proveApp: true,
     ),
   );

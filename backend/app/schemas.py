@@ -2,7 +2,7 @@
 
 import base64
 import binascii
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
@@ -45,7 +45,8 @@ class ErrorResponse(BaseModel):
     """Body of every error the backend itself originates: ``{reason,
     status_code}``. A scan that gave no dish because a photo was too small
     (``tooSmall``, #588) also names the pages, from 1, as ``tooSmallPages``
-    and ``unreadPages``, each written only when not empty, so every other
+    and ``unreadPages``, and ``passSpent`` the day new menus come again as
+    ``againOn`` (D105), each written only when there is one, so every other
     error keeps exactly its two keys."""
 
     reason: str
@@ -56,6 +57,7 @@ class ErrorResponse(BaseModel):
     unread_pages: list[int] | None = Field(
         default=None, serialization_alias="unreadPages"
     )
+    again_on: date | None = Field(default=None, serialization_alias="againOn")
 
 
 ImageMimeType = Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]

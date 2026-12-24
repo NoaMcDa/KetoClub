@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
@@ -9,6 +10,9 @@ import 'package:ketoclub/utils/diet_rules.dart';
 import 'package:ketoclub/widgets/diet_menu_copy.dart';
 
 void main() {
+  // The app's localizations load the names of the months; a plain test must.
+  setUpAll(initializeDateFormatting);
+
   for (final l10n in <AppLocalizations>[
     AppLocalizationsEn(),
     AppLocalizationsHe(),
@@ -24,6 +28,22 @@ void main() {
           for (final reason in MenuFactsFailureReason.values)
             menuFactsFailureMessage(l10n, reason),
         ]);
+      });
+
+      test('a spent pass names the day more menus come (D105)', () {
+        final text = menuFactsFailureMessage(
+          l10n,
+          MenuFactsFailureReason.passSpent,
+          againOn: DateTime(2027, 1, 23),
+        );
+
+        expect(text, contains('23'));
+        expect(
+          text,
+          isNot(
+            menuFactsFailureMessage(l10n, MenuFactsFailureReason.passSpent),
+          ),
+        );
       });
 
       test('every group of ingredients has a name of its own', () {

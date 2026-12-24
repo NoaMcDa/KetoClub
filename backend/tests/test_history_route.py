@@ -40,7 +40,7 @@ class _Passes:
 
 
 class _SettingsWithPasses:
-    """The app's settings with ``MENU_PASS`` on, which comes with #903."""
+    """The app's settings with ``MENU_PASS`` on (D105)."""
 
     MENU_PASS = True
 
@@ -223,6 +223,23 @@ def test_a_renewed_pass_keeps_the_copy_longer(client: TestClient) -> None:
     assert client.portal is not None
     record = client.portal.call(state.history.get, _UID, datetime.now(UTC))
     assert record.expires_at == passes.ends_at + KEPT_AFTER_PASS
+
+
+def test_the_code_of_a_real_pass_opens_the_sync() -> None:
+    """Against the store of D105 itself, and not the stand-in above."""
+    with _client(MENU_PASS=True) as client:
+        state: Any = client.app.state  # type: ignore[attr-defined]
+        assert _post(client, _LIKE).status_code == 403
+
+        assert client.portal is not None
+        code = client.portal.call(state.passes.make_code, "days30", datetime.now(UTC))
+        opened = client.post("/v1/me/pass", json={"code": code}, headers=_NOA)
+        assert opened.status_code == 200
+
+        assert _post(client, _LIKE).status_code == 200
+        ends_at = client.portal.call(state.passes.pass_ends_at, _UID)
+        record = client.portal.call(state.history.get, _UID, datetime.now(UTC))
+        assert record.expires_at == ends_at + KEPT_AFTER_PASS
 
 
 async def test_who_may_sync() -> None:

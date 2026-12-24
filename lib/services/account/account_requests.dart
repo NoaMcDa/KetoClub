@@ -30,7 +30,8 @@ final class AccountRefused extends AccountAnswer {
 }
 
 /// Sends the signed-in person's own requests to Komeet's backend
-/// (architecture.md D50, D104): the profile's and the synced history's.
+/// (architecture.md D50, D104): the profile's, the
+/// pass's and the synced history's.
 ///
 /// Each carries a fresh Firebase ID token from [AuthService.idToken] as
 /// `Bearer`, and is sent only while someone is signed in. With `proveApp` it
@@ -57,6 +58,7 @@ final class AccountRefused extends AccountAnswer {
 ///   [AccountFailureReason.identityUnavailable].
 ///   `403 passRequired`, `409 otherAccount` and `413 historyFull`: the
 ///   history's own reasons (D104).
+///   A code that opened no pass: the reason the backend names (D105).
 ///   `422` naming a nickname problem: that problem. Anything else, or a
 ///   body of another shape: [AccountFailureReason.badResponse].
 final class AccountRequests {
@@ -154,6 +156,9 @@ final class AccountRequests {
       (401, 'appCheckRequired') => AccountFailureReason.appNotVerified,
       (401, _) => AccountFailureReason.signedOut,
       (429, _) => AccountFailureReason.rateLimited,
+      (404, 'passCodeUnknown') => AccountFailureReason.passCodeUnknown,
+      (409, 'passCodeUsed') => AccountFailureReason.passCodeUsed,
+      (410, 'passCodeEnded') => AccountFailureReason.passCodeEnded,
       (404, _) => AccountFailureReason.serverNotConfigured,
       (503, 'notConfigured') => AccountFailureReason.serverNotConfigured,
       (503, 'identityUnavailable') => AccountFailureReason.identityUnavailable,

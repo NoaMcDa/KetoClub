@@ -9,8 +9,10 @@ take ``app.accounts.dependencies.require_user`` instead and accept exactly
 ``Authorization: Bearer <Firebase ID token>``, and the operator's
 ``/v1/admin/*``, which takes ``ADMIN_TOKEN``, and ``POST /v1/reports``,
 where a signed-in diner's token is optional and only says whether the owner
-trusts the reporter (``optional_authorization``, D63). A route a contributor needs an
-account for takes ``require_user``; any other keeps this guard.
+trusts the reporter (``optional_authorization``, D63). ``POST /v1/facts``
+reads the header only while ``MENU_PASS`` counts new menus (D105).
+A route a contributor needs an account for takes ``require_user``; any other
+keeps this guard.
 """
 
 from typing import Annotated

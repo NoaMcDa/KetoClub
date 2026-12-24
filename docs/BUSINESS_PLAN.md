@@ -96,7 +96,8 @@ decision, 2026-12-23).
 ## 4. What users pay
 
 Komeet is not free (owner decision, 2026-12-24, [D97](decisions/D97.md)). Nothing is
-charged at the web launch, and nothing of this is built yet.
+charged at the web launch. The count and the pass are built and off
+([D105](decisions/D105.md)); a way to pay is not built.
 
 | | Includes | Price |
 |---|---|---|
@@ -173,8 +174,8 @@ nobody a reason to join. The plan for that:
 3. **English menus**, after a small check ([D86](decisions/D86.md)).
 4. **The app stores**, which need a developer account, a real phone and a legal
    check.
-5. **The pass** ([D97](decisions/D97.md)): a count for each account, and the list of what
-   must be true before anyone is charged.
+5. **The pass** ([D97](decisions/D97.md)): it is built and off ([D105](decisions/D105.md)). Next is
+   the list of what must be true before anyone is charged.
 6. **Ratings (#661), then restaurant pages that a restaurant can claim.**
 
 Built already: the map with filters, naming a restaurant after a scan, My places on

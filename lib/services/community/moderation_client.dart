@@ -52,6 +52,19 @@ abstract interface class ModerationClient {
 
   /// Un-marks the trusted account [handle] (D62).
   Future<ModerationResult<TrustedAccount>> untrust(String token, String handle);
+
+  /// Makes a code that opens a pass of [kind] (D105). The backend tells it
+  /// this once and keeps no copy.
+  Future<ModerationResult<String>> makePassCode(String token, PassKind kind);
+}
+
+/// The passes a code can open (architecture.md D105).
+enum PassKind {
+  /// Thirty days.
+  days30,
+
+  /// A year.
+  year,
 }
 
 /// Why a moderation call did not succeed. Every reason has its own copy.
@@ -85,6 +98,10 @@ enum ModerationFailureReason {
   /// The item's kind cannot be edited, or the edit is not acceptable
   /// (422).
   notEditable,
+
+  /// The backend counts no menus, so a code would open nothing (503 on
+  /// making one).
+  passesOff,
 
   /// The backend answered in a way the app could not read.
   badResponse,
@@ -276,6 +293,32 @@ final class BackendModerationClient implements ModerationClient {
     await _send('DELETE', token, '/trusted/${Uri.encodeComponent(handle)}'),
   );
 
+  @override
+  Future<ModerationResult<String>> makePassCode(
+    String token,
+    PassKind kind,
+  ) async {
+    final sent = await _send(
+      'POST',
+      token,
+      '/pass-codes',
+      body: <String, Object?>{'kind': kind.name},
+    );
+    if (sent is ModerationFailureReason) return ModerationFailed(sent);
+    final response = sent as http.Response;
+    if (response.statusCode == 503) {
+      return const ModerationFailed(ModerationFailureReason.passesOff);
+    }
+    if (response.statusCode != 200) {
+      return ModerationFailed(_failure(response));
+    }
+    final decoded = _decode(response.bodyBytes);
+    final code = decoded is Map<String, Object?> ? decoded['code'] : null;
+    return code is String && code.isNotEmpty
+        ? ModerationDone(code)
+        : const ModerationFailed(ModerationFailureReason.badResponse);
+  }
+
   /// One trust route's answer as a [TrustedAccount].
   static ModerationResult<TrustedAccount> _account(Object sent) {
     if (sent is ModerationFailureReason) return ModerationFailed(sent);
@@ -406,5 +449,11 @@ final class NoModerationClient implements ModerationClient {
   Future<ModerationResult<TrustedAccount>> untrust(
     String token,
     String handle,
+  ) async => const ModerationFailed(ModerationFailureReason.notConfigured);
+
+  @override
+  Future<ModerationResult<String>> makePassCode(
+    String token,
+    PassKind kind,
   ) async => const ModerationFailed(ModerationFailureReason.notConfigured);
 }

@@ -59,6 +59,8 @@ Routes shipped so far:
 | `POST /v1/places/search` | #449 | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 | `POST /v1/admin/deletions` | D102 | Operator only: counts, and with `"delete": true` deletes for good, old rejected suggestions and handled reports, one person's records or one restaurant's menu; called by `tools/delete_records.py`, see "Deleting records" |
+| `POST /v1/admin/pass-codes` | D105 | Operator only: `{"kind": "days30" \| "year"}` makes one code that opens a pass and answers `{"code"}`, shown once; 503 `notConfigured` while `MENU_PASS` is off |
+| `POST /v1/me/pass` | D105 | Signed in: a code opens a pass, see "The free taste and the pass" |
 | `GET`, `POST /v1/admin/map-facts` | #840 | Operator only: the restaurants on the map with no tally and what reading them can cost (asks the model nothing), and the reading of one of them, which **costs money** under `/v1/facts`'s own monthly budget; walked by `tools/read_map_facts.py`. 503 `notConfigured` while `FACTS_ENGINE` is off |
 
 **The install id.** One route needs the `X-KetoClub-Install-Id` header (32
@@ -1647,10 +1649,11 @@ databases this way.
 signed-in contributor's profile: one `user_accounts` row (a `users/{uid}`
 document on the Firestore store, D47) per Firebase uid
 with a nickname or none, whether contributions show as anonymous, and a
-date. No email, name or photo. They accept `Authorization`, as `Bearer <Firebase ID token>`, through
-`app.accounts.dependencies.require_user`, which a future contribution
-route takes too; every other route keeps `reject_authorization`, and
-`tests/test_accounts.py` fails on a route that does neither.
+date. No email, name or photo. They
+accept `Authorization` as `Bearer <Firebase ID token>`, through
+`app.accounts.dependencies.require_user`. A route that needs no account keeps
+`reject_authorization`, and `tests/test_accounts.py` holds the list of those
+that read the header and fails on a route that does neither.
 
 - `FIREBASE_PROJECT_ID` empty (the default): every account route is
   `503 notConfigured`, and firebase-admin is never imported.
@@ -1689,11 +1692,42 @@ two; the deletion always works. `DELETE /v1/me` deletes the copy too.
   Reading still works for 90 days. 413 `historyFull`: over 2,000 items or 700,000
   bytes.
 - No log line holds an item, a uid or the mark.
+### The free taste and the pass (D105)
+
+**Off by default** (`MENU_PASS`). With it on, `POST /v1/facts` counts the menus
+the paid model has to read, for each signed-in account: 2 in all, or with a
+pass 30 in each 30 days (`app/accounts/passes.py` holds the numbers). A menu
+whose facts are cached, or that is on the map with the same dishes, needs no
+account and is not counted, and the token of whoever asks for it is not looked
+at. The answers that `POST /v1/facts` gains:
+
+| Answer | When |
+|---|---|
+| 401 `signInRequired` | The menu is new and the request has no token |
+| 401 `unauthorized`, 503 `identityUnavailable` | As on the account routes |
+| 403 `tasteSpent` | The account used its two and has no pass |
+| 403 `passSpent` | The pass has none left; `againOn` is the day more come, or null |
+
+- `GET` and `PUT /v1/me` answer `menus`: `{"limit", "left", "pass_until",
+  "again_on"}`, or null with the setting off.
+- `POST /v1/me/pass` `{"code"}` answers the profile with the pass open. 404
+  `passCodeUnknown`, 409 `passCodeUsed`, 410 `passCodeEnded`, 503
+  `notConfigured` with the setting off. A write: App Check applies.
+- `POST /v1/admin/pass-codes` makes a code. The review page in the app has
+  buttons for it.
+- Half of `FACTS_MONTHLY_BUDGET_USD` can be used only by new menus opened with a
+  pass. Others get `budgetSpent` when their half is gone.
+- Two records (`account_allowances`, `pass_codes`) hold counts, dates and one-way
+  marks of codes, never which menus. No log line names an account or a code.
+
+Before turning it on, read "Before `MENU_PASS` is turned on" in
+`docs/decisions/D105.md`.
 
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/me/history`,
+its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/me/pass`,
+`POST /v1/me/history`,
 `POST /v1/reports` and `POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
@@ -1794,7 +1828,7 @@ line hold counts alone.
 | Body's `what` | The tool | What goes |
 |---|---|---|
 | `{"kind": "old"}` | `--old` | Suggestions rejected, and restaurant reports handled, more than a year ago, with their queued menus and log entries. Run it once a year |
-| `{"kind": "account", "uid"}` | `--account UID` | One person's profile and everything they sent, in every status. The UID is in Firebase's console, where the sign-in itself is deleted by hand |
+| `{"kind": "account", "uid"}` | `--account UID` | One person's profile, count of new menus and pass, and everything they sent, in every status. The UID is in Firebase's console, where the sign-in itself is deleted by hand |
 | `{"kind": "restaurant", "source", "platform_id"}` | `--restaurant SOURCE PLATFORM_ID` | One restaurant's stored menu, on the map or not: a place's under both sources. The diners' counts stay |
 
 ```bash
@@ -2116,7 +2150,7 @@ the variables in "Configuration" below.
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
-default. These are all the settings there are, 28 of at most 30, and a test holds
+default. These are all the settings there are, 29 of at most 30, and a test holds
 this server to `.env.example` (D74). Any other name in capitals in this guide is a
 constant beside the code that uses it: changing it takes a commit. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
 at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
@@ -2159,6 +2193,7 @@ the full list with defaults and descriptions.
 | `CORS_ORIGIN_REGEX` | any `localhost` or `127.0.0.1` port | The browser origins the server answers. The Cloud Run deploy sets the web build's own |
 | `DATABASE_URL` | `sqlite:///./ketoclub.db` | The SQL store's database, with `STORE_BACKEND=sql` |
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
+| `MENU_PASS` | `false` | `true` counts new menus for each account and lets a code open a pass (D105). Needs `FIREBASE_PROJECT_ID`. See "The free taste and the pass" |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
 | `HISTORY_SYNC` | `false` | `true` lets a signed-in person sync what they liked, marked and noted (D104). Needs `FIREBASE_PROJECT_ID`. Only after the owner approved its privacy text |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |

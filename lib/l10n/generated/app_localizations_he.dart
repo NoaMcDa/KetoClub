@@ -3092,7 +3092,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSectionNote =>
-      'חשבון נדרש רק כדי להוסיף טיפים, דירוגים ושינויים למפה המשותפת. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון מאפשר להוסיף טיפים, דירוגים ושינויים למפה המשותפת. המפה, התפריטים שבה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInRow => 'התחברות';
@@ -3115,7 +3115,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. המפה, התפריטים שבה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInPrivacy =>
@@ -4221,4 +4221,111 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get moderationUpholdNote =>
       'האישור רושם את הטעות כדי שאפשר יהיה לתקן אותה. שום דבר לא משתנה באפליקציה מעצמו.';
+
+  @override
+  String get accountFailurePassCodeUnknown =>
+      'הקוד לא נכון. כדאי לבדוק אותו ולנסות שוב.';
+
+  @override
+  String get accountFailurePassCodeUsed =>
+      'כבר השתמשו בקוד הזה. כל קוד עובד פעם אחת.';
+
+  @override
+  String get accountFailurePassCodeEnded => 'הקוד ישן מדי וכבר לא עובד.';
+
+  @override
+  String get accountDeletePassLost =>
+      'גם המנוי שלך יימחק, עם התפריטים החדשים שנשארו בו. אי אפשר להחזיר אותו.';
+
+  @override
+  String get dietFactsSignInRequired =>
+      'התפריט הזה חדש כאן, ובשביל בדיקה של תפריט חדש צריך חשבון, בחינם. המפה והתפריטים שעליה פתוחים לכולם.';
+
+  @override
+  String get dietFactsTasteSpent =>
+      'התפריטים החדשים שלך בחינם נגמרו. קוד של מנוי פותח עוד. המפה והתפריטים שעליה נשארים בחינם.';
+
+  @override
+  String get dietFactsPassSpent =>
+      'כל התפריטים החדשים של המנוי שלך נגמרו. קוד נוסף פותח עוד. המפה והתפריטים שעליה נשארים בחינם.';
+
+  @override
+  String dietFactsPassSpentUntil(String date) {
+    return 'התפריטים החדשים שהמנוי נותן בינתיים נגמרו. עוד תפריטים יהיו ב-$date. המפה והתפריטים שעליה נשארים בחינם.';
+  }
+
+  @override
+  String menusLeftFree(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'נשארו $count תפריטים חדשים בחינם',
+      two: 'נשארו שני תפריטים חדשים בחינם',
+      one: 'נשאר תפריט חדש אחד בחינם',
+      zero: 'לא נשארו תפריטים חדשים בחינם',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menusLeftPass(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'נשארו $count תפריטים חדשים במנוי',
+      two: 'נשארו שני תפריטים חדשים במנוי',
+      one: 'נשאר תפריט חדש אחד במנוי',
+      zero: 'לא נשארו כרגע תפריטים חדשים במנוי',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menusLeftFreeNote => 'המפה והתפריטים שעליה בחינם ולא נספרים.';
+
+  @override
+  String menusLeftPassUntil(String date) {
+    return 'המנוי פתוח עד $date.';
+  }
+
+  @override
+  String menusLeftPassAgain(String date, String again) {
+    return 'המנוי פתוח עד $date. עוד תפריטים חדשים יהיו ב-$again.';
+  }
+
+  @override
+  String get passCodeAction => 'הזנת קוד';
+
+  @override
+  String get passCodeTitle => 'הזנת הקוד של המנוי';
+
+  @override
+  String get passCodeLabel => 'קוד';
+
+  @override
+  String get passCodeHelper =>
+      '12 אותיות ומספרים באנגלית. כל קוד עובד פעם אחת.';
+
+  @override
+  String get passCodeOpen => 'פתיחת המנוי';
+
+  @override
+  String get moderationPassTitle => 'קודים למנוי';
+
+  @override
+  String get moderationPassIntro => 'יצירת קוד ושליחה שלו למי ששילם.';
+
+  @override
+  String get moderationPassDays30 => 'קוד ל-30 יום';
+
+  @override
+  String get moderationPassYear => 'קוד לשנה';
+
+  @override
+  String get moderationPassOnce =>
+      'כדאי להעתיק עכשיו: הקוד לא נשמר בשום מקום ואי אפשר להציג אותו שוב. הוא עובד פעם אחת, תוך שנה.';
+
+  @override
+  String get moderationFailurePassesOff =>
+      'המנויים כבויים בשרת הזה, ולכן קוד לא יפתח כלום.';
 }

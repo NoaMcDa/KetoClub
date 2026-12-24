@@ -17,7 +17,6 @@ cannot change its pin.
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import get_args
 
 from fastapi import Request
 
@@ -27,15 +26,13 @@ from app.facts.repair import answer_errors
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.language import served_part
 from app.keto.models import Menu, to_json
-from app.schemas import MenuStoreSource
 from app.services.facts import FACTS_MAX_DISHES, facts_key, menu_dishes
 from app.services.facts_extract import FactsRecord
+from app.services.map_menu import stored_menu
 from app.services.write_cap import StoreWriteCap
 from app.store.base import (
     FACTS_CACHE_TTL_SECONDS,
-    PLACE_KEY_PREFIX,
     Store,
-    StoredMenuRecord,
     same_dishes,
 )
 
@@ -67,7 +64,7 @@ async def _keep(
         return
     store: Store = request.app.state.store
     sent = to_json(menu)
-    stored = await _stored(store, menu.venue_ref.source, menu.venue_ref.platform_id)
+    stored = await stored_menu(store, menu.venue_ref.source, menu.venue_ref.platform_id)
     if stored is None or stored.fit == fit or not same_dishes(stored.menu_json, sent):
         return
     # Every store write spends the server-wide cap (D56); this one needed no
@@ -80,23 +77,6 @@ async def _keep(
     )
     request.app.state.map_tile_cache.forget(cells)
     logger.info("facts fit kept cells=%d", len(cells))
-
-
-async def _stored(
-    store: Store, source: str, platform_id: str
-) -> StoredMenuRecord | None:
-    """The stored menu a request's venue names. A menu keyed by its place
-    may be stored under the other source than the map opened it by."""
-    others = (
-        [other for other in get_args(MenuStoreSource) if other != source]
-        if platform_id.startswith(PLACE_KEY_PREFIX)
-        else []
-    )
-    for candidate in (source, *others):
-        found = await store.menus.get(candidate, platform_id)
-        if found is not None:
-            return found
-    return None
 
 
 async def fit_from_cache(request: Request, menu: Menu) -> None:

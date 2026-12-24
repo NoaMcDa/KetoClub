@@ -1102,10 +1102,12 @@ class FirestoreSpend:
         self._documents = documents
         self._one_write = asyncio.Lock()
 
-    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+    async def reserve(
+        self, month: str, amount: int, *, limit: int, kept: int = 0
+    ) -> SpendReserved:
         async def body(transaction: Transaction) -> SpendReserved:
             before = await self._month(transaction, month)
-            result = spend_reserved(before, amount, limit)
+            result = spend_reserved(before, amount, limit, kept)
             if result.spend != before:
                 transaction.set(*self._document(result.spend))
             return result

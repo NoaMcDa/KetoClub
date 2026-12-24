@@ -26,10 +26,14 @@ final class MenuFactsRead extends MenuFactsResult {
 /// No facts, and why.
 final class MenuFactsFailed extends MenuFactsResult {
   /// Creates the result.
-  const new(this.reason);
+  const new(this.reason, {this.againOn});
 
   /// What stood in the way.
   final MenuFactsFailureReason reason;
+
+  /// The day new menus can be opened again, where the backend named one
+  /// ([MenuFactsFailureReason.passSpent]).
+  final DateTime? againOn;
 }
 
 /// Reads the facts of a whole menu.

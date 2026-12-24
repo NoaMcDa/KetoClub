@@ -182,7 +182,14 @@ def _add(client: TestClient, *, author: str = "u1", rejected: datetime | None) -
 
 
 def _counts(**given: Any) -> dict[str, Any]:
-    empty = {"deleted": False, "profiles": 0, "contributions": 0, "menus": 0, "left": 0}
+    empty = {
+        "deleted": False,
+        "profiles": 0,
+        "passes": 0,
+        "contributions": 0,
+        "menus": 0,
+        "left": 0,
+    }
     return {**empty, **given}
 
 
@@ -268,7 +275,7 @@ def test_by_itself_the_tool_only_counts(
     assert _run(client, "--old") == 0
 
     said = capsys.readouterr().out
-    assert "Found: 1 suggestions and reports, 0 profiles, 0 menus." in said
+    assert "Found: 1 suggestions and reports, 0 profiles, " in said
     assert "Nothing was deleted" in said
     assert SECRET not in said
     assert _call(client, "contributions", "get", kept) is not None
@@ -295,7 +302,7 @@ def test_the_tool_deletes_a_restaurant(
 
     assert _run(client, *args) == 0
 
-    assert "0 profiles, 1 menus" in capsys.readouterr().out
+    assert "0 menu counts and passes, 1 menus" in capsys.readouterr().out
 
 
 def test_the_tool_says_when_it_could_not_start_or_finish(
