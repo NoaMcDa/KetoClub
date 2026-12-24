@@ -100,13 +100,13 @@ charged at the web launch, and nothing of this is built yet.
 
 | | Includes | Price |
 |---|---|---|
-| Free | The map, every menu already on it, the waiter card, every community feature, and a taste of new menus | ₪0 |
-| A year's pass, the first 100 people | New menus, up to a limit | ₪49 |
+| Free | The map, every menu already on it, the waiter card, every community feature, and 2 new menus | ₪0 |
+| A year's pass, the first 100 people | New menus, up to a limit (30 a month is proposed) | ₪49 |
 | A year's pass | The same | ₪79 |
 | A 30-day pass | The same | ₪14.90 |
 
-A new menu is one the server must send to the paid model. The size of the taste and the
-pass's limit are being settled: 3 new menus in all, and 2 a day, are proposed.
+A new menu is one the server must send to the paid model. The 2 free ones are in all, not
+for each month.
 
 Rules:
 
