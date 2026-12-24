@@ -22,10 +22,8 @@ the record counts only when
 Dishes with no such answer are asked for once more, in one retry batch; a
 dish that fails there too is given up on.
 
-**Every request is paid for first.** The most it can cost is held from the
-month's budget (:class:`app.services.facts_budget.SpendCap`) before it is
-sent and settled to the bill after. A request that may have been billed and
-says nothing of it keeps its hold.
+**Every request is paid for first**, and none of its words is logged
+(:mod:`app.services.paid_model`).
 
 **The instructions can be kept by the provider** between requests, at a tenth
 of their price (prompt caching, ``FACTS_CACHE_INSTRUCTIONS``, off). What is kept
@@ -33,19 +31,12 @@ is there only once a request that carries it has begun to be answered, and the
 requests of a menu leave together, so a menu of several first sends one that
 carries no dish and asks for one token. When that does not work, the menu is
 read as if nothing could be kept.
-
-**What is not logged.** A log line holds counts, a status number and error
-type names. A provider's own error text can quote the request, so it is
-dropped, and a key reaches one header and nothing else. A price-table
-address may carry an account's id in its path, so httpx's own request line
-is cut to the host (:class:`_HostOnly`).
 """
 
 import asyncio
 import hashlib
 import json
 import logging
-import os
 import time
 from collections.abc import (
     Awaitable,
@@ -56,7 +47,7 @@ from collections.abc import (
     Sequence,
 )
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Protocol
 
 import httpx
 
@@ -74,21 +65,24 @@ from app.facts_model.parse import parse_reply
 from app.facts_model.prices import ModelEntry, PriceTableError, load_prices
 from app.facts_model.prompt import system_prompt, user_message
 from app.facts_model.providers import (
-    BUSY_STATUSES,
-    MissingSecret,
     Outcome,
     RequestSettings,
     build_body,
-    can_sign,
     retry_delay,
-    send_once,
 )
 from app.facts_model.schema import load_schema
 from app.keto.text_menu import scrub_lone_surrogates
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
 from app.services.facts_budget import SpendCap
-from app.services.metrics import FactsRequestOutcome, Metrics
+from app.services.metrics import Metrics
+from app.services.paid_model import (
+    MIN_REQUEST_SECONDS,
+    FactsFailure,
+    PaidModel,
+    kind_of,
+    loop_time,
+)
 
 logger = logging.getLogger("ketoclub.facts")
 
@@ -128,15 +122,8 @@ which a provider charges more a token than the price table says."""
 TOKENS_PER_DISH: Final = 280
 """A guess of the output of one dish, for :attr:`Plan.expected_usd` only."""
 
-MIN_REQUEST_SECONDS: Final = 5.0
-"""A request is not started with less time than this left: it would be paid
-for and thrown away."""
-
 FactsRecord = dict[str, Any]
 """One dish's record, as the wire and the cache hold it."""
-
-FactsFailure = Literal["budgetSpent", "timeout", "badResponse", "internalError"]
-"""Why no dish at all was read."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,29 +226,6 @@ class _Asked:
     """Seconds the provider wants before it is asked again."""
 
 
-class _HostOnly(logging.Filter):
-    """Leaves only the host of the addresses it holds in httpx's request
-    line."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.hosts: set[str] = set()
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.args, tuple):
-            record.args = tuple(
-                arg.copy_with(path="/", query=None)
-                if isinstance(arg, httpx.URL) and arg.host in self.hosts
-                else arg
-                for arg in record.args
-            )
-        return True
-
-
-_HOST_ONLY: Final = _HostOnly()
-logging.getLogger("httpx").addFilter(_HOST_ONLY)
-
-
 class ModelExtractor:
     """:class:`FactsExtractor` over one entry of the price table (module
     docstring)."""
@@ -284,20 +248,16 @@ class ModelExtractor:
         ``env`` (the process's environment by default) is read for the key
         at each request."""
         self._entry = entry
-        self._cap = cap
-        self._client = client
         self._batch_dishes = batch_dishes
         self._max_output = max_output_tokens
         self._slots = asyncio.Semaphore(max_concurrent)
         self._cache = cache_instructions and entry.caches
         self._kept_until = 0.0
         self._warming = asyncio.Lock()
-        self._metrics = metrics if metrics is not None else Metrics()
-        self._env = os.environ if env is None else env
+        self._model = PaidModel(entry, cap, client, metrics=metrics, env=env)
         self._sleep = sleep
         self._system = system_prompt()
         self._schema = load_schema()
-        _HOST_ONLY.hosts.add(httpx.URL(entry.base_url).host)
 
     @property
     def name(self) -> str:
@@ -318,7 +278,7 @@ class ModelExtractor:
 
     @property
     def ready(self) -> bool:
-        return can_sign(self._entry, self._env)
+        return self._model.ready
 
     def _body(
         self, user: str, *, max_output: int, cached: bool = False
@@ -415,7 +375,7 @@ class ModelExtractor:
         """One batch: a slot, the hold, the request, the bill, the reply."""
         lost = [dish_id for dish_id, _ in dishes]
         try:
-            async with asyncio.timeout_at(_loop_time(deadline - MIN_REQUEST_SECONDS)):
+            async with asyncio.timeout_at(loop_time(deadline - MIN_REQUEST_SECONDS)):
                 await self._slots.acquire()
         except TimeoutError:
             return _Asked(lost=lost, failure="timeout", again=False)
@@ -439,7 +399,7 @@ class ModelExtractor:
         if not isinstance(outcome, Outcome):
             return _Asked(lost=lost, failure=outcome, again=False)
         if outcome.reply is None:
-            kind = _kind(outcome)
+            kind = kind_of(outcome)
             return _Asked(
                 lost=lost,
                 failure="timeout" if outcome.timed_out else "badResponse",
@@ -454,7 +414,7 @@ class ModelExtractor:
         or refuses, is not asked again."""
         until = min(deadline, time.monotonic() + WARM_UP_SECONDS)
         try:
-            async with asyncio.timeout_at(_loop_time(until)), self._warming:
+            async with asyncio.timeout_at(loop_time(until)), self._warming:
                 if time.monotonic() < self._kept_until:
                     return
                 async with self._slots:
@@ -469,7 +429,7 @@ class ModelExtractor:
             return
         if not isinstance(outcome, Outcome) or self._kept_until > time.monotonic():
             return
-        if _kind(outcome) in ("answered", "refused"):
+        if kind_of(outcome) in ("answered", "refused"):
             self._cache = False
             logger.warning("facts instructions are not kept by the provider")
 
@@ -482,57 +442,20 @@ class ModelExtractor:
         deadline: float,
         may_use_kept: bool,
     ) -> Outcome | FactsFailure:
-        """One request: the hold, the request, the bill. A failure means that
-        nothing was sent."""
+        """One request (:meth:`PaidModel.ask`), and whether the provider now
+        keeps the instructions."""
         body = self._body(user, max_output=max_output, cached=cached)
-        try:
-            hold = await self._cap.hold(
-                ceiling_usd(self._entry, body, max_output, cached=cached),
-                may_use_kept=may_use_kept,
-            )
-        except Exception as error:  # noqa: BLE001 - not counted, so not sent
-            logger.warning("facts hold failed error=%s", type(error).__name__)
-            return "internalError"
-        if hold is None:
-            return "budgetSpent"
         started = time.monotonic()
-        if deadline - started < MIN_REQUEST_SECONDS / 2:
-            await self._cap.settle(hold, 0.0)
-            return "timeout"
-        try:
-            outcome = await send_once(
-                self._client(),
-                self._entry,
-                body,
-                self._env,
-                timeout=deadline - started,
-            )
-        except MissingSecret:
-            await self._cap.settle(hold, 0.0)
-            return "badResponse"
-        if not outcome.bill_unknown:
-            await self._cap.settle(hold, self._bill(outcome))
-        kind = _kind(outcome)
-        self._metrics.count_facts_request(kind)
-        if outcome.reply is None:
-            logger.warning(
-                "facts request failed kind=%s status=%s", kind, outcome.status
-            )
-        elif outcome.reply.cache_write_tokens or outcome.reply.cache_read_tokens:
+        outcome = await self._model.ask(
+            body,
+            ceiling_usd(self._entry, body, max_output, cached=cached),
+            deadline=deadline,
+            may_use_kept=may_use_kept,
+        )
+        reply = outcome.reply if isinstance(outcome, Outcome) else None
+        if reply and (reply.cache_write_tokens or reply.cache_read_tokens):
             self._kept_until = max(self._kept_until, started + CACHE_SECONDS)
         return outcome
-
-    def _bill(self, outcome: Outcome) -> float:
-        reply = outcome.reply
-        if reply is None:
-            return 0.0
-        return request_usd(
-            self._entry,
-            reply.input_tokens,
-            reply.output_tokens,
-            cache_write_tokens=reply.cache_write_tokens,
-            cache_read_tokens=reply.cache_read_tokens,
-        )
 
     def _read(
         self,
@@ -600,25 +523,6 @@ def tidied(facts: FactsRecord) -> FactsRecord:
     return {**facts, "evidence": evidence}
 
 
-def _loop_time(moment: float) -> float:
-    """A ``time.monotonic`` moment on the running loop's own clock."""
-    return asyncio.get_running_loop().time() + (moment - time.monotonic())
-
-
-def _kind(outcome: Outcome) -> FactsRequestOutcome:
-    """What became of one request, as the counters name it."""
-    if outcome.reply is not None:
-        return "answered"
-    if outcome.timed_out:
-        return "timeout"
-    if outcome.status in BUSY_STATUSES:
-        return "busy"
-    if outcome.status is not None and 300 <= outcome.status < 500:
-        # A wrong key, model id or request: the same again would fail again.
-        return "refused"
-    return "failed"
-
-
 _BY_WEIGHT: Final[tuple[FactsFailure, ...]] = (
     "budgetSpent",
     "timeout",
@@ -632,25 +536,31 @@ def _worst(failures: Sequence[FactsFailure | None]) -> FactsFailure:
     return next((each for each in _BY_WEIGHT if each in failures), "badResponse")
 
 
-def extractor_for(
-    settings: Settings,
-    cap: SpendCap,
-    client: Callable[[], httpx.AsyncClient],
-    metrics: Metrics,
-) -> FactsExtractor | None:
-    """The extractor ``FACTS_ENGINE`` and ``FACTS_MODEL`` name; None when it
-    is ``off``. Sends nothing. A model the price table does not have is a
-    ``ValueError``, so a typo stops the server at startup."""
-    if settings.FACTS_ENGINE == "off":
-        return None
+def configured_model(settings: Settings) -> ModelEntry:
+    """The entry ``FACTS_MODEL`` names. A model the price table does not have
+    is a :class:`PriceTableError`, so a typo stops the server at startup."""
     table = load_prices()
     entry = table.get(settings.FACTS_MODEL.strip())
     if entry is None:
         raise PriceTableError(
             "FACTS_MODEL names no model of the price table; it has: " + ", ".join(table)
         )
+    return entry
+
+
+def extractor_for(
+    settings: Settings,
+    cap: SpendCap,
+    client: Callable[[], httpx.AsyncClient],
+    metrics: Metrics,
+) -> FactsExtractor | None:
+    """The extractor ``FACTS_ENGINE`` and ``FACTS_MODEL`` name; None when a
+    model does not read dishes. Sends nothing. Raises what
+    :func:`configured_model` does."""
+    if not settings.dishes_go_to_a_model:
+        return None
     return ModelExtractor(
-        entry,
+        configured_model(settings),
         cap,
         client,
         batch_dishes=FACTS_BATCH_DISHES,

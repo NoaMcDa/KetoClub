@@ -116,9 +116,10 @@ def test_one_folder_is_exempt_and_the_rest_is_guarded() -> None:
     } <= guarded
 
 
-def test_only_the_facts_route_and_the_bake_off_use_the_provider_package() -> None:
-    """No verdict can come from it: the classifier, Keton and the scan
-    reader never import it."""
+def test_only_the_paid_services_and_the_bake_off_use_the_provider_package() -> None:
+    """No verdict can come from it: the classifier, Keton, the scan service and
+    the page reader never import it. ``photo_copy.py`` copies a photograph's
+    dishes, which the rules then judge (D107)."""
     server = {
         name
         for name in _importers(r"app\.facts_model")
@@ -128,6 +129,8 @@ def test_only_the_facts_route_and_the_bake_off_use_the_provider_package() -> Non
         "app/routers/facts.py",
         "app/services/facts.py",
         "app/services/facts_extract.py",
+        "app/services/paid_model.py",
+        "app/services/photo_copy.py",
     }
 
 

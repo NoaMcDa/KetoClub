@@ -10,6 +10,7 @@ import httpx
 import pytest
 import respx
 
+from app.facts_model.photos import photo_prompt
 from tests.fact_bakeoff_support import ENV
 from tools import photo_bakeoff as pb
 
@@ -148,7 +149,7 @@ def test_both_photos_go_in_one_request_and_the_key_stays_out(tmp_path: Path) -> 
         "image/jpeg",
         "image/png",
     ]
-    assert body["systemInstruction"]["parts"][0]["text"] == pb.PROMPT.read_text("utf-8")
+    assert body["systemInstruction"]["parts"][0]["text"] == photo_prompt()
     assert f"| {MODEL} | 3/3 | 3/3 |" in text
     kept = "".join(p.read_text("utf-8") for p in (tmp_path / "out").iterdir())
     assert ENV["GEMINI_API_KEY"] not in text + kept

@@ -1,7 +1,7 @@
 # Reading photos and PDFs (`backend/app/reading/`)
 
 A PDF page is read from its text, and a picture with Tesseract. No model outside
-the server is asked (D33). `structure.py` then turns the words and their positions
+the server is asked (D33), unless `FACTS_ENGINE` says `photos`, which is off (D107). `structure.py` then turns the words and their positions
 into a menu, which is judged like pasted text.
 
 - PDFium is not safe with threads: every call to it holds `PDFIUM_LOCK` (`pdf.py`).
@@ -24,4 +24,9 @@ into a menu, which is judged like pasted text.
   (D106). A scrap of a price is never turned into a price.
 - The log carries counts only, never a word of a menu. A test checks it.
 - `readable.py` says which photos were too small or hold no writing, so the app can
-  ask for them again (#565). There is no second photo reader (D68).
+  ask for them again (#565). There is no second photo reader on
+  the server (D68).
+- With `photos` on, Tesseract still reads every page first. Only a page that
+  `struggled.py` names may go to the model, and `copied.py` checks the copy against
+  Tesseract's words. A dish that was not found stays and is marked `unsure`: never drop
+  one. A PDF is never sent.

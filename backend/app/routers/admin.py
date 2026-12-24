@@ -52,6 +52,7 @@ from app.services.client_ip import request_client_key
 from app.services.facts_budget import MICRO, SpendCap
 from app.services.facts_extract import FactsExtractor
 from app.services.metrics import Metrics
+from app.services.photo_copy import PhotoCopier
 from app.store.base import MonthSpend
 
 logger = logging.getLogger("ketoclub.facts")
@@ -125,6 +126,8 @@ class AdminMetricsResponse(BaseModel):
 async def _facts_spend(request: Request) -> FactsSpend:
     state = request.app.state
     extractor: FactsExtractor | None = state.facts_extractor
+    copier: PhotoCopier | None = state.photo_copier
+    reader = extractor or copier
     cap: SpendCap = state.facts_spend
     spend: MonthSpend | None
     try:
@@ -134,7 +137,7 @@ async def _facts_spend(request: Request) -> FactsSpend:
         spend = None
     return FactsSpend(
         engine=state.settings.FACTS_ENGINE,
-        model=None if extractor is None else extractor.name,
+        model=None if reader is None else reader.name,
         month=None if spend is None else spend.month,
         budget_usd=cap.limit_usd,
         billed_usd=None if spend is None else spend.billed / MICRO,

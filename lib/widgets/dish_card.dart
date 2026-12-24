@@ -231,6 +231,29 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
+        // Read off a hard photograph (D107): beside the verdict and on a
+        // dish that was not read alike.
+        if (dish.unsure) ...[
+          const SizedBox(height: 6),
+          Row(
+            key: const ValueKey('dishCardUnsure'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.help_outline,
+                size: 16,
+                color: theme.textTheme.bodySmall?.color,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.dishCardUnsure,
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+                ),
+              ),
+            ],
+          ),
+        ],
         // The reason, in the app's language and direction (#601); one
         // cached before #601 is menu content, in the dish's (#548).
         if (reason != null) ...[

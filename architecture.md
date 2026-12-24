@@ -251,7 +251,8 @@ issues and reviews can cite them.
   asks for an answer.
 - **A photo or a PDF** is read and judged by the server in one request (D33). The
   server reads a PDF page from its own text, and a picture with Tesseract. The
-  pages are never kept. A PDF that is too big is made smaller on the device first
+  pages are never kept. A photo that was hard to read can be copied by a paid model
+  instead, which is off (D107). A PDF that is too big is made smaller on the device first
   (D35).
 - **A website** is read and judged by the server in one request (D73). A linked PDF
   is read as above.
@@ -1843,7 +1844,8 @@ another row in the table above: nothing about it ever leaves the device.
 
 ## 9. LLM integration contract
 
-Komeet asks a language model for one thing only: **what is in a dish** (D64). The
+Komeet asks a language model **what is in a dish** (D64). It can also have one copy
+the dishes off a photo that was hard to read (D107), which is off too. The
 model never gives a verdict. The rules of `docs/DIET_PROFILES.md` turn the facts
 into verdicts, on the device.
 
@@ -2077,6 +2079,7 @@ device, what the server keeps, and the rules that hold both.
 | A report or a suggestion is sent | Its content. A suggestion needs an account, so the sign-in token goes too. A report needs none, and carries the token only when the person is signed in | Komeet's server |
 | Someone signs in | What Google's sign-in asks for | Google |
 | Sync between devices is on (off by default, and the person's own switch; D104) | The restaurants they liked, the dishes they marked with the note and the line for the waiter, their usual orders and their notes, and the sign-in token | Komeet's server |
+| A photo was hard to read, and the person said yes to the question that names the company (off by default, D107) | The photo, upright and without its metadata, and nothing else | Komeet's server, which asks that company |
 | The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it. With `MENU_PASS` on (off by default), a menu that is new to the server is sent once more with the sign-in token (D105) | Komeet's server, which asks that company |
 
 The device's exact position never leaves it. The preferences a person chose and the
@@ -2376,6 +2379,7 @@ request.
 | D104 | [A signed-in person's history is the same on all their devices, if they switch it on](docs/decisions/D104.md) | In force; off by default. Amends D45 |
 | D105 | [New menus are counted for each account, and a code opens a pass](docs/decisions/D105.md) | In force; off by default (`MENU_PASS`); a pass's limit waits for the owner |
 | D106 | [A dish whose price was not read is still a dish](docs/decisions/D106.md) | In force; measured on drawn menus only |
+| D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off; waits for the first upload, a paid test and the owner's yes. Amends D33 and D68 |
 
 ---
 

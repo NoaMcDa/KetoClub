@@ -81,14 +81,22 @@ def estimate_tokens(text: str) -> int:
 
 
 def ceiling_usd(
-    entry: ModelEntry, body: dict[str, Any], max_output: int, *, cached: bool = False
+    entry: ModelEntry,
+    body: dict[str, Any],
+    max_output: int,
+    *,
+    cached: bool = False,
+    image_tokens: int = 0,
 ) -> float:
     """The most a request with this ``body`` can cost: a token for every
     byte of it (the instructions, the dishes, any schema) and the whole
     output cap, thinking included. For one that asks the provider to keep the
     instructions (``cached``), all of its input at the price of keeping it,
-    when that is the dearer one."""
+    when that is the dearer one. A picture costs by its size and not by its
+    bytes: ``image_tokens`` is the most the request's pictures can cost, and
+    ``body`` is then the body without them."""
     sent = len(json.dumps(body, ensure_ascii=False).encode("utf-8", "replace"))
+    sent += image_tokens
     plain = request_usd(entry, sent, max_output)
     if not cached:
         return plain

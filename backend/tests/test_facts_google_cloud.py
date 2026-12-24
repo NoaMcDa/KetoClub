@@ -24,7 +24,7 @@ from app.facts_model.providers import (
     send_once,
     url_template,
 )
-from app.services.facts_extract import _kind
+from app.services.paid_model import kind_of
 from tests.analysis_support import client
 from tests.fact_bakeoff_support import (
     SCHEMA,
@@ -202,7 +202,7 @@ async def test_haikus_failures_are_the_other_models(
 
     outcome = await _send(HAIKU)
 
-    assert _kind(outcome) == kind
+    assert kind_of(outcome) == kind
     assert outcome.bill_unknown is bill_unknown
     if kind == "busy" and outcome.status == 429:
         assert outcome.retry_after == "7"
@@ -259,7 +259,7 @@ async def test_an_error_names_neither_the_token_nor_the_project(
     assert outcome.error is not None
     assert PROJECT not in outcome.error
     assert TOKEN not in outcome.error
-    assert _kind(outcome) == "refused"
+    assert kind_of(outcome) == "refused"
 
 
 async def test_a_redirect_never_carries_the_token_away(cloud: Cloud) -> None:

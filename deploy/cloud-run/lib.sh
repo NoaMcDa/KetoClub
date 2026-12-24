@@ -234,6 +234,16 @@ sys.exit(not any(e["name"] == sys.argv[2] and e["provider"] in ("google-cloud", 
 ' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
 }
 
+# True when the model $1 was measured on photographs, so the server may ask it
+# to copy them (D107).
+facts_model_reads_photos() {
+  python3 -c '
+import json, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(not any(e["name"] == sys.argv[2] and e.get("reads_photos") is True for e in table["models"]))
+' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
+}
+
 # The role that may ask a hosted model for an answer and nothing else (D75).
 ensure_model_caller_role() {
   ensure_custom_role "$1" ketoclubModelCaller "Komeet model requests" \

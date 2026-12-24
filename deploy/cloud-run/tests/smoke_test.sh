@@ -273,6 +273,13 @@ refuses "a model budget over the owner's 7 dollars (D65)" env "${facts[@]}" \
 own=(FACTS_ENGINE=model FACTS_MODEL=gemini-3.1-flash-lite-cloud FAKE_FIRESTORE=1 IMAGE="${image}")
 refuses "that budget for the project's own model too (D75)" env "${own[@]}" \
   FACTS_MONTHLY_BUDGET_USD=7.01 "${scripts}/deploy_service.sh"
+refuses "photographs for a model not measured on them (D107)" env "${own[@]}" \
+  FACTS_ENGINE=photos "${scripts}/deploy_service.sh"
+check "and it says so" grep -q "measured on photographs" "${work}/out"
+refuses "photographs with no key in Secret Manager" env "${own[@]}" FACTS_ENGINE=photos \
+  FACTS_MODEL=claude-haiku-5-5 "${scripts}/deploy_service.sh"
+refuses "a budget over 7 dollars for photographs too" env "${own[@]}" FACTS_ENGINE=photos \
+  FACTS_MODEL=claude-haiku-5-5-cloud FACTS_MONTHLY_BUDGET_USD=7.01 "${scripts}/deploy_service.sh"
 refuses "an unknown facts engine" env FACTS_ENGINE=on FAKE_FIRESTORE=1 IMAGE="${image}" \
   "${scripts}/deploy_service.sh"
 absent "none of them deployed" "run deploy"
@@ -294,6 +301,17 @@ env "${own[@]}" FACTS_MODEL=claude-haiku-5-5-cloud "${scripts}/deploy_service.sh
 expect "Anthropic's model through the project is deployed too (D81)" "^FACTS_MODEL: 'claude-haiku-5-5-cloud'$"
 expect "with the same one permission" "iam roles create ketoclubModelCaller --project test-project .*--permissions aiplatform.endpoints.predict --format none"
 absent "and no key" "API_KEY|api-key"
+fresh
+env "${own[@]}" FACTS_ENGINE=photos FACTS_MODEL=claude-haiku-5-5-cloud \
+  "${scripts}/deploy_service.sh" >/dev/null
+expect "photographs to the measured model, when asked (D107)" "^FACTS_ENGINE: 'photos'$"
+expect "with the same one permission" "iam roles create ketoclubModelCaller --project test-project .*--permissions aiplatform.endpoints.predict --format none"
+expect "and the same month's cap" "^FACTS_MONTHLY_BUDGET_USD: '7'$"
+fresh
+env "${own[@]}" FACTS_ENGINE=model+photos FACTS_MODEL=claude-haiku-5-5 \
+  FAKE_SECRETS="ketoclub-anthropic-" "${scripts}/deploy_service.sh" >/dev/null
+expect "the dishes and the photographs together" "^FACTS_ENGINE: 'model\+photos'$"
+expect "with the key mounted" "ANTHROPIC_API_KEY=ketoclub-anthropic-api-key:latest"
 fresh
 printf '%s\n' "firestore databases create --project test-project " "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller " \
   >"${work}/granted"

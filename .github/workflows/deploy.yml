@@ -94,6 +94,7 @@ jobs:
         env:
           KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
           KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
+          KETOCLUB_PHOTOS_PROVIDER: ${{ vars.KETOCLUB_PHOTOS_PROVIDER }}
           FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
           FACTS_MODEL: ${{ vars.FACTS_MODEL }}
           KETOCLUB_HISTORY_SYNC: ${{ vars.KETOCLUB_HISTORY_SYNC }}
@@ -122,6 +123,7 @@ jobs:
       KETOCLUB_APPLE_SIGN_IN: ${{ vars.KETOCLUB_APPLE_SIGN_IN || 'false' }} # Google only (D70)
       KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
       KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
+      KETOCLUB_PHOTOS_PROVIDER: ${{ vars.KETOCLUB_PHOTOS_PROVIDER }}
       KETOCLUB_HISTORY_SYNC: ${{ vars.KETOCLUB_HISTORY_SYNC }}
       # The name on the legal pages (D102): a secret, so that no public log of
       # a run shows it. The build refuses to start without it.
@@ -188,7 +190,8 @@ jobs:
       # own. Set both repository variables and run this workflow to switch.
       MAP_TILE_URL_TEMPLATE: ${{ vars.MAP_TILE_URL_TEMPLATE }}
       MAP_TILE_ATTRIBUTION: ${{ vars.MAP_TILE_ATTRIBUTION }}
-      # Dish facts from a paid model (D64); empty is off. The model's key is
+      # Dish facts (D64) and photographs of menus (D107) from a paid model;
+      # empty is off. The model's key is
       # in Secret Manager, never here (docs/DEPLOY_CLOUD_RUN.md, section 18).
       FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
       FACTS_MODEL: ${{ vars.FACTS_MODEL }}

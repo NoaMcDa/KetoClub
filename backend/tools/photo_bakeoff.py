@@ -2,7 +2,7 @@
 
 The second half of the model check: ``fact_bakeoff.py`` asks a model what is
 in a dish, this asks it only to copy the dishes off a photograph. A model is
-sent each request's photos with ``app/facts_bakeoff/photo_prompt.md``, and
+sent each request's photos with ``app/facts_model/photo_prompt.md``, and
 its copy is compared with a hand transcription, word by word::
 
     cd backend
@@ -49,7 +49,7 @@ from app.facts_bakeoff.request_cap import (
     RequestCapReached,
 )
 from app.facts_model.cost import estimate_tokens, request_usd
-from app.facts_model.photos import images_body
+from app.facts_model.photos import images_body, photo_prompt
 from app.facts_model.prices import (
     PRICES_PATH,
     ModelEntry,
@@ -68,7 +68,6 @@ from ocr_eval import (  # noqa: E402
     similarity,
 )
 
-PROMPT: Final = Path(__file__).parents[1] / "app/facts_bakeoff/photo_prompt.md"
 TOKENS_PER_PHOTO: Final = 1_120
 """What the Flash-Lite models count for one image at the default resolution."""
 
@@ -429,7 +428,7 @@ def main(
     stopped = False
     try:
         requests = read_photos(args.photos)
-        system = PROMPT.read_text(encoding="utf-8")
+        system = photo_prompt()
         names = [name.strip() for name in args.models.split(",") if name.strip()]
         entries = pick(load_prices(args.prices), names) if names else []
         for entry in entries:

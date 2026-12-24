@@ -106,6 +106,7 @@ from app.keto.models import (
     ModelEngine,
     to_json,
 )
+from app.keto.unsure import without_unsure_greens
 from app.model.compose import KETON_MODEL, compose_dish, compose_menu
 from app.model.copy_fingerprint import copy_fingerprint
 from app.model.decision import Decision, decide
@@ -159,14 +160,13 @@ class KetonTail:
 
     def shown_answer(self, analysis: MenuAnalysed) -> tuple[Menu, MenuAnalysed]:
         """The menu as it was shown and ``analysis``, the served part judged
-        whole, with :attr:`withheld` added to its ``unclassified`` (#725)."""
-        if not self.withheld:
-            return self.shown or self.menu, analysis
-        unclassified = [*analysis.unclassified, *self.withheld]
-        return (
-            self.shown or self.menu,
-            analysis.model_copy(update={"unclassified": unclassified}),
-        )
+        whole, with :attr:`withheld` added to its ``unclassified`` (#725) and no
+        unsure dish as "order as it is" (D107)."""
+        menu = self.shown or self.menu
+        if self.withheld:
+            unclassified = [*analysis.unclassified, *self.withheld]
+            analysis = analysis.model_copy(update={"unclassified": unclassified})
+        return menu, without_unsure_greens(menu, analysis)
 
 
 def cache_model(version: str) -> str:

@@ -377,6 +377,48 @@ abstract class AppLocalizations {
   /// **'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
+  /// The switch in Settings that lets hard-to-read photographs go to a company, in a build whose server has them copied by a paid model (D107, issue #850). provider is the company's name. DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard-to-read photos may go to {provider}'**
+  String settingsPhotosMayLeave(String provider);
+
+  /// Under that switch. DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'When a photo of a menu is hard to read, Komeet\'s server sends that photo to {provider}, whose artificial intelligence model copies the dishes from it and can be wrong. While this is off, your photos are read only on Komeet\'s server.'**
+  String settingsPhotosNote(String provider);
+
+  /// Asked once, before the first photograph is sent, in such a build (D107). provider is the company's name. DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'May hard-to-read photos go to {provider}?'**
+  String photosQuestionTitle(String provider);
+
+  /// The question's text (D107). DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Komeet\'s server reads your photos itself. When one is hard to read, it can send that photo to {provider}, whose artificial intelligence model copies the dishes from it and can be wrong. Photograph only the menu, with no people and no personal details. You can change your answer in Settings.'**
+  String photosQuestionBody(String provider);
+
+  /// The question's yes (D107). DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get photosQuestionAllow;
+
+  /// The question's no: photographs are never passed on (D107). DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Read them only on Komeet\'s server'**
+  String get photosQuestionServerOnly;
+
+  /// On the card of a dish that may have been misread off a photograph, or may not be on the menu at all (D107). DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'This dish was hard to read in the photo. Check it on the menu.'**
+  String get dishCardUnsure;
+
   /// Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:

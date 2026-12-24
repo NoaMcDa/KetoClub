@@ -211,3 +211,49 @@ class FakeTesseract:
         if answer is None:
             return subprocess.CompletedProcess(arguments, 1, b"", b"failed")
         return subprocess.CompletedProcess(arguments, 0, answer.encode(), b"")
+
+
+def jpeg_segment(marker: int, body: bytes) -> bytes:
+    """One JPEG segment: its marker, length and body."""
+    return bytes([0xFF, marker]) + struct.pack(">H", len(body) + 2) + body
+
+
+def exif_segment(orientation: int, extra: bytes = b"") -> bytes:
+    """An EXIF segment that says the picture is turned, and ``extra``."""
+    tiff = b"II" + struct.pack("<HIH", 42, 8, 1)
+    tiff += struct.pack("<HHIHH", 0x0112, 3, 1, orientation, 0) + bytes(4)
+    return jpeg_segment(0xE1, b"Exif\x00\x00" + tiff + extra)
+
+
+def half_dark_jpeg(width: int, height: int, *segments: bytes) -> bytes:
+    """A whole grey JPEG, its upper half dark (28) and its lower half light
+    (228), with ``segments`` at its start: enough to decode, and to see which
+    way up it is."""
+    across, down = -(-width // 8), -(-height // 8)
+    # Three code words for a block's step in brightness (none, down 100, up
+    # 200) and one that ends a block with nothing else in it.
+    bits = []
+    for row in range(down):
+        for column in range(across):
+            first = "10" + format(27, "07b") if row == column == 0 else "0"
+            if row == down // 2 and column == 0:
+                first = "110" + format(200, "08b")
+            bits.append(first + "0")
+    stream = "".join(bits)
+    stream += "1" * (-len(stream) % 8)
+    scan = int(stream, 2).to_bytes(len(stream) // 8, "big").replace(b"\xff", b"\xff\0")
+    return b"".join(
+        (
+            b"\xff\xd8",
+            *segments,
+            jpeg_segment(0xDB, b"\x00" + bytes([8] * 64)),
+            jpeg_segment(0xC0, struct.pack(">BHHB", 8, height, width, 1) + b"\1\x11\0"),
+            jpeg_segment(
+                0xC4, b"\x00" + bytes([1, 1, 1] + [0] * 13) + bytes([0, 7, 8])
+            ),
+            jpeg_segment(0xC4, b"\x10" + bytes([1] + [0] * 15) + b"\x00"),
+            jpeg_segment(0xDA, b"\x01\x01\x00\x00\x3f\x00"),
+            scan,
+            b"\xff\xd9",
+        )
+    )

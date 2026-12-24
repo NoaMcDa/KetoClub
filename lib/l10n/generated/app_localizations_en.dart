@@ -166,6 +166,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.';
 
   @override
+  String settingsPhotosMayLeave(String provider) {
+    return 'Hard-to-read photos may go to $provider';
+  }
+
+  @override
+  String settingsPhotosNote(String provider) {
+    return 'When a photo of a menu is hard to read, Komeet\'s server sends that photo to $provider, whose artificial intelligence model copies the dishes from it and can be wrong. While this is off, your photos are read only on Komeet\'s server.';
+  }
+
+  @override
+  String photosQuestionTitle(String provider) {
+    return 'May hard-to-read photos go to $provider?';
+  }
+
+  @override
+  String photosQuestionBody(String provider) {
+    return 'Komeet\'s server reads your photos itself. When one is hard to read, it can send that photo to $provider, whose artificial intelligence model copies the dishes from it and can be wrong. Photograph only the menu, with no people and no personal details. You can change your answer in Settings.';
+  }
+
+  @override
+  String get photosQuestionAllow => 'OK';
+
+  @override
+  String get photosQuestionServerOnly => 'Read them only on Komeet\'s server';
+
+  @override
+  String get dishCardUnsure =>
+      'This dish was hard to read in the photo. Check it on the menu.';
+
+  @override
   String factsProviderNote(String provider) {
     return 'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.';
   }

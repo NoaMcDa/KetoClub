@@ -239,12 +239,14 @@ _JUNK_PATTERNS: Final = tuple(
 @dataclass(frozen=True, slots=True)
 class ReadDish:
     """One dish the structurer read: its heading (``None`` above any), its
-    name and description in the menu's language, and its scan page."""
+    name and description in the menu's language, and its scan page.
+    ``unsure``: a model copied it and it may be wrong (D107)."""
 
     category: str | None
     name: str
     description: str
     page: int
+    unsure: bool = False
 
 
 # --- segments ------------------------------------------------------------------
@@ -2149,10 +2151,16 @@ def read_dishes(pages: Sequence[PageWords]) -> list[ReadDish]:
         stats = _page_stats(blocks, page.styled, primary)
         for block in blocks:
             reader.read_block(block, page.page, stats)
+    return unique_dishes(reader.dishes)
+
+
+def unique_dishes(dishes: Iterable[ReadDish]) -> list[ReadDish]:
+    """``dishes`` in order, each exact repeat once, at most the vocabulary's
+    ``maxAnalysedDishes``."""
     seen: set[tuple[str | None, str, str]] = set()
     unique: list[ReadDish] = []
     cap = vocabulary().caps.max_analysed_dishes
-    for dish in reader.dishes:
+    for dish in dishes:
         key = (dish.category, dish.name, dish.description)
         if key in seen:
             continue
@@ -2197,6 +2205,7 @@ def to_menu(dishes: Sequence[ReadDish], *, now: datetime | str) -> Menu | None:
                 price=0.0,
                 options=[],
                 page=dish.page,
+                unsure=dish.unsure,
             )
         )
     provisional = Menu(

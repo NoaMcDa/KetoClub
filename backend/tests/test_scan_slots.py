@@ -8,7 +8,7 @@ import threading
 import time
 import tracemalloc
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -113,15 +113,94 @@ def test_a_client_that_has_gone_is_not_read_and_a_running_read_stops() -> None:
     asyncio.run(run())
 
 
+def test_the_model_is_let_go_too_when_the_client_has_gone() -> None:
+    """A photograph being copied (D107) does not hold the reader's place."""
+
+    class Photos:
+        ended = ""
+
+        async def copy(self, *_: Any) -> Any:
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                self.ended = "cancelled"
+                raise
+
+    async def run() -> None:
+        held, slots, photos = _HeldReader(), ScanSlots(reads=1, waiting=0), Photos()
+        held.go.set()  # Tesseract is done at once.
+        left = False
+
+        async def gone() -> bool:
+            return left
+
+        async def read(reader: ScanReader) -> Any:
+            return await reader.read(
+                [b"page"],
+                fetched_at="2026-12-22T10:00:00.000Z",
+                photos=cast(Any, photos),
+            )
+
+        running = asyncio.ensure_future(read(_reader(held, slots, gone=gone)))
+        await asyncio.sleep(0.05)
+        left = True
+        with pytest.raises(ClientGone):
+            await running
+        assert photos.ended == "cancelled"
+
+        # And when the request itself is cancelled.
+        photos.ended, left = "", False
+        running = asyncio.ensure_future(read(_reader(held, slots, gone=gone)))
+        await asyncio.sleep(0.05)
+        running.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await running
+        assert photos.ended == "cancelled"
+        await _read(_reader(held, slots))
+
+    asyncio.run(run())
+
+
+def test_the_reader_is_free_while_a_model_copies() -> None:
+    """The next scan is read meanwhile (D107)."""
+
+    class Photos:
+        def __init__(self) -> None:
+            self.asked, self.answer = asyncio.Event(), asyncio.Event()
+
+        async def copy(self, *_: Any) -> Any:
+            self.asked.set()
+            await self.answer.wait()
+            return {}
+
+    async def run() -> None:
+        held, slots, photos = _HeldReader(), ScanSlots(reads=1, waiting=1), Photos()
+        held.go.set()
+        copying = asyncio.ensure_future(
+            _reader(held, slots).read(
+                [b"page"],
+                fetched_at="2026-12-22T10:00:00.000Z",
+                photos=cast(Any, photos),
+            )
+        )
+        await asyncio.wait_for(photos.asked.wait(), 5)
+        await asyncio.wait_for(_read(_reader(held, slots)), 5)
+        assert not copying.done()
+        photos.answer.set()
+        await copying
+
+    asyncio.run(run())
+
+
 def test_the_deadline_counts_the_wait() -> None:
     async def run() -> None:
         held, slots = _HeldReader(), ScanSlots(reads=1, waiting=1)
         first = _read(_reader(held, slots, deadline_seconds=0.3))
         second = _read(_reader(held, slots, deadline_seconds=0.6))
         started = time.monotonic()
-        reading, menu = await second
+        read = await second
         assert time.monotonic() - started < 5
-        assert (reading.timed_out, menu) == (1, None)
+        assert (read.reading.timed_out, read.menu) == (1, None)
         await first
         assert held.stopped == 2
 

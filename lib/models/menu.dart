@@ -145,6 +145,7 @@ final class Dish {
     required this.price,
     required this.options,
     this.page,
+    this.unsure = false,
   });
 
   /// Reads a dish written by [toJson].
@@ -181,6 +182,7 @@ final class Dish {
       price: rawPrice.toDouble(),
       options: options,
       page: rawPage is int && rawPage >= 1 ? rawPage : null,
+      unsure: json['unsure'] == true,
     );
   }
 
@@ -208,7 +210,13 @@ final class Dish {
   /// positive integer.
   final int? page;
 
-  /// Writes a form [tryFrom] can read back.
+  /// Whether the dish may have been misread off a photograph (architecture.md
+  /// D107), or may not be on the menu at all. The card then says to check it
+  /// on the menu, and it is never "order as it is" (`withoutUnsureGreens`).
+  final bool unsure;
+
+  /// Writes a form [tryFrom] can read back. `unsure` is written only when
+  /// true.
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'name': name,
@@ -216,6 +224,7 @@ final class Dish {
     'price': price,
     'options': options.map((option) => option.toJson()).toList(),
     'page': page,
+    if (unsure) 'unsure': true,
   };
 
   @override
@@ -226,11 +235,19 @@ final class Dish {
       other.description == description &&
       other.price == price &&
       _listEquals(other.options, options) &&
-      other.page == page;
+      other.page == page &&
+      other.unsure == unsure;
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, price, Object.hashAll(options), page);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    price,
+    Object.hashAll(options),
+    page,
+    unsure,
+  );
 
   @override
   String toString() =>

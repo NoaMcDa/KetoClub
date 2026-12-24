@@ -18,6 +18,16 @@ Dish _dish(String name, {String id = 'd1', String description = ''}) => Dish(
   options: const <DishOption>[],
 );
 
+/// [dish], marked as one that may be misread (D107).
+Dish _unsure(Dish dish) => Dish(
+  id: dish.id,
+  name: dish.name,
+  description: dish.description,
+  price: dish.price,
+  options: dish.options,
+  unsure: true,
+);
+
 /// A minimal, valid [Menu] for [_ref], containing [dishes] under one
 /// category.
 Menu _menuOf(List<Dish> dishes) => Menu(
@@ -74,6 +84,14 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('is false when the only dish to order may be misread (D107)', () {
+      final dish = _unsure(_dish('Grilled fish'));
+      final analysis = _analysisOf([
+        _verdictFor(dish, DishVerdict.modifiable, modification: 'No sauce'),
+      ]);
+      expect(MenuShareText.hasContent(_menuOf([dish]), analysis), isFalse);
     });
 
     test('is true for a green dish and false when all are red', () {

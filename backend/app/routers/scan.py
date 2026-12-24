@@ -1,7 +1,7 @@
 """``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25, D33;
 #334, #557, #506, #507).
 
-The body is ``ScanRequest {pages: [{mimeType, data}], options}``: each page
+The body is ``ScanRequest {pages: [{mimeType, data}], options, provider?}``: each page
 one of ``image/jpeg``, ``image/png``, ``image/webp`` or ``application/pdf``
 (anything else is 422), ``data`` strict standard base64. The body is read by
 hand under a cap sized for the largest valid request (every allowed page at
@@ -33,8 +33,9 @@ body adds ``tooSmallPages`` and, when any, ``unreadPages``) or 422
 engine answers yet (D40, English) are 422 ``unsupportedLanguage``
 (``otherLanguage`` in neither Hebrew nor English, #632). A reader with no
 room or no time is 503 ``busy`` or 504 ``timeout`` (#764,
-``app.services.scan``). Nothing is sent
-anywhere, and the pages are never stored. This route never
+``app.services.scan``). The pages are never stored, and nothing is sent
+anywhere unless ``FACTS_ENGINE`` sends photographs to a model (D107, off) and
+the body's optional ``provider`` names that model's company. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
 
 An analysis that left dishes past ``KETON_MAX_DISHES`` to the rule engine
@@ -58,6 +59,7 @@ from app.schemas import (
 from app.services import scan as limits
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
+from app.services.photo_copy import PhotoCopier
 from app.services.request_body import parse_body, read_capped_body
 from app.services.scan import ScanReader, scan
 
@@ -132,9 +134,18 @@ async def scan_menu(
 
     pages = [page.content() for page in body.pages]
     options = body.options.snapshot()
+    # A photograph goes to a model only when the app has told the person which
+    # company receives it (D107). An app that does not is answered as always.
+    photos: PhotoCopier | None = request.app.state.photo_copier
+    if photos is not None and not photos.named_by(body.provider):
+        photos = None
     del body
     result = await scan(
-        pages, options, ClassifyContext.of(request), ScanReader.of(request)
+        pages,
+        options,
+        ClassifyContext.of(request),
+        ScanReader.of(request),
+        photos=photos,
     )
     response.headers["X-KetoClub-Cache"] = result.cache
     return ScanResponse(

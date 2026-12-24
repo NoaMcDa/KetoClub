@@ -56,6 +56,14 @@ in ``unread_pages``, and with no dish read it is 504 ``timeout``. A scan
 whose client has gone gives up its place, or its read, within about a
 second.
 
+**A photograph Tesseract struggled with may be copied by a paid model**
+(D107), only while ``FACTS_ENGINE`` says so. It is off, and then nothing above
+changes and no photograph leaves this server. :mod:`app.services.photo_copy`
+says how it works. The model has what is left of the scan's time after the
+reading, and Tesseract's reading is the answer wherever it gives none. The
+reader is free for the next scan meanwhile; the scan keeps its place in line,
+because its pages are still in memory. A website's PDF never takes that path.
+
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
 """
@@ -63,7 +71,8 @@ them; the read is logged as counts only.
 import asyncio
 import logging
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections import Counter
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -74,6 +83,7 @@ from fastapi import Request
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.reading.budget import ReadBudget
+from app.reading.copied import CopiedPage, merged
 from app.reading.readable import (
     Readability,
     page_readability,
@@ -81,7 +91,8 @@ from app.reading.readable import (
     too_small_pages,
 )
 from app.reading.reader import PageReader, Reading
-from app.reading.structure import doubtful_pages, structure
+from app.reading.structure import ReadDish, doubtful_pages, read_dishes, to_menu
+from app.reading.struggled import struggled
 from app.reading.words import PageWords, letter_counts, other_letter_count
 from app.services.classify import (
     ClassifyContext,
@@ -92,6 +103,7 @@ from app.services.classify import (
 
 if TYPE_CHECKING:
     from app.services.keton_classify import KetonTail
+    from app.services.photo_copy import PhotoCopier
 
 logger = logging.getLogger("ketoclub.scan")
 
@@ -171,8 +183,9 @@ class ScanSlots:
     @asynccontextmanager
     async def taken(
         self, *, seconds: float, gone: Callable[[], Awaitable[bool]]
-    ) -> AsyncIterator[None]:
-        """A turn at the reader, for as long as the block runs. Raises 503
+    ) -> AsyncIterator[Callable[[], None]]:
+        """A turn at the reader, for as long as the block runs or until it
+        calls what it is given; its place is kept to the end. Raises 503
         ``busy`` when there is no place in line, or no turn within
         ``seconds``, and :class:`ClientGone` as soon as ``gone()`` is
         true."""
@@ -184,10 +197,18 @@ class ScanSlots:
         self._taken += 1
         try:
             await self._turn(seconds, gone)
+            reading = True
+
+            def done_reading() -> None:
+                nonlocal reading
+                if reading:
+                    reading = False
+                    self._reads.release()
+
             try:
-                yield
+                yield done_reading
             finally:
-                self._reads.release()
+                done_reading()
         finally:
             self._taken -= 1
 
@@ -250,33 +271,105 @@ class ScanReader:
         )
 
     async def read(
-        self, pages: Sequence[bytes], *, fetched_at: str
-    ) -> tuple[Reading, Menu | None]:
+        self,
+        pages: Sequence[bytes],
+        *,
+        fetched_at: str,
+        photos: "PhotoCopier | None" = None,
+    ) -> "MenuRead":
         """``pages`` read and structured in a worker thread, in turn and in
-        time. The slot is given back only once the thread has ended."""
+        time. The turn is given back only once the thread has ended. Then
+        ``photos``, when given, has a model copy the pages Tesseract
+        struggled with."""
         budget = ReadBudget(time.monotonic() + self.deadline_seconds)
 
-        def read() -> tuple[Reading, Menu | None]:
+        def read() -> tuple[Reading, list[ReadDish]]:
             reading = self.reader.read(pages, budget)
-            return reading, structure(reading.pages, now=fetched_at)
+            return reading, read_dishes(reading.pages)
 
         wait = min(self.max_wait_seconds, self.deadline_seconds)
-        async with self.slots.taken(seconds=wait, gone=self.gone):
+        async with self.slots.taken(seconds=wait, gone=self.gone) as done_reading:
             work = asyncio.ensure_future(asyncio.to_thread(read))
-            left = False
-            try:
-                while not work.done():
-                    await asyncio.wait({work}, timeout=GONE_POLL_SECONDS)
-                    if not left and not work.done() and await self.gone():
-                        left = True
-                        budget.stop()
-            except asyncio.CancelledError:
-                budget.stop()
-                await asyncio.wait({work})
-                raise
-            if left:
-                raise ClientGone
-            return work.result()
+            reading, dishes = await self._until_gone(work, budget.stop)
+            done_reading()
+            copies: dict[int, CopiedPage] = {}
+            if photos is not None and (hard := _hard_pages(pages, reading, dishes)):
+                copying = asyncio.ensure_future(_copies(photos, hard, budget))
+                copies = await self._until_gone(copying, copying.cancel)
+        if not copies:
+            return MenuRead(reading, to_menu(dishes, now=fetched_at))
+        found = await asyncio.to_thread(merged, reading.pages, dishes, copies)
+        logger.info(
+            "scan photos copied=%d used=%d doubtful=%d",
+            len(copies),
+            len(found.copied),
+            len(found.doubtful),
+        )
+        return MenuRead(
+            reading,
+            to_menu(found.dishes, now=fetched_at),
+            copied=found.copied,
+            doubtful=found.doubtful,
+        )
+
+    async def _until_gone[T](
+        self, work: asyncio.Future[T], stop: Callable[[], object]
+    ) -> T:
+        """What ``work`` gives. When the client has gone, or the request is
+        cancelled, ``stop`` is called, ``work`` waited for, and its result
+        dropped."""
+        left = False
+        try:
+            while not work.done():
+                await asyncio.wait({work}, timeout=GONE_POLL_SECONDS)
+                if not left and not work.done() and await self.gone():
+                    left = True
+                    stop()
+        except asyncio.CancelledError:
+            stop()
+            await asyncio.wait({work})
+            raise
+        if left:
+            raise ClientGone
+        return work.result()
+
+
+@dataclass(frozen=True, slots=True)
+class MenuRead:
+    """What a scan's pages gave: the server's own reading, the menu, if any,
+    the pages whose dishes a model copied (D107), and those of them on which a
+    dish may be missing or wrong."""
+
+    reading: Reading
+    menu: Menu | None
+    copied: frozenset[int] = frozenset()
+    doubtful: frozenset[int] = frozenset()
+
+
+def _hard_pages(
+    pages: Sequence[bytes], reading: Reading, dishes: Sequence[ReadDish]
+) -> dict[int, bytes]:
+    """The pages Tesseract struggled with (:mod:`app.reading.struggled`), by
+    number: the only ones a model may be asked about."""
+    read = {page.page: page for page in reading.pages}
+    found = Counter(dish.page for dish in dishes)
+    return {
+        number: page
+        for number, page in enumerate(pages, start=1)
+        if struggled(read.get(number), found[number])
+    }
+
+
+async def _copies(
+    photos: "PhotoCopier", pages: Mapping[int, bytes], budget: ReadBudget
+) -> dict[int, CopiedPage]:
+    """The model's copies of ``pages``; none when that fails, because
+    Tesseract has read them."""
+    try:
+        return await photos.copy(pages, budget)
+    except Exception as error:  # noqa: BLE001 - a scan never fails for it
+        logger.warning("scan photos failed error=%s", type(error).__name__)
+        return {}
 
 
 async def read_menu(
@@ -298,14 +391,16 @@ async def _read_menu(
     *,
     now: datetime,
     explain: bool,
-) -> tuple[Menu, Reading]:
-    """:func:`read_menu`, and the :class:`Reading` the menu was made from
-    (how well each page could be read, #565). With
+    photos: "PhotoCopier | None" = None,
+) -> tuple[Menu, MenuRead]:
+    """:func:`read_menu`, and the :class:`MenuRead` the menu came from (how
+    well each page could be read, #565). With
     ``explain``, a reading with no dish raises :func:`no_dish_error`'s
     answer rather than a bare ``noDishesFound``."""
     if not pages:
         raise BackendError(422, "noDishesFound")
-    reading, menu = await scan_reader.read(pages, fetched_at=dart_now(now))
+    read = await scan_reader.read(pages, fetched_at=dart_now(now), photos=photos)
+    reading, menu = read.reading, read.menu
     if menu is None:
         if reading.needs_ocr:
             error = BackendError(503, "notConfigured")
@@ -321,7 +416,7 @@ async def _read_menu(
         raise error
     dishes = sum(len(category.dishes) for category in menu.categories)
     _log_read(pages, reading, dishes=dishes, outcome="menu")
-    return menu, reading
+    return menu, read
 
 
 def _log_read(
@@ -398,26 +493,38 @@ async def scan(
     context: ClassifyContext,
     scan_reader: ScanReader,
     *,
+    photos: "PhotoCopier | None" = None,
     now: datetime | None = None,
 ) -> Scanned:
     """``pages`` (their decoded bytes, not the request's base64, #769)
     read (:func:`read_menu`) and classified under ``options`` (see the
-    module docstring). The caller bounds the pages
+    module docstring). ``photos`` is given only when a model may copy the
+    photographs (D107). The caller bounds the pages
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
-    menu, reading = await _read_menu(pages, scan_reader, now=moment, explain=True)
+    menu, read = await _read_menu(
+        pages, scan_reader, now=moment, explain=True, photos=photos
+    )
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    small, unread = page_marks(reading.pages, len(pages))
-    doubtful = await asyncio.to_thread(doubtful_pages, reading.pages)
+    # On a page whose dishes a model copied, Tesseract's own gaps say nothing.
+    small, unread = (
+        tuple(page for page in marked if page not in read.copied)
+        for marked in page_marks(read.reading.pages, len(pages))
+    )
+    doubtful = read.doubtful | {
+        page
+        for page in await asyncio.to_thread(doubtful_pages, read.reading.pages)
+        if page not in read.copied
+    }
     return Scanned(
         menu=menu,
         analysis=result.analysis,
         cache=result.cache,
         too_small_pages=small,
         unread_pages=unread,
-        doubtful_pages=tuple(page for page in doubtful if page not in small),
+        doubtful_pages=tuple(sorted(doubtful - set(small))),
         tail=result.tail,
     )
 

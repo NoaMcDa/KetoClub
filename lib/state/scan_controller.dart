@@ -504,6 +504,27 @@ final class ScanController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether to ask, before [analysePages], if photographs may go to
+  /// [company] (architecture.md D107): there is one among the pages, analysis
+  /// is allowed at all, and the person was not asked about it yet.
+  Future<bool> mustAskAboutPhotos(String company) async {
+    if (_pages.every((page) => page.mimeType == ScannedPage.pdf)) return false;
+    final settings = await _settingsStore.read();
+    return settings.estimationConsentGiven &&
+        settings.photosAnswerFor(company) == null;
+  }
+
+  /// Remembers on this device whether photographs may go to [company].
+  Future<void> answerAboutPhotos(
+    String company, {
+    required bool allowed,
+  }) async {
+    await _settingsStore.update(
+      (latest) =>
+          latest.copyWith(photosAskedAbout: company, photosMayLeave: allowed),
+    );
+  }
+
   /// Reads every page in one [classifier] call, stores the resulting menu
   /// and its analysis and returns the [VenueRef] to open, so the menu
   /// screen reuses the analysis instead of classifying again. The pages

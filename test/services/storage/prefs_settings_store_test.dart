@@ -615,6 +615,28 @@ void main() {
       expect(off, isNot(const AppSettings()));
     });
 
+    test('the answer about photographs is kept with its company, and reads '
+        'as not asked when missing or unreadable (D107)', () {
+      const asked = AppSettings(
+        photosAskedAbout: 'Example AI',
+        photosMayLeave: true,
+      );
+      final read = AppSettings.tryFrom(asked.toJson())!;
+      expect(read, asked);
+      expect(read.photosAnswerFor('Example AI'), isTrue);
+      expect(read.photosAnswerFor('Other AI'), isNull);
+
+      const plain = AppSettings();
+      expect(plain.toJson().keys, isNot(contains('photosAskedAbout')));
+      expect(plain, isNot(asked));
+      final junk = AppSettings.tryFrom(<String, Object?>{
+        'photosAskedAbout': 7,
+        'photosMayLeave': 'true',
+      })!;
+      expect(junk.photosAnswerFor('Example AI'), isNull);
+      expect(junk.photosMayLeave, isFalse);
+    });
+
     test('dietProfiles reads as keto alone when missing, empty or '
         'unreadable, and drops only the names it does not know (D64)', () {
       // Act

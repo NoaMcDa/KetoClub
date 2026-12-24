@@ -432,6 +432,7 @@ Route<void>? generateRoute(
           child: ScanScreen(
             pagePicker: dependencies.pagePicker,
             backendConfigured: dependencies.backendConfigured,
+            photosProvider: dependencies.photosProvider,
           ),
         ),
       ),
@@ -496,6 +497,7 @@ Route<void>? generateRoute(
             showMySuggestions: dependencies.suggestionClient.isConfigured,
             showDietPreferences: dependencies.dietPreferencesEnabled,
             factsProvider: dependencies.factsProvider,
+            photosProvider: dependencies.photosProvider,
           ),
         ),
       ),

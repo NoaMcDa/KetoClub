@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/photos_question.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:ketoclub/widgets/website_keyboard.dart';
@@ -71,10 +72,13 @@ class ScanScreen extends StatefulWidget {
   ///
   /// [backendConfigured] is true when the build has a Komeet backend,
   /// the only place a page can be read (D32). Without one, "Photos & PDF"
-  /// says reading photographs is not available yet.
+  /// says reading photographs is not available yet. [photosProvider] is the
+  /// company that may receive photographs (D107), which the person is asked
+  /// about before the first one is sent; null asks nothing.
   const new({
     required this.pagePicker,
     this.backendConfigured = false,
+    this.photosProvider,
     super.key,
   });
 
@@ -83,6 +87,10 @@ class ScanScreen extends StatefulWidget {
 
   /// Whether this build has a Komeet backend (issue #330, D32).
   final bool backendConfigured;
+
+  /// The company whose model copies the dishes off photographs (D107); null
+  /// when no photograph leaves Komeet's server.
+  final String? photosProvider;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -114,6 +122,10 @@ class _ScanScreenState extends State<ScanScreen> {
   /// until the address is edited (issue #598).
   bool _websiteInvalid = false;
   bool _picking = false;
+
+  /// Whether the question about photographs (D107) is being asked, so that a
+  /// second tap does not ask it twice.
+  bool _asking = false;
   ScanPageRejection? _rejection;
 
   /// Why the last picker call collected nothing although it was not
@@ -316,7 +328,25 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _analysePages() async {
-    final ref = await context.read<ScanController>().analysePages();
+    final controller = context.read<ScanController>();
+    if (_asking) return;
+    final company = widget.photosProvider;
+    if (company != null) {
+      _asking = true;
+      try {
+        if (await controller.mustAskAboutPhotos(company)) {
+          if (!mounted) return;
+          final allowed = await askAboutPhotos(context, company);
+          // Left without an answer: nothing is sent, and the pages wait.
+          if (allowed == null) return;
+          await controller.answerAboutPhotos(company, allowed: allowed);
+        }
+      } finally {
+        _asking = false;
+      }
+      if (!mounted) return;
+    }
+    final ref = await controller.analysePages();
     _open(ref);
   }
 

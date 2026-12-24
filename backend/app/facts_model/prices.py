@@ -121,6 +121,10 @@ class ModelEntry:
     system_role: str
     """The role of the instructions on an OpenAI-shaped endpoint."""
 
+    reads_photos: bool
+    """Whether the server may ask it to copy menu photographs (D107): only a
+    model that was measured on them (#836) is marked."""
+
     note: str
     """What the owner should know before choosing it."""
 
@@ -262,6 +266,7 @@ def _entry(raw: object, position: int) -> ModelEntry:
             raw, "max_tokens_param", name, _TOKENS_PARAMS, "max_completion_tokens"
         ),
         system_role=_choice(raw, "system_role", name, _SYSTEM_ROLES, "system"),
+        reads_photos=raw.get("reads_photos") is True,
         note=str(raw.get("note", "")),
         price_source=_text(raw, "price_source", name),
         id_source=_text(raw, "id_source", name),

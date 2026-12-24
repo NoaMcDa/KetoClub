@@ -142,6 +142,15 @@ def too_small_pages(pages: Iterable[PageWords]) -> list[int]:
     )
 
 
+def sure_share(words: Iterable[Word]) -> float:
+    """The share of the lettered words among ``words`` that Tesseract was sure
+    of; 0.0 when there is none."""
+    lettered = [word for word in words if _LETTER.search(word.text)]
+    if not lettered:
+        return 0.0
+    return sum(map(_is_sure, lettered)) / len(lettered)
+
+
 def _is_sure(word: Word) -> bool:
     return (
         word.confidence is not None

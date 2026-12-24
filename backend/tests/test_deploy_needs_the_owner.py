@@ -70,6 +70,7 @@ def test_the_app_and_the_server_must_agree() -> None:
     app_half = (
         "KETOCLUB_DIET_PREFERENCES",
         "KETOCLUB_FACTS_PROVIDER",
+        "KETOCLUB_PHOTOS_PROVIDER",
         "KETOCLUB_HISTORY_SYNC",
     )
     server_half = ("FACTS_ENGINE", "FACTS_MODEL", "HISTORY_SYNC")

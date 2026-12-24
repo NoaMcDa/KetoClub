@@ -66,7 +66,9 @@ class SpendCap:
     :meth:`hold`, so nothing is ever sent that was not counted.
 
     ``kept_share`` of the limit is only for holds that ask for it
-    (``may_use_kept``): the menus of people with a pass (D105).
+    (``may_use_kept``): the menus of people with a pass (D105). A hold may also
+    leave a part of what it could use to the others (``leave_share``):
+    photographs do, so that they stop before the dishes (D107).
     """
 
     def __init__(
@@ -89,15 +91,19 @@ class SpendCap:
         # it, but Firestore makes contending transactions retry.
         self._turn = asyncio.Lock()
 
-    async def hold(self, usd: float, *, may_use_kept: bool = False) -> Hold | None:
+    async def hold(
+        self, usd: float, *, may_use_kept: bool = False, leave_share: float = 0.0
+    ) -> Hold | None:
         """Holds ``usd`` of the month, or None when it does not fit."""
+        kept = 0 if may_use_kept else self._kept
+        kept += math.ceil((self._limit - kept) * leave_share)
         hold = Hold(month_of(self._now()), micro_usd(usd))
         async with self._turn:
             result = await self._spend().reserve(
                 hold.month,
                 hold.amount,
                 limit=self._limit,
-                kept=0 if may_use_kept else self._kept,
+                kept=kept,
             )
         if result.near:
             self._metrics.count_facts_near_cap()

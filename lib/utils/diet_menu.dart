@@ -174,7 +174,8 @@ final class DietMenuReport {
 /// Judges every dish of [menu] by [profiles], from [facts].
 ///
 /// A dish with no facts is unclassified; so is one that [facts] say is not
-/// a dish, when the menu lists it as food (Keton's rule for the same).
+/// a dish, when the menu lists it as food (Keton's rule for the same), and
+/// a suitable one that may have been misread ([Dish.unsure], D107).
 DietMenuReport judgeByPreferences(
   Menu menu,
   MenuFacts facts,
@@ -200,6 +201,10 @@ DietMenuReport judgeByPreferences(
     };
     if (verdict == null) {
       if (kinds[dish.id] == DishKind.food) unclassified.add(dish.name);
+      continue;
+    }
+    if (dish.unsure && verdict == DishVerdict.orderAsIs) {
+      unclassified.add(dish.name);
       continue;
     }
     final deciding = _deciding(answer);
@@ -263,13 +268,15 @@ DietMenuReport judgeByPreferences(
 ///
 /// Counts the dishes the menu screen's tiles count, food alone (D21), so
 /// [MenuFit.countsFor] answers what [judgeByPreferences] shows there under
-/// any choice. Null when no food dish was read.
+/// any choice, a dish that may have been misread apart (D107). Null when no
+/// food dish was read.
 MenuFit? menuFitOf(Menu menu, MenuFacts facts) {
   final kinds = dishKindsOf(menu);
   return MenuFit.tally([
     for (final dish in menu.allDishes)
       if (facts.dishes[dish.id] case final DishFacts record
-          when record.itemType != DishItemType.notADish &&
+          when !dish.unsure &&
+              record.itemType != DishItemType.notADish &&
               (kinds[dish.id] ?? DishKind.food).countsTowardScore)
         _answersOf(record),
   ]);

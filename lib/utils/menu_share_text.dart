@@ -30,12 +30,20 @@ abstract final class MenuShareText {
       );
 
   // A notice line ("for allergen information contact the restaurant") is
-  // not something to order, whatever verdict it was given (#445).
+  // not something to order, whatever verdict it was given (#445). A dish
+  // that may have been misread carries a warning the text has no place for
+  // (D107).
   static List<AnalysedDish> _orderable(Menu menu, MenuAnalysed analysis) {
     final kinds = dishKindsOf(menu);
+    final unsure = <String>{
+      for (final dish in menu.allDishes)
+        if (dish.unsure) dish.id,
+    };
     return <AnalysedDish>[
       for (final dish in analysis.dishes)
-        if (kinds[dish.dishId] != DishKind.notice) dish,
+        if (kinds[dish.dishId] != DishKind.notice &&
+            !unsure.contains(dish.dishId))
+          dish,
     ];
   }
 

@@ -109,6 +109,25 @@ final class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether photographs that are hard to read may go to [company]
+  /// (architecture.md D107): false until the person says yes.
+  bool photosMayGoTo(String company) =>
+      _appSettings.photosAnswerFor(company) ?? false;
+
+  /// Records whether photographs may go to [company].
+  Future<void> setPhotosMayGoTo(String company, {required bool allowed}) async {
+    _isBusy = true;
+    notifyListeners();
+
+    await _change(
+      (latest) =>
+          latest.copyWith(photosAskedAbout: company, photosMayLeave: allowed),
+    );
+
+    _isBusy = false;
+    notifyListeners();
+  }
+
   /// Sets the UI language to [tag], or clears it — meaning "follow the
   /// device locale" — when [tag] is null.
   ///

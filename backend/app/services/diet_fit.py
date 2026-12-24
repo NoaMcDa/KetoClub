@@ -55,10 +55,13 @@ async def _keep(
     request: Request, menu: Menu, records: Mapping[str, FactsRecord]
 ) -> None:
     kinds = dish_kinds_of(menu)
+    # A dish that may have been misread suits nobody for certain (D107).
+    unsure = {dish.id for dish in menu.all_dishes() if dish.unsure}
     fit = menu_fit(
         parse(record)
         for dish_id, record in records.items()
-        if kinds.get(dish_id, DishKind.FOOD).counts_toward_score
+        if dish_id not in unsure
+        and kinds.get(dish_id, DishKind.FOOD).counts_toward_score
     )
     if fit is None:
         return

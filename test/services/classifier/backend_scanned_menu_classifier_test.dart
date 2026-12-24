@@ -124,11 +124,13 @@ BackendScannedMenuClassifier _build(
   http.Client transport, {
   Uri? baseUrl,
   bool noBase = false,
+  String? photosProvider,
   Duration timeout = const Duration(seconds: 120),
 }) => BackendScannedMenuClassifier(
   client: transport,
   baseUrl: noBase ? null : (baseUrl ?? _base),
   timeout: timeout,
+  photosProvider: photosProvider == null ? null : () async => photosProvider,
 );
 
 /// Builds a classifier whose server always answers [body] with [status].
@@ -278,6 +280,30 @@ void main() {
           'dietaryConstraints': <Object?>[dairyFreeConstraint],
         }),
       );
+    });
+
+    test('the body names the company the app says receives the photographs, '
+        'and nothing else is new (D107)', () async {
+      // Arrange
+      final requests = <http.Request>[];
+      final classifier = _build(
+        MockClient((request) async {
+          requests.add(request);
+          return await _echo(request);
+        }),
+        photosProvider: 'Example AI',
+      );
+
+      // Act
+      await classifier.classify(_twoPages, options: _steered);
+
+      // Assert
+      final body = jsonDecode(requests.single.body) as Map<String, Object?>;
+      expect(
+        body.keys,
+        unorderedEquals(<String>['pages', 'options', 'provider']),
+      );
+      expect(body['provider'], 'Example AI');
     });
 
     test('sends the JSON content type and never '

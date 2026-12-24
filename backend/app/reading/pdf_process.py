@@ -145,6 +145,16 @@ def photo(data: bytes, budget: ReadBudget) -> Picture | None:
     return _picture(data, budget, "photo")
 
 
+def upright(data: bytes, budget: ReadBudget, scale: float) -> bytes | None:
+    """The JPEG or PNG ``data`` turned the way it is to be seen, in grey, at
+    ``scale`` (at most 1), as a PNG (D107); ``None`` when it cannot be."""
+    if budget.spent():
+        return None
+    output, ended = _run(data, budget, "upright", repr(scale))
+    header, _, png = output.partition(b"\n")
+    return png if ended and header == b"{}" else None
+
+
 def _picture(data: bytes, budget: ReadBudget, *arguments: str) -> Picture | None:
     output, ended = _run(data, budget, *arguments)
     if not ended:  # What it wrote may stop anywhere, or be nothing at all.

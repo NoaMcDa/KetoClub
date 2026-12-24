@@ -24,6 +24,9 @@
 #                            sign-in and App Check (docs/ACCOUNTS_SETUP.md)
 #   KETOCLUB_APPLE_SIGN_IN=true  Apple sign-in too; unset: Google only (D70)
 #   KETOCLUB_DIET_PREFERENCES, KETOCLUB_FACTS_PROVIDER (D64, #812)
+#   KETOCLUB_PHOTOS_PROVIDER the company that receives photographs of menus,
+#                            with the server's FACTS_ENGINE. Only once the
+#                            privacy text says so (D107)
 #   KETOCLUB_HISTORY_SYNC=true  offers the history sync, with the server's
 #                            HISTORY_SYNC. Only once its privacy text is
 #                            approved (D104)
@@ -66,6 +69,16 @@ if [[ -n "${KETOCLUB_FACTS_PROVIDER:-}" ]] &&
   ! grep -qiF -- "${KETOCLUB_FACTS_PROVIDER}" assets/legal/privacy_en.md; then
   die "the privacy policy does not name ${KETOCLUB_FACTS_PROVIDER}, the company in KETOCLUB_FACTS_PROVIDER"
 fi
+# And, in a build that says photographs go to a company, it must name that
+# company and no longer say that they go to nobody (D107).
+if [[ -n "${KETOCLUB_PHOTOS_PROVIDER:-}" ]]; then
+  grep -qiF -- "${KETOCLUB_PHOTOS_PROVIDER}" assets/legal/privacy_en.md ||
+    die "the privacy policy does not name ${KETOCLUB_PHOTOS_PROVIDER}, the company in KETOCLUB_PHOTOS_PROVIDER"
+  if grep -qF "does not send them to anyone" assets/legal/privacy_en.md ||
+    grep -qF "ולא שולח אותם לאף אחד" assets/legal/privacy_he.md; then
+    die "the privacy policy still says that photographs are sent to nobody, but KETOCLUB_PHOTOS_PROVIDER is set (docs/decisions/D107.md)"
+  fi
+fi
 
 case "${KETOCLUB_DIET_PREFERENCES:-false}" in
 true)
@@ -99,7 +112,7 @@ for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION 
   KETOCLUB_FIREBASE_SENDER_ID KETOCLUB_FIREBASE_PROJECT_ID \
   KETOCLUB_FIREBASE_AUTH_DOMAIN KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY \
   KETOCLUB_APPLE_SIGN_IN KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER \
-  KETOCLUB_HISTORY_SYNC KETOCLUB_OPERATOR_NAME KETOCLUB_CONTACT_URL; do
+  KETOCLUB_PHOTOS_PROVIDER KETOCLUB_HISTORY_SYNC KETOCLUB_OPERATOR_NAME KETOCLUB_CONTACT_URL; do
   if [[ -n "${!name:-}" ]]; then
     defines+=("--dart-define=${name}=${!name}")
   fi

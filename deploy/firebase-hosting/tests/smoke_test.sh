@@ -149,6 +149,29 @@ KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_DIET_PREFERENCES=true
 check "with the company named, both reach the app" "${FAKE_LOG}" \
   "KETOCLUB_DIET_PREFERENCES=true --dart-define=KETOCLUB_FACTS_PROVIDER=Anthropic( |$)"
 
+echo "== build.sh and photographs that go to a model (D107)"
+lacks "unset: the app is not told of a company" "${FAKE_LOG}" "KETOCLUB_PHOTOS_PROVIDER"
+refuses "a company for photographs that the privacy policy does not name" \
+  "does not name Example AI" KETOCLUB_PHOTOS_PROVIDER="Example AI"
+cp "${legal}/privacy_en.md" "${work}/privacy_en.md"
+echo "The server does not send them to anyone." >>"${legal}/privacy_en.md"
+refuses "photographs that go out while the policy says they do not" \
+  "still says that photographs are sent to nobody" KETOCLUB_PHOTOS_PROVIDER=Anthropic
+cp "${work}/privacy_en.md" "${legal}/privacy_en.md"
+: >"${FAKE_LOG}"
+KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_PHOTOS_PROVIDER=Anthropic \
+  "${scripts}/build.sh" >"${work}/out"
+check "named in the policy, the company reaches the app" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_PHOTOS_PROVIDER=Anthropic( |$)"
+# The words that build.sh looks for are the ones the real policy has today.
+real="${source_dir}/../../assets/legal"
+if grep -qF "does not send them to anyone" "${real}/privacy_en.md" &&
+  grep -qF "ולא שולח אותם לאף אחד" "${real}/privacy_he.md"; then
+  echo "  ok: today's policy stops such a build in both languages"
+else
+  echo "  note: the policy no longer says that photographs go to nobody"
+fi
+
 echo "== build.sh and the history sync (D104)"
 lacks "unset: the app is not told of it" "${FAKE_LOG}" "KETOCLUB_HISTORY_SYNC"
 : >"${FAKE_LOG}"
@@ -159,13 +182,13 @@ check "on: it reaches the app" "${FAKE_LOG}" \
 refuses "a history sync that is neither on nor off" \
   "KETOCLUB_HISTORY_SYNC must be true, false or unset" KETOCLUB_HISTORY_SYNC=yes
 
-echo "== check_preferences.sh: the app and the server agree (#842, D104)"
+echo "== check_preferences.sh: the app and the server agree (#842, D104, D107)"
 model="$(python3 -c '
 import json, sys
 print(next(e["name"] for e in json.load(open(sys.argv[1]))["models"] if e["company"] == "Anthropic"))
 ' "${source_dir}/../../backend/app/facts_model/prices.json")"
-settings=(KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER FACTS_ENGINE
-  FACTS_MODEL KETOCLUB_HISTORY_SYNC HISTORY_SYNC)
+settings=(KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER
+  KETOCLUB_PHOTOS_PROVIDER FACTS_ENGINE FACTS_MODEL KETOCLUB_HISTORY_SYNC HISTORY_SYNC)
 # agree <what> <settings...>: accepted. differ <what> <why> <settings...>:
 # refused, for that reason.
 run_check() {
@@ -216,6 +239,25 @@ differ "the app on, the server off" "KETOCLUB_DIET_PREFERENCES is true but" "${a
 differ "a value that is neither on nor off" \
   "KETOCLUB_DIET_PREFERENCES must be true" KETOCLUB_DIET_PREFERENCES=yes
 differ "an engine that does not exist" "FACTS_ENGINE must be model" FACTS_ENGINE=on
+photos=(KETOCLUB_PHOTOS_PROVIDER=Anthropic FACTS_ENGINE=photos FACTS_MODEL="${model}")
+agree "photographs in both, no preferences" "${photos[@]}"
+agree "photographs and the preferences" "${app[@]}" "${photos[@]}" FACTS_ENGINE=model+photos
+differ "photographs on the server only" "FACTS_ENGINE is photos but KETOCLUB_PHOTOS_PROVIDER" \
+  FACTS_ENGINE=photos FACTS_MODEL="${model}"
+differ "photographs on the server only, with the preferences" \
+  "FACTS_ENGINE is model.photos but KETOCLUB_PHOTOS_PROVIDER" \
+  "${app[@]}" "${server[@]}" FACTS_ENGINE=model+photos
+differ "photographs in the app only" "KETOCLUB_PHOTOS_PROVIDER is 'Anthropic' but" \
+  KETOCLUB_PHOTOS_PROVIDER=Anthropic
+differ "photographs in the app and dishes on the server" \
+  "KETOCLUB_PHOTOS_PROVIDER is 'Anthropic' but FACTS_ENGINE is model," \
+  "${app[@]}" "${server[@]}" KETOCLUB_PHOTOS_PROVIDER=Anthropic
+differ "another company for the photographs" "KETOCLUB_PHOTOS_PROVIDER must be Anthropic" \
+  "${photos[@]}" KETOCLUB_PHOTOS_PROVIDER=Google
+differ "a model that was not measured on photographs" "FACTS_MODEL is .*not measured" \
+  "${photos[@]}" FACTS_MODEL=gpt-6-luna KETOCLUB_PHOTOS_PROVIDER=OpenAI
+differ "the preferences with a server that reads photographs only" \
+  "KETOCLUB_DIET_PREFERENCES is true but" "${app[@]}" "${photos[@]}"
 agree "the sync on in both" KETOCLUB_HISTORY_SYNC=true HISTORY_SYNC=true
 agree "the sync off in words on one side" HISTORY_SYNC=false
 agree "all of them on" "${app[@]}" "${server[@]}" \

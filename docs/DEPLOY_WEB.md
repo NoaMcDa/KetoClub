@@ -67,6 +67,7 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_CANVASKIT_CDN` | Leave unset. `true` makes room for more visitors, after a change to the privacy policy ("Room for more visitors", below) |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
 | `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | `true` and `Anthropic` for the first upload, which has all thirteen preferences (D95). Set them together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, in step 10 of `docs/LAUNCH_SETUP.md` and not before, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18, which also says how to switch them off). Unset is keto only |
+| `KETOCLUB_PHOTOS_PROVIDER` | **Leave unset.** The company that may receive hard-to-read photos. It waits for a paid test, new privacy wording and the owner's yes (D107), and goes on together with the server's `FACTS_ENGINE` (`docs/DEPLOY_CLOUD_RUN.md`, section 18) |
 | `KETOCLUB_HISTORY_SYNC` | **Leave unset.** `true` offers the sync between devices. It waits for its privacy text to be approved (D104), and goes on together with the server's `HISTORY_SYNC` (`docs/DEPLOY_CLOUD_RUN.md`, section 17) |
 
 **One secret**, on the **Secrets** tab beside the variables:
@@ -77,7 +78,8 @@ do not show it.
 
 `build.sh` also stops while a text in `assets/legal/` still has a place in square
 brackets, and when the privacy policy does not name the company in
-`KETOCLUB_FACTS_PROVIDER`.
+`KETOCLUB_FACTS_PROVIDER`. With `KETOCLUB_PHOTOS_PROVIDER` it also stops while the policy
+says that photos are sent to nobody.
 
 The deploy also saves the map's restaurants to `/map_restaurants.json`, so the
 map has pins while the server wakes or is down (D72). It needs no variable: the

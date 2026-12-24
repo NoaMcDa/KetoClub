@@ -53,6 +53,12 @@ import 'package:ketoclub/utils/constants.dart';
 /// this class must sit behind a router that asks for consent first, as
 /// `RoutingScannedMenuClassifier` does.
 ///
+/// **A company that copies the photographs is named in the request**
+/// (architecture.md D107): `provider` holds what [photosProvider] answers, the
+/// company the person said photographs may go to. The server passes a
+/// photograph on only when that is the company its own model belongs to, so a
+/// request that names nobody keeps every page on Komeet's server.
+///
 /// A 200 may also name, in `tooSmallPages`, the pages whose photograph
 /// was too small to read well (issue #565); they become
 /// [ScannedMenuRead.tooSmallPages]; and in `unreadPages`, the pages
@@ -81,6 +87,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   const new({
     required this._client,
     required this.baseUrl,
+    this.photosProvider,
     this.timeout = analysisRequestTimeout,
   });
 
@@ -89,6 +96,11 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
 
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
+
+  /// Answers, for each request, the company the person said may receive the
+  /// photographs (D107), or null for none; null itself in a build whose
+  /// photographs go to nobody. Must not throw.
+  final Future<String?> Function()? photosProvider;
 
   /// How long the single HTTP request is given before it is abandoned.
   final Duration timeout;
@@ -112,6 +124,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.noDishesFound,
       );
     }
+    final company = await photosProvider?.call();
     final http.Response response;
     try {
       response = await _client
@@ -127,6 +140,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
                   },
               ],
               'options': backendOptionsJson(options),
+              'provider': ?company,
             }),
           )
           .timeout(timeout);
