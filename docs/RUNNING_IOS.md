@@ -9,7 +9,7 @@ on every platform (the backend itself, the test gate, the recordings).
 `flutter build ios --release --no-codesign`
 compiles. The first device run is the one that finds what a simulator cannot:
 the location permission prompt, the Waiter Card's screen-brightness raise, the
-share sheet, and opening a Wolt link in the Wolt app.
+share sheet, and the camera.
 
 ## What you need
 
@@ -33,13 +33,14 @@ Facts about the project you will meet in Xcode:
   `ios/Runner/he.lproj/InfoPlist.strings` (issue #169) — see "iOS Hebrew
   permission string" below for how to register them with the pbxproj on
   your first Xcode open. `LSApplicationQueriesSchemes` supplies the
-  scheme "Open on Wolt/10bis" needs. No background location, no camera,
-  no photo library.
+  scheme that opening a restaurant's page outside the app needs. No background
+  location. The camera and photo-library strings are described under "Camera and
+  photo-library permissions" below.
 
 ## 1. Simulator
 
 ```bash
-git clone https://github.com/NoaMcDa/KetoClub.git && cd Komeet
+git clone https://github.com/NoaMcDa/KetoClub.git && cd KetoClub
 flutter pub get
 open -a Simulator            # or: xcrun simctl boot "iPhone 16"
 flutter devices              # note the simulator id
@@ -54,8 +55,8 @@ What a simulator can and cannot show you:
 | Works | Does not |
 |---|---|
 | Every screen, both languages (Settings → Language), light/dark (Settings → Appearance) | Screen brightness (no backlight; the Waiter Card's raise is a no-op) |
-| Wolt and 10bis menus fetched directly — no backend needed, no CORS on native | The location prompt is real, but the position is whatever *Features → Location* in the Simulator menu says (set "Custom Location…" to 32.07, 34.77 for Tel Aviv) |
-| Share sheet (simulator has a limited set of targets) | Opening the Wolt app (not installed on a simulator; the link falls back to Safari) |
+| A pasted menu, with no backend. A restaurant's website and the map need one (§3) | The location prompt is real, but the position is whatever *Features → Location* in the Simulator menu says (set "Custom Location…" to 32.07, 34.77 for Tel Aviv) |
+| Share sheet (simulator has a limited set of targets) | **Take a photo** and **Scan QR code** (no camera) |
 | Analysis by the rules engine, or by a backend on the Mac (§3) | Performance numbers for `docs/RELEASE.md` §7 — measure on a device |
 
 ## 2. A physical iPhone
@@ -87,22 +88,27 @@ The app calls no language model and needs no key (`architecture.md` D32,
 D34); Settings has no key section. What analyses a menu depends on the
 build:
 
-- **No `--dart-define`:** the phone calls Wolt and 10bis itself and the
-  on-device rules engine classifies every menu. The engine chip reads
-  "Rules". Photos and PDFs on the Scan tab say reading is not available yet;
-  paste, QR codes and website links still work.
+- **No `--dart-define`:** paste a menu's text, and the on-device rules engine
+  classifies it. The engine chip reads "Rules". Photos and PDFs on the Scan tab
+  say reading is not available yet. A link to a restaurant's website, pasted or
+  from a QR code, opens a page that says "Websites not available": only the
+  backend reads websites (D73). The map stays empty.
 - **With `KETOCLUB_BACKEND_URL`** pointing at a backend the phone can reach
   (`docs/RUNNING.md` §2 and §3: run it with `--host 0.0.0.0` and use the
-  Mac's LAN address): the backend fetches and analyses first, with Keton
-  (chip "Keton 0.4") or its own rules, and reads photographed and PDF pages
-  (D33). The phone falls back to its own calls and rules engine only when the
-  backend cannot answer (D25). A plain `http://` LAN address may need an App
+  Mac's LAN address): the backend analyses first, with Keton
+  (chip "Keton 0.5.1") or its own rules, and reads restaurants' websites (D73)
+  and photographed and PDF pages (D33). When the backend cannot answer, the
+  phone's own rules engine classifies a menu it already holds; a website or a
+  page is then not read. A plain `http://` LAN address may need an App
   Transport Security exception in a local, uncommitted `Info.plist` edit;
   nothing in the repository adds one.
 
+Neither build reads a Wolt or 10bis menu: a link to one opens a page that says so
+(D39, D61).
+
 Analysis is on by default (D16): the setting in **Settings → What leaves this
-device** is **Allow analysis**. With it off, nothing is sent to the analysis routes and the rules
-engine answers on the device.
+device** is **Allow analysis**. With it off, nothing is sent to the analysis
+routes and the rules engine answers on the device.
 
 ## 4. Builds
 
@@ -111,10 +117,10 @@ flutter build ios --release --no-codesign   # what the "iOS build" workflow runs
 flutter build ipa                            # signed archive for TestFlight; needs a paid account
 ```
 
-An iOS build needs no `--dart-define`: with none, it calls Wolt and 10bis
-itself and classifies with the rules engine (D17, D32). With
-`KETOCLUB_BACKEND_URL` set, it asks that backend first and uses its own calls
-only as the fallback (D25). No key is compiled in or entered anywhere.
+An iOS build needs no `--dart-define`: with none, it classifies pasted menus
+with the rules engine (D32). With `KETOCLUB_BACKEND_URL` set, it asks that
+backend first and uses its own rules engine only as the fallback (D25). No key
+is compiled in or entered anywhere.
 
 ## Camera and photo-library permissions (Scan tab)
 
@@ -171,7 +177,8 @@ simulator can answer:
 - Location prompt wording and the approximate/precise choice on iOS 15+.
 - Waiter Card raises screen brightness and restores it on close.
 - Share sheet exports the text summary to Messages/Notes.
-- "Open on Wolt" opens the Wolt app when installed.
+- On a menu read from a website, "Open on <site>" opens the site in the
+  browser.
 - Hebrew: RTL layout, and the location prompt is still English (known).
 - Time from tapping a card to a classified menu on 4G, for `docs/RELEASE.md` §7.
 
