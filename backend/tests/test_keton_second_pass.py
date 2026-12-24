@@ -307,6 +307,33 @@ def test_the_next_open_is_complete_at_once(db: Engine) -> None:
     assert len(runtime.calls) == calls
 
 
+def test_a_tail_dish_the_rules_do_not_know_is_judged_by_keton_once(
+    db: Engine,
+) -> None:
+    # D89: past the cap the rules give "Chef surprise" no verdict. It is
+    # listed as not read until Keton judges it, and then no longer.
+    names = ["Steak", "Fish", "Salmon", "Chef surprise", "Napkin", "Tuna"]
+    menu = _menu_of(
+        "website", [("Mains", [(f"d{i}", name) for i, name in enumerate(names, 1)])]
+    )
+    runtime = FakeRuntime()
+    context = _context(db, keton=runtime, settings=_capped())
+    first = _classified(menu, context)
+    assert first.analysis.unclassified == ["Chef surprise"]
+    assert first.tail is not None and first.tail.indexes == (3, 4, 5)
+    # Asked again before the second pass ran: the same dishes wait.
+    waiting = _classified(menu, context)
+    assert waiting.cache == "hit"
+    assert waiting.tail is not None and waiting.tail.indexes == (3, 4, 5)
+
+    finished = asyncio.run(finish_tail(first.tail, context, now=_NOW))
+
+    assert finished is not None
+    assert _keton_ids(finished) == ["d1", "d2", "d3", "d4", "d6"]
+    assert finished.unclassified == []
+    assert _classified(menu, context).tail is None
+
+
 def test_a_bundle_changed_since_judges_nothing(db: Engine) -> None:
     context = _context(db, keton=FakeRuntime(), settings=_capped())
     first = _classified(_seven(), context)

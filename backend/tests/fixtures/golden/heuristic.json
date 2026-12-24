@@ -520,18 +520,6 @@
           }
         },
         {
-          "dishId": "4a786552e4aad5f112c80bde",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "חרדל דיז'ון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "daa50d33b12ede61049e6686",
           "hiddenCarbs": [],
           "modification": null,
@@ -608,18 +596,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "סודה לימון דיאט",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e5880b888aa0e7f5cc9d9f01",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מי מעיין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -4818,18 +4794,6 @@
           }
         },
         {
-          "dishId": "4a786552e4aad5f112c80bde",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "חרדל דיז'ון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "daa50d33b12ede61049e6686",
           "hiddenCarbs": [],
           "modification": null,
@@ -4906,18 +4870,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "סודה לימון דיאט",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e5880b888aa0e7f5cc9d9f01",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מי מעיין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -9122,18 +9074,6 @@
           }
         },
         {
-          "dishId": "4a786552e4aad5f112c80bde",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "חרדל דיז'ון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "daa50d33b12ede61049e6686",
           "hiddenCarbs": [],
           "modification": null,
@@ -9210,18 +9150,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "סודה לימון דיאט",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e5880b888aa0e7f5cc9d9f01",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מי מעיין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -13424,18 +13352,6 @@
           }
         },
         {
-          "dishId": "4a786552e4aad5f112c80bde",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "חרדל דיז'ון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "daa50d33b12ede61049e6686",
           "hiddenCarbs": [],
           "modification": null,
@@ -13512,18 +13428,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "סודה לימון דיאט",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e5880b888aa0e7f5cc9d9f01",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מי מעיין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -17418,18 +17322,6 @@
           }
         },
         {
-          "dishId": "4100018",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מארז שבלולי קינמון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "4100019",
           "hiddenCarbs": [],
           "modification": null,
@@ -17679,7 +17571,9 @@
         "netCarbLimitGrams": 6
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "מארז שבלולי קינמון"
+      ]
     },
     "menu": {
       "categories": [
@@ -19099,18 +18993,6 @@
           }
         },
         {
-          "dishId": "4100018",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מארז שבלולי קינמון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "4100019",
           "hiddenCarbs": [],
           "modification": null,
@@ -19363,7 +19245,9 @@
         "netCarbLimitGrams": 6
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "מארז שבלולי קינמון"
+      ]
     },
     "menu": {
       "categories": [
@@ -20786,18 +20670,6 @@
           }
         },
         {
-          "dishId": "4100018",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מארז שבלולי קינמון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "4100019",
           "hiddenCarbs": [],
           "modification": null,
@@ -21049,7 +20921,9 @@
         "netCarbLimitGrams": 10
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "מארז שבלולי קינמון"
+      ]
     },
     "menu": {
       "categories": [
@@ -22471,18 +22345,6 @@
           }
         },
         {
-          "dishId": "4100018",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "מארז שבלולי קינמון",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "4100019",
           "hiddenCarbs": [],
           "modification": null,
@@ -22736,7 +22598,9 @@
         "netCarbLimitGrams": 2
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "מארז שבלולי קינמון"
+      ]
     },
     "menu": {
       "categories": [
@@ -24146,18 +24010,6 @@
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           }
-        },
-        {
-          "dishId": "e17",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "We close at 22:00",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
         }
       ],
       "engine": {
@@ -24572,18 +24424,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "Espresso",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e17",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "We close at 22:00",
           "verdict": "orderAsIs",
           "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
@@ -25016,18 +24856,6 @@
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           }
-        },
-        {
-          "dishId": "e17",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "We close at 22:00",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
         }
       ],
       "engine": {
@@ -25446,18 +25274,6 @@
           "hiddenCarbs": [],
           "modification": null,
           "name": "Espresso",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "e17",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "We close at 22:00",
           "verdict": "orderAsIs",
           "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
@@ -27304,18 +27120,6 @@
       "analysedAt": "2026-01-01T00:00:00.000Z",
       "dishes": [
         {
-          "dishId": "x1",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שימו לב: המטבח נסגר ב-22:00",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "x2",
           "hiddenCarbs": [],
           "modification": null,
@@ -27418,18 +27222,6 @@
           "name": "עוף ברוטב יין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "x11",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Dear customers",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
@@ -27731,18 +27523,6 @@
       "analysedAt": "2026-01-01T00:00:00.000Z",
       "dishes": [
         {
-          "dishId": "x1",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שימו לב: המטבח נסגר ב-22:00",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "x2",
           "hiddenCarbs": [],
           "modification": null,
@@ -27845,18 +27625,6 @@
           "name": "עוף ברוטב יין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "x11",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Dear customers",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
@@ -28164,18 +27932,6 @@
       "analysedAt": "2026-01-01T00:00:00.000Z",
       "dishes": [
         {
-          "dishId": "x1",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שימו לב: המטבח נסגר ב-22:00",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "x2",
           "hiddenCarbs": [],
           "modification": null,
@@ -28278,18 +28034,6 @@
           "name": "עוף ברוטב יין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "x11",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Dear customers",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
@@ -28595,18 +28339,6 @@
       "analysedAt": "2026-01-01T00:00:00.000Z",
       "dishes": [
         {
-          "dishId": "x1",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שימו לב: המטבח נסגר ב-22:00",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "x2",
           "hiddenCarbs": [],
           "modification": null,
@@ -28709,18 +28441,6 @@
           "name": "עוף ברוטב יין",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "x11",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Dear customers",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
           "whyByLanguage": {
             "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
             "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
@@ -29234,82 +28954,10 @@
           }
         },
         {
-          "dishId": "d18",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "סכו\"ם חד\"פ",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d19",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "נר מספר 5",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d20",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "כרטיס ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d21",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Cutlery",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "d22",
           "hiddenCarbs": [],
           "modification": null,
           "name": "קציצות בטעם של ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d23",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שמנת קשיו",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d24",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "הערה חשובה! נשים בהיריון",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -29327,7 +28975,9 @@
         "netCarbLimitGrams": 6
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "שמנת קשיו"
+      ]
     },
     "menu": {
       "categories": [
@@ -29793,82 +29443,10 @@
           }
         },
         {
-          "dishId": "d18",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "סכו\"ם חד\"פ",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d19",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "נר מספר 5",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d20",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "כרטיס ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d21",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Cutlery",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "d22",
           "hiddenCarbs": [],
           "modification": null,
           "name": "קציצות בטעם של ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d23",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שמנת קשיו",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d24",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "הערה חשובה! נשים בהיריון",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -29889,7 +29467,9 @@
         "netCarbLimitGrams": 6
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "שמנת קשיו"
+      ]
     },
     "menu": {
       "categories": [
@@ -30358,82 +29938,10 @@
           }
         },
         {
-          "dishId": "d18",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "סכו\"ם חד\"פ",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d19",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "נר מספר 5",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d20",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "כרטיס ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d21",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Cutlery",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "d22",
           "hiddenCarbs": [],
           "modification": null,
           "name": "קציצות בטעם של ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d23",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שמנת קשיו",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d24",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "הערה חשובה! נשים בהיריון",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -30453,7 +29961,9 @@
         "netCarbLimitGrams": 10
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "שמנת קשיו"
+      ]
     },
     "menu": {
       "categories": [
@@ -30921,82 +30431,10 @@
           }
         },
         {
-          "dishId": "d18",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "סכו\"ם חד\"פ",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d19",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "נר מספר 5",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d20",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "כרטיס ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d21",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "Cutlery",
-          "verdict": "orderAsIs",
-          "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
           "dishId": "d22",
           "hiddenCarbs": [],
           "modification": null,
           "name": "קציצות בטעם של ברכה",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d23",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "שמנת קשיו",
-          "verdict": "orderAsIs",
-          "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
-          "whyByLanguage": {
-            "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-            "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
-          }
-        },
-        {
-          "dishId": "d24",
-          "hiddenCarbs": [],
-          "modification": null,
-          "name": "הערה חשובה! נשים בהיריון",
           "verdict": "orderAsIs",
           "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
           "whyByLanguage": {
@@ -31018,7 +30456,9 @@
         "netCarbLimitGrams": 2
       },
       "schemaVersion": 0,
-      "unclassified": []
+      "unclassified": [
+        "שמנת קשיו"
+      ]
     },
     "menu": {
       "categories": [

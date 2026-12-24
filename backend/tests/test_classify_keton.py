@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import build_engine
-from app.keto.heuristic import classify_heuristic
+from app.keto.heuristic import classify_heuristic, rule_verdicts
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysisOptionsSnapshot,
@@ -893,11 +893,9 @@ def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
     # Menu order; d3 is Keton's notADish, left out.
     assert [dish.dish_id for dish in analysis.dishes] == ["d1", "d2", "d4", "d5"]
     assert [dish.rule_code for dish in analysis.dishes[:2]] == ["Y1", "R1"]
-    rules = classify_heuristic(menu, _OPTIONS, analysed_at=analysis.analysed_at)
-    assert [to_json(d) for d in analysis.dishes[2:]] == [
-        to_json(rules.dishes[3]),
-        to_json(rules.dishes[4]),
-    ]
+    rules = rule_verdicts(menu, _OPTIONS)
+    assert analysis.dishes[2:] == rules[3:]
+    assert analysis.unclassified == []
     snapshot = context.metrics.snapshot()
     keton = snapshot["keton"]
     assert (keton["dishes"], keton["not_a_dish"]) == (2, 1)

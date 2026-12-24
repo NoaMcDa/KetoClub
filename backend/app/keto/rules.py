@@ -239,6 +239,15 @@ def _filling_protein() -> tuple[tuple[_Compiled, ...], tuple[_Compiled, ...]]:
 
 
 @cache
+def _known_food() -> tuple[tuple[_Compiled, ...], tuple[_Compiled, ...]]:
+    vocab = vocabulary()
+    return (
+        _latin(vocab.known_food_words_en),
+        _hebrew(vocab.known_food_words_he, honour_no_prefix=False),
+    )
+
+
+@cache
 def _carb_only_qualifiers() -> frozenset[str]:
     vocab = vocabulary()
     return frozenset(
@@ -727,6 +736,32 @@ def _is_carb_only_qualifier(word: str) -> bool:
     if len(word) > 1 and word[0] in "הו":
         return word[1:] in qualifiers
     return False
+
+
+def recognises(dish: Dish) -> bool:
+    """``ClassificationRules.recognises`` (D89): whether the name or the
+    description of ``dish`` holds any food word the vocabulary knows, a carb
+    word that a keto substitute cancelled included. When it holds none, the
+    rules know nothing about the dish."""
+    text = dish_core_text(dish)
+    return (
+        mentions_plant(text)
+        or mentions_dairy(text)
+        or _any_unguarded_match(
+            text,
+            [
+                (table, _NO_GUARDS)
+                for table in (
+                    *_filling_protein(),
+                    *_known_food(),
+                    _bases_en(),
+                    _bases_he(),
+                    _carb_en(),
+                    _carb_he(),
+                )
+            ],
+        )
+    )
 
 
 def mentions_seed_oil(raw_text: str) -> bool:

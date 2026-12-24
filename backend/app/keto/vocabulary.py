@@ -155,6 +155,8 @@ class DishKindWords:
     yellow_drink_triggers_he: tuple[str, ...]
     plain_drink_words_en: tuple[str, ...]
     plain_drink_words_he: tuple[str, ...]
+    mixed_drink_words: tuple[str, ...]
+    wine_heading_words: tuple[str, ...]
     drink_name_triggers_en: tuple[str, ...]
     drink_name_triggers_he: tuple[str, ...]
     drink_name_guard_words_en: tuple[str, ...]
@@ -397,6 +399,8 @@ class Vocabulary:
     carb_only_toppings_he: tuple[str, ...]
     filling_protein_triggers_en: tuple[str, ...]
     filling_protein_triggers_he: tuple[str, ...]
+    known_food_words_en: tuple[str, ...]
+    known_food_words_he: tuple[str, ...]
     seed_oil_triggers_en: tuple[str, ...]
     seed_oil_triggers_he: tuple[str, ...]
     dairy_triggers_en: tuple[str, ...]
@@ -499,6 +503,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
         carb_only_toppings_he=strs("carbOnlyToppingsHe"),
         filling_protein_triggers_en=strs("fillingProteinTriggersEn"),
         filling_protein_triggers_he=strs("fillingProteinTriggersHe"),
+        known_food_words_en=strs("knownFoodWordsEn"),
+        known_food_words_he=strs("knownFoodWordsHe"),
         seed_oil_triggers_en=strs("seedOilTriggersEn"),
         seed_oil_triggers_he=strs("seedOilTriggersHe"),
         dairy_triggers_en=strs("dairyTriggersEn"),
@@ -550,6 +556,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             yellow_drink_triggers_he=kind_strs("yellowDrinkTriggersHe"),
             plain_drink_words_en=kind_strs("plainDrinkWordsEn"),
             plain_drink_words_he=kind_strs("plainDrinkWordsHe"),
+            mixed_drink_words=kind_strs("mixedDrinkWords"),
+            wine_heading_words=kind_strs("wineHeadingWords"),
             drink_name_triggers_en=kind_strs("drinkNameTriggersEn"),
             drink_name_triggers_he=kind_strs("drinkNameTriggersHe"),
             drink_name_guard_words_en=kind_strs("drinkNameGuardWordsEn"),

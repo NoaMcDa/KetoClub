@@ -620,7 +620,7 @@ void main() {
               'sentence', () async {
             // Act
             final analysed = await classifyOne(
-              'Test dish with $trigger on the side',
+              'Test steak with $trigger on the side',
               rule.options,
             );
 
@@ -642,7 +642,7 @@ void main() {
               'sentence', () async {
             // Act
             final analysed = await classifyOne(
-              'מנה עם $trigger בתפריט',
+              'סטייק עם $trigger בתפריט',
               rule.options,
             );
 
@@ -982,7 +982,7 @@ void main() {
         'Shirataki pasta': DishVerdict.orderAsIs,
         'פסטת קישואים': DishVerdict.orderAsIs,
         'גבינה מחלבה': DishVerdict.orderAsIs,
-        'מרק שמוגש בלילה': DishVerdict.orderAsIs,
+        'מרק עוף שמוגש בלילה': DishVerdict.orderAsIs,
         'Beer-braised short rib': DishVerdict.orderAsIs,
         'צלע בקר מבושלת בבירה': DishVerdict.orderAsIs,
         'Port wine reduction': DishVerdict.modifiable,

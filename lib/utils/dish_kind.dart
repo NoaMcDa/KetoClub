@@ -118,6 +118,16 @@ final _Vocabulary _plainDrinkNames = _Vocabulary(
   he: plainDrinkWordsHe,
   allowHebrewPrefix: true,
 );
+final _Vocabulary _mixedDrinks = _Vocabulary(
+  en: mixedDrinkWords,
+  he: mixedDrinkWords,
+  allowHebrewPrefix: true,
+);
+final _Vocabulary _wineHeadings = _Vocabulary(
+  en: wineHeadingWords,
+  he: wineHeadingWords,
+  allowHebrewPrefix: false,
+);
 final _Vocabulary _drinkHeadingGuards = _Vocabulary(
   en: drinkHeadingGuardWordsEn,
   he: drinkHeadingGuardWordsHe,
@@ -286,6 +296,19 @@ String? headingDrinkBase({required String category, required Dish dish}) {
     if (base.pattern.hasMatch(heading)) return base.label;
   }
   return null;
+}
+
+/// Whether the vocabulary knows what the drink [dish] is (D89): its name
+/// holds a plain drink ([plainDrinkWordsEn]) or a word that makes a sweet
+/// one plain ([drinkHeadingGuardWordsEn], "unsweetened"), and none that can
+/// hold anything ([mixedDrinkWords]), or it is on a wine list
+/// ([wineHeadingWords]).
+bool recognisesDrink({required String category, required Dish dish}) {
+  final name = TextNormaliser.normalise(dish.name);
+  if (_mixedDrinks.matches(name)) return false;
+  return _plainDrinkNames.matches(name) ||
+      _drinkHeadingGuards.matches(name) ||
+      _wineHeadings.matches(TextNormaliser.normalise(category));
 }
 
 /// How many dishes [menu] lists that a diner can order: every dish except a

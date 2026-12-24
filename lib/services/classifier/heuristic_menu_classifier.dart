@@ -34,9 +34,11 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// The app no longer switches any dietary rule on: the Settings toggles
 /// were removed (owner's decision of 2026-12-07), so every caller passes
 /// no constraint. The rules stay, unchanged, because the golden corpus
-/// pins them to the backend's Python port (D25). Never throws, places
-/// every dish it is given, and so never reports
-/// [MenuAnalysed.unclassified].
+/// pins them to the backend's Python port (D25). Never throws.
+///
+/// A dish the vocabulary knows nothing about gets no verdict (D89): a food
+/// one is named in [MenuAnalysed.unclassified], as Keton's composer does,
+/// and a drink, an extra or a notice is in neither list.
 ///
 /// This class does not know *why* it is running instead of Komeet's
 /// server — that reason belongs to `RoutingMenuClassifier`, which calls
@@ -61,14 +63,22 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     // Announced before any work, so a listener hears it in the same turn
     // the call starts (issue #65).
     options.onEngineStarted?.call(ClassifyingEngine.rules);
-    final dishes = <AnalysedDish>[
-      for (final category in menu.categories)
-        for (final dish in category.dishes)
-          _analyse(dish, options, category: category.name),
-    ];
+    final kinds = dishKindsOf(menu);
+    final dishes = <AnalysedDish>[];
+    final unclassified = <String>[];
+    for (final category in menu.categories) {
+      for (final dish in category.dishes) {
+        final analysed = _analyse(dish, options, category: category.name);
+        if (analysed != null) {
+          dishes.add(analysed);
+        } else if (kinds[dish.id] == DishKind.food) {
+          unclassified.add(dish.name);
+        }
+      }
+    }
     return MenuAnalysed(
       dishes: dishes,
-      unclassified: const <String>[],
+      unclassified: unclassified,
       engine: const RulesEngine(
         reason: MenuAnalysisFailureReason.notConfigured,
       ),
@@ -89,7 +99,10 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// `why` would not be true of it. Every reason is written in both
   /// languages ([AnalysedDish.whyByLanguage], issue #601); `why` is the
   /// dish's own.
-  AnalysedDish _analyse(
+  ///
+  /// Null when the vocabulary found nothing in the dish, neither against it
+  /// nor for it (D89). No option changes which dishes those are.
+  AnalysedDish? _analyse(
     Dish dish,
     ClassificationOptions options, {
     required String category,
@@ -142,6 +155,10 @@ final class HeuristicMenuClassifier implements MenuClassifier {
       );
     }
 
+    if (match.instructions.isEmpty && !_recognised(dish, category: category)) {
+      return null;
+    }
+
     final dietary = _dietarySentences(text, options, isHebrew: isHebrew);
     if (match.instructions.isNotEmpty || dietary.isNotEmpty) {
       final modification = _joinInstructions([
@@ -164,6 +181,18 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     }
 
     return judged(DishVerdict.orderAsIs, en: greenWhyEn, he: greenWhyHe);
+  }
+
+  /// Whether the vocabulary knows what [dish] is: a drink by its own words
+  /// ([recognisesDrink]), anything else by its food words. Those count for a
+  /// drink too unless its heading says it is one: "ribs cooked in beer" and
+  /// "shrimp cocktail" hold a drink word and are food.
+  bool _recognised(Dish dish, {required String category}) {
+    if (dishKindOf(category: category, dish: dish) == DishKind.drink) {
+      if (recognisesDrink(category: category, dish: dish)) return true;
+      if (categoryKindOf(category) == DishKind.drink) return false;
+    }
+    return ClassificationRules.recognises(dish);
   }
 
   /// The waiter sentence of every dietary rule [options] switches on
