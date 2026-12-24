@@ -630,7 +630,7 @@ AppDependencies buildDependencies() {
   );
 
   // The restaurants shown until the server answers (D72), and searched by
-  // name when it cannot (D98). Fetched when the map first reads a cell.
+  // name when it cannot (D101). Fetched when the map first reads a cell.
   final mapFile = MapFileTileService(
     client: client,
     uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
@@ -778,7 +778,7 @@ AppDependencies buildDependencies() {
     ),
     mapFileTiles: mapFile,
     // A name typed on the map, looked for among all its restaurants
-    // (D98). Sends nothing until one is typed.
+    // (D101). Sends nothing until one is typed.
     mapNameSearch: FallbackMapNameSearch(
       server: BackendMapNameSearch(client: client, baseUrl: backendBase),
       saved: mapFile,

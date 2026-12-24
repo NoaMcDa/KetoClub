@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/utils/restaurant_name_search.dart';
 
-/// The cases the server's search answers too (D98):
+/// The cases the server's search answers too (D101):
 /// `backend/tests/test_map_search_route.py` reads the same file.
 Map<String, Object?> _shared() =>
     jsonDecode(File('test/fixtures/map/name_search.json').readAsStringSync())
         as Map<String, Object?>;
 
 void main() {
-  group('NameQuery (D98)', () {
+  group('NameQuery (D101)', () {
     final shared = _shared();
     final restaurants = (shared['restaurants']! as List<Object?>)
         .cast<Map<String, Object?>>();

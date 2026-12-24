@@ -87,7 +87,7 @@ void main() {
 
   Iterable<String?> elsewhere() => controller.elsewhere.map((r) => r.name);
 
-  group('The whole map searched by name (D98)', () {
+  group('The whole map searched by name (D101)', () {
     test('a name finds the restaurants that are not on the screen', () async {
       await searchHere('grill');
 
@@ -237,7 +237,7 @@ void main() {
     });
   });
 
-  group('Going to a restaurant found (D98)', () {
+  group('Going to a restaurant found (D101)', () {
     Restaurant farAway() =>
         controller.elsewhere.firstWhere((r) => r.name == 'Grill far away');
 

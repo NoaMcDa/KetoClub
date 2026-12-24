@@ -1,4 +1,4 @@
-"""``GET /map/search?name=``: a restaurant by name, anywhere on the map (D98).
+"""``GET /map/search?name=``: a restaurant by name, anywhere on the map (D101).
 
 Answers at most ``SEARCH_MAX_RESULTS`` pins, best match first, each exactly as
 its tile answers it (``app.routers.map_tiles``), and whether there were more::

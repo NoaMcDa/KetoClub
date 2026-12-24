@@ -50,7 +50,7 @@ enum MapView {
   list,
 }
 
-/// Where the search of the whole map for the name typed stands (D98).
+/// Where the search of the whole map for the name typed stands (D101).
 enum MapNameSearchPhase {
   /// Nothing to search: no name, one too short, or a build without it.
   idle,
@@ -166,7 +166,7 @@ Future<MenuPreparation> keepStoredMenu(
 /// restaurants, so the pins, the list and the filter sheet's count agree
 /// and change with no request.
 ///
-/// **A name is searched on the whole map too** (D98). What the area does
+/// **A name is searched on the whole map too** (D101). What the area does
 /// not show of it comes from the server a moment after the typing stops
 /// ([elsewhere]), and [showFound] goes there.
 ///
@@ -190,7 +190,7 @@ final class RestaurantMapController extends ChangeNotifier {
   /// when it cannot.
   ///
   /// [nameSearch] finds a typed name among every restaurant on the map
-  /// (D98); without it the name only filters the area's restaurants.
+  /// (D101); without it the name only filters the area's restaurants.
   ///
   /// [facts] is asked only for what the device keeps of a menu it judged
   /// itself ([refreshJudgedHere]); nothing is sent for it.
@@ -335,7 +335,7 @@ final class RestaurantMapController extends ChangeNotifier {
   /// The name typed in the map's search field.
   String get query => _query.typed;
 
-  /// Whether a name is searched on the whole map (D98): there is a server,
+  /// Whether a name is searched on the whole map (D101): there is a server,
   /// and it is not older than the search.
   bool get searchesWholeMap =>
       isConfigured && _nameSearch.isConfigured && !_searchMissing;
@@ -652,7 +652,7 @@ final class RestaurantMapController extends ChangeNotifier {
 
   /// Sets the search text, closing the card of a restaurant it hides. The
   /// whole map is searched for it once the typing rests for [debounce]
-  /// (D98).
+  /// (D101).
   void setQuery(String query) {
     if (query == _query.typed) return;
     final before = _query;

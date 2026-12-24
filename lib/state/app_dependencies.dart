@@ -116,7 +116,7 @@ class AppDependencies {
   /// the device (D48). [mapFileTiles] defaults to the same: no file;
   /// `di.dart` passes the one the build names (D72). [mapNameSearch]
   /// defaults to [NoMapNameSearch]: a name typed on the map only filters
-  /// what it shows; `di.dart` passes the backend's search (D98).
+  /// what it shows; `di.dart` passes the backend's search (D101).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
@@ -318,7 +318,7 @@ class AppDependencies {
   /// until the server answers, or [NoMapTileService] for no file.
   final MapTileService mapFileTiles;
 
-  /// Finds a restaurant by name anywhere on the map (D98), or
+  /// Finds a restaurant by name anywhere on the map (D101), or
   /// [NoMapNameSearch] for a build with no backend.
   final MapNameSearch mapNameSearch;
 

@@ -1,4 +1,4 @@
-"""Tests for ``GET /v1/map/search`` (D98): a restaurant by name, from a list
+"""Tests for ``GET /v1/map/search`` (D101): a restaurant by name, from a list
 of pins kept in memory. The matching cases are shared with the app
 (``test/fixtures/map/name_search.json``)."""
 

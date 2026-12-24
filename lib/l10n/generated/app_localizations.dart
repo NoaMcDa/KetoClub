@@ -467,7 +467,7 @@ abstract class AppLocalizations {
   /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
   String get termsLocationMap;
 
-  /// Terms of use, the location section, a build with Komeet's server: the map's search by name (D98). A draft.
+  /// Terms of use, the location section, a build with Komeet's server: the map's search by name (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'When you search the map for a restaurant, the name is sent to Komeet\'s server as you type it. The server looks for it among the restaurants on the map and does not keep it.'**
@@ -3323,37 +3323,37 @@ abstract class AppLocalizations {
   /// **'Clear the search'**
   String get mapSearchClear;
 
-  /// Under the map's search field while a name is looked for among every restaurant on the map (D98). A draft.
+  /// Under the map's search field while a name is looked for among every restaurant on the map (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'Searching the whole map…'**
   String get mapSearchSearching;
 
-  /// Over the rows of restaurants with the name typed that are not in the area shown (D98). A draft.
+  /// Over the rows of restaurants with the name typed that are not in the area shown (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, one{1 restaurant elsewhere on the map} other{{count} restaurants elsewhere on the map}}'**
   String mapSearchElsewhere(num count);
 
-  /// Where a restaurant the search found is: the nearest city (D98). A draft.
+  /// Where a restaurant the search found is: the nearest city (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'Near {place}'**
   String mapSearchNear(String place);
 
-  /// Under the rows of mapSearchElsewhere when only the best matches are listed (D98). A draft.
+  /// Under the rows of mapSearchElsewhere when only the best matches are listed (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'More restaurants match. Type more of the name.'**
   String get mapSearchMore;
 
-  /// Under the map's search field when the whole map was searched and nothing matches (D98). A draft.
+  /// Under the map's search field when the whole map was searched and nothing matches (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'No restaurant on the map has this name.'**
   String get mapSearchNone;
 
-  /// Under the map's search field, before Retry; the reason is one of the mapReadFailure sentences (D98). A draft.
+  /// Under the map's search field, before Retry; the reason is one of the mapReadFailure sentences (D101). A draft.
   ///
   /// In en, this message translates to:
   /// **'The whole map could not be searched. {reason}'**

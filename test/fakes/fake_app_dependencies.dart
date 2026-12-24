@@ -142,7 +142,7 @@ final class FakeAppDependencies {
   /// The saved file's restaurants (D72); not configured by default.
   FakeMapTileService mapFileTiles = FakeMapTileService(isConfigured: false);
 
-  /// The search by name over the whole map (D98); not configured by default.
+  /// The search by name over the whole map (D101); not configured by default.
   FakeMapNameSearch mapNameSearch = FakeMapNameSearch(isConfigured: false);
 
   /// Whether the app is built as one with a Komeet backend, which picks

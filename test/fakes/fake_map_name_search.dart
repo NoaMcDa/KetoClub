@@ -1,6 +1,6 @@
 import 'package:ketoclub/services/restaurant/map_name_search.dart';
 
-/// A scripted [MapNameSearch] for tests (architecture.md D98): answers
+/// A scripted [MapNameSearch] for tests (architecture.md D101): answers
 /// [answers] for a name, else [answer], and records every call. [gate],
 /// when set, holds every answer until it completes.
 class FakeMapNameSearch implements MapNameSearch {

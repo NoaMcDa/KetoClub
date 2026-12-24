@@ -115,7 +115,7 @@ Finder _inResults(Finder matching) =>
     find.descendant(of: find.byKey(mapSearchResultsKey), matching: matching);
 
 void main() {
-  group('The map screen searches the whole map by name (D98)', () {
+  group('The map screen searches the whole map by name (D101)', () {
     testWidgets('a restaurant in another city is listed under the field, '
         'and choosing it shows its card', (tester) async {
       // Arrange

@@ -23,7 +23,7 @@ import 'package:ketoclub/utils/restaurant_name_search.dart';
 /// the server may say that a cell is empty. Never throws.
 ///
 /// It also finds a restaurant by name in the file, for when the server
-/// cannot (D98).
+/// cannot (D101).
 final class MapFileTileService implements MapTileService, MapNameSearch {
   /// Creates the service, reading [uri] through [client]; a null [uri]
   /// means this build has no file.

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 
 /// The fewest letters and digits a name is searched by over the whole map
-/// (architecture.md D98); fewer only filter what the map already shows.
+/// (architecture.md D101); fewer only filter what the map already shows.
 const int nameSearchMinLetters = 2;
 
 /// The longest text a name is searched by over the whole map.
@@ -11,7 +11,7 @@ const int nameSearchMaxLength = 80;
 /// The most restaurants one search over the whole map shows.
 const int nameSearchMaxResults = 10;
 
-/// What a person typed to find a restaurant by its name (D98).
+/// What a person typed to find a restaurant by its name (D101).
 ///
 /// The one rule for a name, wherever it is looked for: in the restaurants
 /// the map shows, in the file shipped with the web app, and, by the same

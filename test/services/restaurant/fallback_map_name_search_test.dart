@@ -25,7 +25,7 @@ String _pin(String id, String name) =>
     '"score": null, "green": 0, "source": "scan"}';
 
 void main() {
-  group('FallbackMapNameSearch (D98)', () {
+  group('FallbackMapNameSearch (D101)', () {
     final grill = samplePin('place_1', name: 'Grill');
 
     test("the server's answer is the answer, an empty one too", () async {
@@ -90,7 +90,7 @@ void main() {
     });
   });
 
-  group('MapFileTileService.search (D98)', () {
+  group('MapFileTileService.search (D101)', () {
     test('finds a name in the file, best match first', () async {
       final file = _file(
         [_pin('a', 'Bar and grill'), _pin('b', 'Grill two')].join(','),

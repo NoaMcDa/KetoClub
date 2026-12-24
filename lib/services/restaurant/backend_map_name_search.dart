@@ -6,7 +6,7 @@ import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 
-/// The map's search by name on Komeet's backend (architecture.md D98):
+/// The map's search by name on Komeet's backend (architecture.md D101):
 /// `GET /v1/map/search?name=...`.
 ///
 /// Sends the name and nothing else: no key, no `Authorization` header, no

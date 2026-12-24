@@ -49,7 +49,7 @@ Routes shipped so far:
 | `GET /v1/map/tiles/{cell}` | D47 | The restaurant pins of one geohash5 cell, with an ETag, see "The map, a cell at a time" |
 | `GET /v1/map/config` | D63 | The map's tile source (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION`), or nulls for the app's own; light bucket, cacheable for an hour |
 | `GET /v1/map/clusters/{cell4}` | D47 | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
-| `GET /v1/map/search?name=` | D98 | At most 10 restaurants of the whole map by name, from a list in memory; the name is not logged, see "The map, a cell at a time" |
+| `GET /v1/map/search?name=` | D101 | At most 10 restaurants of the whole map by name, from a list in memory; the name is not logged, see "The map, a cell at a time" |
 | `POST /v1/confirmations` | #656 | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | A complete analysis of a menu the client holds (D25), see below |
@@ -1546,7 +1546,7 @@ CORS lets a browser send `If-None-Match` and read `ETag`.
 curl -sS -i localhost:8000/v1/map/tiles/sv8wr
 ```
 
-`GET /v1/map/search?name=` (D98) finds a restaurant by its name anywhere on the
+`GET /v1/map/search?name=` (D101) finds a restaurant by its name anywhere on the
 map:
 
 ```json

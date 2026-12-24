@@ -1236,7 +1236,7 @@ the log; and Cloud Run's request metrics in the console. To see it again
 for a debugging hour: `gcloud logging sinks update _Default
 --remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
 back. In that hour the log also holds the names people type in the map's
-search, which travel in the address (D98).
+search, which travel in the address (D101).
 
 ## 17. Deploys from GitHub, each one approved by the owner (D65)
 

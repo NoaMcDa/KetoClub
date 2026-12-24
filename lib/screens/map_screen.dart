@@ -195,7 +195,7 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  /// Goes to a restaurant the whole-map search found (D98): the field is
+  /// Goes to a restaurant the whole-map search found (D101): the field is
   /// empty again and loses the keyboard, so the card is in view.
   void _goToFound(RestaurantMapController controller, Restaurant restaurant) {
     _search.clear();
@@ -654,7 +654,7 @@ class _MapScreenState extends State<MapScreen> {
   /// shows count bubbles (D48), the List ([inList]) says to zoom in, and
   /// offers to (issue #782). So does the map once a filter is set, since
   /// filters work on pins only, and once a name is typed that is not
-  /// searched on the whole map (D98). While one is, the panel under the
+  /// searched on the whole map (D101). While one is, the panel under the
   /// field says what was found, and an empty area is not worth a notice.
   AppNotice? _notice(
     RestaurantMapController controller,

@@ -61,7 +61,7 @@ final class MapNamesFailed extends MapNameResult {
 }
 
 /// Finds a restaurant by its name among every restaurant on the map, not
-/// only those of the area shown (architecture.md D98).
+/// only those of the area shown (architecture.md D101).
 ///
 /// Interface only; `di.dart` constructs the concrete one. Never throws.
 abstract interface class MapNameSearch {

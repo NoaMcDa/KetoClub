@@ -329,7 +329,7 @@ KnownPlace? knownPlaceById(String id) {
 }
 
 /// The place nearest to a point, or null when none is within [withinKm]:
-/// what to call the surroundings of a restaurant with no address (D98).
+/// what to call the surroundings of a restaurant with no address (D101).
 /// Measured from the middle of each city, so it says "near", never "in".
 KnownPlace? nearestKnownPlace(
   double latitude,

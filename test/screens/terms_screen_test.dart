@@ -146,7 +146,7 @@ void main() {
           'relies on', () {
         // No device asks Wolt about the position any more (D61).
         expect(l10n.termsLocationMap, isNot(contains('Wolt')));
-        // The map's search by name goes to Komeet's server alone (D98).
+        // The map's search by name goes to Komeet's server alone (D101).
         expect(l10n.termsMapSearchServer, contains('Komeet'));
         expect(l10n.termsMapSearchServer, isNot(contains('Photon')));
         // The street search names where the typed text goes.

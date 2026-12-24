@@ -72,7 +72,7 @@ void main() {
     });
   });
 
-  group('nearestKnownPlace (D98)', () {
+  group('nearestKnownPlace (D101)', () {
     test('is the city whose middle is closest', () {
       // Assert: a street of Tel Aviv, and one of Haifa.
       expect(nearestKnownPlace(32.075, 34.78)?.id, 'tel-aviv');

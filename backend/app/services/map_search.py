@@ -1,4 +1,4 @@
-"""Finding a restaurant by its name among every pin of the map (D98).
+"""Finding a restaurant by its name among every pin of the map (D101).
 
 The rules are the app's own (``lib/utils/restaurant_name_search.dart``), so
 that the map finds the same names whether the server, the file shipped with

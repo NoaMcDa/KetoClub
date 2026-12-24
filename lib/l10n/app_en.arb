@@ -140,7 +140,7 @@
   },
   "termsMapSearchServer": "When you search the map for a restaurant, the name is sent to Komeet's server as you type it. The server looks for it among the restaurants on the map and does not keep it.",
   "@termsMapSearchServer": {
-    "description": "Terms of use, the location section, a build with Komeet's server: the map's search by name (D98). A draft."
+    "description": "Terms of use, the location section, a build with Komeet's server: the map's search by name (D101). A draft."
   },
   "termsStreetSearchServer": "A street search sends what you type to Komeet's server and to Photon, an OpenStreetMap search service.",
   "@termsStreetSearchServer": {
@@ -1168,17 +1168,17 @@
   "mapSearchHint": "Search a restaurant by name",
   "mapSearchClear": "Clear the search",
   "mapSearchSearching": "Searching the whole map…",
-  "@mapSearchSearching": {"description": "Under the map's search field while a name is looked for among every restaurant on the map (D98). A draft."},
+  "@mapSearchSearching": {"description": "Under the map's search field while a name is looked for among every restaurant on the map (D101). A draft."},
   "mapSearchElsewhere": "{count, plural, one{1 restaurant elsewhere on the map} other{{count} restaurants elsewhere on the map}}",
-  "@mapSearchElsewhere": {"description": "Over the rows of restaurants with the name typed that are not in the area shown (D98). A draft.", "placeholders": {"count": {"type": "num"}}},
+  "@mapSearchElsewhere": {"description": "Over the rows of restaurants with the name typed that are not in the area shown (D101). A draft.", "placeholders": {"count": {"type": "num"}}},
   "mapSearchNear": "Near {place}",
-  "@mapSearchNear": {"description": "Where a restaurant the search found is: the nearest city (D98). A draft.", "placeholders": {"place": {"type": "String"}}},
+  "@mapSearchNear": {"description": "Where a restaurant the search found is: the nearest city (D101). A draft.", "placeholders": {"place": {"type": "String"}}},
   "mapSearchMore": "More restaurants match. Type more of the name.",
-  "@mapSearchMore": {"description": "Under the rows of mapSearchElsewhere when only the best matches are listed (D98). A draft."},
+  "@mapSearchMore": {"description": "Under the rows of mapSearchElsewhere when only the best matches are listed (D101). A draft."},
   "mapSearchNone": "No restaurant on the map has this name.",
-  "@mapSearchNone": {"description": "Under the map's search field when the whole map was searched and nothing matches (D98). A draft."},
+  "@mapSearchNone": {"description": "Under the map's search field when the whole map was searched and nothing matches (D101). A draft."},
   "mapSearchFailed": "The whole map could not be searched. {reason}",
-  "@mapSearchFailed": {"description": "Under the map's search field, before Retry; the reason is one of the mapReadFailure sentences (D98). A draft.", "placeholders": {"reason": {"type": "String"}}},
+  "@mapSearchFailed": {"description": "Under the map's search field, before Retry; the reason is one of the mapReadFailure sentences (D101). A draft.", "placeholders": {"reason": {"type": "String"}}},
   "mapFiltersButton": "Filters",
   "mapFiltersButtonCount": "{count, plural, one{Filters, 1 on} other{Filters, {count} on}}",
   "@mapFiltersButtonCount": {"placeholders": {"count": {"type": "num"}}},

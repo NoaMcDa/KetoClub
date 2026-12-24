@@ -36,7 +36,7 @@ BackendMapNameSearch _search(
 );
 
 void main() {
-  group('BackendMapNameSearch (D98)', () {
+  group('BackendMapNameSearch (D101)', () {
     test('sends the name alone and reads the pins', () async {
       late http.Request sent;
       final search = _search((request) async {

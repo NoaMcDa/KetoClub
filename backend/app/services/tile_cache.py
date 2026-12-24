@@ -15,7 +15,7 @@ the answer came from memory or the store.
 At most :data:`MAX_ENTRIES` cells are kept; the oldest goes first.
 
 Beside the cells, :attr:`TileCache.names` holds every pin of the map with its
-name ready to compare, for the search by name (D98). It is read from the store
+name ready to compare, for the search by name (D101). It is read from the store
 at the first search, kept as long as a cell, and forgotten with any cell, so
 a search finds what the tiles show.
 """
@@ -116,7 +116,7 @@ class _Kept[K, V]:
 
 
 class NameList(_Kept[None, tuple[NamedPin, ...]]):
-    """Every pin of the map, for the search by name (D98): one value."""
+    """Every pin of the map, for the search by name (D101): one value."""
 
     async def pins(
         self, every_pin: Callable[[], Awaitable[list[Pin]]]

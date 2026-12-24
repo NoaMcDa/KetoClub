@@ -61,7 +61,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/health"): "light",
     ("GET", "/v1/map/tiles/{cell}"): "light",
     ("GET", "/v1/map/clusters/{cell4}"): "light",
-    # A name among the map's restaurants (D98): from a list in memory.
+    # A name among the map's restaurants (D101): from a list in memory.
     ("GET", "/v1/map/search"): "light",
     # The map's tile source (D63): a constant answer from the settings.
     ("GET", "/v1/map/config"): "light",

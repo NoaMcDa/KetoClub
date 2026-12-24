@@ -109,7 +109,7 @@ the launch is GitHub epic #851.
   following have run against stand-ins only:
   sharing a menu and the owner's review of a replacement (D46, D62), reports and
   suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
-  provider from the server (D63), and the search for a name on the whole map (D98).
+  provider from the server (D63), and the search for a name on the whole map (D101).
 - Whether OpenStreetMap's own tile server may be used for a public release is still
   open (D44). The server can switch it without a new version of the app.
 - The street and restaurant searches have reached Photon from scripts and tests on a

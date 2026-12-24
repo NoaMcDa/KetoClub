@@ -372,7 +372,7 @@ ketoclub/
 │   │   ├── map_pin.dart                  # a restaurant's pin: its keto score, coloured by band (D44)
 │   │   ├── map_cluster_bubble.dart       # a zoomed-out cell's count bubble; a tap zooms in (D48)
 │   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
-│   │   ├── map_search_results.dart       # what a name found elsewhere on the map (D98)
+│   │   ├── map_search_results.dart       # what a name found elsewhere on the map (D101)
 │   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
 │   │   ├── premium_gate.dart             # passPremiumGate, premiumLocks, PremiumMark, premiumRoutePath (#664, D53)
 │   │   ├── premium_prompts.dart          # PremiumPromptHost (map, Recent), PremiumMenuMilestones, PremiumQuietDay (D53)
@@ -431,8 +431,8 @@ ketoclub/
 │   │   │   ├── map_tile_service.dart     # interfaces MapTileClient, MapTileService + sealed results (D48)
 │   │   │   ├── backend_map_tile_client.dart # the ONLY file naming `/v1/map/tiles/` and `/v1/map/clusters/` (D48)
 │   │   │   ├── map_file_tile_service.dart # the file of restaurants shipped with the web app (#823, D72)
-│   │   │   ├── map_name_search.dart      # interface MapNameSearch + sealed results + the fallback to the file (D98)
-│   │   │   ├── backend_map_name_search.dart # the ONLY file naming `/v1/map/search` (D98)
+│   │   │   ├── map_name_search.dart      # interface MapNameSearch + sealed results + the fallback to the file (D101)
+│   │   │   ├── backend_map_name_search.dart # the ONLY file naming `/v1/map/search` (D101)
 │   │   │   └── cached_map_tile_service.dart # ETag revalidation over the device's tile cache (D48)
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
@@ -494,7 +494,7 @@ ketoclub/
 │   │   ├── price_format.dart             # agorot → ILS, locale-aware formatting
 │   │   ├── venue_route.dart              # venueRoutePath + VenueOpenHint {name, city}, the venue
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
-│   │   ├── restaurant_name_search.dart   # how a typed name matches a restaurant's; ported in backend/app/services/map_search.py (D98)
+│   │   ├── restaurant_name_search.dart   # how a typed name matches a restaurant's; ported in backend/app/services/map_search.py (D101)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
 │   │   ├── map_filters.dart              # MapFilters, MapFilterKind, ScoreBand: the map's filters, pure (#654, D44)
@@ -566,12 +566,12 @@ ketoclub/
     │   │                                 # website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32; text_menu: D69);
     │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539);
     │   │                                 # D47: map_tiles (GET /v1/map/tiles/{cell}, /v1/map/clusters/{cell4});
-    │   │                                 # D98: map_search (GET /v1/map/search)
+    │   │                                 # D101: map_search (GET /v1/map/search)
     │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
     │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D39);
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (one document per analysis in the store, #535, D47), tile_cache
-    │   │                                 # (the map's cells in memory, ETags, D47, and its names, D98), map_search (matching a name), metrics (in-memory counters, #539),
+    │   │                                 # (the map's cells in memory, ETags, D47, and its names, D101), map_search (matching a name), metrics (in-memory counters, #539),
     │   │                                 # scan_improve (the second pass's job queue, D38), background_tail
     │   │                                 # (its Keton run from a worker thread),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
@@ -1803,7 +1803,7 @@ fields and are not modelled until then.
 | **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | a Firebase ID token on the POST (D62); no install id since D74 | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`, and the server stores its own analysis in its place (D55). Past the server-wide write cap: 429 `storeRateLimited` (D56). The app does not call the GET |
 | **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
 | **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | none since D74 | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
-| **Komeet backend — map search** (D98) | `GET {KETOCLUB_BACKEND_URL}/v1/map/search?name=` | none | D98 | `{pins: [as a tile's], more}`: at most 10 restaurants by name, from a list in memory; `Cache-Control: no-store`; 400 `badResponse` under two letters or over 80 characters. The name is in no log line |
+| **Komeet backend — map search** (D101) | `GET {KETOCLUB_BACKEND_URL}/v1/map/search?name=` | none | D101 | `{pins: [as a tile's], more}`: at most 10 restaurants by name, from a list in memory; `Cache-Control: no-store`; 400 `badResponse` under two letters or over 80 characters. The name is in no log line |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
@@ -2057,7 +2057,7 @@ device, what the server keeps, and the rules that hold both.
 | A menu is photographed, or a PDF is chosen, with analysis on | The pages. The server reads them and drops them. A photo is sent as taken, with anything else in the picture | Komeet's server |
 | A website's menu is opened, with analysis on | The site's address. The server then asks the site, under the name `KomeetBot` | Komeet's server |
 | The map is open | The area on the screen | Komeet's server, and the company that serves the map's pictures |
-| A restaurant is searched by name on the map | The typed name, a moment after the typing stops and from two letters up (D98). It is not kept, and no log line holds it | Komeet's server |
+| A restaurant is searched by name on the map | The typed name, a moment after the typing stops and from two letters up (D101). It is not kept, and no log line holds it | Komeet's server |
 | A street is searched | The typed text, after a tap and never while typing | Komeet's server, which asks Photon (a free OpenStreetMap search). With no server, Photon itself |
 | A restaurant is named | The typed name, after a tap | Photon |
 | A menu is shared | The menu, its analysis, the restaurant's name, address and position, and the sign-in token | Komeet's server |
@@ -2336,7 +2336,7 @@ earlier text: the file is the record of why.
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
-| D98 | [A name is searched on the whole map](docs/decisions/D98.md) | In force |
+| D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
 
 ---
 

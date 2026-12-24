@@ -336,7 +336,7 @@ final class FakeAppDependencies {
   /// The restaurants saved with the web app (D72): none by default.
   MapTileService mapFileTiles = const NoMapTileService();
 
-  /// The search by name over the whole map (D98): none by default, so the
+  /// The search by name over the whole map (D101): none by default, so the
   /// field only filters what the map shows.
   MapNameSearch mapNameSearch = const NoMapNameSearch();
 

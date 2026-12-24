@@ -7,11 +7,11 @@ import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 
-/// The key of the panel under the map's search field (D98), present only
+/// The key of the panel under the map's search field (D101), present only
 /// while there is something in it.
 const Key mapSearchResultsKey = ValueKey<String>('map-search-results');
 
-/// What the search of the whole map found for the name typed (D98), under
+/// What the search of the whole map found for the name typed (D101), under
 /// the search field: the restaurants the map does not show where it is
 /// now, one row each. While it searches, when nothing has that name and
 /// when it could not search, one sentence says so.
