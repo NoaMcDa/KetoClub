@@ -69,6 +69,9 @@ sections 1 and 3. Nobody has seen a real bill yet.
   Variables, so that nobody else sees it there), and switch on the web app's
   hosting. If Firebase offers the **Blaze** plan
   for the web app's project, say **no**.
+- The value `KETOCLUB_MAP_TILE_ALT_URLS` changes nothing now. It lets the server move
+  the map to a second supplier of street pictures (CARTO) without a new upload of the
+  site, if OpenStreetMap ever blocks us.
 - **Cost:** free. **At most:** $0.
 
 ### 5. Turn on Google sign-in
