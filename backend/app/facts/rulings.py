@@ -54,7 +54,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, SEPARABLE_STARCH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 1
+LOGIC_VERSION: Final = 2
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -394,7 +394,11 @@ def _rice_in_the_leaves(record: Record, line: MenuLine) -> Record:
     if (
         Use.IS not in uses(line.name, _STUFFED)
         or _A_FILLING.search(line.everything)
-        or groups[Group.GRAINS] != Role.CORE
+        or not (
+            groups[Group.GRAINS] == Role.CORE
+            or groups[Group.GRAINS] == Role.POSSIBLE
+            and has(record, *_COOKED_IN)
+        )
         or has(record, "in_bread", "coated")
     ):
         return record
@@ -404,7 +408,8 @@ def _rice_in_the_leaves(record: Record, line: MenuLine) -> Record:
         if groups[g] in (Role.CORE, Role.REMOVABLE)
     }
     fixed = change_facts(put(record, guess), add=("keto_core",), drop=_COOKED_IN)
-    return _flagged({**fixed, "carb_load": "moderate"}, "check_sugar_or_starch")
+    fixed = {**fixed, "carb_load": "moderate", "protein_level": "unknown"}
+    return _flagged(fixed, "check_sugar_or_starch")
 
 
 # --- A sweet spoon on top -----------------------------------------------------------
@@ -758,10 +763,11 @@ _IN_PIECES: Final[Words] = (
 _FLESH_NAMED: Final[Words] = (
     "עוף|חזה עוף|פרגית|פרגיות|הודו|בקר|רוסטביף|פסטרמה|סטייק|שניצל|שווארמה|אסאדו|קבב|כבד"
     "|אנטריקוט|סינטה|נקניק|סלמי|בייקון|האם|ברווז|טלה|כבש|בשר|סלמון|טונה|דג|לברק|דניס"
-    "|מוסר"
+    "|מוסר|סשימי|סביצ'ה"
     "|שרימפס|קלמרי|תמנון|פירות ים",
     "chicken|turkey|beef|roast beef|pastrami|steak|schnitzel|shawarma|brisket|kebab"
     "|liver"
+    "|sashimi|ceviche"
     "|sausage|salami|bacon|ham|duck|lamb|meat|pork|salmon|tuna|fish|sea ?bass|sea bream"
     "|cod|trout|shrimps?|prawns?|calamari|octopus|seafood",
 )

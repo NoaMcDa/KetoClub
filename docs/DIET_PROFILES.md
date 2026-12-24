@@ -516,6 +516,13 @@ Around the table, three more steps read the menu's own words (D80):
 - **The rulings of 2026-12-24** (`backend/app/facts/rulings.py`, D89): a side
   with no name, a sauce to choose, a filling that only the description names, and
   the other cases that a row of the table cannot say.
+- **Dishes known by their name** (`backend/app/facts/known_dishes.py`,
+  2026-12-24, after the fourth check): a ceviche, a sashimi or a "catch of the
+  day" is fish, and a sloppy joe or a bolognese is meat, also when the model
+  found neither. The pita of a fattoush can stay off, and a taco of no named
+  flour is a question about gluten. A fried fish or potato may be dusted with
+  flour: ask. A lemonade has sugar. A chocolate spread has milk. A skordalia
+  has none.
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
