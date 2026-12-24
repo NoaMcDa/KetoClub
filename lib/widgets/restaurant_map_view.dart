@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/map_tile.dart';
@@ -174,7 +175,10 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
             // The map takes the keyboard focus itself, so the arrow keys
             // move it. With no name of its own that stop read as its first
             // pin, which then seemed focused twice (issue #703).
+            // The region role keeps it a map with no pin in view too: a
+            // browser calls anything with a tap and no children a button.
             child: Semantics(
+              role: SemanticsRole.region,
               label: AppLocalizations.of(context)!.mapNavLabel,
               child: FlutterMap(
                 mapController: _map,

@@ -5,13 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/my_places_lists.dart';
 import 'package:provider/provider.dart';
@@ -50,8 +53,9 @@ Future<void> _pump(
   FakeMyPlacesStore? places,
   Locale locale = const Locale('en'),
   List<RouteSettings>? pushed,
+  FakeMenuRepository? menus,
 }) async {
-  final saved = SavedController(FakeMenuRepository(), history);
+  final saved = SavedController(menus ?? FakeMenuRepository(), history);
   final myPlaces = places == null ? null : MyPlacesController(places, history);
   Widget screen = ChangeNotifierProvider<SavedController>.value(
     value: saved,
@@ -249,6 +253,63 @@ void main() {
         );
       await _pump(tester, history: history, places: places);
       expect(find.text(_en.myPlacesUnknownPlace), findsOneWidget);
+    });
+
+    testWidgets('a liked paste with no name goes by its first dishes, as the '
+        'Recent list names it, on its own card and on its dishes', (
+      tester,
+    ) async {
+      // Arrange
+      const paste = VenueRef(source: MenuSource.scan, platformId: 'ab');
+      final places = FakeMyPlacesStore()
+        ..seed(
+          const PlaceMemory(ref: paste)
+              .withLiked(_t)
+              .withDish(_dish('Kebab skewers', worked: false)),
+        );
+      final menus = FakeMenuRepository()
+        ..seedCache(
+          CachedMenu(
+            menu: Menu(
+              venueRef: paste,
+              currency: 'ILS',
+              fetchedAt: _t,
+              categories: [
+                MenuCategory(
+                  id: 'c1',
+                  name: 'Mains',
+                  dishes: [
+                    for (final name in ['Kebab skewers', 'Greek salad'])
+                      Dish(
+                        id: name,
+                        name: name,
+                        description: '',
+                        price: 10,
+                        options: const [],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      history.seed(
+        VisitEntry(
+          ref: paste,
+          firstOpenedAt: _t,
+          lastOpenedAt: _t,
+          openCount: 1,
+        ),
+      );
+
+      // Act
+      await _pump(tester, history: history, places: places, menus: menus);
+
+      // Assert
+      final name = dishesTitle(['Kebab skewers', 'Greek salad'], dishCount: 2)!;
+      expect(find.text(name), findsWidgets);
+      expect(find.textContaining(name), findsNWidgets(2));
+      expect(find.textContaining(_en.myPlacesUnknownPlace), findsNothing);
     });
 
     testWidgets('a liked restaurant from a map pin is named by its stored '

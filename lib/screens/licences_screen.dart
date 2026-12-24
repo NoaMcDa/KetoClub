@@ -206,6 +206,7 @@ class _PackageLicencesScreenState extends State<PackageLicencesScreen> {
         appBar: AppBar(
           title: Text(
             widget.package,
+            textDirection: contentDirection(widget.package, ambient),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

@@ -193,11 +193,36 @@ class MyPlacesDishesList extends StatelessWidget {
 /// The name a remembered place is shown under ([menuName]): its own,
 /// else its address or platform reference, as the Recent list names it;
 /// a restaurant the map opened by its place, "Unnamed restaurant" as its
-/// pin is (issue #722).
-String _placeTitle(VenueRef ref, String? name, AppLocalizations l10n) =>
-    name == null && ref.source == MenuSource.scan && !isPlaceRef(ref)
-    ? l10n.myPlacesUnknownPlace
-    : menuName(ref, l10n, name: name);
+/// pin is (issue #722). A pasted or scanned menu with no name goes by its
+/// first dishes, or by what it is, while the Recent list still has it as
+/// [recent].
+String _placeTitle(
+  VenueRef ref,
+  String? name,
+  AppLocalizations l10n, {
+  RecentEntry? recent,
+}) {
+  final unnamed = name == null || name.trim().isEmpty;
+  if (unnamed && ref.source == MenuSource.scan && !isPlaceRef(ref)) {
+    return recent == null
+        ? l10n.myPlacesUnknownPlace
+        : menuName(
+            ref,
+            l10n,
+            name: recent.venueName,
+            firstDishNames: recent.firstDishNames,
+            dishCount: recent.dishCount,
+            origin: recent.scanOrigin,
+          );
+  }
+  return menuName(ref, l10n, name: name);
+}
+
+/// The Recent list's row for the menu [ref], or null when it has none.
+RecentEntry? _watchRecent(BuildContext context, VenueRef ref) =>
+    context.select<SavedController, RecentEntry?>(
+      (saved) => saved.entries.where((entry) => entry.ref == ref).firstOrNull,
+    );
 
 /// A card that opens a menu when tapped, announced as one button.
 class _TappableCard extends StatelessWidget {
@@ -239,7 +264,8 @@ class _LikedPlaceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final ambient = Directionality.of(context);
     final green = VerdictColors.of(context).green;
-    final title = _placeTitle(place.ref, place.name, l10n);
+    final recent = _watchRecent(context, place.ref);
+    final title = _placeTitle(place.ref, place.name, l10n, recent: recent);
     final usual = place.memory.usual;
     final worked = place.memory.lastWorked;
     final highlight = usual != null
@@ -254,10 +280,6 @@ class _LikedPlaceCard extends StatelessWidget {
     // Keto's score, as the Recent list shows it for the same menu (D82), and
     // the visit's for one it does not list. No number under any other
     // preferences (D64).
-    final recent = context.select<SavedController, RecentEntry?>(
-      (saved) =>
-          saved.entries.where((entry) => entry.ref == place.ref).firstOrNull,
-    );
     final score = watchDietPreferences(context) != null
         ? null
         : recent == null
@@ -327,7 +349,12 @@ class _DishCard extends StatelessWidget {
     final theme = Theme.of(context);
     final ambient = Directionality.of(context);
     final memory = dish.dish;
-    final place = _placeTitle(dish.place, dish.placeName, l10n);
+    final place = _placeTitle(
+      dish.place,
+      dish.placeName,
+      l10n,
+      recent: _watchRecent(context, dish.place),
+    );
     final line = memory.waiterLine;
     final note = memory.note;
     final said = line == null ? null : l10n.myPlacesSaidToWaiter(line);

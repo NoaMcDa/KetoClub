@@ -1,6 +1,7 @@
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -63,7 +64,7 @@ void main() {
       expect(areas.first.west, lessThan(areas.first.east));
     });
 
-    for (final pins in [1, 3]) {
+    for (final pins in [0, 1, 3]) {
       testWidgets('its own keyboard stop is named the map, not its first of '
           '$pins pins (issue #703)', (tester) async {
         // Arrange
@@ -83,6 +84,7 @@ void main() {
             label: _en.mapNavLabel,
             isFocusable: true,
             isButton: false,
+            role: SemanticsRole.region,
           ),
         );
         expect(
@@ -91,7 +93,7 @@ void main() {
                 node.label.startsWith('Grill 0') &&
                 node.getSemanticsData().flagsCollection.isButton,
           ),
-          findsOne,
+          pins == 0 ? findsNothing : findsOne,
         );
         semantics.dispose();
       });
