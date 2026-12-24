@@ -24,6 +24,9 @@
 #                            sign-in and App Check (docs/ACCOUNTS_SETUP.md)
 #   KETOCLUB_APPLE_SIGN_IN=true  Apple sign-in too; unset: Google only (D70)
 #   KETOCLUB_DIET_PREFERENCES, KETOCLUB_FACTS_PROVIDER (D64, #812)
+#   KETOCLUB_HISTORY_SYNC=true  offers the history sync, with the server's
+#                            HISTORY_SYNC. Only once its privacy text is
+#                            approved (D104)
 #   MAP_FILE                 the file backend/tools/export_map_file.py made
 #                            (D72): shipped as /map_restaurants.json, which
 #                            the app is told to read. Unset: no file. Not a
@@ -74,6 +77,11 @@ false) ;;
 *) die "KETOCLUB_DIET_PREFERENCES must be true, false or unset" ;;
 esac
 
+case "${KETOCLUB_HISTORY_SYNC:-false}" in
+true | false) ;;
+*) die "KETOCLUB_HISTORY_SYNC must be true, false or unset" ;;
+esac
+
 canvaskit=(--no-web-resources-cdn)
 case "${KETOCLUB_CANVASKIT_CDN:-false}" in
 true) canvaskit=() ;;
@@ -91,7 +99,7 @@ for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION 
   KETOCLUB_FIREBASE_SENDER_ID KETOCLUB_FIREBASE_PROJECT_ID \
   KETOCLUB_FIREBASE_AUTH_DOMAIN KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY \
   KETOCLUB_APPLE_SIGN_IN KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER \
-  KETOCLUB_OPERATOR_NAME KETOCLUB_CONTACT_URL; do
+  KETOCLUB_HISTORY_SYNC KETOCLUB_OPERATOR_NAME KETOCLUB_CONTACT_URL; do
   if [[ -n "${!name:-}" ]]; then
     defines+=("--dart-define=${name}=${!name}")
   fi

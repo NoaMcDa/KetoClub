@@ -58,14 +58,20 @@ def test_the_web_app_goes_to_a_project_that_cannot_be_billed() -> None:
     assert "deploy --only hosting" in _WORKFLOW
 
 
-def test_the_app_and_the_server_must_agree_on_the_preferences() -> None:
-    check = _WORKFLOW[_WORKFLOW.index("\n  check:\n") : _WORKFLOW.index("\n  web:\n")]
+def test_the_app_and_the_server_must_agree() -> None:
+    check, rest = _WORKFLOW.split("\n  web:\n")
+    web, server = rest.split("\n  server:\n")
 
     assert "run: deploy/check_preferences.sh" in check
-    for name in (
+    app_half = (
         "KETOCLUB_DIET_PREFERENCES",
         "KETOCLUB_FACTS_PROVIDER",
-        "FACTS_ENGINE",
-        "FACTS_MODEL",
-    ):
-        assert f"{name}: ${{{{ vars.{name} }}}}" in check
+        "KETOCLUB_HISTORY_SYNC",
+    )
+    server_half = ("FACTS_ENGINE", "FACTS_MODEL", "HISTORY_SYNC")
+    # The check reads the very variables that each half is deployed with.
+    for names, deploy in ((app_half, web), (server_half, server)):
+        for name in names:
+            line = f" {name}: ${{{{ vars.{name} }}}}\n"
+            assert line in check, name
+            assert line in deploy, name

@@ -120,6 +120,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
 | `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`; a model of this project has none (D75). Section 18 |
+| `HISTORY_SYNC` | **`false`** (`config.sh`) | The sync between devices (D104). `deploy_service.sh` refuses it with no `FIREBASE_PROJECT_ID`. It stays off for now: section 17 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
 `backend/README.md`, "The container image"); the stopgap that used to sit
@@ -1293,6 +1294,8 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
 | `MODEL_BUNDLE_URL` | as for step 4. **Not set, the server goes up without Keton**, as the launch does (D95) |
 | `WEB_PROJECT_ID`, `KETOCLUB_*` | the web app's, `docs/DEPLOY_WEB.md` section 1 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | the dish reader's, section 18. The third may stay unset: it is then 7 |
+| `HISTORY_SYNC` | **leave unset**, which is off (below) |
 
 and Settings → Environments → **production** (the job names it): add
 yourself under **Required reviewers**, leave "Prevent self-review" off (you
@@ -1302,6 +1305,20 @@ only a public repository can have a reviewer
 ([environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)):
 if the repository ever becomes private, delete `GCP_WIF_PROVIDER` first. To close
 this way of deploying altogether, delete `GCP_WIF_PROVIDER`.
+
+**The sync between devices must stay unset for now**: `HISTORY_SYNC` for the
+server and `KETOCLUB_HISTORY_SYNC` for the app. Not before the owner approves
+its privacy text and it is tried on two real devices (D104), and then only with
+the owner's yes to that deploy. No script checks those conditions. To turn it on,
+set both to `true` in one sitting: a deploy with only one of them stops. To switch
+it off again, delete both and deploy "web app and server". That deletes nothing
+already kept in the database.
+
+A deploy does not pass `MENU_PASS` (the count of new menus), on purpose (D105).
+
+Before either half is deployed, `deploy/check_preferences.sh` compares these
+variables and the four of section 18. It sees the variables, not what is live.
+So after a change to a pair, deploy both halves, in one run or the server first.
 
 Not verified: no workflow run has reached Google (there is no project).
 The roles above are the least the scripts' calls appear to need, read from
@@ -1388,7 +1405,8 @@ each menu and the monthly maximum:
 | `FACTS_ENGINE` | `model` |
 | `FACTS_MODEL` | the model's `name` in `prices.json` |
 
-Then run the **Deploy** workflow with "web app and server".
+Then run the **Deploy** workflow with "server", and after it with "web app", as
+`docs/LAUNCH_SETUP.md` steps 11 to 13 say, or once with "web app and server".
 `deploy/check_preferences.sh` stops any deploy where the app has the
 preferences and the server does not, or the other way round, and one that
 names another company than the model's. It sees the settings, not what is live:
@@ -1461,13 +1479,23 @@ can cost. Add `--cache --batch-dishes 10` to both to try the other shape.
 
 If it passes, use `claude-haiku-5-5-cloud` as `FACTS_MODEL`.
 
-To turn it off: delete `KETOCLUB_DIET_PREFERENCES` and `FACTS_ENGINE` from
-the repository variables and deploy "web app and server". The key is then not
-mounted. To stop the spending at once, without the web app:
-`FACTS_ENGINE=off deploy/cloud-run/deploy_service.sh` from Cloud Shell. The app
-then shows menus without those verdicts.
+### Switching the preferences off again
 
-Not verified: no deploy has run with it on.
+Delete `KETOCLUB_DIET_PREFERENCES` and `FACTS_ENGINE` from the repository
+variables, both together, and run **Deploy** with "web app and server". The app
+is then keto only and the key is not mounted. The other two variables may stay.
+
+To stop the spending at once, before that deploy, from Cloud Shell:
+
+```bash
+gcloud run services update ketoclub-backend --region me-west1 \
+  --update-env-vars FACTS_ENGINE=off
+```
+
+It changes that one setting. The app then shows menus without those verdicts.
+The next deploy sets the variables' values again, so delete them too.
+
+Not verified: no deploy has run with it on, and nobody has switched it off yet.
 
 ## Sources
 

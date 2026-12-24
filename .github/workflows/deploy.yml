@@ -75,12 +75,14 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v7
-      - name: Stop unless the app and the server agree on the preferences
+      - name: Stop unless the app and the server agree
         env:
           KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
           KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
           FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
           FACTS_MODEL: ${{ vars.FACTS_MODEL }}
+          KETOCLUB_HISTORY_SYNC: ${{ vars.KETOCLUB_HISTORY_SYNC }}
+          HISTORY_SYNC: ${{ vars.HISTORY_SYNC }}
         run: deploy/check_preferences.sh
 
   web:
@@ -105,6 +107,7 @@ jobs:
       KETOCLUB_APPLE_SIGN_IN: ${{ vars.KETOCLUB_APPLE_SIGN_IN || 'false' }} # Google only (D70)
       KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
       KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
+      KETOCLUB_HISTORY_SYNC: ${{ vars.KETOCLUB_HISTORY_SYNC }}
       # The name on the legal pages (D102): a secret, so that no public log of
       # a run shows it. The build refuses to start without it.
       KETOCLUB_OPERATOR_NAME: ${{ secrets.KETOCLUB_OPERATOR_NAME }}
@@ -175,6 +178,9 @@ jobs:
       FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
       FACTS_MODEL: ${{ vars.FACTS_MODEL }}
       FACTS_MONTHLY_BUDGET_USD: ${{ vars.FACTS_MONTHLY_BUDGET_USD }}
+      # The history sync (D104); empty is off, and it stays so for now
+      # (docs/DEPLOY_CLOUD_RUN.md, section 17).
+      HISTORY_SYNC: ${{ vars.HISTORY_SYNC }}
     steps:
       - uses: actions/checkout@v7
       - uses: google-github-actions/auth@v3
