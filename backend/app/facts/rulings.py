@@ -54,7 +54,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, SEPARABLE_STARCH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 2
+LOGIC_VERSION: Final = 3
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -307,6 +307,40 @@ def _cheese_of_a_pizza(record: Record, line: MenuLine) -> Record:
     hit = find(*_PIZZA).search(line.everything)
     word = (hit["he"] or hit["en"]) if hit else ""
     return _raised(record, (Group.DAIRY,), role, word, line)
+
+
+_PIZZA_BY_NAME: Final[Words] = (
+    f"{_PIZZA[0]}|מרגריטה|קלצונה",
+    f"{_PIZZA[1]}|margh?erita|calzones?",
+)
+_NAMED_CHEESE: Final = re.compile(
+    r"מוצרל|פרמז|פרמיג|פרמג|צהובה|צ['׳]?דר|גאודה|אמנטל|גרוייר|פקורינו|פרובולונה"
+    r"|גבינת (?:ה)?עמק|קשקבל|גרנה|אדם(?![א-ת])|לקטוז|פיור די לאטה"
+    r"|mozz|parm|yellow cheese|cheddar|gouda|emment|gruy|pecorino|provolone|kashkaval"
+    r"|grana|edam(?!\w)|lactose|fior di latte",
+    re.IGNORECASE,
+)
+"""Cheeses with little lactose, by name. "Cheese" and "a mix of cheeses" are no
+name."""
+
+
+def _which_cheese_on_a_pizza(record: Record, line: MenuLine) -> Record:
+    """A pizza whose cheese the menu does not name does not fit lactose free (the
+    owner, 2026-12-24, D92). A cheese that is only offered as an extra names
+    nothing. Mozzarella by name still fits, with its note."""
+    where = line.text if record["item_type"] == "deal" else line.name
+    in_name = Use.IS in uses(where, _PIZZA_BY_NAME)
+    under_it = find(*_PIZZA_BY_NAME).search(line.category) is not None and has(
+        record, "carb_body"
+    )
+    if (
+        record["item_type"] not in ("dish", "deal")
+        or not (in_name or under_it)
+        or _NAMED_CHEESE.search(line.text)
+        or record.get("dairy_kind") != "low_lactose"
+    ):
+        return record
+    return {**record, "dairy_kind": "other"}
 
 
 # --- White flour --------------------------------------------------------------------
@@ -891,6 +925,7 @@ def after_the_table(record: Mapping[str, Any], line: MenuLine) -> Record:
         line,
         (
             _plain_sausage,
+            _which_cheese_on_a_pizza,
             _side_with_no_name,
             _filling_in_the_description,
             _starter_is_a_dip,

@@ -76,6 +76,9 @@ FISH = facts(fish_seafood="core", **LEAN)
 GREENS = facts(carb_facts=["keto_core"])
 STARCH = {"carb_facts": ["carb_body"], "carb_load": "high"}
 PASTA = facts(**wheat("core"), **STARCH)
+MOZZARELLA_PIZZA = facts(
+    **wheat("core"), dairy="core", dairy_kind="low_lactose", **STARCH
+)
 DOUGH = facts(**wheat("possible"), **STARCH)
 RICE = facts(grains="core", refined_grain="core", **STARCH)
 SWEET = facts(added_sugar="core", sugar_kind="other", **STARCH)
@@ -429,8 +432,8 @@ CASES = (
     # --- B2. Foods known by their name --------------------------------------------
     Case("B2", "קרם ברולה", "", SWEET, "dairy N lactose N vegan N sugar N veg Y"),
     Case("B2", "Crème brûlée", "", SWEET, "dairy N lactose N vegan N sugar N veg Y"),
-    Case("B2", "פיצה מרגריטה", "", PASTA, "dairy N vegan N veg Y lactose Y"),
-    Case("B2", "Pizza Margherita", "", PASTA, "dairy N vegan N veg Y lactose Y"),
+    Case("B2", "פיצה מרגריטה", "", PASTA, "dairy N vegan N veg Y lactose N"),
+    Case("B2", "Pizza Margherita", "", PASTA, "dairy N vegan N veg Y lactose N"),
     Case(
         "B2",
         "סינייה",
@@ -730,6 +733,30 @@ CASES = (
         PASTA,
         "dairy C lactose C vegan C",
     ),
+    # --- D92. The cheese of a pizza that the menu does not name ------------------
+    Case("D92", "פיצה זוגית", "", MOZZARELLA_PIZZA, "dairy N lactose N"),
+    Case("D92", "Family pizza", "", MOZZARELLA_PIZZA, "dairy N lactose N"),
+    Case("D92", "Four corners pizza", "cheese mix", MOZZARELLA_PIZZA, "lactose N"),
+    Case("D92", "פיצה כפולה", "תערובת גבינות", MOZZARELLA_PIZZA, "lactose N"),
+    Case(
+        "D92 extra",
+        "פיצה זוגית",
+        "",
+        MOZZARELLA_PIZZA,
+        "lactose N",
+        options=("תוספת גבינה צהובה",),
+    ),
+    Case("D92 named", "פיצה זוגית", "רוטב ומוצרלה", MOZZARELLA_PIZZA, "lactose Y"),
+    Case("D92 named", "Family pizza", "mozzarella", MOZZARELLA_PIZZA, "lactose Y"),
+    Case("D92 named", "פיצה זוגית", "גבינה צהובה", MOZZARELLA_PIZZA, "lactose Y"),
+    Case(
+        "D92 deal",
+        "דיל לזוג",
+        "2 פיצות ושתייה",
+        {**MOZZARELLA_PIZZA, "item_type": "deal"},
+        "lactose N",
+    ),
+    Case("D92 caprese", "קפרזה", "", MOZZARELLA_PIZZA, "lactose Y"),
     Case("B11 vegan", "פיצה טבעונית", "", PASTA, "dairy Y vegan Y"),
     # --- B12. Stuffed leaves and vegetables -----------------------------------------
     Case("B12", "עלי גפן ממולאים", "", GREENS, "paleo N whole N"),
