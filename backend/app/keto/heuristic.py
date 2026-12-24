@@ -23,14 +23,26 @@ whole :class:`~app.keto.models.MenuAnalysed` it returns.
   carnivore. ``netCarbLimitGrams`` changes nothing here: the vocabulary
   never estimates grams.
 * The engine is ``rules`` with reason ``notConfigured`` (the router
-  re-stamps the real reason), ``unclassified`` is always empty, the options
+  re-stamps the real reason), the options
   snapshot is recorded as given, and ``schemaVersion`` keeps its default.
+
+* **Not known** (D91): a dish with no carb word and no food word the
+  vocabulary knows gets no verdict. A food one is named in ``unclassified``,
+  as :func:`app.model.compose.compose_menu` does; a drink, an extra or a
+  notice is in neither list. No option changes which dishes those are.
 
 Pure: the caller supplies ``analysed_at`` (Dart's ``Clock.now()``, written
 by ``DateTime.toIso8601String``), so nothing here reads the clock.
 """
 
-from app.keto.dish_kind import heading_drink_base
+from app.keto.dish_kind import (
+    DishKind,
+    category_kind_of,
+    dish_kind_of,
+    dish_kinds_of,
+    heading_drink_base,
+    recognises_drink,
+)
 from app.keto.language import reasons_by_language
 from app.keto.models import (
     AnalysedDish,
@@ -49,6 +61,7 @@ from app.keto.rules import (
     mentions_dairy,
     mentions_plant,
     mentions_seed_oil,
+    recognises,
 )
 from app.keto.vocabulary import vocabulary
 
@@ -61,22 +74,47 @@ def classify_heuristic(
     ``options_snapshot`` is the ``ClassificationOptions.snapshot`` the call
     ran under; ``analysed_at`` is the ISO-8601 timestamp to stamp.
     """
+    verdicts = rule_verdicts(menu, options_snapshot)
+    kinds = dish_kinds_of(menu)
     return MenuAnalysed(
-        dishes=[
-            _analyse(dish, options_snapshot, category=category.name)
-            for category in menu.categories
-            for dish in category.dishes
+        dishes=[verdict for verdict in verdicts if verdict is not None],
+        unclassified=[
+            dish.name
+            for dish, verdict in zip(menu.all_dishes(), verdicts, strict=True)
+            if verdict is None and kinds[dish.id] is DishKind.FOOD
         ],
-        unclassified=[],
         engine=RulesEngine(reason="notConfigured"),
         analysed_at=analysed_at,
         options=options_snapshot,
     )
 
 
+def rule_verdicts(
+    menu: Menu, options: AnalysisOptionsSnapshot
+) -> list[AnalysedDish | None]:
+    """The rules' verdict for each of ``menu``'s dishes, in menu order;
+    ``None`` for one they know nothing about (D91)."""
+    return [
+        _analyse(dish, options, category=category.name)
+        for category in menu.categories
+        for dish in category.dishes
+    ]
+
+
+def _recognised(dish: Dish, *, category: str) -> bool:
+    if dish_kind_of(category=category, dish=dish) is DishKind.DRINK:
+        if recognises_drink(category=category, dish=dish):
+            return True
+        # A food can hold a drink word ("shrimp cocktail"), unless the heading
+        # says it is a drink.
+        if category_kind_of(category) is DishKind.DRINK:
+            return False
+    return recognises(dish)
+
+
 def _analyse(
     dish: Dish, options: AnalysisOptionsSnapshot, *, category: str
-) -> AnalysedDish:
+) -> AnalysedDish | None:
     templates = vocabulary().templates
     text = dish_rules_text(dish)
     # Dart ``_analyse``: the dish's own name and description decide the
@@ -113,6 +151,9 @@ def _analyse(
             en=templates.red_why_en.replace("{base}", base),
             he=templates.red_why_he.replace("{base}", base),
         )
+
+    if not found.instructions and not _recognised(dish, category=category):
+        return None
 
     dietary = _dietary_sentences(text, options, is_hebrew=is_hebrew)
     if found.instructions or dietary:

@@ -70,6 +70,8 @@ class _Lists:
     drink_name_guards: _WordList
     extra_names: _WordList
     plain_drink_names: _WordList
+    mixed_drinks: _WordList
+    wine_headings: _WordList
     drink_heading_guards: _WordList
     drink_heading_bases: tuple[tuple[re.Pattern[str], str], ...]
 
@@ -123,6 +125,14 @@ def _lists() -> _Lists:
             words.plain_drink_words_en,
             words.plain_drink_words_he,
             allow_hebrew_prefix=prefix.plain_drink_names,
+        ),
+        mixed_drinks=_WordList.of(
+            words.mixed_drink_words, words.mixed_drink_words, allow_hebrew_prefix=True
+        ),
+        wine_headings=_WordList.of(
+            words.wine_heading_words,
+            words.wine_heading_words,
+            allow_hebrew_prefix=False,
         ),
         drink_heading_guards=_WordList.of(
             words.drink_heading_guard_words_en,
@@ -274,6 +284,21 @@ def heading_drink_base(*, category: str, dish: Dish) -> str | None:
         if pattern.search(heading):
             return label
     return None
+
+
+def recognises_drink(*, category: str, dish: Dish) -> bool:
+    """Dart ``recognisesDrink`` (D91): whether the vocabulary knows what the
+    drink ``dish`` is, by a plain drink word in its name or a wine heading. A
+    cocktail can be anything."""
+    name = normalise(dish.name)
+    lists = _lists()
+    if lists.mixed_drinks.matches(name):
+        return False
+    return (
+        lists.plain_drink_names.matches(name)
+        or lists.drink_heading_guards.matches(name)
+        or lists.wine_headings.matches(normalise(category))
+    )
 
 
 def dish_kinds_of(menu: Menu) -> dict[str, DishKind]:

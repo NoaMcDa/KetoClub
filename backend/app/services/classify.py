@@ -462,7 +462,10 @@ async def rules_answer(
                 await run_in_threadpool(rules_analysis, part, options, reason, now=now)
             )
     dishes = [dish for part in parts for dish in part.dishes]
-    analysis = parts[0].model_copy(update={"dishes": dishes})
+    unclassified = [name for part in parts for name in part.unclassified]
+    analysis = parts[0].model_copy(
+        update={"dishes": dishes, "unclassified": unclassified}
+    )
     return Classified(analysis=analysis, cache="bypass")
 
 

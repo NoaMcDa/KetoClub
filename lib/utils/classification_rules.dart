@@ -276,6 +276,12 @@ final List<_CompiledBase> _fillingProteinHe = _compileDietaryHe(
   fillingProteinTriggersHe,
 );
 
+/// See [_baseEn]; the food no other list names ([knownFoodWordsEn], D91).
+final List<_CompiledBase> _knownFoodEn = _compileDietaryEn(knownFoodWordsEn);
+
+/// See [_knownFoodEn].
+final List<_CompiledBase> _knownFoodHe = _compileDietaryHe(knownFoodWordsHe);
+
 /// Every carb-only qualifier word, both languages, normalised once
 /// (issue #191) — the set [ClassificationRules.carbOnlyBase] tests a dish
 /// name's leftover words against. The toppings ([carbOnlyToppingsEn],
@@ -942,6 +948,28 @@ abstract final class ClassificationRules {
       return _carbOnlyQualifiers.contains(word.substring(1));
     }
     return false;
+  }
+
+  /// Whether the vocabulary knows what [dish] is (D91): its name or
+  /// description holds a protein, dairy, plant or other known food word
+  /// ([knownFoodWordsEn]), or a carb word that a keto substitute cancelled
+  /// ("Keto bread"). When it holds none, finding nothing against the dish
+  /// says nothing about it, and it must not be called "order as it is".
+  /// Never throws.
+  static bool recognises(Dish dish) {
+    final text = TextNormaliser.dishCoreText(dish);
+    return mentionsPlant(text) ||
+        mentionsDairy(text) ||
+        _anyUnguardedMatch(text, [
+          (_fillingProteinEn, _noGuards),
+          (_fillingProteinHe, _noGuards),
+          (_knownFoodEn, _noGuards),
+          (_knownFoodHe, _noGuards),
+          (_baseEn, _noGuards),
+          (_baseHe, _noGuards),
+        ]) ||
+        _carbEn.any((entry) => entry.pattern.hasMatch(text)) ||
+        _carbHe.any((entry) => entry.pattern.hasMatch(text));
   }
 
   /// Whether [rawText] names frying or an industrial seed oil

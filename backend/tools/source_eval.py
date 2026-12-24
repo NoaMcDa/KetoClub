@@ -11,7 +11,7 @@ it. Per venue the tool runs exactly what ``classify_with_keton``
 decision module (#517) and the composer (#524). A dish whose input does not
 validate is answered by the rule engine, as the service does, and counted.
 
-It also scores the rule engine (``classify_heuristic``) on the same dishes,
+It also scores the rule engine (``rule_verdicts``) on the same dishes,
 the answer a source left off ``KETON_SOURCES`` gets. The rule engine has no
 ``notADish`` and no "unsure".
 
@@ -54,7 +54,7 @@ from model_eval import (  # noqa: E402
     rule_scores,
 )
 
-from app.keto.heuristic import classify_heuristic  # noqa: E402
+from app.keto.heuristic import rule_verdicts  # noqa: E402
 from app.keto.models import AnalysisOptionsSnapshot, Menu  # noqa: E402
 from app.keto.vocabulary import vocabulary  # noqa: E402
 from app.model.compose import compose_menu, keton_engine  # noqa: E402
@@ -132,9 +132,14 @@ def venue_answers(
     snapshot = AnalysisOptionsSnapshot(
         net_carb_limit_grams=vocabulary().caps.default_net_carb_limit_grams
     )
-    heuristic = classify_heuristic(menu, snapshot, analysed_at=_STAMP)
+    # A dish the rules do not know (D91) has no verdict, as a notADish has none.
     rules = {
-        d.dish_id: Verdict(LABELS.index(d.verdict), False) for d in heuristic.dishes
+        dish.id: Verdict(
+            NOT_A_DISH if verdict is None else LABELS.index(verdict.verdict), False
+        )
+        for dish, verdict in zip(
+            menu.all_dishes(), rule_verdicts(menu, snapshot), strict=True
+        )
     }
     inputs = converter(menu)
     valid = [
@@ -295,7 +300,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     say("Keton, the served rule")
     for line in rule_lines(s.keton):
         say(line)
-    say("the rule engine (classify_heuristic)")
+    say("the rule engine (rule_verdicts)")
     for line in rule_lines(s.rules):
         say(line)
     if a.json_out is not None:

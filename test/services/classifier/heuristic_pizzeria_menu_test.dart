@@ -175,14 +175,17 @@ void main() {
       expect(verdicts['pint-vanilla'], DishVerdict.nonKeto);
     });
 
-    test('the dips are extras: still classified, never counted', () {
+    test('the dips are extras, never counted, and one the rules do not know '
+        'has no verdict (D91)', () {
       // Act
       final kinds = dishKindsOf(_pizzeria);
       // Assert
       for (final id in <String>['dip-garlic', 'dip-aioli', 'dip-hot']) {
         expect(kinds[id], DishKind.extra, reason: id);
-        expect(verdicts[id], DishVerdict.orderAsIs, reason: id);
       }
+      expect(verdicts['dip-garlic'], DishVerdict.orderAsIs);
+      expect(verdicts['dip-aioli'], DishVerdict.orderAsIs);
+      expect(verdicts['dip-hot'], isNull);
     });
   });
 }

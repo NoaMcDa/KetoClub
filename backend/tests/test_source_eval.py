@@ -192,7 +192,7 @@ def test_main_scores_a_labelled_set(tmp_path: Path, bundle: Path) -> None:
     text = out.getvalue()
     assert "2 venues, 3 labelled dishes" in text
     assert "Keton, the served rule" in text
-    assert "the rule engine (classify_heuristic)" in text
+    assert "the rule engine (rule_verdicts)" in text
     assert "steak" not in text  # no dish text is printed
     result = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
     assert result["sources"] == {"scan": 1, "website": 1}

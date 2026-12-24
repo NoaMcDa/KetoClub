@@ -1633,6 +1633,54 @@
   },
   {
     "containsHebrew": false,
+    "in": "fava beans",
+    "isRemovalOptionValue": false,
+    "normalised": "fava beans"
+  },
+  {
+    "containsHebrew": false,
+    "in": "refried beans",
+    "isRemovalOptionValue": false,
+    "normalised": "refried beans"
+  },
+  {
+    "containsHebrew": false,
+    "in": "black-eyed peas",
+    "isRemovalOptionValue": false,
+    "normalised": "black eyed peas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "frijoles",
+    "isRemovalOptionValue": false,
+    "normalised": "frijoles"
+  },
+  {
+    "containsHebrew": false,
+    "in": "bruschetta",
+    "isRemovalOptionValue": false,
+    "normalised": "bruschetta"
+  },
+  {
+    "containsHebrew": false,
+    "in": "bruschettas",
+    "isRemovalOptionValue": false,
+    "normalised": "bruschettas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "crostini",
+    "isRemovalOptionValue": false,
+    "normalised": "crostini"
+  },
+  {
+    "containsHebrew": false,
+    "in": "floured",
+    "isRemovalOptionValue": false,
+    "normalised": "floured"
+  },
+  {
+    "containsHebrew": false,
     "in": "buckwheat",
     "isRemovalOptionValue": false,
     "normalised": "buckwheat"
@@ -2095,6 +2143,18 @@
   },
   {
     "containsHebrew": false,
+    "in": "Please leave out the bread and add salad or vegetables instead.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the bread and add salad or vegetables instead"
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please cook it without the flour coating.",
+    "isRemovalOptionValue": false,
+    "normalised": "please cook it without the flour coating"
+  },
+  {
+    "containsHebrew": false,
     "in": "Please leave out the buckwheat and add double vegetables instead.",
     "isRemovalOptionValue": false,
     "normalised": "please leave out the buckwheat and add double vegetables instead"
@@ -2272,6 +2332,12 @@
     "in": "טריקי",
     "isRemovalOptionValue": false,
     "normalised": "טריקי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טריאיקי",
+    "isRemovalOptionValue": false,
+    "normalised": "טריאיקי"
   },
   {
     "containsHebrew": true,
@@ -2752,6 +2818,72 @@
     "in": "שעועית אדומה",
     "isRemovalOptionValue": false,
     "normalised": "שעועית אדומה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פול",
+    "isRemovalOptionValue": false,
+    "normalised": "פול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לוביה",
+    "isRemovalOptionValue": false,
+    "normalised": "לוביה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לובייה",
+    "isRemovalOptionValue": false,
+    "normalised": "לובייה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פריחולס",
+    "isRemovalOptionValue": false,
+    "normalised": "פריחולס"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטה",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטות",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוסקטת",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוסקטת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומח",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומח"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחת",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחים",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקומחות",
+    "isRemovalOptionValue": false,
+    "normalised": "מקומחות"
   },
   {
     "containsHebrew": true,
@@ -3466,6 +3598,24 @@
     "in": "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?",
     "isRemovalOptionValue": false,
     "normalised": "אפשר בבקשה בלי השעועית ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הפול ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הלוביה ועמ ירקות מאודימ במקומ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה להכין את המנה בלי הקמח?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה להכינ את המנה בלי הקמח"
   },
   {
     "containsHebrew": true,
@@ -4285,6 +4435,18 @@
   },
   {
     "containsHebrew": false,
+    "in": "khachapuri",
+    "isRemovalOptionValue": false,
+    "normalised": "khachapuri"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mamaliga",
+    "isRemovalOptionValue": false,
+    "normalised": "mamaliga"
+  },
+  {
+    "containsHebrew": false,
     "in": "chocolate",
     "isRemovalOptionValue": false,
     "normalised": "chocolate"
@@ -4714,6 +4876,18 @@
     "in": "shake",
     "isRemovalOptionValue": false,
     "normalised": "shake"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mojito",
+    "isRemovalOptionValue": false,
+    "normalised": "mojito"
+  },
+  {
+    "containsHebrew": false,
+    "in": "spritz",
+    "isRemovalOptionValue": false,
+    "normalised": "spritz"
   },
   {
     "containsHebrew": true,
@@ -6301,6 +6475,36 @@
   },
   {
     "containsHebrew": true,
+    "in": "קרם בורלה",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמ בורלה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרם ברולי",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמ ברולי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ממליגה",
+    "isRemovalOptionValue": false,
+    "normalised": "ממליגה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חצ'פורי",
+    "isRemovalOptionValue": false,
+    "normalised": "חצפורי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חאצ'פורי",
+    "isRemovalOptionValue": false,
+    "normalised": "חאצפורי"
+  },
+  {
+    "containsHebrew": true,
     "in": "בצק",
     "isRemovalOptionValue": false,
     "normalised": "בצק"
@@ -6544,6 +6748,18 @@
     "in": "גזוז",
     "isRemovalOptionValue": false,
     "normalised": "גזוז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מוחיטו",
+    "isRemovalOptionValue": false,
+    "normalised": "מוחיטו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ספריץ",
+    "isRemovalOptionValue": false,
+    "normalised": "ספריצ"
   },
   {
     "containsHebrew": false,
@@ -7522,6 +7738,978 @@
     "in": "קציצת",
     "isRemovalOptionValue": false,
     "normalised": "קציצת"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sirloin",
+    "isRemovalOptionValue": false,
+    "normalised": "sirloin"
+  },
+  {
+    "containsHebrew": false,
+    "in": "ribeye",
+    "isRemovalOptionValue": false,
+    "normalised": "ribeye"
+  },
+  {
+    "containsHebrew": false,
+    "in": "rib eye",
+    "isRemovalOptionValue": false,
+    "normalised": "rib eye"
+  },
+  {
+    "containsHebrew": false,
+    "in": "entrecote",
+    "isRemovalOptionValue": false,
+    "normalised": "entrecote"
+  },
+  {
+    "containsHebrew": false,
+    "in": "fillet",
+    "isRemovalOptionValue": false,
+    "normalised": "fillet"
+  },
+  {
+    "containsHebrew": false,
+    "in": "filet",
+    "isRemovalOptionValue": false,
+    "normalised": "filet"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tenderloin",
+    "isRemovalOptionValue": false,
+    "normalised": "tenderloin"
+  },
+  {
+    "containsHebrew": false,
+    "in": "ribs",
+    "isRemovalOptionValue": false,
+    "normalised": "ribs"
+  },
+  {
+    "containsHebrew": false,
+    "in": "short rib",
+    "isRemovalOptionValue": false,
+    "normalised": "short rib"
+  },
+  {
+    "containsHebrew": false,
+    "in": "brisket",
+    "isRemovalOptionValue": false,
+    "normalised": "brisket"
+  },
+  {
+    "containsHebrew": false,
+    "in": "asado",
+    "isRemovalOptionValue": false,
+    "normalised": "asado"
+  },
+  {
+    "containsHebrew": false,
+    "in": "veal",
+    "isRemovalOptionValue": false,
+    "normalised": "veal"
+  },
+  {
+    "containsHebrew": false,
+    "in": "pork",
+    "isRemovalOptionValue": false,
+    "normalised": "pork"
+  },
+  {
+    "containsHebrew": false,
+    "in": "ham",
+    "isRemovalOptionValue": false,
+    "normalised": "ham"
+  },
+  {
+    "containsHebrew": false,
+    "in": "prosciutto",
+    "isRemovalOptionValue": false,
+    "normalised": "prosciutto"
+  },
+  {
+    "containsHebrew": false,
+    "in": "salami",
+    "isRemovalOptionValue": false,
+    "normalised": "salami"
+  },
+  {
+    "containsHebrew": false,
+    "in": "chorizo",
+    "isRemovalOptionValue": false,
+    "normalised": "chorizo"
+  },
+  {
+    "containsHebrew": false,
+    "in": "merguez",
+    "isRemovalOptionValue": false,
+    "normalised": "merguez"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sausages",
+    "isRemovalOptionValue": false,
+    "normalised": "sausages"
+  },
+  {
+    "containsHebrew": false,
+    "in": "steaks",
+    "isRemovalOptionValue": false,
+    "normalised": "steaks"
+  },
+  {
+    "containsHebrew": false,
+    "in": "duck",
+    "isRemovalOptionValue": false,
+    "normalised": "duck"
+  },
+  {
+    "containsHebrew": false,
+    "in": "goose",
+    "isRemovalOptionValue": false,
+    "normalised": "goose"
+  },
+  {
+    "containsHebrew": false,
+    "in": "foie gras",
+    "isRemovalOptionValue": false,
+    "normalised": "foie gras"
+  },
+  {
+    "containsHebrew": false,
+    "in": "oxtail",
+    "isRemovalOptionValue": false,
+    "normalised": "oxtail"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sweetbreads",
+    "isRemovalOptionValue": false,
+    "normalised": "sweetbreads"
+  },
+  {
+    "containsHebrew": false,
+    "in": "wings",
+    "isRemovalOptionValue": false,
+    "normalised": "wings"
+  },
+  {
+    "containsHebrew": false,
+    "in": "thigh",
+    "isRemovalOptionValue": false,
+    "normalised": "thigh"
+  },
+  {
+    "containsHebrew": false,
+    "in": "thighs",
+    "isRemovalOptionValue": false,
+    "normalised": "thighs"
+  },
+  {
+    "containsHebrew": false,
+    "in": "drumsticks",
+    "isRemovalOptionValue": false,
+    "normalised": "drumsticks"
+  },
+  {
+    "containsHebrew": false,
+    "in": "skewer",
+    "isRemovalOptionValue": false,
+    "normalised": "skewer"
+  },
+  {
+    "containsHebrew": false,
+    "in": "skewers",
+    "isRemovalOptionValue": false,
+    "normalised": "skewers"
+  },
+  {
+    "containsHebrew": false,
+    "in": "cod",
+    "isRemovalOptionValue": false,
+    "normalised": "cod"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sea bass",
+    "isRemovalOptionValue": false,
+    "normalised": "sea bass"
+  },
+  {
+    "containsHebrew": false,
+    "in": "bream",
+    "isRemovalOptionValue": false,
+    "normalised": "bream"
+  },
+  {
+    "containsHebrew": false,
+    "in": "trout",
+    "isRemovalOptionValue": false,
+    "normalised": "trout"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mackerel",
+    "isRemovalOptionValue": false,
+    "normalised": "mackerel"
+  },
+  {
+    "containsHebrew": false,
+    "in": "herring",
+    "isRemovalOptionValue": false,
+    "normalised": "herring"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sardines",
+    "isRemovalOptionValue": false,
+    "normalised": "sardines"
+  },
+  {
+    "containsHebrew": false,
+    "in": "anchovies",
+    "isRemovalOptionValue": false,
+    "normalised": "anchovies"
+  },
+  {
+    "containsHebrew": false,
+    "in": "halibut",
+    "isRemovalOptionValue": false,
+    "normalised": "halibut"
+  },
+  {
+    "containsHebrew": false,
+    "in": "snapper",
+    "isRemovalOptionValue": false,
+    "normalised": "snapper"
+  },
+  {
+    "containsHebrew": false,
+    "in": "grouper",
+    "isRemovalOptionValue": false,
+    "normalised": "grouper"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tilapia",
+    "isRemovalOptionValue": false,
+    "normalised": "tilapia"
+  },
+  {
+    "containsHebrew": false,
+    "in": "caviar",
+    "isRemovalOptionValue": false,
+    "normalised": "caviar"
+  },
+  {
+    "containsHebrew": false,
+    "in": "ceviche",
+    "isRemovalOptionValue": false,
+    "normalised": "ceviche"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sashimi",
+    "isRemovalOptionValue": false,
+    "normalised": "sashimi"
+  },
+  {
+    "containsHebrew": false,
+    "in": "carpaccio",
+    "isRemovalOptionValue": false,
+    "normalised": "carpaccio"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tartare",
+    "isRemovalOptionValue": false,
+    "normalised": "tartare"
+  },
+  {
+    "containsHebrew": false,
+    "in": "shrimp",
+    "isRemovalOptionValue": false,
+    "normalised": "shrimp"
+  },
+  {
+    "containsHebrew": false,
+    "in": "shrimps",
+    "isRemovalOptionValue": false,
+    "normalised": "shrimps"
+  },
+  {
+    "containsHebrew": false,
+    "in": "prawn",
+    "isRemovalOptionValue": false,
+    "normalised": "prawn"
+  },
+  {
+    "containsHebrew": false,
+    "in": "prawns",
+    "isRemovalOptionValue": false,
+    "normalised": "prawns"
+  },
+  {
+    "containsHebrew": false,
+    "in": "crab",
+    "isRemovalOptionValue": false,
+    "normalised": "crab"
+  },
+  {
+    "containsHebrew": false,
+    "in": "crabs",
+    "isRemovalOptionValue": false,
+    "normalised": "crabs"
+  },
+  {
+    "containsHebrew": false,
+    "in": "lobster",
+    "isRemovalOptionValue": false,
+    "normalised": "lobster"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mussels",
+    "isRemovalOptionValue": false,
+    "normalised": "mussels"
+  },
+  {
+    "containsHebrew": false,
+    "in": "clams",
+    "isRemovalOptionValue": false,
+    "normalised": "clams"
+  },
+  {
+    "containsHebrew": false,
+    "in": "oyster",
+    "isRemovalOptionValue": false,
+    "normalised": "oyster"
+  },
+  {
+    "containsHebrew": false,
+    "in": "oysters",
+    "isRemovalOptionValue": false,
+    "normalised": "oysters"
+  },
+  {
+    "containsHebrew": false,
+    "in": "scallops",
+    "isRemovalOptionValue": false,
+    "normalised": "scallops"
+  },
+  {
+    "containsHebrew": false,
+    "in": "octopus",
+    "isRemovalOptionValue": false,
+    "normalised": "octopus"
+  },
+  {
+    "containsHebrew": false,
+    "in": "seafood",
+    "isRemovalOptionValue": false,
+    "normalised": "seafood"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tofu",
+    "isRemovalOptionValue": false,
+    "normalised": "tofu"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tempeh",
+    "isRemovalOptionValue": false,
+    "normalised": "tempeh"
+  },
+  {
+    "containsHebrew": false,
+    "in": "edamame",
+    "isRemovalOptionValue": false,
+    "normalised": "edamame"
+  },
+  {
+    "containsHebrew": false,
+    "in": "shakshuka",
+    "isRemovalOptionValue": false,
+    "normalised": "shakshuka"
+  },
+  {
+    "containsHebrew": false,
+    "in": "frittata",
+    "isRemovalOptionValue": false,
+    "normalised": "frittata"
+  },
+  {
+    "containsHebrew": false,
+    "in": "ghee",
+    "isRemovalOptionValue": false,
+    "normalised": "ghee"
+  },
+  {
+    "containsHebrew": false,
+    "in": "fennel",
+    "isRemovalOptionValue": false,
+    "normalised": "fennel"
+  },
+  {
+    "containsHebrew": false,
+    "in": "chard",
+    "isRemovalOptionValue": false,
+    "normalised": "chard"
+  },
+  {
+    "containsHebrew": false,
+    "in": "leeks",
+    "isRemovalOptionValue": false,
+    "normalised": "leeks"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mayonnaise",
+    "isRemovalOptionValue": false,
+    "normalised": "mayonnaise"
+  },
+  {
+    "containsHebrew": false,
+    "in": "mayo",
+    "isRemovalOptionValue": false,
+    "normalised": "mayo"
+  },
+  {
+    "containsHebrew": false,
+    "in": "aioli",
+    "isRemovalOptionValue": false,
+    "normalised": "aioli"
+  },
+  {
+    "containsHebrew": false,
+    "in": "pesto",
+    "isRemovalOptionValue": false,
+    "normalised": "pesto"
+  },
+  {
+    "containsHebrew": false,
+    "in": "guacamole",
+    "isRemovalOptionValue": false,
+    "normalised": "guacamole"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סינטה",
+    "isRemovalOptionValue": false,
+    "normalised": "סינטה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אנטריקוט",
+    "isRemovalOptionValue": false,
+    "normalised": "אנטריקוט"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פילה",
+    "isRemovalOptionValue": false,
+    "normalised": "פילה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נתח",
+    "isRemovalOptionValue": false,
+    "normalised": "נתח"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נתחי",
+    "isRemovalOptionValue": false,
+    "normalised": "נתחי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "צלעות",
+    "isRemovalOptionValue": false,
+    "normalised": "צלעות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "צלע",
+    "isRemovalOptionValue": false,
+    "normalised": "צלע"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אסאדו",
+    "isRemovalOptionValue": false,
+    "normalised": "אסאדו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בריסקט",
+    "isRemovalOptionValue": false,
+    "normalised": "בריסקט"
+  },
+  {
+    "containsHebrew": true,
+    "in": "רוסטביף",
+    "isRemovalOptionValue": false,
+    "normalised": "רוסטביפ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אוסובוקו",
+    "isRemovalOptionValue": false,
+    "normalised": "אוסובוקו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "צלי",
+    "isRemovalOptionValue": false,
+    "normalised": "צלי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "עגל",
+    "isRemovalOptionValue": false,
+    "normalised": "עגל"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כבש",
+    "isRemovalOptionValue": false,
+    "normalised": "כבש"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חזיר",
+    "isRemovalOptionValue": false,
+    "normalised": "חזיר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לשון",
+    "isRemovalOptionValue": false,
+    "normalised": "לשונ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לבבות",
+    "isRemovalOptionValue": false,
+    "normalised": "לבבות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טחול",
+    "isRemovalOptionValue": false,
+    "normalised": "טחול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרגית",
+    "isRemovalOptionValue": false,
+    "normalised": "פרגית"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרגיות",
+    "isRemovalOptionValue": false,
+    "normalised": "פרגיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כנפיים",
+    "isRemovalOptionValue": false,
+    "normalised": "כנפיימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כנפי",
+    "isRemovalOptionValue": false,
+    "normalised": "כנפי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שוקיים",
+    "isRemovalOptionValue": false,
+    "normalised": "שוקיימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אווז",
+    "isRemovalOptionValue": false,
+    "normalised": "אווז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברווז",
+    "isRemovalOptionValue": false,
+    "normalised": "ברווז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סטייקים",
+    "isRemovalOptionValue": false,
+    "normalised": "סטייקימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שיפוד",
+    "isRemovalOptionValue": false,
+    "normalised": "שיפוד"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שיפודי",
+    "isRemovalOptionValue": false,
+    "normalised": "שיפודי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שיפודים",
+    "isRemovalOptionValue": false,
+    "normalised": "שיפודימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "קבבים",
+    "isRemovalOptionValue": false,
+    "normalised": "קבבימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מעורב ירושלמי",
+    "isRemovalOptionValue": false,
+    "normalised": "מעורב ירושלמי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נקניקיות",
+    "isRemovalOptionValue": false,
+    "normalised": "נקניקיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נקנקיות",
+    "isRemovalOptionValue": false,
+    "normalised": "נקנקיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נקניקיית",
+    "isRemovalOptionValue": false,
+    "normalised": "נקניקיית"
+  },
+  {
+    "containsHebrew": true,
+    "in": "נקניקי",
+    "isRemovalOptionValue": false,
+    "normalised": "נקניקי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרגז",
+    "isRemovalOptionValue": false,
+    "normalised": "מרגז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "צ'וריסו",
+    "isRemovalOptionValue": false,
+    "normalised": "צוריסו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סלמי",
+    "isRemovalOptionValue": false,
+    "normalised": "סלמי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרושוטו",
+    "isRemovalOptionValue": false,
+    "normalised": "פרושוטו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרפצ'יו",
+    "isRemovalOptionValue": false,
+    "normalised": "קרפציו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טרטר",
+    "isRemovalOptionValue": false,
+    "normalised": "טרטר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "דניס",
+    "isRemovalOptionValue": false,
+    "normalised": "דניס"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לברק",
+    "isRemovalOptionValue": false,
+    "normalised": "לברק"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מוסר ים",
+    "isRemovalOptionValue": false,
+    "normalised": "מוסר ימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מושט",
+    "isRemovalOptionValue": false,
+    "normalised": "מושט"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אמנון",
+    "isRemovalOptionValue": false,
+    "normalised": "אמנונ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טרוטה",
+    "isRemovalOptionValue": false,
+    "normalised": "טרוטה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פורל",
+    "isRemovalOptionValue": false,
+    "normalised": "פורל"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקרל",
+    "isRemovalOptionValue": false,
+    "normalised": "מקרל"
+  },
+  {
+    "containsHebrew": true,
+    "in": "הרינג",
+    "isRemovalOptionValue": false,
+    "normalised": "הרינג"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סרדינים",
+    "isRemovalOptionValue": false,
+    "normalised": "סרדינימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אנשובי",
+    "isRemovalOptionValue": false,
+    "normalised": "אנשובי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בקלה",
+    "isRemovalOptionValue": false,
+    "normalised": "בקלה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "איקרה",
+    "isRemovalOptionValue": false,
+    "normalised": "איקרה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סביצ'ה",
+    "isRemovalOptionValue": false,
+    "normalised": "סביצה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סשימי",
+    "isRemovalOptionValue": false,
+    "normalised": "סשימי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שרימפס",
+    "isRemovalOptionValue": false,
+    "normalised": "שרימפס"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שרימפסים",
+    "isRemovalOptionValue": false,
+    "normalised": "שרימפסימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "חסילונים",
+    "isRemovalOptionValue": false,
+    "normalised": "חסילונימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סרטן",
+    "isRemovalOptionValue": false,
+    "normalised": "סרטנ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סרטנים",
+    "isRemovalOptionValue": false,
+    "normalised": "סרטנימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לובסטר",
+    "isRemovalOptionValue": false,
+    "normalised": "לובסטר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "צדפות",
+    "isRemovalOptionValue": false,
+    "normalised": "צדפות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מולים",
+    "isRemovalOptionValue": false,
+    "normalised": "מולימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אויסטר",
+    "isRemovalOptionValue": false,
+    "normalised": "אויסטר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אויסטרים",
+    "isRemovalOptionValue": false,
+    "normalised": "אויסטרימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "תמנון",
+    "isRemovalOptionValue": false,
+    "normalised": "תמנונ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פירות ים",
+    "isRemovalOptionValue": false,
+    "normalised": "פירות ימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ביצת",
+    "isRemovalOptionValue": false,
+    "normalised": "ביצת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ביצי",
+    "isRemovalOptionValue": false,
+    "normalised": "ביצי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אומלט",
+    "isRemovalOptionValue": false,
+    "normalised": "אומלט"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שקשוקה",
+    "isRemovalOptionValue": false,
+    "normalised": "שקשוקה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקושקשת",
+    "isRemovalOptionValue": false,
+    "normalised": "מקושקשת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טופו",
+    "isRemovalOptionValue": false,
+    "normalised": "טופו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טמפה",
+    "isRemovalOptionValue": false,
+    "normalised": "טמפה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אדממה",
+    "isRemovalOptionValue": false,
+    "normalised": "אדממה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אדמאמה",
+    "isRemovalOptionValue": false,
+    "normalised": "אדמאמה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "סמנה",
+    "isRemovalOptionValue": false,
+    "normalised": "סמנה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנגולד",
+    "isRemovalOptionValue": false,
+    "normalised": "מנגולד"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שומר",
+    "isRemovalOptionValue": false,
+    "normalised": "שומר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כרישה",
+    "isRemovalOptionValue": false,
+    "normalised": "כרישה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "זוקיני",
+    "isRemovalOptionValue": false,
+    "normalised": "זוקיני"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מיונז",
+    "isRemovalOptionValue": false,
+    "normalised": "מיונז"
+  },
+  {
+    "containsHebrew": true,
+    "in": "איולי",
+    "isRemovalOptionValue": false,
+    "normalised": "איולי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פסטו",
+    "isRemovalOptionValue": false,
+    "normalised": "פסטו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "גוואקמולה",
+    "isRemovalOptionValue": false,
+    "normalised": "גוואקמולה"
   },
   {
     "containsHebrew": false,
@@ -8773,12 +9961,6 @@
   },
   {
     "containsHebrew": false,
-    "in": "duck",
-    "isRemovalOptionValue": false,
-    "normalised": "duck"
-  },
-  {
-    "containsHebrew": false,
     "in": "mint",
     "isRemovalOptionValue": false,
     "normalised": "mint"
@@ -8992,12 +10174,6 @@
     "in": "צלויה",
     "isRemovalOptionValue": false,
     "normalised": "צלויה"
-  },
-  {
-    "containsHebrew": true,
-    "in": "צלי",
-    "isRemovalOptionValue": false,
-    "normalised": "צלי"
   },
   {
     "containsHebrew": true,

@@ -9,6 +9,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
+import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -82,8 +83,12 @@ void main() {
     });
 
     test('a food word in the heading decides nothing', () async {
-      final verdicts = await _verdicts('Beers & Burgers', ['Hazy IPA']);
-      expect(verdicts['Hazy IPA'], DishVerdict.orderAsIs);
+      final verdicts = await _verdicts('Beers & Burgers', [
+        'Hazy IPA',
+        'Wings',
+      ]);
+      // Not red as a beer, and not called safe either (D91).
+      expect(verdicts, {'Wings': DishVerdict.orderAsIs});
     });
 
     test('Fuze tea, Tropit, lemonade of the house and flavoured water '
@@ -235,6 +240,134 @@ void main() {
       expect(TextNormaliser.isAddOnOptionGroup('בחרו תוספת'), isFalse);
       expect(TextNormaliser.isAddOnOptionGroup('Choice of side'), isFalse);
       expect(TextNormaliser.isAddOnOptionGroup('תוספות'), isFalse);
+    });
+  });
+
+  group('a dish the rules know nothing about (D91)', () {
+    Future<MenuAnalysed> judged(
+      String heading,
+      List<String> names, {
+      String description = '',
+      ClassificationOptions options = const ClassificationOptions(),
+    }) async => await HeuristicMenuClassifier(clock: _FixedClock()).classify(
+      _menu(heading, [
+        for (final (index, name) in names.indexed)
+          Dish(
+            id: 'd$index',
+            name: name,
+            description: description,
+            price: 30,
+            options: const [],
+          ),
+      ]),
+      options: options,
+    ) as MenuAnalysed;
+
+    test('is named as not read, never called order as it is', () async {
+      final result = await judged('עיקריות', [
+        'מרק היום',
+        'פפנש',
+        'Chef surprise',
+        'סינטה',
+      ]);
+      expect([for (final dish in result.dishes) dish.name], ['סינטה']);
+      expect(result.dishes.single.verdict, DishVerdict.orderAsIs);
+      expect(result.unclassified, ['מרק היום', 'פפנש', 'Chef surprise']);
+    });
+
+    test('a known food in the description is enough', () async {
+      final result = await judged('עיקריות', [
+        'מנת השף',
+      ], description: 'פילה לברק בגריל');
+      expect(result.dishes.single.verdict, DishVerdict.orderAsIs);
+      expect(result.unclassified, isEmpty);
+    });
+
+    test('a word against the dish is enough too, and a keto substitute '
+        'is known', () async {
+      final result = await judged('Mains', [
+        'Chef pasta',
+        'Chef surprise with fries',
+        'Keto bread',
+      ]);
+      expect(
+        [for (final dish in result.dishes) dish.verdict],
+        [DishVerdict.nonKeto, DishVerdict.modifiable, DishVerdict.orderAsIs],
+      );
+    });
+
+    test('a dietary rule changes no dish it does not know', () async {
+      final result = await judged(
+        'Mains',
+        ['Fried surprise'],
+        options: const ClassificationOptions(
+          dietaryConstraints: <String>[seedOilFreeConstraint],
+        ),
+      );
+      expect(result.dishes, isEmpty);
+      expect(result.unclassified, ['Fried surprise']);
+    });
+
+    test('a drink is known by its name or a wine list, and one that is not '
+        'is in neither list', () async {
+      final drinks = await judged('משקאות', [
+        'אספרסו קצר',
+        'קוקטייל הבית',
+        'משקה הבית',
+      ]);
+      expect([for (final dish in drinks.dishes) dish.name], ['אספרסו קצר']);
+      expect(drinks.unclassified, isEmpty);
+
+      // A food that holds a drink word is known by its food words.
+      final food = await judged('עיקריות', ['קוקטייל שרימפס', 'קוקטייל הבית']);
+      expect([for (final dish in food.dishes) dish.name], ['קוקטייל שרימפס']);
+
+      final wines = await judged('יינות', ['שאטו דוגמה 2024']);
+      expect(wines.dishes.single.verdict, DishVerdict.orderAsIs);
+    });
+
+    test('legumes, bread slices and a floured coating need a change', () async {
+      final result = await judged('עיקריות', [
+        'ביצים עם פול',
+        'סלט לוביה',
+        'טאקו סלט עם פריחולס',
+        'ברוסקטת טונה',
+        'דג מקומח',
+        'עוף טריאיקי',
+        'Tuna bruschetta',
+        'Floured trout',
+      ]);
+      expect({
+        for (final dish in result.dishes)
+          if (dish.verdict == DishVerdict.orderAsIs) dish.name,
+      }, isEmpty);
+      expect(result.dishes, hasLength(8));
+    });
+
+    test('sweets, dough and sweet cocktails under other spellings are '
+        'skipped', () async {
+      final result = await judged('תפריט', [
+        'קרם בורלה',
+        'ממליגה עם פטריות',
+        'חצ׳פורי הבית',
+        'מוחיטו קלאסי',
+        'Crème brûlée',
+        'Spinach khachapuri',
+      ]);
+      expect([
+        for (final dish in result.dishes) dish.verdict,
+      ], List.filled(6, DishVerdict.nonKeto));
+    });
+
+    test('green beans and edamame stay as they were', () async {
+      final result = await judged('תוספות', [
+        'שעועית ירוקה בשום',
+        'Green beans',
+        'אדממה',
+      ]);
+      expect([
+        for (final dish in result.dishes) dish.verdict,
+      ], List.filled(3, DishVerdict.orderAsIs));
     });
   });
 }

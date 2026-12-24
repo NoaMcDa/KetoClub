@@ -14196,6 +14196,273 @@
       "match": {
         "baseLabel": null,
         "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "fava beans"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with fava beans for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with FAVA BEANS for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "refried beans"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with refried beans for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with REFRIED BEANS for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead.",
+          "Please leave out the peas."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "black-eyed peas"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead.",
+          "Please leave out the peas."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with black-eyed peas for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead.",
+          "Please leave out the peas."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with BLACK-EYED PEAS for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "frijoles"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with frijoles for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the beans and add steamed vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with FRIJOLES for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "bruschetta"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with bruschetta for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with BRUSCHETTA for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "bruschettas"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with bruschettas for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with BRUSCHETTAS for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "crostini"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with crostini for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please leave out the bread and add salad or vegetables instead."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with CROSTINI for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please cook it without the flour coating."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "floured"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please cook it without the flour coating."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with floured for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "Please cook it without the flour coating."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "Grilled salmon with FLOURED for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
           "Please leave out the buckwheat and add double vegetables instead."
         ],
         "isNonKeto": false,
@@ -16378,6 +16645,42 @@
     },
     {
       "match": {
+        "baseLabel": "khachapuri",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "khachapuri"
+    },
+    {
+      "match": {
+        "baseLabel": "khachapuri",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "Grilled salmon with khachapuri for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": "mamaliga",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "mamaliga"
+    },
+    {
+      "match": {
+        "baseLabel": "mamaliga",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "Grilled salmon with mamaliga for dinner"
+    },
+    {
+      "match": {
         "baseLabel": "chocolate",
         "instructions": [],
         "isNonKeto": true,
@@ -17671,6 +17974,42 @@
         "kind": "red"
       },
       "text": "Grilled salmon with shake for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": "mojito",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "mojito"
+    },
+    {
+      "match": {
+        "baseLabel": "mojito",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "Grilled salmon with mojito for dinner"
+    },
+    {
+      "match": {
+        "baseLabel": "spritz",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "spritz"
+    },
+    {
+      "match": {
+        "baseLabel": "spritz",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "Grilled salmon with spritz for dinner"
     },
     {
       "match": {
@@ -19241,6 +19580,68 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם טריקיי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "טריאיקי"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם טריאיקי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הטריאיקי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי רוטב הטריאקי? יש בו סוכר."
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובטריאיקי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהטריאיקי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם טריאיקיי להיום"
     },
     {
       "match": {
@@ -24260,6 +24661,688 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם שעועית אדומהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "פול"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם פול להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הפול להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובפול להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהפול להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פולי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לוביה"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם לוביה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הלוביה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובלוביה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהלוביה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לוביהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "לובייה"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם לובייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הלובייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלוביה, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובלובייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהלובייה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם לובייהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "פריחולס"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם פריחולס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הפריחולס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובפריחולס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהפריחולס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם פריחולסי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "ברוסקטה"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ברוסקטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הברוסקטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובברוסקטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהברוסקטה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ברוסקטהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "ברוסקטות"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ברוסקטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הברוסקטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובברוסקטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהברוסקטות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ברוסקטותי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "ברוסקטת"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ברוסקטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם הברוסקטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובברוסקטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהברוסקטת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ברוסקטתי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "מקומח"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם מקומח להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם המקומח להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובמקומח להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהמקומח להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם מקומחי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "מקומחת"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם מקומחת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם המקומחת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובמקומחת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהמקומחת להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם מקומחתי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "מקומחים"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם מקומחים להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם המקומחים להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובמקומחים להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהמקומחים להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם מקומחיםי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "מקומחות"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם מקומחות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם המקומחות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [
+          "אפשר בבקשה להכין את המנה בלי הקמח?"
+        ],
+        "isNonKeto": false,
+        "kind": "yellow"
+      },
+      "text": "סלמון על הגריל עם ובמקומחות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהמקומחות להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם מקומחותי להיום"
     },
     {
       "match": {
@@ -42019,6 +43102,276 @@
     },
     {
       "match": {
+        "baseLabel": "קרם בורלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "קרם בורלה"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם בורלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם קרם בורלה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם בורלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם הקרם בורלה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם בורלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובקרם בורלה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהקרם בורלה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קרם בורלהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם ברולי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "קרם ברולי"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם ברולי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם קרם ברולי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם ברולי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם הקרם ברולי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "קרם ברולי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובקרם ברולי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהקרם ברולי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם קרם ברוליי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ממליגה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "ממליגה"
+    },
+    {
+      "match": {
+        "baseLabel": "ממליגה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ממליגה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ממליגה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם הממליגה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ממליגה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובממליגה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהממליגה להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ממליגהי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "חצ'פורי"
+    },
+    {
+      "match": {
+        "baseLabel": "חצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם חצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם החצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובחצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהחצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם חצ'פוריי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חאצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "חאצ'פורי"
+    },
+    {
+      "match": {
+        "baseLabel": "חאצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם חאצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חאצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם החאצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "חאצ'פורי",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובחאצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהחאצ'פורי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם חאצ'פוריי להיום"
+    },
+    {
+      "match": {
         "baseLabel": "בצק",
         "instructions": [],
         "isNonKeto": true,
@@ -44212,6 +45565,114 @@
         "kind": "green"
       },
       "text": "סלמון על הגריל עם גזוזי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "מוחיטו",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "מוחיטו"
+    },
+    {
+      "match": {
+        "baseLabel": "מוחיטו",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם מוחיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "מוחיטו",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם המוחיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "מוחיטו",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובמוחיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהמוחיטו להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם מוחיטוי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ספריץ",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "ספריץ"
+    },
+    {
+      "match": {
+        "baseLabel": "ספריץ",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ספריץ להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ספריץ",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם הספריץ להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "ספריץ",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובספריץ להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהספריץ להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ספריץי להיום"
     },
     {
       "match": {

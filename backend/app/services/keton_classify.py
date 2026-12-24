@@ -40,7 +40,7 @@ The steps, in order:
    the inference is the rule engine stamped ``badResponse``.
 5. **Compose** (#524). A dish whose input did not validate, or that came
    after the first ``KETON_MAX_DISHES``, takes the rule engine's verdict
-   (``classify_heuristic`` run once over the menu), in menu order; the
+   (``rule_verdicts`` run once over the menu), in menu order; the
    analysis keeps the Keton stamp. Composing, the rule engine and
    the validation of step 6 run in worker threads as well: for a 150-dish
    menu they take a few hundred milliseconds, too long for the event loop
@@ -95,7 +95,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.keto.dish_kind import DishKind, dish_kinds_of
-from app.keto.heuristic import classify_heuristic
+from app.keto.heuristic import rule_verdicts
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
@@ -301,7 +301,6 @@ async def classify_with_keton(
         options,
         composed,
         decisions,
-        analysed_at=analysed_at,
         rules_needed=len(valid) < len(all_dishes),
     )
     if analysis is None:
@@ -338,7 +337,9 @@ async def classify_with_keton(
     if over_max == 0 or not context.settings.KETON_BACKGROUND_TAIL:
         return Classified(analysis=analysis, cache="miss")
     # The dishes past the cap, for the second pass (D38).
-    tail = _tail_of(menu, analysis, inputs, key, runtime.version, max_dishes)
+    tail = _tail_of(
+        menu, analysis, inputs, key, runtime.version, max_dishes, fresh=True
+    )
     return Classified(analysis=analysis, cache="miss", tail=tail)
 
 
@@ -364,7 +365,7 @@ async def _tail_of_hit(
     inputs: DishInputs = await run_in_threadpool(converter, menu)
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in menu.all_dishes()]:
         return None
-    return _tail_of(menu, served, inputs, key, runtime.version, max_dishes)
+    return _tail_of(menu, served, inputs, key, runtime.version, max_dishes, fresh=False)
 
 
 def _tail_of(
@@ -374,26 +375,35 @@ def _tail_of(
     key: str,
     version: str,
     max_dishes: int,
+    *,
+    fresh: bool,
 ) -> KetonTail | None:
     """The dishes of ``analysis`` the second pass judges (D38): those at
     ``max_dishes`` or later in menu order whose input validates and whose
-    verdict is the rule engine's (no Keton ``confidence``). ``None`` when
-    there is none, or when ``analysis`` does not pair with ``menu``."""
+    verdict is the rule engine's (no Keton ``confidence``), with those the
+    rules did not know (D91) beside them. ``None`` when there is none, or when
+    ``analysis`` does not pair with ``menu``.
+
+    A dish with no verdict is one the rules did not know or one Keton called
+    ``notADish``. In an answer just made (``fresh``) it is the first. In a kept
+    one it is the first only while another dish past the cap still has the
+    rules' verdict: the second pass leaves none."""
     paired = _paired(menu.all_dishes(), analysis.dishes)
     if paired is None:
         return None
     indexes: list[int] = []
     chosen: list[KetonDishInput] = []
+    ruled = fresh
     for index, ((_, dish_input), base) in enumerate(zip(inputs, paired, strict=True)):
         if (
             index >= max_dishes
-            and base is not None
-            and base.confidence is None
+            and (base is None or base.confidence is None)
             and isinstance(dish_input, KetonDishInput)
         ):
+            ruled = ruled or base is not None
             indexes.append(index)
             chosen.append(dish_input)
-    if not indexes:
+    if not indexes or not ruled:
         return None
     return KetonTail(menu, analysis, tuple(indexes), tuple(chosen), key, version)
 
@@ -516,26 +526,13 @@ def _with_tail(
     paired = _paired(all_dishes, tail.analysis.dishes)
     if paired is None:
         return None
-    kinds = dish_kinds_of(menu)
-    dishes: list[AnalysedDish] = []
-    unclassified = list(tail.analysis.unclassified)
-    for dish, base, decision in zip(all_dishes, paired, decisions, strict=True):
-        if decision is None:
-            if base is not None:
-                dishes.append(base)
-            continue
-        analysed = compose_dish(dish, decision)
-        if analysed is not None:
-            dishes.append(analysed)
-        elif kinds[dish.id] is DishKind.FOOD:
-            unclassified.append(dish.name)
+    verdicts = [
+        base if decision is None else compose_dish(dish, decision)
+        for dish, base, decision in zip(all_dishes, paired, decisions, strict=True)
+    ]
     return _validated(
         tail.analysis.model_copy(
-            update={
-                "dishes": dishes,
-                "unclassified": unclassified,
-                "analysed_at": analysed_at,
-            }
+            update={**_placed(menu, verdicts), "analysed_at": analysed_at}
         )
     )
 
@@ -612,42 +609,54 @@ def _finished_analysis(
     composed: MenuAnalysed,
     decisions: Sequence[Decision | None],
     *,
-    analysed_at: str,
     rules_needed: bool,
 ) -> MenuAnalysed | None:
     """``composed`` with the rule engine's verdict for each dish Keton did
     not decide (when ``rules_needed``), validated as a wire model; ``None``
     when it does not validate. Blocks: runs in a worker thread."""
-    rules_for_invalid = (
-        classify_heuristic(menu, options, analysed_at=analysed_at)
-        if rules_needed
-        else None
-    )
-    return _validated(_merged(composed, decisions, rules_for_invalid))
+    if rules_needed:
+        composed = _merged(menu, composed, decisions, rule_verdicts(menu, options))
+    return _validated(composed)
 
 
 def _merged(
+    menu: Menu,
     composed: MenuAnalysed,
     decisions: Sequence[Decision | None],
-    rules: MenuAnalysed | None,
+    rules: Sequence[AnalysedDish | None],
 ) -> MenuAnalysed:
     """``composed`` with the rule engine's verdict in place of each dish
     Keton did not decide, every dish in menu order.
 
     ``compose_menu`` keeps menu order and gives one ``AnalysedDish`` per
-    decided dish that is not ``notADish``; ``classify_heuristic`` gives one
-    per dish of the menu, by position, and lists nothing as unclassified.
+    decided dish that is not ``notADish``; ``rules`` holds one entry per dish
+    of the menu, by position, ``None`` for one the rules do not know (D91).
     """
-    if rules is None:
-        return composed
     keton_dishes = iter(composed.dishes)
-    dishes: list[AnalysedDish] = []
-    for index, decision in enumerate(decisions):
+    verdicts: list[AnalysedDish | None] = []
+    for decision, rule in zip(decisions, rules, strict=True):
         if decision is None:
-            dishes.append(rules.dishes[index])
+            verdicts.append(rule)
         elif decision.colour != "notADish":
-            dishes.append(next(keton_dishes))
-    return composed.model_copy(update={"dishes": dishes})
+            verdicts.append(next(keton_dishes))
+        else:
+            verdicts.append(None)
+    return composed.model_copy(update=_placed(menu, verdicts))
+
+
+def _placed(menu: Menu, verdicts: Sequence[AnalysedDish | None]) -> dict[str, object]:
+    """``dishes`` and ``unclassified`` for one verdict per dish of ``menu``:
+    a food dish with none is named, as in
+    :func:`app.model.compose.compose_menu`."""
+    kinds = dish_kinds_of(menu)
+    return {
+        "dishes": [verdict for verdict in verdicts if verdict is not None],
+        "unclassified": [
+            dish.name
+            for dish, verdict in zip(menu.all_dishes(), verdicts, strict=True)
+            if verdict is None and kinds[dish.id] is DishKind.FOOD
+        ],
+    }
 
 
 def _validated(analysis: MenuAnalysed) -> MenuAnalysed | None:
@@ -732,14 +741,15 @@ def _rules_dishes_redecided(
     ``confidence``) replaced by the rule engine's verdict under ``options``,
     validated; ``None`` when its dishes are not in menu order or it does not
     validate. Blocks: runs in a worker thread."""
-    rules = iter(
-        classify_heuristic(menu, options, analysed_at=analysis.analysed_at).dishes
-    )
+    paired = _paired(menu.all_dishes(), analysis.dishes)
+    if paired is None:
+        return None
     dishes: list[AnalysedDish] = []
-    for dish in analysis.dishes:
-        # The heuristic answers every dish in menu order; walk it forward.
-        again = next((r for r in rules if r.dish_id == dish.dish_id), None)
+    for kept, rule in zip(paired, rule_verdicts(menu, options), strict=True):
+        if kept is None:
+            continue
+        again = kept if kept.confidence is not None else rule
         if again is None:
             return None
-        dishes.append(dish if dish.confidence is not None else again)
+        dishes.append(again)
     return _validated(analysis.model_copy(update={"dishes": dishes}))

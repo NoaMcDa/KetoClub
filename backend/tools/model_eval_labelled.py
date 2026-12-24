@@ -8,7 +8,7 @@ the server runs for a menu (``app.services.keton_classify``): the converter
 of the menu's source (``app.model.sources.converter_for``), the dish text
 (#521), the runtime (#522), ``decide`` (#517) and the composer (#524); a
 dish whose input does not validate takes the rule engine's verdict, as the
-server does. The rule engine (``classify_heuristic``) is scored on the same
+server does. The rule engine (``rule_verdicts``) is scored on the same
 dishes beside it.
 
 It makes no network call and calls no model but the local bundle. Every
@@ -68,7 +68,7 @@ from model_eval import (  # noqa: E402
     rule_scores,
 )
 
-from app.keto.heuristic import classify_heuristic  # noqa: E402
+from app.keto.heuristic import rule_verdicts  # noqa: E402
 from app.keto.models import AnalysisOptionsSnapshot, Dish, Menu  # noqa: E402
 from app.model.compose import compose_dish  # noqa: E402
 from app.model.decision import LABELS, CardSettings, Decision, decide  # noqa: E402
@@ -80,7 +80,6 @@ OPTIONS: Final = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constra
 """The options the rule engine runs under: the app's defaults (6 g, no
 dietary rule). Keton's verdicts do not read them (#526)."""
 
-_ANALYSED_AT: Final = "1970-01-01T00:00:00.000"
 
 NOT_A_DISH: Final = LABELS.index("notADish")
 
@@ -199,12 +198,15 @@ def first_dishes(menu: Menu) -> dict[str, Dish]:
 
 
 def rule_answers(menu: Menu) -> dict[str, Answer]:
-    """The rule engine over ``menu``, per dish id (first occurrence). It has
-    no ``notADish`` and no unsure."""
-    analysis = classify_heuristic(menu, OPTIONS, analysed_at=_ANALYSED_AT)
+    """The rule engine over ``menu``, per dish id (first occurrence). A dish
+    it does not know (D91) has no verdict, as ``notADish`` has none; it is
+    never unsure."""
     out: dict[str, Answer] = {}
-    for dish, analysed in zip(menu.all_dishes(), analysis.dishes, strict=True):
-        out.setdefault(dish.id, Answer(Verdict(LABELS.index(analysed.verdict), False)))
+    for dish, analysed in zip(
+        menu.all_dishes(), rule_verdicts(menu, OPTIONS), strict=True
+    ):
+        label = "notADish" if analysed is None else analysed.verdict
+        out.setdefault(dish.id, Answer(Verdict(LABELS.index(label), False)))
     return out
 
 
