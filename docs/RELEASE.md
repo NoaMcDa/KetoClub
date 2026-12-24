@@ -31,7 +31,7 @@ phone build. Everything about the stores waits in section 3.
       `KETOCLUB_APPLE_SIGN_IN` unset. `KETOCLUB_TIP_URL` is optional: without
       it there is no Support page. Set it only once the owner's story on that
       page is written; it is a placeholder today.
-- [ ] The owner has approved the four texts in `assets/legal/` (#659, D99), and
+- [ ] The owner has approved the four texts in `assets/legal/` (#659, D102), and
       no place in square brackets is left in them. The build stops otherwise.
       `KETOCLUB_OPERATOR_NAME` is set as a repository secret.
 - [ ] A message sent from `/contact` on the real site is in Firebase's console
@@ -250,7 +250,7 @@ with cross-device sync (#658)**; no release before that sells it.
       trial's reminder before its first charge. Ask too how to honour the
       refund promise when Apple alone decides App Store refunds.
 - [ ] The terms of use page carries those cancellation and refund terms,
-      and the privacy policy (D99) says what a purchase sends and keeps.
+      and the privacy policy (D102) says what a purchase sends and keeps.
 - [ ] **Prices.** In App Store Connect, look for a ₪49.00 price point for
       the yearly plan. If it exists, set ₪49.00 in both stores and change
       `PremiumPlan.yearly`'s `plannedAgorot` to 4900; if not, ₪49.90 in both

@@ -64,7 +64,7 @@ const Key aboutTermsKey = Key('settingsAboutTerms');
 /// The About section's collapsed privacy disclosure (issue #258).
 const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 
-/// The contact form's row in the About section (architecture.md D99).
+/// The contact form's row in the About section (architecture.md D102).
 const Key aboutContactKey = Key('settingsAboutContact');
 
 /// The About section's "Support Komeet" row (issue #676), which opens
@@ -96,7 +96,7 @@ final Uri reportProblemUri = Uri.parse(
 /// its clearing (architecture.md §6.6, §11, §12, §13), and last an
 /// "About" group
 /// (issue #258): the app version, the open-source licences, the terms of
-/// use (issue #604), the privacy policy, the contact form (D99) and where to
+/// use (issue #604), the privacy policy, the contact form (D102) and where to
 /// report a problem.
 ///
 /// Reads its [SettingsController] from `provider` and calls
@@ -348,7 +348,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// build, the open-source licences (Komeet's own themed page, issue
   /// #611, which also lists the font licence `main.dart` registers), the
   /// terms of use (issue #604, D42: what using the app accepts), the privacy
-  /// policy and the contact form (D99), and a link to the issue tracker.
+  /// policy and the contact form (D102), and a link to the issue tracker.
   Widget _aboutSection(
     BuildContext context,
     AppLocalizations l10n,

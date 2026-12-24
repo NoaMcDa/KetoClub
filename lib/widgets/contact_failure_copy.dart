@@ -3,7 +3,7 @@ import 'package:ketoclub/models/contact_message.dart';
 import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/state/contact_controller.dart';
 
-/// What the contact form calls [kind] (architecture.md D99).
+/// What the contact form calls [kind] (architecture.md D102).
 String contactKindLabel(AppLocalizations l10n, ContactKind kind) =>
     switch (kind) {
       ContactKind.privacy => l10n.contactKindPrivacy,

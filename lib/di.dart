@@ -149,7 +149,7 @@ const String _configuredMapFileUrl = String.fromEnvironment(
 );
 
 /// The full name of the person who runs Komeet, on the privacy policy and
-/// the terms (architecture.md D99):
+/// the terms (architecture.md D102):
 /// `--dart-define=KETOCLUB_OPERATOR_NAME=…`. It is never written in the
 /// repository, which is public. The web build that is published refuses to be
 /// made without it (`deploy/firebase-hosting/build.sh`).
@@ -157,7 +157,7 @@ const String _configuredOperatorName = String.fromEnvironment(
   'KETOCLUB_OPERATOR_NAME',
 );
 
-/// Where the contact form writes (architecture.md D99): the documents of the
+/// Where the contact form writes (architecture.md D102): the documents of the
 /// database in the web app's own project,
 /// `--dart-define=KETOCLUB_CONTACT_URL=…/v1/projects/<id>/databases/(default)/documents`.
 /// `deploy/firebase-hosting/build.sh` fills it in. Empty means no form.
@@ -349,7 +349,7 @@ String? factsProviderFor({
   return enabled && backendBase != null && company.isNotEmpty ? company : null;
 }
 
-/// The contact form's client for [configured] (architecture.md D99), an
+/// The contact form's client for [configured] (architecture.md D102), an
 /// address under [backendBaseUrl]'s rules that names a database's documents;
 /// [NoContactClient] for anything else.
 ContactClient contactClientFor(

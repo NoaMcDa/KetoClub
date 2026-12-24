@@ -190,7 +190,7 @@ void main() {
       // Assert
       expect(pushedNames, contains(drinksRoutePath));
     });
-    testWidgets('links to the legal pages and the contact form (D99)', (
+    testWidgets('links to the legal pages and the contact form (D102)', (
       tester,
     ) async {
       for (final (key, path) in [

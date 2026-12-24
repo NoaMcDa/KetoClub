@@ -13,7 +13,7 @@ What the repository holds for it:
 |---|---|
 | `deploy/firebase-hosting/build.sh` | Runs `flutter build web --release --csp --no-web-resources-cdn` with the `KETOCLUB_*` variables as `--dart-define`s, and writes `build/firebase.json`. Uploads nothing |
 | `deploy/firebase-hosting/web_headers.py` | Writes `firebase.json`: the folder to upload, the rewrite, the Content-Security-Policy for this build (#707) and the other security headers. Python 3 standard library only |
-| `deploy/firebase-hosting/contact.rules` | Who may do what in the contact form's database: anyone adds a message, nobody reads one (D99). `test_contact_rules.py` checks them on the emulator, in CI too |
+| `deploy/firebase-hosting/contact.rules` | Who may do what in the contact form's database: anyone adds a message, nobody reads one (D102). `test_contact_rules.py` checks them on the emulator, in CI too |
 | `deploy/firebase-hosting/check.sh` | What CI runs on these (the `Cloud Run deploy scripts` job): shellcheck, the policy's unit tests, `build.sh` against a stand-in `flutter` |
 | `.github/workflows/deploy.yml` | The one way to deploy, by hand and with the owner's approval (`docs/DEPLOY_CLOUD_RUN.md` section 17). Its `web` job builds and uploads |
 | `web/splash.css`, `web/splash.js` | The splash's style and its removal, moved out of `index.html` so the page has no inline style or script and the policy can forbid both (#707) |
@@ -57,7 +57,7 @@ stay out of git like the rest of the build's configuration:
 |---|---|
 | `WEB_PROJECT_ID` | **Required.** The project of step 1. The server's deploy reads it too, for its CORS |
 | `KETOCLUB_BACKEND_URL` | **Required.** The Cloud Run URL (`docs/DEPLOY_CLOUD_RUN.md` step 6), `https://…run.app`, or the backend's own domain. `build.sh` stops without it |
-| `KETOCLUB_CONTACT_URL` | Leave unset. `build.sh` makes the contact form's address from `WEB_PROJECT_ID` (D99) |
+| `KETOCLUB_CONTACT_URL` | Leave unset. `build.sh` makes the contact form's address from `WEB_PROJECT_ID` (D102) |
 | `KETOCLUB_MAP_TILE_URL`, `KETOCLUB_MAP_ATTRIBUTION` | Only to use another tile server than OpenStreetMap's. The policy names whatever this is |
 | `KETOCLUB_MAP_TILE_ALT_URLS` | Only before switching the map's tiles on the backend (`MAP_TILE_URL_TEMPLATE`, D63): the tile servers it may switch to, separated by spaces or commas. The policy names each one too, so a browser can fetch them; a server it does not name draws no tiles. Not passed to Flutter |
 | `KETOCLUB_TIP_URL` | As for the phones (`docs/TIPS_SETUP.md`) |
@@ -69,7 +69,7 @@ stay out of git like the rest of the build's configuration:
 
 **One secret**, on the **Secrets** tab beside the variables:
 `KETOCLUB_OPERATOR_NAME`, **required**: the full name of the person who runs
-Komeet, for the privacy policy and the terms (D99). Everybody who opens those
+Komeet, for the privacy policy and the terms (D102). Everybody who opens those
 pages can read it. It is a secret only so that this public repository and its logs
 do not show it.
 
@@ -154,7 +154,7 @@ Why each exception is there:
   so `connect-src`, not `img-src`; OpenStreetMap's tile policy asks for a
   `Referer`, so `Referrer-Policy` is `strict-origin-when-cross-origin`);
   the contact form's database, by the path of its one project and not all of
-  Google's address (D99);
+  Google's address (D102);
   Photon, the street and place search (D28); `fonts.gstatic.com`, where
   Flutter fetches fallback fonts (emoji, and any script the bundled fonts
   lack); `blob:`, how a picked photo's bytes are read.
@@ -242,7 +242,7 @@ script all answered with every header, and the menu's address with the app.
 Not checked: an upload to a real Firebase project, a real Firebase sign-in popup or reCAPTCHA
 token, Safari and Firefox.
 
-## 6. The contact form (D99)
+## 6. The contact form (D102)
 
 `/contact` writes each message to the collection `contact_messages` of the
 Firestore database in the web app's project. It needs no account and not our
@@ -259,7 +259,7 @@ server, so it works when the $10 off switch has closed the server.
 - **If a script floods it:** the free plan stops at 20,000 writes a day, for
   everybody together, and the form says that it is full until the next day.
   Nobody is charged. `contact.rules` says how to close the form at once, and
-  `docs/decisions/D99.md` what App Check would take.
+  `docs/decisions/D102.md` what App Check would take.
 
 If `cloud_setup.sh` could not make the database, make it by hand: the address
 above → **Create database**, location `me-west1`, **production mode**. Say no to

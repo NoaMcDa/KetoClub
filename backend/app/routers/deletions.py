@@ -1,5 +1,5 @@
 """``POST /admin/deletions``: finds and deletes stored records for good, for
-the operator (D99).
+the operator (D102).
 
 The privacy policy promises a yearly check of rejected suggestions and handled
 reports, and the deletion of a person's records or a restaurant's menu when

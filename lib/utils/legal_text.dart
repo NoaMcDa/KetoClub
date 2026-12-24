@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Reads the privacy policy and the terms of use from the small part of
-/// Markdown they are written in (`assets/legal/`, architecture.md D99):
+/// Markdown they are written in (`assets/legal/`, architecture.md D102):
 /// headings, paragraphs, bullets, tables, `**bold**` and the three tokens of
 /// [LegalToken]. Anything else is plain text, so no word is ever lost.
 

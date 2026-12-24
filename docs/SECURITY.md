@@ -109,7 +109,7 @@ Control 5 is the owner's own (below).
 
 No IP, install id, token, uid or email in any log line or stored record of
 the server. The contact form's messages, which the server never sees, may hold
-the reply address the writer typed (D99).
+the reply address the writer typed (D102).
 An IP lives in process memory only, for the length of a rate-limit window
 (controls 2 and 4). Each control that sees an IP or a token has a test
 that pins this.
@@ -258,11 +258,11 @@ Known, accepted for now, and not built:
 - **App Check can be beaten** on a rooted or jailbroken phone, or by
   someone who extracts a valid token. It raises the cost of abuse; it does
   not prove a person is honest.
-- **Anyone can write to the contact form** (D99). Its rules let nobody read a
+- **Anyone can write to the contact form** (D102). Its rules let nobody read a
   message and bound each one's size and fields, and its project has no card. But
   nothing limits one sender: a script can use up the free 20,000 writes a day
   and close the form until the next day, or bury real messages. App Check is the
-  next step if that happens; `docs/decisions/D99.md` says what it takes.
+  next step if that happens; `docs/decisions/D102.md` says what it takes.
 - **The admin token is a shared secret on the public internet.** Control 4
   limits guessing; moving the operator routes behind Google IAM is later
   work.

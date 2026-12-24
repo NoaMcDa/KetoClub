@@ -1,4 +1,4 @@
-"""Finds stored records and deletes them for good (D99), for the operator.
+"""Finds stored records and deletes them for good (D102), for the operator.
 
 Run it once a year for what the privacy policy promises, and when somebody
 asks for a deletion. **By itself it only counts**::

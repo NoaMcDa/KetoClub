@@ -57,7 +57,7 @@ Routes shipped so far:
 | `POST /v1/website-menu` | #334 | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
-| `POST /v1/admin/deletions` | D99 | Operator only: counts, and with `"delete": true` deletes for good, old rejected suggestions and handled reports, one person's records or one restaurant's menu; called by `tools/delete_records.py`, see "Deleting records" |
+| `POST /v1/admin/deletions` | D102 | Operator only: counts, and with `"delete": true` deletes for good, old rejected suggestions and handled reports, one person's records or one restaurant's menu; called by `tools/delete_records.py`, see "Deleting records" |
 | `GET`, `POST /v1/admin/map-facts` | #840 | Operator only: the restaurants on the map with no tally and what reading them can cost (asks the model nothing), and the reading of one of them, which **costs money** under `/v1/facts`'s own monthly budget; walked by `tools/read_map_facts.py`. 503 `notConfigured` while `FACTS_ENGINE` is off |
 
 **The install id.** One route needs the `X-KetoClub-Install-Id` header (32
@@ -1735,7 +1735,7 @@ the operator's note, never a contribution's words or who sent it.
 ### Deleting records
 
 Nothing in the queue or its log is deleted by itself. `POST
-/v1/admin/deletions` (`app/routers/deletions.py`, D99) does it for the
+/v1/admin/deletions` (`app/routers/deletions.py`, D102) does it for the
 operator, and `tools/delete_records.py` calls it. It takes `ADMIN_TOKEN`, and
 it only counts until the body says `"delete": true`. Its answer and its log
 line hold counts alone.

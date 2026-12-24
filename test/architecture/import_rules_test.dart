@@ -54,7 +54,7 @@ const serviceRank = <String, int>{
   'support': 0,
   // Komeet Premium's entitlement (issue #664, D53).
   'premium': 0,
-  // The contact form, apart from the backend (architecture.md D99).
+  // The contact form, apart from the backend (architecture.md D102).
   'contact': 0,
   'menu': 1,
   'classifier': 1,
@@ -243,7 +243,7 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/confirmations', {
     'services/community/dish_confirmation_client.dart',
   }),
-  // The contact form's messages (architecture.md D99): one client.
+  // The contact form's messages (architecture.md D102): one client.
   _Boundary('contact_messages', {'services/contact/contact_client.dart'}),
   // Only the server reads a restaurant's website (architecture.md D73): the
   // app asks `/v1/website-menu` below, and nothing under lib/ may fetch a

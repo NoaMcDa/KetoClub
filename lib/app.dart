@@ -512,7 +512,7 @@ Route<void>? generateRoute(
     );
   }
 
-  // The privacy policy and the terms of use (issue #604, D99), under the
+  // The privacy policy and the terms of use (issue #604, D102), under the
   // Settings tab; Back returns to the page the link was on, and a deep link
   // to the map.
   for (final page in LegalPage.values) {
@@ -527,7 +527,7 @@ Route<void>? generateRoute(
     );
   }
 
-  // The contact form (D99): open to anyone, and apart from the server.
+  // The contact form (D102): open to anyone, and apart from the server.
   if (name == contactRoutePath) {
     return MaterialPageRoute<void>(
       settings: settings,

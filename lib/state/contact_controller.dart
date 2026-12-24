@@ -14,7 +14,7 @@ enum ContactProblem {
   badReplyAddress,
 }
 
-/// The contact form (architecture.md D99): checks a message, sends it once,
+/// The contact form (architecture.md D102): checks a message, sends it once,
 /// and holds how it went. What was typed stays with the screen, so a failure
 /// loses nothing.
 class ContactController extends ChangeNotifier {

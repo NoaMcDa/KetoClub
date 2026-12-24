@@ -119,7 +119,7 @@ class _SignInSheetState extends State<SignInSheet> {
             ),
             const SizedBox(height: 12),
             // Read before the person signs in: who keeps the email, the age,
-            // and the two texts (architecture.md D99).
+            // and the two texts (architecture.md D102).
             Text(l10n.accountSignInLegal, style: theme.textTheme.bodySmall),
             const LegalLinks(except: contactRoutePath),
             const SizedBox(height: 12),

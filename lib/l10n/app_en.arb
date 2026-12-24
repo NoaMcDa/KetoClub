@@ -87,7 +87,7 @@
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
   "settingsConsentBody": "Analysis by Komeet's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.",
-  "factsProviderNote": "One exception: when you open a menu, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.",
+  "factsProviderNote": "One exception: when you open a menu, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.",
   "@factsProviderNote": {
     "description": "Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.",
     "placeholders": {
@@ -108,7 +108,7 @@
   },
   "privacyTitle": "Privacy policy",
   "@privacyTitle": {
-    "description": "The privacy policy page's title, its row in Settings, About, and its link (architecture.md D99). The text itself is in assets/legal/."
+    "description": "The privacy policy page's title, its row in Settings, About, and its link (architecture.md D102). The text itself is in assets/legal/."
   },
   "legalLoadFailed": "This text could not be loaded. Check your internet connection and try again.",
   "legalOperatorMissing": "[full name]",
@@ -125,7 +125,7 @@
   },
   "contactTitle": "Contact us",
   "@contactTitle": {
-    "description": "The contact form's title, its row in Settings, About, and its link (architecture.md D99)."
+    "description": "The contact form's title, its row in Settings, About, and its link (architecture.md D102)."
   },
   "contactIntro": "For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.",
   "contactUnavailable": "This version of Komeet has no contact form, so no message can be sent from it.",
@@ -141,7 +141,7 @@
   "contactReplyHint": "Without an address we cannot answer you.",
   "contactKept": "What is kept: the message, what it is about, the address for the reply if you gave one, the app's language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet's owner reads the messages and uses them only to handle them and to answer.",
   "@contactKept": {
-    "description": "On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D99)."
+    "description": "On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D102)."
   },
   "contactSend": "Send",
   "contactSending": "Sending…",
@@ -160,7 +160,7 @@
   "contactFailureBadResponse": "Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.",
   "termsTitle": "Terms of use",
   "@termsTitle": {
-    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D99)."
+    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D102)."
   },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Match my device",
@@ -1420,7 +1420,7 @@
   "accountSignInPrivacy": "Your contributions show a nickname you choose, or no name at all. Never your real name or email.",
   "accountSignInLegal": "Google's sign-in service keeps your email address. Komeet's server does not. An account is for people aged 14 and over; under 18 you need a parent's or guardian's approval.",
   "@accountSignInLegal": {
-    "description": "On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D99). It says in short what those texts say; change them together."
+    "description": "On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D102). It says in short what those texts say; change them together."
   },
   "accountContinueGoogle": "Continue with Google",
   "accountContinueApple": "Continue with Apple",

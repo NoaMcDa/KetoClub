@@ -1,4 +1,4 @@
-"""The contact form's rules (contact.rules, architecture.md D99), on the
+"""The contact form's rules (contact.rules, architecture.md D102), on the
 Firestore emulator, through the same REST address the app writes to.
 
     FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \\

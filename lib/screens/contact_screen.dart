@@ -24,7 +24,7 @@ const Key contactReplyKey = Key('contactReply');
 /// The send button on [ContactScreen].
 const Key contactSendKey = Key('contactSend');
 
-/// The contact form (architecture.md D99): a privacy request, a request to
+/// The contact form (architecture.md D102): a privacy request, a request to
 /// correct or remove a restaurant, or anything else. It needs no account and
 /// does not go through Komeet's server.
 ///

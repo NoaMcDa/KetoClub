@@ -380,7 +380,7 @@ final class FakeAppDependencies {
   /// scripted backend.
   DishConfirmationClient dishConfirmations = const NoDishConfirmationClient();
 
-  /// The contact form (D99): none by default. The contact flow sets the
+  /// The contact form (D102): none by default. The contact flow sets the
   /// app's own client over a scripted database.
   ContactClient contactClient = const NoContactClient();
 

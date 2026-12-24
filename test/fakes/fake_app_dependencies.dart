@@ -192,10 +192,10 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
-  /// The contact form (D99); it takes every message by default.
+  /// The contact form (D102); it takes every message by default.
   FakeContactClient contactClient = FakeContactClient();
 
-  /// Who runs Komeet, on the legal pages (D99): an invented name.
+  /// Who runs Komeet, on the legal pages (D102): an invented name.
   String operatorName = 'Example Person';
 
   /// Whether the build offers the dietary preferences (D64); false by

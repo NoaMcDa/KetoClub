@@ -485,7 +485,7 @@ expect "and read the model's download key" "secrets add-iam-policy-binding ketoc
 expect "with the roles Firebase's upload tool needs" "projects add-iam-policy-binding test-web .*--role roles/serviceusage.apiKeysViewer"
 expect "and its APIs on where the deploy account lives" "services enable --project test-server firebase.googleapis.com firebasehosting.googleapis.com"
 absent "the web project is never linked to a card" "billing projects link test-web"
-expect "the contact form's database is in the project with no card (D99)" "firestore databases create --project test-web --database \(default\) --location me-west1 --type firestore-native --delete-protection"
+expect "the contact form's database is in the project with no card (D102)" "firestore databases create --project test-web --database \(default\) --location me-west1 --type firestore-native --delete-protection"
 expect "with its own rules" "curl .*--data @.*ruleset.json https://firebaserules.googleapis.com/v1/projects/test-web/rulesets"
 check "which let anyone send and nobody read" grep -q "allow create: if id.matches" "${FAKE_STATE}.rules-test-web"
 absent "GitHub cannot read the messages" "binding test-web .*(datastore|owner|editor|viewer )"

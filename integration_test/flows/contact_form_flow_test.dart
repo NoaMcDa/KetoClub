@@ -1,4 +1,4 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D99): a person
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D102): a person
 // with no account reads the privacy policy, follows it to the contact form,
 // and sends a request. The first try does not get through, and what was
 // typed is still there for the second. The app's own client runs over a
@@ -33,7 +33,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Contact form flow (D99)', () {
+  group('Contact form flow (D102)', () {
     testWidgets('from the privacy policy to a message that arrives', (
       tester,
     ) async {

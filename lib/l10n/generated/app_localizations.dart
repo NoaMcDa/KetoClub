@@ -380,7 +380,7 @@ abstract class AppLocalizations {
   /// Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:
-  /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
+  /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
   String factsProviderNote(String provider);
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// **'Analysis is off.'**
   String get consentTurnedOffOnDevice;
 
-  /// The privacy policy page's title, its row in Settings, About, and its link (architecture.md D99). The text itself is in assets/legal/.
+  /// The privacy policy page's title, its row in Settings, About, and its link (architecture.md D102). The text itself is in assets/legal/.
   ///
   /// In en, this message translates to:
   /// **'Privacy policy'**
@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// **'privacy policy'**
   String get legalPrivacyLink;
 
-  /// The contact form's title, its row in Settings, About, and its link (architecture.md D99).
+  /// The contact form's title, its row in Settings, About, and its link (architecture.md D102).
   ///
   /// In en, this message translates to:
   /// **'Contact us'**
@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// **'Without an address we cannot answer you.'**
   String get contactReplyHint;
 
-  /// On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D99).
+  /// On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D102).
   ///
   /// In en, this message translates to:
   /// **'What is kept: the message, what it is about, the address for the reply if you gave one, the app\'s language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet\'s owner reads the messages and uses them only to handle them and to answer.'**
@@ -593,7 +593,7 @@ abstract class AppLocalizations {
   /// **'Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.'**
   String get contactFailureBadResponse;
 
-  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D99).
+  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D102).
   ///
   /// In en, this message translates to:
   /// **'Terms of use'**
@@ -4601,7 +4601,7 @@ abstract class AppLocalizations {
   /// **'Your contributions show a nickname you choose, or no name at all. Never your real name or email.'**
   String get accountSignInPrivacy;
 
-  /// On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D99). It says in short what those texts say; change them together.
+  /// On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D102). It says in short what those texts say; change them together.
   ///
   /// In en, this message translates to:
   /// **'Google\'s sign-in service keeps your email address. Komeet\'s server does not. An account is for people aged 14 and over; under 18 you need a parent\'s or guardian\'s approval.'**

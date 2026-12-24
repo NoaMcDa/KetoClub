@@ -83,7 +83,7 @@ jobs:
           uv sync --locked
           uv run pytest tests/test_store_contract.py tests/test_firestore_store.py tests/test_launch_route.py tests/test_deletions.py -rs
       - name: Run the contact form's rules against it
-        # What the open internet may do to the form's database (D99).
+        # What the open internet may do to the form's database (D102).
         working-directory: deploy/firebase-hosting
         env:
           FIRESTORE_EMULATOR_HOST: 127.0.0.1:8686

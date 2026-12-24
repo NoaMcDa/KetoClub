@@ -72,7 +72,7 @@ The check on the server is on from the start. You can turn it off: Settings, the
 
 ### When you write to us
 
-The contact form keeps the message you wrote and an address for the reply, if you gave one. The information is used only to handle your message and to answer. Without an address we cannot answer you. The app's owner reads the messages. They are kept [how long: not decided yet. Suggestion: until the matter is closed, and no more than a year].
+The contact form keeps the message you wrote and an address for the reply, if you gave one. The information is used only to handle your message and to answer. Without an address we cannot answer you. The app's owner reads the messages. They are kept until the matter is closed, and for a year at most.
 
 ### Whenever you use the site
 
@@ -112,7 +112,7 @@ The server and the database run at Google, in its Tel Aviv region. Google's sign
 | A menu on the map, and a menu read from a website | Until it is replaced or removed |
 | Suggestions, reports and the record of decisions about them | No automatic deletion. Once a year the app's owner checks, and deletes rejected suggestions and handled reports |
 | The "it worked" mark | No automatic deletion. It does not say who sent it |
-| Messages in the contact form | [how long: not decided yet] |
+| Messages in the contact form | Until the matter is closed, and a year at most |
 | Backups | A weekly copy kept for 4 weeks |
 
 Information deleted from the server can stay in a backup for up to 4 more weeks.
@@ -129,15 +129,9 @@ You can ask to see the information kept about you, to correct it or to delete it
 
 You can also complain to Israel's Privacy Protection Authority.
 
-## For visitors from Europe
+## If you live outside Israel
 
-Komeet is meant for restaurants and diners in Israel. If the European privacy law (GDPR) applies to you, these are the reasons we are allowed to use information:
-
-- **To give the service you asked for:** checking a menu, an account, contributions to the map and an answer to a message.
-- **Legitimate interest:** protecting the service from abuse, and measuring and improving the check from menu text.
-- **Consent:** your position, by the permission you gave in the browser. You can withdraw it at any time in the browser's settings.
-
-You also have the right to object to the use of the information, to restrict it, to receive a copy of it and to complain to the privacy authority in your country. The app makes no automatic decisions about people. It checks dishes.
+Komeet is open to everyone, and the restaurants on the map are in Israel. If the privacy law where you live gives you more rights, such as the European law (GDPR), you can ask for them through {contact}. You can also object to the use of the information, ask for a copy of it and complain to the privacy authority in your country.
 
 ## Children and teenagers
 

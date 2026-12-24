@@ -71,7 +71,7 @@ check "the policy names the backend's origin" "${headers}" \
   "connect-src 'self' https://api.ketoclub.example "
 lacks "no Firebase: no sign-in or reCAPTCHA in the policy" "${headers}" \
   "gstatic.com/firebasejs|identitytoolkit|recaptcha|accounts.google"
-check "the legal pages' name stays one argument (D99)" "${FAKE_LOG}" \
+check "the legal pages' name stays one argument (D102)" "${FAKE_LOG}" \
   "--dart-define=KETOCLUB_OPERATOR_NAME=Example Person( |$)"
 form="https://firestore.googleapis.com/v1/projects/ketoclub-web"
 check "the contact form writes to the web app's own project" "${FAKE_LOG}" \
@@ -79,7 +79,7 @@ check "the contact form writes to the web app's own project" "${FAKE_LOG}" \
 check "and the policy allows that project only" "${headers}" " ${form}/ "
 lacks "the name is not printed" "${work}/out" "Example Person"
 
-echo "== build.sh and the legal pages (D99)"
+echo "== build.sh and the legal pages (D102)"
 refuses() {
   local what="$1" why="$2"
   shift 2

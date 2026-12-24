@@ -216,7 +216,7 @@ flutter build ios --no-codesign  # needs Xcode
 Add the same `--dart-define=KETOCLUB_BACKEND_URL=…` to a build that should
 talk to a backend — any platform, since D25.
 
-Two more, for a build that people will use (D99):
+Two more, for a build that people will use (D102):
 `--dart-define=KETOCLUB_OPERATOR_NAME=<full name>` puts the name of the person who
 runs Komeet on the privacy policy and the terms, and without it they show a
 marker. `--dart-define=KETOCLUB_CONTACT_URL=<address>` is where the contact form

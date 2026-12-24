@@ -61,7 +61,7 @@ A restaurant's page has "Report this restaurant", and a diner's line has "Report
 
 A restaurant's owners can ask to correct or remove its menu. Write through {contact} with the restaurant's name, its address and your role there. We may ask you to show that the request comes from the restaurant.
 
-We always remove the menu, within 48 hours of knowing that the request comes from the restaurant, without asking for a reason.
+We always remove the menu, without asking for a reason. The aim is to do it within 48 hours of knowing that the request comes from the restaurant.
 
 The name can stay for a short time in a copy of the restaurant list, until the site's next update. There is no automatic block: if someone shares the menu again, write to us and we will remove that one too.
 

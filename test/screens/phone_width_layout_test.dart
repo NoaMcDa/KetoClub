@@ -548,7 +548,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('LegalScreen and ContactScreen (D99)', () {
+  group('LegalScreen and ContactScreen (D102)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
       for (final (name, page) in <(String, Widget)>[
         for (final page in LegalPage.values)

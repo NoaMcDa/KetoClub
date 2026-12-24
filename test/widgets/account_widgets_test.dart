@@ -184,7 +184,7 @@ void main() {
       (Locale('he'), 'Google שומר את כתובת האימייל', '14'),
     ]) {
       testWidgets('says who keeps the email and the age, and links to both '
-          'texts, above the button (D99, $locale)', (tester) async {
+          'texts, above the button (D102, $locale)', (tester) async {
         await _pump(
           tester,
           _rig().controller,

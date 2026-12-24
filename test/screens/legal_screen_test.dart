@@ -58,7 +58,7 @@ Future<List<String?>> _pump(
 }
 
 void main() {
-  group('LegalScreen (D99)', () {
+  group('LegalScreen (D102)', () {
     for (final page in LegalPage.values) {
       for (final (locale, l10n) in <(Locale, AppLocalizations)>[
         (const Locale('en'), AppLocalizationsEn()),

@@ -140,7 +140,7 @@ class AppDependencies {
   /// (D64). [menuFacts] defaults to [NoMenuFactsService], which has none and
   /// sends nothing. [operatorName] defaults to empty, which the legal pages
   /// show as a marker, and [contactClient] to [NoContactClient], which
-  /// sends nothing; `di.dart` passes the build's (D99).
+  /// sends nothing; `di.dart` passes the build's (D102).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -381,10 +381,10 @@ class AppDependencies {
   final String? factsProvider;
 
   /// The full name of the person who runs Komeet, for the privacy policy and
-  /// the terms (architecture.md D99). Empty when the build does not say.
+  /// the terms (architecture.md D102). Empty when the build does not say.
   final String operatorName;
 
-  /// Sends a message to Komeet's owner, apart from the backend (D99).
+  /// Sends a message to Komeet's owner, apart from the backend (D102).
   final ContactClient contactClient;
 
   /// Reads what each dish of a menu holds, for the preferences other than

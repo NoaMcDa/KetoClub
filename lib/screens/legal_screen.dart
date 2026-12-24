@@ -10,7 +10,7 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/legal_links.dart';
 
-/// One of the two legal texts (architecture.md D99).
+/// One of the two legal texts (architecture.md D102).
 enum LegalPage {
   /// The privacy policy, at [privacyRoutePath].
   privacy(privacyRoutePath),
@@ -36,7 +36,7 @@ enum LegalPage {
 }
 
 /// The privacy policy or the terms of use, open to anyone without signing in
-/// (architecture.md D99). The words are the owner's, word for word, from a
+/// (architecture.md D102). The words are the owner's, word for word, from a
 /// file shipped with the app, so the page needs no server.
 ///
 /// [operatorName] is the full name of the person who runs Komeet. It comes

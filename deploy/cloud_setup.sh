@@ -465,7 +465,7 @@ web_has_no_card() {
   *) stop "Google did not say whether ${WEB_PROJECT} has a billing account. Run the script again in a few minutes." ;;
   esac
 }
-# The contact form's messages (D99) are in the project with no card, so that
+# The contact form's messages (D102) are in the project with no card, so that
 # they arrive when the spending limit has closed the server, and can never
 # cost money.
 readonly CONTACT_DATABASE="(default)"

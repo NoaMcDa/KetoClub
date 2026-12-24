@@ -179,9 +179,9 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 
 ### 13. Press the Deploy button for the web app
 
-- **First:** approve the privacy policy and the terms, and fill in what is still
-  in square brackets: the date, and how long you keep a message from the contact
-  form. The upload stops until this is done.
+- **First:** the date the privacy policy and the terms start from. It is the one
+  thing still in square brackets in `assets/legal/`. Tell Claude the date and it
+  is filled in for you. The upload stops until this is done.
 - **Where:** as in step 11, and choose **web app**. The site's address is in
   [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1.
 - **Cost:** free. **At most:** $0.
@@ -211,8 +211,9 @@ pin says how it suits each preference.
 - **Once a day:** look for new messages, in the place of step 14. Nothing tells
   you that one arrived. The policy promises an answer to a request about personal
   details within 30 days. An address in a message is there only to answer it.
-- **After the time you chose in the privacy policy:** delete handled messages
-  there, by hand (the three dots beside a message → **Delete document**).
+- **When a message is handled, and after a year at most:** delete it there. The
+  privacy policy promises this. It is done by hand (the three dots beside a
+  message → **Delete document**).
 - **Once a year:** delete old rejected suggestions and handled reports, with the
   command in [`backend/README.md`](../backend/README.md), "Deleting records".
 

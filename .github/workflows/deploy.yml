@@ -105,7 +105,7 @@ jobs:
       KETOCLUB_APPLE_SIGN_IN: ${{ vars.KETOCLUB_APPLE_SIGN_IN || 'false' }} # Google only (D70)
       KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
       KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
-      # The name on the legal pages (D99): a secret, so that no public log of
+      # The name on the legal pages (D102): a secret, so that no public log of
       # a run shows it. The build refuses to start without it.
       KETOCLUB_OPERATOR_NAME: ${{ secrets.KETOCLUB_OPERATOR_NAME }}
       KETOCLUB_CSP_REPORT_ONLY: ${{ vars.KETOCLUB_CSP_REPORT_ONLY }}

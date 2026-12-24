@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/contact_message.dart';
 
-/// Sends a message to Komeet's owner (architecture.md D99). It does not go
+/// Sends a message to Komeet's owner (architecture.md D102). It does not go
 /// through Komeet's server, which the monthly spending limit can close: a
 /// request to remove a restaurant or to see personal details must still
 /// arrive then. Interface only: `di.dart` picks the implementation. Never

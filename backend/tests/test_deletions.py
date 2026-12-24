@@ -1,4 +1,4 @@
-"""Deleting stored records for good (D99): what both stores find and erase, the
+"""Deleting stored records for good (D102): what both stores find and erase, the
 operator's route, and the tool that calls it."""
 
 import logging

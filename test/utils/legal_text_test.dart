@@ -33,7 +33,7 @@ String _words(List<LegalBlock> blocks) => blocks
 String _squeezed(String text) => text.replaceAll(RegExp(r'\s+'), '');
 
 void main() {
-  group('parseLegalText (D99)', () {
+  group('parseLegalText (D102)', () {
     test('reads headings, paragraphs, bullets and a table', () {
       // Act
       final blocks = parseLegalText(
@@ -74,7 +74,7 @@ void main() {
     });
   });
 
-  group('the legal texts (D99)', () {
+  group('the legal texts (D102)', () {
     for (final name in ['privacy_he', 'privacy_en', 'terms_he', 'terms_en']) {
       final source = File('assets/legal/$name.md').readAsStringSync();
 

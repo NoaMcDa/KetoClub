@@ -167,7 +167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String factsProviderNote(String provider) {
-    return 'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.';
+    return 'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.';
   }
 
   @override

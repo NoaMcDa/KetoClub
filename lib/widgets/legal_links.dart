@@ -6,10 +6,10 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 /// The Terms of use page's route path (issue #604, architecture.md D42).
 const String termsRoutePath = '/terms';
 
-/// The privacy policy page's route path (architecture.md D99).
+/// The privacy policy page's route path (architecture.md D102).
 const String privacyRoutePath = '/privacy';
 
-/// The contact form's route path (architecture.md D99).
+/// The contact form's route path (architecture.md D102).
 const String contactRoutePath = '/contact';
 
 /// The link to the privacy policy in [LegalLinks].
@@ -22,7 +22,7 @@ const Key legalTermsLinkKey = Key('legalTermsLink');
 const Key legalContactLinkKey = Key('legalContactLink');
 
 /// Links to the privacy policy, the terms of use and the contact form
-/// (architecture.md D99), each a button that the keyboard reaches. At the
+/// (architecture.md D102), each a button that the keyboard reaches. At the
 /// foot of Explore, of the sign-in sheet and of each of these pages, which
 /// leaves out the link to itself ([except]).
 class LegalLinks extends StatelessWidget {

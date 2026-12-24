@@ -125,7 +125,7 @@ holds the names of removed classes that may not come back.
 - The privacy policy and the terms are the owner's texts in `assets/legal/`, in
   two languages. Change no word there without her yes, and never write the name
   of the person who runs Komeet in them: `{operator}` is filled in from the build
-  (D99). When what the app sends or keeps changes, the policy must change too.
+  (D102). When what the app sends or keeps changes, the policy must change too.
 - Hebrew copy follows `test/l10n/hebrew_wording_test.dart`: buttons are action
   nouns, the diet is "קיטו", the app is "Komeet". Use directional insets and
   alignment, never left and right.

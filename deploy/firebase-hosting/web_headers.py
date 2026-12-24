@@ -22,7 +22,7 @@ passes to Flutter as ``--dart-define``s:
     build's headers, before setting it as the backend's
     ``MAP_TILE_URL_TEMPLATE``.
 ``KETOCLUB_CONTACT_URL``
-    Where the contact form writes (D99): the documents of a database in the
+    Where the contact form writes (D102): the documents of a database in the
     web app's own project. The policy names that one project's path, not all
     of Google's address. Empty: no form.
 ``KETOCLUB_FIREBASE_API_KEY``, ``_APP_ID``, ``_SENDER_ID``, ``_PROJECT_ID``

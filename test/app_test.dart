@@ -788,7 +788,7 @@ void main() {
     });
   });
 
-  group('/privacy, /terms and /contact (D99)', () {
+  group('/privacy, /terms and /contact (D102)', () {
     for (final (path, page, title) in <(String, Type, String)>[
       (privacyRoutePath, LegalScreen, _en.privacyTitle),
       (termsRoutePath, LegalScreen, _en.termsTitle),

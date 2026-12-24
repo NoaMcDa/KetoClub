@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// What a message in the contact form is about (architecture.md D99). The
+/// What a message in the contact form is about (architecture.md D102). The
 /// names are stored with the message, and the rules that guard it list them.
 enum ContactKind {
   /// Seeing, correcting or deleting personal details.

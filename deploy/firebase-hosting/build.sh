@@ -13,10 +13,10 @@
 #   KETOCLUB_BACKEND_URL     required: the backend's https URL
 #   KETOCLUB_OPERATOR_NAME   required: the full name of the person who runs
 #                            Komeet, for the privacy policy and the terms
-#                            (D99). A repository secret, so that no log of
+#                            (D102). A repository secret, so that no log of
 #                            this public repository shows it
 #   WEB_PROJECT_ID           required: the web app's project, which holds the
-#                            contact form's messages (D99)
+#                            contact form's messages (D102)
 #   KETOCLUB_CONTACT_URL     the form's address, when it is another one
 #   KETOCLUB_MAP_TILE_URL, KETOCLUB_MAP_ATTRIBUTION, KETOCLUB_TIP_URL
 #   KETOCLUB_FIREBASE_API_KEY, _APP_ID, _SENDER_ID, _PROJECT_ID,
@@ -40,7 +40,7 @@ die() {
 [[ -n "${KETOCLUB_BACKEND_URL:-}" ]] ||
   die "set KETOCLUB_BACKEND_URL to the backend's https URL (docs/DEPLOY_WEB.md)"
 
-# The two legal texts are published with the app (D99).
+# The two legal texts are published with the app (D102).
 [[ -n "${KETOCLUB_OPERATOR_NAME:-}" ]] ||
   die "set KETOCLUB_OPERATOR_NAME to the full name of the person who runs Komeet (docs/DEPLOY_WEB.md)"
 if open_places="$(grep -noE '\[[^]]*\]' assets/legal/*.md)"; then
