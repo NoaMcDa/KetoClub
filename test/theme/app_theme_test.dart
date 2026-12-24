@@ -268,6 +268,18 @@ void main() {
       }
     });
 
+    test('the bundled fonts stay small, since a web page waits for all', () {
+      // Act
+      final bytes = Directory('assets/fonts')
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.ttf'))
+          .fold<int>(0, (sum, file) => sum + file.lengthSync());
+
+      // Assert: tool/subset_fonts.py makes a new font fit.
+      expect(bytes, lessThan(450 * 1000));
+    });
+
     test('the display face also declares a Hebrew fallback', () {
       // Act
       final style = AppTypography.displayStyle(
