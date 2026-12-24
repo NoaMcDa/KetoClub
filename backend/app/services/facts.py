@@ -27,8 +27,8 @@ the menu is opened again. If that cannot be done now, the part that is
 kept is the answer. A dish the model answered badly twice is given up and not
 asked about again. When that is every dish it was asked about, there is no
 part to keep, but it is remembered all the same, for
-:data:`NOTHING_READ_SECONDS` (#765): the menu answers ``badResponse`` and
-costs nothing until then.
+:data:`NOTHING_READ_SECONDS` (#765): the menu answers ``nothingRead``, so
+that the app offers no other try, and costs nothing until then.
 
 **What the model was not sure of** is kept beside the records, under ``unsure``
 (D90), for counting. It is in no answer: where a doubt changes one, the record
@@ -94,6 +94,7 @@ _STATUS: Final[Mapping[FactsRefusal, int]] = {
     "budgetSpent": 503,
     "timeout": 504,
     "badResponse": 502,
+    "nothingRead": 502,
     "internalError": 500,
 }
 
@@ -257,7 +258,7 @@ async def _records(
         if kept.records:
             return kept.records, "hit"
         # Every dish is given up, or unreadable (blank, or too long).
-        raise _refused(context, "badResponse")
+        raise _refused(context, "nothingRead")
 
     reason: FactsRefusal
     if not context.extractor.ready:
@@ -269,7 +270,9 @@ async def _records(
         if found.given_up:
             # Remembered, so the same dishes are not paid for at every opening.
             await _merged(context, key, kept, found)
-        reason = found.failure
+        # With every dish given up, asking again reads this cache for a day.
+        gone = found.given_up.issuperset(dish_id for dish_id, _ in pending)
+        reason = "nothingRead" if gone else found.failure
     if kept.records:
         return kept.records, "hit"
     raise _refused(context, reason)

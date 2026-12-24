@@ -711,6 +711,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get myPlacesLastTimeOtherPreferences =>
+      'Your dietary preferences were different then. Check the dish on the menu before you order it.';
+
+  @override
   String get myPlacesShowUsualCard => 'Show my usual order as a waiter card';
 
   @override
@@ -4000,6 +4004,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dietFactsRateLimited =>
       'This device has checked as many new menus as it can for now. Try again later.';
+
+  @override
+  String get dietFactsNothingRead =>
+      'The dishes on this menu could not be read. It is shown without verdicts. Open it again tomorrow for another try.';
 
   @override
   String get dietFactsBadResponse =>

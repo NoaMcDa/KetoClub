@@ -341,25 +341,39 @@ def test_a_spent_budget_sends_nothing(upstream: respx.MockRouter) -> None:
 
 
 @pytest.mark.parametrize(
-    "answer",
+    ("answer", "reason"),
     [
-        httpx.Response(200, json=anthropic_reply("I cannot help with that.")),
-        httpx.Response(200, json=anthropic_reply(answer_text({"d1": INVALID}))),
-        httpx.Response(200, json=anthropic_reply("", stop="refusal")),
-        httpx.Response(200, text="not json"),
-        httpx.Response(200, json=[]),
-        httpx.Response(401, json={"error": {"message": f"bad key {KEY}"}}),
-        httpx.Response(500, text="oops"),
-        httpx.Response(302, headers={"location": "https://evil.example/"}),
+        # The model answered and could not read the dish, twice: not asked again.
+        (
+            httpx.Response(200, json=anthropic_reply("I cannot help with that.")),
+            "nothingRead",
+        ),
+        (
+            httpx.Response(200, json=anthropic_reply(answer_text({"d1": INVALID}))),
+            "nothingRead",
+        ),
+        (httpx.Response(200, json=anthropic_reply("", stop="refusal")), "nothingRead"),
+        (httpx.Response(200, json=[]), "nothingRead"),
+        # No answer to go by: worth another try.
+        (httpx.Response(200, text="not json"), "badResponse"),
+        (
+            httpx.Response(401, json={"error": {"message": f"bad key {KEY}"}}),
+            "badResponse",
+        ),
+        (httpx.Response(500, text="oops"), "badResponse"),
+        (
+            httpx.Response(302, headers={"location": "https://evil.example/"}),
+            "badResponse",
+        ),
     ],
 )
-def test_nothing_usable_is_bad_response(
-    upstream: respx.MockRouter, answer: httpx.Response
+def test_nothing_usable_is_refused_with_its_reason(
+    upstream: respx.MockRouter, answer: httpx.Response, reason: str
 ) -> None:
     upstream.post(URL).mock(return_value=answer)
 
     with client(facts_settings()) as test_client:
-        assert_error(post(test_client, numbered_menu(1)), 502, "badResponse")
+        assert_error(post(test_client, numbered_menu(1)), 502, reason)
 
 
 def test_no_answer_in_time_is_timeout(upstream: respx.MockRouter) -> None:
@@ -473,7 +487,7 @@ def test_a_menu_nothing_can_be_read_of_is_paid_for_once_a_day(
     with client(facts_settings()) as test_client:
         for install_id in (INSTALL_ID, INSTALL_ID, "b" * len(INSTALL_ID)):
             answer = post(test_client, numbered_menu(2), install_id)
-            assert_error(answer, 502, "badResponse")
+            assert_error(answer, 502, "nothingRead")
         # One request and its retry, whoever asks.
         assert len(model.requests) == 2
         paid = spend(test_client)

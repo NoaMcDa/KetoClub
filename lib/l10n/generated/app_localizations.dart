@@ -1211,6 +1211,12 @@ abstract class AppLocalizations {
   /// **'{dish}. It worked.'**
   String myPlacesLastTimeWorked(String dish);
 
+  /// In the 'Last time' box, in place of the waiter card, when the dish worked under other preferences and does not suit, or was not checked for, today's.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dietary preferences were different then. Check the dish on the menu before you order it.'**
+  String get myPlacesLastTimeOtherPreferences;
+
   /// No description provided for @myPlacesShowUsualCard.
   ///
   /// In en, this message translates to:
@@ -6069,6 +6075,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device has checked as many new menus as it can for now. Try again later.'**
   String get dietFactsRateLimited;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences. Nothing on it could be read, and the server will not try again for a day. No Retry is offered.
+  ///
+  /// In en, this message translates to:
+  /// **'The dishes on this menu could not be read. It is shown without verdicts. Open it again tomorrow for another try.'**
+  String get dietFactsNothingRead;
 
   /// Why a menu shows no verdicts under the chosen dietary preferences. The server's answer was unusable.
   ///

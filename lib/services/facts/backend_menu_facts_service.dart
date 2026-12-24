@@ -19,6 +19,7 @@ const Map<String, MenuFactsFailureReason> _wireReasons =
       'budgetSpent': MenuFactsFailureReason.budgetSpent,
       'rateLimited': MenuFactsFailureReason.rateLimited,
       'badResponse': MenuFactsFailureReason.badResponse,
+      'nothingRead': MenuFactsFailureReason.nothingRead,
       'timeout': MenuFactsFailureReason.timeout,
       'noDishesFound': MenuFactsFailureReason.noDishesFound,
       'unsupportedLanguage': MenuFactsFailureReason.unsupportedLanguage,

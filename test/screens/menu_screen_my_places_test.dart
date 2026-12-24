@@ -6,6 +6,7 @@ import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
@@ -155,6 +156,7 @@ void main() {
       final kept = await fakes.myPlaces.read(_ref);
       expect(kept!.dishes.single.worked, isFalse);
       expect(kept.dishes.single.note, 'The fries came anyway.');
+      expect(kept.dishes.single.preferences, {DietProfile.keto});
       expect(kept.name, 'Example grill');
       // A dish that did not work leaves no "Last time".
       expect(find.byKey(const ValueKey('myPlacesLastTime')), findsNothing);
@@ -210,6 +212,45 @@ void main() {
         findsWidgets,
       );
     });
+
+    testWidgets(
+      "a line written for other preferences gives way to today's, and "
+      'a dish that no longer suits offers no card',
+      (tester) async {
+        for (final (name, line, card) in [
+          ('Entrecote', 'Salad instead of fries.', findsOneWidget),
+          ('Pasta', _en.myPlacesLastTimeOtherPreferences, findsNothing),
+        ]) {
+          // Arrange
+          final fakes = FakeAppDependencies(startedAt: _t);
+          fakes.myPlaces.seed(
+            const PlaceMemory(ref: _ref).withDish(
+              DishMemory(
+                name: name,
+                category: 'Grill',
+                worked: true,
+                markedAt: _t,
+                waiterLine: 'Without the cheese.',
+                preferences: const <DietProfile>{DietProfile.vegan},
+              ),
+            ),
+          );
+
+          // Act
+          await _openMenu(tester, fakes);
+
+          // Assert
+          final box = find.byKey(const ValueKey('myPlacesLastTime'));
+          expect(find.text('Without the cheese.'), findsNothing);
+          expect(
+            find.descendant(of: box, matching: find.text(line)),
+            findsOneWidget,
+          );
+          expect(find.text(_en.myPlacesShowWorkedCard), card);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
 
     testWidgets('the usual order outranks the last dish that worked', (
       tester,

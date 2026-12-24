@@ -570,6 +570,7 @@ cache alone answered; `miss`, that the model read something of it just now.
 | 503 `notConfigured` | `FACTS_ENGINE=off` (answered before the body is read), or the model's key is not set and the menu is not cached, or the body's `provider` is not the `company` of `FACTS_MODEL` in `prices.json` (#812: the app has not told its user who reads the dishes) |
 | 503 `budgetSpent` | The month's money is used up and nothing could be read |
 | 502 `badResponse` | The model answered nothing usable |
+| 502 `nothingRead` | No dish of this menu can be read. It is not tried again for a day, so the app offers no other try |
 | 504 `timeout` | It did not answer within `FACTS_DEADLINE_SECONDS` |
 | 500 `internalError` | The month's spend could not be written, so nothing was sent |
 | 422, 413 | `noDishesFound`, `unsupportedLanguage`, `otherLanguage`, `payloadTooLarge`: as `/v1/classify` |
@@ -642,7 +643,7 @@ the same words. A menu read in part is kept in part, and only the dishes that
 are worth another try are asked for when it is next opened; a dish the model
 answered badly twice in one opening stays unread until its entry expires. A
 menu of which nothing at all could be read is remembered for **a day**
-(#765): it answers 502 `badResponse` and is not paid for again until then.
+(#765): it answers 502 `nothingRead` and is not paid for again until then.
 
 **What is kept and logged.** The provider gets dish text, headings and
 options: no address, venue name or place. The cache row holds a

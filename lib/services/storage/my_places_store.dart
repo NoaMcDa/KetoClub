@@ -27,6 +27,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
 import 'package:ketoclub/utils/dish_identity.dart';
@@ -44,6 +45,23 @@ String? _blankToNull(String? value) {
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
+/// The preferences [raw] names. Null when it holds no list, or one with a
+/// name this build does not know: what the line was written for is then not
+/// known.
+Set<DietProfile>? _readPreferences(Object? raw) {
+  if (raw is! List<Object?> || raw.isEmpty) return null;
+  final read = <DietProfile>{};
+  for (final name in raw) {
+    final one = name is String ? DietProfile.tryParse(name) : null;
+    if (one == null) return null;
+    read.add(one);
+  }
+  return read;
+}
+
+int? _hashOf(Set<DietProfile>? preferences) =>
+    preferences == null ? null : Object.hashAllUnordered(preferences);
+
 /// The ISO-8601 timestamp [raw] holds, or null when it holds none.
 DateTime? _readTime(Object? raw) =>
     raw is String ? DateTime.tryParse(raw) : null;
@@ -60,6 +78,7 @@ final class DishMemory {
     required this.markedAt,
     this.note,
     this.waiterLine,
+    this.preferences,
   });
 
   /// Reads a memory written by [toJson]; null for any other shape, never
@@ -85,6 +104,7 @@ final class DishMemory {
       markedAt: markedAt,
       note: _blankToNull(note as String?),
       waiterLine: _blankToNull(line as String?),
+      preferences: _readPreferences(json['preferences']),
     );
   }
 
@@ -109,6 +129,11 @@ final class DishMemory {
   /// they wrote nothing.
   final String? waiterLine;
 
+  /// The dietary preferences that were on when the line was written; null
+  /// when that is not known. They stay on this device: an account's history
+  /// does not carry them.
+  final Set<DietProfile>? preferences;
+
   /// This dish's identity ([dishMemoryKey]).
   String get key => dishMemoryKey(category, name);
 
@@ -120,6 +145,7 @@ final class DishMemory {
     'markedAt': markedAt.toUtc().toIso8601String(),
     'note': ?note,
     'waiterLine': ?waiterLine,
+    'preferences': ?preferences?.map((one) => one.wire).toList(),
   };
 
   @override
@@ -130,11 +156,19 @@ final class DishMemory {
       other.worked == worked &&
       other.markedAt == markedAt &&
       other.note == note &&
-      other.waiterLine == waiterLine;
+      other.waiterLine == waiterLine &&
+      setEquals(other.preferences, preferences);
 
   @override
-  int get hashCode =>
-      Object.hash(name, category, worked, markedAt, note, waiterLine);
+  int get hashCode => Object.hash(
+    name,
+    category,
+    worked,
+    markedAt,
+    note,
+    waiterLine,
+    _hashOf(preferences),
+  );
 
   @override
   String toString() => 'DishMemory($name, worked: $worked)';
@@ -151,6 +185,7 @@ final class UsualOrder {
     required this.category,
     required this.savedAt,
     this.waiterLine,
+    this.preferences,
   });
 
   /// Reads an order written by [toJson]; null for any other shape, never
@@ -169,6 +204,7 @@ final class UsualOrder {
       category: category,
       savedAt: savedAt,
       waiterLine: _blankToNull(line as String?),
+      preferences: _readPreferences(json['preferences']),
     );
   }
 
@@ -184,6 +220,11 @@ final class UsualOrder {
   /// The line to hand the waiter; null when the person wrote none.
   final String? waiterLine;
 
+  /// The dietary preferences that were on when the line was written; null
+  /// when that is not known. They stay on this device: an account's history
+  /// does not carry them.
+  final Set<DietProfile>? preferences;
+
   /// The dish's identity ([dishMemoryKey]).
   String get dishKey => dishMemoryKey(category, dishName);
 
@@ -193,6 +234,7 @@ final class UsualOrder {
     'category': category,
     'savedAt': savedAt.toUtc().toIso8601String(),
     'waiterLine': ?waiterLine,
+    'preferences': ?preferences?.map((one) => one.wire).toList(),
   };
 
   @override
@@ -201,10 +243,17 @@ final class UsualOrder {
       other.dishName == dishName &&
       other.category == category &&
       other.savedAt == savedAt &&
-      other.waiterLine == waiterLine;
+      other.waiterLine == waiterLine &&
+      setEquals(other.preferences, preferences);
 
   @override
-  int get hashCode => Object.hash(dishName, category, savedAt, waiterLine);
+  int get hashCode => Object.hash(
+    dishName,
+    category,
+    savedAt,
+    waiterLine,
+    _hashOf(preferences),
+  );
 
   @override
   String toString() => 'UsualOrder($dishName)';

@@ -6,6 +6,7 @@
 /// nothing, and both stores behave exactly as the ones they wrap.
 library;
 
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/history_item.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/clock.dart';
@@ -86,6 +87,25 @@ List<HistoryItem> historyChanges(
   ];
 }
 
+/// The preferences this device kept beside the very thing [item] says, which
+/// does not carry them; null when it says something new.
+Set<DietProfile>? _preferencesOf(PlaceMemory memory, HistoryItem item) {
+  if (item.kind == HistoryKind.usual) {
+    final usual = memory.usual;
+    return usual != null &&
+            usual.dishName == item.name &&
+            usual.waiterLine == item.waiterLine
+        ? usual.preferences
+        : null;
+  }
+  for (final dish in memory.dishes) {
+    if (dish.key == item.key && dish.waiterLine == item.waiterLine) {
+      return dish.preferences;
+    }
+  }
+  return null;
+}
+
 /// [memory] with [item], which another device changed, laid over it. An item
 /// that lacks what its kind needs changes nothing.
 PlaceMemory withHistoryItem(PlaceMemory memory, HistoryItem item) {
@@ -108,6 +128,7 @@ PlaceMemory withHistoryItem(PlaceMemory memory, HistoryItem item) {
           markedAt: item.changedAt,
           note: item.note,
           waiterLine: item.waiterLine,
+          preferences: _preferencesOf(memory, item),
         ),
         name: item.placeName,
         city: item.city,
@@ -119,6 +140,7 @@ PlaceMemory withHistoryItem(PlaceMemory memory, HistoryItem item) {
         category: category,
         savedAt: item.changedAt,
         waiterLine: item.waiterLine,
+        preferences: _preferencesOf(memory, item),
       ),
     ),
     HistoryKind.dish || HistoryKind.usual || HistoryKind.note => memory,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 
@@ -43,6 +44,43 @@ void main() {
         dishMemoryKey('Starters', 'Salad'),
         isNot(dishMemoryKey('Mains', 'Salad')),
       );
+    });
+  });
+
+  group('the preferences beside a line', () {
+    test('survive a round trip', () {
+      final memory = const PlaceMemory(ref: ref)
+          .withDish(
+            DishMemory(
+              name: 'Entrecote',
+              category: 'Grill',
+              worked: true,
+              markedAt: t1,
+              preferences: const {DietProfile.vegan, DietProfile.keto},
+            ),
+          )
+          .withUsual(
+            UsualOrder(
+              dishName: 'Entrecote',
+              category: 'Grill',
+              savedAt: t1,
+              preferences: const {DietProfile.vegan},
+            ),
+          );
+
+      expect(
+        PlaceMemory.tryFrom(
+          jsonDecode(jsonEncode(memory.toJson())) as Map<String, Object?>,
+        ),
+        memory,
+      );
+    });
+
+    test('one that this build does not know makes them all unknown', () {
+      final json = dish('Entrecote').toJson()
+        ..['preferences'] = ['keto', 'moon_food'];
+
+      expect(DishMemory.tryFrom(json)!.preferences, isNull);
     });
   });
 
