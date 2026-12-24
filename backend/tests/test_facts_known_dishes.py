@@ -101,7 +101,7 @@ CASES = [
     ),
     Case("ceviche", "Garden ceviche", "lime, chili, corn", GREENS, "veg:N vegan:N"),
     Case("day", "תפיסת היום", "שעועית לבנה ולימון", BEANS, "veg:N keto:C paleo:C"),
-    Case("day", "תפיסת הדייגים", "שעועית ופריך", COATED_BEANS, "veg:N vegan:N"),
+    Case("day", "קדרת הדייגים", "שעועית ופריך", COATED_BEANS, "veg:N vegan:N"),
     Case("day", "Catch of the day", "fennel and lemon", GREENS, "veg:N vegan:N"),
     Case("day", "Fisherman's stew", "tomato, saffron", GREENS, "veg:N vegan:N"),
     Case("fish", "תבשיל דגים", "עגבניות ופלפלים", GREENS, "veg:N vegan:N"),
@@ -143,7 +143,7 @@ CASES = [
     Case("protein", "פיצה זיתים", "מוצרלה", PIZZA, "protein:C"),
     # Dishes that the old rows missed.
     Case("miso", "Omiso", "seaweed and leek", GREENS, "veg:C vegan:C"),
-    Case("offer", "Fish soup", "can be ordered with shrimps", FISH, "shell:Y"),
+    Case("offer", "Fish soup", "can be ordered with mussels", FISH, "shell:Y"),
     Case("curry", "קארי צהוב הודי", "תרד ועדשים", BEANS, "shell:Y veg:Y"),
     Case("curry", "קארי צהוב", "תרד ובזיליקום", BEANS, "shell:C veg:C"),
 ]
