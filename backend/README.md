@@ -2225,9 +2225,8 @@ see "Keeping the port honest" above for regenerating them.
 
 Every automated test above mocks the network and runs Keton over a
 stand-in bundle. This is the one way to confirm the
-whole path really works, from a machine that has a real network: linked from
-`README.md` and `HANDOFF.md` as *the* place this check lives, so it is written
-once.
+whole path really works, from a machine that has a real network. Other
+documents point here, so it is written once.
 
 1. **Set up Keton.** `cp .env.example .env` (if not already done), fetch
    the pinned bundle (`tools/fetch_model_bundle.py`, "Publishing a bundle")

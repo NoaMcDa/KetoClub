@@ -101,8 +101,7 @@ build:
   nothing in the repository adds one.
 
 Analysis is on by default (D16): the setting in **Settings → What leaves this
-device** is still labelled **Allow AI analysis** until the copy review
-(#558). With it off, nothing is sent to the analysis routes and the rules
+device** is **Allow analysis**. With it off, nothing is sent to the analysis routes and the rules
 engine answers on the device.
 
 ## 4. Builds

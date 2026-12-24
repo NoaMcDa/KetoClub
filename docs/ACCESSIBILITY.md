@@ -6,9 +6,10 @@ half of the audit actually cover, and which test pins each claim. The
 contrast half of this issue landed first, in PR #148; this document is the
 remainder — semantics, large text, RTL, and the icon-plus-colour sweep.
 
-This is a checklist, not a design document; see `architecture.md` §6.6 and
-§8.3 for the design and `phase2_discovery_research.md` §8.3 for the audit
-plan this was built from.
+This is a checklist, not a design document; see `architecture.md` §6.6
+for the design and `phase2_discovery_research.md` §8.3 for the audit
+plan this was built from. D61 deleted `VenueCard` and `venue_card_test.dart`,
+so the rows below that name them are history.
 
 ## 1. Contrast on tints (#148, landed already)
 

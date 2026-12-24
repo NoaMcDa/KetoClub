@@ -11,7 +11,7 @@ in `docs/RELEASE.md`.
 signed off, the bundle published and fetched back, the pin moved, the
 version confirmed on `/v1/health`, and a rollback rehearsed. Every step ran
 against a backend started locally from `backend/` on one desktop: there is
-still no hosted backend (#109, `docs/RELEASE.md` §3). A step marked **not
+still no hosted backend (`docs/STATUS.md`). A step marked **not
 yet exercised** has never been run by anyone; treat its commands as the
 design, and correct this page the first time one of them disagrees with
 reality.
