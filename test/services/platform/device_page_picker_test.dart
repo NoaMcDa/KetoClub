@@ -95,6 +95,15 @@ final class _FakePlatformFile extends PlatformFile {
 
 final Uint8List _jpegBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1]);
 final Uint8List _pngBytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]);
+
+/// How a HEIC file begins.
+final Uint8List _heicBytes = Uint8List.fromList([
+  0,
+  0,
+  0,
+  24,
+  ...'ftypheic'.codeUnits,
+]);
 final Uint8List _webpBytes = Uint8List.fromList([
   ...'RIFF'.codeUnits,
   0,
@@ -230,7 +239,7 @@ void main() {
         final picker = DevicePagePicker(
           imagePicker: _FakeImagePicker(
             library: [
-              _xfile(_jpegBytes, name: 'menu.heic', mimeType: 'image/heic'),
+              _xfile(_heicBytes, name: 'menu.heic', mimeType: 'image/heic'),
               _xfile(Uint8List(3), name: 'anim.gif'),
               _xfile(_jpegBytes, name: 'ok.jpeg'),
             ],
@@ -244,6 +253,26 @@ void main() {
         expect(picked, isA<PagesPicked>());
         expect(picked.pages.single.mimeType, ScannedPage.jpeg);
         expect((picked as PagesPicked).skipped, 2);
+      });
+
+      test('an iPhone photo that Safari redrew as a PNG is kept, though it '
+          'still says HEIC', () async {
+        final picker = DevicePagePicker(
+          imagePicker: _FakeImagePicker(
+            library: [
+              _xfile(
+                _pngBytes,
+                name: 'scaled_IMG_0001.HEIC',
+                mimeType: 'image/heic',
+              ),
+            ],
+          ),
+        );
+
+        final picked = await picker.pickImages() as PagesPicked;
+
+        expect(picked.pages.single.mimeType, ScannedPage.png);
+        expect(picked.skipped, 0);
       });
 
       test('accepts a known extension when no type is declared', () async {
