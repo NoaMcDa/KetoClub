@@ -2321,6 +2321,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapSearchClear => 'Clear the search';
 
   @override
+  String get mapSearchSearching => 'Searching the whole map…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants elsewhere on the map',
+      one: '1 restaurant elsewhere on the map',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'Near $place';
+  }
+
+  @override
+  String get mapSearchMore => 'More restaurants match. Type more of the name.';
+
+  @override
+  String get mapSearchNone => 'No restaurant on the map has this name.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'The whole map could not be searched. $reason';
+  }
+
+  @override
   String get mapFiltersButton => 'Filters';
 
   @override

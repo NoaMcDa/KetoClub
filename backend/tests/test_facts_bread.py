@@ -699,3 +699,20 @@ def test_bread_that_is_more_than_beside_stays(line: MenuLine) -> None:
     if line.name.isascii():
         return
     assert _letters(_read(line, given))[2] == "N"
+
+
+@pytest.mark.parametrize(
+    "category",
+    ["בפיתה / בלאפה / בבאגט", "בבאגט או בפיתה", "In a baguette or in a pita"],
+)
+def test_a_heading_that_offers_a_pita_too_asks_for_the_plate(category: str) -> None:
+    """The diner picks the bread, and a pita can stay away. The baguette in the
+    same heading does not make the dish a sandwich."""
+    fixed = _read(MenuLine("Grandpa's chicken", "", category), _filled())
+    assert _letters(fixed) == "CCCCC"
+    assert "ask_for_plate" in _said(fixed, Profile.GLUTEN_FREE)
+
+
+def test_a_heading_of_baguettes_alone_is_still_a_sandwich() -> None:
+    fixed = _read(MenuLine("Grandpa's chicken", "", "בבאגט"), _filled())
+    assert _letters(fixed) == "NNNNN"

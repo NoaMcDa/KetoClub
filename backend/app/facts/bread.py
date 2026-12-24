@@ -58,7 +58,7 @@ from app.facts.menu_words import (
 from app.facts.names import ROLE_STRENGTH, Bread, Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 7
+LOGIC_VERSION: Final = 8
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -355,6 +355,9 @@ def _by_the_rest(line: MenuLine) -> _Kind | None:
         if only_past is None:
             return _Kind.COMES_OFF
     if _HEADING_OF_OTHER_DISHES.search(heading) is None:
+        # "In a pita / laffa / baguette": the diner picks, and a pita comes off.
+        if _used(heading, _POCKET, Use.IN):
+            return _Kind.ASK
         if any(find(*words).search(heading) for words in _ALONE):
             return _Kind.THE_DISH
         if find(*_POCKET).search(heading):

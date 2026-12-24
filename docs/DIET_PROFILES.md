@@ -539,6 +539,10 @@ Around the table, three more steps read the menu's own words (D80):
   `dip`; a milk that a model was sure of, and that no word shows, is a question in
   a malabi, a hot chocolate, an iced coffee and a chocolate dessert; the meat or
   the fish that a pizza is named for is `core`.
+- **Which sauces are asked about sugar** (`backend/app/facts/sauces.py`, D98): a
+  sour dressing on a leaf salad and beef that is cooked slowly are a question; a
+  guess about sugar that rests only on a rich sauce, such as an aioli or a
+  mushroom cream, goes (4.11).
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
@@ -727,9 +731,14 @@ than honey.
 | The definition | **Sourced**: the FDA counts as added sugars the sugars added in processing, and also honey, syrups and concentrated fruit or vegetable juices; the sugars of milk, fruit and vegetables do not count (https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label). The EU allows "with no added sugars" only where no mono- or disaccharides were added "or any other food used for its sweetening properties" (https://www.legislation.gov.uk/eur/2006/1924/annex). So date syrup and date paste used to sweeten count. |
 | `core` by recipe | Teriyaki: soy sauce, mirin or sake, and sugar, brushed on while the food cooks (https://en.wikipedia.org/wiki/Teriyaki). Challah: sugar is a main ingredient (Wikipedia). |
 | Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. A house dressing or a house sauce the menu does not describe (the owner's answer of 2026-12-23): raise `check_sugar_or_starch` with it, so keto asks too. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. A sausage, an Asian sauce with no description and a sauce to choose with no name (D89). |
+| Which sauces: the rule (D98) | **A sauce that is sour or salty needs something sweet for balance: ask. A sauce of fat, milk, egg, herbs or ground seeds does not: do not ask. A sauce that is sweet by nature counts as written.** |
+| `possible` by that rule | A vinaigrette, or another dressing of vinegar, lemon, citrus or mustard, on a **leaf** salad (31% of 201 recipes; 12 of 14 read). A mixed Asian sauce: soy with ginger or sesame, peanut, oyster, Korean, Japanese (68% of 256; 6 of 6 stir-fry sauces). Coleslaw (45% of 93; 3 of 4). A red wine sauce, and beef in red wine (23% of 22; 4 of 8, up to a teaspoon). Beef cooked slowly: an asado, a brisket, short ribs, a pot roast (43% of 83; 4 of 4). Not an asado from the grill, a smoked brisket or a patty. |
+| Never `possible` by that rule | Cream, mushroom, pepper, butter, cheese, béchamel, hollandaise, mayonnaise, aioli, Caesar, pesto, yogurt, guacamole (9% of 398 recipes together). Tahini (0 of 4), a pepper sauce (0 of 4), caramelised onion (1 of 5), a chopped salad with lemon and oil (0 of 2). A white wine sauce (1 of 4, a pinch), plain soy sauce (0 of 2), chimichurri, a shakshuka, a matbucha, a chraime. A guess of the model that rests on one of these alone is taken back. |
+| Where the counts come from | The percentages: a collection of 13,501 recipes in English, counted by the name of the recipe, so at times the sugar was in another part of the dish. "x of y": recipes that were opened, most of them Israeli. Small numbers. |
+| Who is asked | No added sugar, whole food and paleo. It is a spoon in a pan, so the sauces that D98 adds raise no carb flag, and keto and low carb answer as before. A sauce that raised `check_sugar_or_starch` before still does (coleslaw, a house sauce, an Asian sauce with no description). |
 | On top or cooked in | A balsamic reduction, an onion jam, a chutney or a date syrup dressing: `removable` on top, `core` when it is cooked in (D89). |
 | Cocktails | A liqueur or a sweet vermouth is `core` (**owner's decision**, 2026-12-24), also in a cocktail known by its name, such as a negroni. |
-| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. |
+| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. She was asked again about the tomato sauce (14% of 73 recipes; 4 of 5 Israeli ones, but they were searched for with the word sugar) and the marinade (38%; 4 of 7). Open; until she answers, decision 10 stands and a marinade counts only with a written sweet word. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
 | Dried fruit used to sweeten | **Unknown** as a menu rule. The EU wording would count it; whole dried fruit in a dish is not counted here (the owner's decision 11). |
@@ -2194,6 +2203,9 @@ Five places of D89 where a ruling and a row of the unit table disagree, and the
 row stands (`docs/decisions/D89.md`), and whether gnocchi counts as a flour food,
 which she asked the nutrition expert to confirm.
 
+Three questions of the page on sauces (`docs/decisions/D98.md`): whether the rule of
+4.11 suits her, and, asked again, whether a tomato sauce and a marinade are asked about.
+
 ---
 
 ## 17. Where the code is
@@ -2214,6 +2226,7 @@ which she asked the nutrition expert to confirm.
 | The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
 | Dishes known by their name | `backend/app/facts/known_dishes.py` |
 | What the kind of a dish settles | `backend/app/facts/by_kind.py` |
+| Which sauces are asked about sugar | `backend/app/facts/sauces.py`, and two rows of `dish_table.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
 | What the reader was not sure of | `backend/app/facts/doubts.py` (`with_doubts`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |
