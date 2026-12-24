@@ -278,6 +278,8 @@ class _QueueCard extends StatelessWidget {
         // Keeping a flagged one changes nothing on the map (D63).
         warning: action != ReviewAction.approve || item.flagged
             ? null
+            : item.isDishReport
+            ? l10n.moderationUpholdNote
             : item.isRestaurantReport
             ? l10n.moderationTakeDownWarning
             : item.kind == SuggestionKind.placeCorrection.name
@@ -297,7 +299,8 @@ class _QueueCard extends StatelessWidget {
   String _label(AppLocalizations l10n, ReviewAction action) => switch (action) {
     ReviewAction.approve when item.isRestaurantReport =>
       l10n.moderationActionTakeDown,
-    ReviewAction.reject when item.isRestaurantReport =>
+    ReviewAction.approve when item.isDishReport => l10n.moderationActionUphold,
+    ReviewAction.reject when item.isRestaurantReport || item.isDishReport =>
       l10n.moderationActionDismiss,
     ReviewAction.approve when item.flagged => l10n.moderationActionKeep,
     ReviewAction.approve => l10n.moderationActionApprove,
@@ -322,12 +325,16 @@ class _QueueCard extends StatelessWidget {
     final dish = item.text('dish_name');
     final note = item.text('note');
     final link = item.text('link');
-    final reasons = item.reportReasons.entries
-        .map(
-          (entry) =>
-              '${reportReasonWireLabel(l10n, entry.key)} (${entry.value})',
-        )
+    String counted(
+      Map<String, int> counts,
+      String Function(AppLocalizations l10n, String wire) label,
+    ) => counts.entries
+        .map((entry) => '${label(l10n, entry.key)} (${entry.value})')
         .join(' · ');
+    final reasons = counted(item.reportReasons, reportReasonWireLabel);
+    final description = item.isDishReport ? item.text('description') : null;
+    final shown = counted(item.counts('shown'), dishShownWireLabel);
+    final contains = counted(item.counts('contains'), dishContentWireLabel);
     final author = item.author;
     return Card(
       margin: const EdgeInsets.only(top: 12),
@@ -366,6 +373,7 @@ class _QueueCard extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
             ],
+            if (description != null) Text(description),
             if (text != null) ...[
               const SizedBox(height: 4),
               Text(text, style: theme.textTheme.bodyLarge),
@@ -386,6 +394,9 @@ class _QueueCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(l10n.moderationReports(item.reports)),
               if (reasons.isNotEmpty) Text(reasons),
+              if (shown.isNotEmpty) Text(l10n.moderationDishShown(shown)),
+              if (contains.isNotEmpty)
+                Text(l10n.moderationDishContains(contains)),
             ],
             if (item.flagged)
               Text(
@@ -439,7 +450,7 @@ class _QueueCard extends StatelessWidget {
                       : () => _decide(context, ReviewAction.reject),
                   child: Text(_label(l10n, ReviewAction.reject)),
                 ),
-                if (!item.isRestaurantReport)
+                if (!item.isRestaurantReport && !item.isDishReport)
                   TextButton(
                     key: ValueKey<String>('moderation-remove-${item.id}'),
                     onPressed: busy

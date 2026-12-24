@@ -16,6 +16,7 @@ ModerationItem fakeModerationItem({
   bool authorTrusted = false,
   bool flagged = false,
   int reports = 1,
+  String reason = 'spam',
   Map<String, Object?> content = const <String, Object?>{
     'name': 'Hamosad',
     'address': 'Herzl 5',
@@ -35,7 +36,7 @@ ModerationItem fakeModerationItem({
   authorTrusted: authorTrusted,
   flagged: flagged,
   reports: reports,
-  reportReasons: <String, int>{if (reports > 0) 'spam': reports},
+  reportReasons: <String, int>{if (reports > 0) reason: reports},
   queuedAt: DateTime.utc(2026, 12, 14, 9),
   dueAt: DateTime.utc(2026, 12, 16, 9),
   overdue: overdue,

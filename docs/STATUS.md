@@ -37,7 +37,8 @@ the launch is GitHub epic #851.
 
 **Keton**
 
-- Delivery mode (#542) and learning from use (#543).
+- Delivery mode (#542) and training on what diners report (#543,
+  not planned while Haiku reads the dishes, D93).
 - A measurement on dishes that mix Hebrew and English (#534). Running it on a phone
   is research only (#508).
 

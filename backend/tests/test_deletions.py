@@ -89,6 +89,21 @@ async def test_only_what_was_settled_before_the_day_is_found(
     assert waiting not in found
 
 
+async def test_a_handled_report_of_a_dish_is_found_and_erased(
+    contributions: ContributionRepository,
+) -> None:
+    for item_id in ("report_handled", "report_waiting"):
+        await contributions.report_dish(
+            item_id, PLACE, "unsuitable", lambda _: {"dish_name": "Salad"}, OLD
+        )
+    await contributions.review("report_handled", "approve", OLD)
+
+    assert await contributions.settled_before(YEAR_AGO) == ["report_handled"]
+    assert await contributions.erase("report_handled", settled_before=YEAR_AGO)
+    assert await contributions.get("report_handled") is None
+    assert await contributions.get("report_waiting") is not None
+
+
 async def test_erasing_takes_the_payload_and_the_log_with_it(
     contributions: ContributionRepository,
 ) -> None:

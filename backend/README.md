@@ -1751,7 +1751,17 @@ the operator's note, never a contribution's words or who sent it.
 - `POST /v1/reports` (no account; App Check on writes): body
   `{"restaurant": {"source", "platform_id"}, "reason"}` or
   `{"contribution_id", "reason"}`, reason one of `incorrect`, `closed`,
-  `offensive`, `spam`, `other`. 202 `{"received": true}`. A restaurant's
+  `offensive`, `spam`, `other`. Or a dish that was marked wrong (#543, D103):
+  `{"dish": {"name", "description"?, "category"?, "restaurant"?, "shown",
+  "contains"?}, "reason"}`, reason one of `unsuitable`, `suitable`,
+  `waiterLine`, `misread`, `other`; `shown` is `orderAsIs`, `modifiable`,
+  `nonKeto` or `unread`; `contains` (with `unsuitable` only) lists any of
+  `sugar`, `flour`, `dairy`, `egg`, `meat`, `fish`, `shellfish`. A dish's
+  reports gather in one `dishReport` item with their counts. With a
+  `restaurant` the stored menu's own words are kept (404 `dishNotFound` when
+  it does not list the dish), without one the words sent. Approving it
+  changes nothing on the map.
+  202 `{"received": true}`. A restaurant's
   reports gather in one queue item (`report_<hash>`), and the restaurant
   stays on the map. Reporting an approved contribution puts it in the queue
   (D63): a signed-in diner's app may send `Authorization: Bearer <Firebase

@@ -44,6 +44,8 @@ class DishCard extends StatefulWidget {
     this.worked,
     this.isUsual = false,
     this.onFeedback,
+    this.onReport,
+    this.reported = false,
     this.confirmations = 0,
     this.diet,
     super.key,
@@ -106,6 +108,16 @@ class DishCard extends StatefulWidget {
   /// hides the action, as every call site before it did. Offered on a
   /// green or yellow dish, and on any dish the person already marked.
   final ValueChanged<DishRow>? onFeedback;
+
+  /// Called with [row] to report that the dish was marked wrong (issue
+  /// #543). Null hides the flag, as in a build with no backend. Offered on
+  /// every dish with a verdict, a red one included, and on one that was not
+  /// read ([unclassified]); a menu nobody judged has no mark to report.
+  final ValueChanged<DishRow>? onReport;
+
+  /// Whether the person already reported the dish from this menu: the flag
+  /// is then filled and does nothing.
+  final bool reported;
 
   /// How many diners shared that the dish worked for them (issue #656), as
   /// Komeet's backend counts them. 0, the default, draws nothing, as every
@@ -178,6 +190,13 @@ class _DishCardState extends State<DishCard> {
         onFeedback != null &&
         worked == null &&
         (verdict == DishVerdict.orderAsIs || verdict == DishVerdict.modifiable);
+    final onReport = widget.onReport;
+    final reportButton = onReport == null
+        ? null
+        : _ReportButton(
+            dishName: dish.name,
+            onPressed: widget.reported ? null : () => onReport(row),
+          );
     final reason = analysis == null
         ? null
         : _reasonOf(analysis, Localizations.localeOf(context).languageCode);
@@ -294,7 +313,7 @@ class _DishCardState extends State<DishCard> {
                   )
                 else
                   StatusBadge(verdict: analysis.verdict),
-                if (showAddNote || showFeedbackAction)
+                if (showAddNote || showFeedbackAction || reportButton != null)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -309,6 +328,7 @@ class _DishCardState extends State<DishCard> {
                           focusNode: _noteFocus,
                           onPressed: () => widget.onEditNote!(row),
                         ),
+                      ?reportButton,
                     ],
                   ),
               ],
@@ -322,7 +342,14 @@ class _DishCardState extends State<DishCard> {
       textColumn = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const UnclassifiedBadge(),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [const UnclassifiedBadge(), ?reportButton],
+            ),
+          ),
           const SizedBox(height: 6),
           details,
         ],
@@ -906,6 +933,43 @@ class _FeedbackButton extends StatelessWidget {
         ),
         iconSize: 18,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+}
+
+/// The flag that reports a dish marked wrong (issue #543), announced with
+/// the dish's name. Filled, and doing nothing, once it was reported.
+class _ReportButton extends StatelessWidget {
+  const new({required this.dishName, required this.onPressed});
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// Opens the report sheet; null once the dish was reported.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final reported = onPressed == null;
+    return Tooltip(
+      message: reported ? l10n.dishReportDone : l10n.dishReportAction,
+      excludeFromSemantics: true,
+      child: IconButton(
+        onPressed: onPressed,
+        icon: Icon(
+          reported ? Icons.flag : Icons.outlined_flag,
+          semanticLabel: reported
+              ? l10n.dishReportDoneSemanticLabel(dishName)
+              : l10n.dishReportActionSemanticLabel(dishName),
+        ),
+        iconSize: 18,
+        color: scheme.onSurfaceVariant,
+        disabledColor: scheme.primary,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       ),

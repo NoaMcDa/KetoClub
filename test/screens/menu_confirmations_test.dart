@@ -10,6 +10,7 @@ import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
@@ -19,9 +20,11 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
+import 'package:ketoclub/widgets/dish_report_sheet.dart';
 
 import '../fakes/fake_app_dependencies.dart';
 import '../fakes/fake_dish_confirmation_client.dart';
+import '../fakes/fake_report_client.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
 
@@ -138,6 +141,42 @@ Future<void> _shareAndSave(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a dish of a menu on the map is reported with its menu, once '
+      '(issue #543)', (tester) async {
+    // Arrange
+    final fakes = FakeAppDependencies(startedAt: _t)
+      ..reportClient = FakeReportClient();
+    await _openMenu(tester, fakes);
+    final flag = find
+        .byTooltip(_en.dishReportAction, skipOffstage: false)
+        .first;
+    await tester.ensureVisible(flag);
+    await tester.pumpAndSettle();
+
+    // Act
+    await tester.tap(flag);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_en.dishReportWaiterLine));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(dishReportSendKey));
+    await tester.tap(find.byKey(dishReportSendKey));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(fakes.reportClient.dishReports, const <DishReport>[
+      DishReport(
+        name: 'Entrecote',
+        description: 'With fries',
+        category: 'Grill',
+        restaurant: _pin,
+        shown: DishVerdict.modifiable,
+        reason: DishReportReason.waiterLine,
+      ),
+    ]);
+    expect(find.text(_en.reportSent), findsOneWidget);
+    expect(find.byTooltip(_en.dishReportDone), findsOneWidget);
+  });
+
   group('Menu screen confirmations (issue #656)', () {
     testWidgets("a pin's menu shows the restaurant's and each dish's count, "
         'read once', (tester) async {

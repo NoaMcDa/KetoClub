@@ -6124,6 +6124,156 @@ abstract class AppLocalizations {
   /// **'Not checked for your preferences on this device.'**
   String get savedNotCheckedForYou;
 
+  /// No description provided for @dishReportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a wrong mark'**
+  String get dishReportAction;
+
+  /// No description provided for @dishReportActionSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Report that {dish} is marked wrong'**
+  String dishReportActionSemanticLabel(String dish);
+
+  /// No description provided for @dishReportDoneSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported {dish}'**
+  String dishReportDoneSemanticLabel(String dish);
+
+  /// No description provided for @dishReportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported this dish'**
+  String get dishReportDone;
+
+  /// No description provided for @dishReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong here?'**
+  String get dishReportTitle;
+
+  /// No description provided for @dishReportShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked in the app: {verdict}'**
+  String dishReportShown(String verdict);
+
+  /// No description provided for @dishReportShownModifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'With a change or a question'**
+  String get dishReportShownModifiable;
+
+  /// No description provided for @dishReportUnsuitable.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in it does not suit'**
+  String get dishReportUnsuitable;
+
+  /// No description provided for @dishReportSuitable.
+  ///
+  /// In en, this message translates to:
+  /// **'It does suit'**
+  String get dishReportSuitable;
+
+  /// No description provided for @dishReportWaiterLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The line for the waiter is wrong'**
+  String get dishReportWaiterLine;
+
+  /// No description provided for @dishReportMisread.
+  ///
+  /// In en, this message translates to:
+  /// **'The name or description was misread'**
+  String get dishReportMisread;
+
+  /// No description provided for @dishReportContains.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in it? (optional)'**
+  String get dishReportContains;
+
+  /// No description provided for @dishContentSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar'**
+  String get dishContentSugar;
+
+  /// No description provided for @dishContentFlour.
+  ///
+  /// In en, this message translates to:
+  /// **'Flour or bread'**
+  String get dishContentFlour;
+
+  /// No description provided for @dishContentDairy.
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy'**
+  String get dishContentDairy;
+
+  /// No description provided for @dishContentEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg'**
+  String get dishContentEgg;
+
+  /// No description provided for @dishContentMeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Meat or poultry'**
+  String get dishContentMeat;
+
+  /// No description provided for @dishContentFish.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish'**
+  String get dishContentFish;
+
+  /// No description provided for @dishContentShellfish.
+  ///
+  /// In en, this message translates to:
+  /// **'Shellfish'**
+  String get dishContentShellfish;
+
+  /// No description provided for @dishReportPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the dish, its mark and what you chose are kept, with the restaurant\'s name if the menu is on the map. Not who reported, and not your preferences.'**
+  String get dishReportPrivacy;
+
+  /// No description provided for @moderationKindDishReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong mark on a dish'**
+  String get moderationKindDishReport;
+
+  /// No description provided for @moderationDishShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown: {counts}'**
+  String moderationDishShown(String counts);
+
+  /// No description provided for @moderationDishContains.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporters say it holds: {counts}'**
+  String moderationDishContains(String counts);
+
+  /// No description provided for @moderationActionUphold.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the mistake'**
+  String get moderationActionUphold;
+
+  /// No description provided for @moderationUpholdNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This records the mistake so that it can be fixed. Nothing changes in the app by itself.'**
+  String get moderationUpholdNote;
+
   /// The limit on new menus and the pass (architecture.md D105).
   ///
   /// In en, this message translates to:
