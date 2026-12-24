@@ -2351,7 +2351,7 @@ earlier text: the file is the record of why.
 | D99 | [The sixth wording of the instructions to the model, not measured](docs/decisions/D99.md) | In force; not measured; off by default with the facts engine |
 | D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
-| D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
+| D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts, and lines added later wait for a yes; nothing is deployed |
 
 ---
 

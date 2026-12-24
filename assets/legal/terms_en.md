@@ -55,7 +55,7 @@ The app's owner may decline, correct or remove content that is wrong, unlawful o
 
 ## How to report
 
-A restaurant's page has "Report this restaurant", and a diner's line has "Report this line". No account is needed. The aim is to check every report within 48 hours. The restaurant stays on the map until the decision. A line stays too, unless an account marked as trusted reported it. The app sends no answer to the person who reported. If you want an answer, write through {contact}.
+A restaurant's page has "Report this restaurant", a diner's line has "Report this line", and each dish has a flag for reporting that it was marked wrong. No account is needed. The aim is to check every report within 48 hours. The restaurant stays on the map until the decision. A line stays too, unless an account marked as trusted reported it. The app sends no answer to the person who reported. If you want an answer, write through {contact}.
 
 ## Restaurants: correction or removal
 
