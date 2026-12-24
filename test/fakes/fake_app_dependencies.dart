@@ -11,6 +11,7 @@ import 'fake_app_logger.dart';
 import 'fake_auth_service.dart';
 import 'fake_clock.dart';
 import 'fake_connectivity.dart';
+import 'fake_contact_client.dart';
 import 'fake_dish_confirmation_client.dart';
 import 'fake_external_link_opener.dart';
 import 'fake_location_service.dart';
@@ -142,7 +143,7 @@ final class FakeAppDependencies {
   FakeMapTileService mapFileTiles = FakeMapTileService(isConfigured: false);
 
   /// Whether the app is built as one with a Komeet backend, which picks
-  /// the consent text and the terms page's paragraphs (issue #604).
+  /// the consent text.
   bool backendConfigured = false;
 
   /// The contributor sign-in (architecture.md D50); configured, offering
@@ -191,6 +192,12 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// The contact form (D102); it takes every message by default.
+  FakeContactClient contactClient = FakeContactClient();
+
+  /// Who runs Komeet, on the legal pages (D102): an invented name.
+  String operatorName = 'Example Person';
+
   /// Whether the build offers the dietary preferences (D64); false by
   /// default, as in every build until the menu and the map follow them.
   bool dietPreferencesEnabled = false;
@@ -235,5 +242,7 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    contactClient: contactClient,
+    operatorName: operatorName,
   );
 }

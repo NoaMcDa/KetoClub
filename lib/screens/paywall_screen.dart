@@ -4,7 +4,6 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/utils/paywall_milestones.dart';
@@ -13,6 +12,7 @@ import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
@@ -319,13 +319,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         Navigator.of(context).pushNamed(termsRoutePath),
                     child: Text(l10n.termsTitle),
                   ),
-                  // No privacy policy page exists yet (#659); the terms
-                  // page is where the app says what leaves the device.
                   TextButton(
                     key: paywallPrivacyKey,
                     onPressed: () =>
-                        Navigator.of(context).pushNamed(termsRoutePath),
-                    child: Text(l10n.settingsAboutPrivacy),
+                        Navigator.of(context).pushNamed(privacyRoutePath),
+                    child: Text(l10n.privacyTitle),
                   ),
                 ],
               ),

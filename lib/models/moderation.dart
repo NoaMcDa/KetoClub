@@ -63,6 +63,10 @@ enum ReviewAction {
 /// never shown to anyone.
 const String restaurantReportKind = 'restaurantReport';
 
+/// The kind of a report that a dish was marked wrong (issue #543, D103):
+/// one queue item per dish, never shown to anyone.
+const String dishReportKind = 'dishReport';
+
 /// The kind of an upload that would replace the menu of a restaurant
 /// already on the map (architecture.md D62): it waits for the owner, and
 /// the menu on the map stays until she approves it.
@@ -141,6 +145,18 @@ final class ModerationItem {
 
   /// Whether it is a restaurant's report.
   bool get isRestaurantReport => kind == restaurantReportKind;
+
+  /// Whether it is a report that a dish was marked wrong (D103).
+  bool get isDishReport => kind == dishReportKind;
+
+  /// The counts [content] holds under [key], by name; empty for none.
+  Map<String, int> counts(String key) => switch (content[key]) {
+    final Map<String, Object?> values => <String, int>{
+      for (final MapEntry(:key, :value) in values.entries)
+        if (value is int) key: value,
+    },
+    _ => const <String, int>{},
+  };
 
   /// Whether it is a menu that would replace one on the map (D62).
   bool get isMenuReplacement => kind == menuReplacementKind;

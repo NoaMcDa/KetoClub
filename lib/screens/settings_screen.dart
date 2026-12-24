@@ -10,7 +10,6 @@ import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/my_suggestions_screen.dart';
 import 'package:ketoclub/screens/support_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -26,6 +25,7 @@ import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_card.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -64,6 +64,9 @@ const Key aboutTermsKey = Key('settingsAboutTerms');
 /// The About section's collapsed privacy disclosure (issue #258).
 const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 
+/// The contact form's row in the About section (architecture.md D102).
+const Key aboutContactKey = Key('settingsAboutContact');
+
 /// The About section's "Support Komeet" row (issue #676), which opens
 /// the Support page at [supportRoutePath].
 const Key aboutSupportKey = Key('settingsAboutSupport');
@@ -93,7 +96,8 @@ final Uri reportProblemUri = Uri.parse(
 /// its clearing (architecture.md §6.6, §11, §12, §13), and last an
 /// "About" group
 /// (issue #258): the app version, the open-source licences, the terms of
-/// use (issue #604), the privacy text and where to report a problem.
+/// use (issue #604), the privacy policy, the contact form (D102) and where to
+/// report a problem.
 ///
 /// Reads its [SettingsController] from `provider` and calls
 /// [SettingsController.load] once, after the first frame, the same way
@@ -166,12 +170,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The app version, null until [AppInfo.load] answers or when it cannot.
   AppVersion? _version;
 
-  /// Opens the consent disclosure from outside its own tile: About's
-  /// Privacy row (issue #592).
+  /// Whether the consent disclosure is open, for its header's semantics.
   final ExpansibleController _consentExpansion = ExpansibleController();
-
-  /// Marks the consent section, so it can be scrolled into view.
-  final GlobalKey _consentSectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -191,19 +191,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _consentExpansion.dispose();
     super.dispose();
-  }
-
-  /// Expands the consent disclosure and scrolls it to the top of the view
-  /// (issue #592): About's Privacy row leads to it rather than repeat it.
-  Future<void> _revealConsent() async {
-    _consentExpansion.expand();
-    final section = _consentSectionKey.currentContext;
-    if (section == null) return;
-    await Scrollable.ensureVisible(
-      section,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
   }
 
   /// Reads the version after the first frame (issue #258), never from a
@@ -360,10 +347,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The "About" group (issue #258), last on the screen: the version and
   /// build, the open-source licences (Komeet's own themed page, issue
   /// #611, which also lists the font licence `main.dart` registers), the
-  /// terms of use (issue #604, D42: what using the app accepts, which the
-  /// first-launch banner used to say), the privacy text — the consent
-  /// section's own copy, behind a collapsed disclosure — and a link to the
-  /// issue tracker.
+  /// terms of use (issue #604, D42: what using the app accepts), the privacy
+  /// policy and the contact form (D102), and a link to the issue tracker.
   Widget _aboutSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -420,16 +405,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pushNamed(context, termsRoutePath),
             ),
-            // Leads to the consent text rather than repeating it (issue
-            // #592): the same long text twice on one screen read as two.
-            // Its arrow points up the page, where that text opens (issue
-            // #628): a chevron is the mark of the rows that open a page.
             ListTile(
               key: aboutPrivacyKey,
               leading: const Icon(Icons.privacy_tip_outlined),
-              title: Text(l10n.settingsAboutPrivacy),
-              trailing: const Icon(Icons.arrow_upward),
-              onTap: () => unawaited(_revealConsent()),
+              title: Text(l10n.privacyTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, privacyRoutePath),
+            ),
+            ListTile(
+              key: aboutContactKey,
+              leading: const Icon(Icons.mail_outline),
+              title: Text(l10n.contactTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, contactRoutePath),
             ),
             ListTile(
               key: aboutReportKey,
@@ -496,8 +484,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Unticking it here sets consent to false, stops any dish text from
   /// leaving the device, and says so in a snack bar. The disclosure
   /// follows whether the build has a Komeet backend (D32): see
-  /// [_consentBody]. Where a position goes is on the terms page only
-  /// (issue #604).
+  /// [_consentBody]. Where a position goes is in the privacy
+  /// policy only (issue #604).
   Widget _consentSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -505,7 +493,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     final busy = controller.isBusy;
     return Column(
-      key: _consentSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsAiPrivacy),

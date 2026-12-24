@@ -13,6 +13,7 @@ What the repository holds for it:
 |---|---|
 | `deploy/firebase-hosting/build.sh` | Runs `flutter build web --release --csp --no-web-resources-cdn` with the `KETOCLUB_*` variables as `--dart-define`s, and writes `build/firebase.json`. Uploads nothing |
 | `deploy/firebase-hosting/web_headers.py` | Writes `firebase.json`: the folder to upload, the rewrite, the Content-Security-Policy for this build (#707) and the other security headers. Python 3 standard library only |
+| `deploy/firebase-hosting/contact.rules` | Who may do what in the contact form's database: anyone adds a message, nobody reads one (D102). `test_contact_rules.py` checks them on the emulator, in CI too |
 | `deploy/firebase-hosting/check.sh` | What CI runs on these (the `Cloud Run deploy scripts` job): shellcheck, the policy's unit tests, `build.sh` against a stand-in `flutter` |
 | `.github/workflows/deploy.yml` | The one way to deploy, by hand and with the owner's approval (`docs/DEPLOY_CLOUD_RUN.md` section 17). Its `web` job builds and uploads |
 | `web/splash.css`, `web/splash.js` | The splash's style and its removal, moved out of `index.html` so the page has no inline style or script and the policy can forbid both (#707) |
@@ -33,7 +34,8 @@ also turns on the Firebase and Hosting APIs in the **server's** project: the
 deploy account lives there, and Google checks a request in
 [its account's project](https://docs.cloud.google.com/docs/quotas/quota-project).
 Both are free. It stops if
-the project has a billing account. Google's project names are unique in the
+the project has a billing account. In the same step it makes the contact form's
+database in this project and releases its rules (section 6). Google's project names are unique in the
 world: if `ketoclub-web` is taken, give it another and use that one everywhere
 below.
 
@@ -55,6 +57,7 @@ stay out of git like the rest of the build's configuration:
 |---|---|
 | `WEB_PROJECT_ID` | **Required.** The project of step 1. The server's deploy reads it too, for its CORS |
 | `KETOCLUB_BACKEND_URL` | **Required.** The Cloud Run URL (`docs/DEPLOY_CLOUD_RUN.md` step 6), `https://…run.app`, or the backend's own domain. `build.sh` stops without it |
+| `KETOCLUB_CONTACT_URL` | Leave unset. `build.sh` makes the contact form's address from `WEB_PROJECT_ID` (D102) |
 | `KETOCLUB_MAP_TILE_URL`, `KETOCLUB_MAP_ATTRIBUTION` | Only to use another tile server than OpenStreetMap's. The policy names whatever this is |
 | `KETOCLUB_MAP_TILE_ALT_URLS` | Only before switching the map's tiles on the backend (`MAP_TILE_URL_TEMPLATE`, D63): the tile servers it may switch to, separated by spaces or commas. The policy names each one too, so a browser can fetch them; a server it does not name draws no tiles. Not passed to Flutter |
 | `KETOCLUB_TIP_URL` | As for the phones (`docs/TIPS_SETUP.md`) |
@@ -63,6 +66,16 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_APPLE_SIGN_IN` | Leave unset, which is `false`: sign-in is Google only (D70). `true` adds Apple, after the Apple part of `docs/ACCOUNTS_SETUP.md` |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
 | `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64). They go on together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18) |
+
+**One secret**, on the **Secrets** tab beside the variables:
+`KETOCLUB_OPERATOR_NAME`, **required**: the full name of the person who runs
+Komeet, for the privacy policy and the terms (D102). Everybody who opens those
+pages can read it. It is a secret only so that this public repository and its logs
+do not show it.
+
+`build.sh` also stops while a text in `assets/legal/` still has a place in square
+brackets, and when the privacy policy does not name the company in
+`KETOCLUB_FACTS_PROVIDER`.
 
 The deploy also saves the map's restaurants to `/map_restaurants.json`, so the
 map has pins while the server wakes or is down (D72). It needs no variable: the
@@ -123,6 +136,7 @@ docstring is the reference. In short, for a build with no Firebase:
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval';
 style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
 font-src 'self'; connect-src 'self' <backend> https://tile.openstreetmap.org
+https://firestore.googleapis.com/v1/projects/<web project>/
 https://photon.komoot.io https://fonts.gstatic.com blob:; worker-src 'self';
 manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self';
 form-action 'none'; frame-ancestors 'none'
@@ -139,6 +153,8 @@ Why each exception is there:
 - `connect-src`: the backend; OpenStreetMap's tiles (the map fetches them,
   so `connect-src`, not `img-src`; OpenStreetMap's tile policy asks for a
   `Referer`, so `Referrer-Policy` is `strict-origin-when-cross-origin`);
+  the contact form's database, by the path of its one project and not all of
+  Google's address (D102);
   Photon, the street and place search (D28); `fonts.gstatic.com`, where
   Flutter fetches fallback fonts (emoji, and any script the bundled fonts
   lack); `blob:`, how a picked photo's bytes are read.
@@ -176,7 +192,8 @@ reports.
 ## 5. Checking a build locally
 
 ```bash
-KETOCLUB_BACKEND_URL=http://127.0.0.1:8000 deploy/firebase-hosting/build.sh
+KETOCLUB_BACKEND_URL=http://127.0.0.1:8000 WEB_PROJECT_ID=demo-ketoclub \
+  KETOCLUB_OPERATOR_NAME="Example Person" deploy/firebase-hosting/build.sh
 npx firebase-tools@15.39.0 emulators:start --only hosting \
   --config build/firebase.json --project demo-ketoclub   # no account needed
 ```
@@ -224,3 +241,38 @@ script all answered with every header, and the menu's address with the app.
 
 Not checked: an upload to a real Firebase project, a real Firebase sign-in popup or reCAPTCHA
 token, Safari and Firefox.
+
+## 6. The contact form (D102)
+
+`/contact` writes each message to the collection `contact_messages` of the
+Firestore database in the web app's project. It needs no account and not our
+server, so it works when the $10 off switch has closed the server.
+
+- **To read the messages:**
+  `https://console.firebase.google.com/project/<WEB_PROJECT_ID>/firestore`. There
+  is no email when one arrives, so look once a day. `reply_to` is where to answer.
+- **To delete one:** the three dots beside it → **Delete document**. Do it when
+  the time in the privacy policy has passed. There is no backup.
+- **To change the rules:** edit `deploy/firebase-hosting/contact.rules` in a
+  reviewed commit, then run `deploy/cloud_setup.sh` again. It sees that the live
+  rules differ and asks for a yes. An upload of the site does not change them.
+- **If a script floods it:** the free plan stops at 20,000 writes a day, for
+  everybody together, and the form says that it is full until the next day.
+  Nobody is charged. `contact.rules` says how to close the form at once, and
+  `docs/decisions/D102.md` what App Check would take.
+
+If `cloud_setup.sh` could not make the database, make it by hand: the address
+above → **Create database**, location `me-west1`, **production mode**. Say no to
+the paid plan (Blaze). Then run the script again, for the rules.
+
+To run the rules' tests, with a Firestore emulator on port 8080:
+
+```bash
+cd deploy/firebase-hosting
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 python3 -m unittest test_contact_rules
+```
+
+Checked on 2026-12-24: a release build in headless Chrome, with every header of
+`build/firebase.json`, sent a message to Google's emulator on the same computer.
+Not checked: a message to the real database, and whether
+Google makes a database from the command line in a project with no card.

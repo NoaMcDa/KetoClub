@@ -14,7 +14,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -25,6 +24,7 @@ import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
@@ -1108,7 +1108,6 @@ void main() {
         expect(body, contains('משותף עם אחרים רק אם'));
         expect(body, isNot(contains('נשמרים')));
       }
-      expect(_en.termsMenusKept, contains('choose to share it'));
       // The install id goes out with a confirmation alone (D74), and no claim
       // that nothing is collected while the server may keep dish text.
       expect(
@@ -1204,52 +1203,33 @@ void main() {
       expect(find.byType(LicensePage), findsNothing);
     });
 
-    testWidgets('privacy row opens the on-device consent text with no '
-        'backend, shown once and in view (issue #592)', (tester) async {
-      // Arrange
-      await _pump(tester, _controllerFor());
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
-      expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
+    for (final (name, key, path) in [
+      ('privacy', aboutPrivacyKey, privacyRoutePath),
+      ('contact', aboutContactKey, contactRoutePath),
+    ]) {
+      testWidgets('the $name row opens its page (D102)', (tester) async {
+        // Arrange
+        final pushed = <String>[];
+        await _pump(tester, _controllerFor(), pushedRoutes: pushed);
+        await tester.pumpAndSettle();
+        pushed.clear();
+        await tester.ensureVisible(find.byKey(key));
+        expect(
+          find.descendant(
+            of: find.byKey(key),
+            matching: find.byIcon(Icons.chevron_right),
+          ),
+          findsOneWidget,
+        );
 
-      // Act
-      await tester.tap(find.byKey(aboutPrivacyKey));
-      await tester.pumpAndSettle();
+        // Act
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
 
-      // Assert: the consent section's own text, not a second copy.
-      final body = find.text(_en.settingsConsentBodyOnDevice);
-      expect(body, findsOneWidget);
-      expect(
-        find.descendant(of: find.byKey(consentDisclosureKey), matching: body),
-        findsOneWidget,
-      );
-      expect(tester.getRect(body).top, greaterThanOrEqualTo(0));
-      expect(tester.getRect(body).top, lessThan(600));
-    });
-
-    testWidgets('only the rows that open a page have a chevron: the privacy '
-        "row's arrow points up the page, where its text opens (issue #628)", (
-      tester,
-    ) async {
-      // Arrange
-      await _pump(tester, _controllerFor());
-      await tester.pumpAndSettle();
-
-      /// The icons of the About row keyed [key].
-      Finder icon(Key key, IconData data) =>
-          find.descendant(of: find.byKey(key), matching: find.byIcon(data));
-
-      // Assert
-      expect(icon(aboutLicencesKey, Icons.chevron_right), findsOneWidget);
-      expect(icon(aboutTermsKey, Icons.chevron_right), findsOneWidget);
-      expect(icon(aboutPrivacyKey, Icons.chevron_right), findsNothing);
-      expect(icon(aboutPrivacyKey, Icons.arrow_upward), findsOneWidget);
-      // The consent text it opens is above the row.
-      expect(
-        tester.getTopLeft(find.byKey(consentDisclosureKey)).dy,
-        lessThan(tester.getTopLeft(find.byKey(aboutPrivacyKey)).dy),
-      );
-    });
+        // Assert
+        expect(pushed, [path]);
+      });
+    }
 
     for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
       testWidgets('the consent disclosure is announced as a button that says '
@@ -1296,22 +1276,6 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       });
     }
-
-    testWidgets('privacy row opens the server text with a backend', (
-      tester,
-    ) async {
-      // Arrange
-      await _pump(tester, _controllerFor(), backendConfigured: true);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
-
-      // Act
-      await tester.tap(find.byKey(aboutPrivacyKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
-    });
 
     for (final provider in [null, 'Example AI']) {
       testWidgets('the consent text names who else reads the dishes: '
@@ -1365,7 +1329,6 @@ void main() {
           else
             _en.settingsConsentBodyOnDevice,
         ]);
-        expect(find.text(_en.termsLocationMap), findsNothing);
       });
     }
 

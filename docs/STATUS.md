@@ -37,7 +37,9 @@ the launch is GitHub epic #851.
 
 **Keton**
 
-- Delivery mode (#542) and learning from use (#543).
+- Delivery mode (#542) and training on what diners report (#543,
+  not planned while Haiku reads the dishes, D93).
+- The app cannot send a report of a wrong dish yet. The server takes it (D103).
 - A measurement on dishes that mix Hebrew and English (#534). Running it on a phone
   is research only (#508).
 
@@ -49,7 +51,9 @@ the launch is GitHub epic #851.
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
   placeholder.
 - Restaurant ratings, points and a list of top contributors (#661, #663).
-- A privacy policy page (#659).
+- The owner approved the privacy policy and the terms on 2026-12-24. No lawyer has
+  read them. Their date is not filled in, and the web build stops until it is. The
+  contact form has run only against Google's emulator (#659, D102).
 - The app ids and store product ids are not settled for a release (D66, #844).
 - Nobody has searched for logos similar to the new one (D79, #869).
 

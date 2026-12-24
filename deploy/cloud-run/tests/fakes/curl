@@ -7,6 +7,28 @@ set -euo pipefail
 echo "curl $*" >>"${FAKE_LOG}"
 # Firestore's security rules (firestore_setup.sh): a new ruleset has a
 # name, and the release exists when $FAKE_RELEASE is set.
+# With $FAKE_STATE (cloud_setup.sh) it remembers: the rules uploaded for each
+# project, and that they were released.
+if [[ -n "${FAKE_STATE:-}" && "$*" =~ firebaserules.googleapis.com/v1/projects/([a-z0-9-]+)/(rulesets|releases) ]]; then
+  rules="${FAKE_STATE}.rules-${BASH_REMATCH[1]}" what="${BASH_REMATCH[2]}"
+  for word in "$@"; do [[ "${word}" != @*.json ]] || data="${word#@}"; done
+  if [[ "${what}" == rulesets && -n "${data:-}" ]]; then
+    cp "${data}" "${rules}"
+    echo "{\"name\":\"projects/${BASH_REMATCH[1]}/rulesets/r-1\"}"
+  elif [[ "${what}" == rulesets ]]; then
+    cat "${rules}"
+  elif [[ -n "${data:-}" ]]; then
+    echo "rules released ${BASH_REMATCH[1]}" >>"${FAKE_STATE}"
+  elif ! grep -q "^rules released ${BASH_REMATCH[1]}$" "${FAKE_STATE}"; then
+    [[ "$*" != *"%{http_code}"* ]] || printf 404
+    [[ "$*" != *--fail* ]] || exit 22
+  elif [[ "$*" == *"%{http_code}"* ]]; then
+    printf 200
+  else
+    echo "{\"rulesetName\":\"projects/${BASH_REMATCH[1]}/rulesets/r-1\"}"
+  fi
+  exit 0
+fi
 case "$*" in
 *"/releases/cloud.firestore"*"%{http_code}"* | *"%{http_code}"*"/releases/cloud.firestore"*)
   if [[ -n "${FAKE_RELEASE:-}" ]]; then printf 200; else printf 404; fi

@@ -122,6 +122,10 @@ holds the names of removed classes that may not come back.
 - No text literal reaches `Text()`, and no colour is written outside `theme/`.
   Tests check both. New copy goes in both ARB files, then run
   `flutter gen-l10n` and commit `l10n/generated/`.
+- The privacy policy and the terms are the owner's texts in `assets/legal/`, in
+  two languages. Change no word there without her yes, and never write the name
+  of the person who runs Komeet in them: `{operator}` is filled in from the build
+  (D102). When what the app sends or keeps changes, the policy must change too.
 - Hebrew copy follows `test/l10n/hebrew_wording_test.dart`: buttons are action
   nouns, the diet is "קיטו", the app is "Komeet". Use directional insets and
   alignment, never left and right.

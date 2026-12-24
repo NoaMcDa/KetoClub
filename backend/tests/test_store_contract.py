@@ -737,9 +737,11 @@ async def test_take_down_removes_a_place_under_every_source(store: Store) -> Non
     await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
     await _put(store, "scan/other", at=JAFFA)
 
+    assert await store.menus.held("scan", "place/osm:node/9") == 2
     gone = await store.menus.take_down("scan", "place/osm:node/9")
 
     assert gone.menus == 2
+    assert await store.menus.held("scan", "place/osm:node/9") == 0
     assert _cell(TEL_AVIV) in gone.cells
     assert _cell(TEL_AVIV)[: geohash.CLUSTER_PRECISION] in gone.cells
     assert await store.menus.get("scan", "place/osm:node/9") is None

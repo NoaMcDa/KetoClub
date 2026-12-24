@@ -465,18 +465,31 @@ web_has_no_card() {
   *) stop "Google did not say whether ${WEB_PROJECT} has a billing account. Run the script again in a few minutes." ;;
   esac
 }
+# The contact form's messages (D102) are in the project with no card, so that
+# they arrive when the spending limit has closed the server, and can never
+# cost money.
+readonly CONTACT_DATABASE="(default)"
+readonly CONTACT_RULES="${DEPLOY_DIR}/../firebase-hosting/contact.rules"
+contact_database_exists() {
+  gcloud firestore databases describe --project "${WEB_PROJECT}" \
+    --database "${CONTACT_DATABASE}" >/dev/null 2>&1
+}
 ready_web() {
   project_exists "${WEB_PROJECT}" &&
     gcloud services list --enabled --project "${WEB_PROJECT}" \
       --filter config.name=firebasehosting.googleapis.com \
       --format 'value(config.name)' 2>/dev/null | grep -q . &&
     has_role "serviceAccount:${DEPLOYER_SA}" roles/firebasehosting.admin \
-      projects get-iam-policy "${WEB_PROJECT}"
+      projects get-iam-policy "${WEB_PROJECT}" &&
+    contact_database_exists &&
+    firestore_rules_released "${WEB_PROJECT}" "${CONTACT_DATABASE}" "${CONTACT_RULES}"
 }
 ask_web() { refuse_second_project "${WEB_PROJECT}" "${WEB_TITLE}"; }
 about_web() {
   about_project "${WEB_PROJECT}"
   echo "  and lets approved uploads from GitHub reach it."
+  echo "  It also makes the contact form's database there."
+  echo "  Anyone can send a message. Only you can read them."
   echo "Can it cost money? Never. It has no card."
   echo "  After 10 GB of visits in a month the site rests"
   echo "  until the next month."
@@ -500,6 +513,18 @@ make_web() {
     roles/firebasehosting.admin; do
     grant_project_role "serviceAccount:${DEPLOYER_SA}" "${role}" "${WEB_PROJECT}"
   done
+  make_contact_database
+}
+make_contact_database() {
+  with_retries gcloud services enable --project "${WEB_PROJECT}" \
+    firestore.googleapis.com firebaserules.googleapis.com
+  if ! contact_database_exists; then
+    with_retries gcloud firestore databases create --project "${WEB_PROJECT}" \
+      --database "${CONTACT_DATABASE}" --location "${FIRESTORE_LOCATION}" \
+      --type firestore-native --delete-protection ||
+      stop "Google did not make the contact form's database. Make it by hand, and give no card: open https://console.firebase.google.com/project/${WEB_PROJECT}/firestore , choose Create database, the location ${FIRESTORE_LOCATION} and production mode. If the project is not in Firebase yet, first add it there (Add Firebase to Google Cloud project). If it offers a paid plan (Blaze), say no. Then run the script again."
+  fi
+  release_firestore_rules "${WEB_PROJECT}" "${CONTACT_DATABASE}" "${CONTACT_RULES}"
 }
 
 # --- Go -------------------------------------------------------------------------
@@ -555,6 +580,13 @@ item "Switch on the web app's hosting." \
   "Choose ${WEB_PROJECT}. Say no to Analytics." \
   "Then Build > Hosting > Get started." \
   "If it offers a paid plan (Blaze), say no."
+item "Tell GitHub your full name, for the legal pages." \
+  "Open ${github}/secrets/actions" \
+  "New repository secret: KETOCLUB_OPERATOR_NAME" \
+  "A secret, so that no public log shows it."
+item "Read the contact form's messages here, once a day:" \
+  "https://console.firebase.google.com/project/${WEB_PROJECT}/firestore" \
+  "Nothing tells you that one arrived."
 item "Keep only the last 10 uploads of the web app." \
   "In Hosting: Release storage settings > 10."
 if ! secret_exists "${ADMIN_TOKEN_SECRET}"; then

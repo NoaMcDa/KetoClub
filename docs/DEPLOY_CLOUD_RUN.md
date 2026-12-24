@@ -310,7 +310,7 @@ uploads nothing. Run it again at any time: a finished step is only looked at.
 | 4 | The database | `firestore_setup.sh` | step 3b |
 | 5 | The emails | `alerts_setup.sh` | step 7b |
 | 6 | The link between GitHub and Google | | section 17 |
-| 7 | The web app's own project, with no card | | `docs/DEPLOY_WEB.md` |
+| 7 | The web app's own project, with no card, and the contact form's database in it | | `docs/DEPLOY_WEB.md` |
 
 It makes nothing after step 2 unless the limit is complete: the budget
 exists, it may tell the switch, and the switch is running for real. It stops

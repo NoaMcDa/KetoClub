@@ -9,6 +9,7 @@ import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/widgets/account_failure_copy.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:provider/provider.dart';
 
 /// The Google button on [SignInSheet].
@@ -116,7 +117,12 @@ class _SignInSheetState extends State<SignInSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            // Read before the person signs in: who keeps the email, the age,
+            // and the two texts (architecture.md D102).
+            Text(l10n.accountSignInLegal, style: theme.textTheme.bodySmall),
+            const LegalLinks(except: contactRoutePath),
+            const SizedBox(height: 12),
             if (!controller.isAvailable)
               AppNotice.info(message: l10n.accountUnavailable)
             else if (busy)

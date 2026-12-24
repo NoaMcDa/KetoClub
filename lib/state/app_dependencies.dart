@@ -9,6 +9,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
@@ -137,7 +138,9 @@ class AppDependencies {
   /// [dietPreferencesEnabled] defaults to false: no picker, no Settings
   /// card and no first-run question; `di.dart` passes the build's flag
   /// (D64). [menuFacts] defaults to [NoMenuFactsService], which has none and
-  /// sends nothing.
+  /// sends nothing. [operatorName] defaults to empty, which the legal pages
+  /// show as a marker, and [contactClient] to [NoContactClient], which
+  /// sends nothing; `di.dart` passes the build's (D102).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -182,6 +185,8 @@ class AppDependencies {
     this.suggestionClient = const NoSuggestionClient(),
     this.dietPreferencesEnabled = false,
     this.factsProvider,
+    this.operatorName = '',
+    this.contactClient = const NoContactClient(),
     this.menuFacts = const NoMenuFactsService(),
   });
 
@@ -371,9 +376,16 @@ class AppDependencies {
   final bool dietPreferencesEnabled;
 
   /// The company whose model reads the dishes for those preferences, which
-  /// the privacy text and the terms name (issue #812); null when no dish is
+  /// the privacy text in Settings names (issue #812); null when no dish is
   /// sent to one.
   final String? factsProvider;
+
+  /// The full name of the person who runs Komeet, for the privacy policy and
+  /// the terms (architecture.md D102). Empty when the build does not say.
+  final String operatorName;
+
+  /// Sends a message to Komeet's owner, apart from the backend (D102).
+  final ContactClient contactClient;
 
   /// Reads what each dish of a menu holds, for the preferences other than
   /// keto (D64).

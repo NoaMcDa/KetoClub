@@ -87,9 +87,9 @@
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
   "settingsConsentBody": "Analysis by Komeet's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet's server, which analyses them itself. Pages you scan, and the address of a restaurant's website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant's name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.",
-  "factsProviderNote": "One exception: when you open a menu, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.",
+  "factsProviderNote": "One exception: when you open a menu, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.",
   "@factsProviderNote": {
-    "description": "Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.",
+    "description": "Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.",
     "placeholders": {
       "provider": {
         "type": "String"
@@ -106,45 +106,61 @@
   "@consentTurnedOffOnDevice": {
     "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604)."
   },
+  "privacyTitle": "Privacy policy",
+  "@privacyTitle": {
+    "description": "The privacy policy page's title, its row in Settings, About, and its link (architecture.md D102). The text itself is in assets/legal/."
+  },
+  "legalLoadFailed": "This text could not be loaded. Check your internet connection and try again.",
+  "legalOperatorMissing": "[full name]",
+  "@legalOperatorMissing": {
+    "description": "In the legal texts, in place of the operator's name in a build that was not given one (KETOCLUB_OPERATOR_NAME). Never seen in a published build."
+  },
+  "legalContactLink": "the contact form",
+  "@legalContactLink": {
+    "description": "The link to the contact form inside a sentence of the legal texts: 'Contact: …', 'Ask through …'."
+  },
+  "legalPrivacyLink": "privacy policy",
+  "@legalPrivacyLink": {
+    "description": "The link to the privacy policy inside a sentence of the terms: 'What happens to personal information is in the …'."
+  },
+  "contactTitle": "Contact us",
+  "@contactTitle": {
+    "description": "The contact form's title, its row in Settings, About, and its link (architecture.md D102)."
+  },
+  "contactIntro": "For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.",
+  "contactUnavailable": "This version of Komeet has no contact form, so no message can be sent from it.",
+  "contactKindHeading": "What is it about?",
+  "contactKindPrivacy": "My personal details",
+  "contactKindRestaurant": "Correcting or removing a restaurant",
+  "contactKindOther": "Something else",
+  "contactHintPrivacy": "Say what you ask for: to see, correct or delete the details kept about you.",
+  "contactHintRestaurant": "Write the restaurant's name and address, your role in it, and what should be corrected or removed.",
+  "contactHintOther": "If something did not work, say on which page and on which device.",
+  "contactMessageLabel": "Message",
+  "contactReplyLabel": "Email address for the reply (optional)",
+  "contactReplyHint": "Without an address we cannot answer you.",
+  "contactKept": "What is kept: the message, what it is about, the address for the reply if you gave one, the app's language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet's owner reads the messages and uses them only to handle them and to answer.",
+  "@contactKept": {
+    "description": "On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D102)."
+  },
+  "contactSend": "Send",
+  "contactSending": "Sending…",
+  "contactSent": "The message arrived. The answer will come to the address you gave.",
+  "contactSentNoReply": "The message arrived. You gave no address, so there will be no answer.",
+  "contactProblemEmpty": "Write a message first.",
+  "contactProblemTooLong": "The message is too long. It can hold up to {max} characters.",
+  "@contactProblemTooLong": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "contactProblemReply": "The address does not look like an email address. Correct it, or leave it empty.",
+  "contactFailureUnreachable": "The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.",
+  "contactFailureTimeout": "No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.",
+  "contactFailureFull": "The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.",
+  "contactFailureRefused": "The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.",
+  "contactFailureBadResponse": "Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.",
   "termsTitle": "Terms of use",
   "@termsTitle": {
-    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page."
-  },
-  "termsIntro": "Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.",
-  "termsMenusHeading": "Menus and their analysis",
-  "termsMenusServer": "Analysis by Komeet's server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet's server the menu's dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant's website, and the server analyses the menu itself.",
-  "@termsMenusServer": {
-    "description": "Terms of use, a build with Komeet's server (D25, D32, D42)."
-  },
-  "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant's website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
-  "@termsMenusKept": {
-    "description": "Terms of use, a build with Komeet's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
-  },
-  "termsMenusInstallId": "When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
-  "@termsMenusInstallId": {
-    "description": "Terms of use, a build with Komeet's server: the install id goes out only with a dish confirmation, so that one device counts once (D74)."
-  },
-  "termsMenusTurnOff": "You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet's server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet's own rules judge menus on this device instead.",
-  "@termsMenusTurnOff": {
-    "description": "Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.",
-    "placeholders": { "section": { "type": "String" } }
-  },
-  "termsMenusOnDevice": "This version of Komeet is not connected to Komeet's server, so every menu is analysed on this device by Komeet's own rules and no dish text leaves it. There are no analytics.",
-  "@termsMenusOnDevice": {
-    "description": "Terms of use, a build with no server (D32)."
-  },
-  "termsLocationHeading": "Your position",
-  "termsLocationMap": "The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.",
-  "@termsLocationMap": {
-    "description": "Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44)."
-  },
-  "termsStreetSearchServer": "A street search sends what you type to Komeet's server and to Photon, an OpenStreetMap search service.",
-  "@termsStreetSearchServer": {
-    "description": "Terms of use, on any device with Komeet's server (D28)."
-  },
-  "termsStreetSearchDirect": "A street search sends what you type to Photon, an OpenStreetMap search service.",
-  "@termsStreetSearchDirect": {
-    "description": "Terms of use, on any device with no server (D28)."
+    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D102)."
   },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Match my device",
@@ -177,7 +193,6 @@
     "description": "Under a package's name on the open-source licences page: how many licences it has (#611).",
     "placeholders": { "count": { "type": "num" } }
   },
-  "settingsAboutPrivacy": "Privacy",
   "settingsAboutReport": "Report a problem",
   "settingsAboutReportHint": "Opens Komeet's issue tracker on GitHub",
   "settingsAboutLinkFailed": "Could not open the link.",
@@ -551,7 +566,7 @@
   "namePlaceByHandStreetLabel": "Street and number",
   "namePlaceBackToList": "Back to the list of places",
   "namePlaceCheckingMap": "Checking the map…",
-  "namePlaceOnMapNote": "This restaurant is already on the map with a menu from {date}. Yours will replace it.",
+  "namePlaceOnMapNote": "This restaurant is already on the map with a menu from {date}. Yours will replace it after Komeet's owner approves it.",
   "@namePlaceOnMapNote": {
     "placeholders": { "date": { "type": "String" } }
   },
@@ -1263,7 +1278,7 @@
   "reportRestaurantAction": "Report this restaurant",
   "@reportRestaurantAction": {"description": "On a restaurant's page: opens the sheet that reports the restaurant to Komeet's review queue (issue #660)."},
   "reportSheetTitle": "What is wrong with it?",
-  "reportSheetIntro": "Komeet's owner reviews every report. The report says nothing about you.",
+  "reportSheetIntro": "Komeet's owner reviews every report. What you reported and the reason are kept, not who reported it. If you are signed in and report a diner's line, your sign-in is sent too, only to check whether the account is marked as trusted.",
   "reportReasonIncorrect": "Wrong place, name or menu",
   "reportReasonClosed": "Closed for good",
   "reportReasonOffensive": "Offensive or inappropriate",
@@ -1401,8 +1416,12 @@
   "accountUnavailable": "Signing in is not available yet.",
   "accountChecking": "Checking your account…",
   "accountSignInTitle": "Sign in to contribute",
-  "accountSignInBody": "Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.",
+  "accountSignInBody": "You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.",
   "accountSignInPrivacy": "Your contributions show a nickname you choose, or no name at all. Never your real name or email.",
+  "accountSignInLegal": "Google's sign-in service keeps your email address. Komeet's server does not. An account is for people aged 14 and over; under 18 you need a parent's or guardian's approval.",
+  "@accountSignInLegal": {
+    "description": "On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D102). It says in short what those texts say; change them together."
+  },
   "accountContinueGoogle": "Continue with Google",
   "accountContinueApple": "Continue with Apple",
   "accountSigningIn": "Signing in…",
@@ -1419,7 +1438,7 @@
   "accountSignOut": "Sign out",
   "accountDelete": "Delete account",
   "accountDeleteConfirmTitle": "Delete your account?",
-  "accountDeleteConfirmBody": "This deletes your account and your nickname from Komeet's server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.",
+  "accountDeleteConfirmBody": "This deletes your account and your nickname from Komeet's server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. Your details can stay in Komeet's backups for up to 4 weeks. Google says that full deletion on its side can take up to 180 days. What is saved on this device stays. It cannot be undone.",
   "accountDeleteConfirmAction": "Delete",
   "accountDeleted": "Your account is deleted.",
   "authFailureCancelled": "Sign-in was cancelled.",
@@ -1545,7 +1564,7 @@
   "premiumSettingsRenews": "Renews on {date}",
   "@premiumSettingsRenews": {"description": "DRAFT copy (issue #664, D53, owner decisions of 2026-12-17).", "placeholders": {"date": {"type": "String"}}},
   "dishConfirmShare": "Share with other diners",
-  "dishConfirmShareHint": "Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.",
+  "dishConfirmShareHint": "Adds you to the count of diners this dish worked for. The restaurant, the dish and a random number made on this device are sent, so that each device counts once. Your name is not sent, and a sent dish cannot be taken back. On until you turn it off; this device remembers your choice.",
   "dishConfirmPrivacyShared": "Only that it worked is shared, as a count. The rest stays on this device.",
   "dishConfirmedCount": "{count, plural, one{1 diner says it worked} other{{count} diners say it worked}}",
   "@dishConfirmedCount": {
@@ -2084,5 +2103,35 @@
   "savedNotCheckedForYou": "Not checked for your preferences on this device.",
   "@savedNotCheckedForYou": {
     "description": "A row of the Recent tab under the chosen dietary preferences (D64), when the device holds no verdicts for its menu. A draft."
-  }
+  },
+  "dishReportAction": "Report a wrong mark",
+  "dishReportActionSemanticLabel": "Report that {dish} is marked wrong",
+  "@dishReportActionSemanticLabel": {"placeholders": {"dish": {"type": "String"}}},
+  "dishReportDoneSemanticLabel": "You reported {dish}",
+  "@dishReportDoneSemanticLabel": {"placeholders": {"dish": {"type": "String"}}},
+  "dishReportDone": "You reported this dish",
+  "dishReportTitle": "What is wrong here?",
+  "dishReportShown": "Marked in the app: {verdict}",
+  "@dishReportShown": {"placeholders": {"verdict": {"type": "String"}}},
+  "dishReportShownModifiable": "With a change or a question",
+  "dishReportUnsuitable": "Something in it does not suit",
+  "dishReportSuitable": "It does suit",
+  "dishReportWaiterLine": "The line for the waiter is wrong",
+  "dishReportMisread": "The name or description was misread",
+  "dishReportContains": "What is in it? (optional)",
+  "dishContentSugar": "Sugar",
+  "dishContentFlour": "Flour or bread",
+  "dishContentDairy": "Dairy",
+  "dishContentEgg": "Egg",
+  "dishContentMeat": "Meat or poultry",
+  "dishContentFish": "Fish",
+  "dishContentShellfish": "Shellfish",
+  "dishReportPrivacy": "Only the dish, its mark and what you chose are kept, with the restaurant's name if the menu is on the map. Not who reported, and not your preferences.",
+  "moderationKindDishReport": "Wrong mark on a dish",
+  "moderationDishShown": "Shown: {counts}",
+  "@moderationDishShown": {"placeholders": {"counts": {"type": "String"}}},
+  "moderationDishContains": "Reporters say it holds: {counts}",
+  "@moderationDishContains": {"placeholders": {"counts": {"type": "String"}}},
+  "moderationActionUphold": "Confirm the mistake",
+  "moderationUpholdNote": "This records the mistake so that it can be fixed. Nothing changes in the app by itself."
 }

@@ -303,6 +303,10 @@ class MenuRepository(Protocol):
         there: ``TakenDown(menus=0)``."""
         ...
 
+    async def held(self, source: str, platform_id: str) -> int:
+        """How many menus :meth:`take_down` would take down now."""
+        ...
+
     async def correct_place(
         self,
         source: str,

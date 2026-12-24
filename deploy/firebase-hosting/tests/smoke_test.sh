@@ -13,6 +13,13 @@ scripts="${repo}/deploy/firebase-hosting"
 mkdir -p "${scripts}"
 cp "${source_dir}/build.sh" "${source_dir}/web_headers.py" "${scripts}/"
 cp "${source_dir}/../../pubspec.yaml" "${repo}/"
+# The legal texts, finished: the real ones may still have places to fill in.
+legal="${repo}/assets/legal"
+mkdir -p "${legal}"
+for page in privacy_he privacy_en terms_he terms_en; do
+  echo "Run by {operator}. The dishes go to Anthropic." >"${legal}/${page}.md"
+done
+export KETOCLUB_OPERATOR_NAME="Example Person" WEB_PROJECT_ID=ketoclub-web
 export PATH="${here}/fakes:${PATH}"
 export FAKE_LOG="${work}/calls.log"
 headers="${repo}/build/firebase.json"
@@ -62,7 +69,40 @@ lacks "an unset value is not defined" "${FAKE_LOG}" "KETOCLUB_FIREBASE"
 check "writes firebase.json beside the app" "${headers}" '^    "public": "web",$'
 check "the policy names the backend's origin" "${headers}" \
   "connect-src 'self' https://api.ketoclub.example "
-lacks "no Firebase: no Google in the policy" "${headers}" "google"
+lacks "no Firebase: no sign-in or reCAPTCHA in the policy" "${headers}" \
+  "gstatic.com/firebasejs|identitytoolkit|recaptcha|accounts.google"
+check "the legal pages' name stays one argument (D102)" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_OPERATOR_NAME=Example Person( |$)"
+form="https://firestore.googleapis.com/v1/projects/ketoclub-web"
+check "the contact form writes to the web app's own project" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_CONTACT_URL=${form}/databases/\(default\)/documents( |$)"
+check "and the policy allows that project only" "${headers}" " ${form}/ "
+lacks "the name is not printed" "${work}/out" "Example Person"
+
+echo "== build.sh and the legal pages (D102)"
+refuses() {
+  local what="$1" why="$2"
+  shift 2
+  : >"${FAKE_LOG}"
+  if env KETOCLUB_BACKEND_URL=https://api.ketoclub.example "$@" \
+    "${scripts}/build.sh" >"${work}/out" 2>&1; then
+    echo "  FAILED: built with ${what}"
+    failures=$((failures + 1))
+  else
+    echo "  ok: refuses a build with ${what}"
+  fi
+  check "and says why" "${work}/out" "${why}"
+  lacks "and builds nothing then" "${FAKE_LOG}" "build web"
+}
+refuses "no name" "set KETOCLUB_OPERATOR_NAME" KETOCLUB_OPERATOR_NAME=
+refuses "nowhere for the contact form to write" "set WEB_PROJECT_ID" WEB_PROJECT_ID=
+refuses "a company the privacy policy does not name" "does not name Example AI" \
+  KETOCLUB_FACTS_PROVIDER="Example AI"
+echo "In force from [date]" >>"${legal}/terms_en.md"
+refuses "a place left to fill in" "terms_en.md:2:\[date\]"
+rm "${legal}/terms_en.md"
+refuses "a missing text" "terms_en.md is missing"
+echo "Run by {operator}." >"${legal}/terms_en.md"
 
 : >"${FAKE_LOG}"
 if KETOCLUB_BACKEND_URL=http://api.ketoclub.example \
