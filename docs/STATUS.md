@@ -113,8 +113,8 @@ the launch is GitHub epic #851.
 - Whether OpenStreetMap's own tile server may be used for a public release is still
   open (D44). The server can switch it without a new version of the app.
 - The street and restaurant searches have reached Photon from scripts and tests on a
-  laptop, never from a phone. Nobody has measured how many Israeli restaurants
-  Photon knows (D28, D46).
+  laptop, never from a phone. On 50 real names Photon found 9 of 17 in Tel Aviv, and
+  3 of 33 in Jerusalem and Haifa (`docs/PLACE_SEARCH_RESEARCH.md`, 2026-12-24).
 - The 42 city centres in the location picker are approximate.
 
 **Reading and judging menus**

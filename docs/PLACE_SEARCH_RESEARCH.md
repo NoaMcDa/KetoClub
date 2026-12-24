@@ -17,19 +17,19 @@ the map. Google Places is the best paid step up, and it is free up to about
 and keep coordinates for 30 days only. That conflicts with a community list
 of restaurants, so it should stay a fallback idea, not the base. Wolt's venue
 data cannot be the stored place: its terms forbid copying it. The 50-name
-coverage sample could not be run from this sandbox (Photon and Nominatim
-were refused by the network), so coverage is **not measured**; the method is
-below.
+coverage sample was run on 2026-12-24 for Photon and Nominatim: **about half of
+the Tel Aviv names were found, and few in Jerusalem and Haifa** ("The sample of
+2026-12-24" below).
 
 ## Comparison table
 
-"Coverage on the sample" is the 50-name test the issue asks for. It was not
-run. The "size" figures are whole-country counts, not the sample.
+"Coverage on the sample" is the 50-name test the issue asks for, run on
+2026-12-24 for the two free services only. The "size" figures are whole-country counts, not the sample.
 
 | Service | Coverage on the sample | Size of the restaurant data | Cost per 1,000 searches | Terms that matter | Sources (date read) |
 |---|---|---|---|---|---|
-| **Photon** (photon.komoot.io, OpenStreetMap) | Not measured | OpenStreetMap: 3,115 `amenity=restaurant`, 1,732 cafes, 1,687 fast food, for Israel and the Palestinian territories together | $0 | Public demo server: "You are welcome to use the API for your project as long as the number of requests stay in a reasonable limit. Extensive usage will be throttled or completely banned." No availability guarantee. No rate limit number is published. Answers `403` to Dart's default User-Agent (found in D28). Data is ODbL: credit "OpenStreetMap"; KetoClub's own data kept beside it is a "Collective Database", not share-alike | [GitHub README](https://github.com/komoot/photon) (copy 2026-10-24), [API docs](https://github.com/komoot/photon/blob/master/docs/api-v1.md) (copy 2026-11-25); counts: `docs/RESTAURANT_SOURCES.md` §3.1, measured 2026-12-08 on taginfo |
-| **Nominatim** (public OSM server) | Not measured | Same OpenStreetMap data as Photon | $0 | Hard limit **1 request a second for the whole app**, all users together. No autocomplete. App must send its own User-Agent or Referer. Must be possible to switch it off from the server side "without a software update". "Apps whose main function is geocoding must run their own instance". Bulk or periodic queries forbidden. ODbL attribution | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) (copy 2026-12-11), [search API](https://nominatim.org/release-docs/latest/api/Search/) (2026-12-12) |
+| **Photon** (photon.komoot.io, OpenStreetMap) | 10 of 50 with the Hebrew name and the city (8 with the name alone), 12 with English names too | OpenStreetMap: 3,115 `amenity=restaurant`, 1,732 cafes, 1,687 fast food, for Israel and the Palestinian territories together | $0 | Public demo server: "You are welcome to use the API for your project as long as the number of requests stay in a reasonable limit. Extensive usage will be throttled or completely banned." No availability guarantee. No rate limit number is published. Answers `403` to Dart's default User-Agent (found in D28). Data is ODbL: credit "OpenStreetMap"; KetoClub's own data kept beside it is a "Collective Database", not share-alike | [GitHub README](https://github.com/komoot/photon) (copy 2026-10-24), [API docs](https://github.com/komoot/photon/blob/master/docs/api-v1.md) (copy 2026-11-25); counts: `docs/RESTAURANT_SOURCES.md` §3.1, measured 2026-12-08 on taginfo |
+| **Nominatim** (public OSM server) | 10 of 50 with the Hebrew name and the city | Same OpenStreetMap data as Photon | $0 | Hard limit **1 request a second for the whole app**, all users together. No autocomplete. App must send its own User-Agent or Referer. Must be possible to switch it off from the server side "without a software update". "Apps whose main function is geocoding must run their own instance". Bulk or periodic queries forbidden. ODbL attribution | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) (copy 2026-12-11), [search API](https://nominatim.org/release-docs/latest/api/Search/) (2026-12-12) |
 | **Overture Maps places**, as a file KetoClub searches itself | Not measured | 19,654 eating and drinking places with country `IL`, 12,354 of them `restaurant`; 96% with an address; 54% with confidence 0.7 or more | $0 (monthly public download; search runs on the backend or the device) | CDLA Permissive 2.0 (Meta, Microsoft), Apache 2.0 (Foursquare), CC0: may be stored, changed and shipped; no share-alike. Quality is uneven (Facebook pages: closed, duplicated or not restaurants) | `docs/RESTAURANT_SOURCES.md` §3.2, measured 2026-12-08 on release `2026-11-18.0`; licences read there from [Overture attribution](https://docs.overturemaps.org/attribution/) |
 | **Google Places API (New)** (paid) | Not measured; best known coverage in Israel (not measured) | Not stated | **$0 up to the free caps.** Autocomplete sessions that end in a Place Details call: "currently free". Place Details Essentials (`location`, `formattedAddress`): 10,000 free a month, then **$5.00**. `displayName` is a Pro field: 5,000 free, then **$17.00**. Text Search Pro (needed for name, address, location): 5,000 free, then **$32.00**. A billing account is required | Place ids may be kept "indefinitely". Coordinates "for up to 30 consecutive calendar days". Must not "copy and save business names, addresses, or user reviews". Google Maps logo (or "Google Maps" text) beside results | [Pricing](https://developers.google.com/maps/billing-and-pricing/pricing) (copy 2026-12-11), [fields per SKU](https://developers.google.com/maps/documentation/places/web-service/data-fields) (copy 2026-12-11), [usage and billing](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing) (copy 2026-12-11), [policies](https://developers.google.com/maps/documentation/places/web-service/policies) (copy 2026-12-11) |
 | **Mapbox Search Box API** (the other paid service) | Not measured; Israel and Hebrew not mentioned on the pages read | Not stated | 500 sessions a month free, then **$3.00 per 1,000 sessions** ("introductory preview pricing"); requests: 50,000 free, then $1.00 per 1,000. Mapbox's Geocoding API has no restaurants: "The Geocoding v6 API no longer provides POI data" | Storage terms for Search Box results not found on the pages read. For the Geocoding API, temporary results "are not allowed to be cached"; permanent ones may be stored, cost $5.00 per 1,000 with no free tier, and need a card on file | [Mapbox pricing](https://www.mapbox.com/pricing) (copy 2026-12-11), [Search Box API](https://docs.mapbox.com/api/search/search-box/) (copy 2026-12-11), [Geocoding API](https://docs.mapbox.com/api/search/geocoding/) (copy 2026-12-11), [temporary vs permanent](https://docs.mapbox.com/help/dive-deeper/understand-temporary-vs-permanent-geocoding.md) (2026-12-12) |
@@ -107,29 +107,53 @@ run. The "size" figures are whole-country counts, not the sample.
    Google's name and address may not be saved. This should be measured on the
    sample before it is chosen.
 
+## The sample of 2026-12-24
+
+50 restaurants with a known street address: 17 in Tel Aviv from restaurants' own
+websites, 17 in Jerusalem and 16 in Haifa from a city magazine's lists. A hit is an
+eating place with the right name, among the first five, within 200 m of the address.
+Photon was asked as the app asks it (`osm_tag=amenity`, `lang=default`, the box
+around Israel).
+
+| Search | Tel Aviv (17) | Jerusalem (17) | Haifa (16) | All (50) |
+|---|---|---|---|---|
+| Photon, the Hebrew name alone | 8 | 0 | 0 | 8 |
+| Photon, the Hebrew name and the city | 9 | 1 | 0 | 10 |
+| Nominatim, the Hebrew name and the city | 8 | 2 | 0 | 10 |
+| Photon, Hebrew or English | 9 | 3 | 0 | 12 |
+
+- **Typing the city helps a little and never hurt.** It found two more places.
+- **Photon does not cross from Hebrew to an English-only name.** Two Jerusalem
+  places that OpenStreetMap names in Latin letters were found only when the English
+  name was typed. Nominatim found both from the Hebrew name. The other way works
+  when the place has an English name on the map: five Hebrew-named places were
+  found by typing English.
+- **When nothing fits, Photon often answers with a similar name in another city.**
+  The app shows the address beside each result, which is what guards against it.
+
+What limits these numbers:
+
+- Photon gave four more places with a matching name in the right city whose distance
+  could not be confirmed, and Nominatim two. They are not counted.
+- The names are of places that magazines and websites write about, many of them new.
+  An older neighbourhood place may do better or worse.
+- English names were tried for 18 of the 50, and 15 of those got an answer.
+- Photon's connection dropped on most requests from the cloud machine that ran this,
+  and each was sent again. The proxy there closed them, so it says nothing about
+  Photon or about a phone.
+
+**What to do next.** Adding a place by hand will be the usual way outside Tel Aviv, so
+that step matters as much as the search. Two free improvements: when a Hebrew search
+finds nothing, suggest typing the English name or the city; and search Overture's
+open file on the server, as recommended above. Its coverage on this sample is not
+measured. Adding a source needs the owner's decision.
+
 ## What remains unmeasured
 
-- **The 50-name coverage sample, for every service.** This sandbox refused
-  connections to photon.komoot.io, nominatim.openstreetmap.org,
-  consumer-api.wolt.com and the Google and Mapbox APIs. No number was
-  invented. Method for the owner (about 30 minutes, free):
-  1. Pick 50 real restaurants in three cities (for example 17 in Tel Aviv,
-     17 in Jerusalem, 16 in Haifa), mixing chains and small places, with
-     each one's true location from walking past it or from a map. Write the
-     name as the sign shows it, and in the other language where one exists.
-  2. For each name, send one Photon request:
-     `https://photon.komoot.io/api/?q=<name> <city>&limit=5&bbox=34.2,29.4,35.9,33.4`
-     with a User-Agent naming the script, at most one request a second.
-  3. Send the same to Nominatim:
-     `https://nominatim.openstreetmap.org/search?q=<name>, <city>&countrycodes=il&format=jsonv2&namedetails=1&limit=5`,
-     one request a second, own User-Agent. Fifty requests is within the
-     policy for a one-off check.
-  4. Search the Overture file for the same names within the city (a
-     throwaway script over the Israel extract).
-  5. Count a hit when one of the first five results is an eating place within
-     200 m of the true location. Count Hebrew and English queries apart.
-  6. Optionally run the same 50 through Google Places Autocomplete inside the
-     free cap, to see the gap a paid service would close.
+- **The same 50 names in Overture's file, Google and Mapbox**, and the English names
+  of the places that were not tried. Take a new sample of names with their addresses,
+  because the list is not kept in this public repository. Send at most one request a
+  second, and count as above.
 - Photon's real throttling threshold for an app (no number is published).
 - Whether Mapbox Search Box covers Israeli restaurants or Hebrew, and whether
   its results may be stored.
