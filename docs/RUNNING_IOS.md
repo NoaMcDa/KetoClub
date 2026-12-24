@@ -76,11 +76,9 @@ What a simulator can and cannot show you:
 A free Apple ID's provisioning profile expires after 7 days; run from Xcode or
 `flutter run` again to renew it.
 
-The location permission prompt appears the first time you tap the location
-button on the Discovery tab — never on launch. Deny it once to see the
-"Type a name instead" path; deny with "Don't Allow" and check that the
-permanent-denial state offers Open Settings (once PR `claude/location-settings-phototile`
-is merged).
+The location permission prompt appears the first time you choose "Use my current
+location" in the map's location picker, and never on launch. Deny it once: the map
+says "Komeet cannot use your location. Choose a location instead."
 
 ## 3. Analysis on the phone
 
