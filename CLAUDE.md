@@ -51,6 +51,8 @@ says Komeet, in Latin letters in Hebrew too.
 
 **What never enters git.** The repository is public.
 
+- The name of the person who runs Komeet. The legal pages take it from
+  `KETOCLUB_OPERATOR_NAME` at build time (D99).
 - Secrets: `.env` files, tokens, keys, Firebase config files. The app reads its
   settings from `--dart-define`; the server reads its own from the environment.
 - The Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Only
@@ -79,7 +81,9 @@ says Komeet, in Latin letters in Hebrew too.
   install counts once. No other route reads it. Never store it or log it (D24,
   D74).
 - No log line and no stored record holds an IP address, an install id, a token
-  or an email. A Firebase uid is in no log line and no answer. Only a
+  or an email. One exception: a message in the contact form holds the reply
+  address its writer typed. It is in the web app's own project, never on the
+  server (D99). A Firebase uid is in no log line and no answer. Only a
   contributor's profile and contributions keep it.
 - What a person read, liked or noted stays on their device (D45).
 - A route refuses an `Authorization` header unless it needs one. The routes that

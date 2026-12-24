@@ -53,7 +53,10 @@ sections 1 and 3. Nobody has seen a real bill yet.
   same names.
 - If Google opens a small window, press **Authorize**.
 - **It makes:** the $10 limit and the off switch, the database, **the emails
-  that warn you**, the link to GitHub, and the web app's project.
+  that warn you**, the link to GitHub, and the web app's project with the
+  contact form's database in it.
+- If it stops at the contact form's database, do what it says on the screen in
+  Firebase's console, and run it again. Give no card there.
 - **Cost:** about $0 while nobody uses it. The emails are free until at least
   September 2027, then about 70 cents a month. **At most:** the $10 limit.
 
@@ -62,7 +65,9 @@ sections 1 and 3. Nobody has seen a real bill yet.
 - **Where:** GitHub, the repository's **Settings**, and
   <https://console.firebase.google.com>. The script prints each address.
 - **Do:** make GitHub ask you before every upload, copy the names it prints,
-  and switch on the web app's hosting. If Firebase offers the **Blaze** plan
+  give GitHub your full name for the legal pages (under **Secrets**, not
+  Variables, so that nobody else sees it there), and switch on the web app's
+  hosting. If Firebase offers the **Blaze** plan
   for the web app's project, say **no**.
 - **Cost:** free. **At most:** $0.
 
@@ -174,6 +179,9 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 
 ### 13. Press the Deploy button for the web app
 
+- **First:** approve the privacy policy and the terms, and fill in what is still
+  in square brackets: the date, and how long you keep a message from the contact
+  form. The upload stops until this is done.
 - **Where:** as in step 11, and choose **web app**. The site's address is in
   [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1.
 - **Cost:** free. **At most:** $0.
@@ -183,6 +191,9 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 - **Where:** your phone.
 - **Do:** the list in [`RELEASE.md`](RELEASE.md), section 1, "After it, on the
   real site". The review page is the site's address with `/admin` at the end.
+- Send yourself a message from the site's address with `/contact` at the end, and
+  find it in Firebase: the web app's project → **Build** → **Firestore
+  Database** → `contact_messages`.
 - **Cost:** free. **At most:** inside the $10 limit.
 
 ### 15. Read the launch restaurants
@@ -194,6 +205,16 @@ pin says how it suits each preference.
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 5.
 - **Cost:** about half a dollar for 42 restaurants, a rough guess. **At most:**
   the amount you approve.
+
+## After the launch, what stays with you
+
+- **Once a day:** look for new messages, in the place of step 14. Nothing tells
+  you that one arrived. The policy promises an answer to a request about personal
+  details within 30 days. An address in a message is there only to answer it.
+- **After the time you chose in the privacy policy:** delete handled messages
+  there, by hand (the three dots beside a message → **Delete document**).
+- **Once a year:** delete old rejected suggestions and handled reports, with the
+  command in [`backend/README.md`](../backend/README.md), "Deleting records".
 
 ## Not now
 

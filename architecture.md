@@ -333,7 +333,8 @@ ketoclub/
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
-│   │   ├── terms_screen.dart             # Terms of use, from Settings → About: what using the app accepts, per build (D42)
+│   │   ├── legal_screen.dart             # the privacy policy and the terms, routes /privacy and /terms, from assets/legal/ (D99)
+│   │   ├── contact_screen.dart           # the contact form, route /contact, apart from the backend (D99)
 │   │   ├── paywall_screen.dart           # KetoClub Premium's paywall, route /premium; draft copy (#664, D53)
 │   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
@@ -432,6 +433,8 @@ ketoclub/
 │   │   │   ├── map_file_tile_service.dart # the file of restaurants shipped with the web app (#823, D72)
 │   │   │   └── cached_map_tile_service.dart # ETag revalidation over the device's tile cache (D48)
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
+│   │   ├── contact/                      # rank 0 — the contact form, apart from the backend (D99)
+│   │   │   └── contact_client.dart       # interface, sealed results, DatabaseContactClient; the ONLY file naming `contact_messages`
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
 │   │   │   ├── tip_store.dart            # TipSize (the product ids), TipStore, sealed TipResult, TipChannel, TipJar
 │   │   │   └── store_tip_store.dart      # StoreTipStore; the ONLY file importing package:in_app_purchase
@@ -1499,6 +1502,8 @@ Screens:
 | `MenuScreen` | `/venue/:source/:id` | Classified menu with filters and engine chip; `/venue/scan/{id}` opens a pasted menu (D18). The route's `arguments` are a `VenueOpenHint {name, city}` (D23). For a scan, the overflow's "Rename" sets the name and city kept in the visit history (#315) |
 | `WaiterCardSheet` | modal | Large-type script with copy |
 | `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
+| `LegalScreen` | `/privacy`, `/terms` | The privacy policy and the terms, word for word from `assets/legal/`, in the app's language (D99) |
+| `ContactScreen` | `/contact` | One message to the owner, with no account and without the backend (D99) |
 | `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
 | `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Empty, it is the same on a phone and in a browser (#733, after D61): one line, then "Find a restaurant on the map" (filled, the Map tab) and "Paste or scan a menu" (outlined, the Scan tab), naming no platform. Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
@@ -2082,18 +2087,23 @@ from the real app (D52).
   no address, no restaurant and nothing that names a person.
 
 No log line and no record holds a network address, an install id, a token or an email.
+The one exception is outside the server: a message in the contact form holds the reply
+address its writer typed, in the web app's own project (D99).
 A network address is in memory only, for as long as a limit needs it (D52).
 
 ### 11.3 The person's choice
 
 Analysis is on from the start, and using the app accepts the terms of use (D16, D42).
-The Terms page (Settings, About) says what that build sends and keeps. Settings can turn
+The privacy policy says what is sent and kept (D99). Settings can turn
 analysis off. Then no menu is sent to be judged, pages and websites are not read,
 and nothing is shared. A map restaurant's menu still opens, because that sends no
 dish. `ClassificationOptions.estimationConsentGiven` is `false` unless the caller sets
 it, so code that forgets to pass the choice sends nothing.
 
-A privacy policy page does not exist yet (#659).
+The privacy policy, the terms and the contact form are open to anyone, at `/privacy`,
+`/terms` and `/contact` (D99). The texts are the owner's, in `assets/legal/`. The web
+build refuses to be made without the name of the person who runs Komeet, or while a
+text has a place left to fill in.
 
 ### 11.4 Rules for the code
 
@@ -2276,7 +2286,7 @@ earlier text: the file is the record of why.
 | D39 | [The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown](docs/decisions/D39.md) | In force |
 | D40 | [A menu's language picks the engine that answers it; English has none yet](docs/decisions/D40.md) | In force; [D86](docs/decisions/D86.md) may change it |
 | D41 | [A dish's reason is written in every interface language; the app shows its own](docs/decisions/D41.md) | In force |
-| D42 | [No consent banner: using the app accepts the terms of use](docs/decisions/D42.md) | In force |
+| D42 | [No consent banner: using the app accepts the terms of use](docs/decisions/D42.md) | In force; the page's text is replaced by D99 |
 | D43 | [Keton 0.5.1 replaces Keton 0.4 as the serving bundle](docs/decisions/D43.md) | In force; [D85](docs/decisions/D85.md) may replace it |
 | D44 | [The restaurant map is the first tab](docs/decisions/D44.md) | Partly replaced by [D48](docs/decisions/D48.md), [D61](docs/decisions/D61.md) |
 | D45 | [My places: liked restaurants, dishes that worked and the usual order stay on the device](docs/decisions/D45.md) | In force |
@@ -2329,6 +2339,7 @@ earlier text: the file is the record of why.
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
+| D99 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D99.md) | Proposed: the texts wait for the owner's yes; nothing is deployed |
 
 ---
 
@@ -2489,7 +2500,7 @@ question keeps its number, because code and older documents cite it.
 | 14 | **The prediction log**: should it hold pasted menus, and should its times be rounded? | It would hold them, with exact times. It is off by default |
 | 15 | **Which engine stays on the server** (D85, #827) | Both `CLASSIFIER_ENGINE` and `FACTS_ENGINE` are off by default |
 | 16 | **Whose map pictures a public release uses.** Whether OpenStreetMap's own server may be used is not settled (D44) | OpenStreetMap's. The server can switch it with no new version of the app (D63) |
-| 17 | **May the site open without a privacy policy page?** (#659) | There is none yet, only the terms of use |
+| 17 | **Are the privacy policy and the terms approved?** (#659, D99) They still have places to fill in: the date, and how long a contact message is kept | The pages are built. The web build stops until the places are filled in |
 | 18 | **The app ids and the store product ids** (D66), before the first store release | `club.keto.app`, and the ids in the code |
 
 ### 17.2 Answered
@@ -2501,7 +2512,7 @@ question keeps its number, because code and older documents cite it.
 | 3 | How Tabit's QR codes work | Not a source of menus. The owner closed it on 2026-12-23 (#176) |
 | 4 | Whether to show an estimate of net carbs for a dish | No. Only a language model ever gave one, and D34 removed it |
 | 6, 8 | Where the server runs, with Keton in it | Google Cloud Run, with a $10 limit (D60, D65). Nothing is deployed, and Keton has never run there (#838) |
-| 7 | Whether the terms say where a position goes | Yes, on the Terms page, for each build (D42) |
+| 7 | Whether the app says where a position goes | Yes, in the privacy policy (D99) |
 | 9 | Whether Keton judges scans | Yes, since the server reads their text itself (D33) |
 
 ---

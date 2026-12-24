@@ -216,13 +216,20 @@ flutter build ios --no-codesign  # needs Xcode
 Add the same `--dart-define=KETOCLUB_BACKEND_URL=…` to a build that should
 talk to a backend — any platform, since D25.
 
+Two more, for a build that people will use (D99):
+`--dart-define=KETOCLUB_OPERATOR_NAME=<full name>` puts the name of the person who
+runs Komeet on the privacy policy and the terms, and without it they show a
+marker. `--dart-define=KETOCLUB_CONTACT_URL=<address>` is where the contact form
+writes. Without it `/contact` says that this version has no form.
+`docs/DEPLOY_WEB.md` has both.
+
 `--dart-define=KETOCLUB_DIET_PREFERENCES=true` turns on the choice of dietary
 preferences (D64, `docs/DIET_APP_PLAN.md`): the question on a fresh install,
 `/preferences` and Settings' "My preferences" card. It is off by default and
 must stay off in a release until the menu and the map follow the choice.
 With it, `--dart-define=KETOCLUB_FACTS_PROVIDER=<company>` names the company
 whose model reads the dishes (the `company` of the server's `FACTS_MODEL` in
-`backend/app/facts_model/prices.json`): the privacy text and the terms say
+`backend/app/facts_model/prices.json`): the privacy text in Settings says
 it, and with none, or another than the server's, no dish is read (#812). A
 named company also answers keto chosen alone from the facts (D82), so every new
 menu is then a paid read.
