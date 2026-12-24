@@ -2323,13 +2323,14 @@ earlier text: the file is the record of why.
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
 | D88 | [The server answers before Keton is loaded](docs/decisions/D88.md) | In force; [D85](docs/decisions/D85.md) may end it |
 | D89 | [What to say of a dish that the menu describes only in part](docs/decisions/D89.md) | In force; off by default with the facts engine |
-| D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force; off by default with the facts engine |
+| D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force, amended by [D98](docs/decisions/D98.md); off by default with the facts engine |
 | D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
 | D92 | [A pizza whose cheese is not named does not fit lactose free](docs/decisions/D92.md) | In force; off by default with the facts engine |
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
 | D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
+| D98 | [The sixth wording of the instructions to the model, not measured](docs/decisions/D98.md) | In force; not measured; off by default with the facts engine |
 
 ---
 
