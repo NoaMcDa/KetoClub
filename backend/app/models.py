@@ -154,9 +154,9 @@ class FactsCache(Base):
     text, the record's schema version, the model and the prompt.
 
     ``facts_json`` holds fact records by dish id, what the model was not sure
-    of in them (D90) and the ids it gave up on: no install id, address, venue or menu name. ``created_at`` is naive
-    UTC; a row older than ``FACTS_CACHE_TTL_SECONDS`` is a miss
-    and is purged.
+    of in them (D90) and the ids it gave up on: no install id, address, venue
+    or menu name. ``created_at`` is naive UTC; a row older than
+    ``FACTS_CACHE_TTL_SECONDS`` is a miss and is purged.
     """
 
     __tablename__ = "facts_cache"
