@@ -33,6 +33,10 @@ restaurant stays on the map while its report waits (a diner's report alone
 never hides one); approving the report takes it down (the route does that,
 ``app.routers.moderation_admin``).
 
+A **dish report** (#543, D103) works the same way, one per dish
+(``app.moderation.dish_reports``), and approving it changes nothing on the
+map: it records that the verdict was wrong.
+
 **Every action is logged** in the same transaction as the change it
 records (:class:`LogEntry`): what was done, from which status to which, the
 operator's note, and for an edit the names of the fields that changed. The
@@ -82,7 +86,7 @@ import itertools
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
@@ -130,6 +134,14 @@ REPORT_REASONS: Final[tuple[str, ...]] = get_args(ReportReason)
 
 RESTAURANT_REPORT: Final = "restaurantReport"
 """The kind of a restaurant's report: one per restaurant, never shown."""
+
+DISH_REPORT: Final = "dishReport"
+"""The kind of a report that a dish was marked wrong (D103): one per dish,
+never shown."""
+
+REPORT_KINDS: Final = frozenset({RESTAURANT_REPORT, DISH_REPORT})
+"""The kinds that are reports themselves: no diner ever sees one, even
+approved, and no one can report one."""
 
 MENU_REPLACEMENT: Final = "menuReplacement"
 """The kind of an upload that would replace the menu of a restaurant
@@ -417,23 +429,28 @@ def reported(
     return after, report_entry(current, after, at)
 
 
-def restaurant_reported(
+ReportContent = Callable[[Mapping[str, Any]], Mapping[str, Any]]
+"""A report item's content after one more report, from the one before it
+(empty for the first)."""
+
+
+def item_reported(
     current: Contribution | None,
     *,
-    target: Target,
+    item_id: str,
+    kind: str,
+    target: Target | None,
     reason: str,
-    content: Mapping[str, Any],
+    content: ReportContent,
     now: datetime,
 ) -> tuple[Contribution, LogEntry]:
-    """``target``'s restaurant report after one more report: opened, added
-    to while it waits, or reopened after a decision; and its entry. The
-    report's ``content`` (the restaurant's name and place as the map showed
-    them) replaces the last one."""
+    """The report item ``item_id`` after one more report: opened, added to
+    while it waits, or reopened after a decision; and its entry."""
     at = utc(now)
     if current is None:
         opened = Contribution(
-            id=restaurant_report_id(target),
-            kind=RESTAURANT_REPORT,
+            id=item_id,
+            kind=kind,
             status="removed",
             author_uid=None,
             target=target,
@@ -444,20 +461,44 @@ def restaurant_reported(
             queued_at=at,
             updated_at=at,
         )
-        after = replace(_with_report(opened, reason, at), content=dict(content))
+        after = replace(_with_report(opened, reason, at), content=dict(content({})))
         entry = replace(report_entry(opened, after, at), from_status=None)
         return after, entry
     after = replace(
-        _with_report(current, reason, at), target=target, content=dict(content)
+        _with_report(current, reason, at),
+        target=target,
+        content=dict(content(current.content)),
     )
     return after, report_entry(current, after, at)
 
 
+def restaurant_reported(
+    current: Contribution | None,
+    *,
+    target: Target,
+    reason: str,
+    content: Mapping[str, Any],
+    now: datetime,
+) -> tuple[Contribution, LogEntry]:
+    """``target``'s restaurant report after one more report
+    (:func:`item_reported`). The report's ``content`` (the restaurant's name
+    and place as the map showed them) replaces the last one."""
+    return item_reported(
+        current,
+        item_id=restaurant_report_id(target),
+        kind=RESTAURANT_REPORT,
+        target=target,
+        reason=reason,
+        content=lambda _: content,
+        now=now,
+    )
+
+
 def settled(current: Contribution, moment: datetime) -> bool:
-    """Whether ``current`` is a rejected suggestion or a handled restaurant
-    report (dismissed or acted on), decided before ``moment``."""
+    """Whether ``current`` is a rejected suggestion or a handled report
+    of a restaurant or a dish (dismissed or upheld), decided before ``moment``."""
     over = current.status == "rejected" or (
-        current.kind == RESTAURANT_REPORT and not current.waiting
+        current.kind in REPORT_KINDS and not current.waiting
     )
     return over and current.reviewed_at is not None and current.reviewed_at < moment
 
@@ -505,8 +546,8 @@ class ContributionRepository(Protocol):
 
     async def approved_for(self, rid: str, *, limit: int) -> list[Contribution]:
         """The approved contributions about restaurant ``rid``, newest
-        first, at most ``limit``: what everyone may see. A restaurant's
-        report is never among them."""
+        first, at most ``limit``: what everyone may see. No report
+        (:data:`REPORT_KINDS`) is ever among them."""
         ...
 
     async def by_author(self, uid: str, *, limit: int) -> list[Contribution]:
@@ -530,6 +571,19 @@ class ContributionRepository(Protocol):
     ) -> Contribution:
         """Adds one report to ``target``'s restaurant report
         (:func:`restaurant_reported`)."""
+        ...
+
+    async def report_dish(
+        self,
+        item_id: str,
+        target: Target | None,
+        reason: str,
+        content: ReportContent,
+        now: datetime,
+    ) -> Contribution:
+        """Adds one report to the dish report ``item_id``
+        (:func:`item_reported`); ``target`` is None for a dish of a menu
+        that is not on the map."""
         ...
 
     async def review(
@@ -793,7 +847,7 @@ class SqlContributionRepository:
             .where(
                 ContributionRow.restaurant_id == rid,
                 ContributionRow.status == "approved",
-                ContributionRow.kind != RESTAURANT_REPORT,
+                ContributionRow.kind.not_in(REPORT_KINDS),
             )
             .order_by(ContributionRow.created_at.desc(), ContributionRow.id)
             .limit(limit)
@@ -837,6 +891,29 @@ class SqlContributionRepository:
             self._change, restaurant_report_id(target), change
         )
         assert result is not None  # a restaurant report is always written
+        return result
+
+    async def report_dish(
+        self,
+        item_id: str,
+        target: Target | None,
+        reason: str,
+        content: ReportContent,
+        now: datetime,
+    ) -> Contribution:
+        def change(current: Contribution | None) -> tuple[Contribution, LogEntry]:
+            return item_reported(
+                current,
+                item_id=item_id,
+                kind=DISH_REPORT,
+                target=target,
+                reason=reason,
+                content=content,
+                now=now,
+            )
+
+        result = await run_in_threadpool(self._change, item_id, change)
+        assert result is not None  # a dish report is always written
         return result
 
     async def review(
@@ -893,7 +970,7 @@ class SqlContributionRepository:
             .where(
                 or_(
                     ContributionRow.status == "rejected",
-                    ContributionRow.kind == RESTAURANT_REPORT,
+                    ContributionRow.kind.in_(REPORT_KINDS),
                 ),
                 ContributionRow.reviewed_at < _naive(moment),
             )
@@ -1194,7 +1271,7 @@ class DocumentContributionRepository:
         records = [
             _from_document(_id_of(path), doc)
             for path, doc in page.documents
-            if doc.get("kind") != RESTAURANT_REPORT
+            if doc.get("kind") not in REPORT_KINDS
         ]
         return _newest_first(records)[:limit]
 
@@ -1232,6 +1309,29 @@ class DocumentContributionRepository:
 
         result = await self._change(restaurant_report_id(target), change)
         assert result is not None  # a restaurant report is always written
+        return result
+
+    async def report_dish(
+        self,
+        item_id: str,
+        target: Target | None,
+        reason: str,
+        content: ReportContent,
+        now: datetime,
+    ) -> Contribution:
+        def change(current: Contribution | None) -> tuple[Contribution, LogEntry]:
+            return item_reported(
+                current,
+                item_id=item_id,
+                kind=DISH_REPORT,
+                target=target,
+                reason=reason,
+                content=content,
+                now=now,
+            )
+
+        result = await self._change(item_id, change)
+        assert result is not None  # a dish report is always written
         return result
 
     async def review(
@@ -1315,7 +1415,7 @@ class DocumentContributionRepository:
             record.id
             for where in (
                 Where("status", "==", "rejected"),
-                Where("kind", "==", RESTAURANT_REPORT),
+                *(Where("kind", "==", kind) for kind in sorted(REPORT_KINDS)),
             )
             async for record in self._every(where)
             if settled(record, moment)
@@ -1398,11 +1498,13 @@ def contribution_repository_for(store: Store) -> ContributionRepository:
 
 __all__ = [
     "CONTRIBUTIONS",
+    "DISH_REPORT",
     "CONTRIBUTION_PAYLOADS",
     "MAX_WAITING_REPLACEMENTS",
     "MENU_REPLACEMENT",
     "MODERATION_LOG",
     "REPORT_REASONS",
+    "REPORT_KINDS",
     "RESTAURANT_REPORT",
     "REVIEW_ACTIONS",
     "REVIEW_HOURS",

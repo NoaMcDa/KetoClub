@@ -680,6 +680,7 @@ Route<void>? generateRoute(
               menuSharer: dependencies.menuSharer,
               scannedPages: dependencies.scannedPages,
               namePlaceServices: _namePlaceServices(dependencies),
+              reportClient: dependencies.reportClient,
             ),
           ),
         ),

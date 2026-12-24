@@ -109,6 +109,7 @@ jobs:
       # a run shows it. The build refuses to start without it.
       KETOCLUB_OPERATOR_NAME: ${{ secrets.KETOCLUB_OPERATOR_NAME }}
       KETOCLUB_CSP_REPORT_ONLY: ${{ vars.KETOCLUB_CSP_REPORT_ONLY }}
+      KETOCLUB_CANVASKIT_CDN: ${{ vars.KETOCLUB_CANVASKIT_CDN }}
     steps:
       - name: Stop without the web app's own project
         run: |

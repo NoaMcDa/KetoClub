@@ -37,14 +37,17 @@ the launch is GitHub epic #851.
 
 **Keton**
 
-- Delivery mode (#542) and learning from use (#543).
+- Delivery mode (#542) and training on what diners report (#543,
+  not planned while Haiku reads the dishes, D93).
 - A measurement on dishes that mix Hebrew and English (#534). Running it on a phone
   is research only (#508).
 
 **Accounts, community and money**
 
-- Sync across devices (#658). Premium goes on sale only together with it (D53). No
-  store product exists for Premium, and the two in the code are names only.
+- Everything that a paid pass needs (D97): a count of new menus for each account, the
+  pass itself, and money kept for the people who paid. Nobody can be charged today.
+- Sync across devices (#658). No store product exists for Premium (D53), and the two
+  in the code are names only.
 - No store product exists for the tips either, and the web build has no tip address
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
   placeholder.
@@ -82,8 +85,8 @@ the launch is GitHub epic #851.
 - The speed budgets need a real phone on a real network (#65,
   `docs/RELEASE.md` section 7).
 - The web build has been walked in headless Chrome only: in CI, for the
-  policy of D60 and in the sweep of 2026-12-22 (#804). Safari and Firefox are
-  unseen. `docs/VISUAL_AUDIT.md` compared the screens with the designs, at the
+  policy of D60, in the sweep of 2026-12-22 (#804) and at six phone and tablet
+  sizes on 2026-12-24. Safari and Firefox are unseen. `docs/VISUAL_AUDIT.md` compared the screens with the designs, at the
   width of a phone, before the map became the first tab.
 
 **Google Cloud and Firebase**
@@ -114,8 +117,10 @@ the launch is GitHub epic #851.
   sharing a menu and the owner's review of a replacement (D46, D62), reports and
   suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
   provider from the server (D63), and the search for a name on the whole map (D101).
-- Whether OpenStreetMap's own tile server may be used for a public release is still
-  open (D44). The server can switch it without a new version of the app.
+- OpenStreetMap's own tile server may be used for a public release, with no promise
+  that it goes on (`docs/MAP_TILES_RESEARCH.md`, checked again on 2026-12-24). The
+  server can switch to another one without a new version of the app. The key for the
+  other one has not been requested.
 - The street and restaurant searches have reached Photon from scripts and tests on a
   laptop, never from a phone. Nobody has measured how many Israeli restaurants
   Photon knows (D28, D46).

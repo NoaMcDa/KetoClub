@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Final
 from urllib.parse import urlsplit
 
-from app.moderation.contributions import RESTAURANT_REPORT
+from app.moderation.contributions import REPORT_KINDS
 
 WAITER_LINE: Final = "waiterLine"
 OUTDATED_MENU: Final = "outdatedMenu"
@@ -65,11 +65,22 @@ class ContentProblem(Exception):
 ContentRule = Callable[[Mapping[str, Any]], dict[str, Any]]
 
 
+def clean_text(value: str) -> str:
+    """``value`` as Unicode NFC, runs of white space made one space, trimmed;
+    :class:`ContentProblem` ``controlCharacters`` when it hides any."""
+    text = unicodedata.normalize("NFC", value)
+    if any(
+        unicodedata.category(character) == "Cc" and not character.isspace()
+        for character in text
+    ):
+        raise ContentProblem("controlCharacters")
+    return " ".join(text.split())
+
+
 def _fields(content: Mapping[str, Any], allowed: frozenset[str]) -> dict[str, str]:
-    """``content``'s fields as cleaned text: Unicode NFC, runs of white
-    space made one space, trimmed. ``unknownField`` for a field the kind
-    does not take, ``notText`` for a value that is not a string (or null,
-    read as empty), ``controlCharacters`` for one that hides any."""
+    """``content``'s fields as cleaned text (:func:`clean_text`).
+    ``unknownField`` for a field the kind does not take, ``notText`` for a
+    value that is not a string (or null, read as empty)."""
     cleaned: dict[str, str] = {}
     for key, value in content.items():
         if key not in allowed:
@@ -78,13 +89,7 @@ def _fields(content: Mapping[str, Any], allowed: frozenset[str]) -> dict[str, st
             value = ""
         if not isinstance(value, str):
             raise ContentProblem("notText")
-        text = unicodedata.normalize("NFC", value)
-        if any(
-            unicodedata.category(character) == "Cc" and not character.isspace()
-            for character in text
-        ):
-            raise ContentProblem("controlCharacters")
-        cleaned[key] = " ".join(text.split())
+        cleaned[key] = clean_text(value)
     return cleaned
 
 
@@ -173,9 +178,9 @@ RULES: Final[dict[str, ContentRule]] = {
     PLACE_CORRECTION: _place_correction,
     NEW_RESTAURANT: _new_restaurant,
 }
-"""Each suggestion kind's rule; a restaurant's report has none."""
+"""Each suggestion kind's rule; a report has none."""
 
-NOT_EDITABLE: Final = frozenset({RESTAURANT_REPORT})
+NOT_EDITABLE: Final = REPORT_KINDS
 
 
 def is_editable(kind: str) -> bool:

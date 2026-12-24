@@ -2304,7 +2304,7 @@ earlier text: the file is the record of why.
 | D50 | [Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app](docs/decisions/D50.md) | Partly replaced by [D58](docs/decisions/D58.md), [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md), [D70](docs/decisions/D70.md) |
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
 | D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
-| D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default), narrowed by [D76](docs/decisions/D76.md) |
+| D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default), narrowed by [D76](docs/decisions/D76.md), changed by [D97](docs/decisions/D97.md) |
 | D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | Partly replaced by [D74](docs/decisions/D74.md) |
 | D55 | [The shared store keeps the server's own analysis, never the uploader's](docs/decisions/D55.md) | In force |
 | D56 | [A server-wide cap on menu-store writes](docs/decisions/D56.md) | Partly replaced by [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
@@ -2347,11 +2347,13 @@ earlier text: the file is the record of why.
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; nothing is deployed |
 | D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
+| D97 | [Komeet will charge for reading new menus, and the map stays free](docs/decisions/D97.md) | In force; not built, nothing is on sale |
 | D98 | [Which sauces are asked about sugar](docs/decisions/D98.md) | In force; off by default with the facts engine; two questions to the owner are open |
 | D99 | [The sixth wording of the instructions to the model, not measured](docs/decisions/D99.md) | In force; not measured; off by default with the facts engine |
 | D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
 | D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts, and lines added later wait for a yes; nothing is deployed |
+| D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force; nothing is deployed |
 
 ---
 
@@ -2475,8 +2477,8 @@ The order of what is left is the epic, #851. In short:
    stated first (D65).
 3. **Measure the hosted server** (#838), then remove the SQL store (D84).
 4. **The launch on the web** (D83, `docs/RELEASE.md`).
-5. **After the launch:** the app stores, sync between devices (#658), and Premium with
-   it (D53).
+5. **After the launch:** the paid pass (D97), the app stores, and sync between devices
+   (#658).
 
 `docs/STATUS.md` lists every part that is not built or not verified. The order in which
 the project was built until December 2026 is in this section's older text (git,

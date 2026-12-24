@@ -135,6 +135,54 @@ void main() {
     expect(find.text(_en.moderationDone), findsOneWidget);
   });
 
+  testWidgets('a dish report shows the dish, what the app showed and what '
+      'was said, and confirming it changes nothing (issue #543)', (
+    tester,
+  ) async {
+    client.items = <ModerationItem>[
+      fakeModerationItem(
+        id: 'd1',
+        kind: dishReportKind,
+        reports: 3,
+        reason: 'unsuitable',
+        content: const <String, Object?>{
+          'name': 'Hamosad',
+          'dish_name': 'Salad',
+          'description': 'Leaves and walnuts',
+          'shown': <String, Object?>{'orderAsIs': 2, 'unread': 1},
+          'contains': <String, Object?>{'dairy': 2, 'mystery': 1},
+        },
+      ),
+    ];
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+
+    expect(find.text(_en.moderationKindDishReport), findsOneWidget);
+    expect(find.text(_en.moderationForDish('Salad')), findsOneWidget);
+    expect(find.text('Leaves and walnuts'), findsOneWidget);
+    expect(find.text('${_en.dishReportUnsuitable} (3)'), findsOneWidget);
+    expect(
+      find.text(
+        _en.moderationDishShown(
+          '${_en.dietVerdictSuitable} (2) · ${_en.unclassifiedBadge} (1)',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        _en.moderationDishContains('${_en.dishContentDairy} (2) · mystery (1)'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(_en.moderationActionRemove), findsNothing);
+    expect(find.text(_en.moderationActionDismiss), findsOneWidget);
+
+    await tester.tap(find.text(_en.moderationActionUphold));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.moderationUpholdNote), findsOneWidget);
+  });
+
   testWidgets('a suggestion shows what it says, and approving a '
       'correction warns that it changes the map (issue #662)', (tester) async {
     client.items = <ModerationItem>[

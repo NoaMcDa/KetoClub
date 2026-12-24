@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
@@ -10,7 +11,7 @@ import 'package:ketoclub/services/account/auth_service.dart';
 
 /// Sends a diner's report of something on the map to Komeet's review
 /// queue (issue #660): a restaurant that is wrong, closed, offensive or
-/// spam, or a contribution that is.
+/// spam, a contribution that is, or a dish that was marked wrong (#543).
 ///
 /// No account is needed: a report never says who sent it. A
 /// signed-in diner's report of a contribution also carries their Firebase
@@ -36,6 +37,9 @@ abstract interface class ReportClient {
     String contributionId,
     ReportReason reason,
   );
+
+  /// Reports a dish that was marked wrong (issue #543, D103): one request.
+  Future<ReportResult> reportDish(DishReport report);
 }
 
 /// Why a report was not received. Every reason has its own copy.
@@ -101,14 +105,15 @@ final class ReportFailed extends ReportResult {
 /// `Authorization: Bearer <Firebase ID token>` while someone is signed in
 /// (D63), asked of [AuthService.idToken] as the report is about to go;
 /// with no one signed in, or no token to be had, it is sent without. A
-/// restaurant's report never carries one.
+/// restaurant's or a dish's report never carries one.
 ///
 /// Failure mapping: no [baseUrl]: [ReportFailureReason.notConfigured]; a
 /// thrown exception: [ReportFailureReason.backendUnreachable]; a timeout:
 /// [ReportFailureReason.timeout]; `429`: [ReportFailureReason.rateLimited];
-/// `404` naming `restaurantNotFound` or `contributionNotFound`:
-/// [ReportFailureReason.notFound], any other `404` (a backend without the
-/// route): [ReportFailureReason.backendUnreachable]; `401 appCheckRequired`
+/// `404` naming `restaurantNotFound`, `contributionNotFound` or
+/// `dishNotFound`: [ReportFailureReason.notFound], any other `404` (a backend
+/// without the route): [ReportFailureReason.backendUnreachable];
+/// `401 appCheckRequired`
 /// or `503 appCheckUnavailable`: [ReportFailureReason.appNotVerified];
 /// anything else: [ReportFailureReason.badResponse].
 final class BackendReportClient implements ReportClient {
@@ -168,6 +173,9 @@ final class BackendReportClient implements ReportClient {
     'reason': reason.name,
   }, withAccount: true);
 
+  @override
+  Future<ReportResult> reportDish(DishReport report) => _send(report.toJson());
+
   Future<ReportResult> _send(
     Map<String, Object?> body, {
     bool withAccount = false,
@@ -217,6 +225,7 @@ final class BackendReportClient implements ReportClient {
       (429, _) => ReportFailureReason.rateLimited,
       (404, 'restaurantNotFound') => ReportFailureReason.notFound,
       (404, 'contributionNotFound') => ReportFailureReason.notFound,
+      (404, 'dishNotFound') => ReportFailureReason.notFound,
       (404, _) => ReportFailureReason.backendUnreachable,
       (401, 'appCheckRequired') => ReportFailureReason.appNotVerified,
       (503, 'appCheckUnavailable') => ReportFailureReason.appNotVerified,
@@ -264,4 +273,8 @@ final class NoReportClient implements ReportClient {
     String contributionId,
     ReportReason reason,
   ) async => const ReportFailed(ReportFailureReason.notConfigured);
+
+  @override
+  Future<ReportResult> reportDish(DishReport report) async =>
+      const ReportFailed(ReportFailureReason.notConfigured);
 }

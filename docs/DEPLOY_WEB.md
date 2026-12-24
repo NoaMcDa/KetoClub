@@ -64,6 +64,7 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_FIREBASE_API_KEY`, `KETOCLUB_FIREBASE_APP_ID`, `KETOCLUB_FIREBASE_SENDER_ID`, `KETOCLUB_FIREBASE_PROJECT_ID`, `KETOCLUB_FIREBASE_AUTH_DOMAIN` | The web values of `docs/ACCOUNTS_SETUP.md` step 3. All four required ones set: the build offers sign-in, and the policy allows Firebase |
 | `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` | The reCAPTCHA v3 site key (`docs/ACCOUNTS_SETUP.md` section 7). Needed before the backend enforces App Check (`docs/DEPLOY_CLOUD_RUN.md` section 15) |
 | `KETOCLUB_APPLE_SIGN_IN` | Leave unset, which is `false`: sign-in is Google only (D70). `true` adds Apple, after the Apple part of `docs/ACCOUNTS_SETUP.md` |
+| `KETOCLUB_CANVASKIT_CDN` | Leave unset. `true` makes room for more visitors, after a change to the privacy policy ("Room for more visitors", below) |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
 | `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64). They go on together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18) |
 
@@ -90,14 +91,39 @@ with "web app", then approve the run. The site is at
 There are no automatic previews: nothing reaches the site without the owner.
 
 **Limits that apply** ([quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing),
-read 2026-12-23): 10 GB stored and 10 GB sent out a month, 2 GB a file. A
-first visit downloads 4.3 MB compressed (measured on 2026-12-23 on a local
-build with no Firebase, with gzip; what Google really sends is unmeasured, and
-sign-in adds Firebase's own scripts), so 10 GB is roughly **2,000 first visits
-a month**. A return visit asks only what changed: about 25 KB. Past the
-limit the site stops until the next month; nobody is charged. A bigger
-audience is a decision for then: either a card on the project, or a host with
-no traffic limit such as Cloudflare Pages.
+read 2026-12-24): 10 GB stored and 10 GB sent out a month. Past the 10 GB sent
+there is a short grace period, then the site stops until the next month. Nobody
+is charged. Firebase console → **Hosting → Usage** shows how much is gone.
+
+### Room for more visitors
+
+Measured on 2026-12-24 on a release build with no Firebase, opened in headless
+Chrome through a local server that compresses with gzip. The iPhone's row is
+Chrome made to load the file that Flutter gives Safari:
+
+| | First visit | First visits in 10 GB | Return visit |
+|---|---|---|---|
+| Android, Chrome | 4.0 MB | about 2,450 | 0.02 MB |
+| iPhone, Safari | 4.9 MB | about 2,000 | 0.02 MB |
+| Any phone, `KETOCLUB_CANVASKIT_CDN=true` | 1.8 MB | about 5,400 | 0.02 MB |
+
+After each deploy, a returning visitor downloads the app's code again (1.6 MB),
+so ten deploys a month cost far more than return visits do. With brotli instead of
+gzip the first two rows are about 10% smaller. What Google really sends has not
+been measured.
+
+**`KETOCLUB_CANVASKIT_CDN=true`** is a repository variable, off by default. It
+leaves CanvasKit, the drawing engine and more than half of a first visit, to
+Google's own address for it (`www.gstatic.com`), where Flutter apps load it from
+unless told otherwise. That traffic is free and is not counted in the 10 GB. The
+policy allows only the one folder of this build's version. Turn it on when a month
+passes 5 GB. **First** add to both privacy policies (`assets/legal/`) that Google
+serves a part of the app and receives the IP address at each visit: today they
+say that Google's fonts address is asked only when a character is missing. Checked
+in headless Chrome with a stand-in for Google's address, never against the real one.
+
+After that, the next step is a card on the project, or a host with no traffic limit
+such as Cloudflare Pages.
 
 The app uses path URLs (`/menu/...`): `firebase.json` answers a path that is
 no file with `index.html`, and the app routes it.
