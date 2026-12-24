@@ -73,9 +73,12 @@ SEEDED = {
         0.50,
         "low",
     ),
+    "claude-sonnet-5-6": ("anthropic", "claude-sonnet-5-6", 2.0, 10.0, "low"),
+    "gemini-3.8-flash": ("gemini", "gemini-3.8-flash", 0.75, 3.75, "minimal"),
 }
-"""The seven seeded models with the prices of ``docs/MODEL_COSTS.md``, and
-the three asked through the server's own project (D75, D81)."""
+"""The seven seeded models with the prices of ``docs/MODEL_COSTS.md``, the
+three asked through the server's own project (D75, D81), and two for the photo
+comparison only (#923)."""
 
 
 def test_the_seeded_table_holds_the_candidates_at_the_researched_prices() -> None:
@@ -97,7 +100,7 @@ def test_every_seeded_entry_is_dated_sourced_and_defaults_to_its_lowest_effort()
     None
 ):
     for entry in load_prices().values():
-        assert entry.date_read in ("2026-12-22", "2026-12-23")
+        assert "2026-12-22" <= entry.date_read <= "2026-12-24"
         assert entry.price_source.startswith("https://")
         assert entry.id_source.startswith("https://")
         if entry.effort_values:

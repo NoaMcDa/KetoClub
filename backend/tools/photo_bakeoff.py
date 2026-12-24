@@ -17,6 +17,15 @@ its copy is compared with a hand transcription, word by word::
     {"request": "a", "photo": "one.jpg", "kind": "phone",
      "dishes": [{"name": "...", "description": "...", "price": "48"}]}
 
+A folder made for ``ocr_eval.py`` works as it is, one photo a request::
+
+    uv run python tools/photo_bakeoff.py --units ../ml/eval_photos/units_photos.json \\
+        --truth ../ml/eval_photos/truth --models NAME,NAME --dry-run
+
+**Nothing is paid for twice.** Each answer is written down as it comes. The same
+command again asks only for what is missing, and what was already spent counts
+towards ``--max-usd``.
+
 ``--reply NAME=FILE`` scores answers somebody already has (a model run by
 hand, or the free reader): a JSON object from each request to its reply.
 
@@ -30,6 +39,7 @@ the tests mock every request.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -63,6 +73,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ocr_eval import (  # noqa: E402
     ParsedDish,
     TruthDish,
+    load_truths,
     match_dishes,
     normalise,
     similarity,
@@ -148,6 +159,29 @@ def read_photos(path: Path) -> list[PhotoRequest]:
     if not grouped:
         raise InputError(f"{path.name} names no photograph")
     return [PhotoRequest(key, tuple(photos)) for key, photos in grouped.items()]
+
+
+def read_units(units: Path, truth: Path) -> list[PhotoRequest]:
+    """The photographs of an ``ocr_eval.py`` manifest that have a transcription
+    in ``truth``, one a request. A PDF is left out."""
+    try:
+        rows = json.loads(units.read_text(encoding="utf-8"))
+        paths = {str(row["id"]): units.parent / row["path"] for row in rows}
+        menus = load_truths(truth)
+    except (KeyError, TypeError, ValueError) as error:
+        raise InputError(f"{units.name}: {type(error).__name__}") from error
+    requests = []
+    for menu in menus:
+        image = paths.get(menu.id)
+        if image is None or image.suffix.lower() == ".pdf" or not menu.dishes:
+            continue
+        if image.suffix.lower() not in _TYPES or not image.is_file():
+            raise InputError(f"{menu.id}: no JPEG or PNG there")
+        photo = Photo(image, menu.kind, menu.dishes, ("",) * len(menu.dishes))
+        requests.append(PhotoRequest(menu.id, (photo,)))
+    if not requests:
+        raise InputError(f"{units.name} names no photograph with a transcription")
+    return requests
 
 
 # --- the request ----------------------------------------------------------------
@@ -264,6 +298,8 @@ class Score:
     unread_requests: int = 0
     usd: float = 0.0
     seconds: list[float] = field(default_factory=list)
+    kinds: dict[str, "Score"] = field(default_factory=dict)
+    """The same counts for each kind of photograph (phone, digital)."""
 
     def add(self, photo: Photo, read: Sequence[ReadDish]) -> None:
         """Counts one photograph's copy against its transcription."""
@@ -311,6 +347,7 @@ class Score:
             "unread_requests": self.unread_requests,
             "usd": round(self.usd, 6),
             "seconds": [round(s, 2) for s in self.seconds],
+            "kinds": {kind: score.as_json() for kind, score in self.kinds.items()},
         }
 
 
@@ -325,7 +362,42 @@ def add_reply(score: Score, request: PhotoRequest, text: str | None) -> None:
     if copied is None:
         score.unread_requests += 1
     for page, photo in enumerate(request.photos, start=1):
-        score.add(photo, [d for d in copied or [] if d.page == page])
+        read = [d for d in copied or [] if d.page == page]
+        score.add(photo, read)
+        if photo.kind:
+            score.kinds.setdefault(photo.kind, Score()).add(photo, read)
+
+
+# --- the answers that were paid for ----------------------------------------------
+
+
+@dataclass
+class Kept:
+    """The answers one model gave, on disk as they come, by the request's own
+    digest: another photo, prompt or model is another request."""
+
+    path: Path
+    answers: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    @classmethod
+    def at(cls, path: Path) -> "Kept":
+        """What ``path`` holds, or nothing yet."""
+        if not path.is_file():
+            return cls(path)
+        return cls(path, json.loads(path.read_text(encoding="utf-8")))
+
+    @staticmethod
+    def key(entry: ModelEntry, body: dict[str, Any]) -> str:
+        """The digest of one request to one model."""
+        text = json.dumps([entry.name, body], ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    def add(self, key: str, text: str | None, usd: float, seconds: float) -> None:
+        """Writes one answer down before the next request is sent."""
+        self.answers[key] = {"text": text, "usd": usd, "seconds": seconds}
+        draft = self.path.with_suffix(".tmp")
+        draft.write_text(json.dumps(self.answers, ensure_ascii=False), "utf-8")
+        draft.replace(self.path)
 
 
 # --- the run --------------------------------------------------------------------
@@ -343,18 +415,31 @@ def run_model(
     timeout: float,
     say: Callable[[str], None],
     replies: dict[str, str | None],
+    kept: Kept,
 ) -> Score | None:
-    """Sends every request to ``entry``. ``None`` when it stopped before the
-    last one, because half a run is not a result to compare."""
+    """Sends every request to ``entry`` that ``kept`` has no answer for.
+    ``None`` when it stopped before the last one, because half a run is not a
+    result to compare."""
     score = Score()
+
+    def count(request: PhotoRequest, answer: Mapping[str, Any]) -> None:
+        score.usd += answer["usd"]
+        score.seconds.append(answer["seconds"])
+        replies[request.id] = answer["text"]
+        add_reply(score, request, answer["text"])
+
     try:
         destination(entry, env)
         for request in requests:
+            body = photo_body(entry, system, request, max_output_tokens)
+            key = kept.key(entry, body)
+            if key in kept.answers:
+                count(request, kept.answers[key])
+                continue
             guard = guard_usd(entry, system, request, max_output_tokens)
             if not budget.allows(guard):
                 say(f"{entry.name}: stopped by the ${budget.max_usd:.2f} limit")
                 return None
-            body = photo_body(entry, system, request, max_output_tokens)
             outcome = send(client, entry, body, env, timeout=timeout)
             if outcome.reply is None:
                 error = outcome.error or "failed"
@@ -364,11 +449,10 @@ def run_model(
                 return None
             reply = outcome.reply
             cost = request_usd(entry, reply.input_tokens, reply.output_tokens)
-            budget.spend(cost if reply.usage_reported else guard)
-            score.usd += cost
-            score.seconds.append(outcome.seconds)
-            replies[request.id] = reply.text
-            add_reply(score, request, reply.text)
+            cost = cost if reply.usage_reported else guard
+            budget.spend(cost)
+            kept.add(key, reply.text, cost, outcome.seconds)
+            count(request, kept.answers[key])
             say(f"{entry.name}: {request.id} answered, ${budget.spent:.4f} so far")
     except (MissingSecret, RequestCapReached) as stopped:
         say(f"{entry.name}: {stopped}")
@@ -396,7 +480,10 @@ def table(scores: Mapping[str, Score]) -> str:
 def parser() -> argparse.ArgumentParser:
     """The command line."""
     p = argparse.ArgumentParser(prog="photo_bakeoff.py", description="See the module.")
-    p.add_argument("--photos", type=Path, required=True, help="photos.jsonl")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--photos", type=Path, help="photos.jsonl")
+    source.add_argument("--units", type=Path, help="ocr_eval.py's manifest")
+    p.add_argument("--truth", type=Path, help="the transcriptions (with --units)")
     p.add_argument("--models", default="", help="names from the price table")
     p.add_argument("--reply", action="append", default=[], metavar="NAME=FILE")
     p.add_argument("--prices", type=Path, default=PRICES_PATH)
@@ -428,7 +515,12 @@ def main(
     scores: dict[str, Score] = {}
     stopped = False
     try:
-        requests = read_photos(args.photos)
+        if args.units is None:
+            requests = read_photos(args.photos)
+        elif args.truth is None:
+            raise InputError("--units needs --truth")
+        else:
+            requests = read_units(args.units, args.truth)
         system = PROMPT.read_text(encoding="utf-8")
         names = [name.strip() for name in args.models.split(",") if name.strip()]
         entries = pick(load_prices(args.prices), names) if names else []
@@ -452,6 +544,9 @@ def main(
     cap = RequestCap(slots_dir, args.max_requests)
     if args.dry_run:
         say("DRY RUN: nothing is sent. Dollars are estimates.")
+        photos = sum(len(r.photos) for r in requests)
+        dishes = sum(len(p.dishes) for r in requests for p in r.photos)
+        say(f"{photos} photographs, {dishes} dishes")
         for entry in entries:
             total = sum(estimated_usd(entry, system, r) for r in requests)
             host = httpx.URL(entry.base_url).host
@@ -463,6 +558,10 @@ def main(
     args.out.mkdir(parents=True, exist_ok=True)
     with httpx.Client(event_hooks={"request": [cap.claim]}) as http:
         budget = Budget(args.max_usd)
+        store = {e.name: Kept.at(args.out / f"answers_{e.name}.json") for e in entries}
+        for kept in store.values():
+            for answer in kept.answers.values():
+                budget.spend(answer["usd"])
         for entry in entries:
             replies: dict[str, str | None] = {}
             score = run_model(
@@ -476,6 +575,7 @@ def main(
                 timeout=args.timeout,
                 say=say,
                 replies=replies,
+                kept=store[entry.name],
             )
             (args.out / f"replies_{entry.name}.json").write_text(
                 json.dumps(replies, ensure_ascii=False, indent=1), encoding="utf-8"

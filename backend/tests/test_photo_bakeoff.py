@@ -199,3 +199,74 @@ def test_a_bad_input_is_refused(tmp_path: Path) -> None:
         path.write_text(line, encoding="utf-8")
         with pytest.raises(pb.InputError):
             pb.read_photos(path)
+
+
+def _eval_folder(folder: Path) -> list[str]:
+    (folder / "truth").mkdir()
+    units = []
+    for name, kind in (("a", "phone"), ("b", "digital")):
+        (folder / f"{name}.jpg").write_bytes(name.encode())
+        units.append({"id": name, "path": f"{name}.jpg"})
+        truth = {
+            "menu": name,
+            "kind": kind,
+            "categories": [{"name": "", "dishes": PAGE_1}],
+        }
+        (folder / f"truth/{name}.json").write_text(json.dumps(truth), "utf-8")
+    units.append({"id": "c", "path": "c.pdf"})
+    (folder / "units.json").write_text(json.dumps(units), "utf-8")
+    return ["--units", str(folder / "units.json"), "--truth", str(folder / "truth")]
+
+
+def _compare(folder: Path, args: list[str], *extra: str) -> tuple[int, str]:
+    out = io.StringIO()
+    code = pb.main(
+        [*args, "--out", str(folder / "out"), "--models", MODEL, *extra],
+        env=ENV,
+        out=out,
+        slots_dir=folder / "slots",
+    )
+    return code, out.getvalue()
+
+
+@respx.mock
+def test_an_eval_folder_works_as_it_is_and_kinds_are_counted_apart(
+    tmp_path: Path,
+) -> None:
+    args = _eval_folder(tmp_path)
+    page = _copy(*({"page": 1, **dish} for dish in PAGE_1))
+    route = respx.post(url__startswith=GEMINI).mock(
+        side_effect=[_answer(page), _answer(_copy())]
+    )
+    assert "2 photographs, 4 dishes" in _compare(tmp_path, args, "--dry-run")[1]
+    assert route.call_count == 0
+    assert _compare(tmp_path, args)[0] == 0
+    report = json.loads((tmp_path / "out/report.json").read_text())[MODEL]
+    assert report["found"] == 2
+    kinds = report["kinds"]
+    assert (kinds["phone"]["found"], kinds["digital"]["found"]) == (2, 0)
+
+
+@respx.mock
+def test_a_run_that_stopped_goes_on_and_pays_for_nothing_twice(tmp_path: Path) -> None:
+    args = _eval_folder(tmp_path)
+    page = _copy(*({"page": 1, **dish} for dish in PAGE_1))
+    route = respx.post(url__startswith=GEMINI).mock(
+        side_effect=[_answer(page), httpx.Response(400, json={}), _answer(page)]
+    )
+    assert _compare(tmp_path, args)[0] == 1
+    assert route.call_count == 2
+    code, text = _compare(tmp_path, args)
+    assert (code, route.call_count) == (0, 3)
+    assert f"| {MODEL} | 4/4 |" in text
+    # What the first run spent still counts: the same cent buys nothing new.
+    (tmp_path / "b.jpg").write_bytes(b"another picture")
+    assert _compare(tmp_path, args, "--max-usd", "0.014")[0] == 1
+    assert route.call_count == 3
+
+
+def test_units_need_their_transcriptions(tmp_path: Path) -> None:
+    args = _eval_folder(tmp_path)
+    assert _compare(tmp_path, args[:2], "--dry-run")[0] == 2
+    (tmp_path / "a.jpg").unlink()
+    assert "a: no JPEG or PNG" in _compare(tmp_path, args, "--dry-run")[1]

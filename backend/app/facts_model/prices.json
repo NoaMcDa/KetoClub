@@ -221,6 +221,57 @@
       "price_source": "https://cloud.google.com/model-garden/partner-models/pricing",
       "id_source": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/haiku-5-5",
       "date_read": "2026-12-23"
+    },
+    {
+      "name": "claude-sonnet-5-6",
+      "label": "Claude Sonnet 5.6",
+      "company": "Anthropic",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "id_unverified": false,
+      "base_url": "https://api.anthropic.com",
+      "key_env": "ANTHROPIC_API_KEY",
+      "input_usd_per_mtok": 2.0,
+      "output_usd_per_mtok": 10.0,
+      "cache_write_usd_per_mtok": 2.5,
+      "cache_read_usd_per_mtok": 0.1,
+      "json_mode": "schema",
+      "effort": "low",
+      "effort_values": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "note": "For the photo comparison only (#923): 20 times Haiku's price. Thinking is billed as output.",
+      "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "id_source": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "date_read": "2026-12-24"
+    },
+    {
+      "name": "gemini-3.8-flash",
+      "label": "Gemini 3.8 Flash",
+      "company": "Google",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "id_unverified": false,
+      "base_url": "https://generativelanguage.googleapis.com",
+      "key_env": "GEMINI_API_KEY",
+      "input_usd_per_mtok": 0.75,
+      "output_usd_per_mtok": 3.75,
+      "json_mode": "schema",
+      "effort": "minimal",
+      "effort_values": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "note": "For the photo comparison only (#923). The price doubles on 2027-01-01: change it here then. The model id was read from the API's own list on 2026-12-24.",
+      "price_source": "https://aistudio.google.com/docs/pricing",
+      "id_source": "https://aistudio.google.com/docs/pricing",
+      "date_read": "2026-12-22"
     }
   ]
 }
