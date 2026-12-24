@@ -49,3 +49,16 @@ def test_no_other_workflow_can_reach_google() -> None:
 def test_the_web_app_goes_to_a_project_that_cannot_be_billed() -> None:
     assert '"${WEB_PROJECT_ID}" == "${{ vars.GCP_PROJECT_ID }}"' in _WORKFLOW
     assert "deploy --only hosting" in _WORKFLOW
+
+
+def test_the_app_and_the_server_must_agree_on_the_preferences() -> None:
+    check = _WORKFLOW[_WORKFLOW.index("\n  check:\n") : _WORKFLOW.index("\n  web:\n")]
+
+    assert "run: deploy/check_preferences.sh" in check
+    for name in (
+        "KETOCLUB_DIET_PREFERENCES",
+        "KETOCLUB_FACTS_PROVIDER",
+        "FACTS_ENGINE",
+        "FACTS_MODEL",
+    ):
+        assert f"{name}: ${{{{ vars.{name} }}}}" in check

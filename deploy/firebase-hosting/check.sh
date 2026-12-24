@@ -6,13 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "== bash -n"
-for script in ./*.sh tests/*.sh tests/fakes/*; do
+for script in ./*.sh ../check_preferences.sh tests/*.sh tests/fakes/*; do
   bash -n "${script}"
 done
 
 echo "== shellcheck"
 if command -v shellcheck >/dev/null; then
-  shellcheck ./*.sh tests/*.sh tests/fakes/*
+  shellcheck ./*.sh ../check_preferences.sh tests/*.sh tests/fakes/*
 else
   echo "shellcheck is not installed; skipped (CI has it)"
 fi

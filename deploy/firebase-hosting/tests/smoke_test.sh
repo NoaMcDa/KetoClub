@@ -82,6 +82,60 @@ check "the app reads the map's file from its own address (D72)" "${FAKE_LOG}" \
 check "and the file ships beside it" \
   "${repo}/build/web/map_restaurants.json" '^\{"version":1,"pins":\[\]\}$'
 
+echo "== build.sh and the dietary preferences (#842)"
+: >"${FAKE_LOG}"
+if KETOCLUB_BACKEND_URL=https://api.ketoclub.example \
+  KETOCLUB_DIET_PREFERENCES=true "${scripts}/build.sh" >"${work}/out" 2>&1; then
+  echo "  FAILED: built the preferences with no company named"
+  failures=$((failures + 1))
+else
+  echo "  ok: refuses the preferences with no company named"
+fi
+check "and says which setting is missing" "${work}/out" "needs KETOCLUB_FACTS_PROVIDER"
+lacks "and builds nothing then" "${FAKE_LOG}" "build web"
+KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_DIET_PREFERENCES=true \
+  KETOCLUB_FACTS_PROVIDER=Anthropic "${scripts}/build.sh" >"${work}/out"
+check "with the company named, both reach the app" "${FAKE_LOG}" \
+  "KETOCLUB_DIET_PREFERENCES=true --dart-define=KETOCLUB_FACTS_PROVIDER=Anthropic( |$)"
+
+echo "== check_preferences.sh: the app and the server agree (#842)"
+model="$(python3 -c '
+import json, sys
+print(next(e["name"] for e in json.load(open(sys.argv[1]))["models"] if e["company"] == "Anthropic"))
+' "${source_dir}/../../backend/app/facts_model/prices.json")"
+agree() {
+  local what="$1" expected="$2"
+  shift 2
+  local got=accepted
+  env -u KETOCLUB_DIET_PREFERENCES -u KETOCLUB_FACTS_PROVIDER -u FACTS_ENGINE \
+    -u FACTS_MODEL "$@" "${source_dir}/../check_preferences.sh" \
+    >"${work}/out" 2>&1 || got=refused
+  if [[ "${got}" == "${expected}" ]]; then
+    echo "  ok: ${what}: ${got}"
+  else
+    echo "  FAILED: ${what}: ${got}, not ${expected}"
+    failures=$((failures + 1))
+  fi
+}
+agree "nothing set" accepted
+agree "both off, in words" accepted KETOCLUB_DIET_PREFERENCES=false FACTS_ENGINE=off
+agree "both on, the model's own company" accepted \
+  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=anthropic \
+  FACTS_ENGINE=model FACTS_MODEL="${model}"
+agree "on, no company named" refused \
+  KETOCLUB_DIET_PREFERENCES=true FACTS_ENGINE=model FACTS_MODEL="${model}"
+agree "on, another company named" refused \
+  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Google \
+  FACTS_ENGINE=model FACTS_MODEL="${model}"
+agree "on, a model the price table lacks" refused \
+  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Anthropic \
+  FACTS_ENGINE=model FACTS_MODEL=no-such-model
+agree "the server on, the app off" refused \
+  FACTS_ENGINE=model FACTS_MODEL="${model}"
+agree "the app on, the server off" refused \
+  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Anthropic
+agree "a value that is neither on nor off" refused KETOCLUB_DIET_PREFERENCES=yes
+
 if ((failures)); then
   echo "${failures} smoke check(s) failed"
   exit 1
