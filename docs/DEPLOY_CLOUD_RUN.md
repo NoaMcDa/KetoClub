@@ -243,7 +243,7 @@ The deploy sets the write cap and the model's budget only.
 
 | Limit | Value | What happens past it |
 |---|---|---|
-| Light reads per network address (the map's tiles and clusters, one restaurant, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
+| Light reads per network address (the map's tiles, clusters and search by name, one restaurant, stored menus, a scan's status, the health check, the other cheap `GET`s) | 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`, D59) | 429 |
 | Every other request per network address (analyses, scans, website reads, text menus, the area list `GET /v1/restaurants` (#763), the street search, every write, the operator's `/v1/admin` routes) | 120 a minute (`IP_RATE_LIMIT_PER_MINUTE`, D52, D59) | 429 |
 | Rule engine at once | One part (40 dishes) of one menu | The request waits its turn |
 | Dishes in one menu | 2,000 (`CLASSIFY_MAX_DISHES`) | 413 `tooLarge`; the app's own rule engine answers |
@@ -310,7 +310,7 @@ uploads nothing. Run it again at any time: a finished step is only looked at.
 | 4 | The database | `firestore_setup.sh` | step 3b |
 | 5 | The emails | `alerts_setup.sh` | step 7b |
 | 6 | The link between GitHub and Google | | section 17 |
-| 7 | The web app's own project, with no card | | `docs/DEPLOY_WEB.md` |
+| 7 | The web app's own project, with no card, and the contact form's database in it | | `docs/DEPLOY_WEB.md` |
 
 It makes nothing after step 2 unless the limit is complete: the budget
 exists, it may tell the switch, and the switch is running for real. It stops
@@ -1235,7 +1235,8 @@ lines (no IP, no install id, D52), so the admin-block alert; the 429 and
 the log; and Cloud Run's request metrics in the console. To see it again
 for a debugging hour: `gcloud logging sinks update _Default
 --remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
-back.
+back. In that hour the log also holds the names people type in the map's
+search, which travel in the address (D101).
 
 ## 17. Deploys from GitHub, each one approved by the owner (D65)
 

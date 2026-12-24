@@ -49,7 +49,9 @@ the launch is GitHub epic #851.
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
   placeholder.
 - Restaurant ratings, points and a list of top contributors (#661, #663).
-- A privacy policy page (#659).
+- The owner approved the privacy policy and the terms on 2026-12-24. No lawyer has
+  read them. Their date is not filled in, and the web build stops until it is. The
+  contact form has run only against Google's emulator (#659, D102).
 - The app ids and store product ids are not settled for a release (D66, #844).
 - Nobody has searched for logos similar to the new one (D79, #869).
 
@@ -109,7 +111,7 @@ the launch is GitHub epic #851.
   following have run against stand-ins only:
   sharing a menu and the owner's review of a replacement (D46, D62), reports and
   suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
-  provider from the server (D63).
+  provider from the server (D63), and the search for a name on the whole map (D101).
 - Whether OpenStreetMap's own tile server may be used for a public release is still
   open (D44). The server can switch it without a new version of the app.
 - The street and restaurant searches have reached Photon from scripts and tests on a

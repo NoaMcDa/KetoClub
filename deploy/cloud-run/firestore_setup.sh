@@ -65,43 +65,9 @@ grant_project_role "serviceAccount:${RUNTIME_SA}" roles/datastore.user
 say "security rules: deny every client (firestore.rules)"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
-# The token goes in a header file, never on a command line.
-(
-  umask 077
-  printf 'Authorization: Bearer %s\nx-goog-user-project: %s\nContent-Type: application/json\n' \
-    "$(gcloud auth print-access-token)" "${PROJECT_ID}" >"${work}/headers"
-)
-rules_api="https://firebaserules.googleapis.com/v1"
-python3 -c '
-import json, sys
-source = open(sys.argv[1], encoding="utf-8").read()
-print(json.dumps({"source": {"files": [{"name": "firestore.rules", "content": source}]}}))
-' "${DEPLOY_DIR}/firestore.rules" >"${work}/ruleset.json"
-with_retries curl --silent --show-error --fail --header @"${work}/headers" \
-  --data @"${work}/ruleset.json" \
-  "${rules_api}/projects/${PROJECT_ID}/rulesets" >"${work}/ruleset.out"
-ruleset="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])' \
-  <"${work}/ruleset.out")"
-if [[ "${FIRESTORE_DATABASE}" == "(default)" ]]; then
-  release="projects/${PROJECT_ID}/releases/cloud.firestore"
-else
-  release="projects/${PROJECT_ID}/releases/cloud.firestore/${FIRESTORE_DATABASE}"
-fi
-status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
-  --header @"${work}/headers" "${rules_api}/${release}")"
-if [[ "${status}" == "200" ]]; then
-  printf '{"release": {"name": "%s", "rulesetName": "%s"}}' "${release}" "${ruleset}" \
-    >"${work}/release.json"
-  curl --silent --show-error --fail --request PATCH --header @"${work}/headers" \
-    --data @"${work}/release.json" "${rules_api}/${release}" >/dev/null
-else
-  printf '{"name": "%s", "rulesetName": "%s"}' "${release}" "${ruleset}" \
-    >"${work}/release.json"
-  curl --silent --show-error --fail --header @"${work}/headers" \
-    --data @"${work}/release.json" \
-    "${rules_api}/projects/${PROJECT_ID}/releases" >/dev/null
-fi
-echo "released ${ruleset}"
+google_headers "${work}/headers" "${PROJECT_ID}"
+release_firestore_rules "${PROJECT_ID}" "${FIRESTORE_DATABASE}" \
+  "${DEPLOY_DIR}/firestore.rules"
 
 say "index exemptions and TTL policies (firestore.indexes.json)"
 # One line per field override: group, field, "ttl" or "-", and the file of

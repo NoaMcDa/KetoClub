@@ -21,7 +21,6 @@ import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/utils/geohash.dart';
-import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 
 import 'flow_support.dart';
@@ -174,14 +173,7 @@ void main() {
         await pumpApp(tester, fakes);
         await _rest(tester);
 
-        // Act: zoom in by the bubble, tap the pin, open its menu.
-        await tester.tap(
-          find.descendant(
-            of: find.byType(MapClusterBubble),
-            matching: find.text('${_bubble.count}'),
-          ),
-        );
-        await _rest(tester);
+        // Act: tap the pin, open its menu.
         await tapAndSettle(
           tester,
           find.descendant(of: find.byType(MapPin), matching: find.text('8.6')),

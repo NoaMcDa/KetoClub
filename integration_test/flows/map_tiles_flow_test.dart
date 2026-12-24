@@ -1,13 +1,15 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D48, issues #653,
-// #649): the map reads its restaurants from the backend's tiles. A diner
-// opens the app on Tel Aviv's count bubbles, taps a bubble to zoom in to
-// its pins, taps a pin and opens its stored menu; the List asks to zoom
-// in while bubbles show; and an older backend with no tiles routes still
-// shows its pins from the restaurants route.
+// Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D48, D100, issues
+// #653, #649): the map reads its restaurants from the backend's tiles. A
+// diner opens the app on the pins of central Tel Aviv, zooms out to its
+// count bubbles, taps a bubble to zoom in to its pins, taps a pin and opens
+// its stored menu; the List asks to zoom in while bubbles show; and an older
+// backend with no tiles routes still shows its pins from the restaurants
+// route.
 
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -21,6 +23,7 @@ import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/utils/geohash.dart';
+import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 
@@ -196,21 +199,36 @@ Future<void> _rest(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Zooms the map out to where it counts restaurants in bubbles, as a pinch
+/// or the mouse wheel does. The map opens closer than that (D100).
+Future<void> _zoomOutToBubbles(WidgetTester tester) async {
+  final map = tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+  map.move(map.camera.center, mapClusterMaxZoom);
+  await _rest(tester);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Map tiles flow', () {
     testWidgets(
-      'user opens the map on count bubbles, zooms in by a bubble, taps the '
-      'pin and opens its stored menu',
+      'user zooms the map out to count bubbles, zooms in by a bubble, taps '
+      'the pin and opens its stored menu',
       (tester) async {
         // Setup
         final tiles = _FlowFakeMapTileService();
         final service = await _pumpMap(tester, tiles);
 
+        // Assert: the middle of Tel Aviv, each restaurant a pin (D100).
+        expect(find.byType(MapScreen), findsOneWidget);
+        expect(find.byType(MapClusterBubble), findsNothing);
+        expect(_pin('8.6'), findsOneWidget);
+
+        // Act
+        await _zoomOutToBubbles(tester);
+
         // Assert: Tel Aviv as count bubbles, a dozen cells at most, and
         // nothing asked of the restaurants route.
-        expect(find.byType(MapScreen), findsOneWidget);
         expect(find.byType(MapClusterBubble), findsOneWidget);
         expect(find.bySemanticsLabel(_en.mapClusterSemantic(14)), findsWidgets);
         expect(tiles.clusterCalls, contains('sv8w'));
@@ -242,11 +260,12 @@ void main() {
       },
     );
 
-    testWidgets('user searches a name on the opening map, and is led to the '
+    testWidgets('user searches a name over the bubbles, and is led to the '
         'restaurant', (tester) async {
       // Setup
       final tiles = _FlowFakeMapTileService();
       await _pumpMap(tester, tiles);
+      await _zoomOutToBubbles(tester);
 
       // Act
       final search = find.descendant(
@@ -273,6 +292,7 @@ void main() {
       // Setup
       final tiles = _FlowFakeMapTileService();
       await _pumpMap(tester, tiles);
+      await _zoomOutToBubbles(tester);
 
       // Act: on a phone the List takes the map's place; in a wide window
       // it is beside the map already.

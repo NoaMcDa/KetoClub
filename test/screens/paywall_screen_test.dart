@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/screens/paywall_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/paywall_milestones.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
 import 'package:ketoclub/utils/price_format.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_entitlement.dart';
@@ -342,7 +342,7 @@ void main() {
       expect(find.text(_en.paywallRestoredNone), findsOneWidget);
     });
 
-    testWidgets('the Terms of use and Privacy links open the terms page', (
+    testWidgets('the Terms of use and Privacy policy links open their pages', (
       tester,
     ) async {
       // Arrange
@@ -357,7 +357,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(harness.pushed, <String>[termsRoutePath, termsRoutePath]);
+      expect(harness.pushed, <String>[termsRoutePath, privacyRoutePath]);
     });
 
     test('every outcome, failure and reason has its own words, in both '

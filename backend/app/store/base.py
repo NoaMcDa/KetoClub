@@ -303,6 +303,10 @@ class MenuRepository(Protocol):
         there: ``TakenDown(menus=0)``."""
         ...
 
+    async def held(self, source: str, platform_id: str) -> int:
+        """How many menus :meth:`take_down` would take down now."""
+        ...
+
     async def correct_place(
         self,
         source: str,
@@ -333,7 +337,10 @@ class MapTileRepository(Protocol):
 
     async def every_pin(self) -> list[Pin]:
         """Every pin of the map, by id: for the file shipped with the web
-        app (``tools/export_map_file.py``, D72), never for a route."""
+        app (``tools/export_map_file.py``, D72) and for the search by name,
+        which keeps them in memory (``app.services.tile_cache``, D101). A
+        document store reads every tile that is not empty, so never call it
+        for each request."""
         ...
 
 
