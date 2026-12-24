@@ -1,9 +1,8 @@
 """Who may sync their history, and how long their copy stays (D104).
 
 The one place that knows about the pass (#903). Until a pass exists, everyone
-who is signed in may sync, and a copy stays until its owner deletes it. Once
-``app.state.passes`` answers when an account's pass ends, the sync needs one
-that has not ended.
+who is signed in may sync, and a copy stays until its owner deletes it. With
+``MENU_PASS`` on, the sync needs a pass that has not ended.
 """
 
 from dataclasses import dataclass
@@ -35,9 +34,10 @@ class HistoryAccess:
 
 async def history_access(state: Any, uid: str, now: datetime) -> HistoryAccess:
     """What ``uid`` may do now, from the app's ``state``."""
-    passes: Passes | None = getattr(state, "passes", None)
-    if passes is None:
+    # Both names come with the pass (#903); until then neither is there.
+    if not getattr(state.settings, "MENU_PASS", False):
         return HistoryAccess(may_write=True, keep_until=None)
+    passes: Passes = state.passes
     ends_at = await passes.pass_ends_at(uid)
     if ends_at is None:
         return HistoryAccess(may_write=False, keep_until=None)

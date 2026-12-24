@@ -1,7 +1,9 @@
-// Pins issue #655's promise that My places never leaves the device: the
-// liked restaurants, the dishes that worked or did not, the waiter lines
-// and the usual orders are read and written only by the files listed
-// here, and none of them can send anything.
+// Pins issue #655's promise that My places stays on the device: the liked
+// restaurants, the dishes that worked or did not, the waiter lines and the
+// usual orders are read and written only by the files listed here, and none
+// of them can send anything. The one exception is the history sync, which a
+// signed-in person switches on (architecture.md D104): one controller alone
+// can both read them and send them.
 
 import 'dart:io';
 
@@ -10,9 +12,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// The files that hold My places: the store and its two controllers.
 const _holders = <String>{
   'services/storage/my_places_store.dart',
+  'services/storage/synced_history_stores.dart',
   'state/my_places_controller.dart',
   'state/place_memory_controller.dart',
 };
+
+/// The history sync (D104): the only file that may hold them and the client
+/// that sends them.
+const _sync = 'state/history_sync_controller.dart';
 
 /// Every file allowed to import one of [_holders]: the holders
 /// themselves, the dependency set, the composition root, the Settings
@@ -21,6 +28,7 @@ const _holders = <String>{
 /// liked restaurants on the device (D53).
 const _allowedImporters = <String>{
   ..._holders,
+  _sync,
   'state/app_dependencies.dart',
   'state/settings_controller.dart',
   'di.dart',
@@ -36,6 +44,7 @@ const _allowedImporters = <String>{
 /// or any service that talks to a server.
 const _networkImports = <String>[
   'package:http/',
+  'package:ketoclub/services/account/',
   'dart:io',
   'package:ketoclub/services/community/',
   'package:ketoclub/services/classifier/',
@@ -86,6 +95,15 @@ void main() {
             entry.key,
       };
       expect(importers.difference(_allowedImporters), isEmpty);
+    });
+
+    test('only the sync both holds them and can send them', () {
+      const client = 'package:ketoclub/services/account/history_client.dart';
+      final senders = <String>{
+        for (final entry in imports.entries)
+          if (entry.value.contains(client)) entry.key,
+      };
+      expect(senders, <String>{_sync, 'di.dart'});
     });
 
     test('the store and its controllers import nothing that sends', () {

@@ -93,6 +93,29 @@ void runMyPlacesStoreContract(String name, MyPlacesStore Function() build) {
       expect(await store.entries(), isEmpty);
     });
 
+    test('update changes what is stored, or starts from nothing', () async {
+      // Act: two changes asked for at once, then one that empties it.
+      await Future.wait(<Future<void>>[
+        store.update(_woltRef, (memory) => memory.withLiked(_at)),
+        store.update(
+          _woltRef,
+          (memory) => memory.withUsual(
+            UsualOrder(dishName: 'Soup', category: '', savedAt: _at),
+          ),
+        ),
+      ]);
+      final both = await store.read(_woltRef);
+      await store.update(
+        _woltRef,
+        (memory) => memory.withLiked(null).withUsual(null),
+      );
+
+      // Assert: neither overwrote the other.
+      expect(both!.liked, isTrue);
+      expect(both.usual!.dishName, 'Soup');
+      expect(await store.read(_woltRef), isNull);
+    });
+
     test('clear removes every memory', () async {
       // Arrange
       await store.write(_withDish(_woltRef));

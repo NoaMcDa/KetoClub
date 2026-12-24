@@ -3147,6 +3147,89 @@ class AppLocalizationsHe extends AppLocalizations {
   String get accountFailureBadResponse => 'משהו השתבש בשרת של Komeet. נסו שוב.';
 
   @override
+  String get accountFailurePassRequired =>
+      'לסנכרון צריך כרטיס בתוקף. מה שכבר שמור בחשבון עדיין מגיע למכשיר הזה.';
+
+  @override
+  String get accountFailureOtherAccount =>
+      'המכשיר הזה הסתנכרן עם חשבון אחר, ולכן הסנכרון כובה ושום דבר לא התערבב. אפשר להפעיל אותו שוב כדי לסנכרן עם החשבון הזה.';
+
+  @override
+  String get accountFailureHistoryFull =>
+      'החשבון שומר כבר את הכמות המרבית. אפשר להסיר מנות או הערות ולנסות שוב.';
+
+  @override
+  String get historySyncTitle => 'סנכרון בין המכשירים שלי';
+
+  @override
+  String get historySyncWhat =>
+      'עותק של המסעדות שאהבתם, המנות שסימנתם, ההזמנות הקבועות וההערות שלכם נשמר בשרת של Komeet, כדי שתראו אותם בכל מכשיר שתתחברו בו. משתמשים אחרים לא רואים את העותק. התפריטים שפתחתם, ההעדפות והמיקום לא נשלחים.';
+
+  @override
+  String get historySyncMedical =>
+      'הערה נשמרת בדיוק כמו שכתבתם אותה, ולכן עדיף לא לכתוב בה פרטים רפואיים.';
+
+  @override
+  String get historySyncWorking => 'מסתנכרן…';
+
+  @override
+  String get historySyncDone => 'הכול מעודכן.';
+
+  @override
+  String get historySyncPaused =>
+      'הסנכרון בין המכשירים שלכם פועל, וימתין עד שתתחברו שוב.';
+
+  @override
+  String get historySyncOffTitle => 'לכבות את הסנכרון?';
+
+  @override
+  String get historySyncOffBody =>
+      'מה שנמצא במכשיר הזה נשאר. גם העותק בחשבון נשאר, אלא אם תמחקו אותו. המחיקה עוצרת את הסנכרון גם במכשירים האחרים שלכם, וכל אחד מהם שומר את מה שיש בו.';
+
+  @override
+  String get historySyncOffAction => 'כיבוי';
+
+  @override
+  String get historySyncOffDeleteAction => 'כיבוי ומחיקת העותק';
+
+  @override
+  String get historySyncCopyDeleted => 'העותק בחשבון שלכם נמחק.';
+
+  @override
+  String get historySyncDeleteCopy => 'מחיקת העותק בחשבון שלי';
+
+  @override
+  String get historySyncDeleteCopyTitle => 'למחוק את העותק בחשבון?';
+
+  @override
+  String get historySyncDeleteCopyBody =>
+      'העותק יימחק מהשרת של Komeet והסנכרון ייעצר במכשירים האחרים שלכם. כל מכשיר שומר את מה שיש בו.';
+
+  @override
+  String get historySyncClearNote =>
+      'הסנכרון פועל, ולכן הוא יכובה קודם: העותק בחשבון שלכם נשאר, וגם מה שיש במכשירים האחרים.';
+
+  @override
+  String get historySyncAccountDeleteNote =>
+      'גם העותק שהסנכרון שומר בחשבון יימחק.';
+
+  @override
+  String get historySyncTerms =>
+      'הסנכרון בין המכשירים שלכם כבוי עד שתפעילו אותו בהגדרות, ופועל רק כשאתם מחוברים. כשהוא פועל, השרת של Komeet שומר, עם מספר החשבון שלכם, עותק של המסעדות שאהבתם, המנות שסימנתם עם ההערה והמשפט למלצר, ההזמנות הקבועות וההערות שלכם על מנות. אפשר לכבות אותו ולמחוק את העותק בהגדרות בכל זמן.';
+
+  @override
+  String get myPlacesIntroSynced =>
+      'מסעדות שאהבתם ומה שעבד לכם שם. נשמר במכשיר הזה, עם עותק בחשבון שלכם.';
+
+  @override
+  String get myPlacesFeedbackPrivacySynced =>
+      'התשובה שלכם נשמרת במכשיר הזה, עם עותק בחשבון שלכם.';
+
+  @override
+  String get dishConfirmPrivacySharedSynced =>
+      'רק העובדה שזה עבד משותפת עם אחרים, כספירה. כל השאר נשמר במכשיר הזה, עם עותק בחשבון שלכם.';
+
+  @override
   String get premiumTitle => 'Komeet פרימיום';
 
   @override

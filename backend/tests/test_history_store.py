@@ -87,6 +87,15 @@ def test_a_removal_beats_an_earlier_change_and_loses_to_a_later_one() -> None:
     assert merge((removal,), (again,), _NOW + _HOUR).items == (again,)
 
 
+def test_a_removal_keeps_no_name_of_the_place() -> None:
+    removal = _item(removed=True).model_copy(
+        update={"placeName": "גריל", "city": "חיפה"}
+    )
+    [item] = merge((), (removal,), _NOW).items
+    assert item.placeName is None
+    assert (item.city, item.value) == (None, None)
+
+
 def test_a_time_in_the_future_is_read_as_now() -> None:
     wrong_clock = _item(_NOW + timedelta(days=400))
     [item] = merge((), (wrong_clock,), _NOW).items

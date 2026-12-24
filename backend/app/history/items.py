@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints
 
 HISTORY_MAX_BODY_BYTES: Final = 512 * 1024
 """The largest body of ``POST /v1/me/history``: a person's whole history, sent
@@ -109,6 +109,9 @@ def merge(
     for change in changes:
         at = min(change.changedAt.astimezone(UTC), now.astimezone(UTC))
         item = change.model_copy(update={"changedAt": at})
+        if item.value is None:
+            # A removal keeps only what names the thing that is gone.
+            item = item.model_copy(update={"placeName": None, "city": None})
         before = kept.get(item.identity)
         if before is not None and (before.changedAt > at or before == item):
             continue

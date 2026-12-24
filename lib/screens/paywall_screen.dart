@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/utils/paywall_milestones.dart';
 import 'package:ketoclub/utils/premium_gates.dart';
@@ -94,9 +95,10 @@ String paywallFeatureText(AppLocalizations l10n, PremiumFeature feature) =>
     };
 
 /// Whether [feature] exists in the app yet; one that does not is listed
-/// with "Coming soon". Synced history waits for accounts (#658).
-bool premiumFeatureBuilt(PremiumFeature feature) =>
-    feature != PremiumFeature.syncedHistory;
+/// with "Coming soon". Synced history does only in a build that offers the
+/// sync ([syncOffered], architecture.md D104).
+bool premiumFeatureBuilt(PremiumFeature feature, {required bool syncOffered}) =>
+    feature != PremiumFeature.syncedHistory || syncOffered;
 
 /// The name of [plan] on the paywall.
 String paywallPlanName(AppLocalizations l10n, PremiumPlan plan) =>
@@ -229,7 +231,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.check),
                   title: Text(paywallFeatureText(l10n, feature)),
-                  subtitle: premiumFeatureBuilt(feature)
+                  subtitle:
+                      premiumFeatureBuilt(
+                        feature,
+                        syncOffered:
+                            context.read<HistorySyncController?>() != null,
+                      )
                       ? null
                       : Text(l10n.paywallFeatureSoon),
                 ),

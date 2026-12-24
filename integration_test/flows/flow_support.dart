@@ -83,6 +83,7 @@ import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
@@ -379,13 +380,18 @@ final class FakeAppDependencies {
   /// scripted backend.
   DishConfirmationClient dishConfirmations = const NoDishConfirmationClient();
 
+  /// The history sync (D104); null by default, as in every build that does
+  /// not offer it. Its stores then stand in for [myPlaces] and [notesStore],
+  /// as in `di.dart`.
+  HistorySync? historySync;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
     backendConfigured: backendConfigured,
     menuClassifier: classifierOverride ?? classifier,
     settingsStore: settingsStore,
-    notesStore: notesStore,
+    notesStore: historySync?.notes ?? notesStore,
     clock: clock,
     logger: logger,
     connectivity: connectivity,
@@ -403,7 +409,8 @@ final class FakeAppDependencies {
     placeSearchService: placeSearchService,
     restaurantSearchService: restaurantSearchService,
     scanImprovementClient: scanImprovementClient,
-    myPlaces: myPlaces,
+    myPlaces: historySync?.places ?? myPlaces,
+    historySync: historySync,
     restaurantMapService: restaurantMapService,
     authService: authService,
     accountClient: accountClient,
@@ -782,6 +789,19 @@ final class FlowFakeNotesStore implements NotesStore {
       Map<String, String>.from(
         _notes[ref.cacheKey] ?? const <String, String>{},
       );
+
+  @override
+  Future<Map<VenueRef, Map<String, String>>> entries() async =>
+      <VenueRef, Map<String, String>>{
+        for (final MapEntry(key: cacheKey, value: notes) in _notes.entries)
+          if (notes.isNotEmpty)
+            VenueRef(
+              source: MenuSource.tryParse(cacheKey.split('/').first)!,
+              platformId: cacheKey.substring(cacheKey.indexOf('/') + 1),
+            ): Map<String, String>.of(
+              notes,
+            ),
+      };
 }
 
 /// A [MyPlacesStore] backed by an in-memory map (issue #655) — mirrors
@@ -805,6 +825,12 @@ final class FlowFakeMyPlacesStore implements MyPlacesStore {
       _memories[memory.ref.cacheKey] = memory;
     }
   }
+
+  @override
+  Future<void> update(
+    VenueRef ref,
+    PlaceMemory Function(PlaceMemory memory) change,
+  ) => write(change(_memories[ref.cacheKey] ?? PlaceMemory(ref: ref)));
 
   @override
   Future<void> clear() async => _memories.clear();

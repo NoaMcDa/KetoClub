@@ -36,4 +36,17 @@ final class FakeNotesStore implements NotesStore {
       Map<String, String>.from(
         _notes[ref.cacheKey] ?? const <String, String>{},
       );
+
+  @override
+  Future<Map<VenueRef, Map<String, String>>> entries() async =>
+      <VenueRef, Map<String, String>>{
+        for (final MapEntry(key: cacheKey, value: notes) in _notes.entries)
+          if (notes.isNotEmpty)
+            VenueRef(
+              source: MenuSource.tryParse(cacheKey.split('/').first)!,
+              platformId: cacheKey.substring(cacheKey.indexOf('/') + 1),
+            ): Map<String, String>.of(
+              notes,
+            ),
+      };
 }

@@ -4,6 +4,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -36,6 +37,23 @@ class _Passes:
 
     async def pass_ends_at(self, uid: str) -> datetime | None:
         return self.ends_at
+
+
+class _SettingsWithPasses:
+    """The app's settings with ``MENU_PASS`` on, which comes with #903."""
+
+    MENU_PASS = True
+
+    def __init__(self, settings: Any) -> None:
+        self._settings = settings
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._settings, name)
+
+
+def _sell_passes(state: Any, passes: _Passes) -> None:
+    state.settings = _SettingsWithPasses(state.settings)
+    state.passes = passes
 
 
 @contextmanager
@@ -184,7 +202,7 @@ def test_after_the_pass_nothing_is_taken_and_the_copy_can_be_read(
 ) -> None:
     state: Any = client.app.state  # type: ignore[attr-defined]
     passes = _Passes(datetime.now(UTC) + timedelta(days=1))
-    state.passes = passes
+    _sell_passes(state, passes)
     assert _post(client, _LIKE).status_code == 200
 
     passes.ends_at = datetime.now(UTC) - timedelta(days=1)
@@ -197,7 +215,7 @@ def test_after_the_pass_nothing_is_taken_and_the_copy_can_be_read(
 def test_a_renewed_pass_keeps_the_copy_longer(client: TestClient) -> None:
     state: Any = client.app.state  # type: ignore[attr-defined]
     passes = _Passes(datetime.now(UTC) + timedelta(days=1))
-    state.passes = passes
+    _sell_passes(state, passes)
     _post(client, _LIKE)
     passes.ends_at = datetime.now(UTC) + timedelta(days=30)
     client.get(_URL, headers=_NOA)
@@ -209,13 +227,9 @@ def test_a_renewed_pass_keeps_the_copy_longer(client: TestClient) -> None:
 
 async def test_who_may_sync() -> None:
     now = datetime.now(UTC)
-
-    class State:
-        passes: _Passes | None = None
-
-    state = State()
+    state: Any = SimpleNamespace(settings=SimpleNamespace(), passes=_Passes(None))
     assert (await history_access(state, _UID, now)).may_write
-    state.passes = _Passes(None)
+    state.settings.MENU_PASS = True
     assert not (await history_access(state, _UID, now)).may_write
 
 

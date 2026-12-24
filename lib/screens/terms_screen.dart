@@ -25,8 +25,14 @@ const String termsRoutePath = '/terms';
 /// reaches every paragraph without the list building it first.
 class TermsScreen extends StatelessWidget {
   /// Creates the page for a build with or without a Komeet backend
-  /// ([backendConfigured]), naming the [factsProvider] when it has one.
-  const new({this.backendConfigured = false, this.factsProvider, super.key});
+  /// ([backendConfigured]), naming the [factsProvider] when it has one, and
+  /// the history sync where it is offered ([syncOffered]).
+  const new({
+    this.backendConfigured = false,
+    this.factsProvider,
+    this.syncOffered = false,
+    super.key,
+  });
 
   /// Whether this build has a Komeet backend (issue #330, D32): menus go
   /// to its server to be analysed, or every menu stays on the device.
@@ -35,6 +41,9 @@ class TermsScreen extends StatelessWidget {
   /// The company whose model reads the dishes for the preferences (D64,
   /// issue #812); null when no dish is sent to one.
   final String? factsProvider;
+
+  /// Whether this build offers the history sync (D104).
+  final bool syncOffered;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +62,7 @@ class TermsScreen extends StatelessWidget {
                 l10n,
                 backendConfigured: backendConfigured,
                 factsProvider: factsProvider,
+                syncOffered: syncOffered,
               ))
                 _Paragraph(paragraph),
               _Heading(l10n.termsLocationHeading),
@@ -73,17 +83,20 @@ class TermsScreen extends StatelessWidget {
 /// is sent to Komeet's server to be analysed (D25, D32), what it keeps
 /// (D24, D31, D39), the install id (D12, D24) and what turning analysis off
 /// in Settings does, and, in a build that names a [factsProvider], who
-/// reads the dishes for the preferences (issue #812). Without one: every
+/// reads the dishes for the preferences (issue #812), and, with
+/// [syncOffered], what the history sync keeps (D104). Without one: every
 /// menu stays on the device.
 List<String> termsMenuParagraphs(
   AppLocalizations l10n, {
   required bool backendConfigured,
   String? factsProvider,
+  bool syncOffered = false,
 }) => backendConfigured
     ? [
         l10n.termsMenusServer,
         if (factsProvider != null) l10n.factsProviderNote(factsProvider),
         l10n.termsMenusKept,
+        if (syncOffered) l10n.historySyncTerms,
         l10n.termsMenusInstallId,
         l10n.termsMenusTurnOff(l10n.settingsAiPrivacy),
       ]

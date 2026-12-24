@@ -16,6 +16,7 @@ import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/premium_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
@@ -26,6 +27,7 @@ import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_card.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/history_sync_panel.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -288,6 +290,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             _GroupNote(l10n.accountSectionNote),
             const AccountPanel(),
+            // Nothing in a build that does not offer it (D104).
+            const HistorySyncPanel(),
             if (widget.showMySuggestions &&
                 context.watch<AccountController>().isSignedIn)
               ListTile(
@@ -809,12 +813,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     SettingsController controller,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    final synced = context.read<HistorySyncController?>()?.isOn ?? false;
     final confirmed = await showDialog<bool>(
       context: context,
       traversalEdgeBehavior: kModalTraversalEdgeBehavior,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.settingsClearCacheConfirmTitle),
-        content: Text(l10n.settingsClearCacheConfirmBody),
+        content: Text(
+          synced
+              ? '${l10n.settingsClearCacheConfirmBody}\n\n'
+                    '${l10n.historySyncClearNote}'
+              : l10n.settingsClearCacheConfirmBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -840,8 +850,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// Clears the cache through [controller], then shows the confirmation
-  /// line for the rest of this screen's lifetime.
+  /// line for the rest of this screen's lifetime. The history sync goes off
+  /// first (D104), or the account's copy would come straight back.
   Future<void> _clearCache(SettingsController controller) async {
+    final sync = context.read<HistorySyncController?>();
+    if (sync?.isOn ?? false) await sync!.turnOff();
     await controller.clearCache();
     if (!mounted) return;
     setState(() => _cacheCleared = true);

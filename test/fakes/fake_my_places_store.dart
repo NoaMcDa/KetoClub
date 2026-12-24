@@ -34,6 +34,12 @@ final class FakeMyPlacesStore implements MyPlacesStore {
   }
 
   @override
+  Future<void> update(
+    VenueRef ref,
+    PlaceMemory Function(PlaceMemory memory) change,
+  ) => write(change(_memories[ref.cacheKey] ?? PlaceMemory(ref: ref)));
+
+  @override
   Future<void> clear() async {
     clearCallCount++;
     _memories.clear();

@@ -37,6 +37,7 @@ import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 
@@ -138,6 +139,9 @@ class AppDependencies {
   /// card and no first-run question; `di.dart` passes the build's flag
   /// (D64). [menuFacts] defaults to [NoMenuFactsService], which has none and
   /// sends nothing.
+  ///
+  /// [historySync] defaults to null: nothing of a person's history leaves the
+  /// device (D104).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -183,6 +187,7 @@ class AppDependencies {
     this.dietPreferencesEnabled = false,
     this.factsProvider,
     this.menuFacts = const NoMenuFactsService(),
+    this.historySync,
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -378,4 +383,9 @@ class AppDependencies {
   /// Reads what each dish of a menu holds, for the preferences other than
   /// keto (D64).
   final MenuFactsService menuFacts;
+
+  /// Syncs a signed-in person's likes, marked dishes, usual orders and notes
+  /// between their devices, when they switch it on (D104); null in a build
+  /// that does not offer it. Its stores are [myPlaces] and [notesStore].
+  final HistorySync? historySync;
 }

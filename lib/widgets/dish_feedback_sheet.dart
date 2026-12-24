@@ -2,12 +2,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:provider/provider.dart';
 
 /// The key of the sheet's "It worked" choice.
 const Key dishFeedbackWorkedKey = ValueKey<String>('dishFeedbackWorked');
@@ -142,6 +144,7 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
     final worked = _worked;
     final canShare = widget.onShare != null;
     final sharing = canShare && worked == true && _share;
+    final synced = context.watch<HistorySyncController?>()?.isOn ?? false;
     final title = l10n.myPlacesFeedbackTitle(widget.dishName);
     return SafeArea(
       child: SingleChildScrollView(
@@ -168,12 +171,14 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
             ),
             const SizedBox(height: 6),
             // What leaves the device follows the share switch.
-            Text(
-              sharing
-                  ? l10n.dishConfirmPrivacyShared
-                  : l10n.myPlacesFeedbackPrivacy,
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(switch ((sharing: sharing, synced: synced)) {
+              (sharing: true, synced: true) =>
+                l10n.dishConfirmPrivacySharedSynced,
+              (sharing: true, synced: false) => l10n.dishConfirmPrivacyShared,
+              (sharing: false, synced: true) =>
+                l10n.myPlacesFeedbackPrivacySynced,
+              (sharing: false, synced: false) => l10n.myPlacesFeedbackPrivacy,
+            }, style: theme.textTheme.bodySmall),
             const SizedBox(height: 14),
             Row(
               children: [
