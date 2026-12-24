@@ -42,7 +42,6 @@ import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/utils/geohash.dart';
 import 'package:ketoclub/widgets/account_panel.dart';
-import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/report_sheet.dart';
@@ -346,7 +345,7 @@ void main() {
       final server = _Server();
       await pumpApp(tester, _fakesOver(server));
       await _rest(tester);
-      expect(find.byType(MapClusterBubble), findsNothing);
+      expect(find.byType(MapPin), findsNothing);
 
       // Act: sign in with Google.
       await tapAndSettle(tester, navDestination(_en.navSettings));
@@ -379,13 +378,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await _openMap(tester);
-      expect(find.byType(MapClusterBubble), findsOneWidget);
+      expect(find.byType(MapPin), findsOneWidget);
 
-      // Act: zoom in, open its page and report it. In a browser the "on the
+      // Act: open its page and report it. In a browser the "on the
       // map" message is still up, over the card's buttons.
       await _clearSnackBar(tester);
-      await tester.tap(find.byType(MapClusterBubble));
-      await _rest(tester);
       await tapAndSettle(tester, find.byType(MapPin));
       await tapAndSettle(tester, find.text(_en.mapAboutPlace));
       await tester.ensureVisible(find.byKey(restaurantReportKey));
@@ -419,7 +416,6 @@ void main() {
       expect(server.shared, isNull);
       await _openMap(tester);
       expect(find.byType(MapPin), findsNothing);
-      expect(find.byType(MapClusterBubble), findsNothing);
     });
 
     testWidgets('a web build offers nothing that only a store can sell', (

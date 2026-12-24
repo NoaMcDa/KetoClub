@@ -85,9 +85,9 @@ const double mapDefaultZoom = 7;
 const MapPoint mapTilesDefaultCentre = (latitude: 32.08, longitude: 34.78);
 
 /// The zoom the map opens at with no chosen place when it reads tiles
-/// (D48): [mapClusterMaxZoom], the city shown as count bubbles from a
-/// handful of cells.
-const double mapTilesDefaultZoom = mapClusterMaxZoom;
+/// (D48, D100): the middle of the city, close enough that each restaurant is
+/// a pin of its own, from a handful of cells.
+const double mapTilesDefaultZoom = mapPlaceZoom;
 
 /// The zoom the map moves to on a chosen place or the device's position:
 /// a neighbourhood.

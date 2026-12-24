@@ -29,7 +29,6 @@ import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/utils/geohash.dart';
-import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 
 import 'flow_support.dart';
@@ -214,15 +213,8 @@ Future<void> _rest(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Zooms in by the bubble, taps the pin and opens its menu.
+/// Taps the pin and opens its menu.
 Future<void> _openPinMenu(WidgetTester tester) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byType(MapClusterBubble),
-      matching: find.text('${_bubble.count}'),
-    ),
-  );
-  await _rest(tester);
   await tapAndSettle(
     tester,
     find.descendant(of: find.byType(MapPin), matching: find.text('8.6')),

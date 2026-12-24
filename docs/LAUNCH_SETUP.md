@@ -13,7 +13,7 @@ is done already.
 | The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts up to a day late, so a bad month can reach about **$12.50**. An attack on that day could cost more: about $5 from one computer, and tens of dollars from many |
 | The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** until the trial ends |
 | The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
-| Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$7 a month**, or what you bought in advance if that is less |
+| Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$5 a month**, or what you bought in advance if that is less |
 | Google sign-in, App Check, GitHub | $0 | $0 |
 | Apple and the stores | Not needed for the web | $0 |
 
@@ -118,12 +118,13 @@ You need it to open the review page: reports, and menus that wait for you.
 All thirteen preferences go up together (D95), and Claude Haiku reads the
 dishes for them. Its key comes from Anthropic, not from Google.
 
-- **Where:** <https://platform.claude.com>. With a **Claude Max** plan, first
-  link it to the credit that comes with the plan: claude.ai → **Settings** →
-  **Billing**. A new subscriber can do this after 7 days. A **Pro** plan has no
-  such credit, so there you buy some in advance.
-- **Do:** set the monthly spending limit there to **$7** and leave
-  **auto-reload off**. Make a key. Store it in the black window with the command
+- **First:** claim the credit that comes with your **Claude Max** plan: claude.ai →
+  **Settings** → **Billing**, and link it to an organization at
+  <https://platform.claude.com>. A new subscriber can do this after 7 days. What is
+  not used in a month does not move to the next one.
+- **Do:** at <https://platform.claude.com/spending/spend-limits> set the monthly
+  limit to **$5** and leave **auto-reload off**. Past it the requests are refused
+  until the next month. Make a key. Store it in the black window with the command
   in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 2, under the
   name `ketoclub-anthropic-api-key`. **Then run the script of step 3 again**, so
   that the server may read it.
@@ -150,7 +151,7 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
   `KETOCLUB_FACTS_PROVIDER` = `Anthropic`, `FACTS_ENGINE` = `model`,
   `FACTS_MODEL` = `claude-haiku-5-5`.
 - **Cost:** nothing by itself. After the upload, about one cent for each new
-  menu. **At most:** $7 a month. Then the dish reader stops until the next month.
+  menu. **At most:** $5 a month. Then the dish reader stops until the next month.
 
 ### 11. Press the Deploy button for the server
 
