@@ -29,6 +29,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
@@ -59,10 +60,12 @@ import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/premium/preview_entitlement.dart';
+import 'package:ketoclub/services/restaurant/backend_map_name_search.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/map_file_tile_service.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/history_journal.dart';
@@ -153,6 +156,23 @@ const String _configuredBackendUrl = String.fromEnvironment(
 /// build the whole web address. Empty means no file.
 const String _configuredMapFileUrl = String.fromEnvironment(
   'KETOCLUB_MAP_FILE_URL',
+);
+
+/// The full name of the person who runs Komeet, on the privacy policy and
+/// the terms (architecture.md D102):
+/// `--dart-define=KETOCLUB_OPERATOR_NAME=…`. It is never written in the
+/// repository, which is public. The web build that is published refuses to be
+/// made without it (`deploy/firebase-hosting/build.sh`).
+const String _configuredOperatorName = String.fromEnvironment(
+  'KETOCLUB_OPERATOR_NAME',
+);
+
+/// Where the contact form writes (architecture.md D102): the documents of the
+/// database in the web app's own project,
+/// `--dart-define=KETOCLUB_CONTACT_URL=…/v1/projects/<id>/databases/(default)/documents`.
+/// `deploy/firebase-hosting/build.sh` fills it in. Empty means no form.
+const String _configuredContactUrl = String.fromEnvironment(
+  'KETOCLUB_CONTACT_URL',
 );
 
 /// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
@@ -380,6 +400,22 @@ String? factsProviderFor({
 }) {
   final company = configured.trim();
   return enabled && backendBase != null && company.isNotEmpty ? company : null;
+}
+
+/// The contact form's client for [configured] (architecture.md D102), an
+/// address under [backendBaseUrl]'s rules that names a database's documents;
+/// [NoContactClient] for anything else.
+ContactClient contactClientFor(
+  String configured, {
+  required http.Client client,
+  bool releaseBuild = kReleaseMode,
+}) {
+  final inbox = backendBaseUrl(configured, releaseBuild: releaseBuild);
+  return inbox != null &&
+          RegExp(r'/projects/[^/]+/databases/[^/]+/documents$')
+              .hasMatch(inbox.path)
+      ? DatabaseContactClient(client: client, inbox: inbox)
+      : const NoContactClient();
 }
 
 /// The Premium entitlement for [configured] (issue #664, D53).
@@ -699,6 +735,13 @@ AppDependencies buildDependencies() {
     baseUrl: backendBase,
   );
 
+  // The restaurants shown until the server answers (D72), and searched by
+  // name when it cannot (D101). Fetched when the map first reads a cell.
+  final mapFile = MapFileTileService(
+    client: client,
+    uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
+  );
+
   final adapters = <PlatformMenuAdapter>[
     // A map restaurant's menu, keyed by its place (`place/<id>`): read
     // again from the store, never from a website (issues #736, #738).
@@ -835,11 +878,12 @@ AppDependencies buildDependencies() {
       ),
       clock: clock,
     ),
-    // The restaurants shown until the server answers (D72). Fetched when
-    // the map first reads a cell.
-    mapFileTiles: MapFileTileService(
-      client: client,
-      uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
+    mapFileTiles: mapFile,
+    // A name typed on the map, looked for among all its restaurants
+    // (D101). Sends nothing until one is typed.
+    mapNameSearch: FallbackMapNameSearch(
+      server: BackendMapNameSearch(client: client, baseUrl: backendBase),
+      saved: mapFile,
     ),
     // The map's background (issue #653): OpenStreetMap's tiles unless the
     // build names another provider. Nothing is fetched until the map is
@@ -938,6 +982,8 @@ AppDependencies buildDependencies() {
     // kept on the device, then the backend, with consent. The box is
     // opened on first use; the constructors send and read nothing.
     factsProvider: factsProvider,
+    operatorName: _configuredOperatorName.trim(),
+    contactClient: contactClientFor(_configuredContactUrl, client: client),
     menuFacts: menuFactsFor(
       enabled: kDietPreferencesEnabled,
       backendBase: backendBase,

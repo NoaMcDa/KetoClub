@@ -129,6 +129,81 @@ cap_budget() {
     '!found && ($2 == id || $2 == number) { print $1; found = 1 }'
 }
 
+# Writes the headers of a request to Google's own addresses for the project
+# $2 into the file $1. The token goes in a file, never on a command line.
+google_headers() {
+  (
+    umask 077
+    printf 'Authorization: Bearer %s\nx-goog-user-project: %s\nContent-Type: application/json\n' \
+      "$(gcloud auth print-access-token)" "$2" >"$1"
+  )
+}
+
+readonly RULES_API="https://firebaserules.googleapis.com/v1"
+
+# The name of the release that holds the rules of the database $2 in the
+# project $1.
+firestore_release() {
+  if [[ "$2" == "(default)" ]]; then
+    echo "projects/$1/releases/cloud.firestore"
+  else
+    echo "projects/$1/releases/cloud.firestore/$2"
+  fi
+}
+
+# Makes the file $3 the security rules of the database $2 in the project $1.
+release_firestore_rules() (
+  set -euo pipefail
+  work="$(mktemp -d)"
+  trap 'rm -rf "${work}"' EXIT
+  google_headers "${work}/headers" "$1"
+  python3 -c '
+import json, sys
+source = open(sys.argv[1], encoding="utf-8").read()
+print(json.dumps({"source": {"files": [{"name": "firestore.rules", "content": source}]}}))
+' "$3" >"${work}/ruleset.json"
+  with_retries curl --silent --show-error --fail --header @"${work}/headers" \
+    --data @"${work}/ruleset.json" \
+    "${RULES_API}/projects/$1/rulesets" >"${work}/ruleset.out"
+  ruleset="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])' \
+    <"${work}/ruleset.out")"
+  release="$(firestore_release "$1" "$2")"
+  status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
+    --header @"${work}/headers" "${RULES_API}/${release}")"
+  if [[ "${status}" == "200" ]]; then
+    printf '{"release": {"name": "%s", "rulesetName": "%s"}}' "${release}" "${ruleset}" \
+      >"${work}/release.json"
+    curl --silent --show-error --fail --request PATCH --header @"${work}/headers" \
+      --data @"${work}/release.json" "${RULES_API}/${release}" >/dev/null
+  else
+    printf '{"name": "%s", "rulesetName": "%s"}' "${release}" "${ruleset}" \
+      >"${work}/release.json"
+    curl --silent --show-error --fail --header @"${work}/headers" \
+      --data @"${work}/release.json" \
+      "${RULES_API}/projects/$1/releases" >/dev/null
+  fi
+  echo "released ${ruleset}"
+)
+
+# True when the file $3 already is the security rules of the database $2 in
+# the project $1.
+firestore_rules_released() (
+  work="$(mktemp -d)"
+  trap 'rm -rf "${work}"' EXIT
+  google_headers "${work}/headers" "$1" || exit 1
+  curl --silent --fail --header @"${work}/headers" \
+    "${RULES_API}/$(firestore_release "$1" "$2")" >"${work}/release.out" || exit 1
+  ruleset="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["rulesetName"])' \
+    <"${work}/release.out" 2>/dev/null)" || exit 1
+  curl --silent --fail --header @"${work}/headers" \
+    "${RULES_API}/${ruleset}" >"${work}/ruleset.out" || exit 1
+  python3 -c '
+import json, sys
+[live] = json.load(sys.stdin)["source"]["files"]
+sys.exit(live["content"] != open(sys.argv[1], encoding="utf-8").read())
+' "$3" <"${work}/ruleset.out" 2>/dev/null
+)
+
 # True when the secret exists in Secret Manager.
 secret_exists() {
   gcloud secrets describe "$1" --project "${PROJECT_ID}" >/dev/null 2>&1

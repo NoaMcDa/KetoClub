@@ -167,7 +167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String factsProviderNote(String provider) {
-    return 'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.';
+    return 'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to $provider, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.';
   }
 
   @override
@@ -185,50 +185,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentTurnedOffOnDevice => 'Analysis is off.';
 
   @override
-  String get termsTitle => 'Terms of use';
+  String get privacyTitle => 'Privacy policy';
 
   @override
-  String get termsIntro =>
-      'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.';
+  String get legalLoadFailed =>
+      'This text could not be loaded. Check your internet connection and try again.';
 
   @override
-  String get termsMenusHeading => 'Menus and their analysis';
+  String get legalOperatorMissing => '[full name]';
 
   @override
-  String get termsMenusServer =>
-      'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
+  String get legalContactLink => 'the contact form';
 
   @override
-  String get termsMenusKept =>
-      'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
+  String get legalPrivacyLink => 'privacy policy';
 
   @override
-  String get termsMenusInstallId =>
-      'When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
+  String get contactTitle => 'Contact us';
 
   @override
-  String termsMenusTurnOff(String section) {
-    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.';
+  String get contactIntro =>
+      'For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.';
+
+  @override
+  String get contactUnavailable =>
+      'This version of Komeet has no contact form, so no message can be sent from it.';
+
+  @override
+  String get contactKindHeading => 'What is it about?';
+
+  @override
+  String get contactKindPrivacy => 'My personal details';
+
+  @override
+  String get contactKindRestaurant => 'Correcting or removing a restaurant';
+
+  @override
+  String get contactKindOther => 'Something else';
+
+  @override
+  String get contactHintPrivacy =>
+      'Say what you ask for: to see, correct or delete the details kept about you.';
+
+  @override
+  String get contactHintRestaurant =>
+      'Write the restaurant\'s name and address, your role in it, and what should be corrected or removed.';
+
+  @override
+  String get contactHintOther =>
+      'If something did not work, say on which page and on which device.';
+
+  @override
+  String get contactMessageLabel => 'Message';
+
+  @override
+  String get contactReplyLabel => 'Email address for the reply (optional)';
+
+  @override
+  String get contactReplyHint => 'Without an address we cannot answer you.';
+
+  @override
+  String get contactKept =>
+      'What is kept: the message, what it is about, the address for the reply if you gave one, the app\'s language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet\'s owner reads the messages and uses them only to handle them and to answer.';
+
+  @override
+  String get contactSend => 'Send';
+
+  @override
+  String get contactSending => 'Sending…';
+
+  @override
+  String get contactSent =>
+      'The message arrived. The answer will come to the address you gave.';
+
+  @override
+  String get contactSentNoReply =>
+      'The message arrived. You gave no address, so there will be no answer.';
+
+  @override
+  String get contactProblemEmpty => 'Write a message first.';
+
+  @override
+  String contactProblemTooLong(int max) {
+    return 'The message is too long. It can hold up to $max characters.';
   }
 
   @override
-  String get termsMenusOnDevice =>
-      'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.';
+  String get contactProblemReply =>
+      'The address does not look like an email address. Correct it, or leave it empty.';
 
   @override
-  String get termsLocationHeading => 'Your position';
+  String get contactFailureUnreachable =>
+      'The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.';
 
   @override
-  String get termsLocationMap =>
-      'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
+  String get contactFailureTimeout =>
+      'No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.';
 
   @override
-  String get termsStreetSearchServer =>
-      'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.';
+  String get contactFailureFull =>
+      'The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.';
 
   @override
-  String get termsStreetSearchDirect =>
-      'A street search sends what you type to Photon, an OpenStreetMap search service.';
+  String get contactFailureRefused =>
+      'The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.';
+
+  @override
+  String get contactFailureBadResponse =>
+      'Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.';
+
+  @override
+  String get termsTitle => 'Terms of use';
 
   @override
   String get settingsLanguage => 'Language';
@@ -312,9 +379,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get settingsAboutPrivacy => 'Privacy';
 
   @override
   String get settingsAboutReport => 'Report a problem';
@@ -1074,7 +1138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namePlaceOnMapNote(String date) {
-    return 'This restaurant is already on the map with a menu from $date. Yours will replace it.';
+    return 'This restaurant is already on the map with a menu from $date. Yours will replace it after Komeet\'s owner approves it.';
   }
 
   @override
@@ -2257,6 +2321,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapSearchClear => 'Clear the search';
 
   @override
+  String get mapSearchSearching => 'Searching the whole map…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants elsewhere on the map',
+      one: '1 restaurant elsewhere on the map',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'Near $place';
+  }
+
+  @override
+  String get mapSearchMore => 'More restaurants match. Type more of the name.';
+
+  @override
+  String get mapSearchNone => 'No restaurant on the map has this name.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'The whole map could not be searched. $reason';
+  }
+
+  @override
   String get mapFiltersButton => 'Filters';
 
   @override
@@ -2574,7 +2668,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'Komeet\'s owner reviews every report. The report says nothing about you.';
+      'Komeet\'s owner reviews every report. What you reported and the reason are kept, not who reported it. If you are signed in and report a diner\'s line, your sign-in is sent too, only to check whether the account is marked as trusted.';
 
   @override
   String get reportReasonIncorrect => 'Wrong place, name or menu';
@@ -3001,11 +3095,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.';
+      'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.';
 
   @override
   String get accountSignInPrivacy =>
       'Your contributions show a nickname you choose, or no name at all. Never your real name or email.';
+
+  @override
+  String get accountSignInLegal =>
+      'Google\'s sign-in service keeps your email address. Komeet\'s server does not. An account is for people aged 14 and over; under 18 you need a parent\'s or guardian\'s approval.';
 
   @override
   String get accountContinueGoogle => 'Continue with Google';
@@ -3058,7 +3156,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. Your details can stay in Komeet\'s backups for up to 4 weeks. Google says that full deletion on its side can take up to 180 days. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';
@@ -3220,10 +3318,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historySyncAccountDeleteNote =>
       'The copy that sync keeps in your account is deleted too.';
-
-  @override
-  String get historySyncTerms =>
-      'Sync between your devices is off until you turn it on in Settings, and only works while you are signed in. While it is on, Komeet\'s server keeps a copy, with your account number, of the restaurants you liked, the dishes you marked with their note and line for the waiter, your usual orders and your notes on dishes. You can turn it off and delete the copy in Settings at any time.';
 
   @override
   String get myPlacesIntroSynced =>
@@ -3436,7 +3530,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.';
+      'Adds you to the count of diners this dish worked for. The restaurant, the dish and a random number made on this device are sent, so that each device counts once. Your name is not sent, and a sent dish cannot be taken back. On until you turn it off; this device remembers your choice.';
 
   @override
   String get dishConfirmPrivacyShared =>

@@ -32,8 +32,9 @@ says Komeet, in Latin letters in Hebrew too.
 - **The map** of restaurants is the first tab. A menu joins it when a signed-in
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
-  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server) and Premium
-  (`KETOCLUB_PREMIUM`).
+  (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), Premium
+  (`KETOCLUB_PREMIUM`) and sync between devices (`KETOCLUB_HISTORY_SYNC`, and
+  `HISTORY_SYNC` on the server).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it
   before you report that something works.
 
@@ -51,6 +52,8 @@ says Komeet, in Latin letters in Hebrew too.
 
 **What never enters git.** The repository is public.
 
+- The name of the person who runs Komeet. The legal pages take it from
+  `KETOCLUB_OPERATOR_NAME` at build time (D102).
 - Secrets: `.env` files, tokens, keys, Firebase config files. The app reads its
   settings from `--dart-define`; the server reads its own from the environment.
 - The Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Only
@@ -79,11 +82,15 @@ says Komeet, in Latin letters in Hebrew too.
   install counts once. No other route reads it. Never store it or log it (D24,
   D74).
 - No log line and no stored record holds an IP address, an install id, a token
-  or an email. A Firebase uid is in no log line and no answer. Only a
-  contributor's profile and contributions keep it.
-- What a person read, liked or noted stays on their device (D45).
+  or an email. One exception: a message in the contact form holds the reply
+  address its writer typed. It is in the web app's own project, never on the
+  server (D102). A Firebase uid is in no log line and no answer. Only a
+  contributor's profile and contributions, and the copy that sync keeps, hold it.
+- What a person read, liked or noted stays on their device (D45). One exception, off
+  by default: a signed-in person may switch on sync of what they liked, marked and
+  noted (D104). The opened menus, the preferences and the position never leave.
 - A route refuses an `Authorization` header unless it needs one. The routes that
-  read it are `/v1/me`, `/v1/admin/*`, an upload to `/v1/menus`, sending or
+  read it are `/v1/me`, `/v1/me/history`, `/v1/admin/*`, an upload to `/v1/menus`, sending or
   listing one's own `/v1/suggestions`, and `/v1/reports`. A test holds the list.
 
 **Limits and settings (D74)**

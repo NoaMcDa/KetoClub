@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/map_tile.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/utils/geohash.dart';
+import 'package:ketoclub/utils/restaurant_name_search.dart';
 
 /// The map's restaurants from the small file that ships beside the web app
 /// (issue #823, architecture.md D72), so the map has pins before the server
@@ -19,7 +21,10 @@ import 'package:ketoclub/utils/geohash.dart';
 ///
 /// A cell the file holds nothing in is a failure, never an empty tile: only
 /// the server may say that a cell is empty. Never throws.
-final class MapFileTileService implements MapTileService {
+///
+/// It also finds a restaurant by name in the file, for when the server
+/// cannot (D101).
+final class MapFileTileService implements MapTileService, MapNameSearch {
   /// Creates the service, reading [uri] through [client]; a null [uri]
   /// means this build has no file.
   new({
@@ -74,6 +79,27 @@ final class MapFileTileService implements MapTileService {
         ],
       ),
       stale: true,
+    );
+  }
+
+  @override
+  Future<MapNameResult> search(String name) async {
+    final file = uri;
+    if (file == null) {
+      return const MapNamesFailed(MapTileFailureReason.notConfigured);
+    }
+    final all = await (_reading ??= _read(file));
+    if (all == null) {
+      return const MapNamesFailed(MapTileFailureReason.badResponse);
+    }
+    final found = NameQuery(name).find(
+      all.where((pin) => pin.name != null),
+      nameOf: (pin) => pin.name ?? '',
+      idOf: (pin) => pin.id,
+    );
+    return MapNamesFound(
+      List<TilePin>.unmodifiable(found.take(nameSearchMaxResults)),
+      more: found.length > nameSearchMaxResults,
     );
   }
 

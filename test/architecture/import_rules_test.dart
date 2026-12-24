@@ -54,6 +54,8 @@ const serviceRank = <String, int>{
   'support': 0,
   // Komeet Premium's entitlement (issue #664, D53).
   'premium': 0,
+  // The contact form, apart from the backend (architecture.md D102).
+  'contact': 0,
   'menu': 1,
   'classifier': 1,
   // What each dish of a menu holds (architecture.md D64).
@@ -241,6 +243,8 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/confirmations', {
     'services/community/dish_confirmation_client.dart',
   }),
+  // The contact form's messages (architecture.md D102): one client.
+  _Boundary('contact_messages', {'services/contact/contact_client.dart'}),
   // Only the server reads a restaurant's website (architecture.md D73): the
   // app asks `/v1/website-menu` below, and nothing under lib/ may fetch a
   // page, through the backend's raw fetch route or as the named crawler.
@@ -295,6 +299,10 @@ const _boundaries = <_Boundary>[
   }),
   _Boundary('/v1/map/clusters/', {
     'services/restaurant/backend_map_tile_client.dart',
+  }),
+  // The map's search by name (D101), in its one client.
+  _Boundary('/v1/map/search', {
+    'services/restaurant/backend_map_name_search.dart',
   }),
   // The map's tile source, switchable on the backend (D63): one client.
   _Boundary('/v1/map/config', {

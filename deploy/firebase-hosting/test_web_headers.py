@@ -164,6 +164,24 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(wh.ConfigError):
             wh.policy(env, [])
 
+    def test_the_contact_form_may_write_to_its_own_project_only(self) -> None:
+        inbox = "https://firestore.googleapis.com/v1/projects/example-web/databases"
+        env = {**BASE, "KETOCLUB_CONTACT_URL": f"{inbox}/(default)/documents"}
+        connect = directives(wh.policy(env, []))["connect-src"]
+        google = [source for source in connect if "googleapis" in source]
+        self.assertEqual(
+            ["https://firestore.googleapis.com/v1/projects/example-web/"], google
+        )
+
+    def test_a_contact_address_that_is_none_stops_the_build(self) -> None:
+        for url in (
+            "https://firestore.googleapis.com",
+            "https://firestore.googleapis.com/v1/projects/a;b/databases/x/documents",
+            "http://form.example/v1/projects/a/databases/(default)/documents",
+        ):
+            with self.subTest(url), self.assertRaises(wh.ConfigError):
+                wh.policy({**BASE, "KETOCLUB_CONTACT_URL": url}, [])
+
     def test_firebase_adds_its_sdk_hashes_and_auth_frame(self) -> None:
         d = directives(wh.policy(FIREBASE, ["'sha256-AAA='"]))
         self.assertIn("https://www.gstatic.com/firebasejs/", d["script-src"])

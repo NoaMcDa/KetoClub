@@ -51,6 +51,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
@@ -69,6 +70,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -336,6 +338,10 @@ final class FakeAppDependencies {
   /// The restaurants saved with the web app (D72): none by default.
   MapTileService mapFileTiles = const NoMapTileService();
 
+  /// The search by name over the whole map (D101): none by default, so the
+  /// field only filters what the map shows.
+  MapNameSearch mapNameSearch = const NoMapNameSearch();
+
   /// The build's own background tiles (issue #653): none by default, so a
   /// flow's map fetches no tiles. A tile-source flow sets one.
   MapTileSource? mapTiles;
@@ -385,6 +391,10 @@ final class FakeAppDependencies {
   /// as in `di.dart`.
   HistorySync? historySync;
 
+  /// The contact form (D102): none by default. The contact flow sets the
+  /// app's own client over a scripted database.
+  ContactClient contactClient = const NoContactClient();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
@@ -417,6 +427,7 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     mapFileTiles: mapFileTiles,
+    mapNameSearch: mapNameSearch,
     mapTiles: mapTiles,
     mapTileConfig: mapTileConfig,
     mapTileSourceStore: mapTileSourceStore,
@@ -429,6 +440,8 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    contactClient: contactClient,
+    operatorName: 'Example Person',
   );
 }
 

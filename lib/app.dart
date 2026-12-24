@@ -12,9 +12,11 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/contact_screen.dart';
 import 'package:ketoclub/screens/diet_first_run_gate.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
+import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
@@ -27,12 +29,12 @@ import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/support_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/contact_controller.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/history_sync_controller.dart';
@@ -64,6 +66,7 @@ import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/browser_history_navigator.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/premium_gate.dart';
 import 'package:ketoclub/widgets/premium_prompts.dart';
@@ -135,6 +138,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.menuRepository,
       tiles: dependencies.mapTileService,
       savedTiles: dependencies.mapFileTiles,
+      nameSearch: dependencies.mapNameSearch,
       facts: dependencies.menuFacts,
     );
     // The map's background (D63): the build's own source until the
@@ -538,18 +542,31 @@ Route<void>? generateRoute(
     );
   }
 
-  // Opened from Settings → About (issue #604, D42), so it sits under the
-  // Settings tab; Back returns to Settings, and a deep link to the map.
-  if (name == termsRoutePath) {
+  // The privacy policy and the terms of use (issue #604, D102), under the
+  // Settings tab; Back returns to the page the link was on, and a deep link
+  // to the map.
+  for (final page in LegalPage.values) {
+    if (name != page.path) continue;
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (context) => AppShell(
         currentIndex: AppShell.settingsIndex,
-        pageTitle: AppLocalizations.of(context)!.termsTitle,
-        child: TermsScreen(
-          backendConfigured: dependencies.backendConfigured,
-          factsProvider: dependencies.factsProvider,
-          syncOffered: dependencies.historySync != null,
+        pageTitle: page.title(AppLocalizations.of(context)!),
+        child: LegalScreen(page: page, operatorName: dependencies.operatorName),
+      ),
+    );
+  }
+
+  // The contact form (D102): open to anyone, and apart from the server.
+  if (name == contactRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.contactTitle,
+        child: ChangeNotifierProvider<ContactController>(
+          create: (_) => ContactController(dependencies.contactClient),
+          child: const ContactScreen(),
         ),
       ),
     );
@@ -814,6 +831,8 @@ const Set<String> _fixedRoutePaths = <String>{
   recentRoutePath,
   settingsRoutePath,
   termsRoutePath,
+  privacyRoutePath,
+  contactRoutePath,
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,

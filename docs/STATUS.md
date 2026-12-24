@@ -43,13 +43,19 @@ the launch is GitHub epic #851.
 
 **Accounts, community and money**
 
-- Sync across devices (#658). Premium goes on sale only together with it (D53). No
-  store product exists for Premium, and the two in the code are names only.
+- Everything that a paid pass needs (D97): a count of new menus for each account, the
+  pass itself, and money kept for the people who paid. Nobody can be charged today.
+- Sync across devices (#658, D104) is built and switched off. It has never run with a
+  real sign-in, a real Firestore or two real devices, and the owner has not approved
+  the privacy text for it. No store product exists for Premium (D53), and the two
+  in the code are names only.
 - No store product exists for the tips either, and the web build has no tip address
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
   placeholder.
 - Restaurant ratings, points and a list of top contributors (#661, #663).
-- A privacy policy page (#659).
+- The owner approved the privacy policy and the terms on 2026-12-24. No lawyer has
+  read them. Their date is not filled in, and the web build stops until it is. The
+  contact form has run only against Google's emulator (#659, D102).
 - The app ids and store product ids are not settled for a release (D66, #844).
 - Nobody has searched for logos similar to the new one (D79, #869).
 
@@ -109,7 +115,7 @@ the launch is GitHub epic #851.
   following have run against stand-ins only:
   sharing a menu and the owner's review of a replacement (D46, D62), reports and
   suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
-  provider from the server (D63).
+  provider from the server (D63), and the search for a name on the whole map (D101).
 - Whether OpenStreetMap's own tile server may be used for a public release is still
   open (D44). The server can switch it without a new version of the app.
 - The street and restaurant searches have reached Photon from scripts and tests on a

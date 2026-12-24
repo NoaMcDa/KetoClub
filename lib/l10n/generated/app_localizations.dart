@@ -377,10 +377,10 @@ abstract class AppLocalizations {
   /// **'Analysis by Komeet\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to Komeet\'s server, which analyses them itself. Pages you scan, and the address of a restaurant\'s website, are sent there to be read. A menu is shared with others only when you name its restaurant and leave sharing on: it then goes on the map with its analysis and the restaurant\'s name and address, with nothing that identifies you. Without that, a menu you pasted or scanned stays on this device, and one read from a website is kept on the server but not on the map. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. When you share that a dish worked for you, the app also sends a random number made on this device, used only to count each device once. How you use the app is not tracked. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
-  /// Added to the consent text in Settings and to the terms, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
+  /// Added to the consent text in Settings, in a build whose preferences are read by a paid model (D64, issue #812). provider is the company's name, such as OpenAI. DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:
-  /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose model reads what each dish contains. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
+  /// **'One exception: when you open a menu, Komeet\'s server sends the dishes\' names, descriptions, headings and options to {provider}, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.'**
   String factsProviderNote(String provider);
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -407,77 +407,197 @@ abstract class AppLocalizations {
   /// **'Analysis is off.'**
   String get consentTurnedOffOnDevice;
 
-  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page.
+  /// The privacy policy page's title, its row in Settings, About, and its link (architecture.md D102). The text itself is in assets/legal/.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyTitle;
+
+  /// No description provided for @legalLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This text could not be loaded. Check your internet connection and try again.'**
+  String get legalLoadFailed;
+
+  /// In the legal texts, in place of the operator's name in a build that was not given one (KETOCLUB_OPERATOR_NAME). Never seen in a published build.
+  ///
+  /// In en, this message translates to:
+  /// **'[full name]'**
+  String get legalOperatorMissing;
+
+  /// The link to the contact form inside a sentence of the legal texts: 'Contact: …', 'Ask through …'.
+  ///
+  /// In en, this message translates to:
+  /// **'the contact form'**
+  String get legalContactLink;
+
+  /// The link to the privacy policy inside a sentence of the terms: 'What happens to personal information is in the …'.
+  ///
+  /// In en, this message translates to:
+  /// **'privacy policy'**
+  String get legalPrivacyLink;
+
+  /// The contact form's title, its row in Settings, About, and its link (architecture.md D102).
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get contactTitle;
+
+  /// No description provided for @contactIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.'**
+  String get contactIntro;
+
+  /// No description provided for @contactUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Komeet has no contact form, so no message can be sent from it.'**
+  String get contactUnavailable;
+
+  /// No description provided for @contactKindHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get contactKindHeading;
+
+  /// No description provided for @contactKindPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'My personal details'**
+  String get contactKindPrivacy;
+
+  /// No description provided for @contactKindRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Correcting or removing a restaurant'**
+  String get contactKindRestaurant;
+
+  /// No description provided for @contactKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get contactKindOther;
+
+  /// No description provided for @contactHintPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you ask for: to see, correct or delete the details kept about you.'**
+  String get contactHintPrivacy;
+
+  /// No description provided for @contactHintRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the restaurant\'s name and address, your role in it, and what should be corrected or removed.'**
+  String get contactHintRestaurant;
+
+  /// No description provided for @contactHintOther.
+  ///
+  /// In en, this message translates to:
+  /// **'If something did not work, say on which page and on which device.'**
+  String get contactHintOther;
+
+  /// No description provided for @contactMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get contactMessageLabel;
+
+  /// No description provided for @contactReplyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address for the reply (optional)'**
+  String get contactReplyLabel;
+
+  /// No description provided for @contactReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an address we cannot answer you.'**
+  String get contactReplyHint;
+
+  /// On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D102).
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept: the message, what it is about, the address for the reply if you gave one, the app\'s language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet\'s owner reads the messages and uses them only to handle them and to answer.'**
+  String get contactKept;
+
+  /// No description provided for @contactSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get contactSend;
+
+  /// No description provided for @contactSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get contactSending;
+
+  /// No description provided for @contactSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The message arrived. The answer will come to the address you gave.'**
+  String get contactSent;
+
+  /// No description provided for @contactSentNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'The message arrived. You gave no address, so there will be no answer.'**
+  String get contactSentNoReply;
+
+  /// No description provided for @contactProblemEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message first.'**
+  String get contactProblemEmpty;
+
+  /// No description provided for @contactProblemTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is too long. It can hold up to {max} characters.'**
+  String contactProblemTooLong(int max);
+
+  /// No description provided for @contactProblemReply.
+  ///
+  /// In en, this message translates to:
+  /// **'The address does not look like an email address. Correct it, or leave it empty.'**
+  String get contactProblemReply;
+
+  /// No description provided for @contactFailureUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.'**
+  String get contactFailureUnreachable;
+
+  /// No description provided for @contactFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.'**
+  String get contactFailureTimeout;
+
+  /// No description provided for @contactFailureFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.'**
+  String get contactFailureFull;
+
+  /// No description provided for @contactFailureRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.'**
+  String get contactFailureRefused;
+
+  /// No description provided for @contactFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.'**
+  String get contactFailureBadResponse;
+
+  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D102).
   ///
   /// In en, this message translates to:
   /// **'Terms of use'**
   String get termsTitle;
-
-  /// No description provided for @termsIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Using Komeet means you accept these terms. They say where the menus you open go, and where your position goes.'**
-  String get termsIntro;
-
-  /// No description provided for @termsMenusHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Menus and their analysis'**
-  String get termsMenusHeading;
-
-  /// Terms of use, a build with Komeet's server (D25, D32, D42).
-  ///
-  /// In en, this message translates to:
-  /// **'Analysis by Komeet\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends Komeet\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
-  String get termsMenusServer;
-
-  /// Terms of use, a build with Komeet's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
-  ///
-  /// In en, this message translates to:
-  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on Komeet\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you scanned or pasted and do not share stays on this device, and one read from a restaurant\'s website is kept on the server but not on the map. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
-  String get termsMenusKept;
-
-  /// Terms of use, a build with Komeet's server: the install id goes out only with a dish confirmation, so that one device counts once (D74).
-  ///
-  /// In en, this message translates to:
-  /// **'When you share that a dish worked for you, the app also sends a random number made on this device. The server uses it only to count each device once, and never keeps the number itself. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.'**
-  String get termsMenusInstallId;
-
-  /// Terms of use, a build with Komeet's server: what the consent switch does. {section} is the Settings section's name.
-  ///
-  /// In en, this message translates to:
-  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to Komeet\'s server to be analysed or kept, and pages you scan and restaurant websites are not read; Komeet\'s own rules judge menus on this device instead.'**
-  String termsMenusTurnOff(String section);
-
-  /// Terms of use, a build with no server (D32).
-  ///
-  /// In en, this message translates to:
-  /// **'This version of Komeet is not connected to Komeet\'s server, so every menu is analysed on this device by Komeet\'s own rules and no dish text leaves it. There are no analytics.'**
-  String get termsMenusOnDevice;
-
-  /// No description provided for @termsLocationHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Your position'**
-  String get termsLocationHeading;
-
-  /// Terms of use, on every device: the position is read only for the map's centre-on-me and stays on the device. Since D61 no device sends it to Wolt (D17, D26, D39 are history), and the web build's map asks for it too (D44).
-  ///
-  /// In en, this message translates to:
-  /// **'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.'**
-  String get termsLocationMap;
-
-  /// Terms of use, on any device with Komeet's server (D28).
-  ///
-  /// In en, this message translates to:
-  /// **'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.'**
-  String get termsStreetSearchServer;
-
-  /// Terms of use, on any device with no server (D28).
-  ///
-  /// In en, this message translates to:
-  /// **'A street search sends what you type to Photon, an OpenStreetMap search service.'**
-  String get termsStreetSearchDirect;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -604,12 +724,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 licence} other{{count} licences}}'**
   String licencesPackageCount(num count);
-
-  /// No description provided for @settingsAboutPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy'**
-  String get settingsAboutPrivacy;
 
   /// No description provided for @settingsAboutReport.
   ///
@@ -1682,7 +1796,7 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceOnMapNote.
   ///
   /// In en, this message translates to:
-  /// **'This restaurant is already on the map with a menu from {date}. Yours will replace it.'**
+  /// **'This restaurant is already on the map with a menu from {date}. Yours will replace it after Komeet\'s owner approves it.'**
   String namePlaceOnMapNote(String date);
 
   /// No description provided for @namePlaceShareLabel.
@@ -3317,6 +3431,42 @@ abstract class AppLocalizations {
   /// **'Clear the search'**
   String get mapSearchClear;
 
+  /// Under the map's search field while a name is looked for among every restaurant on the map (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching the whole map…'**
+  String get mapSearchSearching;
+
+  /// Over the rows of restaurants with the name typed that are not in the area shown (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 restaurant elsewhere on the map} other{{count} restaurants elsewhere on the map}}'**
+  String mapSearchElsewhere(num count);
+
+  /// Where a restaurant the search found is: the nearest city (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {place}'**
+  String mapSearchNear(String place);
+
+  /// Under the rows of mapSearchElsewhere when only the best matches are listed (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'More restaurants match. Type more of the name.'**
+  String get mapSearchMore;
+
+  /// Under the map's search field when the whole map was searched and nothing matches (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant on the map has this name.'**
+  String get mapSearchNone;
+
+  /// Under the map's search field, before Retry; the reason is one of the mapReadFailure sentences (D101). A draft.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole map could not be searched. {reason}'**
+  String mapSearchFailed(String reason);
+
   /// No description provided for @mapFiltersButton.
   ///
   /// In en, this message translates to:
@@ -3758,7 +3908,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportSheetIntro.
   ///
   /// In en, this message translates to:
-  /// **'Komeet\'s owner reviews every report. The report says nothing about you.'**
+  /// **'Komeet\'s owner reviews every report. What you reported and the reason are kept, not who reported it. If you are signed in and report a diner\'s line, your sign-in is sent too, only to check whether the account is marked as trusted.'**
   String get reportSheetIntro;
 
   /// No description provided for @reportReasonIncorrect.
@@ -4478,7 +4628,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInBody.
   ///
   /// In en, this message translates to:
-  /// **'Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.'**
+  /// **'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.'**
   String get accountSignInBody;
 
   /// No description provided for @accountSignInPrivacy.
@@ -4486,6 +4636,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your contributions show a nickname you choose, or no name at all. Never your real name or email.'**
   String get accountSignInPrivacy;
+
+  /// On the sign-in sheet, above the links to the privacy policy and the terms (architecture.md D102). It says in short what those texts say; change them together.
+  ///
+  /// In en, this message translates to:
+  /// **'Google\'s sign-in service keeps your email address. Komeet\'s server does not. An account is for people aged 14 and over; under 18 you need a parent\'s or guardian\'s approval.'**
+  String get accountSignInLegal;
 
   /// No description provided for @accountContinueGoogle.
   ///
@@ -4580,7 +4736,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.'**
+  /// **'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. Your details can stay in Komeet\'s backups for up to 4 weeks. Google says that full deletion on its side can take up to 180 days. What is saved on this device stays. It cannot be undone.'**
   String get accountDeleteConfirmBody;
 
   /// No description provided for @accountDeleteConfirmAction.
@@ -4846,12 +5002,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The copy that sync keeps in your account is deleted too.'**
   String get historySyncAccountDeleteNote;
-
-  /// Terms of use, in a build that offers the sync (architecture.md D104).
-  ///
-  /// In en, this message translates to:
-  /// **'Sync between your devices is off until you turn it on in Settings, and only works while you are signed in. While it is on, Komeet\'s server keeps a copy, with your account number, of the restaurants you liked, the dishes you marked with their note and line for the waiter, your usual orders and your notes on dishes. You can turn it off and delete the copy in Settings at any time.'**
-  String get historySyncTerms;
 
   /// In place of myPlacesIntro while the sync is on.
   ///
@@ -5174,7 +5324,7 @@ abstract class AppLocalizations {
   /// No description provided for @dishConfirmShareHint.
   ///
   /// In en, this message translates to:
-  /// **'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.'**
+  /// **'Adds you to the count of diners this dish worked for. The restaurant, the dish and a random number made on this device are sent, so that each device counts once. Your name is not sent, and a sent dish cannot be taken back. On until you turn it off; this device remembers your choice.'**
   String get dishConfirmShareHint;
 
   /// No description provided for @dishConfirmPrivacyShared.

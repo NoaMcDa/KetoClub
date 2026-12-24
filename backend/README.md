@@ -49,6 +49,7 @@ Routes shipped so far:
 | `GET /v1/map/tiles/{cell}` | D47 | The restaurant pins of one geohash5 cell, with an ETag, see "The map, a cell at a time" |
 | `GET /v1/map/config` | D63 | The map's tile source (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION`), or nulls for the app's own; light bucket, cacheable for an hour |
 | `GET /v1/map/clusters/{cell4}` | D47 | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
+| `GET /v1/map/search?name=` | D101 | At most 10 restaurants of the whole map by name, from a list in memory; the name is not logged, see "The map, a cell at a time" |
 | `POST /v1/confirmations` | #656 | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | A complete analysis of a menu the client holds (D25), see below |
@@ -57,6 +58,7 @@ Routes shipped so far:
 | `POST /v1/website-menu` | #334 | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
+| `POST /v1/admin/deletions` | D102 | Operator only: counts, and with `"delete": true` deletes for good, old rejected suggestions and handled reports, one person's records or one restaurant's menu; called by `tools/delete_records.py`, see "Deleting records" |
 | `GET`, `POST /v1/admin/map-facts` | #840 | Operator only: the restaurants on the map with no tally and what reading them can cost (asks the model nothing), and the reading of one of them, which **costs money** under `/v1/facts`'s own monthly budget; walked by `tools/read_map_facts.py`. 503 `notConfigured` while `FACTS_ENGINE` is off |
 
 **The install id.** One route needs the `X-KetoClub-Install-Id` header (32
@@ -1545,6 +1547,27 @@ CORS lets a browser send `If-None-Match` and read `ETag`.
 curl -sS -i localhost:8000/v1/map/tiles/sv8wr
 ```
 
+`GET /v1/map/search?name=` (D101) finds a restaurant by its name anywhere on the
+map:
+
+```json
+{"pins": [{"id": "place_osm:node%2F123", "name": "...", "lat": 32.08,
+  "lng": 34.78, "score": 7.5, "green": 12, "source": "scan"}], "more": false}
+```
+
+- At most 10 pins, each as its tile answers it. `more` says that others match.
+- `app.services.map_search` says what matches: case, a geresh, Hebrew points,
+  accents, hyphens and final letters make no difference, and every word typed must
+  be somewhere in the name. Names that begin with the text come first. The app has
+  the same rule in `lib/utils/restaurant_name_search.dart`, and
+  `test/fixtures/map/name_search.json` holds the cases of both.
+- Fewer than two letters, or more than 80 characters, is 400 `badResponse`, and so
+  is an `Authorization` header.
+- The pins come from a list in memory, kept as long as a cell and forgotten with
+  one (`TileCache.names`). Reading it costs one store read for each tile that holds
+  a restaurant.
+- The name typed is in no log line, and the answer is `Cache-Control: no-store`.
+
 `GET /v1/restaurants?bbox=` keeps working on both stores.
 
 ## The store: SQL or Firestore (D47)
@@ -1623,8 +1646,7 @@ databases this way.
 signed-in contributor's profile: one `user_accounts` row (a `users/{uid}`
 document on the Firestore store, D47) per Firebase uid
 with a nickname or none, whether contributions show as anonymous, and a
-date. No email, name or photo. They are **the only routes that
-accept `Authorization`**, as `Bearer <Firebase ID token>`, through
+date. No email, name or photo. They accept `Authorization`, as `Bearer <Firebase ID token>`, through
 `app.accounts.dependencies.require_user`, which a future contribution
 route takes too; every other route keeps `reject_authorization`, and
 `tests/test_accounts.py` fails on a route that does neither.
@@ -1648,11 +1670,30 @@ route takes too; every other route keeps `reject_authorization`, and
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
 provider and a patched firebase-admin; nothing reaches Google.
 
+### A person's history on all their devices (D104)
+
+`GET`, `POST` and `DELETE /v1/me/history` (`app/routers/history.py`, `app/history/`)
+keep one copy an account of what the person liked, marked and noted. All need the
+ID token. `HISTORY_SYNC=false` (the default) answers `503 notConfigured` to the first
+two; the deletion always works. `DELETE /v1/me` deletes the copy too.
+
+- `POST` body, at most 512 KiB: `{"account": str | null, "start": bool, "changes":
+  [item]}`. An item is `{source, platformId, kind, key, changedAt, placeName?, city?,
+  value?}`; `kind` is `like`, `dish`, `usual` or `note`, and no `value` means that the
+  person removed it. The newest `changedAt` of an item wins.
+- `GET` and `POST` answer `{"account", "copy_id", "stopped", "items"}`. `account` is a
+  one-way mark, so that a device notices another account: 409 `otherAccount`.
+  `stopped` says that the person deleted the copy; only a `start` makes a new one.
+- 403 `passRequired`: a pass is needed and has ended (`app/history/access.py`, #903).
+  Reading still works for 90 days. 413 `historyFull`: over 2,000 items or 700,000
+  bytes.
+- No log line holds an item, a uid or the mark.
+
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports` and
-`POST /v1/suggestions`, and on nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/me/history`,
+`POST /v1/reports` and `POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -1730,6 +1771,31 @@ the operator's note, never a contribution's words or who sent it.
   409 `invalidTransition` for an action that does not apply to the item's
   status, 422 `notEditable` for an edit of a kind with no content rules.
   An item shows its author's nickname only, never a uid.
+
+### Deleting records
+
+Nothing in the queue or its log is deleted by itself. `POST
+/v1/admin/deletions` (`app/routers/deletions.py`, D102) does it for the
+operator, and `tools/delete_records.py` calls it. It takes `ADMIN_TOKEN`, and
+it only counts until the body says `"delete": true`. Its answer and its log
+line hold counts alone.
+
+| Body's `what` | The tool | What goes |
+|---|---|---|
+| `{"kind": "old"}` | `--old` | Suggestions rejected, and restaurant reports handled, more than a year ago, with their queued menus and log entries. Run it once a year |
+| `{"kind": "account", "uid"}` | `--account UID` | One person's profile and everything they sent, in every status. The UID is in Firebase's console, where the sign-in itself is deleted by hand |
+| `{"kind": "restaurant", "source", "platform_id"}` | `--restaurant SOURCE PLATFORM_ID` | One restaurant's stored menu, on the map or not: a place's under both sources. The diners' counts stay |
+
+```bash
+export KETOCLUB_ADMIN_TOKEN=…   # the server's ADMIN_TOKEN
+uv run python tools/delete_records.py --server https://<server> --old
+uv run python tools/delete_records.py --server https://<server> --old --delete
+```
+
+What it leaves: a menu a person put on the map (it names no account), a
+correction that was already applied, a restaurant's waiter lines and report
+(they are contributions), the name in the web app's map file until the next
+upload, and backups, for up to four weeks. The server must be open.
 
 ### Suggestions (#662)
 
@@ -2039,7 +2105,7 @@ the variables in "Configuration" below.
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
-default. These are all the settings there are, 27 of at most 30, and a test holds
+default. These are all the settings there are, 28 of at most 30, and a test holds
 this server to `.env.example` (D74). Any other name in capitals in this guide is a
 constant beside the code that uses it: changing it takes a commit. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
 at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
@@ -2083,6 +2149,7 @@ the full list with defaults and descriptions.
 | `DATABASE_URL` | `sqlite:///./ketoclub.db` | The SQL store's database, with `STORE_BACKEND=sql` |
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
+| `HISTORY_SYNC` | `false` | `true` lets a signed-in person sync what they liked, marked and noted (D104). Needs `FIREBASE_PROJECT_ID`. Only after the owner approved its privacy text |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |
 
 ## The gate

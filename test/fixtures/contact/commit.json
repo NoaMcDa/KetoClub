@@ -1,0 +1,19 @@
+{
+  "writes": [
+    {
+      "update": {
+        "name": "projects/example-web/databases/(default)/documents/contact_messages/AAAAAAAAAAAAAAAAAAAA",
+        "fields": {
+          "kind": { "stringValue": "restaurant" },
+          "message": { "stringValue": "נא להסיר את המסעדה לדוגמה" },
+          "language": { "stringValue": "he" },
+          "reply_to": { "stringValue": "someone@example.com" }
+        }
+      },
+      "updateTransforms": [
+        { "fieldPath": "sent_at", "setToServerValue": "REQUEST_TIME" }
+      ],
+      "currentDocument": { "exists": false }
+    }
+  ]
+}

@@ -97,13 +97,20 @@ holds the names of removed classes that may not come back.
 - A menu's restaurant is kept in the visit history (`VisitEntry.place`), not on
   the `Menu`. `MenuController.namePlace` is the first upload to the map, and it
   needs a signed-in person and their tick (D46, D62). A rename uploads nothing.
-- "My places" sends nothing. A test lists the files that may import its store
-  (D45).
+- "My places" and the notes are sent only by `HistorySyncController`, when the person
+  switched sync on (D104). A test lists the files that may import the store (D45).
+  Change them only through `MyPlacesStore` and `NotesStore` from `AppDependencies`, or
+  the other devices never hear of it.
+- How a typed name matches a restaurant is `utils/restaurant_name_search.dart`,
+  and again `app/services/map_search.py` in the backend. Change both, and add a case
+  to `test/fixtures/map/name_search.json`, which both read (D101).
 - `KnownPlace.id` is stored on devices. Never change or reuse one. The chosen
   city and the chosen street are never both set, so write them together, through
   `RestaurantMapController._saveChoice` (D26, D28).
-- The street search and the restaurant search run only when the person asks,
-  never while they type (D28, D46). The rule that removes double streets is
+- The street search and the search for a menu's restaurant, which both reach
+  Photon, run only when the person asks, never while they type (D28, D46). The
+  map's search by name asks Komeet's server alone, a moment after the typing
+  stops (D101). The rule that removes double streets is
   written twice, in `photon_place_mapper.dart` and in the backend's
   `services/places.py`.
 - A sign-in starts on a tap, never at launch: `AccountHintStore` says whether
@@ -122,6 +129,10 @@ holds the names of removed classes that may not come back.
 - No text literal reaches `Text()`, and no colour is written outside `theme/`.
   Tests check both. New copy goes in both ARB files, then run
   `flutter gen-l10n` and commit `l10n/generated/`.
+- The privacy policy and the terms are the owner's texts in `assets/legal/`, in
+  two languages. Change no word there without her yes, and never write the name
+  of the person who runs Komeet in them: `{operator}` is filled in from the build
+  (D102). When what the app sends or keeps changes, the policy must change too.
 - Hebrew copy follows `test/l10n/hebrew_wording_test.dart`: buttons are action
   nouns, the diet is "קיטו", the app is "Komeet". Use directional insets and
   alignment, never left and right.
