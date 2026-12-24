@@ -826,7 +826,7 @@ Not verified, and not to be reported as done:
 - **The delay between cost and notification** is Google's "several hours",
   not observed.
 
-## 10. Open decisions (for Noa)
+## 10. Open decisions
 
 1. ~~**The budget amount**~~ Settled 2026-12-16 (D60): **$10 a month**, the
    default of `install_cost_cap.sh`.
