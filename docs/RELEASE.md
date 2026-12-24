@@ -4,7 +4,7 @@ What a release verifies by hand: CI, the backend smoke test, real fixtures,
 the two release builds, a security review, and a walk of the core flows on
 real devices. The web is released first, the stores later. This is a
 checklist, not a design document; see
-`architecture.md` for the design and `HANDOFF.md` for what is still
+`architecture.md` for the design and `docs/STATUS.md` for what is still
 unfinished.
 
 The model check used to be `tool/measure_model_latency.dart` against
@@ -57,7 +57,7 @@ phone build. Everything about the stores waits in section 3.
 - [ ] On both: move the map with one finger and zoom with two. The page itself does
       not zoom.
 - [ ] Add it to the home screen on both (iPhone: Share → Add to Home Screen.
-      Android: ⋮ → Install app). It is called Komeet, has the green icon,
+      Android: ⋮ → Install app). It is called Komeet, has the comet icon (D79),
       opens on the map with no address bar, and keeps its Recent list.
 - [ ] **Sign in from the home screen app too, on both.** Google opens a second
       window there, and nobody has tried it on a phone.
@@ -148,9 +148,8 @@ phone build. Everything about the stores waits in section 3.
 - [ ] `test/architecture/import_rules_test.dart` passes: the boundary test
       that keeps every Wolt and 10bis menu and venue address out of
       `lib/` (D61), and the retired `menu/data` path with them,
-      `/v1/chat` inside `backend_chat_client.dart`, and
-      `KETOCLUB_BACKEND_URL` inside `di.dart` only, and asserts `openrouter`,
-      `sk-or-` and `googleapis.com` appear nowhere in `lib/`.
+      `KETOCLUB_BACKEND_URL` inside `di.dart` only, and `gemini`,
+      `googleapis.com` and `/v1/chat` out of every file under `lib/` (D32).
 - [ ] `tool/check.sh` passes: format, `flutter analyze --fatal-infos
       --fatal-warnings`, the full test suite, and the 80% coverage gate.
 - [ ] `backend/check.sh` passes: `ruff check`, `ruff format --check`, `mypy
@@ -354,7 +353,7 @@ and undo what was published if one slipped through.
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |
 
 Also worth a line if still true at release time: no human has reviewed the
-code (`HANDOFF.md`), and Keton has run only on one laptop (`architecture.md`
+code (`docs/STATUS.md`), and Keton has run only on one laptop (`architecture.md`
 D31).
 
 ## 7. Performance budget (#65)
@@ -375,9 +374,9 @@ Do not copy a number from one target into another.
 ### How to take each number
 
 Use a 60-dish menu. Run the app with `flutter run --profile` (not debug)
-and the backend define from §4. On web, throttle to "Fast 4G" in the
-DevTools network panel; on a phone, use a real 4G connection with Wi-Fi off.
-Time from the tap that opens the menu to the frame where verdicts appear
+and the `KETOCLUB_BACKEND_URL` define (`docs/RUNNING.md` §3). On web,
+throttle to "Fast 4G" in the DevTools network panel; on a phone, use a real 4G
+connection with Wi-Fi off. Time from the tap that opens the menu to the frame where verdicts appear
 (the DevTools Performance view, or a screen recording, both work).
 
 - **Cold fetch**: Settings → "Clear saved menus", then open the menu. Use

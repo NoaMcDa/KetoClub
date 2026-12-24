@@ -443,10 +443,16 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   Nothing is hosted, no real Firestore has been used (D47), the container
   has run only in CI with a stand-in bundle, and Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
-- **Owner decisions still open:** whether pasted menus are logged and
-  whether the log's timestamp is rounded; the draft wording that is left (Keton
-  legend lines, the scan "Read from your pages" copy and pages note; the
-  rest was approved 2026-12-08); hosting. (Which sources join `KETON_SOURCES` by default was
+- **Owner decisions still open** *(brought up to date 2026-12-24, #558)*: the
+  draft wording that is left, which is the Keton legend lines with what a screen
+  reader says for the chip, the scan "Read from your pages" copy and pages note, and
+  the waiter line for an adjustable drink. **Answered:** the prediction log was
+  approved as it is on 2026-12-07: no user identifier, and scanned and pasted menus
+  included (D47 now deletes a record after 90 days). The chip's text and the words
+  that replaced "AI" and "Gemini" were approved on 2026-12-07. The nine consent and
+  settings strings, Keton's reasons, the sentence that names a word, the names of
+  hidden carbs and "Choose: {options}" were approved on 2026-12-08. The server runs on
+  Google Cloud Run (D60, D65). (Which sources join `KETON_SOURCES` by default was
   decided on #504, 2026-12-03: every source with a converter. Where the
   bundle is published was decided on 2026-12-02.)
 
@@ -1301,7 +1307,8 @@ this is the short list.
 - D31 (`architecture.md` §14): Keton on the backend. Its
   "What it accepts", "What it costs" and "Not built, and not decided" lists
   are the honest summary (wording partly approved 2026-12-08, no carb estimate, a 563 MB bundle,
-  a second store, nothing hosted). §17 items 8 to 14 are its open questions.
+  a second store, nothing hosted). §17 items 8 to 14 are its questions; 17.2
+  there lists the answered ones.
 - D25 (`architecture.md` §14): its "What it accepts" and
   "What it costs" lists are the honest summary of the risk (Wolt and a server's
   address, the two copies of the logic, the unhosted backend). `backend_plan.md`

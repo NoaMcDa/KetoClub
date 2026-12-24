@@ -280,20 +280,22 @@ refreshed (200), not added again.
 
 The four menus that are only pictures are not uploaded by this command.
 They were read like a photographed menu (`POST /v1/scan`: Tesseract, then
-Keton, run locally). The seed route takes only website menus, so they were
-uploaded the way the app uploads a scan after "Which restaurant is this?"
-(`POST /v1/menus`, `source: scan`, with the place). Their pins say
-"photographed or pasted", not "added by Komeet". The seed-data folder
-keeps each upload body in `tel_aviv_images/uploads/`.
+Keton) and sent to the local server with a plain request to `POST /v1/menus`.
+The seed-data folder keeps each upload body in `tel_aviv_images/uploads/`.
+**That way is closed.** Since D62 `POST /v1/menus` takes a signed-in account only, and answers 401 without one.
+The admin password does not help on this route, and the seed route takes only
+website menus.
 
-**Uploading a picture menu needs a sign-in.** Since D62 `POST /v1/menus` takes
-a signed-in contributor only, and answers 401 without one. A script with no
-account cannot send these four, and the admin password does not help on this
-route. So add them in the app, on the hosted site:
+**Add these four in the app, on the hosted site (#646):**
 
 1. Sign in with Google.
-2. In the Scan tab, photograph the menu or choose its pictures.
-3. Name the restaurant, and leave the sharing choice on.
+2. In the Scan tab, under "Photos & PDF", choose the menu's pictures, or
+   photograph the menu.
+3. Answer "Which restaurant is this?" with the exact place, and leave the
+   sharing choice on.
+
+Their pins say "Photographed or pasted". They do not get the `seed` mark of the
+restaurants that the script uploads.
 
 A restaurant's first menu shows on the map at once. A menu for a restaurant
 that already has one waits for the owner's approval, unless her account is

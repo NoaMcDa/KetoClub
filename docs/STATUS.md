@@ -1,6 +1,6 @@
 # What is not built, and what nobody has verified
 
-Updated 2026-12-23. This page moved here from `CLAUDE.md` (#820), without the
+Updated 2026-12-24. This page moved here from `CLAUDE.md` (#820), without the
 items that are no longer true. Do not report anything below as working. When an
 item is built or verified, delete it here in the same pull request. The plan to
 the launch is GitHub epic #851.
@@ -22,30 +22,37 @@ the launch is GitHub epic #851.
 - The app side and the server route are built and off. Claude Haiku 5.5 was
   chosen to read the dish facts on 2026-12-24, after it passed a check that ran outside
   the app (D93, #836). It must pass once more through the server's own route before it
-  is switched on. The app and its server have never sent a paid request. The route
-  through the server's own Google project is written and off (D81).
+  is switched on. The app and its server have never sent a paid request. The chosen
+  way to the model is Anthropic's own API with a key (D95). The route through the
+  server's own Google project is written too, and off (D81).
+- The wording of the instructions that the server sends now, the sixth, has not been
+  measured (D99).
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
 - The word "Cheese" in the lactose note, when the menu names no cheese, is a draft
   (D78).
 - With keto chosen alone, the app shows Keton's own analysis, which does not follow
-  the bread rule (D80). A build that reads dish facts answers keto from them (D82).
-  It is off, it has run against stand-ins only, and three things wait before it
-  goes on: the model's keto numbers beside Keton's, the expected cost, and the owner's
-  yes to both (#847). The sentence that names the company is a draft.
+  the bread rule (D80). A build that reads dish facts answers keto from them (D82),
+  and the first upload is planned that way (D95). It is off, and it has run against
+  stand-ins only. In the last check the model's keto answers were right on 90.1% of
+  the dishes. Nobody has run Keton on the same ones (D93, #847), and the cost is an
+  estimate. The sentence that names the company is a draft.
 
 **Keton**
 
-- Delivery mode (#542) and training on what diners report (#543,
-  not planned while Haiku reads the dishes, D93).
+- Delivery mode (#542). Choosing dishes to train Keton on was dropped (#543, D103).
 - A measurement on dishes that mix Hebrew and English (#534). Running it on a phone
   is research only (#508).
+- The owner has not approved the legend for a Keton menu, the note on a scan's pages
+  and the waiter line for an adjustable drink (#558).
 
 **Accounts, community and money**
 
 - A way to pay for a pass (D97). The count of new menus, the pass and the money kept
   for it are built and off (D105). Nobody can be charged today.
+- Kitchen tips about a restaurant (#661), and four filters on the map: the kind of
+  restaurant, open now, confirmed by diners, and places I liked (#654).
 - Sync across devices (#658, D104) is built and switched off. It has never run with a
   real sign-in, a real Firestore or two real devices, and the owner has not approved
   the privacy text for it. No store product exists for Premium (D53), and the two
@@ -58,7 +65,9 @@ the launch is GitHub epic #851.
   read them. Their date is not filled in, and the web build stops until it is. The
   contact form has run only against Google's emulator (#659, D102).
 - The app ids and store product ids are not settled for a release (D66, #844).
-- Nobody has searched for logos similar to the new one (D79, #869).
+- The search for logos similar to the new one compared words and descriptions, not
+  pictures. It found no other comet-shaped map pin, and it is not legal advice
+  (D79, #869).
 
 **Simplifications that are decided and not built**
 
@@ -101,7 +110,8 @@ the launch is GitHub epic #851.
   deletion, App Check token or token check has run.
 - **The free taste and the pass** (D105) are built and off. Passes cannot be paid for in
   the app, no real account has been counted, and the limit of a pass waits for the owner.
-- **No model has been asked through the Google project** (D75, D81). Not known:
+- **The server has asked no paid model**, neither through Anthropic's own API (D95)
+  nor through the Google project (D75, D81). For the Google project it is not known:
   whether the project may use structured outputs with Claude, what Claude's terms
   and quota are there, and whether the $10 budget sees its cost. `docs/decisions/D81.md`
   has the owner's list.
@@ -117,8 +127,9 @@ the launch is GitHub epic #851.
 - No phone has talked to a backend, and nothing has talked to a hosted one. The
   following have run against stand-ins only:
   sharing a menu and the owner's review of a replacement (D46, D62), reports and
-  suggestions (D57, D58), "it worked" counts (D54), and the change of the map's tile
-  provider from the server (D63), and the search for a name on the whole map (D101).
+  suggestions (D57, D58), a report on a dish (D103), "it worked" counts (D54), the
+  change of the map's tile provider from the server (D63), and the search for a name
+  on the whole map (D101).
 - OpenStreetMap's own tile server may be used for a public release, with no promise
   that it goes on (`docs/MAP_TILES_RESEARCH.md`, checked again on 2026-12-24). The
   server can switch to another one without a new version of the app. The key for the
@@ -134,10 +145,13 @@ the launch is GitHub epic #851.
   Hebrew Wolt menus, 0.5.1 is right for 90.9%, 92.3% of its greens are right, and
   it called 2 red dishes green (`docs/KETON_0_5_1.md`). Time and memory were
   measured on that desktop too (`docs/KETON_BUDGET.md`), so
-  `KETON_MAX_DISHES` is to be measured again on Cloud Run after the first upload
-  (D59, #838).
-- **The photo and PDF reader has been measured on one Windows desktop only** (D33). It still loses dishes on photographs, and says so only when the page shows a sign of it (D106, measured on drawn menus and not on real ones). Its time on a hosted machine is
-  unknown.
+  `KETON_MAX_DISHES` is to be measured again if Keton goes to Cloud Run (D59, #838).
+  The first upload goes without it (D95).
+- **The photo and PDF reader has been measured on real pages on one Windows desktop
+  only** (D33). It still loses dishes on photographs, and says so only when the page
+  shows a sign of it (D106, measured on drawn menus and not on real ones). Its time on
+  Cloud Run is unknown. In the container on a development machine, six photographs
+  took about 12 s (`docs/DEPLOY_CLOUD_RUN.md` section 9).
 - Restaurant websites have been read once for real, from a laptop: on 2026-12-16 the
   seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a
   local web build showed them on its map (`docs/SEED_FROM_WEBSITES.md`). The lists
@@ -146,7 +160,6 @@ the launch is GitHub epic #851.
   sites (D73), so a build with no server opens none.
 - The rules for the other diets were checked against dishes written by hand by their
   own author. No dietitian and no diner has read them (D64).
-  Only the golden documents and Keton's tools read them, since no app calls either.
 
 **The code**
 

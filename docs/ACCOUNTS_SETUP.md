@@ -24,7 +24,8 @@ account (about $99 a year); skip those steps until the iOS app.
    project id). Analytics is not needed; leave it off.
 2. **Build → Authentication → Get started.**
 3. **Settings → Authorized domains**: `localhost` is there already. Add
-   the web build's: `ketoclub-web.web.app` (Firebase Hosting, D65) and its
+   the web build's: `<your web project>.web.app` and
+   `<your web project>.firebaseapp.com` (Firebase Hosting, D65), and its
    custom domain once it has one (`docs/DEPLOY_WEB.md`, section 3).
 
 **Never turn on the Gemini API (Generative Language API) in this project.**
@@ -228,7 +229,8 @@ phone can still mint tokens.
   Apple DeviceCheck key). In Xcode, Runner → Signing & Capabilities →
   **+ App Attest**, environment `production` for a store build.
 - **Web**: **reCAPTCHA v3**. Create a v3 site key for the web build's
-  domains, `ketoclub-web.web.app`, the custom domain and `localhost`, at
+  domains, `<your web project>.web.app`, `<your web project>.firebaseapp.com`,
+  the custom domain and `localhost`, at
   <https://www.google.com/recaptcha/admin>, paste its secret into Firebase,
   and keep the **site key** for the build (the GitHub
   variable `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY`, `docs/DEPLOY_WEB.md`).

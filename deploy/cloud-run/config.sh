@@ -137,6 +137,13 @@ FACTS_MODEL="${FACTS_MODEL:-}"
 readonly FACTS_BUDGET_CEILING_USD=7
 FACTS_MONTHLY_BUDGET_USD="${FACTS_MONTHLY_BUDGET_USD:-${FACTS_BUDGET_CEILING_USD}}"
 
+# --- The history sync (D104) ---------------------------------------------------
+# true or false (the default), here or in the deploy workflow's repository
+# variable of the same name. It goes on together with the app's
+# KETOCLUB_HISTORY_SYNC, once the privacy text for it is approved, and needs
+# FIREBASE_PROJECT_ID (docs/DEPLOY_CLOUD_RUN.md, section 17).
+HISTORY_SYNC="${HISTORY_SYNC:-false}"
+
 # --- The web build's origins (Firebase Hosting, D65) ---------------------------
 # The browser origins the backend answers (its CORS_ORIGIN_REGEX). The web
 # build is on Firebase Hosting in a Google project of its own with no billing
@@ -248,5 +255,6 @@ export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   BUDGET_AMOUNT BUDGET_CURRENCY FIREBASE_PROJECT_ID APP_CHECK_MODE \
   MAP_TILE_URL_TEMPLATE MAP_TILE_ATTRIBUTION \
   FACTS_ENGINE FACTS_MODEL FACTS_MONTHLY_BUDGET_USD \
+  HISTORY_SYNC \
   WEB_PROJECT WEB_DOMAIN CORS_ORIGIN_REGEX \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR

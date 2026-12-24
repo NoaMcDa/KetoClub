@@ -330,9 +330,12 @@ const String _configuredPremium = String.fromEnvironment('KETOCLUB_PREMIUM');
 /// Whether this build lets a person choose dietary preferences (D64,
 /// `docs/DIET_APP_PLAN.md`): `--dart-define=KETOCLUB_DIET_PREFERENCES=true`.
 ///
-/// Off by default. The picker and the Settings card say that every menu
-/// and the map are judged by the choice, which is not built yet, so no
-/// released build may turn this on before it is.
+/// Off by default. With it on, every menu is judged by the choice from its
+/// dishes' facts, and the map from the tally each pin carries: a restaurant
+/// whose dishes nobody has read yet shows a dash. That needs
+/// `KETOCLUB_FACTS_PROVIDER` here and a server whose `FACTS_ENGINE` is on;
+/// `deploy/check_preferences.sh` stops a deploy with only one of the halves.
+/// It goes on with the first upload (D95), after the owner's yes.
 const bool kDietPreferencesEnabled = bool.fromEnvironment(
   'KETOCLUB_DIET_PREFERENCES',
 );

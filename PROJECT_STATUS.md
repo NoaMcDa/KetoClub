@@ -241,8 +241,8 @@ The priorities are a proposal, in the order of `docs/LAUNCH_SETUP.md` and epic #
 
 ### Partly built, or placeholders
 
-- `MENU_PASS` and `HISTORY_SYNC` are not passed on by the deploy scripts, so they cannot be
-  turned on by a deploy yet.
+- `MENU_PASS` is not passed on by the deploy scripts, on purpose (D105), so a deploy cannot
+  turn it on yet.
 - The pass's limit is hardcoded as 30 menus in 30 days (`PASS_MENUS` in
   `backend/app/accounts/passes.py`). That number is a proposal.
 - The owner's story on the Support page is a placeholder (`supportStory` in `lib/l10n/`).

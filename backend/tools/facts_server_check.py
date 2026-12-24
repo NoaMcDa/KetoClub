@@ -29,6 +29,7 @@ changing it.
 real dishes: ``in/map.json`` and ``out/r1_*.json`` (each reply's text, as the
 scorer of the checks reads them), ``raw/`` (whole replies, with their token
 counts), ``records.json`` (what the server would keep) and ``summary.json``.
+Each reply is written as it comes, so a run that is cut short keeps what it paid for.
 
 A model of the server's own project is asked with the machine's identity. On a
 machine that has none, such as a laptop, give ``FACTS_CHECK_PROJECT`` and
@@ -210,12 +211,19 @@ class Replies:
 
     folder: Path
     maps: dict[str, dict[str, str]] = field(default_factory=dict)
+    records: dict[str, Any] = field(default_factory=dict)
+    unsure: dict[str, Any] = field(default_factory=dict)
 
     def keep(self, text: str | None, local: Mapping[str, str]) -> None:
         name = f"{len(self.maps) + 1:03d}"
         self.maps[name] = dict(local)
         self.write(f"out/r1_{name}.json", {"model": "", "text": text or ""})
         self.write("in/map.json", self.maps)
+
+    def read(self, records: Mapping[str, Any], unsure: Mapping[str, Any]) -> None:
+        self.records |= records
+        self.unsure |= {i: list(said) for i, said in unsure.items()}
+        self.write("records.json", {"dishes": self.records, "unsure": self.unsure})
 
     def lost(self, dish_ids: Sequence[str]) -> None:
         """Dishes no reply was about, so that a scorer counts them."""
@@ -244,7 +252,10 @@ class CheckExtractor(ModelExtractor):
     ) -> Any:
         if self.replies is not None:
             self.replies.keep(text, local)
-        return super()._read(text, local, dishes)
+        asked = super()._read(text, local, dishes)
+        if self.replies is not None:
+            self.replies.read(asked.records, asked.unsure)
+        return asked
 
 
 def _identity(env: Mapping[str, str]) -> dict[str, httpx.AsyncBaseTransport]:
@@ -289,39 +300,49 @@ async def run(
     env: Mapping[str, str],
 ) -> dict[str, Any]:
     """Reads ``menus`` one after another, as the server would, and stops
-    after one of which nothing was read."""
-    records: dict[str, Any] = {}
-    unsure: dict[str, Any] = {}
+    after one of which nothing was read. However it ends, the summary is written:
+    what was spent, and which dishes nobody read."""
     seconds: list[float] = []
-    failure: str | None = None
-    async with httpx.AsyncClient(
-        mounts=_identity(env), event_hooks={"response": [_save_raw(replies)]}
-    ) as client:
-        extractor = extractor_for(lambda: client)
-        extractor.replies = replies
-        for menu in menus:
-            started = time.monotonic()
-            found = await extractor.extract(
-                menu, deadline=started + FACTS_DEADLINE_SECONDS
-            )
-            seconds.append(round(time.monotonic() - started, 1))
-            records |= found.records
-            unsure |= {i: list(said) for i, said in found.unsure.items()}
-            replies.write("records.json", {"dishes": records, "unsure": unsure})
-            failure = found.failure
-            if failure is not None:
-                break
+    stopped: str | None = "interrupted"
+    try:
+        async with httpx.AsyncClient(
+            mounts=_identity(env), event_hooks={"response": [_save_raw(replies)]}
+        ) as client:
+            extractor = extractor_for(lambda: client)
+            extractor.replies = replies
+            for menu in menus:
+                started = time.monotonic()
+                found = await extractor.extract(
+                    menu, deadline=started + FACTS_DEADLINE_SECONDS
+                )
+                seconds.append(round(time.monotonic() - started, 1))
+                if found.failure is not None:
+                    break
+        stopped = found.failure
+    finally:
+        summary = _summary(cap, menus, replies, seconds, stopped)
+    return summary
+
+
+def _summary(
+    cap: RunCap,
+    menus: Sequence[Menu],
+    replies: Replies,
+    seconds: Sequence[float],
+    stopped: str | None,
+) -> dict[str, Any]:
     asked = [dish_id for menu in menus for dish_id, _ in menu]
     replies.lost(asked)
+    replies.read({}, {})  # there even when no reply came
     spend = cap.ledger.spend
     summary = {
         "dishes": len(asked),
-        "read": len(records),
+        "read": len(replies.records),
         "requests": spend.requests,
         "billed_usd": spend.billed / MICRO,
         "bill_unknown_usd": spend.reserved / MICRO,
         "seconds_a_menu": seconds,
-        "stopped": failure,
+        "stopped": stopped,
     }
     replies.write("summary.json", summary)
     return summary

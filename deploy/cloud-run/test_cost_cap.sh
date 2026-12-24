@@ -45,7 +45,10 @@ if [[ "${mode}" == "close-service" && "${dry_run}" == "false" ]]; then
     echo "  HTTP ${code}"
     [[ "${code}" == "403" ]] && break
   done
-  [[ "${code}" == "403" ]] || die "the service did not close; read the switch's log:
+  [[ "${code}" == "403" ]] || die "the off switch did not close the server, so nothing stops the spending by itself.
+  Close the server by hand NOW (docs/DEPLOY_CLOUD_RUN.md, section 7):
+  gcloud run services remove-iam-policy-binding ${SERVICE} --region ${REGION} --project ${PROJECT_ID} --member allUsers --role roles/run.invoker
+  Then read the switch's log:
   gcloud functions logs read ${KILL_SWITCH_FUNCTION} --region ${FUNCTION_REGION} --project ${PROJECT_ID}"
   say "closed as expected; reopening"
   "${DEPLOY_DIR}/reopen_service.sh"

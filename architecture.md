@@ -2033,7 +2033,8 @@ falls back to a phone's key: the server's 502 `notConfigured` from
 `/v1/website-menu` is `websitePdfUnread` with `pdfFailure: notConfigured`
 after one request ("Reading PDFs is not available on this build or
 server."). `consentWithheld` and the other strings that name the "Allow AI
-analysis" setting are unchanged until #558 decides the label.
+analysis" setting are unchanged until #558 decides the label. *(Decided
+2026-12-08: the setting is "Allow analysis".)*
 
 **`unauthorised` no longer exists (D12).** It described a rejected user-supplied
 key; there is no user-supplied key any more, so a rejected or absent server key
@@ -2447,9 +2448,8 @@ This section lists what each part of the system must be tested for.
   `llmClassifierFor`, `scannedClassifierFor`, `venueSearchFor`,
   `chatClientFor`) and for the estimate repository sharing the cache; and
   `MenuController` for the skipped upload. The Python routes are respx-mocked
-  tests (`test_classify_route.py`, `test_venue_menus_route.py`,
-  `test_scan_route.py`, `test_website_menu_route.py`, `test_venues_route.py`,
-  `test_analysis_cache.py`).
+  tests (`test_classify_route.py`, `test_scan_route.py`,
+  `test_website_menu_route.py`, `test_analysis_cache.py`).
 - **Contract tests:** every `MenuClassifier` and every `PlatformMenuAdapter`
   implementation runs the same shared contract suite (never throws, returns a sealed
   result, honours the interface's documented invariants). See §18.1 (Liskov).
@@ -2531,10 +2531,8 @@ question keeps its number, because code and older documents cite it.
 | 10 | **Keton on the phone** (#508). Research only (`docs/KETON_ON_PHONE.md`) | Keton runs on the server |
 | 11 | **A stricter answer for deliveries**, where nobody can ask a waiter (#542) | Every answer is for eating in the restaurant |
 | 12 | **Dishes that mix Hebrew and English** (#534). Nobody has measured them. An all-English menu is D40 and D86 | A Hebrew menu that holds such dishes is judged as usual |
-| 13 | **Learning from use** (#543): which dishes should the next training round use? | Nothing is collected but the prediction log, which is off by default |
-| 14 | **The prediction log**: should it hold pasted menus, and should its times be rounded? | It would hold them, with exact times. It is off by default |
 | 15 | **Which engine stays on the server** (D85, #827) | Both `CLASSIFIER_ENGINE` and `FACTS_ENGINE` are off by default |
-| 16 | **Whose map pictures a public release uses.** Whether OpenStreetMap's own server may be used is not settled (D44) | OpenStreetMap's. The server can switch it with no new version of the app (D63) |
+| 16 | **Whose map pictures a public release uses.** OpenStreetMap's own server may be used, with no promise that it goes on (`docs/MAP_TILES_RESEARCH.md`, checked on 2026-12-24) | OpenStreetMap's. The server can switch it with no new version of the app (D63) |
 | 17 | **When do the privacy policy and the terms start?** (#659, D102) The owner approved both on 2026-12-24. The date is still open | The pages are built. The web build stops until the date is filled in |
 | 18 | **The app ids and the store product ids** (D66), before the first store release | `club.keto.app`, and the ids in the code |
 
@@ -2549,6 +2547,8 @@ question keeps its number, because code and older documents cite it.
 | 6, 8 | Where the server runs, with Keton in it | Google Cloud Run, with a $10 limit (D60, D65). Nothing is deployed, and Keton has never run there (#838) |
 | 7 | Whether the app says where a position goes | Yes, in the privacy policy (D102) |
 | 9 | Whether Keton judges scans | Yes, since the server reads their text itself (D33) |
+| 13 | Which dishes the next training round of Keton uses (#543) | None. It was dropped on 2026-12-24 (D103): Haiku reads the dishes (D93). A diner can report a wrong verdict |
+| 14 | Whether the prediction log holds pasted menus | Yes. The owner approved the log as it is on 2026-12-07 (#558): no user identifier, and scanned and pasted menus included. A record keeps its exact time and is deleted after 90 days (D47). The log is off by default |
 
 ---
 
