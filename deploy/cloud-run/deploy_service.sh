@@ -20,6 +20,9 @@
 #                       model FACTS_MODEL, FACTS_MONTHLY_BUDGET_USD a month at
 #                       most (D64); its key must be in Secret Manager,
 #                       unless this project itself reaches it (D75)
+#   HISTORY_SYNC        true, or false (the default): the history sync
+#                       (D104). Needs FIREBASE_PROJECT_ID, and the owner's
+#                       yes first (docs/DEPLOY_CLOUD_RUN.md, section 17)
 #
 # A redeploy makes the service public again (--allow-unauthenticated): if
 # the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
@@ -43,6 +46,14 @@ esac
 if [[ "${APP_CHECK_MODE}" != "off" && -z "${FIREBASE_PROJECT_ID// /}" ]]; then
   die "APP_CHECK_MODE=${APP_CHECK_MODE} needs FIREBASE_PROJECT_ID; deploy with APP_CHECK_MODE=off to run without Firebase"
 fi
+case "${HISTORY_SYNC}" in
+false) ;;
+true)
+  # It answers signed-in people only.
+  [[ -n "${FIREBASE_PROJECT_ID// /}" ]] || die "HISTORY_SYNC=true needs FIREBASE_PROJECT_ID"
+  ;;
+*) die "HISTORY_SYNC must be true, false or unset" ;;
+esac
 facts_pairs=()
 case "${FACTS_ENGINE}" in
 off) ;;
@@ -149,6 +160,8 @@ trap 'rm -f "${env_file}"' EXIT
   echo "FACTS_ENGINE: $(yaml_quote "${FACTS_ENGINE}")"
   echo "FACTS_MODEL: $(yaml_quote "${FACTS_MODEL}")"
   echo "FACTS_MONTHLY_BUDGET_USD: $(yaml_quote "${FACTS_MONTHLY_BUDGET_USD}")"
+  # The history sync (D104).
+  echo "HISTORY_SYNC: $(yaml_quote "${HISTORY_SYNC}")"
 } >"${env_file}"
 
 secrets=()

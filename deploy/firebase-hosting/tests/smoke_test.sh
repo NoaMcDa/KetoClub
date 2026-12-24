@@ -149,43 +149,84 @@ KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_DIET_PREFERENCES=true
 check "with the company named, both reach the app" "${FAKE_LOG}" \
   "KETOCLUB_DIET_PREFERENCES=true --dart-define=KETOCLUB_FACTS_PROVIDER=Anthropic( |$)"
 
-echo "== check_preferences.sh: the app and the server agree (#842)"
+echo "== build.sh and the history sync (D104)"
+lacks "unset: the app is not told of it" "${FAKE_LOG}" "KETOCLUB_HISTORY_SYNC"
+: >"${FAKE_LOG}"
+KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_HISTORY_SYNC=true \
+  "${scripts}/build.sh" >"${work}/out"
+check "on: it reaches the app" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_HISTORY_SYNC=true( |$)"
+refuses "a history sync that is neither on nor off" \
+  "KETOCLUB_HISTORY_SYNC must be true, false or unset" KETOCLUB_HISTORY_SYNC=yes
+
+echo "== check_preferences.sh: the app and the server agree (#842, D104)"
 model="$(python3 -c '
 import json, sys
 print(next(e["name"] for e in json.load(open(sys.argv[1]))["models"] if e["company"] == "Anthropic"))
 ' "${source_dir}/../../backend/app/facts_model/prices.json")"
+settings=(KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER FACTS_ENGINE
+  FACTS_MODEL KETOCLUB_HISTORY_SYNC HISTORY_SYNC)
+# agree <what> <settings...>: accepted. differ <what> <why> <settings...>:
+# refused, for that reason.
+run_check() {
+  local name unset=()
+  for name in "${settings[@]}"; do unset+=(-u "${name}"); done
+  env "${unset[@]}" "$@" "${source_dir}/../check_preferences.sh" >"${work}/out" 2>&1
+}
 agree() {
-  local what="$1" expected="$2"
-  shift 2
-  local got=accepted
-  env -u KETOCLUB_DIET_PREFERENCES -u KETOCLUB_FACTS_PROVIDER -u FACTS_ENGINE \
-    -u FACTS_MODEL "$@" "${source_dir}/../check_preferences.sh" \
-    >"${work}/out" 2>&1 || got=refused
-  if [[ "${got}" == "${expected}" ]]; then
-    echo "  ok: ${what}: ${got}"
+  local what="$1"
+  shift
+  if run_check "$@"; then
+    echo "  ok: accepts ${what}"
   else
-    echo "  FAILED: ${what}: ${got}, not ${expected}"
+    echo "  FAILED: refuses ${what}: $(cat "${work}/out")"
     failures=$((failures + 1))
   fi
 }
-agree "nothing set" accepted
-agree "both off, in words" accepted KETOCLUB_DIET_PREFERENCES=false FACTS_ENGINE=off
-agree "both on, the model's own company" accepted \
-  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=anthropic \
-  FACTS_ENGINE=model FACTS_MODEL="${model}"
-agree "on, no company named" refused \
-  KETOCLUB_DIET_PREFERENCES=true FACTS_ENGINE=model FACTS_MODEL="${model}"
-agree "on, another company named" refused \
-  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Google \
-  FACTS_ENGINE=model FACTS_MODEL="${model}"
-agree "on, a model the price table lacks" refused \
-  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Anthropic \
-  FACTS_ENGINE=model FACTS_MODEL=no-such-model
-agree "the server on, the app off" refused \
-  FACTS_ENGINE=model FACTS_MODEL="${model}"
-agree "the app on, the server off" refused \
-  KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Anthropic
-agree "a value that is neither on nor off" refused KETOCLUB_DIET_PREFERENCES=yes
+differ() {
+  local what="$1" why="$2"
+  shift 2
+  if run_check "$@"; then
+    echo "  FAILED: accepts ${what}"
+    failures=$((failures + 1))
+  else
+    check "refuses ${what}, and says why" "${work}/out" "^::error::${why}"
+  fi
+}
+app=(KETOCLUB_DIET_PREFERENCES=true KETOCLUB_FACTS_PROVIDER=Anthropic)
+server=(FACTS_ENGINE=model FACTS_MODEL="${model}")
+agree "nothing set"
+agree "variables that are there and empty, as GitHub passes them" \
+  "${settings[@]/%/=}"
+agree "both off, in words" KETOCLUB_DIET_PREFERENCES=false FACTS_ENGINE=off
+agree "both on, the model's own company" "${app[@]}" "${server[@]}"
+agree "the company in other letters" "${app[@]}" "${server[@]}" \
+  KETOCLUB_FACTS_PROVIDER=anthropic
+agree "off again, with the two names left behind" \
+  KETOCLUB_FACTS_PROVIDER=Anthropic FACTS_MODEL="${model}"
+differ "no company named" "KETOCLUB_FACTS_PROVIDER must be Anthropic" \
+  KETOCLUB_DIET_PREFERENCES=true "${server[@]}"
+differ "another company named" "KETOCLUB_FACTS_PROVIDER must be Anthropic" \
+  "${app[@]}" "${server[@]}" KETOCLUB_FACTS_PROVIDER=Google
+differ "a model the price table lacks" "FACTS_MODEL must be a name" \
+  "${app[@]}" "${server[@]}" FACTS_MODEL=no-such-model
+differ "no model" "FACTS_MODEL must be a name" "${app[@]}" FACTS_ENGINE=model
+differ "the server on, the app off" "FACTS_ENGINE is model but" "${server[@]}"
+differ "the app on, the server off" "KETOCLUB_DIET_PREFERENCES is true but" "${app[@]}"
+differ "a value that is neither on nor off" \
+  "KETOCLUB_DIET_PREFERENCES must be true" KETOCLUB_DIET_PREFERENCES=yes
+differ "an engine that does not exist" "FACTS_ENGINE must be model" FACTS_ENGINE=on
+agree "the sync on in both" KETOCLUB_HISTORY_SYNC=true HISTORY_SYNC=true
+agree "the sync off in words on one side" HISTORY_SYNC=false
+agree "all of them on" "${app[@]}" "${server[@]}" \
+  KETOCLUB_HISTORY_SYNC=true HISTORY_SYNC=true
+differ "the sync in the app only" "KETOCLUB_HISTORY_SYNC .* is true but HISTORY_SYNC" \
+  KETOCLUB_HISTORY_SYNC=true
+differ "the sync on the server only" "KETOCLUB_HISTORY_SYNC .* is unset but HISTORY_SYNC" \
+  HISTORY_SYNC=true
+differ "the sync in one half only, with the preferences on" "KETOCLUB_HISTORY_SYNC .* is true but" \
+  "${app[@]}" "${server[@]}" KETOCLUB_HISTORY_SYNC=true
+differ "a sync that is neither on nor off" "HISTORY_SYNC must be true" HISTORY_SYNC=yes
 
 if ((failures)); then
   echo "${failures} smoke check(s) failed"

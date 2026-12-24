@@ -66,7 +66,8 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_APPLE_SIGN_IN` | Leave unset, which is `false`: sign-in is Google only (D70). `true` adds Apple, after the Apple part of `docs/ACCOUNTS_SETUP.md` |
 | `KETOCLUB_CANVASKIT_CDN` | Leave unset. `true` makes room for more visitors, after a change to the privacy policy ("Room for more visitors", below) |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
-| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64). They go on together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18) |
+| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | `true` and `Anthropic` for the first upload, which has all thirteen preferences (D95). Set them together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, in step 10 of `docs/LAUNCH_SETUP.md` and not before, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18, which also says how to switch them off). Unset is keto only |
+| `KETOCLUB_HISTORY_SYNC` | **Leave unset.** `true` offers the sync between devices. It waits for its privacy text to be approved (D104), and goes on together with the server's `HISTORY_SYNC` (`docs/DEPLOY_CLOUD_RUN.md`, section 17) |
 
 **One secret**, on the **Secrets** tab beside the variables:
 `KETOCLUB_OPERATOR_NAME`, **required**: the full name of the person who runs

@@ -197,6 +197,7 @@ expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3
 expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"
 expect "an existing secret is mounted, and no other" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest --labels"
 expect "dish facts are off by default (#777)" "^FACTS_ENGINE: 'off'$"
+expect "the history sync is off by default (D104)" "^HISTORY_SYNC: 'false'$"
 absent "and nothing asks for a model's permission (D75)" "ketoclubModelCaller|aiplatform"
 expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
 expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
@@ -299,6 +300,23 @@ printf '%s\n' "firestore databases create --project test-project " "projects add
 env "${own[@]}" PROJECT_ID=test-project FAKE_PROJECTS=test-project FAKE_STATE="${work}/granted" "${scripts}/deploy_service.sh" >/dev/null
 expect "a second deploy goes through" "run deploy"
 absent "and changes no role (the GitHub deploys may not)" "services enable|iam roles|projects add-iam-policy-binding"
+fresh
+sync=(HISTORY_SYNC=true FAKE_FIRESTORE=1 IMAGE="${image}")
+env "${sync[@]}" "${scripts}/deploy_service.sh" >/dev/null
+expect "the history sync on when asked (D104)" "^HISTORY_SYNC: 'true'$"
+fresh
+refuses "the history sync with no Firebase project" env "${sync[@]}" FIREBASE_PROJECT_ID='' \
+  APP_CHECK_MODE=off "${scripts}/deploy_service.sh"
+check "and it says so" grep -q "HISTORY_SYNC=true needs FIREBASE_PROJECT_ID" "${work}/out"
+refuses "a history sync that is neither on nor off" env "${sync[@]}" HISTORY_SYNC=yes \
+  "${scripts}/deploy_service.sh"
+check "and it says so" grep -q "HISTORY_SYNC must be true, false or unset" "${work}/out"
+absent "and neither is deployed" "run deploy"
+fresh
+env "${sync[@]}" HISTORY_SYNC='' MENU_PASS=true "${scripts}/deploy_service.sh" >/dev/null
+expect "an empty GitHub variable is off" "^HISTORY_SYNC: 'false'$"
+expect "a deploy with MENU_PASS=true around it goes through" "run deploy"
+absent "and does not pass it on, on purpose (D105)" "MENU_PASS"
 fresh
 # The cap's values are constants in config.sh: the environment cannot raise
 # them (#666).
@@ -439,6 +457,12 @@ fresh
 "${scripts}/test_cost_cap.sh" >/dev/null
 expect "publishes an over-budget notification" 'pubsub topics publish ketoclub-budget .*"costAmount":2.00,.*"budgetAmount":1.00'
 expect "reopens the service after the test" "run services add-iam-policy-binding ketoclub-backend .*--member allUsers --role roles/run.invoker"
+fresh
+refuses "a switch that does not close the server fails the test" \
+  env FAKE_NEVER_CLOSES=1 "${scripts}/test_cost_cap.sh"
+check "and it says to close it by hand now" grep -qF \
+  "gcloud run services remove-iam-policy-binding ketoclub-backend --region me-west1 --project test-project --member allUsers --role roles/run.invoker" \
+  "${work}/out"
 fresh
 refuses "a live disable-billing switch is not tested" \
   env FAKE_MODE=disable-billing "${scripts}/test_cost_cap.sh"
