@@ -123,7 +123,7 @@ _DESSERTS: Final = anywhere(
 )
 
 
-def _is_a_dessert(record: Record, line: MenuLine) -> bool:
+def is_a_dessert(record: Record, line: MenuLine) -> bool:
     return (
         Role.CORE in (record["groups"][g] for g in (Group.ADDED_SUGAR, Group.HONEY))
         or _DESSERTS.search(line.category) is not None
@@ -203,7 +203,7 @@ def _egg_is_a_main_part(record: Record, line: MenuLine) -> bool:
 def _cheese_or_egg(record: Record, line: MenuLine) -> Record:
     """At least medium when a cheese or an egg is a main part of the dish. One
     that the model took for a dip, such as an egg salad, is a dish."""
-    if _is_a_dessert(record, line):
+    if is_a_dessert(record, line):
         return record
     kind = record["item_type"]
     if kind == "dip":
