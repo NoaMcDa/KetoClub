@@ -21,8 +21,8 @@ import 'package:flutter/material.dart';
 /// rely on it. `Arial Hebrew`, `David` and `Arial` follow as
 /// native-platform safety nets in case a bundled asset is unavailable.
 ///
-/// Only weights 400 and 700 of Noto Sans Hebrew are bundled; Flutter picks
-/// the nearest, so the 500 to 800 UI weights use 400 or 700 for Hebrew.
+/// Only weights 400 and 700 of Noto Sans Hebrew and of Rubik are bundled;
+/// Flutter picks the nearest, so the 500 to 800 UI weights use 400 or 700.
 abstract final class AppTypography {
   /// The UI face's family name, as declared in `pubspec.yaml`.
   static const String uiFamily = 'Public Sans';

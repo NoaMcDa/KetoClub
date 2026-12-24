@@ -17,9 +17,9 @@ language model (D34).
   menu is classified at most once per ``ANALYSIS_CACHE_TTL_SECONDS``
   however often it is uploaded.
 * **Else nothing.** When only the rule engine could answer (Keton off or
-  not loaded, a source Keton does not read, no slot
-  before the deadline, a failure), the menu is stored with no analysis, as
-  a rules-only menu always was (D24): a rules result never counts.
+  not loaded, a source Keton does not read, a bundle still loading or no
+  slot before the deadline, a failure), the menu is stored with no analysis,
+  as a rules-only menu always was (D24): a rules result never counts.
 
 The analysis is made under :func:`store_options` (the default net-carb
 limit, no dietary toggle), not the uploader's own settings: Keton's verdicts
@@ -44,7 +44,7 @@ from app.keto.models import (
     counts_as_analysis,
 )
 from app.keto.vocabulary import vocabulary
-from app.model.runtime_state import ModelReady
+from app.model.runtime_state import may_answer
 from app.services.classify import ClassifyContext, engine_plan
 
 
@@ -75,7 +75,7 @@ async def own_analysis(
         context.settings,
         menu.venue_ref.source,
         language=await run_in_threadpool(menu_language, menu),
-        bundle_loaded=isinstance(context.keton, ModelReady),
+        has_bundle=may_answer(context.keton),
     )
     if plan != "keton":
         # The rule engine would answer, and a rules result is never stored.

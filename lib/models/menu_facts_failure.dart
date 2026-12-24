@@ -17,7 +17,7 @@ enum MenuFactsFailureReason {
   /// The person has not allowed analysis, so nothing was sent.
   consentWithheld,
 
-  /// The device looks offline, so nothing was sent.
+  /// The request got no answer, and the device looks offline.
   offline,
 
   /// The backend, or the model behind it, took too long.

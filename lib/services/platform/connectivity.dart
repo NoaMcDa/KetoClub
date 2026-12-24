@@ -1,7 +1,6 @@
-/// Whether the device currently appears to have a network route, used as a
-/// pre-flight hint before `RoutingMenuClassifier` sends a menu to
-/// Komeet's server (architecture.md §6.2, §14 D10 — reinstated in
-/// Phase 1).
+/// Whether the device currently appears to have a network route, asked by
+/// the offline banner, and by a service whose request got no answer
+/// (architecture.md §14 D10, as replaced by issue #845).
 library;
 
 import 'package:connectivity_plus/connectivity_plus.dart' as plus;
@@ -12,14 +11,14 @@ import 'package:connectivity_plus/connectivity_plus.dart' as plus;
 /// **A hint, never a verdict.** [isOnline] answering `true` does not
 /// guarantee the next network call will succeed: a captive portal, a Wi-Fi
 /// network with no upstream route, and a merely-unreachable host all read as
-/// "online" here. A caller that skips a network attempt on a `false` reading
-/// must still treat that attempt failing anyway exactly as if this check had
-/// never run — this interface only ever saves an attempt that could not have
-/// worked, it never overrides what a real attempt's outcome means.
-/// "Don't know" (a broken plugin, an unsupported platform) also reads as
-/// `true`: a broken [Connectivity] degrades to always attempting the call,
-/// the behaviour every caller already had before this abstraction existed,
-/// rather than silently blocking every analysis.
+/// "online" here.
+///
+/// **Never asked before a request (issue #845).** The request itself is the
+/// probe. Only when it got no answer at all does a service ask, to tell a
+/// device that is offline from a server that is down: the two failures look
+/// the same to `package:http`, and the user is told which it was.
+/// "Don't know" (a broken plugin, an unsupported platform) reads as `true`:
+/// the failure then keeps the name the request gave it.
 abstract interface class Connectivity {
   /// Whether the device currently appears to have a route to the network.
   ///
@@ -52,8 +51,7 @@ final class DeviceConnectivity implements Connectivity {
       final results = await _probe.checkConnectivity();
       return results.any((result) => result != plus.ConnectivityResult.none);
       // A broken channel or an unsupported platform reads as "online" (see
-      // the interface's doc comment): "don't know" degrades to always
-      // attempting the call, never to blocking every analysis.
+      // the interface's doc comment): "don't know" is never "offline".
     } on Exception {
       return true;
     }

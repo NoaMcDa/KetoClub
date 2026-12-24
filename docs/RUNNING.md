@@ -153,11 +153,12 @@ or to leave empty: since D32 no code reads one.
 
    ```bash
    uv run uvicorn app.main:app --reload --port 8000
-   curl http://localhost:8000/v1/health
-   # {"status":"ok",...,"model_configured":true,"model_version":"0.5.1"}
+   curl 'http://localhost:8000/v1/health?wait_for_model=true'
+   # {"status":"ok",...,"model_configured":true,"model_version":"0.5.1","model_loading":false}
    ```
 
-   `model_configured: false` means no bundle is loaded; the server log has one
+   The server answers before the bundle is loaded (D88); `wait_for_model` waits
+   for it. `model_configured: false` then means no bundle is loaded; the server log has one
    `ketoclub.model` line with the reason, never a path.
 
 4. **Run the app against it**, as in section 3:

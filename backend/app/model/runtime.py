@@ -38,7 +38,7 @@ import numpy.typing as npt
 from app.model.bundle_pin import BundlePin, verify_bundle
 from app.model.decision import HEADS, CardError, CardSettings, read_card
 from app.model.dish_text import TEXT_FORMAT_VERSION
-from app.model.runtime_state import ModelNotConfigured, ModelReady, ModelState
+from app.model.runtime_state import ModelNotConfigured, ModelReady
 
 MODEL_BATCH_SIZE: Final = 1
 """Dishes in one ONNX Runtime run. 1, measured by #532: on the CPU one dish a
@@ -383,7 +383,7 @@ def open_bundle(
     batch_size: int,
     threads: int,
     pin: BundlePin | None = None,
-) -> ModelState:
+) -> ModelReady | ModelNotConfigured:
     """:func:`load_bundle`, made soft: never raises.
 
     Any failure, ours or a library's, a bundle that does not match its

@@ -1,4 +1,4 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §14 D10,
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §14 D10, D11,
 // §18.4; issue #35): "go offline → rules result with the reason" — the one
 // required acceptance flow that did not exist yet.
 //
@@ -12,11 +12,10 @@
 // so the degradation the acceptance criterion names actually runs, not
 // just the UI state it ends in.
 //
-// D10's pre-check means "offline" can be produced by two different code
-// paths that must look identical to the user (`classifier_router.dart`'s
-// own doc comment says so): the device-level check skipping the server call
-// entirely, and a real call that is attempted and fails. Both are covered
-// below, since they are different code.
+// Nothing asks the device before the request (issue #845): the request is
+// the probe. A call that got no answer from a device that looks offline, and
+// one that already failed as offline, must look identical to the user. Both
+// are covered below, since they are different code.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -127,22 +126,25 @@ void main() {
 
   group('Offline analysis flow', () {
     testWidgets(
-      'the connectivity pre-check skips the server call entirely and shows a '
-      'rules result stamped offline (architecture.md §14 D10)',
+      'a server call that gets no answer on an offline device shows a rules '
+      'result stamped offline (issue #845)',
       (tester) async {
-        // Setup: a device that plainly has no route — the router must
-        // never even try the server.
+        // Setup: a device that plainly has no route, so the one request
+        // gets no answer.
         const ref = VenueRef(
           source: MenuSource.website,
           platformId: 'https://no-route.example',
         );
         final fakes = FakeAppDependencies();
         fakes.repository.stub(ref, MenuFetched(menu: _menuOf(ref)));
-        // Consent must be given before the router ever consults
-        // connectivity: rule 1 in `classifier_router.dart` routes "no
-        // consent" straight to the heuristic under `consentWithheld`.
+        // Consent must be given before the router ever asks the server:
+        // rule 1 in `classifier_router.dart` routes "no consent" straight
+        // to the heuristic under `consentWithheld`.
         await fakes.settingsStore.write(const AppSettings());
-        final server = _FakeServerClassifier();
+        final server = _FakeServerClassifier()
+          ..scriptedFailure = const MenuAnalysisFailed(
+            reason: MenuAnalysisFailureReason.backendUnreachable,
+          );
         final connectivity = _FixedConnectivity(online: false);
         fakes.classifierOverride = RoutingMenuClassifier(
           server,
@@ -154,58 +156,11 @@ void main() {
         // Act: open the restaurant's website directly.
         await openLinkOnExplore(tester, ref.platformId);
 
-        // Assert: connectivity was consulted, the server was never
-        // called, and the real heuristic's genuine green verdict is on
-        // screen under the rules engine stamped "offline".
-        expect(connectivity.callCount, greaterThan(0));
-        expect(server.calls, isEmpty);
-        expect(find.byType(RulesReasonBanner), findsOneWidget);
-        expect(find.byType(EngineChip), findsNothing);
-        expect(find.text(_en.analysisOffline), findsOneWidget);
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.byType(StatusBadge), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'a connectivity reading of "online" that turns out wrong still ends '
-      'in the same rules-result-stamped-offline state once the server call '
-      'itself fails',
-      (tester) async {
-        // Setup: connectivity says the device is online — a hint that
-        // turns out to be wrong, as architecture.md §14 D10 says it can —
-        // so the router does attempt the server call, and that call is the
-        // one that reports offline.
-        const ref = VenueRef(
-          source: MenuSource.website,
-          platformId: 'https://flaky-route.example',
-        );
-        final fakes = FakeAppDependencies();
-        fakes.repository.stub(ref, MenuFetched(menu: _menuOf(ref)));
-        // Consent must be given before the router ever consults
-        // connectivity: rule 1 in `classifier_router.dart` routes "no
-        // consent" straight to the heuristic under `consentWithheld`.
-        await fakes.settingsStore.write(const AppSettings());
-        final server = _FakeServerClassifier()
-          ..scriptedFailure = const MenuAnalysisFailed(
-            reason: MenuAnalysisFailureReason.offline,
-          );
-        final connectivity = _FixedConnectivity(online: true);
-        fakes.classifierOverride = RoutingMenuClassifier(
-          server,
-          HeuristicMenuClassifier(clock: fakes.clock),
-          connectivity,
-        );
-        await pumpAppOnExplore(tester, fakes);
-
-        // Act: open the restaurant's website directly.
-        await openLinkOnExplore(tester, ref.platformId);
-
-        // Assert: the server was actually attempted this time, once,
-        // and its failure was re-stamped onto the same heuristic result
-        // and the same "offline" reason as the pre-check path above — the
-        // UI's copy cannot tell the two paths apart, by design.
+        // Assert: the server was tried once, the device was asked once
+        // after it failed, and the real heuristic's genuine green verdict
+        // is on screen under the rules engine stamped "offline".
         expect(server.calls, hasLength(1));
+        expect(connectivity.callCount, 1);
         expect(find.byType(RulesReasonBanner), findsOneWidget);
         expect(find.byType(EngineChip), findsNothing);
         expect(find.text(_en.analysisOffline), findsOneWidget);
@@ -213,5 +168,46 @@ void main() {
         expect(find.byType(StatusBadge), findsOneWidget);
       },
     );
+
+    testWidgets('a server call that itself fails as offline ends in the same '
+        'rules-result-stamped-offline state', (tester) async {
+      // Setup: connectivity would say the device is online, and the call
+      // itself reports offline: the call is believed.
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://flaky-route.example',
+      );
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(ref, MenuFetched(menu: _menuOf(ref)));
+      // Consent must be given before the router ever asks the server:
+      // rule 1 in `classifier_router.dart` routes "no consent" straight
+      // to the heuristic under `consentWithheld`.
+      await fakes.settingsStore.write(const AppSettings());
+      final server = _FakeServerClassifier()
+        ..scriptedFailure = const MenuAnalysisFailed(
+          reason: MenuAnalysisFailureReason.offline,
+        );
+      final connectivity = _FixedConnectivity(online: true);
+      fakes.classifierOverride = RoutingMenuClassifier(
+        server,
+        HeuristicMenuClassifier(clock: fakes.clock),
+        connectivity,
+      );
+      await pumpAppOnExplore(tester, fakes);
+
+      // Act: open the restaurant's website directly.
+      await openLinkOnExplore(tester, ref.platformId);
+
+      // Assert: the server was attempted once, and its failure was
+      // re-stamped onto the same heuristic result and the same "offline"
+      // reason as above — the UI's copy cannot tell the two paths apart,
+      // by design.
+      expect(server.calls, hasLength(1));
+      expect(find.byType(RulesReasonBanner), findsOneWidget);
+      expect(find.byType(EngineChip), findsNothing);
+      expect(find.text(_en.analysisOffline), findsOneWidget);
+      expect(find.text(_dishName), findsOneWidget);
+      expect(find.byType(StatusBadge), findsOneWidget);
+    });
   });
 }

@@ -40,7 +40,7 @@ from app.keto.language import menu_language
 from app.keto.models import Menu, MenuAnalysed, counts_as_analysis
 from app.keto.score import VerdictCounts
 from app.main import create_app
-from app.model.runtime_state import ModelReady
+from app.model.runtime_state import ModelReady, settled
 from app.seed.candidates import Candidate
 from app.seed.polite import Pacer, PoliteClient
 from app.services.classify import KetonPass
@@ -233,6 +233,8 @@ class WebsiteReader(AbstractAsyncContextManager["WebsiteReader"]):
             app.state.resolve_host = self._resolve_host
         lifespan = app.router.lifespan_context(app)
         await lifespan.__aenter__()
+        # The run needs Keton for every menu: wait for it here (D88).
+        await settled(app.state.keton, app.state.keton_pass.deadline_seconds)
         app.state.website_http_client = PoliteClient(
             app.state.website_http_client, self._pacer
         )

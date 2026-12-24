@@ -37,6 +37,8 @@ class HealthResponse(BaseModel):
     model_version: str | None
     """The loaded Keton bundle's card version when ``model_configured``,
     else ``None``. Never a path."""
+    model_loading: bool
+    """True while the bundle is still being checked and loaded (D88)."""
 
 
 class ErrorResponse(BaseModel):

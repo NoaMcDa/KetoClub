@@ -101,7 +101,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | CPU, memory | **1 vCPU, 2 GiB** | Keton peaks at about 1.1 GiB resident and 1.8 GiB committed (`docs/KETON_HOSTING_FIT.md`, #532); more than 1 GiB needs at least 1 vCPU |
 | Concurrency | **8** requests per instance | Keton runs one menu at a time anyway (`MODEL_MAX_CONCURRENT_INFERENCES=1`) and queues the rest in the process until `KETON_DEADLINE_SECONDS` (45 s); the light routes run beside it. 8 also bounds the request bodies in memory (8 scans of 24 MiB = 192 MiB) |
 | Request timeout | **300 s** (Cloud Run's default) | Above the app's 120 s (`analysisRequestTimeout`), after which the app answers on the device |
-| Startup CPU boost | **On** | A faster cold start (bundle load). It is not free: a start, and 10 seconds after it, is billed as 2 vCPU ([CPU](https://docs.cloud.google.com/run/docs/configuring/cpu)), at the usual price. 50 starts a day of 15 s add about 37,500 vCPU-seconds a month, inside the free 180,000 |
+| Startup CPU boost | **On** | A faster cold start: extra CPU while the instance starts and for 10 seconds after. The bundle loads after the start (D88). It is not free: that time is billed as 2 vCPU ([CPU](https://docs.cloud.google.com/run/docs/configuring/cpu)), at the usual price. 50 starts a day of 15 s add about 37,500 vCPU-seconds a month, inside the free 180,000 |
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to shut the service down and stop the bill |
@@ -130,8 +130,10 @@ the `tessdata_best` models for Hebrew and English (pinned by sha256, #571;
 fetched from GitHub by the build), and holds neither `torch` nor `transformers` (the build
 fails if either is there). Its Docker `HEALTHCHECK` is for other hosts:
 Cloud Run ignores it, and `deploy_service.sh` keeps Cloud Run's default
-startup probe, a TCP connection to the port, which the server accepts only
-once the bundle is verified and loaded.
+startup probe, a TCP connection to the port. The server accepts it before the
+bundle is verified and loaded (D88): the map answers at once, and a menu that
+needs Keton waits for the load. With request-based billing the load has CPU only
+while some request is open.
 **No backend default changed** for this deployment: everything above is a
 setting the backend reads. The store (`STORE_BACKEND`) defaults to SQL, so a
 local backend and every test are unchanged (D47).
@@ -268,7 +270,7 @@ kill switch are what bound the bill.
 |---|---|---|
 | More than one menu needs Keton at once | Waits up to 45 s for the one inference slot, then the rule engine's answer (200) | Shows it, labelled "rules" |
 | More than 8 requests at once on the one instance | Cloud Run holds the request briefly, then answers 429 "no available container instances" ([max instances](https://docs.cloud.google.com/run/docs/configuring/max-instances)) | Reads the non-JSON 429 as `backendUnreachable` and answers with the device's rule engine (D25, D32) |
-| No instance running (after 15 idle minutes) | A cold start: the first request waits for the bundle to load | Waits up to 120 s, then the device's rule engine |
+| No instance running (after 15 idle minutes) | A cold start. The map and the other light routes wait for the server's own start only. A menu that needs Keton also waits for the bundle to load, inside the 45 s of the first row, then gets the rule engine's answer (D88) | Waits up to 120 s, then the device's rule engine |
 | The kill switch closed the service | 403 from Google, before the backend (not billed) | `backendUnreachable`: the device's rule engine for menus, the device's reader for website menus; **scans have no device fallback** and fail until the service reopens |
 | Billing disabled (the other mode) | The service is stopped | As above |
 
@@ -536,7 +538,7 @@ bundle or the cap. From Cloud Shell, in the repository's `backend/`:
 
 ```bash
 URL=$(gcloud run services describe ketoclub-backend --region me-west1 --format 'value(status.url)')
-curl -sS "$URL/v1/health" >/dev/null; sleep 5      # wake the instance, not timed here
+curl -sS "$URL/v1/health?wait_for_model=true"      # wake the instance and load Keton, not timed here
 uv run python tools/model_bench.py first-pass --url "$URL" --dishes 100 110 --repeats 5
 ```
 
@@ -548,11 +550,14 @@ the analysis cache, an earlier run's included. It prints every request's
 seconds, what answered and how many dishes Keton judged, then the median,
 lowest and highest per size; an answer other than `keton` (for example
 `rules:timeout`) means that request did not time Keton. The cold start
-is the time of the first request after 15 idle minutes, less a warm one.
-The instance takes no connection until the bundle is loaded (section 2),
-so a health check shows it: after the service has idled, before anything
+is the time of the first request after 15 idle minutes, less a warm one,
+and since D88 it is two numbers. After the service has idled, before anything
 else wakes it, run `curl -o /dev/null -sS -w '%{time_total}\n'
-"$URL/v1/health"`, then the same once more warm. These menus are analysed like any
+"$URL/v1/health"`: that is what the map waits. Then the same with
+`"$URL/v1/health?wait_for_model=true"`: that is what a menu waits on top, for
+the bundle. The two together are *S* below. Repeat after another sleep with a
+minute between the two commands: if the second is as long as before, the load
+stood still meanwhile (D88). These menus are analysed like any
 other: they land in the analysis cache and, with `PREDICTION_LOG_ENABLED`,
 in the prediction log (invented text, nothing personal).
 
@@ -1098,7 +1103,9 @@ this desktop's single logical processor:
    5 s inside. At 120 the slowest quiet one took 28.31 s: 56.6 s doubled,
    past the deadline (#552's three 120-dish menus took at most 19.77 s, so
    120 passes on some menus and not on others). 130 and up fail it too.
-2. **The latest answer stays inside the app's 120 s wait.** A request that
+2. **The latest answer stays inside the app's 120 s wait.** *(Since D88 the
+   bundle's load counts inside the 45 s, so the cold start added below is only
+   the server's own start and the sums are upper bounds.)* A request that
    takes the slot just before the deadline answers at the cold start + 45
    + its capped run, slowed by the requests sharing the CPU. Since D39
    `/v1/classify` fetches nothing before the Keton step, so #552's 20 s

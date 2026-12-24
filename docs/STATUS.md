@@ -97,6 +97,10 @@ the launch is GitHub epic #851.
   has the owner's list.
 - The container image has never held the real Keton bundle. Its size, its start-up
   time and Keton's speed in it are unmeasured.
+- The server answers the map before Keton is loaded (D88). This was measured on a
+  development machine with a stand-in bundle only. Not known on Cloud Run: how long
+  the server takes to wake, how long the real bundle takes to load there, and
+  whether the load goes on at all between two requests (#838).
 
 **Between the app and a backend**
 
