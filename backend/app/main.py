@@ -51,6 +51,7 @@ from app.routers import (
     facts,
     health,
     map_config,
+    map_facts,
     map_tiles,
     menus,
     moderation_admin,
@@ -434,6 +435,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(website_menu.router, prefix="/v1")
     # Operator-only (#539): 503 until ADMIN_TOKEN is set, then a bearer token.
     app.include_router(admin.router, prefix="/v1")
+    app.include_router(map_facts.router, prefix="/v1")
     app.include_router(places.router, prefix="/v1")
     app.include_router(menus.router, prefix="/v1")
     app.include_router(account.router, prefix="/v1")

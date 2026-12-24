@@ -1360,6 +1360,20 @@ limit in the company's own console too.
    for a person who eats keto alone too (D82), so the cost the owner approves
    must count them.
 
+5. Read the restaurants already on the map once (#840). The seed judges them
+   for keto only, so until then their pins say nothing about the other
+   preferences. The first line only looks and says what it can cost. The
+   second **spends money, and needs the owner's yes to that amount**:
+
+   ```bash
+   cd backend && export KETOCLUB_ADMIN_TOKEN=<the server's ADMIN_TOKEN>
+   uv run python tools/read_map_facts.py --server https://<server>
+   uv run python tools/read_map_facts.py --server https://<server> --read --max-usd <amount>
+   ```
+
+   It stops at that amount, or when the month's model money is used up. Run
+   it again to go on. Then make the map file again (D72).
+
 **The four settings, for a deploy from GitHub (#842).** The owner sets them as
 repository variables, all four in one sitting, after her yes to the cost for
 each menu and the monthly maximum:

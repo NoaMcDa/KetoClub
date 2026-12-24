@@ -38,7 +38,7 @@ from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from app.facts.fit import readable_fit
 from app.keto.models import MenuAnalysed
@@ -561,6 +561,16 @@ def restaurant_id(source: str, platform_id: str) -> str:
         return candidate
     digest = hashlib.sha256(rest.encode("utf-8")).hexdigest()
     return f"{prefix}h_{digest}"
+
+
+def menu_key(pin: Pin) -> tuple[str, str] | None:
+    """The ``(source, platform_id)`` of the menu ``pin`` shows, read back from
+    its id. An id that was too long to hold it gives a key no menu has."""
+    source = pin.menu_source or pin.source
+    for prefix, start in (("place_", PLACE_KEY_PREFIX), (f"ref_{source}_", "")):
+        if pin.id.startswith(prefix):
+            return source, start + unquote(pin.id[len(prefix) :])
+    return None
 
 
 def pin_source(summary: MenuSummary) -> str:

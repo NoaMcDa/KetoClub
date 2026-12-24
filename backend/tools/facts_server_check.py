@@ -50,9 +50,7 @@ from typing import Any, Final
 
 import httpx
 
-from app.facts_model.cost import ceiling_usd, estimate_tokens, request_usd
 from app.facts_model.prices import ModelEntry, load_prices
-from app.facts_model.prompt import user_message
 from app.facts_model.providers import METADATA_HOST
 from app.model.dish_input import InvalidDishInput, KetonDishInput, validate
 from app.services.facts import FACTS_DEADLINE_SECONDS, FACTS_MAX_DISHES
@@ -62,15 +60,12 @@ from app.services.facts_extract import (
     FACTS_CACHE_INSTRUCTIONS,
     FACTS_MAX_CONCURRENT_REQUESTS,
     FACTS_MAX_OUTPUT_TOKENS,
-    WARM_UP_TEXT,
-    Ask,
     ModelExtractor,
+    Plan,
 )
 from app.store.base import MonthSpend, SpendReserved
 
 REPOSITORY: Final = Path(__file__).resolve().parents[2]
-TOKENS_PER_DISH: Final = 280
-"""A guess of the output of one dish, for the expected cost only."""
 
 Menu = list[tuple[str, KetonDishInput]]
 
@@ -196,18 +191,15 @@ class RunCap(SpendCap):
 # --- the reading -------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class Plan:
-    """What a run would send."""
-
-    requests: int
-    """Requests when every one is answered well."""
-    most_requests: int
-    """With each menu's retry."""
-    expected_usd: float
-    """A rough guess."""
-    most_usd: float
-    """A bound: every request at the most it can cost."""
+def plan_of(extractor: ModelExtractor, menus: Sequence[Menu]) -> Plan:
+    """What reading ``menus`` would send, one after another."""
+    plans = [extractor.plan(menu) for menu in menus]
+    return Plan(
+        requests=sum(plan.requests for plan in plans),
+        most_requests=sum(plan.most_requests for plan in plans),
+        expected_usd=sum(plan.expected_usd for plan in plans),
+        most_usd=sum(plan.most_usd for plan in plans),
+    )
 
 
 @dataclass
@@ -251,41 +243,6 @@ class CheckExtractor(ModelExtractor):
         if self.replies is not None:
             self.replies.keep(text, local)
         return super()._read(text, local, dishes)
-
-    def _cost(self, batch: Ask) -> tuple[float, float]:
-        """The expected and the most of one batch."""
-        numbered = [(f"d{n}", dish) for n, (_, dish) in enumerate(batch, start=1)]
-        body = self._body(
-            user_message(numbered), max_output=self._max_output, cached=self._cache
-        )
-        tokens = estimate_tokens(json.dumps(body, ensure_ascii=False))
-        kept = estimate_tokens(self._system) if self._cache else 0
-        output = min(self._max_output, len(batch) * TOKENS_PER_DISH)
-        return (
-            request_usd(self._entry, tokens, output, cache_read_tokens=kept),
-            ceiling_usd(self._entry, body, self._max_output, cached=self._cache),
-        )
-
-    def plan(self, menus: Sequence[Menu]) -> Plan:
-        requests = most_requests = 0
-        expected = most = 0.0
-        for menu in menus:
-            batches = list(self._batches(menu))
-            costs = [self._cost(batch) for batch in batches]
-            longest = sorted(menu, key=lambda d: len(user_message([d])), reverse=True)
-            retry = self._cost(next(self._batches(longest)))[1]
-            requests += len(batches)
-            most_requests += len(batches) + 1
-            expected += sum(cost for cost, _ in costs)
-            most += sum(cost for _, cost in costs) + retry
-            if self._cache and len(batches) > 1:
-                body = self._body(WARM_UP_TEXT, max_output=1, cached=True)
-                requests += 1
-                most_requests += 1
-                warm = ceiling_usd(self._entry, body, 1, cached=True)
-                expected += warm / 3
-                most += warm
-        return Plan(requests, most_requests, expected, most)
 
 
 def _identity(env: Mapping[str, str]) -> dict[str, httpx.AsyncBaseTransport]:
@@ -448,7 +405,7 @@ def _checked(args: argparse.Namespace, env: Mapping[str, str]) -> int:
         )
 
     planned = extractor(RunCap(0, 0), httpx.AsyncClient)
-    plan = planned.plan(menus)
+    plan = plan_of(planned, menus)
     print(
         f"{sum(map(len, menus))} dishes, {len(menus)} menus: {plan.requests} requests, "
         f"at most {plan.most_requests} with retries.\n"

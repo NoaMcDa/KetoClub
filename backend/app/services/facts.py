@@ -195,10 +195,9 @@ def facts_key(dishes: Dishes, extractor: FactsExtractor) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
-    """The facts of ``menu`` (module docstring). Raises
-    :class:`~app.errors.BackendError` for every answer that is not 200."""
-    extractor = context.extractor
+async def asked_dishes(menu: Menu, max_dishes: int) -> Dishes:
+    """What of ``menu`` the model would be asked about. Raises
+    :class:`~app.errors.BackendError` for a menu it never reads."""
     if not menu.all_dishes():
         raise BackendError(422, "noDishesFound")
     # The Hebrew part of a menu printed twice (#725), as /v1/classify.
@@ -207,9 +206,15 @@ async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
     language = await run_in_threadpool(menu_language, part)
     if not serves_language(language):
         raise UnsupportedLanguage(language)
+    return menu_dishes(part, max_dishes)
 
+
+async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
+    """The facts of ``menu`` (module docstring). Raises
+    :class:`~app.errors.BackendError` for every answer that is not 200."""
+    extractor = context.extractor
+    dishes = await asked_dishes(menu, context.max_dishes)
     deadline = time.monotonic() + context.deadline_seconds
-    dishes = menu_dishes(part, context.max_dishes)
     key = facts_key(dishes, extractor)
     lock = context.locks.of(key)
     try:
