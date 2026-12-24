@@ -55,6 +55,14 @@ recorded `photon_herzl_tel_aviv_default.json` above also holds two real
 `amenity=restaurant` features, which the same test maps. No live restaurant
 search has been sent from the app.
 
+## Restaurant names (`map/name_search.json`)
+
+Ten **invented** restaurants, and what a typed name must find among them, in
+order (`architecture.md` D101); `null` where it is too short to search by. Written
+by hand. `test/utils/restaurant_name_search_test.dart` and
+`backend/tests/test_map_search_route.py` both read it, so that the app and the
+server find the same.
+
 ## Diet rules
 
 ### `diet/diet_rules.json` — generated (`docs/DIET_PROFILES.md`)

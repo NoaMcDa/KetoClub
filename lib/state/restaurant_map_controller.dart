@@ -10,6 +10,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -21,6 +22,7 @@ import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/mercator.dart';
+import 'package:ketoclub/utils/restaurant_name_search.dart';
 
 /// Where the map's restaurants stand (issue #653).
 enum MapPhase {
@@ -46,6 +48,22 @@ enum MapView {
 
   /// A list of cards.
   list,
+}
+
+/// Where the search of the whole map for the name typed stands (D101).
+enum MapNameSearchPhase {
+  /// Nothing to search: no name, one too short, or a build without it.
+  idle,
+
+  /// The name is typed, and its restaurants are on their way.
+  searching,
+
+  /// They arrived, possibly none.
+  found,
+
+  /// They could not be read; see
+  /// [RestaurantMapController.nameSearchFailure].
+  failed,
 }
 
 /// The most pages of restaurants one area reads: 3 pages of
@@ -148,6 +166,10 @@ Future<MenuPreparation> keepStoredMenu(
 /// restaurants, so the pins, the list and the filter sheet's count agree
 /// and change with no request.
 ///
+/// **A name is searched on the whole map too** (D101). What the area does
+/// not show of it comes from the server a moment after the typing stops
+/// ([elsewhere]), and [showFound] goes there.
+///
 /// **The chosen place is Explore's.** A city or a street chosen here is
 /// saved as `AppSettings.discoveryPlaceId` or `discoveryStreet`, written
 /// together as `VenueSearchController` writes them, and the first [load]
@@ -167,6 +189,9 @@ final class RestaurantMapController extends ChangeNotifier {
   /// restaurants show until the server has answered for a cell, and stay
   /// when it cannot.
   ///
+  /// [nameSearch] finds a typed name among every restaurant on the map
+  /// (D101); without it the name only filters the area's restaurants.
+  ///
   /// [facts] is asked only for what the device keeps of a menu it judged
   /// itself ([refreshJudgedHere]); nothing is sent for it.
   new(
@@ -177,6 +202,7 @@ final class RestaurantMapController extends ChangeNotifier {
     this.debounce = const Duration(milliseconds: 350),
     MapTileService tiles = const NoMapTileService(),
     MapTileService savedTiles = const NoMapTileService(),
+    MapNameSearch nameSearch = const NoMapNameSearch(),
     MenuFactsService facts = const NoMenuFactsService(),
   })
     // The fields are private and the parameters are not, so initializing
@@ -188,13 +214,18 @@ final class RestaurantMapController extends ChangeNotifier {
        _savedTiles = savedTiles,
        // As above.
        // ignore: prefer_initializing_formals
+       _nameSearch = nameSearch,
+       // As above.
+       // ignore: prefer_initializing_formals
        _facts = facts;
 
-  /// How long the map must rest before its area is read.
+  /// How long the map must rest before its area is read, and the typing
+  /// before a name is searched.
   final Duration debounce;
 
   final MapTileService _tiles;
   final MapTileService _savedTiles;
+  final MapNameSearch _nameSearch;
   final MenuFactsService _facts;
   final RestaurantMapService _service;
   final SettingsStore _settings;
@@ -218,7 +249,18 @@ final class RestaurantMapController extends ChangeNotifier {
   MapArea? _area;
   MapArea? _loadedArea;
   MapFilters _filters = MapFilters.none;
-  String _query = '';
+  NameQuery _query = NameQuery('');
+  MapNameSearchPhase _searchPhase = MapNameSearchPhase.idle;
+  MapTileFailureReason? _searchFailure;
+  List<Restaurant> _foundByName = const <Restaurant>[];
+  bool _moreByName = false;
+  bool _searchMissing = false;
+  Timer? _searchTimer;
+  int _searchGeneration = 0;
+
+  /// The restaurant [showFound] went to: its card stays while the map shows
+  /// where it is, though the area's read may not hold it.
+  VenueRef? _wentTo;
   Restaurant? _selected;
   MapView _view = MapView.map;
   MapPoint? _point;
@@ -291,7 +333,52 @@ final class RestaurantMapController extends ChangeNotifier {
   Set<DietProfile> get preferences => _preferences;
 
   /// The name typed in the map's search field.
-  String get query => _query;
+  String get query => _query.typed;
+
+  /// Whether a name is searched on the whole map (D101): there is a server,
+  /// and it is not older than the search.
+  bool get searchesWholeMap =>
+      isConfigured && _nameSearch.isConfigured && !_searchMissing;
+
+  /// Where the search of the whole map for [query] stands.
+  MapNameSearchPhase get nameSearchPhase => _searchPhase;
+
+  /// Why the server did not answer the search, or null: with
+  /// [MapNameSearchPhase.failed] nothing was searched, and with
+  /// [nameSearchIsSaved] the saved file was. Null too for a server older
+  /// than the search, which is no failure to speak of.
+  RestaurantMapFailureReason? get nameSearchFailure {
+    final reason = _searchFailure;
+    return reason == null || reason == MapTileFailureReason.routeMissing
+        ? null
+        : _restaurantReason(reason);
+  }
+
+  /// Whether [elsewhere] is from the file saved with the app (D72), since
+  /// the server did not answer: it may be out of date.
+  bool get nameSearchIsSaved =>
+      _searchPhase == MapNameSearchPhase.found && _searchFailure != null;
+
+  /// Whether more restaurants match [query] than the search answered.
+  bool get moreElsewhere => _moreByName;
+
+  /// The restaurants named [query] that the map does not show where it is
+  /// now: elsewhere, behind a count bubble, or hidden by [filters]. Best
+  /// match first. While a longer name is searched, those already found that
+  /// still match.
+  List<Restaurant> get elsewhere {
+    if (_foundByName.isEmpty) return const <Restaurant>[];
+    final area = _area;
+    final shown = <VenueRef>{
+      for (final restaurant in visible)
+        if (_view == MapView.list || area == null || _isIn(area, restaurant))
+          restaurant.ref,
+    };
+    return <Restaurant>[
+      for (final restaurant in _foundByName)
+        if (!shown.contains(restaurant.ref)) restaurant,
+    ];
+  }
 
   /// The restaurant whose card shows, or null.
   Restaurant? get selected => _selected;
@@ -336,7 +423,6 @@ final class RestaurantMapController extends ChangeNotifier {
 
   /// The restaurants [filters] would show with the current [query].
   List<Restaurant> restaurantsUnder(MapFilters filters) {
-    final words = _queryWords(_query);
     return <Restaurant>[
       for (final restaurant in _restaurants)
         if (filters.passes(
@@ -344,7 +430,7 @@ final class RestaurantMapController extends ChangeNotifier {
               from: _point,
               preferences: _preferences,
             ) &&
-            _matches(restaurant, words))
+            _matches(restaurant))
           restaurant,
     ];
   }
@@ -466,11 +552,16 @@ final class RestaurantMapController extends ChangeNotifier {
   /// here.
   void _lookAtPoint() {
     final point = _point;
-    if (point == null) return;
+    if (point != null) _lookAt(point, readHere: _view == MapView.list);
+  }
+
+  /// Moves the map to [point], as close as a neighbourhood, and reads the
+  /// area it will show at once with [readHere]; else the map reports it.
+  void _lookAt(MapPoint point, {bool readHere = true}) {
     _viewpoint = (centre: point, zoom: mapPlaceZoom);
     _moveGeneration++;
     final area = _area;
-    if (area == null || _view != MapView.list) return;
+    if (area == null || !readHere) return;
     _area = areaAround(
       point,
       area: area,
@@ -559,11 +650,87 @@ final class RestaurantMapController extends ChangeNotifier {
   /// Turns every filter off (issue #654's Reset).
   void resetFilters() => setFilters(MapFilters.none);
 
-  /// Sets the search text, closing the card of a restaurant it hides.
+  /// Sets the search text, closing the card of a restaurant it hides. The
+  /// whole map is searched for it once the typing rests for [debounce]
+  /// (D101).
   void setQuery(String query) {
-    if (query == _query) return;
-    _query = query;
+    if (query == _query.typed) return;
+    final before = _query;
+    _query = NameQuery(query);
+    // Another space or capital letter searches for nothing new.
+    if (!listEquals(before.words, _query.words)) _planNameSearch();
     _dropHiddenSelection();
+    _notify();
+  }
+
+  /// Searches the whole map for [query] at once: the keyboard's search
+  /// key, and Retry after a failure. Does nothing once it is answered.
+  Future<void> searchNow() async {
+    if (_searchPhase == MapNameSearchPhase.failed) {
+      _planNameSearch();
+      _notify();
+    }
+    if (!(_searchTimer?.isActive ?? false)) return;
+    _searchTimer?.cancel();
+    await _searchNames(_searchGeneration);
+  }
+
+  /// Goes to [restaurant], one of [elsewhere]: the map moves there, as
+  /// close as a neighbourhood, and shows its card. The search is over, so
+  /// [query] is empty again, and filters that would hide it are turned off.
+  void showFound(Restaurant restaurant) {
+    final shown = _asShown(restaurant);
+    _query = NameQuery('');
+    _planNameSearch();
+    if (!_filters.passes(shown, from: _point, preferences: _preferences)) {
+      _filters = MapFilters.none;
+    }
+    _selected = shown;
+    _wentTo = shown.ref;
+    _view = MapView.map;
+    _lookAt((latitude: shown.latitude, longitude: shown.longitude));
+    _notify();
+  }
+
+  /// Gets ready to search the whole map for [query], or for nothing when it
+  /// is too short. What was found before stays while it still matches.
+  void _planNameSearch() {
+    _searchTimer?.cancel();
+    final generation = ++_searchGeneration;
+    _searchFailure = null;
+    _moreByName = false;
+    if (!searchesWholeMap || !_query.canSearchMap) {
+      _searchPhase = MapNameSearchPhase.idle;
+      _foundByName = const <Restaurant>[];
+      return;
+    }
+    _searchPhase = MapNameSearchPhase.searching;
+    _foundByName = <Restaurant>[
+      for (final restaurant in _foundByName)
+        if (_query.matches(restaurant.name ?? '')) restaurant,
+    ];
+    _searchTimer = Timer(debounce, () => unawaited(_searchNames(generation)));
+  }
+
+  Future<void> _searchNames(int generation) async {
+    final result = await _nameSearch.search(_query.typed.trim());
+    if (_disposed || generation != _searchGeneration) return;
+    switch (result) {
+      case MapNamesFound(:final pins, :final more, :final serverFailure):
+        _searchPhase = MapNameSearchPhase.found;
+        _foundByName = <Restaurant>[for (final pin in pins) pin.toRestaurant()];
+        _moreByName = more;
+        _searchFailure = serverFailure;
+      case MapNamesFailed(reason: MapTileFailureReason.routeMissing):
+        // An older server: a name only filters the area, as it did there.
+        _searchMissing = true;
+        _searchPhase = MapNameSearchPhase.idle;
+        _foundByName = const <Restaurant>[];
+      case MapNamesFailed(:final reason):
+        _searchPhase = MapNameSearchPhase.failed;
+        _foundByName = const <Restaurant>[];
+        _searchFailure = reason;
+    }
     _notify();
   }
 
@@ -571,6 +738,7 @@ final class RestaurantMapController extends ChangeNotifier {
   void select(Restaurant? restaurant) {
     if (restaurant == _selected) return;
     _selected = restaurant;
+    _wentTo = null;
     _notify();
   }
 
@@ -657,6 +825,7 @@ final class RestaurantMapController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _searchTimer?.cancel();
     super.dispose();
   }
 
@@ -848,10 +1017,8 @@ final class RestaurantMapController extends ChangeNotifier {
     if (!needsDishFacts(_preferences)) {
       _restaurants = _facts.answersKeto
           ? List<Restaurant>.unmodifiable(
-              <Restaurant>[
-                for (final restaurant in found)
-                  withKetoFromFacts(restaurant, _judgedHere[restaurant.ref]),
-              ]..sort(_byScore),
+              <Restaurant>[for (final restaurant in found) _asShown(restaurant)]
+                ..sort(_byScore),
             )
           : _found;
       return;
@@ -881,11 +1048,14 @@ final class RestaurantMapController extends ChangeNotifier {
   }
 
   /// Keeps the selected restaurant as the last read answers it, or none
-  /// when the map moved away from it or shows count bubbles.
+  /// when the map moved away from it or shows count bubbles. One the search
+  /// went to stays as it was found, as long as the map shows its place.
   void _reselect() {
     final selected = _selected;
     if (selected != null) {
-      _selected = _restaurants.where((r) => r.ref == selected.ref).firstOrNull;
+      _selected =
+          _restaurants.where((r) => r.ref == selected.ref).firstOrNull ??
+          (_stillAt(selected) ? _asShown(selected) : null);
     }
     _dropHiddenSelection();
   }
@@ -908,7 +1078,29 @@ final class RestaurantMapController extends ChangeNotifier {
   void _dropHiddenSelection() {
     final selected = _selected;
     if (selected == null) return;
-    if (!visible.any((r) => r.ref == selected.ref)) _selected = null;
+    if (visible.any((r) => r.ref == selected.ref)) return;
+    if (_stillAt(selected) &&
+        _matches(selected) &&
+        _filters.passes(selected, from: _point, preferences: _preferences)) {
+      return;
+    }
+    _selected = null;
+  }
+
+  /// Whether the search went to [restaurant] ([showFound]) and the map
+  /// shows its place still.
+  bool _stillAt(Restaurant restaurant) {
+    final area = _area;
+    return restaurant.ref == _wentTo &&
+        (area == null || _isIn(area, restaurant));
+  }
+
+  /// [restaurant] with the numbers it shows under [preferences].
+  Restaurant _asShown(Restaurant restaurant) {
+    if (needsDishFacts(_preferences)) return _withOwnFit(restaurant);
+    return _facts.answersKeto
+        ? withKetoFromFacts(restaurant, _judgedHere[restaurant.ref])
+        : restaurant;
   }
 
   bool _isStale(int generation) => _disposed || generation != _generation;
@@ -953,22 +1145,22 @@ final class RestaurantMapController extends ChangeNotifier {
       inner.south >= outer.south &&
       inner.north <= outer.north;
 
-  /// The lower-cased words of [query].
-  static List<String> _queryWords(String query) => query
-      .toLowerCase()
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
-      .toList(growable: false);
-
-  /// Whether every one of [words] is in [restaurant]'s name, city or
+  /// Whether every word of [query] is in [restaurant]'s name, city or
   /// address.
-  static bool _matches(Restaurant restaurant, List<String> words) {
-    if (words.isEmpty) return true;
-    final text = [
-      restaurant.name,
-      restaurant.city,
-      restaurant.address,
-    ].whereType<String>().join(' ').toLowerCase();
-    return words.every(text.contains);
-  }
+  bool _matches(Restaurant restaurant) =>
+      _query.words.isEmpty ||
+      _query.matches(
+        <String?>[
+          restaurant.name,
+          restaurant.city,
+          restaurant.address,
+        ].nonNulls.join(' '),
+      );
+
+  /// Whether [area] holds [restaurant].
+  static bool _isIn(MapArea area, Restaurant restaurant) =>
+      restaurant.longitude >= area.west &&
+      restaurant.longitude <= area.east &&
+      restaurant.latitude >= area.south &&
+      restaurant.latitude <= area.north;
 }
