@@ -237,6 +237,16 @@ class SqlMenus:
 
         return await run_in_threadpool(_delete)
 
+    async def held(self, source: str, platform_id: str) -> int:
+        """How many rows the restaurant has."""
+        statement = menu_store.restaurant_rows(source, platform_id)
+
+        def _count() -> int:
+            with Session(self._engine()) as session:
+                return len(session.scalars(statement).all())
+
+        return await run_in_threadpool(_count)
+
     async def correct_place(
         self,
         source: str,

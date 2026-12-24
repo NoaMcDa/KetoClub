@@ -48,10 +48,12 @@ from app.routers import (
     admin,
     classify,
     confirmations,
+    deletions,
     facts,
     health,
     map_config,
     map_facts,
+    map_search,
     map_tiles,
     menus,
     moderation_admin,
@@ -441,6 +443,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(account.router, prefix="/v1")
     app.include_router(reports.router, prefix="/v1")
     app.include_router(moderation_admin.router, prefix="/v1")
+    app.include_router(deletions.router, prefix="/v1")
     # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
     app.include_router(moderation_reminder.router, prefix="/v1")
     app.include_router(suggestions.router, prefix="/v1")
@@ -449,6 +452,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(map_config.router, prefix="/v1")
     app.include_router(restaurants.router, prefix="/v1")
     app.include_router(map_tiles.router, prefix="/v1")
+    app.include_router(map_search.router, prefix="/v1")
     app.include_router(confirmations.router, prefix="/v1")
 
     return app

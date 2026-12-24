@@ -156,6 +156,15 @@ row of the unit table, the row won.
 | Calamari with no word on how; taramasalata; a panko coating | Ask: about flour in the first two, about egg in the third |
 | A sausage | Keto and low carb fit. Gluten free and no added sugar ask |
 
+**Four more answers, on the evening page of 2026-12-24** (decision D96):
+
+| Question | Her answer |
+|---|---|
+| Do cheese and egg count as protein? | Yes, as a main part of the dish: high protein fits if protein is added. Some Parmesan over a salad does not count |
+| Hummus, aubergine or olives as a starter | Not judged for protein, like a dip. Hummus as a main is judged: it fits if protein is added |
+| Milk that is usual and not written: malabi, hot chocolate, iced coffee, a chocolate dessert | Ask: dairy-free, lactose-free and vegan. Never "fits" |
+| A pizza named for its meat | It does not fit vegetarian. A meat topping that only the description names can be left off |
+
 Later the same day she answered the eleven questions that were open (issue
 #843, decision D78). Section 16.1 lists her answers. Six changed a rule: what
 fits lactose-free (3.3), a dish the menu says little about (9.1), a potato
@@ -524,6 +533,16 @@ Around the table, three more steps read the menu's own words (D80):
   flour is a question about gluten. A fried fish or potato may be dusted with
   flour: ask. A lemonade has sugar. A chocolate spread has milk. A skordalia
   has none.
+- **What the kind of a dish settles** (`backend/app/facts/by_kind.py`, D96):
+  cheese or egg as a main part raises the protein level to `medium`; a dip,
+  olives, nuts, cooked vegetables or a plain hummus among the starters becomes a
+  `dip`; a milk that a model was sure of, and that no word shows, is a question in
+  a malabi, a hot chocolate, an iced coffee and a chocolate dessert; the meat or
+  the fish that a pizza is named for is `core`.
+- **Which sauces are asked about sugar** (`backend/app/facts/sauces.py`, D98): a
+  sour dressing on a leaf salad and beef that is cooked slowly are a question; a
+  guess about sugar that rests only on a rich sauce, such as an aioli or a
+  mushroom cream, goes (4.11).
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
@@ -558,7 +577,7 @@ sugar, and lactose-free milk is still dairy (Monash University).
 | Hebrew | חלב, שמנת, שמנת חמוצה, חמאה, גהי, יוגורט, לבנה, גבינה, פטה, מוצרלה, פרמזן, חלומי, קוטג', גלידה, רוטב רוזה, אלפרדו |
 | English | milk, cream, butter, ghee, yogurt, labneh, cheese, feta, mozzarella, parmesan, halloumi, ice cream, Alfredo |
 | `core` by name | Crème brûlée, panna cotta (cream). A pizza, a Margherita and a caprese (cheese). The cheese of a pizza is of kind `other` unless the menu names one with little lactose (D92). Pancakes, waffles, crepes and French toast (milk in the batter) (D89). |
-| Hidden, `possible` | Mashed potato, polenta and a purée of another vegetable (butter or milk). A pizza whose whole list of toppings names no cheese. Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Malawach ("either butter, clarified butter, or margarine if pareve", https://en.wikipedia.org/wiki/Malawach): kind `butter`. The dough of a pie, a tart or a quiche ("lard, shortening, butter or traditional margarine", https://en.wikipedia.org/wiki/Shortcrust_pastry): kind `butter`. A North Indian curry that names no dairy (masala, korma, makhani, tikka, rogan josh: "others add yoghurt", https://en.wikipedia.org/wiki/Rogan_josh): kind `other`. Another curry is flagged only when its text names dairy. Plain "chocolate". |
+| Hidden, `possible` | Mashed potato, polenta and a purée of another vegetable (butter or milk). A pizza whose whole list of toppings names no cheese. Baklava and other filo pastry (butter or oil between the layers; **sourced**, https://en.wikipedia.org/wiki/Baklava). Malawach ("either butter, clarified butter, or margarine if pareve", https://en.wikipedia.org/wiki/Malawach): kind `butter`. The dough of a pie, a tart or a quiche ("lard, shortening, butter or traditional margarine", https://en.wikipedia.org/wiki/Shortcrust_pastry): kind `butter`. A North Indian curry that names no dairy (masala, korma, makhani, tikka, rogan josh: "others add yoghurt", https://en.wikipedia.org/wiki/Rogan_josh): kind `other`. Another curry is flagged only when its text names dairy. Plain "chocolate". A malabi, a hot chocolate, an iced coffee and a chocolate dessert (mousse, fondant, soufflé, brownie, chocolate cake), dark chocolate too: kind `other` (**owner's decision**, D96). Not when the menu says vegan, parve or dairy-free, not when it names a plant's milk, and not in a black iced coffee. |
 | Not in Israel | An Israeli schnitzel is fried in oil, shawarma comes with tahini, challah is parve: dairy is `none` (**sourced**, Wikipedia). |
 | Not flagged | Butter on a grilled steak that the menu does not write: FARE warns of it, and the owner decided to flag only written butter, because menus here usually write it (decision 19). Butter on fish, vegetables or rice: **unknown**, no source was read, so `none`. Milk in an omelette, in scrambled or in fried eggs: only when written (D89). |
 
@@ -712,9 +731,14 @@ than honey.
 | The definition | **Sourced**: the FDA counts as added sugars the sugars added in processing, and also honey, syrups and concentrated fruit or vegetable juices; the sugars of milk, fruit and vegetables do not count (https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label). The EU allows "with no added sugars" only where no mono- or disaccharides were added "or any other food used for its sweetening properties" (https://www.legislation.gov.uk/eur/2006/1924/annex). So date syrup and date paste used to sweeten count. |
 | `core` by recipe | Teriyaki: soy sauce, mirin or sake, and sugar, brushed on while the food cooks (https://en.wikipedia.org/wiki/Teriyaki). Challah: sugar is a main ingredient (Wikipedia). |
 | Hidden, `possible`: the short list | A sauce, dressing or glaze that is usually sweet. A house dressing or a house sauce the menu does not describe (the owner's answer of 2026-12-23): raise `check_sugar_or_starch` with it, so keto asks too. An Asian stir-fry ("soy sauce, sugar, and starch", Virta). Coleslaw. Sushi rice ("rice vinegar, sugar, and salt", Ruled.me). Iced coffee and shakes. A sausage, an Asian sauce with no description and a sauce to choose with no name (D89). |
+| Which sauces: the rule (D98) | **A sauce that is sour or salty needs something sweet for balance: ask. A sauce of fat, milk, egg, herbs or ground seeds does not: do not ask. A sauce that is sweet by nature counts as written.** |
+| `possible` by that rule | A vinaigrette, or another dressing of vinegar, lemon, citrus or mustard, on a **leaf** salad (31% of 201 recipes; 12 of 14 read). A mixed Asian sauce: soy with ginger or sesame, peanut, oyster, Korean, Japanese (68% of 256; 6 of 6 stir-fry sauces). Coleslaw (45% of 93; 3 of 4). A red wine sauce, and beef in red wine (23% of 22; 4 of 8, up to a teaspoon). Beef cooked slowly: an asado, a brisket, short ribs, a pot roast (43% of 83; 4 of 4). Not an asado from the grill, a smoked brisket or a patty. |
+| Never `possible` by that rule | Cream, mushroom, pepper, butter, cheese, béchamel, hollandaise, mayonnaise, aioli, Caesar, pesto, yogurt, guacamole (9% of 398 recipes together). Tahini (0 of 4), a pepper sauce (0 of 4), caramelised onion (1 of 5), a chopped salad with lemon and oil (0 of 2). A white wine sauce (1 of 4, a pinch), plain soy sauce (0 of 2), chimichurri, a shakshuka, a matbucha, a chraime. A guess of the model that rests on one of these alone is taken back. |
+| Where the counts come from | The percentages: a collection of 13,501 recipes in English, counted by the name of the recipe, so at times the sugar was in another part of the dish. "x of y": recipes that were opened, most of them Israeli. Small numbers. |
+| Who is asked | No added sugar, whole food and paleo. It is a spoon in a pan, so the sauces that D98 adds raise no carb flag, and keto and low carb answer as before. A sauce that raised `check_sugar_or_starch` before still does (coleslaw, a house sauce, an Asian sauce with no description). |
 | On top or cooked in | A balsamic reduction, an onion jam, a chutney or a date syrup dressing: `removable` on top, `core` when it is cooked in (D89). |
 | Cocktails | A liqueur or a sweet vermouth is `core` (**owner's decision**, 2026-12-24), also in a cocktail known by its name, such as a negroni. |
-| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. |
+| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. She was asked again about the tomato sauce (14% of 73 recipes; 4 of 5 Israeli ones, but they were searched for with the word sugar) and the marinade (38%; 4 of 7). Open; until she answers, decision 10 stands and a marinade counts only with a written sweet word. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
 | Dried fruit used to sweeten | **Unknown** as a menu rule. The EU wording would count it; whole dried fruit in a dish is not counted here (the owner's decision 11). |
@@ -821,6 +845,7 @@ into a sausage. Always inside `meat`.
 | **Cheese on a pizza** | **`dairy` is `core`** | **Owner's ruling** R1: a pizza is built around its cheese. The app suggests another dish. |
 | Cheese on a pizza the menu offers without cheese, or with a vegan cheese | `removable`, and in `option_exists` | The menu itself shows the way. Question 1. |
 | One topping on a pizza (olives, onion, sausage) | `removable` | **Sourced** (AOL). |
+| The meat or the fish that a pizza is named for ("Pepperoni pizza") | `core`. `removable` when only the description names it, or when the menu offers the pizza without it. | **Owner's decision** (D96): without it, it is another pizza. A pizza marked vegan or vegetarian has none. |
 | Cheese slice or bacon on a burger | `removable` | Laid on at the end (**sourced**, AOL). |
 | Cheese on a salad | `removable` | **Sourced** (PETA). |
 | A caprese | `dairy` is `core`, kind `low_lactose` | D89: the mozzarella is the dish. A "tomato and mozzarella salad" stays `removable` (row 91), and lactose-free accepts both (D78). |
@@ -946,7 +971,7 @@ what the dish is built from, so a labeller needs no nutrition table.
 | Level | Definition | Examples |
 |---|---|---|
 | `high` | A full portion of a protein food is the dish's body: meat, poultry, fish, seafood, or firm tofu or seitan. | steak, schnitzel, salmon fillet, shawarma plate, burger, a tuna or chicken salad, a tofu bowl |
-| `medium` | The body is eggs, legumes, cheese or yogurt. Or meat, fish or tofu is in the dish and is not its body: pieces in rice, noodles, a soup or a leaf salad. | Greek salad, egg salad, shakshuka, omelette, hummus, pizza, sushi roll, sabich, yogurt |
+| `medium` | The body, or a main part, is eggs, legumes, cheese or yogurt. Or meat, fish or tofu is in the dish and is not its body: pieces in rice, noodles, a soup or a leaf salad. | Greek salad, egg salad, shakshuka, omelette, hummus, pizza, sushi roll, sabich, yogurt |
 | `low` | No protein food to speak of. | plain pasta, rice bowl, fries, vegetable dishes, desserts (a cheesecake too), most dips and drinks |
 | `unknown` | The text does not say enough. | soup of the day; anything that is not a dish |
 
@@ -955,6 +980,18 @@ what the dish is built from, so a labeller needs no nutrition table.
 the description, as pieces in noodles, rice, a soup or a salad, it is `medium`.
 Smoked salmon in bread stays `medium` (row 59). Olives, nuts, a dip or a spread
 before the meal is a `dip`, and is not judged.
+
+**Cheese and egg count as a main part** (**owner's decision**, D96): a cheese toast,
+a pizza, a cheese pastry or quiche, a salad named for its cheese, an egg salad, a
+shakshuka, an omelette. They are `medium`. A cheese that is grated or crumbled over
+a dish, and a cheese sauce, do not lift `low`. A Greek salad is its cheese. A
+dessert stays `low`.
+
+**Starters** (**owner's decision**, D96). Under a heading of starters a dip, olives,
+nuts, cooked vegetables and a plain hummus are of type `dip`: not judged. Hummus
+under another heading, or with a topping such as meat, egg or mushrooms, is a dish
+and `medium`. A starter of meat, fish, egg or cheese is judged, and so are a leaf
+salad, bread and fries.
 
 **What "high" means.** A dish that plausibly gives 20 g of protein or more.
 **Sourced**: the International Society of Sports Nutrition recommends "an
@@ -1214,7 +1251,8 @@ chosen alone, a badge when combined.
 | `unknown` | `modifiable` (`P4`) | `suitable` (`P0`), not judged |
 
 A drink or a dip is not where a meal's protein comes from. Marking every
-coffee red would only be noise.
+coffee red would only be noise. The same holds for the starters of section 7:
+olives, cooked vegetables and a hummus plate under a heading of starters (D96).
 
 **The rule, when it is chosen with other profiles.** It becomes a badge. It
 is reported beside the verdict and never makes it worse (section 10). A
@@ -1601,6 +1639,7 @@ Rows 87 to 91 came with the owner's answers of 2026-12-23; the first run
 differed on one note. D89 changed row 27 (a sausage asks about sugar). Rows 92
 to 96 came with D80. It changed what
 rows 59 and 76 answer, and rows 5, 16, 17 and 65 now say what their bread is.
+D96 changed row 70 (the milk of a hot chocolate is asked about).
 
 The table covers every group in every role, every item type, every protein
 level, every carb load, every dairy kind, every sugar kind, every note
@@ -1699,7 +1738,7 @@ is `carb_load`.
 | 67 | **חלה**<br>*Challah*<br>חלה קלועה טרייה | dish | `gluten` core (חלה); `grains` core (חלה); `refined_grain` core (חלה); `egg` core (חלה); `honey` possible (חלה); `added_sugar` core, kind other (חלה) | low | high | `carb_body` | none |
 | 68 | **קערת טופו וירקות**<br>*Tofu and vegetable bowl*<br>טופו צרוב, ברוקולי, כרוב, אבוקדו ושומשום | dish | `legumes` core (טופו) | high | trace | `keto_core` | none |
 | 69 | **ג'לי פירות**<br>*Fruit jelly* | dish | `added_sugar` core, kind other (ג'לי); `gelatin` core (ג'לי) | low | high | `carb_body` | none |
-| 70 | **שוקו חם עם מרשמלו**<br>*Hot chocolate with marshmallows* | drink | `dairy` core, kind other (שוקו); `added_sugar` core, kind other (שוקו); `gelatin` removable (מרשמלו) | low | high | `carb_body` | none |
+| 70 | **שוקו חם עם מרשמלו**<br>*Hot chocolate with marshmallows* | drink | `dairy` possible, kind other (שוקו); `added_sugar` core, kind other (שוקו); `gelatin` removable (מרשמלו) | low | high | `carb_body` | none |
 | 71 | **מרק עדשים**<br>*Lentil soup*<br>עדשים כתומות, גזר, כמון ולימון | dish | `legumes` core (עדשים); `meat` possible (מרק) | medium | moderate | `carb_body` | none |
 | 72 | **מוס שוקולד לבן**<br>*White chocolate mousse*<br>שמנת, שוקולד לבן, ג'לטין בקר | dish | `dairy` core, kind other (שמנת); `meat` core (ג'לטין בקר); `added_sugar` core, kind other (שוקולד לבן); `gelatin` core (ג'לטין בקר) | low | high | `carb_body` | none |
 | 73 | **סלט ירוק עם שרימפס**<br>*Green salad with shrimp*<br>חסה, מלפפון, אבוקדו, שרימפס צרובים | dish | `fish_seafood` removable (שרימפס); `shellfish` removable (שרימפס) | medium | trace | `keto_core` | none |
@@ -1800,7 +1839,7 @@ is `carb_load`.
 | 67 | Challah | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
 | 68 | Tofu and vegetable bowl | yes `G1` | yes `LS0` | yes `S0` | yes `P1` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` |
 | 69 | Fruit jelly | no `R1` | no `LX1` | no `X1` | no `P3` | yes `S0` | yes `S0` | yes `S0` | no `X1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
-| 70 | Hot chocolate with marshmallows | no `R1` | no `LX1` | no `X1` | yes `P0` | no `X1` | no `X1` | yes `S0` | change `M1` | yes `S0` | yes `S0` | no `X1` | no `X1` | no `X1` |
+| 70 | Hot chocolate with marshmallows | no `R1` | no `LX1` | no `X1` | yes `P0` | change `M2` | change `M2` | yes `S0` | change `M1` | yes `S0` | yes `S0` | change `M1` | no `X1` | no `X1` |
 | 71 | Lentil soup | no `R1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M2` | change `M2` | yes `S0` | change `M2` | no `X1` | yes `S0` |
 | 72 | White chocolate mousse | no `R1` | no `LX1` | no `X1` | no `P3` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | yes `S0` | no `X1` | no `X1` | no `X1` |
 | 73 | Green salad with shrimp | yes `G1` | yes `LS0` | yes `S0` | change `P2` | yes `S0` | yes `S0` | yes `S0` | change `M1` | yes `S0` | change `M1` | change `M1` | yes `S0` | yes `S0` |
@@ -1911,6 +1950,7 @@ Every row and profile not listed keeps its Table B verdict.
 | 62 | Sirloin steak | dairy_free | change `M1` | no `X2` |
 | 66 | Chicken shawarma in a pita | paleo | change `M1` | no `X2` |
 | 70 | Hot chocolate with marshmallows | vegetarian | change `M1` | no `X2` |
+| 70 | Hot chocolate with marshmallows | vegan | change `M1` | no `X2` |
 | 73 | Green salad with shrimp | vegetarian | change `M1` | no `X2` |
 | 73 | Green salad with shrimp | no_shellfish | change `M1` | no `X2` |
 | 73 | Green salad with shrimp | vegan | change `M1` | no `X2` |
@@ -2042,7 +2082,7 @@ none. Every row and profile not listed has no note.
 | 67 | Challah | Challah is made with eggs, white flour, sugar and oil, and is always parve: egg and added_sugar are core, dairy is none. A "water challah" has no eggs. Honey varies. |
 | 68 | Tofu and vegetable bowl | Half a cup of firm tofu is about 22 g of protein (USDA), so tofu as the body is high. Tofu is a legume for paleo, and low in carbohydrate: no low-carb note. |
 | 69 | Fruit jelly | A jelly is made of gelatin, from animal bone and skin: core. A menu that says agar or vegan sets it to none. |
-| 70 | Hot chocolate with marshmallows | Marshmallows are gelatin, and here a topping: removable. |
+| 70 | Hot chocolate with marshmallows | Marshmallows are gelatin, and here a topping: removable. The milk of a hot chocolate is usual and not written, so it is asked about (the owner, 2026-12-24, D96). |
 | 71 | Lentil soup | A soup with no meat named may still be made on a meat or chicken stock: ask. A legume soup is one moderate component: it suits low carb and not keto. |
 | 72 | White chocolate mousse | The owner's decision 8: a pescatarian avoids gelatin only when the menu says it is from beef. The words name an animal, so the record sets meat beside gelatin. |
 | 73 | Green salad with shrimp | Shrimp laid on a salad is a topping: removable. Pescatarian eats it; the separate no-shellfish preference leaves it off. |
@@ -2163,6 +2203,9 @@ Five places of D89 where a ruling and a row of the unit table disagree, and the
 row stands (`docs/decisions/D89.md`), and whether gnocchi counts as a flour food,
 which she asked the nutrition expert to confirm.
 
+Three questions of the page on sauces (`docs/decisions/D98.md`): whether the rule of
+4.11 suits her, and, asked again, whether a tomato sauce and a marinade are asked about.
+
 ---
 
 ## 17. Where the code is
@@ -2182,6 +2225,8 @@ which she asked the nutrition expert to confirm.
 | The bread rule | `backend/app/facts/bread.py` (`with_bread`) |
 | The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
 | Dishes known by their name | `backend/app/facts/known_dishes.py` |
+| What the kind of a dish settles | `backend/app/facts/by_kind.py` |
+| Which sauces are asked about sugar | `backend/app/facts/sauces.py`, and two rows of `dish_table.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
 | What the reader was not sure of | `backend/app/facts/doubts.py` (`with_doubts`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |

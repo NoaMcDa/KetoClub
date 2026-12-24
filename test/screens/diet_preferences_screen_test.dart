@@ -16,13 +16,14 @@ import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/diet_first_run_gate.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
+import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/widgets/diet_preferences_card.dart';
 import 'package:ketoclub/widgets/diet_profile_copy.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 
 import '../fakes/fake_app_dependencies.dart';
 import '../fakes/focus_ring_probe.dart';
@@ -253,7 +254,7 @@ void main() {
       await _pumpApp(tester, fakes);
 
       // Assert
-      expect(find.byType(TermsScreen), findsOneWidget);
+      expect(find.byType(LegalScreen), findsOneWidget);
       expect(find.byType(DietFirstRunGate, skipOffstage: false), findsNothing);
     });
   });

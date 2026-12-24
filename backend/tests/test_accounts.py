@@ -490,6 +490,7 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/admin/contributions/{contribution_id}",
         "/admin/contributions/{contribution_id}/author-trust",
         "/admin/contributions/{contribution_id}/review",
+        "/admin/deletions",
         "/admin/log",
         "/admin/map-facts",
         "/admin/metrics",

@@ -264,6 +264,16 @@ _RAW_RINGS: Final = (
 )
 """Rings that are sliced, and not fried in a batter."""
 
+SWEETER: Final = (
+    "דבש|סילאן|מייפל|סוכר|סירופ|אגבה|מולסה|ריבה|ריבת|קרמל|מתקתק|מתקתקה|חמוץ מתוק"
+    "|צ'ילי מתוק|סויה מתוקה|טריאקי|טריקי|הויסין|ברביקיו|קטשופ|צ'אטני|צ'טני"
+    "|honey|silan|maple|sugar(?!\\ssnap)|syrup|agave|molasses|jam|marmalade|caramel"
+    "|teriyaki|hoisin|barbecue|bbq|ketchup|chutney|sweet (?:and|&|n) sour"
+    "|sweet chill?i|sweet soy"
+)
+"""Foods that are sweet by nature. They count as written, so a sauce beside them is
+not asked about as well (D98). "No sugar" is here too."""
+
 ROWS: Final[tuple[Row, ...]] = (
     # --- White sauces, cheese and cream -----------------------------------------
     Row(
@@ -806,6 +816,52 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="Fish or oyster sauce, soy sauce and sugar are usual in it (the "
         "owner, 2026-12-24).",
     ),
+    Row(
+        id="a mixed Asian sauce",
+        hebrew=(
+            "סאטה|(?:רוטב|ויניגרט|מרינדת|מרינדה של|גלייז) (?:"
+            "סויה (?:ו|עם )?(?:ג'ינג'ר|שומשום|שמן שומשום|שום|צ'ילי|ליים|לימון|בוטנים)"
+            "|ג'ינג'ר(?: ו?(?:סויה|סוי|שומשום))?|שומשום (?:ו?סויה|ו?ג'ינג'ר|יפני)"
+            "|(?:של |מ|ה)?בוטנים|סאטה|סטאי|צדפות|גומה|מוקפץ|יפני|קוריאני|גוצ'וג'אנג)"
+            "|נואק צ'אם|נוק צ'אם|נאם ג'ים|קונג פאו|קול סלאו|קולסלו"
+        ),
+        english=(
+            "(?:soy|ginger|sesame|garlic|chill?i|lime)(?: (?:and|&))? (?:soy|ginger)"
+            "(?: [a-z]+)? (?:sauce|dressing|vinaigrette|glaze|marinade)"
+            "|soy(?: (?:and|&))? (?:sesame|garlic|chill?i|lime)(?: [a-z]+)? "
+            "(?:sauce|dressing|vinaigrette|glaze|marinade)"
+            "|ginger (?:sauce|dressing|vinaigrette)|(?:peanut|satay|oyster|stir fry"
+            "|gochujang) (?:sauce|dressing)|(?:japanese|korean)(?: style)? (?:[a-z]+ )?"
+            "(?:sauce|dressing|vinaigrette|glaze|marinade)|satay|goma(?:e| dressing)"
+            "|nuoc cham|nam jim|kung pao|cole slaw"
+        ),
+        raises=_maybe(Group.ADDED_SUGAR),
+        where="text",
+        apart=_written(Group.ADDED_SUGAR),
+        unless=SWEETER,
+        reason="Something sweet balances the salt: 68% of 256 recipes, and coleslaw "
+        "45% of 93 (D98). It is a spoon, so no carbohydrate is asked about.",
+    ),
+    Row(
+        id="a red wine sauce",
+        hebrew=(
+            "רוטב יין אדום|(?:רוטב|צמצום|רדוקציית|רדוקציה של|גרייבי|ציר)"
+            "(?: (?!עגבניות)[א-ת]+)?(?: של)? ו?(?:ה)?יין אדום"
+            "|בורגיניון|בורגניון|בורדלז|קוק או ואן|קוק או ון"
+        ),
+        english=(
+            "red wine (?!vinegar|vinaigrette)(?:[a-z]+ ){0,2}"
+            "(?:sauce|reduction|jus|gravy|glaze|demi ?glace)"
+            "|(?:sauce|reduction|jus) of red wine|bourguignonn?e?|bordelaise"
+            "|coq au vin"
+        ),
+        raises=_maybe(Group.ADDED_SUGAR),
+        where="text",
+        apart=_written(Group.ADDED_SUGAR),
+        unless=SWEETER,
+        reason="Half a teaspoon to a teaspoon balances the wine in 4 of 8 recipes, "
+        "and in 23% of 22 (D98).",
+    ),
     # --- Japan, China and Korea -------------------------------------------------
     Row(
         id="teriyaki and hoisin",
@@ -974,6 +1030,26 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="A chocolate that is not called dark may be of milk.",
     ),
     Row(
+        id="malabi and hot chocolate",
+        hebrew="מלבי|מלאבי|מוהלביה|מוהלבייה|שוקו|שוקולטה",
+        english="malabi|muhallebi|muhalabia|hot (?:[a-z]+ )?chocolates?|hot cocoa",
+        raises=_maybe(Group.DAIRY),
+        items=frozenset({"dish", "deal", "drink"}),
+        reason="Each is usually cooked in milk, and some kitchens use a plant's "
+        "(the owner, 2026-12-24).",
+    ),
+    Row(
+        id="a chocolate dessert",
+        hebrew="בראוני|בראוניז|פאדג'|(?:עוגת|עוגות|טארט|מוס|פונדנט|סופלה|נמסיס|קרמו) "
+        "(?:ה)?שוקולד",
+        english="brownies?|fudge|chocolate (?:[a-z]+ )?(?:cakes?|mousse|fondants?"
+        "|souffl[eé]s?|tarts?|tortes?|nemesis|truffles?)"
+        "|(?:chocolate|molten) lava cakes?",
+        raises=_maybe(Group.DAIRY),
+        reason="Usually made with butter, milk or cream, also of dark chocolate "
+        "(the owner, 2026-12-24).",
+    ),
+    Row(
         id="the butter of a crumble",
         hebrew="קראמבל|שטרויזל|שטרוייזל",
         english="crumbles?|streusel",
@@ -1035,10 +1111,17 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="the milk of an iced coffee, a shake and a chai",
-        hebrew="אייס קפה|אייס לאטה|ברד קפה|קפה ברד|מילקשייק|מילק שייק|צ'אי לאטה",
-        english="iced? coffee|iced? latte|frapp[eé]|milk ?shakes?|chai latte",
+        hebrew=(
+            "אייס קפה|אייס לאטה|ברד קפה|קפה ברד|מילקשייק|מילק שייק|צ'אי לאטה"
+            "|קפה קר|קפה קפוא|פראפה|פרפוצ'ינו"
+        ),
+        english=(
+            "iced? coffees?|iced? latte|frapp[eé]s?|milk ?shakes?|chai latte"
+            "|cold coffees?|frozen coffees?|frapp?uccinos?"
+        ),
         raises=_maybe(Group.DAIRY),
         items=frozenset({"drink", "dish"}),
+        unless_named="קולד ברו|שחור|אמריקנו|אספרסו|cold brew|black|americano|espresso",
         reason="Usually blended with milk.",
     ),
 )

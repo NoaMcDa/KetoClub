@@ -81,7 +81,14 @@ jobs:
           FIRESTORE_EMULATOR_REQUIRED: "1"
         run: |
           uv sync --locked
-          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py tests/test_launch_route.py -rs
+          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py tests/test_launch_route.py tests/test_deletions.py -rs
+      - name: Run the contact form's rules against it
+        # What the open internet may do to the form's database (D102).
+        working-directory: deploy/firebase-hosting
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8686
+          FIRESTORE_EMULATOR_REQUIRED: "1"
+        run: python3 -m unittest test_contact_rules
 
   deploy-scripts:
     # The Cloud Run deploy scripts and the cost cap's kill switch (#666):

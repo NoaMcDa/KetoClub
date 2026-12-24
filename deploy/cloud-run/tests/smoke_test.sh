@@ -294,7 +294,7 @@ expect "Anthropic's model through the project is deployed too (D81)" "^FACTS_MOD
 expect "with the same one permission" "iam roles create ketoclubModelCaller --project test-project .*--permissions aiplatform.endpoints.predict --format none"
 absent "and no key" "API_KEY|api-key"
 fresh
-printf '%s\n' "firestore databases create x" "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller " \
+printf '%s\n' "firestore databases create --project test-project " "projects add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role projects/test-project/roles/ketoclubModelCaller " \
   >"${work}/granted"
 env "${own[@]}" PROJECT_ID=test-project FAKE_PROJECTS=test-project FAKE_STATE="${work}/granted" "${scripts}/deploy_service.sh" >/dev/null
 expect "a second deploy goes through" "run deploy"
@@ -485,6 +485,10 @@ expect "and read the model's download key" "secrets add-iam-policy-binding ketoc
 expect "with the roles Firebase's upload tool needs" "projects add-iam-policy-binding test-web .*--role roles/serviceusage.apiKeysViewer"
 expect "and its APIs on where the deploy account lives" "services enable --project test-server firebase.googleapis.com firebasehosting.googleapis.com"
 absent "the web project is never linked to a card" "billing projects link test-web"
+expect "the contact form's database is in the project with no card (D102)" "firestore databases create --project test-web --database \(default\) --location me-west1 --type firestore-native --delete-protection"
+expect "with its own rules" "curl .*--data @.*ruleset.json https://firebaserules.googleapis.com/v1/projects/test-web/rulesets"
+check "which let anyone send and nobody read" grep -q "allow create: if id.matches" "${FAKE_STATE}.rules-test-web"
+absent "GitHub cannot read the messages" "binding test-web .*(datastore|owner|editor|viewer )"
 check "the key is on no command line or screen" nowhere "${hf_token}"
 absent "nor is the address on a command line" "^gcloud .*${address}"
 check "each step says what it can cost" test "$(grep -c '^Can it cost money?' "${work}/out")" = 7
@@ -499,6 +503,12 @@ fresh
 env "${who[@]}" "${entry}" </dev/null >"${work}/out" 2>&1
 absent "a second run changes nothing" "${changes}"
 check "and asks nothing" test "$(grep -c 'Already done' "${work}/out")" = 7
+fresh
+sed -i 's/4000/5000/' "${FAKE_STATE}.rules-test-web"
+answers 1 | env "${who[@]}" "${entry}" >"${work}/out" 2>&1
+expect "other rules on the contact form are put right" "curl .*--request PATCH .*/projects/test-web/releases/cloud.firestore$"
+check "and only they are left to do" test "$(grep -c 'Already done' "${work}/out")" = 6
+absent "with no second database" "firestore databases create"
 fresh
 env "${who[@]}" BUDGET_AMOUNT=99 "${entry}" </dev/null >/dev/null 2>&1
 absent "nor does it touch a budget that is there" "${changes}"
@@ -599,6 +609,16 @@ fresh
 refuses "a step that breaks stops the script" bash -c \
   'printf "yes\nyes\nyes\nyes\nyes\n" | env "$@"' _ "${who[@]}" FAKE_FAIL="firestore databases create" "${entry}"
 absent "later steps wait" "monitoring channels create"
+fresh
+cp "${work}/state.full" "${FAKE_STATE}"
+sed -i '/^firestore databases create --project test-web /d' "${FAKE_STATE}"
+refuses "Google will not make the contact form's database without a card" bash -c \
+  'echo yes | env "$@"' _ "${who[@]}" FAKE_FAIL="firestore databases create --project test-web" "${entry}"
+check "it says how to make it by hand" grep -q "console.firebase.google.com/project/test-web/firestore" "${work}/out"
+absent "and gives the project no card" "billing projects link test-web"
+fresh
+: >"${FAKE_STATE}"
+answers 3 | env "${who[@]}" "${entry}" >/dev/null 2>&1
 fresh
 answers 4 | env "${who[@]}" "${entry}" >/dev/null 2>&1
 in_order "the next run goes on from there" "${firsts[@]:3}"

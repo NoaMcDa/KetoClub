@@ -1327,14 +1327,19 @@ TABLE: tuple[Row, ...] = (
         "שוקו חם עם מרשמלו",
         "Hot chocolate with marshmallows",
         item_type="drink",
-        groups="dairy=core:שוקו; added_sugar=core:שוקו; gelatin=removable:מרשמלו",
+        groups="dairy=possible:שוקו; added_sugar=core:שוקו"
+        + "; gelatin=removable:מרשמלו",
         kind="other",
         protein="low",
         load="high",
         carb="carb_body",
-        expect="R1 LX1 X1 P0 X1 X1 S0 M1 S0 S0 X1 X1 X1",
-        delivery="vegetarian=X2",
-        note="Marshmallows are gelatin, and here a topping: removable.",
+        expect="R1 LX1 X1 P0 M2 M2 S0 M1 S0 S0 M1 X1 X1",
+        delivery="vegetarian=X2 vegan=X2",
+        note=(
+            "Marshmallows are gelatin, and here a topping: removable. The milk "
+            "of a hot chocolate is usual and not written, so it is asked about "
+            "(the owner, 2026-12-24, D96)."
+        ),
     ),
     _row(
         "מרק עדשים",

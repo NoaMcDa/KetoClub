@@ -38,19 +38,20 @@ String restaurantDetailsLine(
   double? distanceKm,
 }) {
   final place = restaurant.address ?? restaurant.city;
-  String? distance;
-  if (distanceKm != null) {
-    final label = formatDistance(distanceKm, locale: l10n.localeName);
-    distance = switch (label.unit) {
-      DistanceUnit.metres => l10n.venueCardDistanceMetres(label.value),
-      DistanceUnit.kilometres => l10n.venueCardDistanceKm(label.value),
-    };
-  }
   return [
     ?place,
-    ?distance,
+    if (distanceKm != null) restaurantDistanceLabel(distanceKm, l10n),
     restaurantSourceName(restaurant.ref.source, l10n),
   ].join(' · ');
+}
+
+/// [km] as a restaurant's row says it: "350 m", or "1.2 km".
+String restaurantDistanceLabel(double km, AppLocalizations l10n) {
+  final label = formatDistance(km, locale: l10n.localeName);
+  return switch (label.unit) {
+    DistanceUnit.metres => l10n.venueCardDistanceMetres(label.value),
+    DistanceUnit.kilometres => l10n.venueCardDistanceKm(label.value),
+  };
 }
 
 /// A restaurant from the map as a card (issue #653): its name, the details

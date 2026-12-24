@@ -74,7 +74,7 @@ case "${call}" in
   echo "${FAKE_CONDITION:-$(sed -n 's/.*--attribute-condition //p' "${FAKE_STATE}" | tail -n 1)}"
   exit 0
   ;;
-"firestore databases describe "*) answer_if_made "^firestore databases create " ;;
+"firestore databases describe "*) answer_if_made "^firestore databases create --project $5 " ;;
 "firestore backups schedules list "*)
   if made "^firestore backups schedules create "; then echo "x/backupSchedules/s-1"; fi
   exit 0

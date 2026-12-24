@@ -12,10 +12,12 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/contact_screen.dart';
+import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/state/contact_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
@@ -24,12 +26,14 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_info.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
+import '../fakes/fake_contact_client.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_classifier.dart';
 import '../fakes/fake_menu_repository.dart';
@@ -544,12 +548,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('TermsScreen (issue #604)', () {
+  group('LegalScreen and ContactScreen (D102)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
-      for (final backend in [true, false]) {
-        testWidgets('at 360px and 200% text it lays out in '
-            "${locale.languageCode}, ${backend ? 'with' : 'without'} a "
-            'backend', (tester) async {
+      for (final (name, page) in <(String, Widget)>[
+        for (final page in LegalPage.values)
+          (page.name, LegalScreen(page: page, operatorName: 'Example Person')),
+        (
+          'contact',
+          ChangeNotifierProvider<ContactController>(
+            create: (_) => ContactController(FakeContactClient()),
+            child: const ContactScreen(),
+          ),
+        ),
+      ]) {
+        testWidgets('at 360px and 200% text $name lays out in '
+            '${locale.languageCode}', (tester) async {
           // Arrange
           _setView(tester, 360, scale: 2);
 
@@ -560,15 +573,14 @@ void main() {
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               locale: locale,
-              home: TermsScreen(backendConfigured: backend),
+              home: page,
             ),
           );
           await tester.pumpAndSettle();
 
           // Assert
           expect(tester.takeException(), isNull);
-          final l10n = lookupAppLocalizations(locale);
-          expect(find.text(l10n.termsIntro), findsOneWidget);
+          expect(find.byType(LegalLinks), findsOneWidget);
         });
       }
     }

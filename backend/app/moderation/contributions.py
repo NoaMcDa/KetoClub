@@ -54,6 +54,12 @@ Firestore store, over the same :class:`app.store.documents.Documents` seam,
 so the in-memory stand-in tests it. :func:`contribution_repository_for`
 picks the one that matches the store.
 
+**Deleting for good.** Nothing expires by itself. The operator's
+``POST /v1/admin/deletions`` finds rejected suggestions and handled reports
+from before a day (:func:`settled`), or one person's contributions, and
+:meth:`ContributionRepository.erase` deletes each with its payload and its
+log entries.
+
 **A payload apart.** What only a decision needs, a waiting menu and its
 analysis (up to about 1 MiB), is the contribution's *payload*: kept beside
 it (``contribution_payloads``) and read by :meth:`ContributionRepository.payload`
@@ -76,7 +82,7 @@ import itertools
 import json
 import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, Protocol, get_args
@@ -89,6 +95,7 @@ from sqlalchemy import (
     String,
     Text,
     and_,
+    delete,
     or_,
     select,
     update,
@@ -446,6 +453,15 @@ def restaurant_reported(
     return after, report_entry(current, after, at)
 
 
+def settled(current: Contribution, moment: datetime) -> bool:
+    """Whether ``current`` is a rejected suggestion or a handled restaurant
+    report (dismissed or acted on), decided before ``moment``."""
+    over = current.status == "rejected" or (
+        current.kind == RESTAURANT_REPORT and not current.waiting
+    )
+    return over and current.reviewed_at is not None and current.reviewed_at < moment
+
+
 # --- the interface ---------------------------------------------------------------
 
 
@@ -539,6 +555,24 @@ class ContributionRepository(Protocol):
     async def unname_author(self, uid: str) -> int:
         """Removes ``uid`` from every contribution it wrote, which stays,
         anonymous, in whatever status it has; how many. Idempotent."""
+        ...
+
+    async def settled_before(self, moment: datetime) -> list[str]:
+        """The ids of what :func:`settled` says was over before ``moment``:
+        rejected suggestions and handled reports."""
+        ...
+
+    async def written_by(self, uid: str) -> list[str]:
+        """The ids of everything ``uid`` sent, in every status."""
+        ...
+
+    async def erase(
+        self, contribution_id: str, *, settled_before: datetime | None = None
+    ) -> bool:
+        """Deletes a contribution, its payload and its log entries for good;
+        whether it did. With ``settled_before`` it does so only while the
+        contribution is still over since before then: a report may have
+        opened it again."""
         ...
 
 
@@ -852,6 +886,55 @@ class SqlContributionRepository:
                 return int(getattr(result, "rowcount", 0) or 0)
 
         return await run_in_threadpool(_unname)
+
+    async def settled_before(self, moment: datetime) -> list[str]:
+        statement = (
+            select(ContributionRow)
+            .where(
+                or_(
+                    ContributionRow.status == "rejected",
+                    ContributionRow.kind == RESTAURANT_REPORT,
+                ),
+                ContributionRow.reviewed_at < _naive(moment),
+            )
+            .order_by(ContributionRow.id)
+        )
+        found = await run_in_threadpool(self._all, statement)
+        return [record.id for record in found if settled(record, moment)]
+
+    async def written_by(self, uid: str) -> list[str]:
+        statement = select(ContributionRow.id).where(ContributionRow.author_uid == uid)
+
+        def _ids() -> list[str]:
+            with Session(self._engine) as session:
+                return list(session.scalars(statement.order_by(ContributionRow.id)))
+
+        return await run_in_threadpool(_ids)
+
+    async def erase(
+        self, contribution_id: str, *, settled_before: datetime | None = None
+    ) -> bool:
+        def _erase() -> bool:
+            with Session(self._engine) as session, session.begin():
+                row = session.get(ContributionRow, contribution_id)
+                if row is None or not (
+                    settled_before is None or settled(_from_row(row), settled_before)
+                ):
+                    return False
+                session.delete(row)
+                session.execute(
+                    delete(ContributionPayloadRow).where(
+                        ContributionPayloadRow.id == contribution_id
+                    )
+                )
+                session.execute(
+                    delete(ModerationLogRow).where(
+                        ModerationLogRow.contribution_id == contribution_id
+                    )
+                )
+                return True
+
+        return await run_in_threadpool(_erase)
 
     # --- in a worker thread ---
 
@@ -1214,6 +1297,73 @@ class DocumentContributionRepository:
                 return unnamed
             unnamed += changed
 
+    async def _every(self, *where: Where) -> AsyncIterator[Contribution]:
+        """Every contribution that passes ``where``, a page at a time.
+        Equality filters alone: they need no composite index."""
+        query = Query(CONTRIBUTIONS, limit=_QUERY_CAP, where=where)
+        cursor: Any = None
+        while True:
+            page = await self._documents.query(query, cursor)
+            for path, document in page.documents:
+                yield _from_document(_id_of(path), document)
+            cursor = page.cursor
+            if cursor is None:
+                return
+
+    async def settled_before(self, moment: datetime) -> list[str]:
+        ids = {
+            record.id
+            for where in (
+                Where("status", "==", "rejected"),
+                Where("kind", "==", RESTAURANT_REPORT),
+            )
+            async for record in self._every(where)
+            if settled(record, moment)
+        }
+        return sorted(ids)
+
+    async def written_by(self, uid: str) -> list[str]:
+        where = Where("author_uid", "==", uid)
+        return sorted([record.id async for record in self._every(where)])
+
+    async def erase(
+        self, contribution_id: str, *, settled_before: datetime | None = None
+    ) -> bool:
+        path = contribution_path(contribution_id)
+        log = Query(
+            MODERATION_LOG,
+            limit=_DELETE_PAGE,
+            where=(Where("contribution_id", "==", contribution_id),),
+        )
+        # The log goes first, a page a transaction, and the contribution with
+        # its last page: a run that is cut finds it again.
+        while True:
+            page = await self._documents.query(log)
+            last = len(page.documents) < _DELETE_PAGE
+
+            async def body(
+                transaction: Transaction,
+                entries: list[str] = [entry for entry, _ in page.documents],  # noqa: B006
+                last: bool = last,
+            ) -> bool:
+                found = (await transaction.get_many([path]))[path]
+                if found is None or not (
+                    settled_before is None
+                    or settled(_from_document(contribution_id, found), settled_before)
+                ):
+                    return False
+                for entry in entries:
+                    transaction.delete(entry)
+                if last:
+                    transaction.delete(payload_path(contribution_id))
+                    transaction.delete(path)
+                return True
+
+            if not await self._documents.transaction(body):
+                return False
+            if last:
+                return True
+
     async def _change(self, contribution_id: str, change: Any) -> Contribution | None:
         path = contribution_path(contribution_id)
 
@@ -1266,4 +1416,5 @@ __all__ = [
     "Target",
     "contribution_repository_for",
     "restaurant_report_id",
+    "settled",
 ]

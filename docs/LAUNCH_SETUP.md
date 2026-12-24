@@ -13,7 +13,7 @@ is done already.
 | The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts up to a day late, so a bad month can reach about **$12.50**. An attack on that day could cost more: about $5 from one computer, and tens of dollars from many |
 | The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** until the trial ends |
 | The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
-| Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$7 a month**, or what you bought in advance if that is less |
+| Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$5 a month**, or what you bought in advance if that is less |
 | Google sign-in, App Check, GitHub | $0 | $0 |
 | Apple and the stores | Not needed for the web | $0 |
 
@@ -53,7 +53,10 @@ sections 1 and 3. Nobody has seen a real bill yet.
   same names.
 - If Google opens a small window, press **Authorize**.
 - **It makes:** the $10 limit and the off switch, the database, **the emails
-  that warn you**, the link to GitHub, and the web app's project.
+  that warn you**, the link to GitHub, and the web app's project with the
+  contact form's database in it.
+- If it stops at the contact form's database, do what it says on the screen in
+  Firebase's console, and run it again. Give no card there.
 - **Cost:** about $0 while nobody uses it. The emails are free until at least
   September 2027, then about 70 cents a month. **At most:** the $10 limit.
 
@@ -62,7 +65,9 @@ sections 1 and 3. Nobody has seen a real bill yet.
 - **Where:** GitHub, the repository's **Settings**, and
   <https://console.firebase.google.com>. The script prints each address.
 - **Do:** make GitHub ask you before every upload, copy the names it prints,
-  and switch on the web app's hosting. If Firebase offers the **Blaze** plan
+  give GitHub your full name for the legal pages (under **Secrets**, not
+  Variables, so that nobody else sees it there), and switch on the web app's
+  hosting. If Firebase offers the **Blaze** plan
   for the web app's project, say **no**.
 - **Cost:** free. **At most:** $0.
 
@@ -113,12 +118,13 @@ You need it to open the review page: reports, and menus that wait for you.
 All thirteen preferences go up together (D95), and Claude Haiku reads the
 dishes for them. Its key comes from Anthropic, not from Google.
 
-- **Where:** <https://platform.claude.com>. With a **Claude Max** plan, first
-  link it to the credit that comes with the plan: claude.ai → **Settings** →
-  **Billing**. A new subscriber can do this after 7 days. A **Pro** plan has no
-  such credit, so there you buy some in advance.
-- **Do:** set the monthly spending limit there to **$7** and leave
-  **auto-reload off**. Make a key. Store it in the black window with the command
+- **First:** claim the credit that comes with your **Claude Max** plan: claude.ai →
+  **Settings** → **Billing**, and link it to an organization at
+  <https://platform.claude.com>. A new subscriber can do this after 7 days. What is
+  not used in a month does not move to the next one.
+- **Do:** at <https://platform.claude.com/spending/spend-limits> set the monthly
+  limit to **$5** and leave **auto-reload off**. Past it the requests are refused
+  until the next month. Make a key. Store it in the black window with the command
   in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 2, under the
   name `ketoclub-anthropic-api-key`. **Then run the script of step 3 again**, so
   that the server may read it.
@@ -145,7 +151,7 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
   `KETOCLUB_FACTS_PROVIDER` = `Anthropic`, `FACTS_ENGINE` = `model`,
   `FACTS_MODEL` = `claude-haiku-5-5`.
 - **Cost:** nothing by itself. After the upload, about one cent for each new
-  menu. **At most:** $7 a month. Then the dish reader stops until the next month.
+  menu. **At most:** $5 a month. Then the dish reader stops until the next month.
 
 ### 11. Press the Deploy button for the server
 
@@ -174,6 +180,9 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 
 ### 13. Press the Deploy button for the web app
 
+- **First:** the date the privacy policy and the terms start from. It is the one
+  thing still in square brackets in `assets/legal/`. Tell Claude the date and it
+  is filled in for you. The upload stops until this is done.
 - **Where:** as in step 11, and choose **web app**. The site's address is in
   [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1.
 - **Cost:** free. **At most:** $0.
@@ -183,6 +192,9 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 - **Where:** your phone.
 - **Do:** the list in [`RELEASE.md`](RELEASE.md), section 1, "After it, on the
   real site". The review page is the site's address with `/admin` at the end.
+- Send yourself a message from the site's address with `/contact` at the end, and
+  find it in Firebase: the web app's project → **Build** → **Firestore
+  Database** → `contact_messages`.
 - **Cost:** free. **At most:** inside the $10 limit.
 
 ### 15. Read the launch restaurants
@@ -194,6 +206,17 @@ pin says how it suits each preference.
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 5.
 - **Cost:** about half a dollar for 42 restaurants, a rough guess. **At most:**
   the amount you approve.
+
+## After the launch, what stays with you
+
+- **Once a day:** look for new messages, in the place of step 14. Nothing tells
+  you that one arrived. The policy promises an answer to a request about personal
+  details within 30 days. An address in a message is there only to answer it.
+- **When a message is handled, and after a year at most:** delete it there. The
+  privacy policy promises this. It is done by hand (the three dots beside a
+  message → **Delete document**).
+- **Once a year:** delete old rejected suggestions and handled reports, with the
+  command in [`backend/README.md`](../backend/README.md), "Deleting records".
 
 ## Not now
 

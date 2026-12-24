@@ -167,7 +167,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String factsProviderNote(String provider) {
-    return 'יוצא מן הכלל אחד: כשאתם פותחים תפריט, השרת של Komeet שולח את שמות המנות, התיאורים, הכותרות והתוספות לחברת $provider, שהמודל שלה קורא מה יש בכל מנה. לא נשלח איתם שום פרט שמזהה אתכם, את המסעדה או את ההעדפות שלכם.';
+    return 'יוצא מן הכלל אחד: כשאתם פותחים תפריט, השרת של Komeet שולח את שמות המנות, התיאורים, הכותרות והתוספות לחברת $provider, שמודל הבינה המלאכותית שלה קורא מה יש בכל מנה ויכול לטעות. לא נשלח איתם שום פרט שמזהה אתכם, את המסעדה או את ההעדפות שלכם.';
   }
 
   @override
@@ -185,50 +185,116 @@ class AppLocalizationsHe extends AppLocalizations {
   String get consentTurnedOffOnDevice => 'הניתוח כבוי.';
 
   @override
-  String get termsTitle => 'תנאי שימוש';
+  String get privacyTitle => 'מדיניות הפרטיות';
 
   @override
-  String get termsIntro =>
-      'השימוש ב-Komeet הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
+  String get legalLoadFailed =>
+      'לא הצלחנו לטעון את הטקסט הזה. בדקו את החיבור לאינטרנט ונסו שוב.';
 
   @override
-  String get termsMenusHeading => 'תפריטים והניתוח שלהם';
+  String get legalOperatorMissing => '[שם מלא]';
 
   @override
-  String get termsMenusServer =>
-      'הניתוח בשרת של Komeet פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של Komeet את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
+  String get legalContactLink => 'טופס הפנייה';
 
   @override
-  String get termsMenusKept =>
-      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של Komeet עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שסרקתם או הדבקתם ולא שיתפתם נשאר במכשיר הזה, ותפריט שנקרא מאתר של מסעדה נשמר בשרת אבל לא מופיע במפה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
+  String get legalPrivacyLink => 'מדיניות הפרטיות';
 
   @override
-  String get termsMenusInstallId =>
-      'כשאתם משתפים שמנה עבדה לכם, נשלח גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי לספור כל מכשיר פעם אחת, ולעולם לא שומר את המספר עצמו. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.';
+  String get contactTitle => 'פנייה אלינו';
 
   @override
-  String termsMenusTurnOff(String section) {
-    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של Komeet לניתוח או לשמירה, ועמודים שאתם סורקים ואתרים של מסעדות לא נקראים; במקום זה, הכללים של Komeet מנתחים את התפריטים על המכשיר הזה.';
+  String get contactIntro =>
+      'לשאלה על הפרטים האישיים שלכם, למסעדה שצריך לתקן או להסיר, או לכל דבר אחר. לא צריך חשבון.';
+
+  @override
+  String get contactUnavailable =>
+      'לגרסה הזו של Komeet אין טופס פנייה, ולכן אי אפשר לשלוח ממנה הודעה.';
+
+  @override
+  String get contactKindHeading => 'במה מדובר?';
+
+  @override
+  String get contactKindPrivacy => 'הפרטים האישיים שלי';
+
+  @override
+  String get contactKindRestaurant => 'תיקון או הסרה של מסעדה';
+
+  @override
+  String get contactKindOther => 'משהו אחר';
+
+  @override
+  String get contactHintPrivacy =>
+      'כתבו מה אתם מבקשים: לראות, לתקן או למחוק את הפרטים שנשמרו עליכם.';
+
+  @override
+  String get contactHintRestaurant =>
+      'כתבו את השם והכתובת של המסעדה, מה התפקיד שלכם בה, ומה צריך לתקן או להסיר.';
+
+  @override
+  String get contactHintOther =>
+      'אם משהו לא עבד, כתבו באיזה עמוד ובאיזה מכשיר.';
+
+  @override
+  String get contactMessageLabel => 'הודעה';
+
+  @override
+  String get contactReplyLabel => 'כתובת אימייל לתשובה (לא חובה)';
+
+  @override
+  String get contactReplyHint => 'בלי כתובת אי אפשר לענות לכם.';
+
+  @override
+  String get contactKept =>
+      'מה נשמר: ההודעה, הנושא שלה, הכתובת לתשובה אם נתתם, שפת האפליקציה והשעה. השם והחשבון שלכם לא נשלחים איתה. ההודעה נשמרת אצל Google, שמקבלת גם את כתובת ה‑IP שלכם, כמו בכל אתר. בעלת האפליקציה קוראת את ההודעות ומשתמשת בהן רק כדי לטפל בהן ולענות.';
+
+  @override
+  String get contactSend => 'שליחה';
+
+  @override
+  String get contactSending => 'שולח…';
+
+  @override
+  String get contactSent => 'ההודעה הגיעה. התשובה תישלח לכתובת שנתתם.';
+
+  @override
+  String get contactSentNoReply =>
+      'ההודעה הגיעה. לא נתתם כתובת, ולכן לא תישלח תשובה.';
+
+  @override
+  String get contactProblemEmpty => 'כתבו קודם הודעה.';
+
+  @override
+  String contactProblemTooLong(int max) {
+    return 'ההודעה ארוכה מדי. אפשר לכתוב עד $max תווים.';
   }
 
   @override
-  String get termsMenusOnDevice =>
-      'הגרסה הזאת של Komeet לא מחוברת לשרת של Komeet, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של Komeet, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
+  String get contactProblemReply =>
+      'זו לא נראית כתובת אימייל. תקנו אותה, או השאירו את השדה ריק.';
 
   @override
-  String get termsLocationHeading => 'המיקום שלכם';
+  String get contactFailureUnreachable =>
+      'לא הצלחנו להגיע לטופס הפנייה, ולכן ההודעה לא נשלחה. בדקו את החיבור לאינטרנט ונסו שוב. מה שכתבתם עדיין כאן.';
 
   @override
-  String get termsLocationMap =>
-      'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; Komeet לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
+  String get contactFailureTimeout =>
+      'לא הגיעה תשובה בזמן, ולכן אנחנו לא יודעים אם ההודעה הגיעה. אפשר לשלוח אותה שוב. מה שכתבתם עדיין כאן.';
 
   @override
-  String get termsStreetSearchServer =>
-      'חיפוש רחוב שולח את מה שהקלדתם לשרת של Komeet ול‑Photon, שירות חיפוש של OpenStreetMap.';
+  String get contactFailureFull =>
+      'טופס הפנייה קיבל היום את כל ההודעות שהוא יכול לקבל, ולכן ההודעה לא נשלחה. נסו שוב מחר, והעתיקו את מה שכתבתם כדי שיישאר אצלכם.';
 
   @override
-  String get termsStreetSearchDirect =>
-      'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
+  String get contactFailureRefused =>
+      'טופס הפנייה לא קיבל את ההודעה, ולכן היא לא נשלחה. העתיקו את מה שכתבתם, עדכנו את האפליקציה או טענו את העמוד מחדש, ונסו שוב.';
+
+  @override
+  String get contactFailureBadResponse =>
+      'משהו השתבש בטופס הפנייה, וכנראה ההודעה לא התקבלה. נסו שוב מאוחר יותר. מה שכתבתם עדיין כאן.';
+
+  @override
+  String get termsTitle => 'תנאי שימוש';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -314,9 +380,6 @@ class AppLocalizationsHe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get settingsAboutPrivacy => 'פרטיות';
 
   @override
   String get settingsAboutReport => 'דיווח על תקלה';
@@ -1079,7 +1142,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String namePlaceOnMapNote(String date) {
-    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו.';
+    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו אחרי שהבעלים של Komeet יאשרו אותו.';
   }
 
   @override
@@ -2265,6 +2328,37 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapSearchClear => 'ניקוי החיפוש';
 
   @override
+  String get mapSearchSearching => 'מחפשים בכל המפה…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מסעדות במקומות אחרים במפה',
+      two: 'שתי מסעדות במקומות אחרים במפה',
+      one: 'מסעדה אחת במקום אחר במפה',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'ליד $place';
+  }
+
+  @override
+  String get mapSearchMore => 'יש עוד מסעדות מתאימות. אפשר להקליד עוד מהשם.';
+
+  @override
+  String get mapSearchNone => 'אין במפה מסעדה בשם הזה.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'לא הצלחנו לחפש בכל המפה. $reason';
+  }
+
+  @override
   String get mapFiltersButton => 'סינון';
 
   @override
@@ -2581,7 +2675,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'הבעלים של Komeet בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
+      'הבעלים של Komeet בודקים כל דיווח. נשמרים מה דיווחתם ומה הסיבה, ולא מי דיווח. אם אתם מחוברים ומדווחים על משפט של סועד, נשלח גם אישור ההתחברות שלכם, רק כדי לבדוק אם החשבון סומן כאמין.';
 
   @override
   String get reportReasonIncorrect => 'מקום, שם או תפריט שגויים';
@@ -3000,11 +3094,15 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'טיפים, דירוגים והצעות לשינוי נכנסים למפה המשותפת דרך החשבון שלך. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInPrivacy =>
       'התרומות שלך מוצגות עם כינוי שבחרת, או בלי שם בכלל. אף פעם לא השם האמיתי או האימייל שלך.';
+
+  @override
+  String get accountSignInLegal =>
+      'שירות ההתחברות של Google שומר את כתובת האימייל שלך. השרת של Komeet לא שומר אותה. חשבון מיועד לבני 14 ומעלה, ומתחת לגיל 18 צריך אישור של הורה או אפוטרופוס.';
 
   @override
   String get accountContinueGoogle => 'המשך עם Google';
@@ -3055,7 +3153,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון והכינוי שלך יימחקו מהשרת של Komeet, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון והכינוי שלך יימחקו מהשרת של Komeet, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. הפרטים יכולים להישאר בגיבויים של Komeet עד 4 שבועות. לפי Google, המחיקה המלאה אצלה יכולה לקחת עד 180 יום. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
@@ -3341,7 +3439,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
+      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. נשלחים המסעדה, המנה ומספר אקראי שנוצר במכשיר הזה, כדי שכל מכשיר ייספר פעם אחת. השם שלכם לא נשלח, ואחרי השליחה אי אפשר לבטל. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
 
   @override
   String get dishConfirmPrivacyShared =>
