@@ -33,6 +33,16 @@ die() {
 [[ -n "${KETOCLUB_BACKEND_URL:-}" ]] ||
   die "set KETOCLUB_BACKEND_URL to the backend's https URL (docs/DEPLOY_WEB.md)"
 
+case "${KETOCLUB_DIET_PREFERENCES:-false}" in
+true)
+  # The privacy text must say who receives the dishes (#812, #842).
+  [[ -n "${KETOCLUB_FACTS_PROVIDER:-}" ]] ||
+    die "KETOCLUB_DIET_PREFERENCES=true needs KETOCLUB_FACTS_PROVIDER, the company that receives the dishes (docs/DEPLOY_CLOUD_RUN.md, section 18)"
+  ;;
+false) ;;
+*) die "KETOCLUB_DIET_PREFERENCES must be true, false or unset" ;;
+esac
+
 command -v flutter >/dev/null || die "flutter is not on the PATH"
 flutter --version
 flutter config --no-analytics >/dev/null
