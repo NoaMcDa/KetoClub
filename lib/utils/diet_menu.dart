@@ -213,7 +213,7 @@ DietMenuReport judgeByPreferences(
     // Two preferences can ask for the same thing; it is said once.
     final hebrew = ClassificationRules.isHebrewDish(dish);
     final script = <String>{
-      for (final line in lines)
+      for (final line in _saidOnce(lines, record, dish))
         if (hebrew) line.he else line.en,
     };
     dishes.add(
@@ -345,22 +345,114 @@ const Set<DietActionKind> _starchKinds = <DietActionKind>{
   DietActionKind.withoutTopping,
 };
 
+/// What a waiter line speaks of when it does not name the food.
+enum _About { bread, plate, topping, side, sweetSauce }
+
 /// One line to say to the waiter, in both of the languages a menu can be
 /// in.
 class _WaiterLine {
-  const new({required this.en, required this.he, this.isQuestion = false});
+  const new({
+    required this.en,
+    required this.he,
+    this.isQuestion = false,
+    this.about,
+    this.leavesOut,
+    this.words = '',
+  });
 
   final String en;
   final String he;
 
   /// Whether it asks about the dish instead of changing it.
   final bool isQuestion;
+
+  /// What a general line is about; null for any other.
+  final _About? about;
+
+  /// The group whose food the line leaves out, when it does.
+  final FactGroup? leavesOut;
+
+  /// The menu's words for that food, or empty.
+  final String words;
+}
+
+/// The words of a bread around or under the food.
+final RegExp _bread = RegExp(
+  "לחמני|לחמית|לחם|פיתה|פיתות|לאפה|באגט|בגט|בייגל|בריוש|חלה|טוסט|ג'בט|פוקצ"
+  r'|טורטי|\b(?:buns?|breads?|pitas?|laffa|baguettes?|bagels?|brioche'
+  r'|challah|toast|ciabatta|focaccia|tortillas?|rolls?)\b',
+  caseSensitive: false,
+);
+
+/// Crumbs in a coating or on top, which are not that bread.
+final RegExp _crumbs = RegExp(
+  'פירורי לחם|bread ?crumbs?',
+  caseSensitive: false,
+);
+
+/// A starch that holds no grain, so no line about grains names it.
+final RegExp _potato = RegExp(
+  "תפוח(?:י)? ?אדמה|תפו[\"״]א|פירה|בטטה|צ[׳']יפס|potato|mash|fries|chips",
+  caseSensitive: false,
+);
+
+/// The groups whose food can be the starch under or over a dish.
+const Set<FactGroup> _starches = {...breadGroups, FactGroup.legumes};
+
+/// [lines] without the general ones that say again what a line naming the
+/// food says: "without the bread" beside "without the bun".
+///
+/// Only a general line is ever left out, so no food goes unnamed.
+List<_WaiterLine> _saidOnce(
+  List<_WaiterLine> lines,
+  DishFacts facts,
+  Dish dish,
+) {
+  final named = lines.where((line) => line.words.isNotEmpty);
+  final grains = named.where((line) => breadGroups.contains(line.leavesOut));
+  // With bread, a side or another starch in the dish too, the grain named
+  // may not be all of it.
+  final toppingIsGrain =
+      !facts.carbFacts.contains(CarbFact.inBread) &&
+      !facts.carbFacts.contains(CarbFact.fixedCarbSide) &&
+      _starches.every((group) {
+        final words = facts.evidence[group] ?? '';
+        return words.isEmpty ||
+            // What the dish is made of is not a topping: tofu, a bean stew.
+            facts.roleOf(group) == FactRole.core ||
+            named.any((line) => line.words.contains(words));
+      }) &&
+      !facts.potato &&
+      !_potato.hasMatch('${dish.name} ${dish.description}');
+  final said = <_About>{
+    if (lines.any((line) => line.about == _About.plate) ||
+        grains.any(
+          (line) => _bread.hasMatch(line.words.replaceAll(_crumbs, '')),
+        ))
+      _About.bread,
+    if (toppingIsGrain && grains.isNotEmpty) _About.topping,
+    if (named.any(
+      (line) =>
+          line.leavesOut == FactGroup.addedSugar ||
+          line.leavesOut == FactGroup.honey,
+    ))
+      _About.sweetSauce,
+  };
+  // Keto and low carb each have their own words for a side and a topping:
+  // the first of the two is enough.
+  bool isNew(_About? about) =>
+      about == null || about == _About.plate || said.add(about);
+  return <_WaiterLine>[
+    for (final line in lines)
+      if (isNew(line.about)) line,
+  ];
 }
 
 const _WaiterLine _askForPlate = _WaiterLine(
   en: dietAskForPlateEn,
   he: dietAskForPlateHe,
   isQuestion: true,
+  about: _About.plate,
 );
 
 const _WaiterLine _askContents = _WaiterLine(
@@ -384,6 +476,14 @@ List<_WaiterLine> _waiterLines(DishFacts facts, DietAnswer answer) =>
       ],
     };
 
+/// What Keton's general lines are about, by their fact.
+final Map<String, _About> _ketoAbout = <String, _About>{
+  CarbFact.inBread.wire: _About.bread,
+  CarbFact.fixedCarbSide.wire: _About.side,
+  CarbFact.carbBaseOrTopping.wire: _About.topping,
+  CarbFact.sweetSauceSeparable.wire: _About.sweetSauce,
+};
+
 /// Keton's own lines: one for each fact that has one, one question for each
 /// check, or the general question when there is neither.
 List<_WaiterLine> _ketoLines(DishFacts facts) {
@@ -398,7 +498,11 @@ List<_WaiterLine> _ketoLines(DishFacts facts) {
           facts.bread == DishBread.askForPlate)
         _askForPlate
       else if (carbFacts.contains(key))
-        _WaiterLine(en: en, he: ketonWaiterLinesHe[key]!),
+        _WaiterLine(
+          en: en,
+          he: ketonWaiterLinesHe[key]!,
+          about: _ketoAbout[key],
+        ),
     for (final MapEntry(:key, value: en) in ketonHiddenCarbQuestionsEn.entries)
       if (carbFlags.contains(key))
         _WaiterLine(
@@ -426,28 +530,67 @@ bool _offersPlate(DishFacts facts, FactGroup? group) =>
     (facts.roleOf(FactGroup.grains) == FactRole.none ||
         facts.optionExists.contains(FactGroup.grains));
 
+/// Where the menu's words for a group are when it has none of its own: words
+/// that show several of these are written once, under the first
+/// (`backend/app/facts_model/prompt.md`, `evidence`).
+const Map<FactGroup, List<FactGroup>> _wordsUnder = {
+  FactGroup.grains: [FactGroup.gluten],
+  FactGroup.refinedGrain: [FactGroup.gluten, FactGroup.grains],
+  FactGroup.processedMeat: [FactGroup.meat],
+  FactGroup.shellfish: [FactGroup.fishSeafood],
+};
+
+/// The menu's words for what [action] is about, or empty.
+String _wordsOf(DishFacts facts, DietWaiterAction action) {
+  final group = action.group;
+  if (group == null) return action.evidence;
+  // In another role it is another food: sausage in a beef burger.
+  final shared = <String>[
+    for (final other in _wordsUnder[group] ?? const <FactGroup>[])
+      if (facts.roleOf(other) == facts.roleOf(group))
+        if (facts.evidence[other] case final String words when words.isNotEmpty)
+          words,
+  ];
+  if (shared.isEmpty) return action.evidence;
+  if (action.evidence.isEmpty) return shared.first;
+  // All gluten is a grain, so a bun beside corn is named with it.
+  return group == FactGroup.grains && !action.evidence.contains(shared.first)
+      ? '${shared.first}, ${action.evidence}'
+      : action.evidence;
+}
+
 /// [template] with the dish's own words for what [action] is about, which
 /// are in the menu's language already, or else the group's name.
 String _filled(
   String template,
+  DishFacts facts,
   DietWaiterAction action,
   Map<String, String> names,
-) => template.replaceFirst(
-  dietEvidencePlaceholder,
-  action.evidence.isEmpty ? names[action.group?.wire]! : action.evidence,
-);
+) {
+  final words = _wordsOf(facts, action);
+  return template.replaceFirst(
+    dietEvidencePlaceholder,
+    words.isEmpty ? names[action.group?.wire]! : words,
+  );
+}
 
 _WaiterLine _actionLine(DishFacts facts, DietWaiterAction action) {
   final key = action.group?.wire;
   String fill(String template, Map<String, String> names) =>
-      _filled(template, action, names);
+      _filled(template, facts, action, names);
   return switch (action.kind) {
     DietActionKind.without => _WaiterLine(
       en: fill(dietWithoutEn, dietGroupNamesEn),
       he: fill(dietWithoutHe, dietGroupNamesHe),
+      leavesOut: action.group,
+      words: _wordsOf(facts, action),
     ),
     DietActionKind.choose when _offersPlate(facts, action.group) =>
-      const _WaiterLine(en: dietChoosePlateEn, he: dietChoosePlateHe),
+      const _WaiterLine(
+        en: dietChoosePlateEn,
+        he: dietChoosePlateHe,
+        about: _About.plate,
+      ),
     DietActionKind.choose => _WaiterLine(
       en: fill(dietChooseEn, dietGroupNamesEn),
       he: fill(dietChooseHe, dietGroupNamesHe),
@@ -462,14 +605,17 @@ _WaiterLine _actionLine(DishFacts facts, DietWaiterAction action) {
     DietActionKind.withoutBread => _WaiterLine(
       en: ketonWaiterLinesEn[CarbFact.inBread.wire]!,
       he: ketonWaiterLinesHe[CarbFact.inBread.wire]!,
+      about: _About.bread,
     ),
     DietActionKind.swapSide => const _WaiterLine(
       en: dietSwapSideEn,
       he: dietSwapSideHe,
+      about: _About.side,
     ),
     DietActionKind.withoutTopping => const _WaiterLine(
       en: dietWithoutToppingEn,
       he: dietWithoutToppingHe,
+      about: _About.topping,
     ),
   };
 }
@@ -480,16 +626,19 @@ const _WaiterLine _mayBeOnPlate = _WaiterLine(
   en: dietMayBeOnPlateEn,
   he: dietMayBeOnPlateHe,
   isQuestion: true,
+  about: _About.bread,
 );
 const _WaiterLine _maySwapSide = _WaiterLine(
   en: dietMaySwapSideEn,
   he: dietMaySwapSideHe,
   isQuestion: true,
+  about: _About.side,
 );
 const _WaiterLine _mayBeWithoutTopping = _WaiterLine(
   en: dietMayBeWithoutToppingEn,
   he: dietMayBeWithoutToppingHe,
   isQuestion: true,
+  about: _About.topping,
 );
 
 /// What Keton's line for each carb fact becomes, in its lines' order.
@@ -502,6 +651,7 @@ const Map<CarbFact, _WaiterLine> _ketoQuestions = <CarbFact, _WaiterLine>{
     en: dietMayBeWithoutSauceEn,
     he: dietMayBeWithoutSauceHe,
     isQuestion: true,
+    about: _About.sweetSauce,
   ),
   CarbFact.adjustableDrink: _WaiterLine(
     en: dietMayAdjustDrinkEn,
@@ -538,9 +688,11 @@ _WaiterLine _actionQuestion(DishFacts facts, DietWaiterAction action) {
     DietActionKind.choose when _offersPlate(facts, action.group) =>
       _mayBeOnPlate,
     DietActionKind.without || DietActionKind.choose => _WaiterLine(
-      en: _filled(dietMayBeWithoutEn, action, dietGroupNamesEn),
-      he: _filled(dietMayBeWithoutHe, action, dietGroupNamesHe),
+      en: _filled(dietMayBeWithoutEn, facts, action, dietGroupNamesEn),
+      he: _filled(dietMayBeWithoutHe, facts, action, dietGroupNamesHe),
       isQuestion: true,
+      leavesOut: action.group,
+      words: _wordsOf(facts, action),
     ),
     DietActionKind.withoutBread => _mayBeOnPlate,
     DietActionKind.swapSide => _maySwapSide,
