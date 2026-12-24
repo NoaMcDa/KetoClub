@@ -2265,6 +2265,10 @@ Decisions written before D66 call the app KetoClub.
 add a dated note in italics to that file, and change that row's state. Keep the
 earlier text: the file is the record of why.
 
+`DECISIONS.md`, in the root, sums up the important decisions on one page. When
+a new decision changes one of its tables, change that page in the same pull
+request.
+
 | No. | Decision | State |
 |---|---|---|
 | D1 | [Client-only. No backend, no server database](docs/decisions/D01.md) | Partly replaced by [D11](docs/decisions/D11.md), [D24](docs/decisions/D24.md), [D25](docs/decisions/D25.md) |

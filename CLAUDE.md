@@ -194,6 +194,7 @@ address that the web build talks to must be added to
 | The backend | `backend/CLAUDE.md`, then `backend/README.md` for its routes and settings |
 | Keton, the model | `backend/app/model/CLAUDE.md`, `docs/MODEL_RELEASE.md`, `docs/KETON_EVAL.md` |
 | Reading photos and PDFs | `backend/app/reading/CLAUDE.md` |
+| The important decisions on one page | `DECISIONS.md` |
 | Why something is as it is | `docs/decisions/`, indexed in `architecture.md` section 14. "D25" in a comment is `docs/decisions/D25.md` |
 | The design in full | `architecture.md`. Where it and this file disagree, it wins; a later decision wins over both |
 | What is unbuilt or unverified | `docs/STATUS.md` |
