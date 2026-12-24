@@ -74,7 +74,7 @@ SEEDED = {
         "low",
     ),
     "claude-sonnet-5-6": ("anthropic", "claude-sonnet-5-6", 2.0, 10.0, "low"),
-    "gemini-3.8-flash": ("gemini", "gemini-3.8-flash", 0.75, 3.75, "minimal"),
+    "gemini-3.8-flash": ("gemini", "gemini-3.8-flash", 0.75, 3.75, "low"),
 }
 """The seven seeded models with the prices of ``docs/MODEL_COSTS.md``, the
 three asked through the server's own project (D75, D81), and two for the photo
