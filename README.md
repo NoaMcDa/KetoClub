@@ -23,8 +23,8 @@ that name.
   has ever run the app. The web comes first, and the app stores later
   ([D83](docs/decisions/D83.md)).
 - **Keto works today. Twelve more dietary preferences are built and switched off**,
-  because no model has been chosen to read what is in a dish
-  ([D64](docs/decisions/D64.md)). They are: low carb, no added sugar, high protein,
+  because the model chosen to read what is in a dish has not been switched on
+  ([D64](docs/decisions/D64.md), [D93](docs/decisions/D93.md)). They are: low carb, no added sugar, high protein,
   dairy-free, lactose-free, gluten-free, no shellfish, vegetarian, pescatarian, vegan,
   paleo and whole food.
 - **Menus must be in Hebrew.** A menu in another language gets a notice and no answers

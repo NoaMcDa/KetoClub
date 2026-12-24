@@ -19,10 +19,11 @@ the launch is GitHub epic #851.
 
 **The dietary preferences other than keto (D64)**
 
-- The app side and the server route are built and off. No model has been chosen to
-  read the dish facts. Small checks of models ran outside the app on 2026-12-23 and
-  none passed (#836). The app and its server have never sent a paid request. Claude
-  Haiku can be asked through the server's own Google project too, also off (D81).
+- The app side and the server route are built and off. Claude Haiku 5.5 was
+  chosen to read the dish facts on 2026-12-24, after it passed a check that ran outside
+  the app (D93, #836). It must pass once more through the server's own route before it
+  is switched on. The app and its server have never sent a paid request. The route
+  through the server's own Google project is written and off (D81).
 - Keton does not know the new facts, so only a paid model can fill them.
 - The device has rules for keto only. With no facts, the other preferences show no
   verdicts and the reason.
@@ -30,8 +31,8 @@ the launch is GitHub epic #851.
   (D78).
 - With keto chosen alone, the app shows Keton's own analysis, which does not follow
   the bread rule (D80). A build that reads dish facts answers keto from them (D82).
-  It is off, it has run against stand-ins only, and three things wait for the choice
-  of the model: its keto numbers beside Keton's, the expected cost, and the owner's
+  It is off, it has run against stand-ins only, and three things wait before it
+  goes on: the model's keto numbers beside Keton's, the expected cost, and the owner's
   yes to both (#847). The sentence that names the company is a draft.
 
 **Keton**
