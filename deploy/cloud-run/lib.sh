@@ -171,6 +171,21 @@ facts_secret_name() {
   printf 'ketoclub-%s' "$(tr 'A-Z_' 'a-z-' <<<"$1")"
 }
 
+# The secrets that may hold a model's key, one per line: every key the price
+# table names. Which of them exist is the owner's choice.
+facts_key_secrets() {
+  local variable variables
+  variables="$(python3 -c '
+import json, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+print("\n".join(sorted({e["key_env"] for e in table["models"] if e.get("key_env")})))
+' "${BACKEND_DIR}/app/facts_model/prices.json")"
+  for variable in ${variables}; do
+    facts_secret_name "${variable}"
+    echo
+  done
+}
+
 # A YAML single-quoted scalar: the value with every ' doubled.
 yaml_quote() {
   local value="$1"

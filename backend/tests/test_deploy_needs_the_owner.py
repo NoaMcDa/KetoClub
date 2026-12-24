@@ -35,6 +35,13 @@ def test_google_trusts_the_approved_environment_not_a_branch() -> None:
     assert "assertion.ref==" not in guide
 
 
+def test_with_no_bundle_address_the_server_goes_up_without_keton() -> None:
+    build = _WORKFLOW[_WORKFLOW.index("name: Build and push the image") :]
+
+    assert 'if [[ -z "${MODEL_BUNDLE_URL}" ]]; then\n            NO_BUNDLE=1' in build
+    assert build.index("NO_BUNDLE=1") < build.index("MODEL_BUNDLE_TOKEN=")
+
+
 def test_no_other_workflow_can_reach_google() -> None:
     folder = _REPO / ".github/workflows"
     others = [f for f in folder.glob("*.yml") if f.name != "deploy.yml"]

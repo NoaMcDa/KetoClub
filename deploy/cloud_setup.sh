@@ -19,7 +19,8 @@
 #   BILLING_ACCOUNT      the billing account, when there are several
 #   BUDGET_AMOUNT, BUDGET_CURRENCY   the limit, when not billed in dollars
 #   ALERT_EMAIL          where the warnings go
-#   MODEL_BUNDLE_TOKEN   the read key for Keton's files on Hugging Face
+#   MODEL_BUNDLE_TOKEN   the read key for Keton's files on Hugging Face, only
+#                        for a server that carries Keton
 #
 # Each step is four functions: ready_* looks whether it is done, ask_*
 # collects its answers before anything is made, about_* explains it, make_*
@@ -356,8 +357,11 @@ wif_member() {
   echo "principalSet://iam.googleapis.com/projects/$(project_number)/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${GITHUB_REPO}"
 }
 secret_role() { has_role "serviceAccount:$2" "$3" secrets get-iam-policy "$1" --project "${PROJECT_ID}"; }
+# What the server itself reads: the operator's password and a model's key.
+SERVER_SECRETS="${ADMIN_TOKEN_SECRET} $(facts_key_secrets)"
+readonly SERVER_SECRETS
 ready_github() {
-  local role
+  local role secret
   [[ "$(wif_condition)" == "${WIF_CONDITION}" ]] || return 1
   has_role "$(wif_member)" roles/iam.workloadIdentityUser \
     iam service-accounts get-iam-policy "${DEPLOYER_SA}" --project "${PROJECT_ID}" || return 1
@@ -367,19 +371,23 @@ ready_github() {
     has_role "serviceAccount:${DEPLOYER_SA}" "${role}" \
       projects get-iam-policy "${PROJECT_ID}" || return 1
   done
-  secret_role "${TOKEN_SECRET}" "${DEPLOYER_SA}" roles/secretmanager.secretAccessor || return 1
-  if secret_exists "${ADMIN_TOKEN_SECRET}"; then
-    secret_role "${ADMIN_TOKEN_SECRET}" "${DEPLOYER_SA}" roles/secretmanager.viewer &&
-      secret_role "${ADMIN_TOKEN_SECRET}" "${RUNTIME_SA}" roles/secretmanager.secretAccessor
+  if secret_exists "${TOKEN_SECRET}"; then
+    secret_role "${TOKEN_SECRET}" "${DEPLOYER_SA}" roles/secretmanager.secretAccessor || return 1
+  elif [[ -n "${MODEL_BUNDLE_TOKEN:-}" ]]; then
+    return 1
   fi
+  for secret in ${SERVER_SECRETS}; do
+    secret_exists "${secret}" || continue
+    secret_role "${secret}" "${DEPLOYER_SA}" roles/secretmanager.viewer || return 1
+    secret_role "${secret}" "${RUNTIME_SA}" roles/secretmanager.secretAccessor || return 1
+  done
 }
 ask_github() { :; }
 about_github() {
   echo "Makes: a link that lets GitHub upload to this project."
   echo "  Google accepts it only from ${GITHUB_REPO}"
   echo "  and only from its Deploy button, after you approve."
-  echo "  Also keeps the model's download key, locked."
-  echo "  You can paste that key after yes, or skip it."
+  echo "  It also lets the server read the keys you kept here."
   echo "Can it cost money? The link never can. Keeping a few"
   echo "  keys is free (6 a month, then 6 cents each)."
 }
@@ -388,7 +396,7 @@ grant_secret() {
     --member "serviceAccount:$2" --role "$3" --format none
 }
 make_github() {
-  local role provider_action=create-oidc token="${MODEL_BUNDLE_TOKEN:-}"
+  local role secret provider_action=create-oidc token="${MODEL_BUNDLE_TOKEN:-}"
   gcloud services enable --project "${PROJECT_ID}" \
     iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
     cloudresourcemanager.googleapis.com secretmanager.googleapis.com
@@ -415,26 +423,20 @@ make_github() {
     --project "${PROJECT_ID}" --member "$(wif_member)" \
     --role roles/iam.workloadIdentityUser --format none
 
-  if ! secret_exists "${TOKEN_SECRET}"; then
-    if [[ -z "${token}" ]]; then
-      echo "Paste the Hugging Face read key. It stays invisible."
-      printf 'Or press Enter to do it another day: '
-      read -r -s token || true
-      echo
-    fi
-    if [[ -n "${token}" ]]; then
-      printf %s "${token}" | gcloud secrets create "${TOKEN_SECRET}" \
-        --project "${PROJECT_ID}" --data-file=-
-    fi
+  # Only for a server that carries Keton, which the launch does not (D95).
+  if [[ -n "${token}" ]] && ! secret_exists "${TOKEN_SECRET}"; then
+    printf %s "${token}" | gcloud secrets create "${TOKEN_SECRET}" \
+      --project "${PROJECT_ID}" --data-file=-
   fi
   if secret_exists "${TOKEN_SECRET}"; then
     grant_secret "${TOKEN_SECRET}" "${DEPLOYER_SA}" roles/secretmanager.secretAccessor
   fi
-  if secret_exists "${ADMIN_TOKEN_SECRET}"; then
+  for secret in ${SERVER_SECRETS}; do
+    secret_exists "${secret}" || continue
     # GitHub only checks that the server may read it.
-    grant_secret "${ADMIN_TOKEN_SECRET}" "${RUNTIME_SA}" roles/secretmanager.secretAccessor
-    grant_secret "${ADMIN_TOKEN_SECRET}" "${DEPLOYER_SA}" roles/secretmanager.viewer
-  fi
+    grant_secret "${secret}" "${RUNTIME_SA}" roles/secretmanager.secretAccessor
+    grant_secret "${secret}" "${DEPLOYER_SA}" roles/secretmanager.viewer
+  done
 }
 
 # Step 7: the web app's project. No card is what makes it free for good, so
@@ -546,7 +548,6 @@ item "Tell GitHub the names. None is a secret." \
   "GCP_DEPLOY_SA = ${DEPLOYER_SA}" \
   "WEB_PROJECT_ID = ${WEB_PROJECT}" \
   "KETOCLUB_BACKEND_URL = https://${SERVICE}-${number}.${REGION}.run.app" \
-  "MODEL_BUNDLE_URL = the address of Keton's files" \
   "More, all optional: docs/DEPLOY_WEB.md, section 1."
 item "Switch on the web app's hosting." \
   "Open https://console.firebase.google.com" \
@@ -556,15 +557,13 @@ item "Switch on the web app's hosting." \
   "If it offers a paid plan (Blaze), say no."
 item "Keep only the last 10 uploads of the web app." \
   "In Hosting: Release storage settings > 10."
-if ! secret_exists "${TOKEN_SECRET}"; then
-  item "Add the model's download key (you skipped it)." \
-    "Run this script again and paste it at step 6."
-fi
 if ! secret_exists "${ADMIN_TOKEN_SECRET}"; then
   item "Optional: a password for the operator's pages." \
     "First type: gcloud config set project ${PROJECT_ID}" \
     "Then docs/DEPLOY_CLOUD_RUN.md, step 5, and this script again."
 fi
+item "The dish reader's key and its four settings:" \
+  "docs/LAUNCH_SETUP.md, steps 8 to 10."
 item "Google sign-in: docs/ACCOUNTS_SETUP.md."
 item "After the first upload of the server:" \
   "run this script once more (it adds a daily reminder)," \

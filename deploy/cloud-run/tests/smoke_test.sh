@@ -606,16 +606,25 @@ absent "and makes nothing twice" "projects create test-server|budgets create|rep
 
 fresh
 : >"${FAKE_STATE}"
-printf '%s\n' test-server test-web example/app yes 37 yes yes yes "${address}" yes yes "${hf_token}" yes |
+printf '%s\n' test-server test-web example/app yes 37 yes yes yes "${address}" yes yes yes |
   env -u PROJECT_ID -u WEB_PROJECT -u GITHUB_REPO -u ALERT_EMAIL -u MODEL_BUNDLE_TOKEN \
     FAKE_NO_SERVICE=1 FAKE_CURRENCY=ILS "${entry}" >"${work}/out" 2>&1
 expect "everything can be typed; the limit is in the account's money" "budgets create .*--budget-amount 37 "
 expect "up to the last step" "projects add-iam-policy-binding test-web"
 fresh
 : >"${FAKE_STATE}"
-printf 'yes\nyes\nyes\nyes\nyes\nyes\n\nyes\n' | env "${who[@]}" MODEL_BUNDLE_TOKEN= "${entry}" >"${work}/out" 2>&1
-absent "the download key can wait" "secrets create"
-check "and is then in the last list" last_list_says "download key"
+answers 7 | env "${who[@]}" MODEL_BUNDLE_TOKEN= "${entry}" >"${work}/out" 2>&1
+absent "without Keton no download key is asked for or kept" "secrets create|model-bundle-token .*--role"
+check "the last list names the dish reader's key" last_list_says "docs/LAUNCH_SETUP.md, steps 8 to 10"
+fresh
+env "${who[@]}" MODEL_BUNDLE_TOKEN= "${entry}" </dev/null >"${work}/out" 2>&1
+check "and nothing is left unfinished" test "$(grep -c 'Already done' "${work}/out")" = 7
+echo "secrets create ketoclub-anthropic-api-key --data-file=-" >>"${FAKE_STATE}"
+fresh
+answers 1 | env "${who[@]}" MODEL_BUNDLE_TOKEN= "${entry}" >"${work}/out" 2>&1
+expect "a model's key made later: GitHub may see that it is there" "secrets add-iam-policy-binding ketoclub-anthropic-api-key .*--member serviceAccount:ketoclub-deployer@.*--role roles/secretmanager.viewer"
+expect "and the server may read it" "secrets add-iam-policy-binding ketoclub-anthropic-api-key .*--member serviceAccount:ketoclub-backend@.*--role roles/secretmanager.secretAccessor"
+absent "GitHub may not" "anthropic-api-key .*ketoclub-deployer@.*secretAccessor"
 unset FAKE_STATE
 
 if ((failures)); then
