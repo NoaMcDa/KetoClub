@@ -37,6 +37,7 @@ import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/contact_controller.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/map_tile_source_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
@@ -110,6 +111,8 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final AccountController _account;
   late final PremiumController _premium;
   late final DietPreferencesController _dietPreferences;
+  HistorySyncController? _historySync;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
@@ -174,6 +177,25 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _dietPreferences.addListener(
       () => _restaurantMap.judgeBy(_dietPreferences.profiles),
     );
+    // The person's history on all their devices (D104), only in a build that
+    // offers it. It reads one local record after the first frame, and sends
+    // nothing until the person switches it on.
+    final sync = dependencies.historySync;
+    if (sync != null) {
+      final historySync = _historySync = HistorySyncController(
+        sync,
+        _account,
+        onSecondDevice: () => unawaited(
+          _premium.noteMilestone(PaywallMilestone.secondDeviceSignIn),
+        ),
+      );
+      _lifecycle = AppLifecycleListener(
+        onHide: () => unawaited(historySync.flush()),
+      );
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(historySync.start()),
+      );
+    }
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
@@ -197,6 +219,8 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _venueSearch.dispose();
     _restaurantMap.dispose();
     _mapTileSource.dispose();
+    _lifecycle?.dispose();
+    _historySync?.dispose();
     _account.dispose();
     _premium.dispose();
     _dietPreferences.dispose();
@@ -233,6 +257,10 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ChangeNotifierProvider<DietPreferencesController>.value(
           value: _dietPreferences,
         ),
+        if (_historySync case final historySync?)
+          ChangeNotifierProvider<HistorySyncController>.value(
+            value: historySync,
+          ),
       ],
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
@@ -432,9 +460,10 @@ Route<void>? generateRoute(
             ),
             // The liked restaurants and marked dishes (issue #655).
             ChangeNotifierProvider<MyPlacesController>(
-              create: (_) => MyPlacesController(
+              create: (context) => MyPlacesController(
                 dependencies.myPlaces,
                 dependencies.visitHistory,
+                context.read<HistorySyncController?>()?.received,
               ),
             ),
           ],
@@ -634,11 +663,12 @@ Route<void>? generateRoute(
             ),
           ),
           // The like, the marked dishes and the usual order (issue #655),
-          // on the device only.
+          // on the device, and with the sync on (D104) in the account too.
           ChangeNotifierProvider<PlaceMemoryController>(
             create: (context) => PlaceMemoryController(
               dependencies.myPlaces,
               dependencies.clock,
+              syncedChanges: context.read<HistorySyncController?>()?.received,
             ),
           ),
           // How many diners each dish worked for, and the share that adds

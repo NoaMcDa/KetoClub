@@ -398,14 +398,14 @@ void main() {
       }
     });
 
-    test('only synced history is not built yet', () {
-      expect(
-        [
-          for (final feature in PremiumFeature.values)
-            if (!premiumFeatureBuilt(feature)) feature,
-        ],
-        <PremiumFeature>[PremiumFeature.syncedHistory],
-      );
+    test('synced history is built only where the build offers it', () {
+      List<PremiumFeature> missing({required bool syncOffered}) => [
+        for (final feature in PremiumFeature.values)
+          if (!premiumFeatureBuilt(feature, syncOffered: syncOffered)) feature,
+      ];
+
+      expect(missing(syncOffered: false), [PremiumFeature.syncedHistory]);
+      expect(missing(syncOffered: true), isEmpty);
     });
   });
 }

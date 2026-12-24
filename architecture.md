@@ -142,7 +142,8 @@ services (§18).
 | | Keton's prediction log, with nothing about a person (off by default) | 90 days |
 | | What the paid model cost, one number a month | Kept |
 
-What a person read, liked or noted stays on their device (D45). §11 says what
+What a person read, liked or noted stays on their device (D45), unless a signed-in
+person switches on sync between their devices (D104, off by default). §11 says what
 leaves it. §6.4 describes the stores in detail.
 
 ### 2.3 Approved and not built
@@ -451,7 +452,9 @@ ketoclub/
 │   │   │   ├── auth_service.dart         # interface + sealed results + UnavailableAuthService
 │   │   │   ├── firebase_config.dart      # the KETOCLUB_FIREBASE_* defines, parsed (pure)
 │   │   │   ├── firebase_auth_service.dart # the ONLY file importing firebase_*, google_sign_in, sign_in_with_apple
-│   │   │   └── account_client.dart       # interface + BackendAccountClient; the ONLY file naming `/v1/me` or sending `Authorization`
+│   │   │   ├── account_requests.dart     # sends the person's own requests with their token (`/v1/me`, `/v1/me/history`)
+│   │   │   ├── account_client.dart       # interface + BackendAccountClient; the ONLY file naming `/v1/me`
+│   │   │   └── history_client.dart       # interface + BackendHistoryClient; the ONLY file naming `/v1/me/history` (D104)
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
 │   │   │   ├── menu_repository.dart      # interface + CachedMenuRepository (cache-first, adapter registry)
 │   │   │   ├── platform_menu_adapter.dart# interface: fetch(VenueRef) → MenuFetchResult
@@ -569,7 +572,9 @@ ketoclub/
     │   │                                 # website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32; text_menu: D69);
     │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539);
     │   │                                 # D47: map_tiles (GET /v1/map/tiles/{cell}, /v1/map/clusters/{cell4});
-    │   │                                 # D101: map_search (GET /v1/map/search)
+    │   │                                 # D101: map_search (GET /v1/map/search);
+    │   │                                 # D104: history (/v1/me/history)
+    │   ├── history/                      # D104: the items and their merge, who may sync, the store
     │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
     │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D39);
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
@@ -1809,6 +1814,7 @@ fields and are not modelled until then.
 | **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
 | **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | none since D74 | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **Komeet backend — map search** (D101) | `GET {KETOCLUB_BACKEND_URL}/v1/map/search?name=` | none | D101 | `{pins: [as a tile's], more}`: at most 10 restaurants by name, from a list in memory; `Cache-Control: no-store`; 400 `badResponse` under two letters or over 80 characters. The name is in no log line |
+| **Komeet backend — the person's history** (D104) | `GET`, `POST`, `DELETE {KETOCLUB_BACKEND_URL}/v1/me/history` | the Firebase ID token; App Check on the POST | #658 | `{account, copy_id, stopped, items}`. 503 `notConfigured` unless `HISTORY_SYNC` is on, 409 `otherAccount`, 403 `passRequired`, 413 `historyFull`. Off by default |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
@@ -2069,10 +2075,12 @@ device, what the server keeps, and the rules that hold both.
 | "It worked" is shared | The restaurant, the dish, and the anonymous install id, so that one install counts once (D54). The server keeps a one-way mark and never the id. No other request carries the id (D74) | Komeet's server |
 | A report or a suggestion is sent | Its content. A suggestion needs an account, so the sign-in token goes too. A report needs none, and carries the token only when the person is signed in | Komeet's server |
 | Someone signs in | What Google's sign-in asks for | Google |
+| Sync between devices is on (off by default, and the person's own switch; D104) | The restaurants they liked, the dishes they marked with the note and the line for the waiter, their usual orders and their notes, and the sign-in token | Komeet's server |
 | The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it | Komeet's server, which asks that company |
 
-The device's exact position never leaves it. The preferences a person chose, and what
-they liked, opened or noted, are never sent. There are no analytics. With App Check on,
+The device's exact position never leaves it. The preferences a person chose and the
+menus they opened are never sent. What they liked, marked or noted is sent only with
+sync on (D104). There are no analytics. With App Check on,
 a write also carries a short-lived token from Google, which shows that the request came
 from the real app (D52).
 
@@ -2084,6 +2092,9 @@ from the real app (D52).
 - **A contributor's profile** (D50): the Firebase id, a nickname or none, and the date.
   No email, no real name and no photo. Deleting the account deletes it. The person's
   contributions stay, with no name (D58).
+- **The copy that sync keeps** (D104), only for a person who switched it on: what they
+  liked, marked and noted, under their Firebase id. It goes when they delete it or the
+  account, and 90 days after a pass ends.
 - **Reports, suggestions and the review log** (D57, D58). A report holds nothing about
   its sender. No answer and no log line shows a Firebase id.
 - **Counts of dishes that worked** (D54).
@@ -2354,6 +2365,7 @@ earlier text: the file is the record of why.
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
 | D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
 | D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force; nothing is deployed |
+| D104 | [A signed-in person's history is the same on all their devices, if they switch it on](docs/decisions/D104.md) | In force; off by default. Amends D45 |
 
 ---
 
@@ -2477,8 +2489,8 @@ The order of what is left is the epic, #851. In short:
    stated first (D65).
 3. **Measure the hosted server** (#838), then remove the SQL store (D84).
 4. **The launch on the web** (D83, `docs/RELEASE.md`).
-5. **After the launch:** the paid pass (D97), the app stores, and sync between devices
-   (#658).
+5. **After the launch:** the paid pass (D97), the app stores, and switching on sync
+   between devices (#658, D104).
 
 `docs/STATUS.md` lists every part that is not built or not verified. The order in which
 the project was built until December 2026 is in this section's older text (git,

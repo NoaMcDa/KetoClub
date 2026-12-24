@@ -143,6 +143,8 @@ async def delete_me(
     no nickname is shown with them. Dish confirmations (D54) never had
     one."""
     await _users(request).delete(user.uid)
+    # The synced history goes with the account (D104).
+    await request.app.state.history.delete(user.uid)
     contributions: ContributionRepository | None = getattr(
         request.app.state, "contributions", None
     )

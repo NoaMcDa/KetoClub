@@ -2,14 +2,15 @@
 /// the dishes that worked or did not work for them there, the line they
 /// said to the waiter, and one usual order per restaurant.
 ///
-/// **It stays on the device.** Like the visit history (D23) and the notes
-/// on dishes (D8), this is something the person chose to keep for
-/// themselves: nothing in it is sent to Komeet's server, the shared menu
-/// store or a log. It is read and written only by the controllers behind
-/// the My places tab, the menu screen and Settings, and kept in a Hive box
-/// on the device, nowhere else (`test/architecture/my_places_local_test`
-/// pins that no network code imports this library). Sync waits for
-/// accounts (#658).
+/// **It stays on the device, unless the person switches the sync on.** Like
+/// the notes on dishes (D8), this is something the person chose to keep for
+/// themselves: nothing in it is sent to the shared menu store or a log. It is
+/// read and written only by the controllers behind the My places tab, the
+/// menu screen and Settings, and kept in a Hive box on the device
+/// (`test/architecture/my_places_local_test` pins that no network code
+/// imports this library). In a build that offers the sync, a signed-in person
+/// may switch it on, and `HistorySyncController` alone then sends it, to
+/// their own account (architecture.md D104, #658).
 ///
 /// **A dish is known by its category and name, normalised**
 /// ([dishMemoryKey]): a menu refreshed from its platform gives a dish a
@@ -405,7 +406,7 @@ final class PlaceMemory {
 }
 
 /// On-device storage for one [PlaceMemory] per menu (issue #655). See
-/// this library's doc comment: it never leaves the device.
+/// this library's doc comment for when it leaves the device.
 ///
 /// Every method never throws: a storage failure reads back as "nothing
 /// kept" and a failed write is dropped, so a broken store degrades the
@@ -422,6 +423,15 @@ abstract interface class MyPlacesStore {
   /// Stores [memory] in place of any memory for the same ref, or removes
   /// that memory when [memory] keeps nothing ([PlaceMemory.isEmpty]).
   Future<void> write(PlaceMemory memory);
+
+  /// Stores what [change] makes of the memory kept for [ref] now, or of an
+  /// empty one when there is none. A change goes through here rather than
+  /// through a [read] and a [write], so that it never undoes what another
+  /// device's sync wrote in between (architecture.md D104).
+  Future<void> update(
+    VenueRef ref,
+    PlaceMemory Function(PlaceMemory memory) change,
+  );
 
   /// Removes every memory.
   Future<void> clear();
@@ -477,7 +487,11 @@ final class HiveMyPlacesStore implements MyPlacesStore {
   @override
   Future<PlaceMemory?> read(VenueRef ref) async {
     final box = await _boxOrNull();
-    if (box == null) return null;
+    return box == null ? null : _kept(box, ref);
+  }
+
+  /// What [box] keeps of [ref], or null.
+  static PlaceMemory? _kept(Box<String> box, VenueRef ref) {
     try {
       return _decode(box.get(storageKeyFor(ref)));
       // A broken box is a miss, never a throw.
@@ -501,9 +515,18 @@ final class HiveMyPlacesStore implements MyPlacesStore {
   }
 
   @override
-  Future<void> write(PlaceMemory memory) async {
+  Future<void> write(PlaceMemory memory) => update(memory.ref, (_) => memory);
+
+  @override
+  Future<void> update(
+    VenueRef ref,
+    PlaceMemory Function(PlaceMemory memory) change,
+  ) async {
     final box = await _boxOrNull();
     if (box == null) return;
+    // Nothing waits between the read and the write (Hive answers both from
+    // memory), so two changes asked for at once both land.
+    final memory = change(_kept(box, ref) ?? PlaceMemory(ref: ref));
     final key = storageKeyFor(memory.ref);
     try {
       if (memory.isEmpty) {
@@ -547,6 +570,12 @@ final class NoMyPlacesStore implements MyPlacesStore {
 
   @override
   Future<void> write(PlaceMemory memory) async {}
+
+  @override
+  Future<void> update(
+    VenueRef ref,
+    PlaceMemory Function(PlaceMemory memory) change,
+  ) async {}
 
   @override
   Future<void> clear() async {}

@@ -15,6 +15,7 @@ import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/account/firebase_auth_service.dart';
 import 'package:ketoclub/services/account/firebase_config.dart';
+import 'package:ketoclub/services/account/history_client.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/backend_scanned_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
@@ -67,6 +68,7 @@ import 'package:ketoclub/services/restaurant/map_file_tile_service.dart';
 import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
+import 'package:ketoclub/services/storage/history_journal.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/storage/map_tile_source_store.dart';
@@ -76,10 +78,12 @@ import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/paywall_history_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/storage/synced_history_stores.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/utils/public_web_address.dart';
@@ -101,6 +105,10 @@ const String _menuHistoryBoxName = 'menu_history';
 /// The name of the Hive box holding My places (issue #655): the liked
 /// restaurants, the dishes that worked or did not, the usual orders.
 const String _myPlacesBoxName = 'my_places';
+
+/// The name of the Hive box holding what the history sync still has to send
+/// (D104). Opened only in a build that offers the sync.
+const String _historyJournalBoxName = 'history_journal';
 
 /// The name of the Hive box holding the map's tiles (D48): each cell's
 /// last body and `ETag`, bounded by `mapTileCacheMaxEntries`.
@@ -328,6 +336,49 @@ const String _configuredPremium = String.fromEnvironment('KETOCLUB_PREMIUM');
 const bool kDietPreferencesEnabled = bool.fromEnvironment(
   'KETOCLUB_DIET_PREFERENCES',
 );
+
+/// Whether this build offers syncing a signed-in person's history between
+/// their devices (D104, issue #658):
+/// `--dart-define=KETOCLUB_HISTORY_SYNC=true`.
+///
+/// Off by default. A released build may turn it on only once the privacy
+/// policy says what the copy holds, and the server has `HISTORY_SYNC` on.
+const bool kHistorySyncEnabled = bool.fromEnvironment('KETOCLUB_HISTORY_SYNC');
+
+/// The history sync (D104) over [places] and [notes], or null in a build
+/// that does not offer it ([enabled]) or has no [backendBase] or no sign-in
+/// ([authService]). Constructing it performs no I/O.
+///
+/// A pure, top-level function so `di_test.dart` can cover every branch.
+HistorySync? historySyncFor({
+  required bool enabled,
+  required Uri? backendBase,
+  required http.Client client,
+  required AuthService authService,
+  required AppCheckTokenProvider appCheck,
+  required MyPlacesStore places,
+  required NotesStore notes,
+  required Clock clock,
+}) {
+  if (!enabled || backendBase == null || !authService.isConfigured) return null;
+  final journal = HiveHistoryJournal(
+    openBox: () async {
+      await Hive.initFlutter();
+      return await Hive.openBox<String>(_historyJournalBoxName);
+    },
+  );
+  return HistorySync(
+    client: BackendHistoryClient(
+      client: client,
+      baseUrl: backendBase,
+      authService: authService,
+      appCheck: appCheck,
+    ),
+    journal: journal,
+    places: SyncedMyPlacesStore(places, journal, clock),
+    notes: SyncedNotesStore(notes, journal, clock),
+  );
+}
 
 /// The company whose model reads the dishes for the preferences (D64,
 /// issue #812), as the privacy text names it:
@@ -622,6 +673,27 @@ AppDependencies buildDependencies() {
     debug: kDebugMode,
   );
 
+  // The liked restaurants, marked dishes and usual orders (issue #655), and
+  // the notes, opened on first use. They stay on the device unless the build
+  // offers the history sync and the person switches it on (D104).
+  final placesOnDevice = HiveMyPlacesStore(
+    openBox: () async {
+      await Hive.initFlutter();
+      return await Hive.openBox<String>(_myPlacesBoxName);
+    },
+  );
+  final notesOnDevice = PrefsNotesStore(load: SharedPreferences.getInstance);
+  final historySync = historySyncFor(
+    enabled: kHistorySyncEnabled,
+    backendBase: backendBase,
+    client: client,
+    authService: authService,
+    appCheck: appCheck,
+    places: placesOnDevice,
+    notes: notesOnDevice,
+    clock: clock,
+  );
+
   const logger = DeveloperLogAppLogger();
   const heuristic = HeuristicMenuClassifier(clock: clock);
   final settingsStore = PrefsSettingsStore(load: SharedPreferences.getInstance);
@@ -716,7 +788,7 @@ AppDependencies buildDependencies() {
       connectivity: connectivity,
     ),
     settingsStore: settingsStore,
-    notesStore: PrefsNotesStore(load: SharedPreferences.getInstance),
+    notesStore: historySync?.notes ?? notesOnDevice,
     clock: clock,
     logger: logger,
     // The same instance the classifier router already pre-checks with
@@ -784,14 +856,10 @@ AppDependencies buildDependencies() {
     scanImprovementClient: backendBase == null
         ? const NoScanImprovementClient()
         : BackendScanImprovementClient(client: client, baseUrl: backendBase),
-    // Opened on first use, like the visit history; it never leaves the
-    // device (issue #655).
-    myPlaces: HiveMyPlacesStore(
-      openBox: () async {
-        await Hive.initFlutter();
-        return await Hive.openBox<String>(_myPlacesBoxName);
-      },
-    ),
+    // Everything that reads or changes them goes through the same two stores
+    // as the sync, or a change would not reach the other devices.
+    myPlaces: historySync?.places ?? placesOnDevice,
+    historySync: historySync,
     // The same service the stored-menu adapters above read through.
     restaurantMapService: restaurantMapService,
     // The map's pins, cell by cell (D48): the backend's tiles routes, kept

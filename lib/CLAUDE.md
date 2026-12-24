@@ -97,8 +97,10 @@ holds the names of removed classes that may not come back.
 - A menu's restaurant is kept in the visit history (`VisitEntry.place`), not on
   the `Menu`. `MenuController.namePlace` is the first upload to the map, and it
   needs a signed-in person and their tick (D46, D62). A rename uploads nothing.
-- "My places" sends nothing. A test lists the files that may import its store
-  (D45).
+- "My places" and the notes are sent only by `HistorySyncController`, when the person
+  switched sync on (D104). A test lists the files that may import the store (D45).
+  Change them only through `MyPlacesStore` and `NotesStore` from `AppDependencies`, or
+  the other devices never hear of it.
 - How a typed name matches a restaurant is `utils/restaurant_name_search.dart`,
   and again `app/services/map_search.py` in the backend. Change both, and add a case
   to `test/fixtures/map/name_search.json`, which both read (D101).

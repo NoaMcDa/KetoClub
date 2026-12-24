@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
@@ -74,10 +76,20 @@ final class RememberedDish {
 /// dishes that did not. The Recent list beside them is `SavedController`'s.
 ///
 /// Reads a [MyPlacesStore] and the [VisitHistoryStore]; writes nothing.
-/// Everything it lists stays on the device. Never throws.
+/// Never throws.
 final class MyPlacesController extends ChangeNotifier {
-  /// Creates a controller over [_store] and [_history].
-  new(this._store, [this._history = const NoVisitHistoryStore()]);
+  /// Creates a controller over [_store] and [_history]. [_syncedChanges]
+  /// tells it that another device's changes reached the store (architecture.md
+  /// D104).
+  new(
+    this._store, [
+    this._history = const NoVisitHistoryStore(),
+    this._syncedChanges,
+  ]) {
+    _syncedChanges?.addListener(_reload);
+  }
+
+  final Listenable? _syncedChanges;
 
   final MyPlacesStore _store;
   final VisitHistoryStore _history;
@@ -91,6 +103,7 @@ final class MyPlacesController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _syncedChanges?.removeListener(_reload);
     _disposed = true;
     super.dispose();
   }
@@ -119,6 +132,11 @@ final class MyPlacesController extends ChangeNotifier {
 
   /// Whether nothing is kept: no like and no dish.
   bool get isEmpty => _liked.isEmpty && _worked.isEmpty && _didNotWork.isEmpty;
+
+  /// Reads again what is on screen; before the first [load] there is nothing.
+  void _reload() {
+    if (_loaded) unawaited(load(showLoading: false));
+  }
 
   /// Reads the store and the history. With [showLoading] false the lists
   /// stay on screen while they are read again.

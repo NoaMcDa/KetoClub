@@ -3257,6 +3257,85 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong on Komeet\'s server. Try again.';
 
   @override
+  String get accountFailurePassRequired =>
+      'Syncing needs a pass that has not ended. What the account already keeps can still be read here.';
+
+  @override
+  String get accountFailureOtherAccount =>
+      'This device synced with another account, so sync was switched off and nothing was mixed. Switch it on again to sync with this account.';
+
+  @override
+  String get accountFailureHistoryFull =>
+      'The account keeps as much as it can. Remove some dishes or notes, then try again.';
+
+  @override
+  String get historySyncTitle => 'Sync between my devices';
+
+  @override
+  String get historySyncWhat =>
+      'Keeps a copy on Komeet\'s server of the restaurants you liked, the dishes you marked, your usual orders and your notes, so that you see them on every device you sign in on. Other users do not see the copy. The menus you opened, your preferences and your position are not sent.';
+
+  @override
+  String get historySyncMedical =>
+      'A note is kept just as you wrote it, so it is better not to write medical details in one.';
+
+  @override
+  String get historySyncWorking => 'Syncing…';
+
+  @override
+  String get historySyncDone => 'Up to date.';
+
+  @override
+  String get historySyncPaused =>
+      'Sync between your devices is on, and waits until you sign in again.';
+
+  @override
+  String get historySyncOffTitle => 'Turn sync off?';
+
+  @override
+  String get historySyncOffBody =>
+      'What is on this device stays. The copy in your account stays too, unless you delete it. Deleting it also stops sync on your other devices, and each of them keeps what it has.';
+
+  @override
+  String get historySyncOffAction => 'Turn off';
+
+  @override
+  String get historySyncOffDeleteAction => 'Turn off and delete the copy';
+
+  @override
+  String get historySyncCopyDeleted => 'The copy in your account is deleted.';
+
+  @override
+  String get historySyncDeleteCopy => 'Delete the copy in my account';
+
+  @override
+  String get historySyncDeleteCopyTitle => 'Delete the copy in your account?';
+
+  @override
+  String get historySyncDeleteCopyBody =>
+      'The copy is deleted from Komeet\'s server and sync stops on your other devices. Each device keeps what it has.';
+
+  @override
+  String get historySyncClearNote =>
+      'Sync is on, so it is switched off first: the copy in your account stays, and so does what is on your other devices.';
+
+  @override
+  String get historySyncAccountDeleteNote =>
+      'The copy that sync keeps in your account is deleted too.';
+
+  @override
+  String get myPlacesIntroSynced =>
+      'Restaurants you liked and what worked for you there. Kept on this device, with a copy in your account.';
+
+  @override
+  String get myPlacesFeedbackPrivacySynced =>
+      'Your answer is kept on this device, with a copy in your account.';
+
+  @override
+  String get dishConfirmPrivacySharedSynced =>
+      'Only that it worked is shared with others, as a count. The rest is kept on this device, with a copy in your account.';
+
+  @override
   String get premiumTitle => 'Komeet Premium';
 
   @override

@@ -46,7 +46,9 @@ the launch is GitHub epic #851.
 
 - Everything that a paid pass needs (D97): a count of new menus for each account, the
   pass itself, and money kept for the people who paid. Nobody can be charged today.
-- Sync across devices (#658). No store product exists for Premium (D53), and the two
+- Sync across devices (#658, D104) is built and switched off. It has never run with a
+  real sign-in, a real Firestore or two real devices, and the owner has not approved
+  the privacy text for it. No store product exists for Premium (D53), and the two
   in the code are names only.
 - No store product exists for the tips either, and the web build has no tip address
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a

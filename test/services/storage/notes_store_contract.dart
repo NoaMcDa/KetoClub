@@ -114,6 +114,22 @@ void runNotesStoreContract(String name, NotesStore Function() build) {
       expect(await store.read(_venue, 'never_written'), isNull);
     });
 
+    test(
+      'entries holds every note of every menu, and no emptied menu',
+      () async {
+        final store = build();
+        expect(await store.entries(), isEmpty);
+        await store.write(_venue, 'dish_1', 'One.');
+        await store.write(_venue, 'dish_2', 'Two.');
+        await store.write(_otherVenue, 'dish_1', 'Gone.');
+        await store.delete(_otherVenue, 'dish_1');
+
+        expect(await store.entries(), {
+          _venue: {'dish_1': 'One.', 'dish_2': 'Two.'},
+        });
+      },
+    );
+
     test('delete does not affect other venues', () async {
       final store = build();
       await store.write(_venue, 'dish_1', 'This venue.');

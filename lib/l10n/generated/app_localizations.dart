@@ -4895,6 +4895,138 @@ abstract class AppLocalizations {
   /// **'Something went wrong on Komeet\'s server. Try again.'**
   String get accountFailureBadResponse;
 
+  /// The history sync (architecture.md D104): the pass ended, so nothing new is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing needs a pass that has not ended. What the account already keeps can still be read here.'**
+  String get accountFailurePassRequired;
+
+  /// The history sync (architecture.md D104): someone else signed in on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This device synced with another account, so sync was switched off and nothing was mixed. Switch it on again to sync with this account.'**
+  String get accountFailureOtherAccount;
+
+  /// The history sync (architecture.md D104): the backend's limit for one account.
+  ///
+  /// In en, this message translates to:
+  /// **'The account keeps as much as it can. Remove some dishes or notes, then try again.'**
+  String get accountFailureHistoryFull;
+
+  /// The switch in Settings' account group (architecture.md D104).
+  ///
+  /// In en, this message translates to:
+  /// **'Sync between my devices'**
+  String get historySyncTitle;
+
+  /// Under the sync switch, before and after it is on: what is sent and what is not.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps a copy on Komeet\'s server of the restaurants you liked, the dishes you marked, your usual orders and your notes, so that you see them on every device you sign in on. Other users do not see the copy. The menus you opened, your preferences and your position are not sent.'**
+  String get historySyncWhat;
+
+  /// Under the sync switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A note is kept just as you wrote it, so it is better not to write medical details in one.'**
+  String get historySyncMedical;
+
+  /// The sync switch's status line while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get historySyncWorking;
+
+  /// The sync switch's status line after a sync that worked.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date.'**
+  String get historySyncDone;
+
+  /// Shown in Settings while signed out on a device with the sync on.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync between your devices is on, and waits until you sign in again.'**
+  String get historySyncPaused;
+
+  /// The dialog behind switching the sync off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sync off?'**
+  String get historySyncOffTitle;
+
+  /// The dialog behind switching the sync off.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on this device stays. The copy in your account stays too, unless you delete it. Deleting it also stops sync on your other devices, and each of them keeps what it has.'**
+  String get historySyncOffBody;
+
+  /// Switches the sync off and keeps the account's copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get historySyncOffAction;
+
+  /// Switches the sync off and deletes the account's copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off and delete the copy'**
+  String get historySyncOffDeleteAction;
+
+  /// Shown after the copy was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy in your account is deleted.'**
+  String get historySyncCopyDeleted;
+
+  /// A row under the sync switch while the sync is off on this device: another device may still have made a copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the copy in my account'**
+  String get historySyncDeleteCopy;
+
+  /// The dialog behind the row that deletes the copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the copy in your account?'**
+  String get historySyncDeleteCopyTitle;
+
+  /// The dialog behind the row that deletes the copy.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy is deleted from Komeet\'s server and sync stops on your other devices. Each device keeps what it has.'**
+  String get historySyncDeleteCopyBody;
+
+  /// Added to the dialog that clears the saved menus, while the sync is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is on, so it is switched off first: the copy in your account stays, and so does what is on your other devices.'**
+  String get historySyncClearNote;
+
+  /// Added to the dialog that deletes the account, in a build that offers the sync.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy that sync keeps in your account is deleted too.'**
+  String get historySyncAccountDeleteNote;
+
+  /// In place of myPlacesIntro while the sync is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants you liked and what worked for you there. Kept on this device, with a copy in your account.'**
+  String get myPlacesIntroSynced;
+
+  /// In place of myPlacesFeedbackPrivacy while the sync is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer is kept on this device, with a copy in your account.'**
+  String get myPlacesFeedbackPrivacySynced;
+
+  /// In place of dishConfirmPrivacyShared while the sync is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Only that it worked is shared with others, as a count. The rest is kept on this device, with a copy in your account.'**
+  String get dishConfirmPrivacySharedSynced;
+
   /// DRAFT copy, not yet signed off by the owner (issue #664). The paywall's title and the Settings row that opens it.
   ///
   /// In en, this message translates to:
@@ -4955,7 +5087,7 @@ abstract class AppLocalizations {
   /// **'What Premium adds'**
   String get paywallFeaturesHeading;
 
-  /// DRAFT copy (issue #664). Synced history (#658), not built yet.
+  /// DRAFT copy (issue #664). Synced history (#658, architecture.md D104).
   ///
   /// In en, this message translates to:
   /// **'Your history backed up, and on all your devices'**
