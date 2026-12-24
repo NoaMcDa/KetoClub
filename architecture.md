@@ -2362,7 +2362,7 @@ earlier text: the file is the record of why.
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; nothing is deployed |
 | D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
 | D97 | [Komeet will charge for reading new menus, and the map stays free](docs/decisions/D97.md) | In force; the count and the pass are built and off ([D105](docs/decisions/D105.md)), nothing is on sale |
-| D98 | [Which sauces are asked about sugar](docs/decisions/D98.md) | In force; off by default with the facts engine; two questions to the owner are open |
+| D98 | [Which sauces are asked about sugar](docs/decisions/D98.md) | In force; off by default with the facts engine |
 | D99 | [The sixth wording of the instructions to the model, not measured](docs/decisions/D99.md) | In force; not measured; off by default with the facts engine |
 | D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |

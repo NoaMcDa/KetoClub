@@ -2203,8 +2203,8 @@ Five places of D89 where a ruling and a row of the unit table disagree, and the
 row stands (`docs/decisions/D89.md`), and whether gnocchi counts as a flour food,
 which she asked the nutrition expert to confirm.
 
-Three questions of the page on sauces (`docs/decisions/D98.md`): whether the rule of
-4.11 suits her, and, asked again, whether a tomato sauce and a marinade are asked about.
+Settled on 2026-12-24: the sauce rule of 4.11 is in force, and neither a tomato sauce
+nor a plain marinade is asked about (`docs/decisions/D98.md`).
 
 ---
 
