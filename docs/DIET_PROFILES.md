@@ -738,7 +738,7 @@ than honey.
 | Who is asked | No added sugar, whole food and paleo. It is a spoon in a pan, so the sauces that D98 adds raise no carb flag, and keto and low carb answer as before. A sauce that raised `check_sugar_or_starch` before still does (coleslaw, a house sauce, an Asian sauce with no description). |
 | On top or cooked in | A balsamic reduction, an onion jam, a chutney or a date syrup dressing: `removable` on top, `core` when it is cooked in (D89). |
 | Cocktails | A liqueur or a sweet vermouth is `core` (**owner's decision**, 2026-12-24), also in a cocktail known by its name, such as a negroni. |
-| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10. She was asked again about the tomato sauce (14% of 73 recipes; 4 of 5 Israeli ones, but they were searched for with the word sugar) and the marinade (38%; 4 of 7). Open; until she answers, decision 10 stands and a marinade counts only with a written sweet word. |
+| Never `possible` | Bread, pickles, a marinade, a plain tomato sauce. They may hold sugar, and asking about them marks most of a menu "ask". The owner's decision 10, kept on 2026-12-24 when she was asked again about the tomato sauce (14% of 73 recipes; 4 of 5 Israeli ones, but they were searched for with the word sugar) and the marinade (38%; 4 of 7). A marinade counts only with a written sweet word. |
 | Granola | Sweetened by its recipe (https://en.wikipedia.org/wiki/Granola): its sugar takes the granola's own role. |
 | Kebab and meatballs | `none`. Two kebab recipes were read (Makor Rishon; https://www.bhol.co.il/news/1673768). One adds a spoon of date syrup, the other no sweetener. One recipe of two is not a usual practice. |
 | Dried fruit used to sweeten | **Unknown** as a menu rule. The EU wording would count it; whole dried fruit in a dish is not counted here (the owner's decision 11). |
@@ -2203,8 +2203,8 @@ Five places of D89 where a ruling and a row of the unit table disagree, and the
 row stands (`docs/decisions/D89.md`), and whether gnocchi counts as a flour food,
 which she asked the nutrition expert to confirm.
 
-Three questions of the page on sauces (`docs/decisions/D98.md`): whether the rule of
-4.11 suits her, and, asked again, whether a tomato sauce and a marinade are asked about.
+Settled on 2026-12-24: the sauce rule of 4.11 is in force, and neither a tomato sauce
+nor a plain marinade is asked about (`docs/decisions/D98.md`).
 
 ---
 
