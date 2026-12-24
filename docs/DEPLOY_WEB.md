@@ -213,7 +213,8 @@ Identity Services script. The map's real tiles and Photon were not reachable
 there. The first load, with the browser slowed to a phone's: 25 seconds until
 the app shows on a slow 4G connection (1.6 Mbps), 7 on a good one (9 Mbps),
 and 3 to 4 on a return visit. CanvasKit (2.0 MB) and the app's code (1.5 MB)
-are most of it, and 13 font files another 0.6 MB.
+are most of it, and 13 font files another 0.6 MB. (Two of Rubik's four weights
+were removed after this measurement, about 0.15 MB.)
 
 On the same day, a build with the new `firebase.json` in Firebase's own
 Hosting emulator (`firebase-tools` 15.39.0): `/`, a menu's address and a
