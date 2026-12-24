@@ -132,6 +132,7 @@ void main() {
         'search of its build goes (D61)', () {
       expect(termsLocationParagraphs(_en, backendConfigured: true), [
         _en.termsLocationMap,
+        _en.termsMapSearchServer,
         _en.termsStreetSearchServer,
       ]);
       expect(termsLocationParagraphs(_en, backendConfigured: false), [
@@ -145,6 +146,9 @@ void main() {
           'relies on', () {
         // No device asks Wolt about the position any more (D61).
         expect(l10n.termsLocationMap, isNot(contains('Wolt')));
+        // The map's search by name goes to Komeet's server alone (D98).
+        expect(l10n.termsMapSearchServer, contains('Komeet'));
+        expect(l10n.termsMapSearchServer, isNot(contains('Photon')));
         // The street search names where the typed text goes.
         expect(l10n.termsStreetSearchServer, contains('Photon'));
         expect(l10n.termsStreetSearchDirect, contains('Photon'));
@@ -163,6 +167,7 @@ void main() {
           l10n.termsMenusTurnOff(l10n.settingsAiPrivacy),
           l10n.termsMenusOnDevice,
           l10n.termsLocationMap,
+          l10n.termsMapSearchServer,
         ]) {
           expect(text, isNot(contains('Google')));
           expect(text.toLowerCase(), isNot(contains('phone app')));

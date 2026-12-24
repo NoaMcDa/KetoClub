@@ -223,6 +223,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app asks for your position only when you tap to centre the map on yourself. Your exact position stays on this device, where it moves the map and measures distances; Komeet does not receive or keep it. As for any area you look at, the map then loads the streets and restaurants of the area on screen. A city or street you choose instead is saved on this device only.';
 
   @override
+  String get termsMapSearchServer =>
+      'When you search the map for a restaurant, the name is sent to Komeet\'s server as you type it. The server looks for it among the restaurants on the map and does not keep it.';
+
+  @override
   String get termsStreetSearchServer =>
       'A street search sends what you type to Komeet\'s server and to Photon, an OpenStreetMap search service.';
 
@@ -2255,6 +2259,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapSearchClear => 'Clear the search';
+
+  @override
+  String get mapSearchSearching => 'Searching the whole map…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants elsewhere on the map',
+      one: '1 restaurant elsewhere on the map',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'Near $place';
+  }
+
+  @override
+  String get mapSearchMore => 'More restaurants match. Type more of the name.';
+
+  @override
+  String get mapSearchNone => 'No restaurant on the map has this name.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'The whole map could not be searched. $reason';
+  }
 
   @override
   String get mapFiltersButton => 'Filters';

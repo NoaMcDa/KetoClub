@@ -52,6 +52,7 @@ from app.routers import (
     health,
     map_config,
     map_facts,
+    map_search,
     map_tiles,
     menus,
     moderation_admin,
@@ -449,6 +450,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(map_config.router, prefix="/v1")
     app.include_router(restaurants.router, prefix="/v1")
     app.include_router(map_tiles.router, prefix="/v1")
+    app.include_router(map_search.router, prefix="/v1")
     app.include_router(confirmations.router, prefix="/v1")
 
     return app

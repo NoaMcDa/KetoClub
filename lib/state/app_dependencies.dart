@@ -26,6 +26,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -113,7 +114,9 @@ class AppDependencies {
   /// `notConfigured` with no I/O, so the map reads whole areas from
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
   /// the device (D48). [mapFileTiles] defaults to the same: no file;
-  /// `di.dart` passes the one the build names (D72).
+  /// `di.dart` passes the one the build names (D72). [mapNameSearch]
+  /// defaults to [NoMapNameSearch]: a name typed on the map only filters
+  /// what it shows; `di.dart` passes the backend's search (D98).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
@@ -167,6 +170,7 @@ class AppDependencies {
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTileService = const NoMapTileService(),
     this.mapFileTiles = const NoMapTileService(),
+    this.mapNameSearch = const NoMapNameSearch(),
     this.mapTiles,
     this.mapTileConfig = const NoMapTileConfigClient(),
     this.mapTileSourceStore = const NoMapTileSourceStore(),
@@ -313,6 +317,10 @@ class AppDependencies {
   /// The restaurants in the file shipped with the web app (D72), shown
   /// until the server answers, or [NoMapTileService] for no file.
   final MapTileService mapFileTiles;
+
+  /// Finds a restaurant by name anywhere on the map (D98), or
+  /// [NoMapNameSearch] for a build with no backend.
+  final MapNameSearch mapNameSearch;
 
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.

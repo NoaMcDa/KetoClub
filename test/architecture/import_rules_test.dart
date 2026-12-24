@@ -296,6 +296,10 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/map/clusters/', {
     'services/restaurant/backend_map_tile_client.dart',
   }),
+  // The map's search by name (D98), in its one client.
+  _Boundary('/v1/map/search', {
+    'services/restaurant/backend_map_name_search.dart',
+  }),
   // The map's tile source, switchable on the backend (D63): one client.
   _Boundary('/v1/map/config', {
     'services/restaurant/map_tile_config_client.dart',

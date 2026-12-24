@@ -20,6 +20,7 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/map_filters_sheet.dart';
+import 'package:ketoclub/widgets/map_search_results.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_map_view.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
@@ -194,6 +195,14 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// Goes to a restaurant the whole-map search found (D98): the field is
+  /// empty again and loses the keyboard, so the card is in view.
+  void _goToFound(RestaurantMapController controller, Restaurant restaurant) {
+    _search.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    controller.showFound(restaurant);
+  }
+
   void _openPage(Restaurant restaurant) {
     Navigator.pushNamed<Object?>(
       context,
@@ -319,8 +328,15 @@ class _MapScreenState extends State<MapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!wide) _searchField(controller, l10n),
-                if (!wide) const SizedBox(height: 8),
+                if (!wide) ...[
+                  _searchField(controller, l10n),
+                  MapSearchResults(
+                    controller: controller,
+                    onChosen: (found) => _goToFound(controller, found),
+                    maxHeight: _resultsHeight(context),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 _chipRow(controller, l10n),
                 if (needsDishFacts(controller.preferences) &&
                     !controller.showsClusters &&
@@ -423,6 +439,10 @@ class _MapScreenState extends State<MapScreen> {
           sliver: SliverList.list(
             children: [
               _searchField(controller, l10n),
+              MapSearchResults(
+                controller: controller,
+                onChosen: (found) => _goToFound(controller, found),
+              ),
               const SizedBox(height: 8),
               if (showToggle) ...[
                 _chipRow(controller, l10n),
@@ -489,6 +509,14 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// How tall the search's results may be over the map: under half of what
+  /// the keyboard leaves of the screen.
+  static double _resultsHeight(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final left = media.size.height - media.viewInsets.bottom;
+    return (left * 0.45).clamp(120, 420);
+  }
+
   Widget _searchField(
     RestaurantMapController controller,
     AppLocalizations l10n,
@@ -500,6 +528,7 @@ class _MapScreenState extends State<MapScreen> {
       child: TextField(
         controller: _search,
         onChanged: controller.setQuery,
+        onSubmitted: (_) => unawaited(controller.searchNow()),
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: l10n.mapSearchHint,
@@ -623,8 +652,10 @@ class _MapScreenState extends State<MapScreen> {
   /// empty area, places hidden because nobody checked them (issue #780),
   /// nothing matching, or too many to show. While the map
   /// shows count bubbles (D48), the List ([inList]) says to zoom in, and
-  /// offers to (issue #782). So does the map once a name is searched or a
-  /// filter is set, since both work on pins only.
+  /// offers to (issue #782). So does the map once a filter is set, since
+  /// filters work on pins only, and once a name is typed that is not
+  /// searched on the whole map (D98). While one is, the panel under the
+  /// field says what was found, and an empty area is not worth a notice.
   AppNotice? _notice(
     RestaurantMapController controller,
     AppLocalizations l10n, {
@@ -659,6 +690,7 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
     if (controller.phase != MapPhase.ready) return null;
+    final searched = controller.nameSearchPhase != MapNameSearchPhase.idle;
     if (controller.showsClusters) {
       final goTo = AppNoticeAction(
         label: l10n.mapClustersGo,
@@ -674,9 +706,11 @@ class _MapScreenState extends State<MapScreen> {
         );
       }
       if (controller.clusters.isNotEmpty) {
-        // On the map a search or a filter changes no bubble, so it would
-        // seem to do nothing: the same notice says why.
-        final searching = controller.query.trim().isNotEmpty;
+        // On the map a filter changes no bubble, nor does a name that only
+        // filters the area, so it would seem to do nothing: the same notice
+        // says why.
+        final searching =
+            controller.query.trim().isNotEmpty && !controller.searchesWholeMap;
         if (!inList && !searching && controller.filters.isEmpty) return null;
         return AppNotice.info(
           icon: Icons.zoom_in,
@@ -684,6 +718,9 @@ class _MapScreenState extends State<MapScreen> {
           actions: [goTo],
         );
       }
+    }
+    if (searched && controller.filters.isEmpty && controller.visible.isEmpty) {
+      return null;
     }
     if (controller.restaurants.isEmpty) {
       return AppNotice.info(

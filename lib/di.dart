@@ -58,10 +58,12 @@ import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/premium/preview_entitlement.dart';
+import 'package:ketoclub/services/restaurant/backend_map_name_search.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/map_file_tile_service.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
@@ -627,6 +629,13 @@ AppDependencies buildDependencies() {
     baseUrl: backendBase,
   );
 
+  // The restaurants shown until the server answers (D72), and searched by
+  // name when it cannot (D98). Fetched when the map first reads a cell.
+  final mapFile = MapFileTileService(
+    client: client,
+    uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
+  );
+
   final adapters = <PlatformMenuAdapter>[
     // A map restaurant's menu, keyed by its place (`place/<id>`): read
     // again from the store, never from a website (issues #736, #738).
@@ -767,11 +776,12 @@ AppDependencies buildDependencies() {
       ),
       clock: clock,
     ),
-    // The restaurants shown until the server answers (D72). Fetched when
-    // the map first reads a cell.
-    mapFileTiles: MapFileTileService(
-      client: client,
-      uri: mapFileUrl(_configuredMapFileUrl, page: kIsWeb ? Uri.base : null),
+    mapFileTiles: mapFile,
+    // A name typed on the map, looked for among all its restaurants
+    // (D98). Sends nothing until one is typed.
+    mapNameSearch: FallbackMapNameSearch(
+      server: BackendMapNameSearch(client: client, baseUrl: backendBase),
+      saved: mapFile,
     ),
     // The map's background (issue #653): OpenStreetMap's tiles unless the
     // build names another provider. Nothing is fetched until the map is

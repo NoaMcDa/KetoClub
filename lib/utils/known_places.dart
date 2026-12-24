@@ -12,6 +12,7 @@
 library;
 
 import 'package:ketoclub/models/place.dart';
+import 'package:ketoclub/utils/geo.dart';
 
 /// Every place the picker offers, larger cities first so the common picks
 /// sit at the top of the list.
@@ -325,6 +326,26 @@ KnownPlace? knownPlaceById(String id) {
     if (place.id == id) return place;
   }
   return null;
+}
+
+/// The place nearest to a point, or null when none is within [withinKm]:
+/// what to call the surroundings of a restaurant with no address (D98).
+/// Measured from the middle of each city, so it says "near", never "in".
+KnownPlace? nearestKnownPlace(
+  double latitude,
+  double longitude, {
+  double withinKm = 10,
+}) {
+  KnownPlace? nearest;
+  var shortest = withinKm;
+  for (final place in knownPlaces) {
+    final km = distanceKm(latitude, longitude, place.latitude, place.longitude);
+    if (km <= shortest) {
+      shortest = km;
+      nearest = place;
+    }
+  }
+  return nearest;
 }
 
 /// The [knownPlaces] whose English or Hebrew name contains [query], in

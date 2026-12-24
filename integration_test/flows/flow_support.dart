@@ -69,6 +69,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -335,6 +336,10 @@ final class FakeAppDependencies {
   /// The restaurants saved with the web app (D72): none by default.
   MapTileService mapFileTiles = const NoMapTileService();
 
+  /// The search by name over the whole map (D98): none by default, so the
+  /// field only filters what the map shows.
+  MapNameSearch mapNameSearch = const NoMapNameSearch();
+
   /// The build's own background tiles (issue #653): none by default, so a
   /// flow's map fetches no tiles. A tile-source flow sets one.
   MapTileSource? mapTiles;
@@ -410,6 +415,7 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     mapFileTiles: mapFileTiles,
+    mapNameSearch: mapNameSearch,
     mapTiles: mapTiles,
     mapTileConfig: mapTileConfig,
     mapTileSourceStore: mapTileSourceStore,

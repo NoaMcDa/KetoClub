@@ -72,6 +72,20 @@ void main() {
     });
   });
 
+  group('nearestKnownPlace (D98)', () {
+    test('is the city whose middle is closest', () {
+      // Assert: a street of Tel Aviv, and one of Haifa.
+      expect(nearestKnownPlace(32.075, 34.78)?.id, 'tel-aviv');
+      expect(nearestKnownPlace(32.8, 34.99)?.id, 'haifa');
+    });
+
+    test('is null with no city near', () {
+      // Assert: the desert south of every city but one, far from it.
+      expect(nearestKnownPlace(30.2, 34.9), isNull);
+      expect(nearestKnownPlace(32.075, 34.78, withinKm: 0.1), isNull);
+    });
+  });
+
   group('searchKnownPlaces (issue #443)', () {
     test('a blank query lists every place, in list order', () {
       // Assert

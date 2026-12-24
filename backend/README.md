@@ -49,6 +49,7 @@ Routes shipped so far:
 | `GET /v1/map/tiles/{cell}` | D47 | The restaurant pins of one geohash5 cell, with an ETag, see "The map, a cell at a time" |
 | `GET /v1/map/config` | D63 | The map's tile source (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION`), or nulls for the app's own; light bucket, cacheable for an hour |
 | `GET /v1/map/clusters/{cell4}` | D47 | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
+| `GET /v1/map/search?name=` | D98 | At most 10 restaurants of the whole map by name, from a list in memory; the name is not logged, see "The map, a cell at a time" |
 | `POST /v1/confirmations` | #656 | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | A complete analysis of a menu the client holds (D25), see below |
@@ -1544,6 +1545,27 @@ CORS lets a browser send `If-None-Match` and read `ETag`.
 ```bash
 curl -sS -i localhost:8000/v1/map/tiles/sv8wr
 ```
+
+`GET /v1/map/search?name=` (D98) finds a restaurant by its name anywhere on the
+map:
+
+```json
+{"pins": [{"id": "place_osm:node%2F123", "name": "...", "lat": 32.08,
+  "lng": 34.78, "score": 7.5, "green": 12, "source": "scan"}], "more": false}
+```
+
+- At most 10 pins, each as its tile answers it. `more` says that others match.
+- `app.services.map_search` says what matches: case, a geresh, Hebrew points,
+  accents, hyphens and final letters make no difference, and every word typed must
+  be somewhere in the name. Names that begin with the text come first. The app has
+  the same rule in `lib/utils/restaurant_name_search.dart`, and
+  `test/fixtures/map/name_search.json` holds the cases of both.
+- Fewer than two letters, or more than 80 characters, is 400 `badResponse`, and so
+  is an `Authorization` header.
+- The pins come from a list in memory, kept as long as a cell and forgotten with
+  one (`TileCache.names`). Reading it costs one store read for each tile that holds
+  a restaurant.
+- The name typed is in no log line, and the answer is `Cache-Control: no-store`.
 
 `GET /v1/restaurants?bbox=` keeps working on both stores.
 

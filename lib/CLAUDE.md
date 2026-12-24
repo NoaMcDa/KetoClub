@@ -99,11 +99,16 @@ holds the names of removed classes that may not come back.
   needs a signed-in person and their tick (D46, D62). A rename uploads nothing.
 - "My places" sends nothing. A test lists the files that may import its store
   (D45).
+- How a typed name matches a restaurant is `utils/restaurant_name_search.dart`,
+  and again `app/services/map_search.py` in the backend. Change both, and add a case
+  to `test/fixtures/map/name_search.json`, which both read (D98).
 - `KnownPlace.id` is stored on devices. Never change or reuse one. The chosen
   city and the chosen street are never both set, so write them together, through
   `RestaurantMapController._saveChoice` (D26, D28).
-- The street search and the restaurant search run only when the person asks,
-  never while they type (D28, D46). The rule that removes double streets is
+- The street search and the search for a menu's restaurant, which both reach
+  Photon, run only when the person asks, never while they type (D28, D46). The
+  map's search by name asks Komeet's server alone, a moment after the typing
+  stops (D98). The rule that removes double streets is
   written twice, in `photon_place_mapper.dart` and in the backend's
   `services/places.py`.
 - A sign-in starts on a tap, never at launch: `AccountHintStore` says whether

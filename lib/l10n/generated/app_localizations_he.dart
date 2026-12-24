@@ -223,6 +223,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'האפליקציה מבקשת את המיקום שלכם רק כשאתם מקישים כדי למרכז את המפה עליכם. המיקום המדויק שלכם נשאר במכשיר הזה, שבו הוא מזיז את המפה ומודד מרחקים; Komeet לא מקבל אותו ולא שומר אותו. כמו בכל אזור שאתם מסתכלים עליו, המפה טוענת אז את הרחובות והמסעדות של האזור שעל המסך. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה.';
 
   @override
+  String get termsMapSearchServer =>
+      'כשאתם מחפשים מסעדה במפה, השם נשלח לשרת של Komeet תוך כדי ההקלדה. השרת מחפש אותו בין המסעדות שבמפה ולא שומר אותו.';
+
+  @override
   String get termsStreetSearchServer =>
       'חיפוש רחוב שולח את מה שהקלדתם לשרת של Komeet ול‑Photon, שירות חיפוש של OpenStreetMap.';
 
@@ -2263,6 +2267,37 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapSearchClear => 'ניקוי החיפוש';
+
+  @override
+  String get mapSearchSearching => 'מחפשים בכל המפה…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מסעדות במקומות אחרים במפה',
+      two: 'שתי מסעדות במקומות אחרים במפה',
+      one: 'מסעדה אחת במקום אחר במפה',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'ליד $place';
+  }
+
+  @override
+  String get mapSearchMore => 'יש עוד מסעדות מתאימות. אפשר להקליד עוד מהשם.';
+
+  @override
+  String get mapSearchNone => 'אין במפה מסעדה בשם הזה.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'לא הצלחנו לחפש בכל המפה. $reason';
+  }
 
   @override
   String get mapFiltersButton => 'סינון';

@@ -333,7 +333,10 @@ class MapTileRepository(Protocol):
 
     async def every_pin(self) -> list[Pin]:
         """Every pin of the map, by id: for the file shipped with the web
-        app (``tools/export_map_file.py``, D72), never for a route."""
+        app (``tools/export_map_file.py``, D72) and for the search by name,
+        which keeps them in memory (``app.services.tile_cache``, D98). A
+        document store reads every tile that is not empty, so never call it
+        for each request."""
         ...
 
 

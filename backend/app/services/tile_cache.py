@@ -13,6 +13,11 @@ ETag after a restart, and a client asking again with it gets a 304 whether
 the answer came from memory or the store.
 
 At most :data:`MAX_ENTRIES` cells are kept; the oldest goes first.
+
+Beside the cells, :attr:`TileCache.names` holds every pin of the map with its
+name ready to compare, for the search by name (D98). It is read from the store
+at the first search, kept as long as a cell, and forgotten with any cell, so
+a search finds what the tiles show.
 """
 
 import asyncio
@@ -22,6 +27,9 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Final
+
+from app.services.map_search import NamedPin
+from app.store.base import Pin
 
 MAX_ENTRIES: Final = 4096
 """Cells kept at once: every tile of Israel is about 2,600."""
@@ -47,9 +55,10 @@ MAP_TILES_CACHE_SECONDS: Final = 600
 together costs the store one read a cell in that time."""
 
 
-class TileCache:
-    """Answers by cell, each for ``ttl_seconds``. ``clock`` is monotonic and
-    injectable, so tests move time without sleeping."""
+class _Kept[K, V]:
+    """Values by key, each for ``ttl_seconds``, one load a key at a time.
+    ``clock`` is monotonic and injectable, so tests move time without
+    sleeping."""
 
     def __init__(
         self,
@@ -61,15 +70,13 @@ class TileCache:
         self._ttl = ttl_seconds
         self._clock = clock
         self._max = max_entries
-        self._entries: OrderedDict[Key, tuple[float, CachedAnswer]] = OrderedDict()
-        self._loading: dict[Key, asyncio.Task[CachedAnswer]] = {}
+        self._entries: OrderedDict[K, tuple[float, V]] = OrderedDict()
+        self._loading: dict[K, asyncio.Task[V]] = {}
 
-    async def answer(
-        self, key: Key, load: Callable[[], Awaitable[bytes]]
-    ) -> CachedAnswer:
-        """The cell's answer: from memory while fresh, else ``load``ed,
+    async def get(self, key: K, load: Callable[[], Awaitable[V]]) -> V:
+        """The value of ``key``: from memory while fresh, else ``load``ed,
         kept and returned. Everyone who asks while it is loading gets that
-        one load's answer (or its error, which is not kept)."""
+        one load's value (or its error, which is not kept)."""
         held = self._entries.get(key)
         if held is not None and self._clock() < held[0]:
             return held[1]
@@ -81,35 +88,76 @@ class TileCache:
         # A reader who gives up does not end the load the others wait for.
         return await asyncio.shield(loading)
 
-    async def _load(
-        self, key: Key, load: Callable[[], Awaitable[bytes]]
-    ) -> CachedAnswer:
+    async def _load(self, key: K, load: Callable[[], Awaitable[V]]) -> V:
         started = self._clock()
-        body = await load()
-        answer = CachedAnswer(body=body, etag=etag_of(body))
+        value = await load()
         # Forgotten while it was read: what it read may be the old content.
         current = self._loading.get(key) is asyncio.current_task()
         if self._ttl > 0 and current:
-            self._entries[key] = (started + self._ttl, answer)
+            self._entries[key] = (started + self._ttl, value)
             self._entries.move_to_end(key)
             while len(self._entries) > self._max:
                 self._entries.popitem(last=False)
-        return answer
+        return value
 
-    def _done(self, key: Key, task: asyncio.Task[CachedAnswer]) -> None:
+    def _done(self, key: K, task: asyncio.Task[V]) -> None:
         if self._loading.get(key) is task:
             del self._loading[key]
         if not task.cancelled():
             task.exception()  # read, so a load nobody waits for logs nothing
 
-    def forget(self, cells: Iterable[str]) -> None:
-        """Drop every answer about ``cells`` (tiles and cluster cells), and
-        keep none that is being read right now: whoever asks next reads
-        again."""
-        for cell in cells:
-            for key in (("tile", cell), ("clusters", cell)):
-                self._entries.pop(key, None)
-                self._loading.pop(key, None)
+    def drop(self, key: K) -> None:
+        """Drop ``key``, and keep no value of it that is being read now."""
+        self._entries.pop(key, None)
+        self._loading.pop(key, None)
 
     def __len__(self) -> int:
         return len(self._entries)
+
+
+class NameList(_Kept[None, tuple[NamedPin, ...]]):
+    """Every pin of the map, for the search by name (D98): one value."""
+
+    async def pins(
+        self, every_pin: Callable[[], Awaitable[list[Pin]]]
+    ) -> tuple[NamedPin, ...]:
+        """The pins: from memory while fresh, else read by ``every_pin``."""
+
+        async def load() -> tuple[NamedPin, ...]:
+            return tuple(NamedPin.of(pin) for pin in await every_pin())
+
+        return await self.get(None, load)
+
+
+class TileCache(_Kept[Key, CachedAnswer]):
+    """Answers by cell, and the list of names that the search reads."""
+
+    def __init__(
+        self,
+        ttl_seconds: float,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        max_entries: int = MAX_ENTRIES,
+    ) -> None:
+        super().__init__(ttl_seconds, clock=clock, max_entries=max_entries)
+        self.names = NameList(ttl_seconds, clock=clock)
+
+    async def answer(
+        self, key: Key, load: Callable[[], Awaitable[bytes]]
+    ) -> CachedAnswer:
+        """The cell's answer, as :meth:`get` keeps it, with its ETag."""
+
+        async def answered() -> CachedAnswer:
+            body = await load()
+            return CachedAnswer(body=body, etag=etag_of(body))
+
+        return await self.get(key, answered)
+
+    def forget(self, cells: Iterable[str]) -> None:
+        """Drop every answer about ``cells`` (tiles and cluster cells) and,
+        with any of them, the list of names. None that is being read right now
+        is kept: whoever asks next reads again."""
+        for cell in cells:
+            self.drop(("tile", cell))
+            self.drop(("clusters", cell))
+            self.names.drop(None)

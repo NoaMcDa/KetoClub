@@ -72,8 +72,8 @@ Control 5 is the owner's own (below).
    `X-Forwarded-For` entry Cloud Run's front end appends (a setting), and
    is kept in memory only, for the length of the window. Over it: `429
    rateLimited`, which the app already handles. *Split in two by D59
-   (the owner, 2026-12-16): the light reads (the map's tiles and clusters,
-   one restaurant, stored menus, a scan's status, the health check and the
+   (the owner, 2026-12-16): the light reads (the map's tiles, clusters and,
+   since D98, search by name, one restaurant, stored menus, a scan's status, the health check and the
    other cheap `GET`s) get 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`);
    analyses, scans, website reads, text menus, the street search and every
    write keep 120 (`IP_RATE_LIMIT_PER_MINUTE`). Every route is put in one
@@ -108,6 +108,9 @@ Control 5 is the owner's own (below).
 ### Privacy rules the controls keep
 
 No IP, install id, token, uid or email in any log line or stored record.
+A name typed in the map's search (D98) is in none either; it does travel in the
+request's address, so this also depends on Cloud Run's own request log staying
+switched off (#706).
 An IP lives in process memory only, for the length of a rate-limit window
 (controls 2 and 4). Each control that sees an IP or a token has a test
 that pins this.

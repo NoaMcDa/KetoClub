@@ -92,13 +92,15 @@ List<String> termsMenuParagraphs(
 /// The position section's paragraphs for a build (D42), the same on a
 /// phone and in a browser (D61): the position is read only for the map's
 /// "centre on me" and stays on the device, and a street search goes to
-/// Komeet's server and Photon, or Photon alone (D28). Until D61 a phone's
+/// Komeet's server and Photon, or Photon alone (D28). With a backend, a
+/// name searched on the map goes to Komeet's server (D98). Until D61 a phone's
 /// nearby search sent the position to Wolt (D17, D39).
 List<String> termsLocationParagraphs(
   AppLocalizations l10n, {
   required bool backendConfigured,
 }) => [
   l10n.termsLocationMap,
+  if (backendConfigured) l10n.termsMapSearchServer,
   if (backendConfigured)
     l10n.termsStreetSearchServer
   else
