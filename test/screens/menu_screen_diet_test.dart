@@ -17,6 +17,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
@@ -26,10 +27,15 @@ import 'package:ketoclub/widgets/diet_menu_copy.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
 import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/pass_code_sheet.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
+import '../fakes/fake_account_client.dart';
+import '../fakes/fake_account_hint_store.dart';
+import '../fakes/fake_auth_service.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_external_link_opener.dart';
@@ -110,6 +116,8 @@ final class _Rig {
   final FakeMenuFactsService facts = FakeMenuFactsService(
     MenuFactsRead(_facts),
   );
+  final FakeAuthService auth = FakeAuthService();
+  final FakeAccountClient account = FakeAccountClient();
   final List<String?> pushed = <String?>[];
 
   Future<void> pump(
@@ -151,6 +159,13 @@ final class _Rig {
           providers: [
             ChangeNotifierProvider<DietPreferencesController>.value(
               value: preferences,
+            ),
+            ChangeNotifierProvider<AccountController>(
+              create: (_) => AccountController(
+                auth: auth,
+                client: account,
+                hints: FakeAccountHintStore(),
+              ),
             ),
             ChangeNotifierProvider<MenuController>(
               create: (_) => MenuController(
@@ -359,6 +374,57 @@ void main() {
 
       expect(find.byKey(const ValueKey('menuFactsFailure')), findsNothing);
       expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
+    });
+
+    testWidgets('a new menu that needs an account offers to sign in, a spent '
+        'taste offers a code, and each asks again (D103)', (tester) async {
+      final rig = _Rig();
+      rig.facts.result = const MenuFactsFailed(
+        MenuFactsFailureReason.signInRequired,
+      );
+      await rig.pump(tester);
+      expect(find.text(_en.dietFactsSignInRequired), findsOneWidget);
+      expect(find.text('לזניה'), findsOneWidget);
+
+      rig.facts.result = const MenuFactsFailed(
+        MenuFactsFailureReason.tasteSpent,
+      );
+      await tester.tap(find.text(_en.accountSignInRow));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(signInGoogleKey));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.dietFactsTasteSpent), findsOneWidget);
+      expect(rig.facts.calls, hasLength(2));
+
+      rig.facts.result = MenuFactsRead(_facts);
+      await tester.tap(find.text(_en.passCodeAction));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(passCodeFieldKey), 'ABCD-EFGH-JKMN');
+      await tester.tap(find.byKey(passCodeOpenKey));
+      await tester.pumpAndSettle();
+
+      expect(rig.account.codes, ['ABCD-EFGH-JKMN']);
+      expect(rig.facts.calls, hasLength(3));
+      expect(find.byKey(const ValueKey('menuFactsFailure')), findsNothing);
+      expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
+    });
+
+    testWidgets('a session the backend refuses is signed in again (D103)', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      rig.facts.result = const MenuFactsFailed(
+        MenuFactsFailureReason.signInRequired,
+      );
+      await rig.pump(tester);
+      for (var time = 1; time <= 2; time++) {
+        await tester.tap(find.text(_en.accountSignInRow));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(signInGoogleKey));
+        await tester.pumpAndSettle();
+        expect(rig.auth.signInCalls, hasLength(time));
+      }
+      expect(rig.auth.signOutCalls, 1);
     });
 
     testWidgets('a reason Retry cannot help offers none', (tester) async {

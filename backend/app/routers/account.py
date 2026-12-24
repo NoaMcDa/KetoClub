@@ -33,7 +33,7 @@ With ``MENU_PASS`` on, the profile also says what is left of the account's new
 menus (``menus``), and is ``null`` there with it off. Deleting the account
 deletes its count and its pass.
 
-These are the only routes that accept an ``Authorization`` header, and only
+They accept ``Authorization`` with only
 ``Bearer <Firebase ID token>`` (``require_user``); every route that existed
 before D50 still refuses one with ``reject_authorization``. The answer
 names no uid, email or real name, and is ``Cache-Control: no-store``. No

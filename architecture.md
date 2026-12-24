@@ -451,7 +451,7 @@ ketoclub/
 │   │   │   ├── auth_service.dart         # interface + sealed results + UnavailableAuthService
 │   │   │   ├── firebase_config.dart      # the KETOCLUB_FIREBASE_* defines, parsed (pure)
 │   │   │   ├── firebase_auth_service.dart # the ONLY file importing firebase_*, google_sign_in, sign_in_with_apple
-│   │   │   └── account_client.dart       # interface + BackendAccountClient; the ONLY file naming `/v1/me` or sending `Authorization`
+│   │   │   └── account_client.dart       # interface + BackendAccountClient; the ONLY file naming `/v1/me`; also opens a pass (D103)
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
 │   │   │   ├── menu_repository.dart      # interface + CachedMenuRepository (cache-first, adapter registry)
 │   │   │   ├── platform_menu_adapter.dart# interface: fetch(VenueRef) → MenuFetchResult
@@ -2069,7 +2069,7 @@ device, what the server keeps, and the rules that hold both.
 | "It worked" is shared | The restaurant, the dish, and the anonymous install id, so that one install counts once (D54). The server keeps a one-way mark and never the id. No other request carries the id (D74) | Komeet's server |
 | A report or a suggestion is sent | Its content. A suggestion needs an account, so the sign-in token goes too. A report needs none, and carries the token only when the person is signed in | Komeet's server |
 | Someone signs in | What Google's sign-in asks for | Google |
-| The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it | Komeet's server, which asks that company |
+| The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it. With `MENU_PASS` on (off by default), a menu that is new to the server is sent once more with the sign-in token (D103) | Komeet's server, which asks that company |
 
 The device's exact position never leaves it. The preferences a person chose, and what
 they liked, opened or noted, are never sent. There are no analytics. With App Check on,
@@ -2084,6 +2084,9 @@ from the real app (D52).
 - **A contributor's profile** (D50): the Firebase id, a nickname or none, and the date.
   No email, no real name and no photo. Deleting the account deletes it. The person's
   contributions stay, with no name (D58).
+- **A count of new menus**, only with `MENU_PASS` on (D103): for an account, how many
+  it opened and the dates of its pass, never which menus. Deleting the account deletes it.
+  A code for a pass is kept as a one-way mark.
 - **Reports, suggestions and the review log** (D57, D58). A report holds nothing about
   its sender. No answer and no log line shows a Firebase id.
 - **Counts of dishes that worked** (D54).
@@ -2352,6 +2355,7 @@ earlier text: the file is the record of why.
 | D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
 | D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
+| D103 | [New menus are counted for each account, and a code opens a pass](docs/decisions/D103.md) | In force; off by default (`MENU_PASS`); a pass's limit waits for the owner |
 
 ---
 

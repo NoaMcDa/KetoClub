@@ -114,6 +114,9 @@ holds the names of removed classes that may not come back.
 - A sign-in starts on a tap, never at launch: `AccountHintStore` says whether
   there is a session to restore. The app never keeps or logs the token or the
   uid, and never reads a name or an email from Google or Apple (D50).
+- `POST /v1/facts` goes first with no token, and once more with it only when the
+  server answers that a new menu needs an account (D103). Keep that order: with the
+  token on every request the server would learn what each person reads.
 
 ## Screens
 

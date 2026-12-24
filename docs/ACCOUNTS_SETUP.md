@@ -211,8 +211,8 @@ firebase-admin only (`architecture.md` D50, "Cost").
 ## 7. App Check on the writes (D52)
 
 App Check lets the backend tell Komeet's own app from a script: on the
-two writes, a menu upload (`POST /v1/menus`) and a profile save
-(`PUT /v1/me`), the app sends a short-lived token in `X-Firebase-AppCheck`
+writes, such as a menu upload (`POST /v1/menus`), a profile save
+(`PUT /v1/me`) and a code for a pass (`POST /v1/me/pass`), the app sends a short-lived token in `X-Firebase-AppCheck`
 that Firebase gives only to the real app on a device that passed its
 check. It names the app, never the person. Reads, scans and deleting an
 account never send or need one. It raises the cost of abuse; a rooted

@@ -202,6 +202,43 @@ void main() {
     expect(client.tokens, <String>[fakeOperatorToken]);
   });
 
+  group('codes for passes (D103)', () {
+    test('shows the code made, and forgets it when locked', () async {
+      await controller.unlock(fakeOperatorToken);
+
+      await controller.makePassCode(PassKind.days30);
+
+      expect(client.passCodes, [PassKind.days30]);
+      expect(controller.passCode, 'ABCD-EFGH-JKM2');
+      expect(controller.isMakingPassCode, isFalse);
+
+      controller.lock();
+      expect(controller.passCode, isNull);
+    });
+
+    test('a failure is kept, and the queue stays open', () async {
+      client.passCodeFailure = ModerationFailureReason.passesOff;
+      await controller.unlock(fakeOperatorToken);
+
+      await controller.makePassCode(PassKind.year);
+
+      expect(controller.passCode, isNull);
+      expect(controller.passCodeFailure, ModerationFailureReason.passesOff);
+      expect(controller.phase, ModerationPhase.ready);
+    });
+
+    test('a refused token locks, and no token sends nothing', () async {
+      await controller.makePassCode(PassKind.year);
+      expect(client.tokens, isEmpty);
+
+      await controller.unlock(fakeOperatorToken);
+      client.token = 'another';
+      await controller.makePassCode(PassKind.year);
+
+      expect(controller.phase, ModerationPhase.locked);
+    });
+  });
+
   group('trusted contributors (D62)', () {
     test('marking a sender reads the queue and the list again', () async {
       // Arrange

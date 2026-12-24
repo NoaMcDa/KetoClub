@@ -94,6 +94,8 @@ the launch is GitHub epic #851.
   Google's emulator, which checks no security rules, indexes, expiry or quotas (D47).
 - **No real Firebase project has been used** (D50, D52). No real sign-in, account
   deletion, App Check token or token check has run.
+- **The free taste and the pass** (D103) are built and off. Passes cannot be paid for in
+  the app, no real account has been counted, and the limit of a pass waits for the owner.
 - **No model has been asked through the Google project** (D75, D81). Not known:
   whether the project may use structured outputs with Claude, what Claude's terms
   and quota are there, and whether the $10 budget sees its cost. `docs/decisions/D81.md`

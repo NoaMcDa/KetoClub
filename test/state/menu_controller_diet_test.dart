@@ -207,6 +207,27 @@ void main() {
       expect(classifier.calls, isEmpty);
     });
 
+    test('a limit on the person is said while the classifier answers '
+        '(D103)', () async {
+      facts.result = MenuFactsFailed(
+        MenuFactsFailureReason.passSpent,
+        againOn: DateTime(2027, 1, 23),
+      );
+
+      await controller.open(_ref);
+
+      expect(classifier.calls, hasLength(1));
+      expect(controller.analysis, isNotNull);
+      expect(controller.factsFailure, MenuFactsFailureReason.passSpent);
+      expect(controller.newMenusAgainOn, DateTime(2027, 1, 23));
+
+      facts.result = MenuFactsRead(_ketoFacts);
+      await controller.reanalyse();
+
+      expect(controller.factsFailure, isNull);
+      expect(controller.newMenusAgainOn, isNull);
+    });
+
     test('Retry asks for the facts before the classifier', () async {
       facts.result = const MenuFactsFailed(MenuFactsFailureReason.timeout);
       await controller.open(_ref);
