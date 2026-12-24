@@ -43,7 +43,9 @@ This is kept in your browser's storage. "Clear saved menus" in Settings deletes 
 
 The app asks the server for the restaurants in the area shown on the screen. If you centred the map on where you are, that is the area around you. Your exact position is not sent.
 
-When you search for a street, what you typed is sent to our server and to the search service Photon. When you search for a restaurant by name, it is sent straight to Photon. This happens only when you tap search.
+When you search the map for a restaurant by name, what you type is sent to Komeet's server as you type it. The server looks for it among the restaurants on the map, and does not keep it or write it in its log. Your position, your account and the random number are not sent with it.
+
+When you search for a street, what you typed is sent to our server and to the search service Photon. When you name the restaurant of a menu and search for it, the name is sent straight to Photon. These two happen only when you tap search.
 
 ### When you check a menu
 
@@ -72,7 +74,7 @@ The check on the server is on from the start. You can turn it off: Settings, the
 
 ### When you write to us
 
-The contact form keeps the message you wrote and an address for the reply, if you gave one. The information is used only to handle your message and to answer. Without an address we cannot answer you. The app's owner reads the messages. They are kept until the matter is closed, and for a year at most.
+The contact form keeps the message you wrote, the subject you chose, the app's language, the time it was sent and an address for the reply, if you gave one. The information is used only to handle your message and to answer. Without an address we cannot answer you. The app's owner reads the messages. They are kept until the matter is closed, and for a year at most.
 
 ### Whenever you use the site
 
@@ -86,10 +88,10 @@ The contact form keeps the message you wrote and an address for the reply, if yo
 | Google (hosting) | To run the site, the server and the database | What is kept on the server, and your IP address | Every use |
 | Anthropic | To read what each dish contains | Dish names, descriptions, headings and options | When you open a menu and analysis is on |
 | Google (Firebase) | Signing in to an account | Google account details and IP address | When you open the sign-in screen, and as long as you are signed in |
-| Google (reCAPTCHA) | To check that a person is sending and not a robot | IP address, details about your browser and how it is used, and a cookie | When you send a menu, a suggestion, a report, "it worked", a nickname |
+| Google (reCAPTCHA) | To check that a person is sending and not a robot | IP address, details about your browser and how it is used, and a cookie | When you send a menu, a suggestion, a report, "it worked" or a nickname |
 | Google (fonts) | To show a character your browser lacks, such as an emoji | IP address | Only when a character is missing |
 | OpenStreetMap | To show the map | IP address, details about your browser and the area shown | While the map is open |
-| Photon, by the company komoot | To find a street or a restaurant | What you typed. Your IP address too, when your browser asks it directly: in every restaurant search, and in a street search only if the server does not answer | Only when you tap search |
+| Photon, by the company komoot | To find a street, or a restaurant that you are naming | What you typed. Your IP address too, when your browser asks it directly: in every such restaurant search, and in a street search only if the server does not answer | Only when you tap search |
 | GitHub | To receive a problem report | What you write there. The page is public | Only if you choose "Report a problem" |
 
 The reCAPTCHA check is used only to protect the site from spam and abuse.
