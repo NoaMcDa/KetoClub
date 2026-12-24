@@ -1413,7 +1413,21 @@ none of this:
    Google's page says it is off by default.
 5. Look at the project's quota for the model on the global endpoint.
 
-Then use `claude-haiku-5-5-cloud` as `FACTS_MODEL`.
+Then read the check's dishes once through the server's own code, before
+`FACTS_ENGINE` goes on (D94). **It costs money, so it needs the owner's yes to
+that run and its maximums.** From Cloud Shell, in `backend/`:
+
+```bash
+uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5-cloud --dry-run
+FACTS_CHECK_PROJECT=<project> FACTS_CHECK_TOKEN="$(gcloud auth print-access-token)" \
+  uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5-cloud \
+  --out ~/check --max-usd <dollars> --max-requests <number>
+```
+
+The first line sends nothing and prints what the second would send and the most it
+can cost. Add `--cache --batch-dishes 10` to both to try the other shape.
+
+If it passes, use `claude-haiku-5-5-cloud` as `FACTS_MODEL`.
 
 To turn it off: delete `KETOCLUB_DIET_PREFERENCES` and `FACTS_ENGINE` from
 the repository variables and deploy "web app and server". The key is then not
