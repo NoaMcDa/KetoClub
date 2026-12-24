@@ -5,7 +5,9 @@ A model is asked only about a page Tesseract struggled with
 (:mod:`app.reading.struggled`). It copies more dishes off it than Tesseract
 finds, and now and then it writes one that is not there. Tesseract makes other
 mistakes, but it does not make up words, so each copied name is looked for among
-the words it read on that page (:func:`merged`).
+the words it read on one line of that page (:func:`merged`): on the whole page,
+"chicken salad" would be found where only "green salad" and "grilled chicken"
+are printed. A name printed over two lines is therefore doubted.
 
 **Nothing is left out.** Tesseract misses many real dishes, so a name it did not
 read may be real or invented, and nobody here can tell. Such a dish is shown and
@@ -14,8 +16,8 @@ on the menu, and it is never "order as it is" (:mod:`app.keto.unsure`). On a pag
 where Tesseract read next to nothing, that is every dish.
 
 The page itself is named as doubtful (D106: a dish may be missing) when the
-model said it missed one or answered in part with nonsense, when it copied fewer
-dishes than Tesseract found, and when Tesseract could not read the page.
+model said it missed one or answered in part with nonsense, when the copy lacks a
+dish Tesseract found or is shorter, and when Tesseract could not read the page.
 
 :data:`SAME_WORD` and :data:`NAME_FOUND` are guesses until they are measured.
 
@@ -81,6 +83,7 @@ def merged(
         if (
             not copy.complete
             or len(copy.dishes) < len(own)
+            or _lacks_one_of(own, copy.dishes)
             or page is None
             or page_readability(page) is not Readability.READABLE
         ):
@@ -92,27 +95,55 @@ def _checked(dishes: Sequence[ReadDish], page: PageWords | None) -> list[ReadDis
     """``dishes``, each whose name is not among the words of ``page`` marked
     ``unsure``. A page of too many words to look through checks nothing."""
     looked_at = page is not None and len(page.words) <= DOUBT_MAX_WORDS
-    texts = [word.text for word in page.words] if page and looked_at else []
-    shares = _found_shares(dishes, texts)
+    lines: dict[int | None, list[str]] = {}
+    for word in page.words if page is not None and looked_at else ():
+        lines.setdefault(word.line, []).append(word.text)
+    shares = _found_shares(dishes, lines.values())
     return [
         dish if share >= NAME_FOUND else replace(dish, unsure=True)
         for dish, share in zip(dishes, shares, strict=True)
     ]
 
 
-def _found_shares(dishes: Sequence[ReadDish], texts: Iterable[str]) -> list[float]:
-    """For each dish, the share of its name's letters that are in words among
-    ``texts``; 0.0 for a name with nothing to look for."""
-    known = {word for text in texts for word in _words(text)}
-    looked_up: dict[str, bool] = {}
+def _lacks_one_of(own: Sequence[ReadDish], copied: Sequence[ReadDish]) -> bool:
+    """Whether a dish Tesseract found is in none of the ``copied`` ones, so the
+    model may have left it out. Tesseract's own nonsense counts too: a warning
+    too many is better than a dish that is gone without a word."""
+    texts = [[dish.name, dish.description] for dish in copied]
+    return any(share < NAME_FOUND for share in _found_shares(own, texts))
+
+
+def _found_shares(
+    dishes: Sequence[ReadDish], groups: Iterable[Iterable[str]]
+) -> list[float]:
+    """For each dish, the share of its name's letters that are in words of one
+    of the ``groups`` of texts, the group that has most of them; 0.0 for a name
+    with nothing to look for."""
+    known: dict[str, set[int]] = {}
+    for number, texts in enumerate(groups):
+        for text in texts:
+            for word in _words(text):
+                known.setdefault(word, set()).add(number)
+    looked_up: dict[str, set[int]] = {}
     shares: list[float] = []
     for dish in dishes:
         words = _words(dish.name)
         for word in words:
             if word not in looked_up:
-                looked_up[word] = word in known or _is_misread(word, known)
+                looked_up[word] = {
+                    group
+                    for other, groups_of in known.items()
+                    if other == word or _is_misread(word, other)
+                    for group in groups_of
+                }
         letters = sum(map(len, words))
-        found = sum(len(word) for word in words if looked_up[word])
+        found = max(
+            (
+                sum(len(word) for word in words if group in looked_up[word])
+                for group in set[int]().union(*(looked_up[word] for word in words))
+            ),
+            default=0,
+        )
         shares.append(found / letters if letters else 0.0)
     return shares
 
@@ -121,15 +152,10 @@ def _words(text: str) -> list[str]:
     return [word for word in normalise(text).split() if not word.isdigit()]
 
 
-def _is_misread(word: str, known: Iterable[str]) -> bool:
-    matcher = SequenceMatcher(autojunk=False)
-    matcher.set_seq2(word)
-    for other in known:
-        matcher.set_seq1(other)
-        if (
-            matcher.real_quick_ratio() >= SAME_WORD
-            and matcher.quick_ratio() >= SAME_WORD
-            and matcher.ratio() >= SAME_WORD
-        ):
-            return True
-    return False
+def _is_misread(word: str, other: str) -> bool:
+    matcher = SequenceMatcher(None, other, word, autojunk=False)
+    return (
+        matcher.real_quick_ratio() >= SAME_WORD
+        and matcher.quick_ratio() >= SAME_WORD
+        and matcher.ratio() >= SAME_WORD
+    )

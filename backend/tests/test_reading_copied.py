@@ -87,6 +87,29 @@ def test_a_copy_shorter_than_tesseracts_own_is_doubtful() -> None:
     assert (names(read.dishes), read.doubtful) == (NAMES[:4], {1})
 
 
+def on_lines(*texts: str) -> PageWords:
+    page = page_of(*texts)
+    rows = [row for row, text in enumerate(texts) for _ in text.split()]
+    words = tuple(
+        replace(word, line=row) for word, row in zip(page.words, rows, strict=True)
+    )
+    return replace(page, words=words)
+
+
+def test_a_name_put_together_from_two_dishes_is_unsure() -> None:
+    page = on_lines("סלט ירוק", "עוף בגריל", *NAMES[2:])
+    copied = copy("סלט ירוק", "עוף בגריל", *NAMES[2:], "סלט עוף")
+    read = merged([page], [], {1: copied})
+    assert unsure(read.dishes) == ["סלט עוף"]
+
+
+def test_a_copy_that_lacks_a_dish_tesseract_found_is_doubtful() -> None:
+    own = [dish(name) for name in NAMES[:8]]
+    lacking = copy(*NAMES[:6], "טירמיסו", "עוגת גבינה")
+    assert merged([page_of(*NAMES)], own, {1: lacking}).doubtful == {1}
+    assert merged([page_of(*NAMES)], own, {1: copy(*NAMES)}).doubtful == frozenset()
+
+
 def test_a_copy_that_is_not_complete_is_doubtful() -> None:
     read = merged([page_of(*NAMES)], [], {1: copy(*NAMES, complete=False)})
     assert names(read.dishes) == NAMES

@@ -1726,6 +1726,8 @@ class Dish {
   final String description;            // "" when absent
   final double price;                  // major units (ILS), already converted
   final List<DishOption> options;      // "Choice of side: purée | salad"
+  final int? page;                     // the scanned page it was read from (D22)
+  final bool unsure;                   // a copied photo's dish to check on the menu (D107)
 }
 
 class DishOption {

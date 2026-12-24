@@ -2168,6 +2168,33 @@ void main() {
       expect(controller.analysis, equals(legacy));
     });
 
+    test('a dish nobody is sure was read right is not green in a reused '
+        'analysis (D107)', () async {
+      // Arrange
+      final unsure = _menuOf([
+        Dish(
+          id: steak.id,
+          name: steak.name,
+          description: steak.description,
+          price: steak.price,
+          options: steak.options,
+          unsure: true,
+        ),
+      ]);
+      repository
+        ..stub(_ref, MenuFetched(menu: unsure, fromCache: true))
+        ..seedCache(CachedMenu(menu: unsure, analysis: ketonAnalysis()));
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(classifier.calls, isEmpty);
+      final shown = controller.analysis! as MenuAnalysed;
+      expect(shown.dishes, isEmpty);
+      expect(shown.unclassified, [steak.name]);
+    });
+
     test('a reused analysis is told at once, under settling, before the '
         'visit is recorded, and never under a classifying phase (issue '
         '#626)', () async {

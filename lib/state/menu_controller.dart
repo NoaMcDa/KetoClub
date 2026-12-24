@@ -27,6 +27,7 @@ import 'package:ketoclub/utils/dish_identity.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
+import 'package:ketoclub/utils/unsure_dishes.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -1917,7 +1918,8 @@ final class MenuController extends ChangeNotifier {
     if (analysis.schemaVersion != MenuAnalysed.currentSchemaVersion) {
       return null;
     }
-    return analysis;
+    // A stored analysis may be older than the mark, or another build's (D107).
+    return withoutUnsureGreens(fetched, analysis);
   }
 
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue

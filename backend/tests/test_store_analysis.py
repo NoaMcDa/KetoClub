@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from typing import Any, cast
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -247,6 +248,25 @@ def test_a_forged_upload_never_replaces_the_servers_analysis() -> None:
 
     assert second["analysis"] == first
     assert second["submission_count"] == 2
+
+
+def test_an_unsure_dish_is_never_stored_green(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        FakeRuntime, "_colour_and_rule", staticmethod(lambda _: ("orderAsIs", "G1"))
+    )
+    menu = _menu("סטייק אנטריקוט", "קבב טלה")
+    menu["categories"][0]["dishes"][1]["unsure"] = True
+    with _keton_app() as (test_client, _runtime):
+        assert _upload(test_client, menu, None).status_code == 201
+
+        stored = _stored(test_client)["analysis"]
+        restaurant = _restaurant(test_client)
+
+    assert [dish["dishId"] for dish in stored["dishes"]] == ["d1"]
+    assert stored["unclassified"] == ["קבב טלה"]
+    assert restaurant["counts"]["green"] == 1
 
 
 def test_an_honest_upload_stores_the_analysis_the_app_was_shown() -> None:

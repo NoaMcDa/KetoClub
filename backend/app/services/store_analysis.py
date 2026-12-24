@@ -43,6 +43,7 @@ from app.keto.models import (
     MenuAnalysed,
     counts_as_analysis,
 )
+from app.keto.unsure import without_unsure_greens
 from app.keto.vocabulary import vocabulary
 from app.model.runtime_state import may_answer
 from app.services.classify import ClassifyContext, engine_plan
@@ -91,5 +92,7 @@ async def own_analysis(
         replace(context, write_cap=None),
         now=now or datetime.now(UTC),
     )
-    analysis = result.analysis
-    return analysis if counts_as_analysis(analysis.engine) else None
+    if not counts_as_analysis(result.analysis.engine):
+        return None
+    # Keton's cache holds what it judged; the store holds what may be shown.
+    return without_unsure_greens(menu, result.analysis)
