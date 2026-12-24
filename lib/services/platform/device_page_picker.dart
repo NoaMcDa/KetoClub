@@ -174,7 +174,7 @@ final class DevicePagePicker implements PagePicker {
     for (final file in files) {
       try {
         final bytes = await file.readAsBytes();
-        final mimeType = _imageMimeType(file, bytes);
+        final mimeType = _sniff(bytes);
         if (mimeType == null) {
           skipped++;
           continue;
@@ -194,49 +194,12 @@ final class DevicePagePicker implements PagePicker {
     return PagesPicked(pages, skipped: skipped);
   }
 
-  /// The accepted image type of [file], or null when it is none of them.
-  ///
-  /// The bytes decide (issue #588): a file whose first bytes are no JPEG,
-  /// PNG or WebP is never one, whatever it is called, and its type is
-  /// the one its bytes show. A declared type or an extension that names
-  /// something else (a HEIC, a GIF) is not second-guessed by the bytes.
-  /// On Android the plugin's own re-encode can leave a name with no
-  /// extension and no declared type; the bytes alone decide then.
-  static String? _imageMimeType(XFile file, Uint8List bytes) {
-    final sniffed = _sniff(bytes);
-    if (sniffed == null) return null;
-    final declared = file.mimeType?.toLowerCase();
-    if (declared != null && declared.isNotEmpty) {
-      return _imageTypes.contains(declared) ? sniffed : null;
-    }
-    final extension = _extensionOf(file.name)?.toLowerCase();
-    if (extension != null) {
-      return _typeByExtension.containsKey(extension) ? sniffed : null;
-    }
-    return sniffed;
-  }
-
-  static const Set<String> _imageTypes = <String>{
-    ScannedPage.jpeg,
-    ScannedPage.png,
-    ScannedPage.webp,
-  };
-
-  static const Map<String, String> _typeByExtension = <String, String>{
-    'jpg': ScannedPage.jpeg,
-    'jpeg': ScannedPage.jpeg,
-    'png': ScannedPage.png,
-    'webp': ScannedPage.webp,
-  };
-
-  /// The extension after the last dot of [name], or null when there is none.
-  static String? _extensionOf(String name) {
-    final dot = name.lastIndexOf('.');
-    if (dot < 0 || dot == name.length - 1) return null;
-    return name.substring(dot + 1);
-  }
-
   /// The image type [bytes] begin with, or null when unrecognised.
+  ///
+  /// Only the bytes decide (issue #588): a file that is no JPEG, PNG or WebP
+  /// is never one, whatever it is called. What the file says it is cannot be
+  /// used to refuse it either: in Safari, `image_picker` redraws an iPhone's
+  /// HEIC photograph as a PNG and leaves it named and typed as a HEIC.
   static String? _sniff(Uint8List bytes) {
     if (bytes.length >= 3 &&
         bytes[0] == 0xFF &&

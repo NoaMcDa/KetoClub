@@ -79,6 +79,17 @@ check "the contact form writes to the web app's own project" "${FAKE_LOG}" \
 check "and the policy allows that project only" "${headers}" " ${form}/ "
 lacks "the name is not printed" "${work}/out" "Example Person"
 
+echo "== build.sh with KETOCLUB_CANVASKIT_CDN"
+lacks "off: the page serves its own CanvasKit" "${headers}" "flutter-canvaskit"
+: >"${FAKE_LOG}"
+KETOCLUB_BACKEND_URL=https://api.ketoclub.example KETOCLUB_CANVASKIT_CDN=true \
+  "${scripts}/build.sh" >"${work}/out"
+check "on: a release build, no generated code" "${FAKE_LOG}" \
+  "^flutter build web --release --csp --dart-define"
+lacks "on: CanvasKit is left to Google's address" "${FAKE_LOG}" "no-web-resources-cdn"
+check "and the policy allows its one folder" "${headers}" \
+  "script-src [^;]* https://www.gstatic.com/flutter-canvaskit/[0-9a-f]{40}/;"
+
 echo "== build.sh and the legal pages (D102)"
 refuses() {
   local what="$1" why="$2"

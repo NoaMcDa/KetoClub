@@ -1,6 +1,6 @@
 # Komeet business plan
 
-Written 2026-12-12, updated 2026-12-23. This is a plan, not a record of what is
+Written 2026-12-12, updated 2026-12-24. This is a plan, not a record of what is
 built: that is `docs/STATUS.md`. User numbers and conversion rates are estimates
 until a measurement replaces them; each is marked. The product was called KetoClub
 until December 2026 ([D66](decisions/D66.md)).
@@ -19,8 +19,9 @@ They do not come from Wolt, 10bis or any other ordering platform
 **It answers for keto today.** Twelve more dietary preferences, from low carb to
 vegan and gluten-free, are built and switched off
 ([D64](decisions/D64.md)). They need a paid model that reads what is in each dish,
-and no model has passed the check yet
-([D85](decisions/D85.md)). Switching them on is what takes Komeet beyond keto diners.
+and Claude Haiku 5.5 passed the check on 2026-12-24
+([D93](decisions/D93.md)). All of them go up in the first upload
+([D95](decisions/D95.md)). Switching them on is what takes Komeet beyond keto diners.
 
 Two things sit on top of that. Both are built, and nothing is online yet:
 
@@ -42,15 +43,16 @@ later** ([D83](decisions/D83.md)).
 - **Later, restaurants** that want keto diners to find them.
 
 Usage is light: one menu on the days a person eats out. The plan is built
-around that. It rules out pricing per use and it means the free tier must be
-generous.
+around that. It rules out pricing per use, and it means that a low limit is enough for
+almost everyone.
 
 ## 3. What it costs to run
 
 Komeet's own classifier, Keton, runs on a CPU and needs no paid model tokens
 (owner decision, #557, #537). It answers keto only. The other preferences need the
-paid model, which is held to a limit of its own (below). One of the two will be
-chosen for the server ([D85](decisions/D85.md)); the figures here are for Keton.
+paid model, which is held to a limit of its own (below). The first upload goes up with
+the paid model and without Keton ([D95](decisions/D95.md)); the figures here are for
+Keton.
 
 | Cost | Amount | Basis |
 |---|---|---|
@@ -93,54 +95,48 @@ decision, 2026-12-23).
 
 ## 4. What users pay
 
-Free use is the way the app gathers users, and a free user costs almost
-nothing. Payment is for convenience, on a yearly plan.
+Komeet is not free (owner decision, 2026-12-24, [D97](decisions/D97.md)). Nothing is
+charged at the web launch, and nothing of this is built yet.
 
-| Tier | Includes | Proposed price |
+| | Includes | Price |
 |---|---|---|
-| Free | The map, unlimited menus and scans, the waiter card, every community feature, history on the device | ₪0 |
-| Premium (off, not sold) | History backed up and synced across devices, offline use, advanced filters | About ₪49 a year or ₪9.90 a month |
-| Tip | "Buy me a coffee": ₪5, ₪10 or ₪20, unlocks nothing (#676) | Optional |
+| Free | The map, every menu already on it, the waiter card, every community feature, and 2 new menus | ₪0 |
+| A year's pass, the first 100 people | New menus, up to a limit (30 a month is proposed) | ₪49 |
+| A year's pass | The same | ₪79 |
+| A 30-day pass | The same | ₪14.90 |
+
+A new menu is one the server must send to the paid model. The 2 free ones are in all, not
+for each month.
 
 Rules:
 
-- **Contributing is always free, and the community stays free forever.**
-  This is a public promise (owner decision, 2026-12-13). What diners add is
-  what makes the map worth opening, so it never sits behind payment.
-- **Scans are unlimited for everyone.** Premium sells convenience, never the scan
-  itself. Keto analysis costs nothing at the start (#537). The other preferences
-  stop for the month when the paid model's $7 is spent, and keto goes on.
-- **Tips are personal and never pushy.** A "Support Komeet" row in Settings, under
-  About, opens the owner's story. The app never offers it
-  on its own: the one-time card after a diner's first dish that "worked for
-  me" was dropped (owner decision, 2026-12-16). Tips and Premium never share a
-  prompt. In the phone apps a tip is an in-app purchase, as the stores
-  require; the web links to an outside page ([D51](decisions/D51.md)).
-- **No pay-per-scan credits.** Paying each time discourages a daily habit.
-- **A long free trial.** Trials of 17 to 32 days convert 42.5% of the time,
-  against 25.5% for trials under 4 days (RevenueCat, State of Subscription
-  Apps 2026).
+- **Contributing is always free, and the community stays free forever** (owner
+  decision, 2026-12-13): the map, and everything that people add to it. What diners
+  add is what makes the map worth opening, so it never sits behind payment.
+- **A pass does not renew by itself.** Nobody finds a charge they forgot.
+- **A restaurant's payment never changes a verdict.**
+- **Tips** ([D51](decisions/D51.md)) are personal and never pushy. Tips and a pass
+  never share a prompt.
 
-The owner confirmed the prices on 2026-12-13, and set the details on 2026-12-17: ₪49.90
-a year, ₪9.90 a month and a 7-day trial on the yearly plan
-([D53](decisions/D53.md)). The Premium page is built and cannot appear in a web build or
-a released build ([D76](decisions/D76.md)). Premium switches on only together with
-sync, which is not built.
+What Premium was to be, before this decision, is in [D53](decisions/D53.md). Its page is
+built, and cannot appear in a web build or a released build
+([D76](decisions/D76.md)).
 
 ## 5. What it could earn
 
-In freemium apps about 2% of people who start a trial end up paying
-(RevenueCat 2026). At ₪49 a year:
+About 2.1% of the people who install an app with a free part pay for it within 35 days,
+and 10.7% where paying comes first (medians, RevenueCat 2026). Those are apps in the
+stores, not a new Israeli site. At ₪79 a year:
 
-| Users | Paying (2%) | Revenue a year, before the 15% store fee |
+| People who try it | Paying (2.1%) | Revenue a year, before fees |
 |---|---|---|
-| 1,000 | 20 | about ₪1,000 |
-| 10,000 | 200 | about ₪10,000 |
-| 100,000 | 2,000 | about ₪100,000 |
+| 100 | 2 | about ₪170 |
+| 1,000 | 21 | about ₪1,660 |
+| 10,000 | 210 | about ₪16,600 |
 
-Subscriptions cover the running costs from the start but are not an income at
-a small size. For reference, Yuka, a free food scanner with one optional
-yearly plan of $10 to $20, reported about $7 million from Premium in 2024 with
+A likely first year is about 1,500 people, 32 who pay, and ₪2,000. That covers the
+running costs and is not an income. For reference, Yuka, a free food scanner with one
+optional yearly plan of $10 to $20, reported about $7 million from Premium in 2024 with
 tens of millions of users.
 
 ## 6. Where the larger income is
@@ -172,12 +168,13 @@ nobody a reason to join. The plan for that:
 
 1. **Launch the web.** The code is ready; nothing is online. The owner's steps are in
    `docs/LAUNCH_SETUP.md` and the checklist is `docs/RELEASE.md`.
-2. **Choose the engine** ([D85](decisions/D85.md)), and with it whether the other
-   dietary preferences are switched on.
+2. **Switch the paid model on**, for all the preferences at once
+   ([D95](decisions/D95.md)), after its check through the server ([D93](decisions/D93.md)).
 3. **English menus**, after a small check ([D86](decisions/D86.md)).
 4. **The app stores**, which need a developer account, a real phone and a legal
    check.
-5. **Premium**, together with sync.
+5. **The pass** ([D97](decisions/D97.md)): a count for each account, and the list of what
+   must be true before anyone is charged.
 6. **Ratings (#661), then restaurant pages that a restaurant can claim.**
 
 Built already: the map with filters, naming a restaurant after a scan, My places on
@@ -190,8 +187,8 @@ account deletion. The server keeps a small record of a contributor only
 - **Empty map.** Covered by section 7; still the largest risk.
 - **Unmeasured server time.** Every cost figure assumes 20 seconds a menu. If
   Keton is slower, costs rise in proportion and stay small.
-- **No engine chosen.** No paid model has passed the check for the other
-  preferences (#836). Until the owner chooses one, Komeet is a keto app.
+- **The model is not proven with people.** Claude Haiku 5.5 passed the check on test
+  dishes ([D93](decisions/D93.md)). About 1 answer in 14 was still wrong.
 - **Reaching a limit.** At $10 the server closes until the owner reopens it, and past
   10 GB in a month the site pauses. A good month could therefore stop the app.
 - **Moderation load.** The owner reviews within 48 hours at the start. A
@@ -218,7 +215,7 @@ recorded in #649:
 - The owner approves content within 48 hours.
 - Tel Aviv launches first, with at least 30 restaurants.
 - Premium is about ₪49 a year or ₪9.90 a month; scans stay unlimited; tips
-  sit beside it.
+  sit beside it. **Changed on 2026-12-24 by [D97](decisions/D97.md).**
 - The community stays free forever, as a public promise.
 - Hosting starts on Google Cloud Run and Firestore in the Tel Aviv region;
   Keton moves to a fixed-price server once the bill passes about €6 a month.
