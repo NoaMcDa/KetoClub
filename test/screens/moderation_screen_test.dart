@@ -337,7 +337,7 @@ void main() {
     expect(find.text(_en.moderationTrustedEmpty), findsOneWidget);
   });
 
-  testWidgets('makes a code for a pass and shows it once (D103)', (
+  testWidgets('makes a code for a pass and shows it once (D105)', (
     tester,
   ) async {
     await _pump(tester, client);

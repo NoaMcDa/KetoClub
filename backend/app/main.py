@@ -229,7 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
-        # The accounts' new menus and passes (D103), in the same store.
+        # The accounts' new menus and passes (D105), in the same store.
         app.state.passes = pass_repository_for(store)
         # The dish confirmations' counts and marks (#656), in the same store.
         app.state.confirmations = confirmation_repository_for(store)

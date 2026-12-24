@@ -71,7 +71,7 @@ class _AccountPanelState extends State<AccountPanel> {
       if (!mounted) return;
       final account = context.read<AccountController>();
       unawaited(account.restore());
-      // Menus opened since the profile was read were counted (D103).
+      // Menus opened since the profile was read were counted (D105).
       if (account.profile?.menus != null) unawaited(account.loadProfile());
     });
   }

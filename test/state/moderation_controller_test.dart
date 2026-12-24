@@ -202,7 +202,7 @@ void main() {
     expect(client.tokens, <String>[fakeOperatorToken]);
   });
 
-  group('codes for passes (D103)', () {
+  group('codes for passes (D105)', () {
     test('shows the code made, and forgets it when locked', () async {
       await controller.unlock(fakeOperatorToken);
 

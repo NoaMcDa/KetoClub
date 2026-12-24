@@ -23,7 +23,7 @@ and their order are ``app.services.facts``'s. Failures:
 * 504 ``timeout``: it did not answer within ``FACTS_DEADLINE_SECONDS``.
 * 401 ``signInRequired`` or ``unauthorized``, and 403 ``tasteSpent`` or
   ``passSpent``: only with ``MENU_PASS``, for a menu the server does not know
-  (:mod:`app.services.menu_allowance`, D103). The app then asks again with the
+  (:mod:`app.services.menu_allowance`, D105). The app then asks again with the
   account's token; a menu that is known needs none, and the token of one is
   not looked at. Without ``MENU_PASS`` the header is refused, as before.
 * 422 ``noDishesFound``, ``unsupportedLanguage`` and ``otherLanguage``, and

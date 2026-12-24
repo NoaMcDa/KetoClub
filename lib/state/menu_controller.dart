@@ -270,7 +270,7 @@ final class MenuController extends ChangeNotifier {
 
   /// Why [menu] has no verdicts under [dietProfiles], or null. For keto
   /// alone, which the classifier answers instead, only a reason about the
-  /// person is given (architecture.md D103).
+  /// person is given (architecture.md D105).
   MenuFactsFailureReason? get factsFailure {
     final reason = _factsFailure;
     if (judgedByPreferences) return _analysis == null ? reason : null;

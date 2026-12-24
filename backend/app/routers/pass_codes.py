@@ -1,5 +1,5 @@
 """``POST /admin/pass-codes``: the owner makes a code that opens a pass
-(D103).
+(D105).
 
 ``{"kind": "days30" | "year"}`` answers the code, once: the store keeps only
 its mark, so a lost code cannot be shown again, only replaced. The owner sends

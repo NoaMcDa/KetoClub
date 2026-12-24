@@ -80,7 +80,7 @@ final class AccountProfile {
   /// Whether the user's contributions show as anonymous.
   final bool anonymous;
 
-  /// What the account may still open (architecture.md D103), or null while
+  /// What the account may still open (architecture.md D105), or null while
   /// the backend counts nothing.
   final MenusLeft? menus;
 
@@ -110,7 +110,7 @@ final class AccountProfile {
   int get hashCode => Object.hash(nickname, anonymous, menus);
 }
 
-/// How many new menus an account may still open (architecture.md D103), as
+/// How many new menus an account may still open (architecture.md D105), as
 /// the backend counts them.
 @immutable
 final class MenusLeft {

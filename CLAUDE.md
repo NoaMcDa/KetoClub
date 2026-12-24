@@ -33,7 +33,7 @@ says Komeet, in Latin letters in Hebrew too.
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
   (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), the count of new
-  menus with its pass (`MENU_PASS` on the server, D103) and Premium
+  menus with its pass (`MENU_PASS` on the server, D105) and Premium
   (`KETOCLUB_PREMIUM`).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it
   before you report that something works.
@@ -90,7 +90,7 @@ says Komeet, in Latin letters in Hebrew too.
 - A route refuses an `Authorization` header unless it needs one. The routes that
   read it are `/v1/me`, `/v1/admin/*`, an upload to `/v1/menus`, sending or
   listing one's own `/v1/suggestions`, and `/v1/reports`. With `MENU_PASS` on,
-  `/v1/facts` reads it too, and only for a menu that is new to the server (D103). A
+  `/v1/facts` reads it too, and only for a menu that is new to the server (D105). A
   test holds the list.
 
 **Limits and settings (D74)**
@@ -98,7 +98,7 @@ says Komeet, in Latin letters in Hebrew too.
 - The server has five limits: requests per address, the paid model's money, what
   people write to the store, wrong admin passwords, and the pace of asking one
   outside site. Do not add a sixth, and never one that counts an install id: a
-  caller can make one up. The count of new menus for each account (D103) is a part of
+  caller can make one up. The count of new menus for each account (D105) is a part of
   the product and not one of the five.
 - It has at most 30 settings, all in `backend/.env.example`. Any other number is a
   constant beside the code that uses it.

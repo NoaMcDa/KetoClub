@@ -53,12 +53,12 @@ abstract interface class ModerationClient {
   /// Un-marks the trusted account [handle] (D62).
   Future<ModerationResult<TrustedAccount>> untrust(String token, String handle);
 
-  /// Makes a code that opens a pass of [kind] (D103). The backend tells it
+  /// Makes a code that opens a pass of [kind] (D105). The backend tells it
   /// this once and keeps no copy.
   Future<ModerationResult<String>> makePassCode(String token, PassKind kind);
 }
 
-/// The passes a code can open (architecture.md D103).
+/// The passes a code can open (architecture.md D105).
 enum PassKind {
   /// Thirty days.
   days30,

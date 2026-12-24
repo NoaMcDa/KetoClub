@@ -189,7 +189,7 @@ class AccountController extends ChangeNotifier {
     }
   }
 
-  /// Opens a pass with [code] (architecture.md D103). Answers null when it is
+  /// Opens a pass with [code] (architecture.md D105). Answers null when it is
   /// open, else why not; a blank code is never sent.
   Future<AccountFailureReason?> openPass(String code) async {
     if (!isSignedIn) return AccountFailureReason.signedOut;

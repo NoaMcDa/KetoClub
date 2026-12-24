@@ -208,7 +208,7 @@ void main() {
     });
 
     test('a limit on the person is said while the classifier answers '
-        '(D103)', () async {
+        '(D105)', () async {
       facts.result = MenuFactsFailed(
         MenuFactsFailureReason.passSpent,
         againOn: DateTime(2027, 1, 23),

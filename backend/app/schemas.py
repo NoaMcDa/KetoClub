@@ -46,7 +46,7 @@ class ErrorResponse(BaseModel):
     status_code}``. A scan that gave no dish because a photo was too small
     (``tooSmall``, #588) also names the pages, from 1, as ``tooSmallPages``
     and ``unreadPages``, and ``passSpent`` the day new menus come again as
-    ``againOn`` (D103), each written only when there is one, so every other
+    ``againOn`` (D105), each written only when there is one, so every other
     error keeps exactly its two keys."""
 
     reason: str

@@ -36,7 +36,7 @@ const Map<String, MenuFactsFailureReason> _wireReasons =
 ///
 /// Sends nothing about the install, and first nothing about the person. Only
 /// when the backend answers that this menu is new and needs an account
-/// (architecture.md D103) is it asked once more, with the account's token: so
+/// (architecture.md D105) is it asked once more, with the account's token: so
 /// the backend never learns who opened a menu that it knows. It refuses
 /// without consent but looks at neither the language nor the connection:
 /// `KeptMenuFactsService` stands in front of it.

@@ -1,4 +1,4 @@
-"""How many new menus an account may open, and the codes that raise it (D103):
+"""How many new menus an account may open, and the codes that raise it (D105):
 the rules, then one contract over both stores (D47)."""
 
 import asyncio

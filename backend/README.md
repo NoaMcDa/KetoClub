@@ -59,8 +59,8 @@ Routes shipped so far:
 | `POST /v1/places/search` | #449 | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 | `POST /v1/admin/deletions` | D102 | Operator only: counts, and with `"delete": true` deletes for good, old rejected suggestions and handled reports, one person's records or one restaurant's menu; called by `tools/delete_records.py`, see "Deleting records" |
-| `POST /v1/admin/pass-codes` | D103 | Operator only: `{"kind": "days30" \| "year"}` makes one code that opens a pass and answers `{"code"}`, shown once; 503 `notConfigured` while `MENU_PASS` is off |
-| `POST /v1/me/pass` | D103 | Signed in: a code opens a pass, see "The free taste and the pass" |
+| `POST /v1/admin/pass-codes` | D105 | Operator only: `{"kind": "days30" \| "year"}` makes one code that opens a pass and answers `{"code"}`, shown once; 503 `notConfigured` while `MENU_PASS` is off |
+| `POST /v1/me/pass` | D105 | Signed in: a code opens a pass, see "The free taste and the pass" |
 | `GET`, `POST /v1/admin/map-facts` | #840 | Operator only: the restaurants on the map with no tally and what reading them can cost (asks the model nothing), and the reading of one of them, which **costs money** under `/v1/facts`'s own monthly budget; walked by `tools/read_map_facts.py`. 503 `notConfigured` while `FACTS_ENGINE` is off |
 
 **The install id.** One route needs the `X-KetoClub-Install-Id` header (32
@@ -1673,7 +1673,7 @@ that read the header and fails on a route that does neither.
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
 provider and a patched firebase-admin; nothing reaches Google.
 
-### The free taste and the pass (D103)
+### The free taste and the pass (D105)
 
 **Off by default** (`MENU_PASS`). With it on, `POST /v1/facts` counts the menus
 the paid model has to read, for each signed-in account: 2 in all, or with a
@@ -1702,7 +1702,7 @@ at. The answers that `POST /v1/facts` gains:
   marks of codes, never which menus. No log line names an account or a code.
 
 Before turning it on, read "Before `MENU_PASS` is turned on" in
-`docs/decisions/D103.md`.
+`docs/decisions/D105.md`.
 
 ### Firebase App Check on the writes (D52)
 
@@ -2163,7 +2163,7 @@ the full list with defaults and descriptions.
 | `CORS_ORIGIN_REGEX` | any `localhost` or `127.0.0.1` port | The browser origins the server answers. The Cloud Run deploy sets the web build's own |
 | `DATABASE_URL` | `sqlite:///./ketoclub.db` | The SQL store's database, with `STORE_BACKEND=sql` |
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
-| `MENU_PASS` | `false` | `true` counts new menus for each account and lets a code open a pass (D103). Needs `FIREBASE_PROJECT_ID`. See "The free taste and the pass" |
+| `MENU_PASS` | `false` | `true` counts new menus for each account and lets a code open a pass (D105). Needs `FIREBASE_PROJECT_ID`. See "The free taste and the pass" |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |
 

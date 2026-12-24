@@ -8,7 +8,7 @@ import 'package:ketoclub/services/account/auth_service.dart';
 
 /// The signed-in contributor's own profile on Komeet's backend
 /// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`, and
-/// `POST /v1/me/pass` (D103).
+/// `POST /v1/me/pass` (D105).
 ///
 /// Every method answers a sealed result and never throws.
 abstract interface class AccountClient {

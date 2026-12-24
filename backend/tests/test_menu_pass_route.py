@@ -1,4 +1,4 @@
-"""``MENU_PASS`` end to end (D97, D103): new menus counted on ``POST
+"""``MENU_PASS`` end to end (D97, D105): new menus counted on ``POST
 /v1/facts``, a code made by the owner and opened on ``POST /v1/me/pass``."""
 
 import logging

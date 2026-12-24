@@ -500,7 +500,7 @@ void main() {
     });
 
     testWidgets('shows the free menus left, and a code opens a pass whose '
-        'loss the deletion names (D103)', (tester) async {
+        'loss the deletion names (D105)', (tester) async {
       final l10n = AppLocalizationsEn();
       final rig = _rig();
       rig.client.stored = const AccountProfile(

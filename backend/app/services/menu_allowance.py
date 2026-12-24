@@ -1,4 +1,4 @@
-"""Whether the person who asks may open one more new menu (D97, D103).
+"""Whether the person who asks may open one more new menu (D97, D105).
 
 ``MENU_PASS=true`` makes ``POST /v1/facts`` ask a :class:`Diner` before it
 pays for a menu that nobody has opened lately. A menu that the server already

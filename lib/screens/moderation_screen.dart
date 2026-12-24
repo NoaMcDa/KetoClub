@@ -515,7 +515,7 @@ class _TrustedSection extends StatelessWidget {
 
 /// Asks to confirm an action, with an optional note for the log; pops the
 /// note ('' for none), or null when cancelled.
-/// Makes the code the owner sends to a person who paid (D103).
+/// Makes the code the owner sends to a person who paid (D105).
 class _PassCodeSection extends StatelessWidget {
   const new({required this.controller});
 

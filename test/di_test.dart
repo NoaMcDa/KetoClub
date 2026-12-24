@@ -359,7 +359,7 @@ void main() {
     });
   });
 
-  group('rememberedToken (D103)', () {
+  group('rememberedToken (D105)', () {
     test('starts no sign-in on a device that remembers none', () async {
       final auth = FakeAuthService()..restorable = const AuthUser('u1');
 

@@ -490,7 +490,7 @@ Future<String?> rememberedToken(
 /// device has no reader of its own. With no [provider] to name to the user
 /// only what the device already keeps is answered, and nothing is sent
 /// (issue #812). Constructing it performs no I/O. [token] is asked only for a
-/// new menu that needs an account (architecture.md D103).
+/// new menu that needs an account (architecture.md D105).
 MenuFactsService menuFactsFor({
   required bool enabled,
   required Uri? backendBase,
@@ -934,7 +934,7 @@ AppDependencies buildDependencies() {
     // build names who reads the dishes (D82):
     // kept on the device, then the backend, with consent. The box is
     // opened on first use; the constructors send and read nothing. The
-    // account's token is read only when the backend asks for it (D103).
+    // account's token is read only when the backend asks for it (D105).
     factsProvider: factsProvider,
     operatorName: _configuredOperatorName.trim(),
     contactClient: contactClientFor(_configuredContactUrl, client: client),

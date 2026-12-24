@@ -1270,7 +1270,7 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// Signs the person in and asks for the menu again (architecture.md D103).
+  /// Signs the person in and asks for the menu again (architecture.md D105).
   /// Someone the app thinks is signed in was refused by the backend, so that
   /// session is dropped first.
   Future<void> _signInAndCheck(MenuController controller) async {

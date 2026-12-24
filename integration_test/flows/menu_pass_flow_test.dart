@@ -1,4 +1,4 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md D103, issue #903):
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md D105, issue #903):
 // the free taste of new menus and the pass. Someone who eats keto alone
 // opens a menu the server does not know, signs in, and it is judged. Their
 // next new menu is past the taste: the app says so and what stays free, and
@@ -201,7 +201,7 @@ Future<void> _openNext(WidgetTester tester, String site) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Free taste and pass flow (D103)', () {
+  group('Free taste and pass flow (D105)', () {
     testWidgets('A person uses the taste, reads what stays free, enters a '
         'code and opens another menu', (tester) async {
       // Setup

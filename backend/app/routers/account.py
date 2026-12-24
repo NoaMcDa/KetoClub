@@ -23,7 +23,7 @@
   When the identity service cannot delete the user the profile is already
   gone and the answer is 503 ``identityUnavailable``; the app keeps the
   user signed in and the call can be repeated.
-* ``POST /me/pass``: ``{"code": str}`` opens a pass (D103) and answers the
+* ``POST /me/pass``: ``{"code": str}`` opens a pass (D105) and answers the
   profile. 404 ``passCodeUnknown``, 409 ``passCodeUsed``, 410
   ``passCodeEnded``. The code is looked up before anything is written, so
   guessing spends nothing of the store's cap. With ``MENU_PASS`` off it is
@@ -82,7 +82,7 @@ _CODE_STATUS: Final[Mapping[CodeProblem, int]] = {
 
 
 class MenusLeft(BaseModel):
-    """What an account may still open (D103)."""
+    """What an account may still open (D105)."""
 
     limit: int
     left: int

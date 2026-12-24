@@ -246,7 +246,7 @@ void main() {
     });
   });
 
-  group('AccountController.openPass (D103)', () {
+  group('AccountController.openPass (D105)', () {
     test('sends the trimmed code and keeps the profile it answers', () async {
       final rig = _rig();
       await rig.controller.signIn(SignInProvider.google);

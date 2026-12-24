@@ -216,7 +216,7 @@ void main() {
     }
   });
 
-  group('codes for passes (D103)', () {
+  group('codes for passes (D105)', () {
     test('asks for the pass by name and reads the code', () async {
       late http.Request sent;
       final client = _build(

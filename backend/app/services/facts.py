@@ -14,7 +14,7 @@ paid model.
    money before each request. When it reads no dish at all: 503
    ``budgetSpent``, 504 ``timeout`` or 502 ``badResponse``.
 
-**A new menu may need an account** (``MENU_PASS``, D103): just before step 5,
+**A new menu may need an account** (``MENU_PASS``, D105): just before step 5,
 :mod:`app.services.menu_allowance` holds one of the person's places, and it is
 counted only when a dish was read. A menu that is kept in part is not new, so
 the rest of it is read for whoever opens it, and nobody is counted.

@@ -30,7 +30,7 @@ void main() {
         ]);
       });
 
-      test('a spent pass names the day more menus come (D103)', () {
+      test('a spent pass names the day more menus come (D105)', () {
         final text = menuFactsFailureMessage(
           l10n,
           MenuFactsFailureReason.passSpent,

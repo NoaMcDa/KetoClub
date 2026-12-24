@@ -24,7 +24,7 @@ enum MenuFactsFailureReason {
   timeout,
 
   /// The backend does not know this menu, and a new one needs an account
-  /// (architecture.md D103).
+  /// (architecture.md D105).
   signInRequired,
 
   /// The account has used the new menus everybody may open.

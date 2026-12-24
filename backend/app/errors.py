@@ -4,7 +4,7 @@ A route or service raises ``BackendError(status_code, reason)``; the handler
 ``create_app`` registers turns it into a ``JSONResponse`` with an
 ``ErrorResponse`` body, exactly ``{"reason": ..., "status_code": ...}``: the
 shape the Dart client parses. The additions are a scan's ``tooSmall`` 422,
-which also names its pages (#588), and ``passSpent``'s ``againOn`` (D103).
+which also names its pages (#588), and ``passSpent``'s ``againOn`` (D105).
 ``HTTPException`` is not used for these because its body is ``{"detail": ...}``.
 
 A request that fails validation keeps FastAPI's ``{"detail": [...]}`` 422, but
@@ -40,7 +40,7 @@ class BackendError(Exception):
     ``too_small_pages`` and ``unread_pages`` name scan pages (from 1) for a
     scan that gave no dish (#588); empty, as for every other error, they
     are left out of the body. ``again_on`` is the day a refused new menu can
-    be opened (D103), left out in the same way.
+    be opened (D105), left out in the same way.
     """
 
     def __init__(

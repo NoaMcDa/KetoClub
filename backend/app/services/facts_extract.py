@@ -215,7 +215,7 @@ class FactsExtractor(Protocol):
     ) -> Extraction:
         """Reads ``dishes`` (id and input, each id once) and answers by
         ``deadline``, a ``time.monotonic`` moment. ``may_use_kept``: the money
-        kept for people with a pass may pay for it (D103)."""
+        kept for people with a pass may pay for it (D105)."""
         ...
 
 

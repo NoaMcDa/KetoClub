@@ -495,13 +495,13 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/admin/log",
         "/admin/map-facts",
         "/admin/metrics",
-        # D103: the owner makes a code that opens a pass.
+        # D105: the owner makes a code that opens a pass.
         "/admin/pass-codes",
         "/admin/queue",
         "/admin/seed-menus",
         "/admin/trusted",
         "/admin/trusted/{handle}",
-        # D103: only with MENU_PASS, and only for a new menu.
+        # D105: only with MENU_PASS, and only for a new menu.
         "/facts",
         "/me",
         "/me/pass",

@@ -47,7 +47,7 @@ void main() {
     });
   });
 
-  group('MenusLeft (D103)', () {
+  group('MenusLeft (D105)', () {
     test('is read with the profile, its days as days', () {
       final profile = AccountProfile.tryFrom(<String, Object?>{
         'nickname': null,

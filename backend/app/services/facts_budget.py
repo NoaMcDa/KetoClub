@@ -66,7 +66,7 @@ class SpendCap:
     :meth:`hold`, so nothing is ever sent that was not counted.
 
     ``kept_share`` of the limit is only for holds that ask for it
-    (``may_use_kept``): the menus of people with a pass (D103).
+    (``may_use_kept``): the menus of people with a pass (D105).
     """
 
     def __init__(

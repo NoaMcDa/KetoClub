@@ -421,7 +421,7 @@ class SpendRepository(Protocol):
         self, month: str, amount: int, *, limit: int, kept: int = 0
     ) -> SpendReserved:
         """Hold ``amount`` if the month's committed total then stays within
-        ``limit``, less the ``kept`` that this caller may not use (D103)."""
+        ``limit``, less the ``kept`` that this caller may not use (D105)."""
         ...
 
     async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:

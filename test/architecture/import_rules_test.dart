@@ -430,7 +430,7 @@ const _boundaries = <_Boundary>[
     // only whether the owner trusts the reporter; never on a restaurant's.
     'services/community/report_client.dart',
     // A menu the backend does not know, once it answered that a new one
-    // needs an account (D103); never on the first request.
+    // needs an account (D105); never on the first request.
     'services/facts/backend_menu_facts_service.dart',
   }),
   _Boundary('"Authorization"', <String>{}),

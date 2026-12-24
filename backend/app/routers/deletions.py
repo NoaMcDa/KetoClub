@@ -13,7 +13,7 @@ deletes. ``what`` is one of:
   more than :data:`KEPT_DAYS` days ago, each with its payload and its log
   entries.
 * ``{"kind": "account", "uid": ...}``: one person's profile, their count of
-  new menus and their pass (D103), and everything they sent, in every status.
+  new menus and their pass (D105), and everything they sent, in every status.
   A menu they put on the map names no account, so it is not among them. The
   sign-in itself is deleted in Firebase's console.
 * ``{"kind": "restaurant", "source": ..., "platform_id": ...}``: one

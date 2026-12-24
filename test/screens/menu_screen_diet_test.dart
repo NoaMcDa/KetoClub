@@ -377,7 +377,7 @@ void main() {
     });
 
     testWidgets('a new menu that needs an account offers to sign in, a spent '
-        'taste offers a code, and each asks again (D103)', (tester) async {
+        'taste offers a code, and each asks again (D105)', (tester) async {
       final rig = _Rig();
       rig.facts.result = const MenuFactsFailed(
         MenuFactsFailureReason.signInRequired,
@@ -409,7 +409,7 @@ void main() {
       expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
     });
 
-    testWidgets('a session the backend refuses is signed in again (D103)', (
+    testWidgets('a session the backend refuses is signed in again (D105)', (
       tester,
     ) async {
       final rig = _Rig();

@@ -77,7 +77,7 @@ class ModerationController extends ChangeNotifier {
   /// Why the trusted accounts could not be read or changed, if not.
   ModerationFailureReason? get trustFailure => _trustFailure;
 
-  /// The last code made for a pass (D103), in this object's memory alone.
+  /// The last code made for a pass (D105), in this object's memory alone.
   String? get passCode => _passCode;
 
   /// Why the last code was not made, if it was not.
@@ -98,7 +98,7 @@ class ModerationController extends ChangeNotifier {
     await refresh();
   }
 
-  /// Makes a code that opens a pass of [kind] (D103), as [passCode].
+  /// Makes a code that opens a pass of [kind] (D105), as [passCode].
   Future<void> makePassCode(PassKind kind) async {
     final token = _token;
     if (token == null || _makingPassCode) return;

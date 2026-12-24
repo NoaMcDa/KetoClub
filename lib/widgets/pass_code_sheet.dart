@@ -20,7 +20,7 @@ const Key passCodeOpenKey = ValueKey<String>('pass-code-open');
 /// The row of [MenusLeftTile] that opens [PassCodeSheet].
 const Key passCodeRowKey = ValueKey<String>('pass-code-row');
 
-/// What the signed-in account may still open (architecture.md D103), and the
+/// What the signed-in account may still open (architecture.md D105), and the
 /// way to enter a code. Shown only while the backend counts new menus. It
 /// says nothing about paying: nothing in the app opens a payment page.
 class MenusLeftTile extends StatelessWidget {

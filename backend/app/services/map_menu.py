@@ -1,4 +1,4 @@
-"""The stored menu that a request's menu is, if it is one (D64, D103)."""
+"""The stored menu that a request's menu is, if it is one (D64, D105)."""
 
 from typing import get_args
 

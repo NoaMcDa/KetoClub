@@ -1,5 +1,5 @@
 """How many new menus a signed-in account may still open, and the pass that
-raises it (D97, D103).
+raises it (D97, D105).
 
 A **new menu** is one the paid model has to read. An account may open
 :data:`TASTE_MENUS` of them in all, or, with a pass, :data:`PASS_MENUS` in
