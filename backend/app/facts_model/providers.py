@@ -59,7 +59,10 @@ _CLOUD_MODELS: Final = {
 }
 """The end of the address of a model of the server's project."""
 
-_METADATA: Final = "http://metadata.google.internal/computeMetadata/v1"
+METADATA_HOST: Final = "metadata.google.internal"
+"""Where a program on Google Cloud asks who it is."""
+
+_METADATA: Final = f"http://{METADATA_HOST}/computeMetadata/v1"
 """The instance's metadata server, which answers inside Google Cloud only
 (https://docs.cloud.google.com/run/docs/securing/service-identity and
 https://docs.cloud.google.com/compute/docs/metadata/querying-metadata, read
@@ -100,6 +103,10 @@ class RequestSettings:
     max_output_tokens: int
     """The cap on output, thinking included."""
 
+    cache_system: bool = False
+    """Whether to ask the provider to keep the instructions for the next
+    requests. Only Anthropic's requests can; the others leave it out."""
+
 
 @dataclass(frozen=True)
 class Reply:
@@ -123,6 +130,12 @@ class Reply:
 
     usage_reported: bool
     """Whether the reply carried a token count at all."""
+
+    cache_write_tokens: int = 0
+    """The part of :attr:`input_tokens` the provider now keeps."""
+
+    cache_read_tokens: int = 0
+    """The part of :attr:`input_tokens` it still had."""
 
 
 @dataclass(frozen=True)
@@ -164,6 +177,10 @@ def _anthropic_body(
     parameter, ``output_config.effort``. Thinking is adaptive and on by
     default on the current models, so effort is the lever; no sampling
     parameter is sent, because the current API version refuses them.
+
+    ``cache_control`` on the instructions keeps them, and what comes before
+    them, for five minutes
+    (https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
     """
     config: dict[str, Any] = {}
     if ask.effort is not None:
@@ -173,7 +190,11 @@ def _anthropic_body(
     body: dict[str, Any] = {
         "model": entry.model,
         "max_tokens": ask.max_output_tokens,
-        "system": system,
+        "system": [
+            {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
+        ]
+        if ask.cache_system
+        else system,
         "messages": [{"role": "user", "content": user}],
     }
     if config:
@@ -405,18 +426,20 @@ def _read_anthropic(payload: dict[str, Any]) -> Reply:
         if _dict(block).get("type") == "text" and isinstance(block.get("text"), str)
     ]
     usage = _dict(payload.get("usage"))
+    written = _count(usage.get("cache_creation_input_tokens"))
+    read = _count(usage.get("cache_read_input_tokens"))
     return Reply(
         text=texts[-1] if texts else None,
         stop=_stop(
             payload.get("stop_reason"),
             {"end_turn": "complete", "max_tokens": "truncated", "refusal": "refused"},
         ),
-        input_tokens=_count(usage.get("input_tokens"))
-        + _count(usage.get("cache_creation_input_tokens"))
-        + _count(usage.get("cache_read_input_tokens")),
+        input_tokens=_count(usage.get("input_tokens")) + written + read,
         output_tokens=_count(usage.get("output_tokens")),
         thinking_tokens=None,
         usage_reported="output_tokens" in usage,
+        cache_write_tokens=written,
+        cache_read_tokens=read,
     )
 
 

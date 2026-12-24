@@ -34,26 +34,44 @@ def usd(
     return (input_tokens * input_price + output_tokens * output_price) / MTOK
 
 
-def request_usd(entry: ModelEntry, input_tokens: int, output_tokens: int) -> float:
+def request_usd(
+    entry: ModelEntry,
+    input_tokens: int,
+    output_tokens: int,
+    *,
+    cache_write_tokens: int = 0,
+    cache_read_tokens: int = 0,
+) -> float:
     """Dollars for one request to ``entry`` at its standard prices, or at
-    those of a long prompt when it is one."""
+    those of a long prompt when it is one. ``input_tokens`` is all of the
+    input, the cached part included. A model with no cache prices is charged
+    the ordinary price for that part."""
+    input_price, output_price = entry.input_usd_per_mtok, entry.output_usd_per_mtok
     if (
         entry.long_prompt_tokens is not None
         and entry.long_input_usd_per_mtok is not None
         and entry.long_output_usd_per_mtok is not None
         and input_tokens >= entry.long_prompt_tokens
     ):
-        return usd(
-            input_tokens,
-            output_tokens,
-            entry.long_input_usd_per_mtok,
-            entry.long_output_usd_per_mtok,
-        )
-    return usd(
-        input_tokens,
-        output_tokens,
-        entry.input_usd_per_mtok,
-        entry.output_usd_per_mtok,
+        input_price = entry.long_input_usd_per_mtok
+        output_price = entry.long_output_usd_per_mtok
+    total = usd(input_tokens, output_tokens, input_price, output_price)
+    if (
+        entry.cache_write_usd_per_mtok is None
+        or entry.cache_read_usd_per_mtok is None
+        or entry.input_usd_per_mtok == 0
+    ):
+        return total
+    # The cache prices are shares of the input price, also for a long prompt.
+    per_token = input_price / entry.input_usd_per_mtok / MTOK
+    return (
+        total
+        + cache_write_tokens
+        * (entry.cache_write_usd_per_mtok - entry.input_usd_per_mtok)
+        * per_token
+        + cache_read_tokens
+        * (entry.cache_read_usd_per_mtok - entry.input_usd_per_mtok)
+        * per_token
     )
 
 
@@ -62,9 +80,16 @@ def estimate_tokens(text: str) -> int:
     return math.ceil(len(text.encode("utf-8", "replace")) / BYTES_PER_TOKEN)
 
 
-def ceiling_usd(entry: ModelEntry, body: dict[str, Any], max_output: int) -> float:
+def ceiling_usd(
+    entry: ModelEntry, body: dict[str, Any], max_output: int, *, cached: bool = False
+) -> float:
     """The most a request with this ``body`` can cost: a token for every
     byte of it (the instructions, the dishes, any schema) and the whole
-    output cap, thinking included."""
-    sent = json.dumps(body, ensure_ascii=False).encode("utf-8", "replace")
-    return request_usd(entry, len(sent), max_output)
+    output cap, thinking included. For one that asks the provider to keep the
+    instructions (``cached``), all of its input at the price of keeping it,
+    when that is the dearer one."""
+    sent = len(json.dumps(body, ensure_ascii=False).encode("utf-8", "replace"))
+    plain = request_usd(entry, sent, max_output)
+    if not cached:
+        return plain
+    return max(plain, request_usd(entry, sent, max_output, cache_write_tokens=sent))

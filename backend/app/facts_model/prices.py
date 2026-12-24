@@ -27,6 +27,9 @@ speaks OpenAI's chat-completions shape."""
 
 _OWN_PROJECT: Final = ("google-cloud", "google-cloud-anthropic")
 
+_CACHING: Final = ("anthropic", "google-cloud-anthropic")
+"""The APIs a request can ask to keep its instructions."""
+
 JsonMode = Literal["schema", "object", "none"]
 """How a model is held to JSON: the provider's schema-constrained output, a
 JSON-object mode with no schema, or the prompt alone."""
@@ -89,6 +92,13 @@ class ModelEntry:
     long_output_usd_per_mtok: float | None
     """The price of output for such a prompt."""
 
+    cache_write_usd_per_mtok: float | None
+    """The price of input that the provider keeps for five minutes (prompt
+    caching); ``None`` when no request asks it to keep any."""
+
+    cache_read_usd_per_mtok: float | None
+    """The price of input it still had."""
+
     batch_input_usd_per_mtok: float | None
     """The batch price of input, when the provider lists one."""
 
@@ -122,6 +132,11 @@ class ModelEntry:
 
     date_read: str
     """When both were read, ``YYYY-MM-DD``."""
+
+    @property
+    def caches(self) -> bool:
+        """Whether the table has the prices of prompt caching."""
+        return self.cache_write_usd_per_mtok is not None
 
     @property
     def own_project(self) -> bool:
@@ -213,6 +228,12 @@ def _entry(raw: object, position: int) -> ModelEntry:
     batch_out = _optional_price(raw, "batch_output_usd_per_mtok", name)
     if (batch_in is None) != (batch_out is None):
         raise PriceTableError(f"{name}: give both batch prices or neither")
+    cache_write = _optional_price(raw, "cache_write_usd_per_mtok", name)
+    cache_read = _optional_price(raw, "cache_read_usd_per_mtok", name)
+    if (cache_write is None) != (cache_read is None):
+        raise PriceTableError(f"{name}: give both cache prices or neither")
+    if cache_write is not None and provider not in _CACHING:
+        raise PriceTableError(f"{name}: no request can ask '{provider}' to cache")
     long_tokens, long_in, long_out = _long_prompt(raw, name)
     return ModelEntry(
         name=name,
@@ -228,6 +249,8 @@ def _entry(raw: object, position: int) -> ModelEntry:
         long_prompt_tokens=long_tokens,
         long_input_usd_per_mtok=long_in,
         long_output_usd_per_mtok=long_out,
+        cache_write_usd_per_mtok=cache_write,
+        cache_read_usd_per_mtok=cache_read,
         batch_input_usd_per_mtok=batch_in,
         batch_output_usd_per_mtok=batch_out,
         json_mode=cast(

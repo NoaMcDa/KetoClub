@@ -1874,7 +1874,8 @@ copy for them. The full schema still checks the answer.
 
 One request holds at most 25 dishes, at most 6 requests of a menu run at once, and a
 menu's first 300 dishes are read. A menu has 100 seconds. What was read is kept, and
-the rest is asked for the next time someone opens the menu.
+the rest is asked for the next time someone opens the menu. The provider can keep the
+instructions, never a dish, for the next requests at a lower price. That is off (D94).
 
 The models are listed in `backend/app/facts_model/prices.json`, each with its price
 and the company behind it. For one that is asked through the server's own Google
@@ -2323,6 +2324,7 @@ earlier text: the file is the record of why.
 | D89 | [What to say of a dish that the menu describes only in part](docs/decisions/D89.md) | In force; off by default with the facts engine |
 | D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force; off by default with the facts engine |
 | D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
+| D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 
 ---
 

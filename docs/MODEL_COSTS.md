@@ -4,6 +4,8 @@
 
 > **Added 2026-12-23 (D81).** Claude Haiku 5.5 can be asked the same way, also with no key: $0.10 / $0.50 on the global endpoint, the same as with a key, and $0.50 / $2.50 for the whole request from a prompt of 100,000 tokens on ([partner models' pricing page](https://cloud.google.com/model-garden/partner-models/pricing), read through the same kind of tool). A multi-region endpoint costs 10% more and is not used. One menu of the size assumed below costs $0.0038. With the server's real batches, which send the instructions again each time, #871 estimates $0.0115 for a new menu of 60 dishes, so $7 buys about 600. Google's $300 trial credit [does not pay for partner models](https://docs.cloud.google.com/free/docs/free-cloud-features). No model is chosen.
 
+> **Added 2026-12-24 (D94).** Google and Anthropic list the same prices for instructions the provider keeps for Claude Haiku 5.5: $0.125 per 1M tokens to keep them five minutes, $0.01 to read them. It is written and off. By estimate a menu of 60 dishes then costs about 1.1 cents with 10 dishes in a request, against 1.15 to 1.26 today with 25.
+
 # Fact extractor: what the cheapest workable model route costs
 
 Researched 2026-12-22. Every price below was read on the provider's own page unless it is marked third-party or estimate.

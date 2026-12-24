@@ -27,6 +27,13 @@ month's budget (:class:`app.services.facts_budget.SpendCap`) before it is
 sent and settled to the bill after. A request that may have been billed and
 says nothing of it keeps its hold.
 
+**The instructions can be kept by the provider** between requests, at a tenth
+of their price (prompt caching, ``FACTS_CACHE_INSTRUCTIONS``, off). What is kept
+is there only once a request that carries it has begun to be answered, and the
+requests of a menu leave together, so a menu of several first sends one that
+carries no dish and asks for one token. When that does not work, the menu is
+read as if nothing could be kept.
+
 **What is not logged.** A log line holds counts, a status number and error
 type names. A provider's own error text can quote the request, so it is
 dropped, and a key reaches one header and nothing else. A price-table
@@ -85,6 +92,21 @@ FACTS_BATCH_DISHES: Final = 25
 7,600 tokens), so fewer dishes cost more a dish; more take longer, and a reply
 cut off at :data:`FACTS_MAX_OUTPUT_TOKENS` loses them all. A guess until the
 chosen model is measured, like the two below."""
+
+FACTS_CACHE_INSTRUCTIONS: Final = False
+"""Whether to ask the provider to keep the instructions, when the price table
+has the prices of that. Off until a real request has shown that it works
+together with the schema (``tools/facts_server_check.py --cache``)."""
+
+CACHE_SECONDS: Final = 270.0
+"""How long kept instructions are taken to be there after the start of the last
+request that used them: a little under the provider's five minutes."""
+
+WARM_UP_SECONDS: Final = 15.0
+"""The longest a menu waits for its instructions to be kept."""
+
+WARM_UP_TEXT: Final = "warmup"
+"""What the request that has them kept says in place of dishes."""
 
 FACTS_MAX_OUTPUT_TOKENS: Final = 16_000
 """The output cap of one request, thinking included. All of it is held from
@@ -219,6 +241,7 @@ class ModelExtractor:
         batch_dishes: int,
         max_output_tokens: int,
         max_concurrent: int,
+        cache_instructions: bool = False,
         metrics: Metrics | None = None,
         env: Mapping[str, str] | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
@@ -232,6 +255,9 @@ class ModelExtractor:
         self._batch_dishes = batch_dishes
         self._max_output = max_output_tokens
         self._slots = asyncio.Semaphore(max_concurrent)
+        self._cache = cache_instructions and entry.caches
+        self._kept_until = 0.0
+        self._warming = asyncio.Lock()
         self._metrics = metrics if metrics is not None else Metrics()
         self._env = os.environ if env is None else env
         self._sleep = sleep
@@ -260,14 +286,21 @@ class ModelExtractor:
     def ready(self) -> bool:
         return can_sign(self._entry, self._env)
 
-    def _body(self, user: str, *, max_output: int) -> dict[str, Any]:
-        ask = RequestSettings(effort=self._entry.effort, max_output_tokens=max_output)
+    def _body(
+        self, user: str, *, max_output: int, cached: bool = False
+    ) -> dict[str, Any]:
+        ask = RequestSettings(
+            effort=self._entry.effort,
+            max_output_tokens=max_output,
+            cache_system=cached,
+        )
         return build_body(self._entry, self._system, user, self._schema, ask)
 
     async def extract(self, dishes: Ask, *, deadline: float) -> Extraction:
-        first = await asyncio.gather(
-            *(self._ask(batch, deadline) for batch in self._batches(dishes))
-        )
+        batches = list(self._batches(dishes))
+        if self._cache and len(batches) > 1:
+            await self._warm_up(deadline)
+        first = await asyncio.gather(*(self._ask(b, deadline) for b in batches))
         records = {k: v for asked in first for k, v in asked.records.items()}
         unsure = {k: v for asked in first for k, v in asked.unsure.items()}
         # Bad answers before lost ones: a lost dish is asked for again when
@@ -323,35 +356,16 @@ class ModelExtractor:
     async def _paid(self, dishes: Ask, lost: list[str], deadline: float) -> _Asked:
         local = {f"d{n}": dish_id for n, (dish_id, _) in enumerate(dishes, start=1)}
         numbered = list(zip(local, (dish for _, dish in dishes), strict=True))
-        body = self._body(user_message(numbered), max_output=self._max_output)
-        try:
-            hold = await self._cap.hold(
-                ceiling_usd(self._entry, body, self._max_output)
-            )
-        except Exception as error:  # noqa: BLE001 - not counted, so not sent
-            logger.warning("facts hold failed error=%s", type(error).__name__)
-            return _Asked(lost=lost, failure="internalError", again=False)
-        if hold is None:
-            return _Asked(lost=lost, failure="budgetSpent", again=False)
-        left = deadline - time.monotonic()
-        if left < MIN_REQUEST_SECONDS / 2:
-            await self._cap.settle(hold, 0.0)
-            return _Asked(lost=lost, failure="timeout", again=False)
-        try:
-            outcome = await send_once(
-                self._client(), self._entry, body, self._env, timeout=left
-            )
-        except MissingSecret:
-            await self._cap.settle(hold, 0.0)
-            return _Asked(lost=lost, failure="badResponse", again=False)
-        if not outcome.bill_unknown:
-            await self._cap.settle(hold, self._bill(outcome))
-        kind = _kind(outcome)
-        self._metrics.count_facts_request(kind)
+        outcome = await self._send(
+            user_message(numbered),
+            max_output=self._max_output,
+            cached=self._cache and time.monotonic() < self._kept_until,
+            deadline=deadline,
+        )
+        if not isinstance(outcome, Outcome):
+            return _Asked(lost=lost, failure=outcome, again=False)
         if outcome.reply is None:
-            logger.warning(
-                "facts request failed kind=%s status=%s", kind, outcome.status
-            )
+            kind = _kind(outcome)
             return _Asked(
                 lost=lost,
                 failure="timeout" if outcome.timed_out else "badResponse",
@@ -360,11 +374,80 @@ class ModelExtractor:
             )
         return self._read(outcome.reply.text, local, dict(numbered))
 
+    async def _warm_up(self, deadline: float) -> None:
+        """Has the provider keep the instructions, unless it still does. Menus
+        opened together do it once. A provider that answers and keeps nothing,
+        or refuses, is not asked again."""
+        until = min(deadline, time.monotonic() + WARM_UP_SECONDS)
+        try:
+            async with asyncio.timeout_at(_loop_time(until)), self._warming:
+                if time.monotonic() < self._kept_until:
+                    return
+                async with self._slots:
+                    outcome = await self._send(
+                        WARM_UP_TEXT, max_output=1, cached=True, deadline=until
+                    )
+        except TimeoutError:
+            return
+        if not isinstance(outcome, Outcome) or self._kept_until > time.monotonic():
+            return
+        if _kind(outcome) in ("answered", "refused"):
+            self._cache = False
+            logger.warning("facts instructions are not kept by the provider")
+
+    async def _send(
+        self, user: str, *, max_output: int, cached: bool, deadline: float
+    ) -> Outcome | FactsFailure:
+        """One request: the hold, the request, the bill. A failure means that
+        nothing was sent."""
+        body = self._body(user, max_output=max_output, cached=cached)
+        try:
+            hold = await self._cap.hold(
+                ceiling_usd(self._entry, body, max_output, cached=cached)
+            )
+        except Exception as error:  # noqa: BLE001 - not counted, so not sent
+            logger.warning("facts hold failed error=%s", type(error).__name__)
+            return "internalError"
+        if hold is None:
+            return "budgetSpent"
+        started = time.monotonic()
+        if deadline - started < MIN_REQUEST_SECONDS / 2:
+            await self._cap.settle(hold, 0.0)
+            return "timeout"
+        try:
+            outcome = await send_once(
+                self._client(),
+                self._entry,
+                body,
+                self._env,
+                timeout=deadline - started,
+            )
+        except MissingSecret:
+            await self._cap.settle(hold, 0.0)
+            return "badResponse"
+        if not outcome.bill_unknown:
+            await self._cap.settle(hold, self._bill(outcome))
+        kind = _kind(outcome)
+        self._metrics.count_facts_request(kind)
+        if outcome.reply is None:
+            logger.warning(
+                "facts request failed kind=%s status=%s", kind, outcome.status
+            )
+        elif outcome.reply.cache_write_tokens or outcome.reply.cache_read_tokens:
+            self._kept_until = max(self._kept_until, started + CACHE_SECONDS)
+        return outcome
+
     def _bill(self, outcome: Outcome) -> float:
         reply = outcome.reply
         if reply is None:
             return 0.0
-        return request_usd(self._entry, reply.input_tokens, reply.output_tokens)
+        return request_usd(
+            self._entry,
+            reply.input_tokens,
+            reply.output_tokens,
+            cache_write_tokens=reply.cache_write_tokens,
+            cache_read_tokens=reply.cache_read_tokens,
+        )
 
     def _read(
         self,
@@ -488,5 +571,6 @@ def extractor_for(
         batch_dishes=FACTS_BATCH_DISHES,
         max_output_tokens=FACTS_MAX_OUTPUT_TOKENS,
         max_concurrent=FACTS_MAX_CONCURRENT_REQUESTS,
+        cache_instructions=FACTS_CACHE_INSTRUCTIONS,
         metrics=metrics,
     )
