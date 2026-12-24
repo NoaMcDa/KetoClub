@@ -2374,7 +2374,7 @@ request.
 | D99 | [The sixth wording of the instructions to the model, not measured](docs/decisions/D99.md) | In force; not measured; off by default with the facts engine |
 | D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 | D101 | [A name is searched on the whole map](docs/decisions/D101.md) | In force |
-| D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
+| D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts, and changes to them until the launch; nothing is deployed |
 | D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force; nothing is deployed |
 | D104 | [A signed-in person's history is the same on all their devices, if they switch it on](docs/decisions/D104.md) | In force; off by default. Amends D45 |
 | D105 | [New menus are counted for each account, and a code opens a pass](docs/decisions/D105.md) | In force; off by default (`MENU_PASS`); a pass's limit waits for the owner |

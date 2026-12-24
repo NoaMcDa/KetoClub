@@ -2,7 +2,8 @@
 # A stand-in curl for smoke_test.sh: the health check answers 200, then
 # 403 once (the switch closed the service), then 200 again. Its body is
 # $FAKE_HEALTH; with $FAKE_HEALTH_DOWN it is an error's, which only --fail
-# turns into a failure. With $FAKE_NEVER_CLOSES it answers 200 throughout.
+# turns into a failure. With $FAKE_NEVER_CLOSES it answers 200 throughout, and
+# with $FAKE_TIMES_OUT it does not answer at all.
 set -euo pipefail
 echo "curl $*" >>"${FAKE_LOG}"
 # Firestore's security rules (firestore_setup.sh): a new ruleset has a
@@ -51,4 +52,8 @@ fi
 count_file="${FAKE_LOG}.curl"
 count="$(cat "${count_file}" 2>/dev/null || echo 0)"
 echo $((count + 1)) >"${count_file}"
+if [[ -n "${FAKE_TIMES_OUT:-}" ]]; then
+  printf 000
+  exit 28
+fi
 if ((count == 1)) && [[ -z "${FAKE_NEVER_CLOSES:-}" ]]; then printf 403; else printf 200; fi

@@ -27,7 +27,8 @@ fi
 
 url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
   --region "${REGION}" --format 'value(status.url)')"
-status() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 240 "${url}/v1/health"; }
+# A request that fails or times out prints 000: not closed, and no reason to stop.
+status() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 240 "${url}/v1/health" || true; }
 
 say "service before the test: HTTP $(status)"
 now="$(date -u +%Y-%m-01T00:00:00Z)"

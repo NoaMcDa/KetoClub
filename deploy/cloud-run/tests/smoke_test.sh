@@ -482,6 +482,10 @@ check "and it says to close it by hand now" grep -qF \
   "gcloud run services remove-iam-policy-binding ketoclub-backend --region me-west1 --project test-project --member allUsers --role roles/run.invoker" \
   "${work}/out"
 fresh
+refuses "a server that does not answer is not a closed one" \
+  env FAKE_TIMES_OUT=1 "${scripts}/test_cost_cap.sh"
+check "and it still says how to close it by hand" grep -qF "Close the server by hand NOW" "${work}/out"
+fresh
 refuses "a live disable-billing switch is not tested" \
   env FAKE_MODE=disable-billing "${scripts}/test_cost_cap.sh"
 

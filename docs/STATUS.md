@@ -61,7 +61,8 @@ the launch is GitHub epic #851.
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
   placeholder.
 - Restaurant ratings, points and a list of top contributors (#661, #663).
-- The owner approved the privacy policy and the terms on 2026-12-24. No lawyer has
+- The owner approved the privacy policy and the terms on 2026-12-24. The
+  lines added after that are approved too, and so is any change until the launch. No lawyer has
   read them. Their date is not filled in, and the web build stops until it is. The
   contact form has run only against Google's emulator (#659, D102).
 - The app ids and store product ids are not settled for a release (D66, #844).
