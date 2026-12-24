@@ -21,6 +21,10 @@ passes to Flutter as ``--dart-define``s:
     draws no tiles in a browser, so name one here, and redeploy the web
     build's headers, before setting it as the backend's
     ``MAP_TILE_URL_TEMPLATE``.
+``KETOCLUB_CONTACT_URL``
+    Where the contact form writes (D99): the documents of a database in the
+    web app's own project. The policy names that one project's path, not all
+    of Google's address. Empty: no form.
 ``KETOCLUB_FIREBASE_API_KEY``, ``_APP_ID``, ``_SENDER_ID``, ``_PROJECT_ID``
     All four set: the build can sign contributors in (D50), so the policy
     allows the Firebase JS SDK, Google's sign-in scripts and Firebase Auth's
@@ -174,6 +178,21 @@ def origin(url: str, *, what: str) -> str:
     return f"{parts.scheme}://{bracketed}" + (f":{port}" if port else "")
 
 
+def contact_source(url: str) -> str:
+    """The part of ``url`` the contact form needs: one project's databases.
+
+    A policy matches a path that ends in ``/`` as a prefix, so every other
+    project at the same address stays blocked."""
+    what = "KETOCLUB_CONTACT_URL"
+    match = re.fullmatch(
+        r"(/v1/projects/[a-z0-9-]+/)databases/[a-z0-9()-]+/documents",
+        urlsplit(url).path,
+    )
+    if not match:
+        raise ConfigError(f"{what} is not the address of a database's documents")
+    return origin(url, what=what) + match.group(1)
+
+
 def firebase_on(env: Mapping[str, str]) -> bool:
     """Whether this build can sign in (all four Firebase values set)."""
     return all(_value(env, name) for name in FIREBASE_REQUIRED)
@@ -270,12 +289,14 @@ def policy(env: Mapping[str, str], script_hashes: list[str]) -> str:
         for url in re.split(r"[\s,]+", _value(env, "KETOCLUB_MAP_TILE_ALT_URLS"))
         if url
     ]
+    contact = _value(env, "KETOCLUB_CONTACT_URL")
     script = ["'self'", "'wasm-unsafe-eval'"]
     connect = [
         "'self'",
         origin(backend, what="KETOCLUB_BACKEND_URL"),
         origin(tiles, what="KETOCLUB_MAP_TILE_URL"),
         *alternatives,
+        *([contact_source(contact)] if contact else []),
         PHOTON,
         FALLBACK_FONTS,
         "blob:",

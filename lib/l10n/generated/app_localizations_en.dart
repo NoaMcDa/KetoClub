@@ -204,6 +204,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactTitle => 'Contact us';
 
   @override
+  String get contactIntro =>
+      'For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.';
+
+  @override
+  String get contactUnavailable =>
+      'This version of Komeet has no contact form, so no message can be sent from it.';
+
+  @override
+  String get contactKindHeading => 'What is it about?';
+
+  @override
+  String get contactKindPrivacy => 'My personal details';
+
+  @override
+  String get contactKindRestaurant => 'Correcting or removing a restaurant';
+
+  @override
+  String get contactKindOther => 'Something else';
+
+  @override
+  String get contactHintPrivacy =>
+      'Say what you ask for: to see, correct or delete the details kept about you.';
+
+  @override
+  String get contactHintRestaurant =>
+      'Write the restaurant\'s name and address, your role in it, and what should be corrected or removed.';
+
+  @override
+  String get contactHintOther =>
+      'If something did not work, say on which page and on which device.';
+
+  @override
+  String get contactMessageLabel => 'Message';
+
+  @override
+  String get contactReplyLabel => 'Email address for the reply (optional)';
+
+  @override
+  String get contactReplyHint => 'Without an address we cannot answer you.';
+
+  @override
+  String get contactKept =>
+      'What is kept: the message, what it is about, the address for the reply if you gave one, the app\'s language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet\'s owner reads the messages and uses them only to handle them and to answer.';
+
+  @override
+  String get contactSend => 'Send';
+
+  @override
+  String get contactSending => 'Sending…';
+
+  @override
+  String get contactSent =>
+      'The message arrived. The answer will come to the address you gave.';
+
+  @override
+  String get contactSentNoReply =>
+      'The message arrived. You gave no address, so there will be no answer.';
+
+  @override
+  String get contactProblemEmpty => 'Write a message first.';
+
+  @override
+  String contactProblemTooLong(int max) {
+    return 'The message is too long. It can hold up to $max characters.';
+  }
+
+  @override
+  String get contactProblemReply =>
+      'The address does not look like an email address. Correct it, or leave it empty.';
+
+  @override
+  String get contactFailureUnreachable =>
+      'The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.';
+
+  @override
+  String get contactFailureTimeout =>
+      'No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.';
+
+  @override
+  String get contactFailureFull =>
+      'The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.';
+
+  @override
+  String get contactFailureRefused =>
+      'The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.';
+
+  @override
+  String get contactFailureBadResponse =>
+      'Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.';
+
+  @override
   String get termsTitle => 'Terms of use';
 
   @override

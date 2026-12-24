@@ -22,6 +22,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/contact_screen.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
@@ -787,10 +788,11 @@ void main() {
     });
   });
 
-  group('/privacy and /terms (D99)', () {
+  group('/privacy, /terms and /contact (D99)', () {
     for (final (path, page, title) in <(String, Type, String)>[
       (privacyRoutePath, LegalScreen, _en.privacyTitle),
       (termsRoutePath, LegalScreen, _en.termsTitle),
+      (contactRoutePath, ContactScreen, _en.contactTitle),
     ]) {
       testWidgets('$path opens for anyone, under the Settings tab', (
         tester,

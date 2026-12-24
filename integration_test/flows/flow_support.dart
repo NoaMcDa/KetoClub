@@ -51,6 +51,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
@@ -379,6 +380,10 @@ final class FakeAppDependencies {
   /// scripted backend.
   DishConfirmationClient dishConfirmations = const NoDishConfirmationClient();
 
+  /// The contact form (D99): none by default. The contact flow sets the
+  /// app's own client over a scripted database.
+  ContactClient contactClient = const NoContactClient();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
@@ -422,6 +427,8 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    contactClient: contactClient,
+    operatorName: 'Example Person',
   );
 }
 

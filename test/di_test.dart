@@ -23,6 +23,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
@@ -483,6 +484,38 @@ void main() {
     test('empty means no file, in a browser too', () {
       expect(mapFileUrl(''), isNull);
       expect(mapFileUrl('', page: Uri.parse('https://web.example/')), isNull);
+    });
+  });
+
+  group('contactClientFor (D99)', () {
+    final client = MockClient((_) async => http.Response('', 500));
+
+    test('an address of a database is a form', () {
+      const inbox =
+          'https://form.example/v1/projects/a/databases/(default)/documents';
+      final contact = contactClientFor(inbox, client: client);
+      expect(contact, isA<DatabaseContactClient>());
+      expect((contact as DatabaseContactClient).inbox.toString(), inbox);
+    });
+
+    for (final address in ['', 'https://form.example', 'not an address']) {
+      test('"$address" is no form', () {
+        final contact = contactClientFor(address, client: client);
+        expect(contact.isConfigured, isFalse);
+      });
+    }
+
+    test('a release build sends no message in the clear', () {
+      const inbox =
+          'http://form.example/v1/projects/a/databases/(default)/documents';
+      expect(
+        contactClientFor(
+          inbox,
+          client: client,
+          releaseBuild: true,
+        ).isConfigured,
+        isFalse,
+      );
     });
   });
 

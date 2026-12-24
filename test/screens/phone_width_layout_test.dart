@@ -12,10 +12,12 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/contact_screen.dart';
 import 'package:ketoclub/screens/legal_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/state/contact_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
@@ -31,6 +33,7 @@ import 'package:provider/provider.dart';
 import '../fakes/fake_app_info.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
+import '../fakes/fake_contact_client.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_classifier.dart';
 import '../fakes/fake_menu_repository.dart';
@@ -545,11 +548,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('LegalScreen (D99)', () {
+  group('LegalScreen and ContactScreen (D99)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
       for (final (name, page) in <(String, Widget)>[
         for (final page in LegalPage.values)
           (page.name, LegalScreen(page: page, operatorName: 'Example Person')),
+        (
+          'contact',
+          ChangeNotifierProvider<ContactController>(
+            create: (_) => ContactController(FakeContactClient()),
+            child: const ContactScreen(),
+          ),
+        ),
       ]) {
         testWidgets('at 360px and 200% text $name lays out in '
             '${locale.languageCode}', (tester) async {

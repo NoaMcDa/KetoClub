@@ -12,6 +12,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/contact_screen.dart';
 import 'package:ketoclub/screens/diet_first_run_gate.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
@@ -33,6 +34,7 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
+import 'package:ketoclub/state/contact_controller.dart';
 import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
@@ -525,6 +527,21 @@ Route<void>? generateRoute(
     );
   }
 
+  // The contact form (D99): open to anyone, and apart from the server.
+  if (name == contactRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.contactTitle,
+        child: ChangeNotifierProvider<ContactController>(
+          create: (_) => ContactController(dependencies.contactClient),
+          child: const ContactScreen(),
+        ),
+      ),
+    );
+  }
+
   // Opened from Settings → About (issue #611), under the Settings tab as
   // the terms page is.
   if (name == licencesRoutePath) {
@@ -784,6 +801,7 @@ const Set<String> _fixedRoutePaths = <String>{
   settingsRoutePath,
   termsRoutePath,
   privacyRoutePath,
+  contactRoutePath,
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,

@@ -1205,6 +1205,7 @@ void main() {
 
     for (final (name, key, path) in [
       ('privacy', aboutPrivacyKey, privacyRoutePath),
+      ('contact', aboutContactKey, contactRoutePath),
     ]) {
       testWidgets('the $name row opens its page (D99)', (tester) async {
         // Arrange

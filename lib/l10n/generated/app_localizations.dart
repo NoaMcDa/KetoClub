@@ -443,6 +443,156 @@ abstract class AppLocalizations {
   /// **'Contact us'**
   String get contactTitle;
 
+  /// No description provided for @contactIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.'**
+  String get contactIntro;
+
+  /// No description provided for @contactUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Komeet has no contact form, so no message can be sent from it.'**
+  String get contactUnavailable;
+
+  /// No description provided for @contactKindHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get contactKindHeading;
+
+  /// No description provided for @contactKindPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'My personal details'**
+  String get contactKindPrivacy;
+
+  /// No description provided for @contactKindRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Correcting or removing a restaurant'**
+  String get contactKindRestaurant;
+
+  /// No description provided for @contactKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get contactKindOther;
+
+  /// No description provided for @contactHintPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you ask for: to see, correct or delete the details kept about you.'**
+  String get contactHintPrivacy;
+
+  /// No description provided for @contactHintRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the restaurant\'s name and address, your role in it, and what should be corrected or removed.'**
+  String get contactHintRestaurant;
+
+  /// No description provided for @contactHintOther.
+  ///
+  /// In en, this message translates to:
+  /// **'If something did not work, say on which page and on which device.'**
+  String get contactHintOther;
+
+  /// No description provided for @contactMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get contactMessageLabel;
+
+  /// No description provided for @contactReplyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address for the reply (optional)'**
+  String get contactReplyLabel;
+
+  /// No description provided for @contactReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an address we cannot answer you.'**
+  String get contactReplyHint;
+
+  /// On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D99).
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept: the message, what it is about, the address for the reply if you gave one, the app\'s language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet\'s owner reads the messages and uses them only to handle them and to answer.'**
+  String get contactKept;
+
+  /// No description provided for @contactSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get contactSend;
+
+  /// No description provided for @contactSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get contactSending;
+
+  /// No description provided for @contactSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The message arrived. The answer will come to the address you gave.'**
+  String get contactSent;
+
+  /// No description provided for @contactSentNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'The message arrived. You gave no address, so there will be no answer.'**
+  String get contactSentNoReply;
+
+  /// No description provided for @contactProblemEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message first.'**
+  String get contactProblemEmpty;
+
+  /// No description provided for @contactProblemTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is too long. It can hold up to {max} characters.'**
+  String contactProblemTooLong(int max);
+
+  /// No description provided for @contactProblemReply.
+  ///
+  /// In en, this message translates to:
+  /// **'The address does not look like an email address. Correct it, or leave it empty.'**
+  String get contactProblemReply;
+
+  /// No description provided for @contactFailureUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.'**
+  String get contactFailureUnreachable;
+
+  /// No description provided for @contactFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.'**
+  String get contactFailureTimeout;
+
+  /// No description provided for @contactFailureFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.'**
+  String get contactFailureFull;
+
+  /// No description provided for @contactFailureRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.'**
+  String get contactFailureRefused;
+
+  /// No description provided for @contactFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.'**
+  String get contactFailureBadResponse;
+
   /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D99).
   ///
   /// In en, this message translates to:

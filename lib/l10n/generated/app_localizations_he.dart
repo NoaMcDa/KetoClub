@@ -204,6 +204,96 @@ class AppLocalizationsHe extends AppLocalizations {
   String get contactTitle => 'פנייה אלינו';
 
   @override
+  String get contactIntro =>
+      'לשאלה על הפרטים האישיים שלכם, למסעדה שצריך לתקן או להסיר, או לכל דבר אחר. לא צריך חשבון.';
+
+  @override
+  String get contactUnavailable =>
+      'לגרסה הזו של Komeet אין טופס פנייה, ולכן אי אפשר לשלוח ממנה הודעה.';
+
+  @override
+  String get contactKindHeading => 'במה מדובר?';
+
+  @override
+  String get contactKindPrivacy => 'הפרטים האישיים שלי';
+
+  @override
+  String get contactKindRestaurant => 'תיקון או הסרה של מסעדה';
+
+  @override
+  String get contactKindOther => 'משהו אחר';
+
+  @override
+  String get contactHintPrivacy =>
+      'כתבו מה אתם מבקשים: לראות, לתקן או למחוק את הפרטים שנשמרו עליכם.';
+
+  @override
+  String get contactHintRestaurant =>
+      'כתבו את השם והכתובת של המסעדה, מה התפקיד שלכם בה, ומה צריך לתקן או להסיר.';
+
+  @override
+  String get contactHintOther =>
+      'אם משהו לא עבד, כתבו באיזה עמוד ובאיזה מכשיר.';
+
+  @override
+  String get contactMessageLabel => 'הודעה';
+
+  @override
+  String get contactReplyLabel => 'כתובת אימייל לתשובה (לא חובה)';
+
+  @override
+  String get contactReplyHint => 'בלי כתובת אי אפשר לענות לכם.';
+
+  @override
+  String get contactKept =>
+      'מה נשמר: ההודעה, הנושא שלה, הכתובת לתשובה אם נתתם, שפת האפליקציה והשעה. השם והחשבון שלכם לא נשלחים איתה. ההודעה נשמרת אצל Google, שמקבלת גם את כתובת ה‑IP שלכם, כמו בכל אתר. בעלת האפליקציה קוראת את ההודעות ומשתמשת בהן רק כדי לטפל בהן ולענות.';
+
+  @override
+  String get contactSend => 'שליחה';
+
+  @override
+  String get contactSending => 'שולח…';
+
+  @override
+  String get contactSent => 'ההודעה הגיעה. התשובה תישלח לכתובת שנתתם.';
+
+  @override
+  String get contactSentNoReply =>
+      'ההודעה הגיעה. לא נתתם כתובת, ולכן לא תישלח תשובה.';
+
+  @override
+  String get contactProblemEmpty => 'כתבו קודם הודעה.';
+
+  @override
+  String contactProblemTooLong(int max) {
+    return 'ההודעה ארוכה מדי. אפשר לכתוב עד $max תווים.';
+  }
+
+  @override
+  String get contactProblemReply =>
+      'זו לא נראית כתובת אימייל. תקנו אותה, או השאירו את השדה ריק.';
+
+  @override
+  String get contactFailureUnreachable =>
+      'לא הצלחנו להגיע לטופס הפנייה, ולכן ההודעה לא נשלחה. בדקו את החיבור לאינטרנט ונסו שוב. מה שכתבתם עדיין כאן.';
+
+  @override
+  String get contactFailureTimeout =>
+      'לא הגיעה תשובה בזמן, ולכן אנחנו לא יודעים אם ההודעה הגיעה. אפשר לשלוח אותה שוב. מה שכתבתם עדיין כאן.';
+
+  @override
+  String get contactFailureFull =>
+      'טופס הפנייה קיבל היום את כל ההודעות שהוא יכול לקבל, ולכן ההודעה לא נשלחה. נסו שוב מחר, והעתיקו את מה שכתבתם כדי שיישאר אצלכם.';
+
+  @override
+  String get contactFailureRefused =>
+      'טופס הפנייה לא קיבל את ההודעה, ולכן היא לא נשלחה. העתיקו את מה שכתבתם, עדכנו את האפליקציה או טענו את העמוד מחדש, ונסו שוב.';
+
+  @override
+  String get contactFailureBadResponse =>
+      'משהו השתבש בטופס הפנייה, וכנראה ההודעה לא התקבלה. נסו שוב מאוחר יותר. מה שכתבתם עדיין כאן.';
+
+  @override
   String get termsTitle => 'תנאי שימוש';
 
   @override

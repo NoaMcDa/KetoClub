@@ -19,7 +19,7 @@ mkdir -p "${legal}"
 for page in privacy_he privacy_en terms_he terms_en; do
   echo "Run by {operator}. The dishes go to Anthropic." >"${legal}/${page}.md"
 done
-export KETOCLUB_OPERATOR_NAME="Example Person"
+export KETOCLUB_OPERATOR_NAME="Example Person" WEB_PROJECT_ID=ketoclub-web
 export PATH="${here}/fakes:${PATH}"
 export FAKE_LOG="${work}/calls.log"
 headers="${repo}/build/firebase.json"
@@ -73,6 +73,10 @@ lacks "no Firebase: no sign-in or reCAPTCHA in the policy" "${headers}" \
   "gstatic.com/firebasejs|identitytoolkit|recaptcha|accounts.google"
 check "the legal pages' name stays one argument (D99)" "${FAKE_LOG}" \
   "--dart-define=KETOCLUB_OPERATOR_NAME=Example Person( |$)"
+form="https://firestore.googleapis.com/v1/projects/ketoclub-web"
+check "the contact form writes to the web app's own project" "${FAKE_LOG}" \
+  "--dart-define=KETOCLUB_CONTACT_URL=${form}/databases/\(default\)/documents( |$)"
+check "and the policy allows that project only" "${headers}" " ${form}/ "
 lacks "the name is not printed" "${work}/out" "Example Person"
 
 echo "== build.sh and the legal pages (D99)"
@@ -91,6 +95,7 @@ refuses() {
   lacks "and builds nothing then" "${FAKE_LOG}" "build web"
 }
 refuses "no name" "set KETOCLUB_OPERATOR_NAME" KETOCLUB_OPERATOR_NAME=
+refuses "nowhere for the contact form to write" "set WEB_PROJECT_ID" WEB_PROJECT_ID=
 refuses "a company the privacy policy does not name" "does not name Example AI" \
   KETOCLUB_FACTS_PROVIDER="Example AI"
 echo "In force from [date]" >>"${legal}/terms_en.md"

@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// The rules of the contact form's database, in the web app's own project
+// (architecture.md D99). Anyone may add one message; nobody may read, list,
+// change or delete one. The owner reads them in Firebase's console, which
+// these rules do not bind.
+//
+// Every field is named here, so nothing else can be stored. The same names
+// and limits are in lib/models/contact_message.dart and
+// lib/services/contact/contact_client.dart. test_contact_rules.py checks
+// them on the emulator.
+//
+// To close the form at once: change "allow create: if" to
+// "allow create: if false &&" and run deploy/cloud_setup.sh again, which
+// releases these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /contact_messages/{id} {
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && message(request.resource.data);
+    }
+
+    function message(data) {
+      return data.keys().hasOnly(['kind', 'message', 'reply_to', 'language', 'sent_at'])
+        && data.keys().hasAll(['kind', 'message', 'language', 'sent_at'])
+        && data.kind in ['privacy', 'restaurant', 'other']
+        && data.message is string
+        && data.message.size() > 0
+        && data.message.size() <= 4000
+        && data.language in ['he', 'en']
+        && data.sent_at == request.time
+        && replyTo(data.get('reply_to', 'a@b.co'));
+    }
+
+    function replyTo(address) {
+      return address is string
+        && address.size() <= 254
+        && address.matches('^[^\\s@]+@[^\\s@]+$');
+    }
+  }
+}

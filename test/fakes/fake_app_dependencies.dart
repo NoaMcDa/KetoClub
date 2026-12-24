@@ -11,6 +11,7 @@ import 'fake_app_logger.dart';
 import 'fake_auth_service.dart';
 import 'fake_clock.dart';
 import 'fake_connectivity.dart';
+import 'fake_contact_client.dart';
 import 'fake_dish_confirmation_client.dart';
 import 'fake_external_link_opener.dart';
 import 'fake_location_service.dart';
@@ -191,6 +192,9 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// The contact form (D99); it takes every message by default.
+  FakeContactClient contactClient = FakeContactClient();
+
   /// Who runs Komeet, on the legal pages (D99): an invented name.
   String operatorName = 'Example Person';
 
@@ -238,6 +242,7 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    contactClient: contactClient,
     operatorName: operatorName,
   );
 }

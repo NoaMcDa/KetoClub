@@ -28,6 +28,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/kept_menu_facts_service.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
@@ -154,6 +155,14 @@ const String _configuredMapFileUrl = String.fromEnvironment(
 /// made without it (`deploy/firebase-hosting/build.sh`).
 const String _configuredOperatorName = String.fromEnvironment(
   'KETOCLUB_OPERATOR_NAME',
+);
+
+/// Where the contact form writes (architecture.md D99): the documents of the
+/// database in the web app's own project,
+/// `--dart-define=KETOCLUB_CONTACT_URL=…/v1/projects/<id>/databases/(default)/documents`.
+/// `deploy/firebase-hosting/build.sh` fills it in. Empty means no form.
+const String _configuredContactUrl = String.fromEnvironment(
+  'KETOCLUB_CONTACT_URL',
 );
 
 /// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
@@ -338,6 +347,22 @@ String? factsProviderFor({
 }) {
   final company = configured.trim();
   return enabled && backendBase != null && company.isNotEmpty ? company : null;
+}
+
+/// The contact form's client for [configured] (architecture.md D99), an
+/// address under [backendBaseUrl]'s rules that names a database's documents;
+/// [NoContactClient] for anything else.
+ContactClient contactClientFor(
+  String configured, {
+  required http.Client client,
+  bool releaseBuild = kReleaseMode,
+}) {
+  final inbox = backendBaseUrl(configured, releaseBuild: releaseBuild);
+  return inbox != null &&
+          RegExp(r'/projects/[^/]+/databases/[^/]+/documents$')
+              .hasMatch(inbox.path)
+      ? DatabaseContactClient(client: client, inbox: inbox)
+      : const NoContactClient();
 }
 
 /// The Premium entitlement for [configured] (issue #664, D53).
@@ -880,6 +905,7 @@ AppDependencies buildDependencies() {
     // opened on first use; the constructors send and read nothing.
     factsProvider: factsProvider,
     operatorName: _configuredOperatorName.trim(),
+    contactClient: contactClientFor(_configuredContactUrl, client: client),
     menuFacts: menuFactsFor(
       enabled: kDietPreferencesEnabled,
       backendBase: backendBase,

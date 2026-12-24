@@ -15,6 +15,9 @@
 #                            Komeet, for the privacy policy and the terms
 #                            (D99). A repository secret, so that no log of
 #                            this public repository shows it
+#   WEB_PROJECT_ID           required: the web app's project, which holds the
+#                            contact form's messages (D99)
+#   KETOCLUB_CONTACT_URL     the form's address, when it is another one
 #   KETOCLUB_MAP_TILE_URL, KETOCLUB_MAP_ATTRIBUTION, KETOCLUB_TIP_URL
 #   KETOCLUB_FIREBASE_API_KEY, _APP_ID, _SENDER_ID, _PROJECT_ID,
 #   _AUTH_DOMAIN, KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY
@@ -47,6 +50,9 @@ fi
 for page in privacy_he privacy_en terms_he terms_en; do
   [[ -s "assets/legal/${page}.md" ]] || die "assets/legal/${page}.md is missing"
 done
+[[ -n "${KETOCLUB_CONTACT_URL:-}" || -n "${WEB_PROJECT_ID:-}" ]] ||
+  die "set WEB_PROJECT_ID to the web app's project: the contact form writes there (docs/DEPLOY_WEB.md)"
+export KETOCLUB_CONTACT_URL="${KETOCLUB_CONTACT_URL:-https://firestore.googleapis.com/v1/projects/${WEB_PROJECT_ID:-}/databases/(default)/documents}"
 # The privacy policy names the company that receives the dishes.
 if [[ -n "${KETOCLUB_FACTS_PROVIDER:-}" ]] &&
   ! grep -qiF -- "${KETOCLUB_FACTS_PROVIDER}" assets/legal/privacy_en.md; then
@@ -73,7 +79,7 @@ for name in KETOCLUB_BACKEND_URL KETOCLUB_MAP_TILE_URL KETOCLUB_MAP_ATTRIBUTION 
   KETOCLUB_FIREBASE_SENDER_ID KETOCLUB_FIREBASE_PROJECT_ID \
   KETOCLUB_FIREBASE_AUTH_DOMAIN KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY \
   KETOCLUB_APPLE_SIGN_IN KETOCLUB_DIET_PREFERENCES KETOCLUB_FACTS_PROVIDER \
-  KETOCLUB_OPERATOR_NAME; do
+  KETOCLUB_OPERATOR_NAME KETOCLUB_CONTACT_URL; do
   if [[ -n "${!name:-}" ]]; then
     defines+=("--dart-define=${name}=${!name}")
   fi

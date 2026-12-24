@@ -127,6 +127,37 @@
   "@contactTitle": {
     "description": "The contact form's title, its row in Settings, About, and its link (architecture.md D99)."
   },
+  "contactIntro": "For a question about your personal details, a restaurant that should be corrected or removed, or anything else. You do not need an account.",
+  "contactUnavailable": "This version of Komeet has no contact form, so no message can be sent from it.",
+  "contactKindHeading": "What is it about?",
+  "contactKindPrivacy": "My personal details",
+  "contactKindRestaurant": "Correcting or removing a restaurant",
+  "contactKindOther": "Something else",
+  "contactHintPrivacy": "Say what you ask for: to see, correct or delete the details kept about you.",
+  "contactHintRestaurant": "Write the restaurant's name and address, your role in it, and what should be corrected or removed.",
+  "contactHintOther": "If something did not work, say on which page and on which device.",
+  "contactMessageLabel": "Message",
+  "contactReplyLabel": "Email address for the reply (optional)",
+  "contactReplyHint": "Without an address we cannot answer you.",
+  "contactKept": "What is kept: the message, what it is about, the address for the reply if you gave one, the app's language and the time. Your name and your account are not sent with it. The message is kept at Google, which also receives your IP address, as with any website. Komeet's owner reads the messages and uses them only to handle them and to answer.",
+  "@contactKept": {
+    "description": "On the contact form, above Send: everything a message leaves behind. Keep it in step with deploy/firebase-hosting/contact.rules and the privacy policy (D99)."
+  },
+  "contactSend": "Send",
+  "contactSending": "Sending…",
+  "contactSent": "The message arrived. The answer will come to the address you gave.",
+  "contactSentNoReply": "The message arrived. You gave no address, so there will be no answer.",
+  "contactProblemEmpty": "Write a message first.",
+  "contactProblemTooLong": "The message is too long. It can hold up to {max} characters.",
+  "@contactProblemTooLong": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "contactProblemReply": "The address does not look like an email address. Correct it, or leave it empty.",
+  "contactFailureUnreachable": "The contact form could not be reached, so the message was not sent. Check your internet connection and try again. What you wrote is still here.",
+  "contactFailureTimeout": "No answer came in time, so we do not know whether the message arrived. You can send it again. What you wrote is still here.",
+  "contactFailureFull": "The contact form took all the messages it can take today, so the message was not sent. Try again tomorrow, and copy what you wrote so that you have it.",
+  "contactFailureRefused": "The contact form did not accept the message, so it was not sent. Copy what you wrote, update the app or reload the page, and try again.",
+  "contactFailureBadResponse": "Something went wrong in the contact form, so the message was probably not received. Try again later. What you wrote is still here.",
   "termsTitle": "Terms of use",
   "@termsTitle": {
     "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). The text itself is in assets/legal/ (D99)."
