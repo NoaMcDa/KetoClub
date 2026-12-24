@@ -247,7 +247,7 @@ def test_a_menu_the_model_cannot_read_is_named(
     silent = FakeModel(lambda _id, _text: None)
     with serve(silent) as server:
         assert _run(server, "--read", "--max-usd", "1") == 1
-    assert "Alef: badResponse" in capsys.readouterr().out
+    assert "Alef: nothingRead" in capsys.readouterr().out
 
 
 def test_the_password_goes_only_over_https() -> None:
