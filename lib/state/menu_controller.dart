@@ -23,6 +23,7 @@ import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
+import 'package:ketoclub/utils/dish_identity.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
@@ -785,6 +786,22 @@ final class MenuController extends ChangeNotifier {
     }
     if (attributedPages.isEmpty) return rows;
     return _byPage(rows.where((row) => _matchesPage(row.dish)).toList());
+  }
+
+  /// The verdict of the dish [name] under the heading [category], whatever
+  /// the search and the filters; null when the menu has no such dish or no
+  /// verdict for it.
+  AnalysedDish? verdictOf({required String category, required String name}) {
+    final currentMenu = _menu;
+    if (currentMenu == null || analysis is! MenuAnalysed) return null;
+    final key = dishIdentity(category, name);
+    final analysedById = _analysedById();
+    for (final row in _allRows(currentMenu)) {
+      if (dishIdentity(row.category, row.dish.name) == key) {
+        return analysedById[row.dish.id];
+      }
+    }
+    return null;
   }
 
   /// Whether [dish] passes [pageFilter]: every dish when it is null, a

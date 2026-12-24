@@ -20,6 +20,8 @@ and their order are ``app.services.facts``'s. Failures:
   who that is (#812). Nothing is sent, and no cached answer given.
 * 503 ``budgetSpent``: the month's money is used up.
 * 502 ``badResponse``: the model answered nothing usable.
+* 502 ``nothingRead``: no dish of the menu can be read, and none is tried again
+  for a day.
 * 504 ``timeout``: it did not answer within ``FACTS_DEADLINE_SECONDS``.
 * 401 ``signInRequired`` or ``unauthorized``, and 403 ``tasteSpent`` or
   ``passSpent``: only with ``MENU_PASS``, for a menu the server does not know

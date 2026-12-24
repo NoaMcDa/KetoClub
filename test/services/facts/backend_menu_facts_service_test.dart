@@ -174,6 +174,7 @@ void main() {
         (503, MenuFactsFailureReason.budgetSpent),
         (429, MenuFactsFailureReason.rateLimited),
         (502, MenuFactsFailureReason.badResponse),
+        (502, MenuFactsFailureReason.nothingRead),
         (504, MenuFactsFailureReason.timeout),
         (422, MenuFactsFailureReason.noDishesFound),
         (422, MenuFactsFailureReason.unsupportedLanguage),

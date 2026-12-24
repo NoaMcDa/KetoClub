@@ -428,19 +428,24 @@ void main() {
     });
 
     testWidgets('a reason Retry cannot help offers none', (tester) async {
-      final rig = _Rig();
-      rig.facts.result = const MenuFactsFailed(
+      for (final reason in [
         MenuFactsFailureReason.notConfigured,
-      );
+        // The server will not try again before tomorrow.
+        MenuFactsFailureReason.nothingRead,
+      ]) {
+        final rig = _Rig();
+        rig.facts.result = MenuFactsFailed(reason);
 
-      await rig.pump(tester);
+        await rig.pump(tester);
 
-      final notice = find.byKey(const ValueKey('menuFactsFailure'));
-      expect(notice, findsOneWidget);
-      expect(
-        find.descendant(of: notice, matching: find.byType(TextButton)),
-        findsNothing,
-      );
+        final notice = find.byKey(const ValueKey('menuFactsFailure'));
+        expect(notice, findsOneWidget);
+        expect(
+          find.descendant(of: notice, matching: find.byType(TextButton)),
+          findsNothing,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
 
     testWidgets('Edit opens the preferences', (tester) async {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/history_item.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
@@ -56,6 +57,52 @@ void main() {
     }
 
     expect(other, memory);
+  });
+
+  test('preferences are not sent, and stay beside the line they were on', () {
+    final memory = const PlaceMemory(ref: _ref)
+        .withDish(
+          DishMemory(
+            name: 'Entrecote',
+            category: 'Grill',
+            worked: true,
+            markedAt: _earlier,
+            waiterLine: 'No fries.',
+            preferences: const {DietProfile.vegan},
+          ),
+        )
+        .withUsual(
+          UsualOrder(
+            dishName: 'Entrecote',
+            category: 'Grill',
+            savedAt: _earlier,
+            waiterLine: 'No fries.',
+            preferences: const {DietProfile.vegan},
+          ),
+        );
+
+    var same = memory;
+    for (final item in historyItemsOf(memory)) {
+      expect('${item.toJson()}', isNot(contains('vegan')));
+      same = withHistoryItem(same, item);
+    }
+    expect(same, memory);
+
+    // Another device wrote another line: nobody here knows what for.
+    final other = withHistoryItem(
+      memory,
+      HistoryItem(
+        ref: _ref,
+        kind: HistoryKind.dish,
+        key: memory.dishes.single.key,
+        changedAt: _now,
+        name: 'Entrecote',
+        category: 'Grill',
+        worked: true,
+        waiterLine: 'Rice, please.',
+      ),
+    );
+    expect(other.dishes.single.preferences, isNull);
   });
 
   test('an item that lacks what its kind needs changes nothing', () {

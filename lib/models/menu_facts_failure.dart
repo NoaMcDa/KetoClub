@@ -39,6 +39,10 @@ enum MenuFactsFailureReason {
   /// The answer could not be read, or was about another menu.
   badResponse,
 
+  /// The backend read nothing on this menu, and will not try again for a
+  /// day (#765).
+  nothingRead,
+
   /// The backend could not be reached, or does not know the route.
   backendUnreachable,
 
@@ -66,6 +70,7 @@ enum MenuFactsFailureReason {
     backendUnreachable ||
     unavailable => true,
     notConfigured ||
+    nothingRead ||
     budgetSpent ||
     consentWithheld ||
     signInRequired ||

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
@@ -124,10 +125,12 @@ final class PlaceMemoryController extends ChangeNotifier {
   /// Keeps [feedback] for [row]'s dish, in place of anything said about
   /// it before. With `asUsual` set and a dish that worked, it
   /// becomes the usual order here; unticking it on the usual dish drops
-  /// the usual order. Does nothing before [load].
+  /// the usual order. [preferences] are the ones the line was written under.
+  /// Does nothing before [load].
   Future<void> saveFeedback(
     DishRow row,
     DishFeedback feedback, {
+    Set<DietProfile>? preferences,
     String? name,
     String? city,
   }) async {
@@ -141,6 +144,7 @@ final class PlaceMemoryController extends ChangeNotifier {
       markedAt: now,
       note: _blankToNull(feedback.note),
       waiterLine: _blankToNull(feedback.waiterLine),
+      preferences: preferences,
     );
     await _apply(ref, (memory) {
       final next = memory.withDish(dish, name: name, city: city);
@@ -151,6 +155,7 @@ final class PlaceMemoryController extends ChangeNotifier {
             category: dish.category,
             savedAt: now,
             waiterLine: dish.waiterLine,
+            preferences: preferences,
           ),
         );
       }

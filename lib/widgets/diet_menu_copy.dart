@@ -92,6 +92,7 @@ String menuFactsFailureMessage(
   MenuFactsFailureReason.offline => l10n.dietFactsOffline,
   MenuFactsFailureReason.timeout => l10n.dietFactsTimeout,
   MenuFactsFailureReason.rateLimited => l10n.dietFactsRateLimited,
+  MenuFactsFailureReason.nothingRead => l10n.dietFactsNothingRead,
   MenuFactsFailureReason.badResponse => l10n.dietFactsBadResponse,
   MenuFactsFailureReason.backendUnreachable => l10n.dietFactsBackendUnreachable,
   MenuFactsFailureReason.unavailable => l10n.dietFactsUnavailable,

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -39,6 +40,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_cap.dart';
 import 'package:ketoclub/utils/menu_name.dart' show ScanOrigin;
 import 'package:ketoclub/utils/menu_share_text.dart';
+import 'package:ketoclub/utils/remembered_line.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
@@ -2581,19 +2583,32 @@ class _MenuScreenState extends State<MenuScreen> {
     final usual = memory.usual;
     final worked = memory.lastWorked;
     final String dishName;
-    final String? line;
+    final String category;
+    final String? said;
+    final Set<DietProfile>? writtenFor;
     final DateTime when;
     if (usual != null) {
       dishName = usual.dishName;
-      line = usual.waiterLine;
+      category = usual.category;
+      said = usual.waiterLine;
+      writtenFor = usual.preferences;
       when = usual.savedAt;
     } else if (worked != null) {
       dishName = worked.name;
-      line = worked.waiterLine;
+      category = worked.category;
+      said = worked.waiterLine;
+      writtenFor = worked.preferences;
       when = worked.markedAt;
     } else {
       return null;
     }
+    final controller = context.watch<MenuController>();
+    final (:safe, :line) = rememberedOrder(
+      line: said,
+      writtenFor: writtenFor,
+      now: controller.dietProfiles,
+      verdict: controller.verdictOf(category: category, name: dishName),
+    );
     final theme = Theme.of(context);
     final tone = VerdictColors.of(context).green;
     final ambient = Directionality.of(context);
@@ -2636,20 +2651,29 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
             ],
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: tone.ink,
-                padding: EdgeInsets.zero,
+            if (safe)
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: tone.ink,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => unawaited(
+                  _openRememberedCard(dishName: dishName, line: line),
+                ),
+                child: Text(
+                  usual != null
+                      ? l10n.myPlacesShowUsualCard
+                      : l10n.myPlacesShowWorkedCard,
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Text(
+                  l10n.myPlacesLastTimeOtherPreferences,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: tone.ink),
+                ),
               ),
-              onPressed: () => unawaited(
-                _openRememberedCard(dishName: dishName, line: line),
-              ),
-              child: Text(
-                usual != null
-                    ? l10n.myPlacesShowUsualCard
-                    : l10n.myPlacesShowWorkedCard,
-              ),
-            ),
           ],
         ),
       ),
@@ -2691,6 +2715,14 @@ class _MenuScreenState extends State<MenuScreen> {
     final memory = _memory;
     if (memory == null) return;
     final earlier = memory.outcomeFor(row);
+    // A line written under other preferences is not offered as if it were
+    // written for today's.
+    final earlierLine = rememberedOrder(
+      line: earlier?.waiterLine,
+      writtenFor: earlier?.preferences,
+      now: controller.dietProfiles,
+      verdict: row.analysis,
+    ).line;
     // Shared as a count only for a menu on the map, with a backend (#656).
     final confirmations = _confirmations;
     final canShare = confirmations != null && confirmations.canConfirm;
@@ -2703,7 +2735,7 @@ class _MenuScreenState extends State<MenuScreen> {
       builder: (_) => DishFeedbackSheet(
         dishName: row.dish.name,
         initialWorked: earlier?.worked,
-        initialWaiterLine: earlier?.waiterLine ?? row.analysis?.modification,
+        initialWaiterLine: earlierLine ?? row.analysis?.modification,
         initialNote: earlier?.note,
         initialUsual: memory.isUsual(row),
         onSave: (feedback) {
@@ -2711,6 +2743,7 @@ class _MenuScreenState extends State<MenuScreen> {
             memory.saveFeedback(
               row,
               feedback,
+              preferences: controller.dietProfiles,
               name: _realName(controller),
               city: controller.historyCity ?? widget.hint?.city,
             ),

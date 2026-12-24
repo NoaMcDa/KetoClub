@@ -709,6 +709,10 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get myPlacesLastTimeOtherPreferences =>
+      'אז היו לכם העדפות תזונה אחרות. בדקו את המנה בתפריט לפני שאתם מזמינים.';
+
+  @override
   String get myPlacesShowUsualCard => 'הצגת ההזמנה הקבועה שלי ככרטיס למלצר';
 
   @override
@@ -4006,6 +4010,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get dietFactsRateLimited =>
       'המכשיר הזה הגיע למספר התפריטים החדשים שאפשר לבדוק כרגע. אפשר לנסות שוב מאוחר יותר.';
+
+  @override
+  String get dietFactsNothingRead =>
+      'לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות. אפשר לפתוח אותו שוב מחר לניסיון נוסף.';
 
   @override
   String get dietFactsBadResponse =>
