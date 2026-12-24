@@ -21,6 +21,7 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/komeet_mark.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:provider/provider.dart';
 
@@ -188,6 +189,28 @@ void main() {
 
       // Assert
       expect(pushedNames, contains(drinksRoutePath));
+    });
+    testWidgets('links to the legal pages and the contact form (D102)', (
+      tester,
+    ) async {
+      for (final (key, path) in [
+        (legalPrivacyLinkKey, privacyRoutePath),
+        (legalTermsLinkKey, termsRoutePath),
+        (legalContactLinkKey, contactRoutePath),
+      ]) {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.ensureVisible(find.byKey(key));
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushedNames.last, path);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
     testWidgets('the drinks guide, which is about carbs, is offered only '
         'to someone who counts them (#791)', (tester) async {

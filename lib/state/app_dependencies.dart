@@ -9,6 +9,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/community/moderation_client.dart';
 import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/services/contact/contact_client.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
@@ -26,6 +27,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
+import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_config_client.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
@@ -113,7 +115,9 @@ class AppDependencies {
   /// `notConfigured` with no I/O, so the map reads whole areas from
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
   /// the device (D48). [mapFileTiles] defaults to the same: no file;
-  /// `di.dart` passes the one the build names (D72).
+  /// `di.dart` passes the one the build names (D72). [mapNameSearch]
+  /// defaults to [NoMapNameSearch]: a name typed on the map only filters
+  /// what it shows; `di.dart` passes the backend's search (D101).
   /// [tipJar] defaults to null, a build that takes no tips: Settings shows
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
@@ -137,7 +141,9 @@ class AppDependencies {
   /// [dietPreferencesEnabled] defaults to false: no picker, no Settings
   /// card and no first-run question; `di.dart` passes the build's flag
   /// (D64). [menuFacts] defaults to [NoMenuFactsService], which has none and
-  /// sends nothing.
+  /// sends nothing. [operatorName] defaults to empty, which the legal pages
+  /// show as a marker, and [contactClient] to [NoContactClient], which
+  /// sends nothing; `di.dart` passes the build's (D102).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -167,6 +173,7 @@ class AppDependencies {
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTileService = const NoMapTileService(),
     this.mapFileTiles = const NoMapTileService(),
+    this.mapNameSearch = const NoMapNameSearch(),
     this.mapTiles,
     this.mapTileConfig = const NoMapTileConfigClient(),
     this.mapTileSourceStore = const NoMapTileSourceStore(),
@@ -182,6 +189,8 @@ class AppDependencies {
     this.suggestionClient = const NoSuggestionClient(),
     this.dietPreferencesEnabled = false,
     this.factsProvider,
+    this.operatorName = '',
+    this.contactClient = const NoContactClient(),
     this.menuFacts = const NoMenuFactsService(),
   });
 
@@ -314,6 +323,10 @@ class AppDependencies {
   /// until the server answers, or [NoMapTileService] for no file.
   final MapTileService mapFileTiles;
 
+  /// Finds a restaurant by name anywhere on the map (D101), or
+  /// [NoMapNameSearch] for a build with no backend.
+  final MapNameSearch mapNameSearch;
+
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.
   final MapTileSource? mapTiles;
@@ -371,9 +384,16 @@ class AppDependencies {
   final bool dietPreferencesEnabled;
 
   /// The company whose model reads the dishes for those preferences, which
-  /// the privacy text and the terms name (issue #812); null when no dish is
+  /// the privacy text in Settings names (issue #812); null when no dish is
   /// sent to one.
   final String? factsProvider;
+
+  /// The full name of the person who runs Komeet, for the privacy policy and
+  /// the terms (architecture.md D102). Empty when the build does not say.
+  final String operatorName;
+
+  /// Sends a message to Komeet's owner, apart from the backend (D102).
+  final ContactClient contactClient;
 
   /// Reads what each dish of a menu holds, for the preferences other than
   /// keto (D64).

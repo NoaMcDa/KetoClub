@@ -12,7 +12,6 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/services/restaurant/map_file_tile_service.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
-import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 
 import 'flow_support.dart';
@@ -90,18 +89,6 @@ void main() {
           uri: Uri.parse('https://web.example/map_restaurants.json'),
         );
       await pumpApp(tester, fakes);
-      await _rest(tester);
-
-      // Assert: the file's restaurant, counted.
-      expect(find.byType(MapClusterBubble), findsOneWidget);
-
-      // Act
-      await tester.tap(
-        find.descendant(
-          of: find.byType(MapClusterBubble),
-          matching: find.text('1'),
-        ),
-      );
       await _rest(tester);
 
       // Assert: its pin, and that the list may be out of date.

@@ -17,6 +17,7 @@ import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/komeet_mark.dart';
+import 'package:ketoclub/widgets/legal_links.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:ketoclub/widgets/website_keyboard.dart';
 import 'package:provider/provider.dart';
@@ -213,6 +214,8 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
                     padding: const EdgeInsets.only(top: 12),
                     child: _drinksGuideCard(context, l10n),
                   ),
+                const SizedBox(height: 16),
+                const LegalLinks(),
               ],
             ),
           ),

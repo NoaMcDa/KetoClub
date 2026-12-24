@@ -125,6 +125,8 @@ flutter:
     - assets/fonts/OFL-InstrumentSerif.txt
     - assets/fonts/OFL-Rubik.txt
     - assets/fonts/OFL-NotoSansHebrew.txt
+    # The privacy policy and the terms, as the owner approved them (D102).
+    - assets/legal/
 
   # The type families the .design artboards call for, plus Rubik as the
   # bundled Hebrew-capable fallback. All SIL OFL 1.1; the licence texts sit
