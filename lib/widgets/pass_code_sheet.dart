@@ -99,7 +99,10 @@ class _PassCodeSheetState extends State<PassCodeSheet> {
     super.dispose();
   }
 
+  /// The field stays open while the code is on its way, so that a wrong code
+  /// can be corrected without tapping it again.
   Future<void> _open() async {
+    if (context.read<AccountController>().isBusy) return;
     setState(() => _failure = null);
     final failure = await context.read<AccountController>().openPass(
       _code.text,
@@ -140,7 +143,6 @@ class _PassCodeSheetState extends State<PassCodeSheet> {
             TextField(
               key: passCodeFieldKey,
               controller: _code,
-              enabled: !busy,
               autofocus: true,
               autocorrect: false,
               maxLength: 40,

@@ -265,6 +265,8 @@ void main() {
       await tester.enterText(find.byKey(passCodeFieldKey), 'WRONG');
       await tapAndSettle(tester, find.byKey(passCodeOpenKey));
       expect(find.text(_en.accountFailurePassCodeUnknown), findsOneWidget);
+      // A tap outside a field takes its focus away in a browser.
+      await tapAndSettle(tester, find.byKey(passCodeFieldKey));
       await tester.enterText(find.byKey(passCodeFieldKey), _code);
       await tapAndSettle(tester, find.byKey(passCodeOpenKey));
       expect(notice, findsNothing);
