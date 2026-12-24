@@ -120,6 +120,8 @@ def test_the_bread_is_the_dish(name: str, description: str, category: str) -> No
         ("Injera roll with chicken", ""),
         ("Injera roll", "chicken, wheat-free"),
         ("Injera roll", "chicken, no wheat"),
+        ("Injera roll", "chicken, does not contain wheat"),
+        ("רול אינג'ירה", "עוף, לא מכיל חיטה"),
     ],
 )
 @pytest.mark.parametrize("wrote", ["none", "possible", "removable", "core"])
@@ -147,19 +149,32 @@ def test_an_injera_roll_is_its_bread_and_its_gluten_is_a_question(
         ("רול אינג'ירה", "אינג'ירה משעורה, עוף"),
         ("Injera roll", "teff and wheat, chicken"),
         ("Laffa roll", "chicken, injera on the side"),
+        # What fills it is of wheat.
+        ("רול אינג'ירה", "עוף ובורגול"),
+        ("רול אינג'ירה", "עוף וקוסקוס"),
+        ("רול אינג'ירה עם שניצל", ""),
+        ("רול אינג'ירה", "סייטן"),
+        ("Injera roll", "chicken, bulgur"),
+        ("Injera wrap with schnitzel", ""),
+        ("Injera roll", "breaded chicken"),
     ],
 )
 def test_an_injera_roll_that_names_wheat_is_refused(
     name: str, description: str
 ) -> None:
-    assert _letters(_read(MenuLine(name, description), _filled())) == "NNNNN"
+    line = MenuLine(name, description)
+    assert _letters(_read(line, _filled())) == "NNNNN"
+    # Also when the model shows the flour by the bread.
+    shown = dict.fromkeys(WHEAT, "injera" if name.isascii() else "אינג'ירה")
+    given = _filled(**dict.fromkeys(WHEAT, "core"), evidence=shown)
+    assert _letters(_read(line, given)) == "NNNNN"
 
 
 def test_what_else_has_flour_in_an_injera_roll_keeps_its_role() -> None:
-    line = MenuLine("אינג'ירה רול שניצל", "קרוטונים")
+    line = MenuLine("אינג'ירה רול עוף", "קריספי, קרוטונים")
     coated = _filled(
         gluten="core",
-        evidence={"gluten": "שניצל"},
+        evidence={"gluten": "קריספי"},
         carb_facts=["coated", "in_bread"],
         carb_load="moderate",
     )
@@ -282,9 +297,9 @@ def test_a_breaded_burger_keeps_the_flour_of_its_coating() -> None:
     assert _letters(_read(line, given)) == "NCNNN"
 
 
-def test_a_bun_the_menu_does_not_write_is_asked_about() -> None:
+def test_a_burger_is_in_a_bun_that_the_menu_does_not_write() -> None:
     bare = facts(meat="core", protein_level="high", carb_facts=["keto_core"])
-    assert _letters(_read(MenuLine("המבורגר הבית", "חסה"), bare)) == "YYCCC"
+    assert _letters(_read(MenuLine("המבורגר הבית", "חסה"), bare)) == "CCCCC"
     for description in ("ללא לחמנייה", "מוגש בצלחת", "without a bun"):
         assert _read(MenuLine("המבורגר הבית", description), bare) == bare
 
@@ -531,3 +546,156 @@ def test_the_server_reads_the_bread_before_the_table() -> None:
     assert fixed["bread"] == "ask_for_plate"
     assert fixed["also_possible"] == list(WHEAT), "the flour in the mix is asked too"
     assert _said(fixed, Profile.GLUTEN_FREE) == ["ask_for_plate", "ask"]
+
+
+# --- What is not about the bread (the D80 review) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("כריך ביצים", "חסה"),
+        MenuLine("סנדוויץ' כרובית", "טחינה"),
+        MenuLine("טאקו ביצים", "סלסה"),
+        MenuLine("כריך כרוב כבוש", "חרדל"),
+        MenuLine("Egg wrap", "chives"),
+    ],
+)
+def test_a_filling_is_not_the_bread(line: MenuLine) -> None:
+    given = _filled(egg="core", meat="none")
+    fixed = _read(line, given)
+    assert fixed["groups"]["grains"] == fixed["groups"]["gluten"] == "core"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("לחם כרובית", "ביצה"),
+        MenuLine("טאקו בעלי כרוב", "עוף"),
+        MenuLine("כריך של כרובית", "עוף"),
+        MenuLine("ראפ חסה", "עוף"),
+        MenuLine("Cauliflower bun", "beef"),
+        MenuLine("Lettuce wrap", "chicken"),
+    ],
+)
+def test_a_bread_made_of_a_vegetable_is_not_read(line: MenuLine) -> None:
+    fixed = _read(line, _filled())
+    assert fixed["groups"]["gluten"] == "removable"
+
+
+@pytest.mark.parametrize(
+    ("description", "gluten"),
+    [
+        ("אין לחם ללא גלוטן", "core"),
+        ("אין אפשרות ללחם ללא גלוטן", "core"),
+        ("לא ניתן ללא גלוטן", "core"),
+        ("Gluten free bread not available", "core"),
+        ("איולי ללא גלוטן", "core"),
+        ("House chips (gluten free)", "core"),
+        ("בלחם ללא גלוטן", "removable"),
+        ("אפשר ללא גלוטן", "removable"),
+        ("gluten free sourdough bread", "removable"),
+    ],
+)
+def test_only_a_bread_without_gluten_is_a_way_round_it(
+    description: str, gluten: str
+) -> None:
+    fixed = _read(MenuLine("כריך עוף", description), _filled())
+    assert fixed["groups"]["gluten"] == gluten
+
+
+@pytest.mark.parametrize(
+    ("description", "refined"),
+    [
+        ("בלחם מלא", "none"),
+        ("בלחם מלא, 30% חלבון", "none"),
+        ("100% whole wheat bread", "none"),
+        ("בלחם מלא או לבן", "removable"),
+        ("בלחם מלא / לבן", "removable"),
+        ("whole wheat or white bread", "removable"),
+        ("בלחם חצי מלא", "core"),
+        ("לחם מלא 70%", "core"),
+    ],
+)
+def test_whole_bread_that_is_one_of_two_is_an_offer(
+    description: str, refined: str
+) -> None:
+    fixed = _read(MenuLine("כריך עוף", description), _filled())
+    assert fixed["groups"]["refined_grain"] == refined
+
+
+def test_corn_beside_the_bread_is_no_corn_tortilla() -> None:
+    forgot = _filled(gluten="none", refined_grain="none")
+    for line in (
+        MenuLine("טאקו עוף", "סלסת תירס"),
+        MenuLine("בוריטו עוף", "אורז, תירס"),
+        MenuLine("Chicken taco", "corn salsa"),
+    ):
+        fixed = _read(line, forgot)
+        assert fixed["groups"]["gluten"] == fixed["groups"]["refined_grain"] == "core"
+    for line in (
+        MenuLine("טאקו עוף", "טורטייה רכה מתירס"),
+        MenuLine("טאקו עוף", "", "", ("תירס",)),
+        MenuLine("Chicken taco", "blue corn tortillas"),
+    ):
+        assert _read(line, forgot)["groups"]["gluten"] == "none"
+
+
+# --- Soup, and bread that is only beside (2026-12-24) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", ["סופה דה טורטייה", "Sopa de tortilla", "מרק של טורטייה", "Tortilla soup"]
+)
+def test_the_bread_of_a_soup_makes_it_no_sandwich(name: str) -> None:
+    given = facts(
+        grains="removable",
+        meat="core",
+        protein_level="medium",
+        carb_facts=["keto_core", "carb_base_or_topping"],
+    )
+    fixed = _read(MenuLine(name, "ציר עגבניות, עוף, רצועות תירס"), given)
+    assert fixed["groups"] == given["groups"]
+    assert "bread" not in fixed
+
+
+@pytest.mark.parametrize(
+    "name", ["מרק / כריך", "מרק עדשים בטורטייה", "Soup, half sandwich", "Soup / wrap"]
+)
+def test_a_soup_beside_a_sandwich_or_in_a_bread_is_read_as_before(name: str) -> None:
+    fixed = _read(MenuLine(name), facts(meat="core", carb_facts=["keto_core"]))
+    assert fixed["groups"]["grains"] == "core"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("מטיאס", "בצל סגול, חמאה ולחם קלוי"),
+        MenuLine("צלי הודו", "חרדל עם טוסט"),
+        MenuLine("Smoked mackerel", "pickled onion, butter and toast"),
+    ],
+)
+def test_bread_in_the_list_of_what_comes_with_it_comes_off(line: MenuLine) -> None:
+    given = _filled(
+        **dict.fromkeys(WHEAT, "core"), carb_facts=["in_bread"], carb_load="high"
+    )
+    assert _letters(_read(line, given)) == "CCCCC"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Something else has flour, or the bread is the dish.
+        MenuLine("צלי הודו", "פתיתים, חמאה ולחם קלוי"),
+        MenuLine("צלי הודו", "חמאה ולחם", "כריכים"),
+        MenuLine("Roast turkey", "on toast"),
+    ],
+)
+def test_bread_that_is_more_than_beside_stays(line: MenuLine) -> None:
+    given = _filled(
+        **dict.fromkeys(WHEAT, "core"), carb_facts=["in_bread"], carb_load="high"
+    )
+    assert _read(line, given)["groups"]["grains"] in ("core", "removable")
+    if line.name.isascii():
+        return
+    assert _letters(_read(line, given))[2] == "N"

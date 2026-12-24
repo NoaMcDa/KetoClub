@@ -1,13 +1,16 @@
-"""From a model's record to the one the server keeps (D77, D80).
+"""From a model's record to the one the server keeps (D77, D80, D89).
 
 :func:`as_kept` runs the steps that no model does, in their order:
 
 1. :func:`app.facts.repair.repair` mends a contradiction;
 2. :func:`app.facts.menu_says.before_the_table` corrects what the menu's words
    settle;
-3. :func:`app.facts.bread.with_bread` reads the bread by the owner's rule;
-4. :func:`app.facts.dish_table.with_usual` adds what such a dish usually hides;
-5. :func:`app.facts.menu_says.after_the_table` looks at the whole record.
+3. :func:`app.facts.rulings.before_the_table` applies the rulings on dishes the
+   menu describes only in part (D89);
+4. :func:`app.facts.bread.with_bread` reads the bread by the owner's rule;
+5. :func:`app.facts.dish_table.with_usual` adds what such a dish usually hides;
+6. :func:`app.facts.rulings.after_the_table` and
+   :func:`app.facts.menu_says.after_the_table` look at the whole record.
 
 Pure: no I/O, no clock, no network.
 """
@@ -19,7 +22,7 @@ from enum import Enum
 from types import ModuleType
 from typing import Any, Final
 
-from app.facts import bread, menu_says, menu_words
+from app.facts import bread, menu_says, menu_words, rulings
 from app.facts.dish_table import TABLE_WORDS, with_usual
 from app.facts.menu_words import MenuLine
 from app.facts.repair import repair
@@ -29,10 +32,12 @@ def as_kept(record: Mapping[str, Any], line: MenuLine) -> dict[str, Any]:
     """The record of the dish ``line`` as the server keeps it. A record that is
     refused is only mended: the caller asks again."""
     fixed = menu_says.before_the_table(repair(record), line)
+    fixed = rulings.before_the_table(fixed, line)
     fixed = bread.with_bread(fixed, line)
     fixed = with_usual(
         fixed, name=line.name, description=line.description, category=line.category
     )
+    fixed = rulings.after_the_table(fixed, line)
     return menu_says.after_the_table(fixed, line)
 
 
@@ -61,7 +66,10 @@ def _words_of(module: ModuleType) -> list[tuple[str, str]]:
 
 READING_FINGERPRINT: Final = hashlib.sha256(
     repr(
-        [TABLE_WORDS, *(_words_of(module) for module in (menu_words, menu_says, bread))]
+        [
+            TABLE_WORDS,
+            *(_words_of(module) for module in (menu_words, menu_says, rulings, bread)),
+        ]
     ).encode("utf-8")
 ).hexdigest()
 """Changes with the words these steps look for and with their versions, so that

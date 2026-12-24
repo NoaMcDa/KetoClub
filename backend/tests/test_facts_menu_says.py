@@ -224,7 +224,6 @@ def test_a_dish_called_a_steak_is_meat(name: str, cut: bool) -> None:
     [
         MenuLine("סטייק כרובית"),
         MenuLine("סטייק סלרי"),
-        MenuLine("סטייק טונה"),
         MenuLine("סטייק דג"),
         MenuLine("שניצל טופו"),
         MenuLine("שניצל טבעוני"),
@@ -238,7 +237,15 @@ def test_a_dish_called_a_steak_is_meat(name: str, cut: bool) -> None:
         MenuLine("סלט עם סטייק"),
         MenuLine("צ'יפס ברוטב סטייק"),
         MenuLine("Cauliflower steak"),
-        MenuLine("Salmon steak"),
+        MenuLine("סטייק אבטיח", "על הגריל"),
+        MenuLine("סטייק קולרבי"),
+        MenuLine("שניצל ברוקולי"),
+        MenuLine('שניצל תפו"א'),
+        MenuLine("שווארמה ירקות שורש"),
+        MenuLine("שניצל סול"),
+        MenuLine("Watermelon steak"),
+        MenuLine("Leek shawarma"),
+        MenuLine("Mahi steak"),
         MenuLine("Plant-based schnitzel"),
         MenuLine("Vegan shawarma"),
         MenuLine("Steak fries"),
@@ -257,6 +264,12 @@ def test_a_steak_of_something_else_stays_as_it_was(line: MenuLine) -> None:
         (MenuLine("סטייק ברוטב פטל"), "סטייק"),
         (MenuLine("סטייק טחון"), "סטייק"),
         (MenuLine("סטייק הבית"), "סטייק הבית"),
+        (MenuLine("סטייק קצוץ"), "סטייק"),
+        (MenuLine("סטייק", "עם טבעות בצל"), "סטייק"),
+        (MenuLine("סטייק עם צ'יפס"), "סטייק"),
+        (MenuLine("Salisbury steak"), "steak"),
+        (MenuLine("Steak frites"), "Steak"),
+        (MenuLine("Chicken fried steak"), "steak"),
         (MenuLine("שניצל"), "שניצל"),
         (MenuLine("Steak in gravy"), "steak"),
         (MenuLine("Crispy steak"), "steak"),
@@ -304,7 +317,9 @@ def test_what_may_hold_wheat_is_a_question(line: MenuLine, words: str) -> None:
     ("line", "words"),
     [
         (MenuLine("עוף טריאקי", "רוטב סויה"), "רוטב סויה"),
-        (MenuLine("סלמון בגלייז סויה"), "סויה"),
+        (MenuLine("עוף בגלייז סויה"), "סויה"),
+        (MenuLine("באו עוף", "רוטב סויה"), "רוטב סויה"),
+        (MenuLine("Udon", "soy sauce, ginger"), "soy sauce"),
         (MenuLine("עוף ברוטב סויה"), "רוטב סויה"),
         (MenuLine("עוף", "רוטב סויה, נודלס"), "רוטב סויה"),
         (MenuLine("עוף", "רוטב סויה, קמח"), "רוטב סויה, קמח"),
@@ -357,11 +372,106 @@ def test_a_coconuts_milk_is_no_dairy(line: MenuLine, words: str) -> None:
         (MenuLine("Smoothie", "almond milk, yogurt"), "almond milk"),
         (MenuLine("Waffle", "peanut butter, milk chocolate"), "peanut butter"),
         (MenuLine("מרק", "חלב"), "חלב"),
+        # Goat is no oat.
+        (MenuLine("Beet salad", "goat yogurt"), "goat yogurt"),
+        (MenuLine("Panna cotta", "goat milk"), "goat milk"),
+        # Butter, sugar, eggs and almonds; and a fish fried in butter.
+        (MenuLine("קרואסון", "קרם שקדים"), "קרם שקדים"),
+        (MenuLine("Pear tart", "almond cream"), "almond cream"),
+        (MenuLine("מוסר בחמאת שקדים"), "חמאת שקדים"),
+        (MenuLine("Trout in almond butter"), "almond butter"),
+        (MenuLine("Coconut cream pie"), "coconut cream"),
+        # A cheese that is named beside the coconut, known here or not.
+        (MenuLine("קארי", "פניר בחלב קוקוס"), "פניר, חלב קוקוס"),
+        (MenuLine("Curry", "raita, coconut milk"), "raita, coconut milk"),
+        (MenuLine("קארי", "גבינצ'ולה, חלב קוקוס"), "גבינצ'ולה, חלב קוקוס"),
+        (MenuLine("Curry", "quark-ish, coconut milk"), "quark-ish, coconut milk"),
         (MenuLine("תפריט חלבי"), "חלבי"),
     ],
 )
 def test_another_dairy_word_keeps_the_dairy(line: MenuLine, words: str) -> None:
     assert _before(line, _dairy(words))["groups"]["dairy"] == "removable"
+
+
+def test_the_milk_of_a_plant_is_still_no_dairy() -> None:
+    for line, words in (
+        (MenuLine("Smoothie", "banana, peanut butter, oat milk"), "oat milk"),
+        (MenuLine("שייק תמרים", "חלב שקדים"), "חלב שקדים"),
+        (MenuLine("גלידת קוקוס", "קרם קוקוס, ליים"), "קרם קוקוס"),
+        (MenuLine("Satay", "peanut butter and coconut milk"), "Peanut butter"),
+    ):
+        assert _before(line, _dairy(words))["groups"]["dairy"] == "none", line
+
+
+# --- A fish or a meat that a model may misread ----------------------------------
+
+FISH = {"fish_seafood": "core"}
+SEAFOOD = {"fish_seafood": "core", "shellfish": "core"}
+MEAT = {"meat": "core"}
+
+
+def _animals(line: MenuLine, **given: Any) -> dict[str, str]:
+    groups = _before(line, facts(**given))["groups"]
+    return {g: role for g, role in groups.items() if g in ANIMAL and role != "none"}
+
+
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        (MenuLine("דניס"), FISH),
+        (MenuLine("דניס בגריל", "תפוחי אדמה"), FISH),
+        (MenuLine("הלברק של סבתא"), FISH),
+        (MenuLine("לברק או דניס"), FISH),
+        (MenuLine("מוסר ים צלוי", "אפשר טבעוני"), FISH),
+        (MenuLine("Trout amandine"), FISH),
+        (MenuLine("קלמרי", "עם איולי טבעוני"), SEAFOOD),
+        (MenuLine("Seared scallops", "corn puree"), SEAFOOD),
+        (MenuLine("פרגית במרינדה"), MEAT),
+        (MenuLine("שקדי עגל"), MEAT),
+        (MenuLine("Picanha"), MEAT),
+        # A part of the dish, or one of two.
+        (MenuLine("פסטה", "שרימפס, שום"), dict.fromkeys(SEAFOOD, "removable")),
+        (MenuLine("שיפודים", "פרגית, פלפל"), {"meat": "removable"}),
+        (MenuLine("פורל / טופו"), {"fish_seafood": "removable"}),
+        (MenuLine("סלט", "חסה בתוספת אנשובי"), {"fish_seafood": "removable"}),
+    ],
+)
+def test_a_named_fish_or_cut_is_in_the_dish(
+    line: MenuLine, found: dict[str, str]
+) -> None:
+    assert _animals(line) == found
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("שרימפס טבעוני"),
+        MenuLine("קלמרי (טבעוני)"),
+        MenuLine("קלמרי", "", "צמחוני וטבעוני"),
+        MenuLine("טופו בסגנון שרימפס"),
+        MenuLine("חטיף בטעם שרימפס"),
+        MenuLine("סלט (ללא טונה)"),
+        MenuLine("סלט", "ניתן להוסיף שרימפס"),
+        MenuLine("סלט", "תוספת סינטה 20"),
+        MenuLine("השקשוקה של דניס"),
+        MenuLine("דניס קינמון", "", "מאפים"),
+        MenuLine("קרואסון שקדים"),
+        MenuLine("סטייק סינטה כרובית"),
+        MenuLine("Mushroom scallops"),
+        MenuLine("Watermelon tuna"),
+        MenuLine("Vegan shrimp"),
+        MenuLine("Scalloped potatoes"),
+        MenuLine("קוד קופון"),
+    ],
+)
+def test_a_word_that_only_looks_like_one_adds_nothing(line: MenuLine) -> None:
+    assert _animals(line) == {}
+
+
+def test_a_name_is_only_a_floor() -> None:
+    given = {"fish_seafood": "removable", "evidence": {"fish_seafood": "דניס"}}
+    assert _animals(MenuLine("דניס"), **given) == {"fish_seafood": "removable"}
+    assert _animals(MenuLine("דניס"), fish_seafood="possible") == FISH
 
 
 # --- Facts that contradict each other -------------------------------------------
@@ -471,6 +581,9 @@ def _curry(**changes: Any) -> dict[str, Any]:
         "ניתן להכין טבעוני",
         "אפשר לקבל גם בגרסה טבעונית",
         "קיים גם בטבעוני",
+        "יש גם טבעוני",
+        "אין אגוזים, אפשר טבעוני",
+        "vegan on request",
         "vegan option available",
         "can be made vegan",
     ],
@@ -487,6 +600,13 @@ def test_a_vegan_version_is_a_change(description: str) -> None:
         "אפשר גבינה טבעונית",
         "ניתן להוסיף רוטב טבעוני",
         "אופציה לקציצה טבעונית",
+        "אין אפשרות טבעונית",
+        "לא ניתן להכין טבעוני",
+        "אי אפשר להכין טבעוני",
+        "No vegan option",
+        "Vegan option not available",
+        "קינוח: אופציה טבעונית",
+        "vegan option for dessert",
         "vegan cheese available",
         "",
     ],
@@ -506,6 +626,321 @@ def test_a_rice_paper_roll_with_a_vegan_sauce_to_choose_has_another() -> None:
 
 
 # --- The steps together ---------------------------------------------------------
+
+
+# --- The third check: general rules about food (2026-12-24) -------------------------
+
+A_DANISH: dict[str, Any] = {
+    **dict.fromkeys(WHEAT, "core"),
+    "carb_facts": ["carb_body"],
+    "carb_load": "high",
+    "protein_level": "low",
+    "evidence": dict.fromkeys(WHEAT, "דניס"),
+}
+
+
+def test_a_sea_bream_read_as_a_pastry_is_a_fish() -> None:
+    fixed = _before(MenuLine("דניס בתנור", "לימון, שמן זית ועשבים"), facts(**A_DANISH))
+    assert _some(fixed) == {"fish_seafood"}
+    assert (fixed["carb_load"], fixed["protein_level"]) == ("trace", "high")
+    assert fixed["carb_facts"] == ["keto_core"]
+
+
+def test_what_else_came_with_the_pastry_is_a_question() -> None:
+    shown = {**A_DANISH["evidence"], "dairy": "דניס"}
+    more = {"dairy": "core", "dairy_kind": "other", "evidence": shown}
+    given = facts(**{**A_DANISH, **more})
+    fixed = _before(MenuLine("דניס בתנור", "חמאה ולימון"), given)
+    assert fixed["groups"]["dairy"] == "possible"
+    assert fixed["groups"]["gluten"] == "none"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("דניס וניל"),
+        MenuLine("דניס", "מאפה חמאה"),
+        MenuLine("דניס בציפוי פריך"),
+        MenuLine("דניס וולינגטון"),
+        MenuLine("דניס", "ברוטב סויה"),
+        MenuLine("דניס", "על קוסקוס"),
+        MenuLine("סלמון וולינגטון"),
+        MenuLine("Salmon Wellington"),
+    ],
+)
+def test_the_flour_of_a_fish_dish_stays_where_a_word_may_mean_it(
+    line: MenuLine,
+) -> None:
+    name = line.name.split()[0]
+    given = facts(**{**A_DANISH, "evidence": dict.fromkeys(WHEAT, name)})
+    assert _before(line, given)["groups"]["gluten"] == "core"
+
+
+@pytest.mark.parametrize("name", ["סלט שניצל", "Schnitzel salad", "סלט פרגית"])
+def test_a_salad_called_by_its_meat_has_it(name: str) -> None:
+    given = facts(meat="possible", evidence={"meat": name})
+    assert _before(MenuLine(name, "חסה, מלפפון"), given)["groups"]["meat"] == "core"
+
+
+def test_a_salad_of_tofu_schnitzel_has_no_meat() -> None:
+    line = MenuLine("סלט שניצל טופו")
+    assert _before(line, facts())["groups"]["meat"] == "none"
+
+
+def _sugar(words: str) -> dict[str, Any]:
+    return facts(
+        added_sugar="possible",
+        sugar_kind="other",
+        evidence={"added_sugar": words},
+        carb_facts=["keto_core"],
+        carb_flags=["check_sugar_or_starch"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        (MenuLine("סלט מטבוחה"), "מטבוחה"),
+        (MenuLine("קציצות", "ברוטב עגבניות"), "רוטב עגבניות"),
+        (MenuLine("Aubergine", "tomato sauce, basil"), "tomato sauce"),
+        (MenuLine("Pickles"), "Pickles"),
+    ],
+)
+def test_a_tomato_sauce_is_not_asked_about_sugar(line: MenuLine, words: str) -> None:
+    fixed = _before(line, _sugar(words))
+    assert fixed["groups"]["added_sugar"] == "none"
+    assert fixed["carb_flags"] == []
+
+
+@pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        (MenuLine("מטבוחה מתוקה"), "מטבוחה"),
+        (MenuLine("מטבוחה", "עם סילאן"), "מטבוחה"),
+        (MenuLine("קציצות", "רוטב עגבניות, רוטב הבית"), "רוטב עגבניות"),
+        (MenuLine("Aubergine", "tomato sauce, honey"), "tomato sauce"),
+        (MenuLine("Aubergine", "tomato chutney"), "tomato chutney"),
+    ],
+)
+def test_a_sweet_word_or_another_sauce_keeps_the_question(
+    line: MenuLine, words: str
+) -> None:
+    assert _before(line, _sugar(words)) == _sugar(words)
+
+
+@pytest.mark.parametrize("wrote", ["none", "possible"])
+def test_seafood_on_a_menu_is_shellfish(wrote: str) -> None:
+    for words in ("פירות ים", "seafood"):
+        given = facts(
+            fish_seafood="core", shellfish=wrote, evidence={"fish_seafood": words}
+        )
+        fixed = _before(MenuLine("Stew", words), given)
+        assert fixed["groups"]["shellfish"] == "core"
+    fish = facts(fish_seafood="core", evidence={"fish_seafood": "bass"})
+    assert _before(MenuLine("Stew", "bass"), fish)["groups"]["shellfish"] == "none"
+
+
+def _fried(words: str, **changes: Any) -> dict[str, Any]:
+    return facts(
+        **{"deep_fried": "removable", "evidence": {"deep_fried": words}}, **changes
+    )
+
+
+def test_fries_and_an_unnamed_coating_may_have_flour() -> None:
+    for words in ("צ'יפס", "fries"):
+        fixed = _before(MenuLine("Grilled chicken", words), _fried(words))
+        assert {fixed["groups"][g] for g in WHEAT} == {"possible"}
+    asked = _fried("מטוגן", carb_facts=["keto_core"], carb_flags=["check_coating"])
+    fixed = _before(MenuLine("קלמרי מטוגן"), asked)
+    assert fixed["groups"]["gluten"] == "possible"
+
+
+@pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        (MenuLine("עוף", "צ'יפס (ללא גלוטן)"), "עוף"),
+        (MenuLine("עוף", "טורטייה צ'יפס"), "צ'יפס"),
+        (MenuLine("Guacamole", "corn chips"), "chips"),
+        (MenuLine("עוף (ללא גלוטן)", "צ'יפס"), "צ'יפס"),
+        (MenuLine("כרובית מטוגנת"), "מטוגנת"),
+    ],
+)
+def test_other_frying_adds_no_question(line: MenuLine, words: str) -> None:
+    assert _before(line, _fried(words))["groups"]["gluten"] == "none"
+
+
+def _coating(words: str) -> dict[str, Any]:
+    return facts(
+        **dict.fromkeys(WHEAT, "core"),
+        meat="core",
+        evidence=dict.fromkeys(WHEAT, words),
+        carb_facts=["coated", "keto_core"],
+        carb_load="moderate",
+    )
+
+
+@pytest.mark.parametrize(
+    ("line", "words", "role"),
+    [
+        (MenuLine("עוף", "בציפוי פריך"), "ציפוי פריך", "possible"),
+        (MenuLine("Chicken", "crispy coating"), "crispy coating", "possible"),
+        (MenuLine("עוף", "בציפוי פנקו פריך"), "ציפוי פריך", "core"),
+        (MenuLine("שניצל קריספי"), "קריספי", "core"),
+        (MenuLine("Chicken", "beer batter"), "batter", "core"),
+    ],
+)
+def test_a_coating_that_is_only_crispy_is_a_question(
+    line: MenuLine, words: str, role: str
+) -> None:
+    assert _before(line, _coating(words))["groups"]["gluten"] == role
+
+
+def _wrapped(load: str, *carb_facts: str) -> dict[str, Any]:
+    return facts(
+        **dict.fromkeys(WHEAT, "core"),
+        meat="core",
+        protein_level="medium",
+        carb_facts=list(carb_facts),
+        carb_load=load,
+    )
+
+
+@pytest.mark.parametrize(
+    ("line", "load"),
+    [
+        (MenuLine("סיגרים מרוקאים", "במילוי בשר טלה"), "moderate"),
+        (MenuLine("Moroccan cigars", "lamb and mint"), "moderate"),
+        (MenuLine("סיגרים", "במילוי בשר ואורז"), "high"),
+        (MenuLine("סיגר טלה", "על קוסקוס"), "high"),
+        (MenuLine("סיגר טלה", "עם סילאן"), "high"),
+        (MenuLine("Lamb cigars", "with mashed potato"), "high"),
+        (MenuLine("Lamb pie"), "high"),
+    ],
+)
+def test_one_thin_sheet_is_a_moderate_load(line: MenuLine, load: str) -> None:
+    assert _before(line, _wrapped("high", "carb_body"))["carb_load"] == load
+
+
+@pytest.mark.parametrize(
+    ("line", "load"),
+    [
+        (MenuLine("גיוזה עוף"), "high"),
+        (MenuLine("Beef dumplings"), "high"),
+        (MenuLine("מרק וונטון"), "moderate"),
+        (MenuLine("Salad with gyoza"), "moderate"),
+    ],
+)
+def test_a_shell_of_dough_is_a_high_load(line: MenuLine, load: str) -> None:
+    given = _wrapped("moderate", "coated", "keto_core")
+    assert _before(line, given)["carb_load"] == load
+
+
+@pytest.mark.parametrize(
+    ("line", "words", "role"),
+    [
+        (MenuLine("פנה פטריות", "שמנת, שום"), "שמנת", "core"),
+        (MenuLine("Mushroom penne", "cream and garlic"), "cream", "core"),
+        (MenuLine("פנה פטריות", "שמנת חמוצה מעל"), "שמנת חמוצה", "removable"),
+        (MenuLine("פנה", "רוטב עגבניות / שמנת"), "שמנת", "removable"),
+        (MenuLine("Penne", "tomato or cream"), "cream", "removable"),
+        (MenuLine("Penne", "", "", ("tomato", "cream")), "cream", "removable"),
+        (MenuLine("Penne", "parmesan on top"), "parmesan", "removable"),
+        (MenuLine("Baked potato", "cream"), "cream", "removable"),
+    ],
+)
+def test_the_cream_of_a_pasta_is_its_sauce(
+    line: MenuLine, words: str, role: str
+) -> None:
+    given = facts(
+        **dict.fromkeys(WHEAT, "core"),
+        dairy="removable",
+        dairy_kind="other",
+        evidence={"dairy": words},
+        carb_facts=["carb_body"],
+        carb_load="high",
+    )
+    assert _before(line, given)["groups"]["dairy"] == role
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("קפה הפוך"),
+        MenuLine("נס על חלב"),
+        MenuLine("קפה קר", "אספרסו, חלב וקרח"),
+        MenuLine("Cappuccino"),
+        MenuLine("Iced latte", "espresso, milk"),
+    ],
+)
+def test_the_milk_of_a_coffee_can_be_another(line: MenuLine) -> None:
+    fixed = _before(line, _milky("milk" if line.name.isascii() else "חלב"))
+    assert fixed["groups"]["dairy"] == "removable"
+    assert verdict(parse(fixed), "vegan").rule == "M1"
+    # The menu does not offer it, so in delivery mode it is still refused.
+    assert "dairy" not in fixed.get("option_exists", [])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        MenuLine("אייס קפה"),
+        MenuLine("ברד קפה"),
+        MenuLine("קפה הפוך", "עם קצפת"),
+        MenuLine("קפה וייטנאמי", "חלב מרוכז"),
+        MenuLine("צ'אי לאטה"),
+        MenuLine("Coffee frappé"),
+        MenuLine("Latte", "whipped cream"),
+        MenuLine("Affogato", "coffee over vanilla ice cream"),
+        MenuLine("Milkshake"),
+        MenuLine("שוקו חם"),
+    ],
+)
+def test_milk_that_is_mixed_in_before_the_order_stays(line: MenuLine) -> None:
+    given = _milky("milk" if line.name.isascii() else "חלב")
+    assert _before(line, given)["groups"]["dairy"] == "core"
+
+
+def _milky(words: str, **changes: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "item_type": "drink",
+        "dairy": "core",
+        "dairy_kind": "other",
+        "evidence": {"dairy": words},
+        "carb_facts": ["keto_core", "adjustable_drink"],
+        "carb_load": "moderate",
+    }
+    return facts(**{**base, **changes})
+
+
+@pytest.mark.parametrize(
+    ("line", "words", "role"),
+    [
+        (MenuLine("פולנטה עם גבינה"), "גבינה", "removable"),
+        (MenuLine("אבטיח עם גבינה בולגרית"), "גבינה בולגרית", "removable"),
+        (MenuLine("Hash browns with cheese"), "cheese", "removable"),
+        (MenuLine("Roast beetroot with feta"), "feta", "removable"),
+        # It is baked or melted in, or there is more dairy, or it is the dish.
+        (MenuLine("פיצה עם גבינה"), "גבינה", "core"),
+        (MenuLine("בורקס עם גבינה"), "גבינה", "core"),
+        (MenuLine("פולנטה עם גבינה", "ושמנת"), "גבינה", "core"),
+        (MenuLine("עגבניות עם מוצרלה"), "מוצרלה", "core"),
+        (MenuLine("Pasta with cheese"), "cheese", "core"),
+        (MenuLine("Chicken with cheese sauce"), "cheese sauce", "core"),
+        (MenuLine("Potato with cheese", "baked in cream"), "cheese", "core"),
+        (MenuLine("Cheese platter"), "Cheese", "core"),
+    ],
+)
+def test_cheese_after_with_lies_on_top(line: MenuLine, words: str, role: str) -> None:
+    given = _milky(words, item_type="dish", carb_facts=["keto_core"])
+    assert _before(line, given)["groups"]["dairy"] == role
+
+
+def test_a_sabich_is_medium_in_protein() -> None:
+    for name in ("סביח", "Sabich plate"):
+        given = facts(egg="possible", protein_level="low")
+        assert _after(MenuLine(name), given)["protein_level"] == "medium"
+    vegan = facts(protein_level="low")
+    assert _after(MenuLine("סביח טבעוני"), vegan)["protein_level"] == "low"
 
 
 def test_a_record_that_is_refused_is_returned_as_it_came() -> None:
