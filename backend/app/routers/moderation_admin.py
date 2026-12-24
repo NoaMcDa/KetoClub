@@ -30,6 +30,8 @@ answer is ``Cache-Control: no-store``.
   is done once: approving again a contribution that was approved before
   and then reported (``reviewed_at`` set, anything but a restaurant's
   report) only answers the reports.
+  Approving a ``dishReport`` (D103) changes nothing on the map: it records
+  that the verdict was wrong.
 * ``GET /admin/log?limit=&contribution_id=``: the log of every action,
   newest first, or one contribution's.
 * **Trusted contributors (D62)**, marked by the owner by hand, never

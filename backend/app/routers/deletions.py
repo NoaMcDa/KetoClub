@@ -9,7 +9,8 @@ this route.
 ``{"what": ..., "delete": false}`` **only counts**, and ``"delete": true``
 deletes. ``what`` is one of:
 
-* ``{"kind": "old"}``: suggestions rejected, and restaurant reports handled,
+* ``{"kind": "old"}``: suggestions rejected, and reports of a restaurant or a
+  dish handled,
   more than :data:`KEPT_DAYS` days ago, each with its payload and its log
   entries.
 * ``{"kind": "account", "uid": ...}``: one person's profile and everything

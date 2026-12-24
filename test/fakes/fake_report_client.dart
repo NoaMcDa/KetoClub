@@ -1,3 +1,4 @@
+import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/report_client.dart';
@@ -37,6 +38,15 @@ final class FakeReportClient implements ReportClient {
     ReportReason reason,
   ) async {
     contributionReports.add((contributionId, reason));
+    return answer;
+  }
+
+  /// The dish reports, in order.
+  final List<DishReport> dishReports = <DishReport>[];
+
+  @override
+  Future<ReportResult> reportDish(DishReport report) async {
+    dishReports.add(report);
     return answer;
   }
 }

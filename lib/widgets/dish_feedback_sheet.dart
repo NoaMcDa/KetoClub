@@ -39,8 +39,8 @@ const Key dishFeedbackShareKey = ValueKey<String>('dishFeedbackShare');
 /// person saves with it off: the owner's decision of 2026-12-16, D54) and
 /// whose choice on Save goes to [onShareChoice] to be remembered. Only
 /// that it worked is shared; the waiter line and the note never are. The
-/// mockup's "The verdict on this dish is wrong" link needs #543 and is not
-/// built.
+/// mock-up's "The verdict on this dish is wrong" link is the flag on the dish
+/// card instead (#543).
 class DishFeedbackSheet extends StatefulWidget {
   /// Creates a sheet for [dishName], seeded with what was said before.
   const new({

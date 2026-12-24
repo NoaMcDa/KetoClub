@@ -7,11 +7,13 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.moderation.contributions import (
+    DISH_REPORT,
     RESTAURANT_REPORT,
     Contribution,
     ContributionRepository,
     DocumentContributionRepository,
     InvalidTransition,
+    ReportContent,
     SqlContributionRepository,
     Target,
     changed_fields,
@@ -20,6 +22,7 @@ from app.moderation.contributions import (
     reviewed,
     submitted,
 )
+from app.moderation.dish_reports import dish_report_content, dish_report_id
 from app.store.base import StoreFullError
 from app.store.documents import CountingDocuments, InMemoryDocuments
 from tests.store_support import STORE_KINDS, open_store
@@ -509,6 +512,66 @@ async def test_a_decided_restaurant_report_reopens_on_a_new_report(
     assert reopened.status == "pending"
     assert reopened.reports == 2
     assert reopened.queued_at == NOW + timedelta(days=3)
+
+
+async def test_reports_on_a_dish_gather_in_one_item_with_its_counts(
+    contributions: ContributionRepository,
+) -> None:
+    def said(shown: str, *contains: str) -> ReportContent:
+        return lambda before: dish_report_content(
+            before, {"dish_name": "Salad"}, shown=shown, contains=contains
+        )
+
+    first = await contributions.report_dish(
+        "report_d", PLACE, "unsuitable", said("orderAsIs", "dairy"), NOW
+    )
+    second = await contributions.report_dish(
+        "report_d",
+        PLACE,
+        "unsuitable",
+        said("orderAsIs", "dairy", "egg"),
+        NOW + timedelta(hours=1),
+    )
+
+    assert first.kind == DISH_REPORT
+    assert second.reports == 2
+    assert second.report_reasons == {"unsuitable": 2}
+    assert second.content == {
+        "dish_name": "Salad",
+        "shown": {"orderAsIs": 2},
+        "contains": {"dairy": 2, "egg": 1},
+    }
+    assert [item.id for item in await contributions.pending(limit=10)] == ["report_d"]
+    # Upheld, it is still shown to no one, and a new report reopens it.
+    await contributions.review("report_d", "approve", NOW + timedelta(hours=2))
+    assert await contributions.approved_for(PLACE.restaurant_id, limit=10) == []
+    third = await contributions.report_dish(
+        "report_d", PLACE, "misread", said("unread"), NOW + timedelta(days=2)
+    )
+    assert (third.status, third.reports) == ("pending", 3)
+
+
+async def test_a_dish_off_the_map_is_reported_with_no_target(
+    contributions: ContributionRepository,
+) -> None:
+    await contributions.report_dish(
+        "report_e", None, "other", lambda _: {"dish_name": "Soup"}, NOW
+    )
+
+    [item] = await contributions.pending(limit=10)
+    assert item.target is None
+    assert item.content == {"dish_name": "Soup"}
+
+
+def test_a_dish_has_one_report_id() -> None:
+    def on(target: Target | None, name: str, description: str = "") -> str:
+        return dish_report_id(
+            target, category="Mains", name=name, description=description
+        )
+
+    assert on(PLACE, "Salad", "a") == on(SAME_PLACE_ON_ITS_SITE, " Salad ", "b")
+    assert on(None, "Salad", "a") != on(None, "Salad", "b")
+    assert len({on(PLACE, "Salad"), on(OTHER, "Salad"), on(None, "Salad")}) == 3
 
 
 # --- authors ----------------------------------------------------------------------

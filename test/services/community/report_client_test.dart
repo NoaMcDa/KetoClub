@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/models/account.dart';
+import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/report_client.dart';
@@ -39,6 +40,43 @@ BackendReportClient _answering(int status, [String body = '{}']) =>
 String _error(String reason) => jsonEncode(<String, Object?>{'reason': reason});
 
 void main() {
+  test('a dish report posts the dish and the choice, and never a token, '
+      'even signed in', () async {
+    // Arrange
+    final requests = <http.Request>[];
+    final client = _build(
+      MockClient((request) async {
+        requests.add(request);
+        return http.Response('{"received": true}', 202);
+      }),
+      auth: FakeAuthService()..current = const AuthUser('uid-1'),
+    );
+    const report = DishReport(
+      name: 'סלט',
+      reason: DishReportReason.unsuitable,
+      contains: <DishContent>{DishContent.dairy},
+    );
+
+    // Act
+    final result = await client.reportDish(report);
+
+    // Assert
+    expect(result, isA<ReportSent>());
+    expect(requests.single.url.path, '/v1/reports');
+    expect(requests.single.headers, isNot(contains('Authorization')));
+    expect(jsonDecode(requests.single.body), report.toJson());
+  });
+
+  test('a dish the shared menu no longer lists is not found', () async {
+    final client = _answering(404, _error('dishNotFound'));
+
+    final result = await client.reportDish(
+      const DishReport(name: 'סלט', reason: DishReportReason.other),
+    );
+
+    expect(result, const ReportFailed(ReportFailureReason.notFound));
+  });
+
   test('a restaurant report posts the place and reason once, with '
       'App Check, never Authorization', () async {
     // Arrange

@@ -4049,4 +4049,91 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get savedNotCheckedForYou =>
       'Not checked for your preferences on this device.';
+
+  @override
+  String get dishReportAction => 'Report a wrong mark';
+
+  @override
+  String dishReportActionSemanticLabel(String dish) {
+    return 'Report that $dish is marked wrong';
+  }
+
+  @override
+  String dishReportDoneSemanticLabel(String dish) {
+    return 'You reported $dish';
+  }
+
+  @override
+  String get dishReportDone => 'You reported this dish';
+
+  @override
+  String get dishReportTitle => 'What is wrong here?';
+
+  @override
+  String dishReportShown(String verdict) {
+    return 'Marked in the app: $verdict';
+  }
+
+  @override
+  String get dishReportShownModifiable => 'With a change or a question';
+
+  @override
+  String get dishReportUnsuitable => 'Something in it does not suit';
+
+  @override
+  String get dishReportSuitable => 'It does suit';
+
+  @override
+  String get dishReportWaiterLine => 'The line for the waiter is wrong';
+
+  @override
+  String get dishReportMisread => 'The name or description was misread';
+
+  @override
+  String get dishReportContains => 'What is in it? (optional)';
+
+  @override
+  String get dishContentSugar => 'Sugar';
+
+  @override
+  String get dishContentFlour => 'Flour or bread';
+
+  @override
+  String get dishContentDairy => 'Dairy';
+
+  @override
+  String get dishContentEgg => 'Egg';
+
+  @override
+  String get dishContentMeat => 'Meat or poultry';
+
+  @override
+  String get dishContentFish => 'Fish';
+
+  @override
+  String get dishContentShellfish => 'Shellfish';
+
+  @override
+  String get dishReportPrivacy =>
+      'Only the dish, its mark and what you chose are kept, with the restaurant\'s name if the menu is on the map. Not who reported, and not your preferences.';
+
+  @override
+  String get moderationKindDishReport => 'Wrong mark on a dish';
+
+  @override
+  String moderationDishShown(String counts) {
+    return 'Shown: $counts';
+  }
+
+  @override
+  String moderationDishContains(String counts) {
+    return 'Reporters say it holds: $counts';
+  }
+
+  @override
+  String get moderationActionUphold => 'Confirm the mistake';
+
+  @override
+  String get moderationUpholdNote =>
+      'This records the mistake so that it can be fixed. Nothing changes in the app by itself.';
 }
