@@ -397,10 +397,11 @@
   "namePlaceSearchCaption": "מה שהקלדתם יישלח ל‑Photon, שירות חיפוש של OpenStreetMap.",
   "namePlaceSearching": "מחפשים מקומות…",
   "namePlaceResultsHeading": "מקומות מתאימים",
-  "namePlaceNoMatch": "לא נמצא מקום עבור \"{query}\". בדקו את האיות, או הוסיפו אותו ידנית.",
+  "namePlaceNoMatch": "לא נמצא מקום עבור \"{query}\". נסו את השם באנגלית או בעברית, או הוסיפו את העיר אחרי השם. אפשר גם להוסיף את המקום ידנית.",
   "@namePlaceNoMatch": {
     "placeholders": { "query": { "type": "String" } }
   },
+  "namePlaceNotListedTip": "זה לא המקום? נסו את השם באנגלית או בעברית, או הוסיפו את העיר אחרי השם.",
   "namePlaceAttribution": "המקומות מ‑OpenStreetMap",
   "namePlaceSearchFailedOffline": "אין חיבור, ולכן לא ניתן היה לחפש מקומות.",
   "namePlaceSearchFailedTimeout": "חיפוש המקומות לא ענה בזמן. נסו שוב בעוד רגע.",

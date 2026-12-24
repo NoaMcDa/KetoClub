@@ -551,9 +551,13 @@
   "namePlaceSearchCaption": "Sends what you typed to Photon, an OpenStreetMap search service.",
   "namePlaceSearching": "Searching places…",
   "namePlaceResultsHeading": "Places that match",
-  "namePlaceNoMatch": "No place found for “{query}”. Check the spelling, or add it by hand.",
+  "namePlaceNoMatch": "No place found for “{query}”. Try its name in English or in Hebrew, or add the city after the name. You can also add the place by hand.",
   "@namePlaceNoMatch": {
     "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceNotListedTip": "Not the right place? Try its name in English or in Hebrew, or add the city after the name.",
+  "@namePlaceNotListedTip": {
+    "description": "Below the places a search found: the search often answers with a similar name in another city (docs/PLACE_SEARCH_RESEARCH.md)."
   },
   "namePlaceAttribution": "Places from OpenStreetMap",
   "namePlaceSearchFailedOffline": "No connection, so the place search could not run.",

@@ -1094,8 +1094,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namePlaceNoMatch(String query) {
-    return 'No place found for “$query”. Check the spelling, or add it by hand.';
+    return 'No place found for “$query”. Try its name in English or in Hebrew, or add the city after the name. You can also add the place by hand.';
   }
+
+  @override
+  String get namePlaceNotListedTip =>
+      'Not the right place? Try its name in English or in Hebrew, or add the city after the name.';
 
   @override
   String get namePlaceAttribution => 'Places from OpenStreetMap';
