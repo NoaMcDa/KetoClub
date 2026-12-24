@@ -974,6 +974,26 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="A chocolate that is not called dark may be of milk.",
     ),
     Row(
+        id="malabi and hot chocolate",
+        hebrew="מלבי|מלאבי|מוהלביה|מוהלבייה|שוקו|שוקולטה",
+        english="malabi|muhallebi|muhalabia|hot (?:[a-z]+ )?chocolates?|hot cocoa",
+        raises=_maybe(Group.DAIRY),
+        items=frozenset({"dish", "deal", "drink"}),
+        reason="Each is usually cooked in milk, and some kitchens use a plant's "
+        "(the owner, 2026-12-24).",
+    ),
+    Row(
+        id="a chocolate dessert",
+        hebrew="בראוני|בראוניז|פאדג'|(?:עוגת|עוגות|טארט|מוס|פונדנט|סופלה|נמסיס|קרמו) "
+        "(?:ה)?שוקולד",
+        english="brownies?|fudge|chocolate (?:[a-z]+ )?(?:cakes?|mousse|fondants?"
+        "|souffl[eé]s?|tarts?|tortes?|nemesis|truffles?)"
+        "|(?:chocolate|molten) lava cakes?",
+        raises=_maybe(Group.DAIRY),
+        reason="Usually made with butter, milk or cream, also of dark chocolate "
+        "(the owner, 2026-12-24).",
+    ),
+    Row(
         id="the butter of a crumble",
         hebrew="קראמבל|שטרויזל|שטרוייזל",
         english="crumbles?|streusel",
@@ -1035,10 +1055,17 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="the milk of an iced coffee, a shake and a chai",
-        hebrew="אייס קפה|אייס לאטה|ברד קפה|קפה ברד|מילקשייק|מילק שייק|צ'אי לאטה",
-        english="iced? coffee|iced? latte|frapp[eé]|milk ?shakes?|chai latte",
+        hebrew=(
+            "אייס קפה|אייס לאטה|ברד קפה|קפה ברד|מילקשייק|מילק שייק|צ'אי לאטה"
+            "|קפה קר|קפה קפוא|פראפה|פרפוצ'ינו"
+        ),
+        english=(
+            "iced? coffees?|iced? latte|frapp[eé]s?|milk ?shakes?|chai latte"
+            "|cold coffees?|frozen coffees?|frapp?uccinos?"
+        ),
         raises=_maybe(Group.DAIRY),
         items=frozenset({"drink", "dish"}),
+        unless_named="קולד ברו|שחור|אמריקנו|אספרסו|cold brew|black|americano|espresso",
         reason="Usually blended with milk.",
     ),
 )
