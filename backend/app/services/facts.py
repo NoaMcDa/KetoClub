@@ -30,6 +30,10 @@ part to keep, but it is remembered all the same, for
 :data:`NOTHING_READ_SECONDS` (#765): the menu answers ``badResponse`` and
 costs nothing until then.
 
+**What the model was not sure of** is kept beside the records, under ``unsure``
+(D90), for counting. It is in no answer: where a doubt changes one, the record
+itself already asks. An older entry has none.
+
 **One menu at a time.** Two requests for one menu at once would pay for it
 twice, so the second waits for the first and reads what it kept.
 """
@@ -40,7 +44,7 @@ import json
 import logging
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Final, Literal
 from weakref import WeakValueDictionary
@@ -49,6 +53,7 @@ from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
+from app.facts.doubts import readable_doubts
 from app.facts.repair import answer_errors
 from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.keto.language import menu_language, served_part
@@ -156,6 +161,8 @@ class _Kept:
 
     records: dict[str, FactsRecord]
     given_up: frozenset[str] = frozenset()
+    unsure: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    """The doubts of :attr:`records`, by dish id (D90)."""
 
 
 def menu_dishes(menu: Menu, max_dishes: int) -> Dishes:
@@ -273,6 +280,9 @@ async def _merged(
     payload: dict[str, object] = {
         "dishes": records,
         "given_up": sorted(kept.given_up | found.given_up),
+        "unsure": {
+            i: list(said) for i, said in {**kept.unsure, **found.unsure}.items()
+        },
     }
     if not records:
         payload["until"] = now.timestamp() + NOTHING_READ_SECONDS
@@ -305,7 +315,13 @@ async def _read_cache(context: FactsContext, key: str, dishes: Dishes) -> _Kept:
     until = payload.get("until")
     if not valid and not (isinstance(until, int | float) and now.timestamp() < until):
         return _Kept({})
-    return _Kept(valid, frozenset(i for i in given_up if isinstance(i, str)))
+    said = payload.get("unsure")
+    unsure = {
+        i: doubts
+        for i, value in (said if isinstance(said, dict) else {}).items()
+        if i in valid and (doubts := readable_doubts(value))
+    }
+    return _Kept(valid, frozenset(i for i in given_up if isinstance(i, str)), unsure)
 
 
 def _refused(context: FactsContext, reason: FactsRefusal) -> BackendError:

@@ -516,6 +516,13 @@ Around the table, three more steps read the menu's own words (D80):
 - **The rulings of 2026-12-24** (`backend/app/facts/rulings.py`, D89): a side
   with no name, a sauce to choose, a filling that only the description names, and
   the other cases that a row of the table cannot say.
+- **Dishes known by their name** (`backend/app/facts/known_dishes.py`,
+  2026-12-24, after the fourth check): a ceviche, a sashimi or a "catch of the
+  day" is fish, and a sloppy joe or a bolognese is meat, also when the model
+  found neither. The pita of a fattoush can stay off, and a taco of no named
+  flour is a question about gluten. A fried fish or potato may be dusted with
+  flour: ask. A lemonade has sugar. A chocolate spread has milk. A skordalia
+  has none.
 
 These steps may also take a question away. Each word list says what it does
 not cover: "vegan option" is not a vegan dish, and "keto" says nothing about
@@ -2173,10 +2180,12 @@ which she asked the nutrition expert to confirm.
 | What the menu's own words settle | `backend/app/facts/menu_says.py`, `backend/app/facts/menu_words.py` |
 | The bread rule | `backend/app/facts/bread.py` (`with_bread`) |
 | The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
+| Dishes known by their name | `backend/app/facts/known_dishes.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
+| What the reader was not sure of | `backend/app/facts/doubts.py` (`with_doubts`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
-| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md`, `docs/decisions/D89.md` |
+| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md`, `docs/decisions/D89.md`, `docs/decisions/D90.md` |
 
 The package is pure: no web framework, no HTTP, no database. Nothing calls
 it yet. Keto is `app.model.decision.derive`, called and not copied; a test

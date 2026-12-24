@@ -158,7 +158,7 @@ _LITTLE_FLOUR: Final = (
 )
 """Sweets that have little flour or none, or that some bake with none."""
 
-_NOT_A_CAKE_TEXT: Final = "רועים|קוטג' פאי|shepherd'?s|cottage pie"
+_NOT_A_CAKE_TEXT: Final = "פאי דנג|פאי דאנג|רועים|קוטג' פאי|shepherd'?s|cottage pie"
 _NOT_A_CAKE: Final = (
     '(?:עוגת|עוגות|עוגיות) (?:ה)?(?:אורז|תפוחי? אדמה|תפו["״]א|דג|דגים|סרטן|סרטנים'
     "|בשר|סלמון|טונה|עוף|שרימפס)"
@@ -830,8 +830,8 @@ ROWS: Final[tuple[Row, ...]] = (
     ),
     Row(
         id="miso soup",
-        hebrew="מרק מיסו|מיסו",
-        english="miso soup|miso",
+        hebrew="מרק מיסו|מיסו|אומיסו|מיסו שירו|מיסושירו",
+        english="miso soup|o?miso(?: ?shiru)?",
         raises=_maybe(Group.FISH_SEAFOOD, Group.LEGUMES),
         reason="The stock is usually of dried sardines or bonito; miso is soy.",
         source=_WIKI + "Miso_soup",
@@ -921,6 +921,7 @@ ROWS: Final[tuple[Row, ...]] = (
         english=_THAI_CURRY[1],
         raises=_maybe(*_FISH_SAUCE),
         where="text",
+        unless="הודי|הודית|גואה|מסאלה|טיקה|indian?|goan?|masala|tikka",
         reason="The paste usually has shrimp paste, also as a seasoning.",
     ),
     Row(
@@ -973,6 +974,17 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="A chocolate that is not called dark may be of milk.",
     ),
     Row(
+        id="the butter of a crumble",
+        hebrew="קראמבל|שטרויזל|שטרוייזל",
+        english="crumbles?|streusel",
+        raises=_maybe(Group.DAIRY),
+        dairy_kind=DairyKind.BUTTER,
+        where="text",
+        apart=_written(Group.DAIRY),
+        reason="Butter is rubbed into flour and sugar.",
+        source=_WIKI + "Streusel",
+    ),
+    Row(
         id="set desserts",
         hebrew="פנה קוטה|פנקוטה|מוס|בוואריה|קרם בוואריה|עוגת גבינה|צ'יזקייק",
         english="panna ?cotta|mousse|bavarois|cheesecake",
@@ -1020,6 +1032,14 @@ ROWS: Final[tuple[Row, ...]] = (
         flags=_ASK_SWEET,
         items=frozenset({"drink", "dish"}),
         reason="Usually sweetened before it is served.",
+    ),
+    Row(
+        id="the milk of an iced coffee, a shake and a chai",
+        hebrew="אייס קפה|אייס לאטה|ברד קפה|קפה ברד|מילקשייק|מילק שייק|צ'אי לאטה",
+        english="iced? coffee|iced? latte|frapp[eé]|milk ?shakes?|chai latte",
+        raises=_maybe(Group.DAIRY),
+        items=frozenset({"drink", "dish"}),
+        reason="Usually blended with milk.",
     ),
 )
 """What to raise, by kind of dish. A dish may match several rows."""

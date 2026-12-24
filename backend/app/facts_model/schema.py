@@ -32,6 +32,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Final
 
+from app.facts.doubts import DOUBTS
+
 FACTS_SCHEMA_PATH: Final = (
     Path(__file__).resolve().parents[1] / "facts" / "dish_facts.schema.json"
 )
@@ -228,7 +230,7 @@ def _wire(node: Schema, root: Schema, keys: tuple[str, ...], strict: bool) -> Sc
 
 def wire_schema(schema: Schema, *, strict: bool = False) -> Schema:
     """The schema of a whole reply, in the language a provider's structured
-    output accepts: ``{"dishes": [{"id": ..., "facts": ...}]}``.
+    output accepts: ``{"dishes": [{"id": ..., "facts": ..., "unsure": [...]}]}``.
 
     The root is an object because OpenAI's and Anthropic's modes need one.
     ``strict`` also makes every listed key required, which OpenAI's strict
@@ -238,13 +240,17 @@ def wire_schema(schema: Schema, *, strict: bool = False) -> Schema:
     carries every group, an empty string for a group that is not in
     the dish. An empty string is a valid evidence value in the fact schema,
     so nothing is rewritten after the model answers.
+
+    ``unsure`` (D90) is beside the facts and not in the fact schema: it is about
+    the reading and not about the dish.
     """
     facts = _wire(schema, schema, group_names(schema), strict)
+    unsure = {"type": "array", "items": {"type": "string", "enum": list(DOUBTS)}}
     dish = {
         "type": "object",
         "additionalProperties": False,
-        "required": ["id", "facts"],
-        "properties": {"id": {"type": "string"}, "facts": facts},
+        "required": ["id", "facts", *(["unsure"] if strict else [])],
+        "properties": {"id": {"type": "string"}, "facts": facts, "unsure": unsure},
     }
     return {
         "type": "object",

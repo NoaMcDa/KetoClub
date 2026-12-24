@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from app.facts.doubts import DOUBTS
 from app.facts.record import validate as record_rules
 from app.facts_bakeoff.dishes import (
     InputError,
@@ -356,7 +357,8 @@ def test_the_wire_schema_uses_only_what_every_provider_accepts() -> None:
 
     assert wire["type"] == "object"
     assert wire["required"] == ["dishes"]
-    assert _keys(wire) - {*GROUPS, *record["properties"], "dishes", "id", "facts"} == {
+    named = {*GROUPS, *record["properties"], "dishes", "id", "facts", "unsure"}
+    assert _keys(wire) - named == {
         "type",
         "properties",
         "required",
@@ -374,6 +376,15 @@ def test_the_wire_schema_uses_only_what_every_provider_accepts() -> None:
         "additionalProperties": False,
     }
     assert "evidence" not in record["required"]
+
+
+def test_the_wire_schema_lets_a_reader_say_what_it_doubts() -> None:
+    entry = wire_schema(SCHEMA)["properties"]["dishes"]["items"]
+
+    assert entry["properties"]["unsure"]["items"]["enum"] == list(DOUBTS)
+    assert entry["required"] == ["id", "facts"], "a reply without it still counts"
+    strict = wire_schema(SCHEMA, strict=True)["properties"]["dishes"]["items"]
+    assert strict["required"] == list(strict["properties"])
 
 
 def test_the_strict_wire_schema_requires_every_listed_key() -> None:
@@ -517,6 +528,13 @@ def test_the_prompt_explains_every_name_the_schema_allows() -> None:
     assert missing == []
 
 
+def test_the_prompt_names_every_doubt_a_reader_may_have() -> None:
+    values = system_prompt().rsplit("## Unsure", 1)[1].split("\n\n")[1]
+
+    for doubt in DOUBTS:
+        assert f"`{doubt}`" in values
+
+
 def test_the_prompts_note_to_the_owner_is_not_sent() -> None:
     raw = PROMPT_PATH.read_text(encoding="utf-8")
     prompt = system_prompt()
@@ -541,8 +559,9 @@ def test_the_prompts_own_example_answer_is_valid_under_the_schema() -> None:
 
     entries = json.loads(answer)["dishes"]
 
-    assert [entry["id"] for entry in entries] == ["d1", "d2", "d3"]
+    assert [entry["id"] for entry in entries] == ["d1", "d2"]
     for entry in entries:
+        assert entry["unsure"] == []
         assert validate(entry["facts"], SCHEMA) == [], entry["id"]
         assert record_rules(entry["facts"]) == [], entry["id"]
     example = prompt.rsplit("Input:", 1)[1].split("```")[1]
