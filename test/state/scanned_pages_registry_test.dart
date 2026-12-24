@@ -98,6 +98,25 @@ void main() {
       expect(registry.unreadPages(_ref('a')), isEmpty);
     });
 
+    test('keeps the pages a dish may be missing from, and forgets them with '
+        'the scan (D106)', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..put(_ref('a'), _scan(1), doubtfulPages: const <int>[2]);
+
+      // Assert
+      expect(registry.doubtfulPages(_ref('a')), <int>[2]);
+      expect(registry.unreadPages(_ref('a')), isEmpty);
+
+      // Act
+      registry.put(_ref('a'), _scan(1));
+      expect(registry.doubtfulPages(_ref('a')), isEmpty);
+      registry
+        ..put(_ref('a'), _scan(1), doubtfulPages: const <int>[2])
+        ..remove(_ref('a'));
+      expect(registry.doubtfulPages(_ref('a')), isEmpty);
+    });
+
     test('evicts the oldest scan beyond its capacity', () {
       // Arrange: a then b, then a again.
       final registry = ScannedPagesRegistry(capacity: 2)

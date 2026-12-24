@@ -1211,6 +1211,12 @@ abstract class AppLocalizations {
   /// **'{dish}. It worked.'**
   String myPlacesLastTimeWorked(String dish);
 
+  /// In the 'Last time' box, in place of the waiter card, when the dish worked under other preferences and does not suit, or was not checked for, today's.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dietary preferences were different then. Check the dish on the menu before you order it.'**
+  String get myPlacesLastTimeOtherPreferences;
+
   /// No description provided for @myPlacesShowUsualCard.
   ///
   /// In en, this message translates to:
@@ -2728,6 +2734,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Komeet reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
   String menuDishCapNotice(int count);
+
+  /// No description provided for @scannedMenuPhotoDoubtful.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of this photo was hard to read, so a dish may be missing here. Check the menu itself, or take the photo again.'**
+  String get scannedMenuPhotoDoubtful;
+
+  /// Some pages of a scan were read, but show a sign that a dish is missing, such as a price with no name (D106). pages is their numbers, already joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Part of page {pages} was hard to read, so a dish may be missing here. Check the menu itself, or take the page again.} other{Parts of pages {pages} were hard to read, so dishes may be missing here. Check the menu itself, or take the pages again.}}'**
+  String scannedMenuPagesDoubtful(int count, String pages);
 
   /// No description provided for @scannedMenuRetakeAction.
   ///
@@ -6069,6 +6087,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device has checked as many new menus as it can for now. Try again later.'**
   String get dietFactsRateLimited;
+
+  /// Why a menu shows no verdicts under the chosen dietary preferences. Nothing on it could be read, and the server will not try again for a day. No Retry is offered.
+  ///
+  /// In en, this message translates to:
+  /// **'The dishes on this menu could not be read. It is shown without verdicts. Open it again tomorrow for another try.'**
+  String get dietFactsNothingRead;
 
   /// Why a menu shows no verdicts under the chosen dietary preferences. The server's answer was unusable.
   ///

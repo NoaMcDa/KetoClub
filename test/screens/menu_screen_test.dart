@@ -4452,6 +4452,40 @@ void main() {
         expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
       });
 
+      for (final (pages, message) in <(ScannedMenu, String)>[
+        (_threePages(), _en.scannedMenuPagesDoubtful(1, '2')),
+        (
+          ScannedMenu(pages: _threePages().pages.sublist(0, 1)),
+          _en.scannedMenuPhotoDoubtful,
+        ),
+      ]) {
+        testWidgets('${pages.pages.length} pages, one a dish may be missing '
+            'from: the menu says so and offers a retake (D106)', (
+          tester,
+        ) async {
+          // Arrange
+          final registry = ScannedPagesRegistry()
+            ..put(
+              _scanRef,
+              pages,
+              doubtfulPages: <int>[if (pages.pages.length == 1) 1 else 2],
+            );
+
+          // Act
+          await _pump(
+            tester,
+            _scanController(),
+            ref: _scanRef,
+            scannedPages: registry,
+          );
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(find.text(message), findsOneWidget);
+          expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
+        });
+      }
+
       testWidgets('a scan with no page too small shows no retake notice', (
         tester,
       ) async {

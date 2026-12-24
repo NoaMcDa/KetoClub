@@ -711,6 +711,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get myPlacesLastTimeOtherPreferences =>
+      'Your dietary preferences were different then. Check the dish on the menu before you order it.';
+
+  @override
   String get myPlacesShowUsualCard => 'Show my usual order as a waiter card';
 
   @override
@@ -1796,6 +1800,23 @@ class AppLocalizationsEn extends AppLocalizations {
     final String countString = countNumberFormat.format(count);
 
     return 'Komeet reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
+  }
+
+  @override
+  String get scannedMenuPhotoDoubtful =>
+      'Part of this photo was hard to read, so a dish may be missing here. Check the menu itself, or take the photo again.';
+
+  @override
+  String scannedMenuPagesDoubtful(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Parts of pages $pages were hard to read, so dishes may be missing here. Check the menu itself, or take the pages again.',
+      one:
+          'Part of page $pages was hard to read, so a dish may be missing here. Check the menu itself, or take the page again.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4000,6 +4021,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dietFactsRateLimited =>
       'This device has checked as many new menus as it can for now. Try again later.';
+
+  @override
+  String get dietFactsNothingRead =>
+      'The dishes on this menu could not be read. It is shown without verdicts. Open it again tomorrow for another try.';
 
   @override
   String get dietFactsBadResponse =>

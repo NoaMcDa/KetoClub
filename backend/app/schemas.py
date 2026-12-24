@@ -536,13 +536,16 @@ class ScannedMenuResponse(WireModel):
     did. ``tooSmallPages`` (#565) names the scan pages, from 1, whose
     photograph was too small to read well (:mod:`app.reading.readable`);
     ``unreadPages`` the pages nothing was read from (a failed or timed-out
-    reading, an undecodable picture, no Tesseract, past the OCR cap).
+    reading, an undecodable picture, no Tesseract, past the OCR cap);
+    ``doubtfulPages`` (D106) the pages that were read, but show a sign that a
+    dish is missing (:func:`app.reading.structure.doubtful_pages`).
     """
 
     menu: Menu
     analysis: MenuAnalysed
     too_small_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
     unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+    doubtful_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
 
 
 class ScanResponse(ScannedMenuResponse):

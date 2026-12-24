@@ -193,6 +193,7 @@ FactsRefusal = Literal[
     "notConfigured",
     "budgetSpent",
     "badResponse",
+    "nothingRead",
     "timeout",
     "internalError",
 ]

@@ -257,6 +257,7 @@
   "myPlacesUnlikeAction": "ביטול הסימון אהבתי",
   "myPlacesLastTimeHeading": "בפעם הקודמת, {date}",
   "myPlacesLastTimeWorked": "{dish}. זה עבד.",
+  "myPlacesLastTimeOtherPreferences": "אז היו לכם העדפות תזונה אחרות. בדקו את המנה בתפריט לפני שאתם מזמינים.",
   "myPlacesShowUsualCard": "הצגת ההזמנה הקבועה שלי ככרטיס למלצר",
   "myPlacesShowWorkedCard": "הצגה ככרטיס למלצר",
   "myPlacesFeedbackAction": "איך היה?",
@@ -693,6 +694,11 @@
   "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא את עמוד {pages}, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.} other{לא ניתן היה לקרוא את עמודים {pages}, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.}}",
   "menuDishCapNotice": "Komeet קורא עד {count} מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.",
   "@scannedMenuPagesUnread": {
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuPhotoDoubtful": "היה קשה לקרוא חלק מהתמונה, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו שוב.",
+  "scannedMenuPagesDoubtful": "{count, plural, =1{היה קשה לקרוא חלק מעמוד {pages}, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו את העמוד שוב.} other{היה קשה לקרוא חלק מעמודים {pages}, ולכן ייתכן שחסרות כאן מנות. בדקו בתפריט עצמו, או צלמו את העמודים שוב.}}",
+  "@scannedMenuPagesDoubtful": {
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuRetakeAction": "צילום מחדש",
@@ -1441,6 +1447,7 @@
   "dietFactsOffline": "אין חיבור לאינטרנט, ולכן לא היה אפשר לבדוק את התפריט לפי ההעדפות שלך.",
   "dietFactsTimeout": "בדיקת התפריט ארכה יותר מדי זמן. הוא מוצג בלי תוצאות.",
   "dietFactsRateLimited": "המכשיר הזה הגיע למספר התפריטים החדשים שאפשר לבדוק כרגע. אפשר לנסות שוב מאוחר יותר.",
+  "dietFactsNothingRead": "לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות. אפשר לפתוח אותו שוב מחר לניסיון נוסף.",
   "dietFactsBadResponse": "לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות.",
   "dietFactsBackendUnreachable": "לא היה אפשר להתחבר לשרת, ולכן התפריט מוצג בלי תוצאות.",
   "dietFactsUnavailable": "השרת עמוס כרגע, ולכן התפריט מוצג בלי תוצאות. אפשר לנסות שוב בעוד דקה.",

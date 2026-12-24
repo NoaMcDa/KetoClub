@@ -405,6 +405,37 @@ void main() {
       );
     });
 
+    test('carries the pages a dish may be missing from (D106)', () async {
+      // Arrange
+      final menu = _menuOf(1);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu).toJson(),
+        'doubtfulPages': <int>[1, 9],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      final read = result as ScannedMenuRead;
+      expect(read.doubtfulPages, equals(<int>[1]));
+      expect(
+        read,
+        isNot(
+          equals(ScannedMenuRead(menu: read.menu, analysis: read.analysis)),
+        ),
+      );
+      expect(
+        read.hashCode,
+        ScannedMenuRead(
+          menu: read.menu,
+          analysis: read.analysis,
+          doubtfulPages: const <int>[1],
+        ).hashCode,
+      );
+    });
+
     test('a page list keeps the pages of the scan, ascending, once', () {
       // Assert
       expect(

@@ -43,7 +43,8 @@ the other pages nothing was read from (:func:`unread_pages`): Tesseract
 failed, timed out or found no word on a big enough picture, the picture
 could not be decoded, none is configured, or the page was past the OCR
 cap. A page in ``unread_pages`` is never also in ``too_small_pages``
-(:func:`page_marks`).
+(:func:`page_marks`). Of the other pages it names those that show a sign that
+a dish is missing (:func:`app.reading.structure.doubtful_pages`, D106).
 
 **One scan's time** (#764). A scan has ``SCAN_DEADLINE_SECONDS`` from when
 it starts to wait until it is read. It waits for the reader at most
@@ -80,7 +81,7 @@ from app.reading.readable import (
     too_small_pages,
 )
 from app.reading.reader import PageReader, Reading
-from app.reading.structure import structure
+from app.reading.structure import doubtful_pages, structure
 from app.reading.words import PageWords, letter_counts, other_letter_count
 from app.services.classify import (
     ClassifyContext,
@@ -107,6 +108,7 @@ class Scanned:
     cache: Literal["hit", "miss", "bypass"]
     too_small_pages: tuple[int, ...] = ()
     unread_pages: tuple[int, ...] = ()
+    doubtful_pages: tuple[int, ...] = ()
     tail: "KetonTail | None" = None
 
 
@@ -408,12 +410,14 @@ async def scan(
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
     small, unread = page_marks(reading.pages, len(pages))
+    doubtful = await asyncio.to_thread(doubtful_pages, reading.pages)
     return Scanned(
         menu=menu,
         analysis=result.analysis,
         cache=result.cache,
         too_small_pages=small,
         unread_pages=unread,
+        doubtful_pages=tuple(page for page in doubtful if page not in small),
         tail=result.tail,
     )
 

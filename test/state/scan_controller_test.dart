@@ -706,6 +706,7 @@ void main() {
             ),
             tooSmallPages: const <int>[2],
             unreadPages: const <int>[1],
+            doubtfulPages: const <int>[2],
           ),
         );
         registered.addPages(distinct(2));
@@ -716,6 +717,7 @@ void main() {
         // Assert
         expect(registry.tooSmallPages(ref!), <int>[2]);
         expect(registry.unreadPages(ref), <int>[1]);
+        expect(registry.doubtfulPages(ref), <int>[2]);
       });
 
       test('editing the pages afterwards leaves the registered scan', () async {

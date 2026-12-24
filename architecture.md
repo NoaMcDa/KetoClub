@@ -2370,6 +2370,7 @@ earlier text: the file is the record of why.
 | D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force; nothing is deployed |
 | D104 | [A signed-in person's history is the same on all their devices, if they switch it on](docs/decisions/D104.md) | In force; off by default. Amends D45 |
 | D105 | [New menus are counted for each account, and a code opens a pass](docs/decisions/D105.md) | In force; off by default (`MENU_PASS`); a pass's limit waits for the owner |
+| D106 | [A dish whose price was not read is still a dish](docs/decisions/D106.md) | In force; measured on drawn menus only |
 
 ---
 

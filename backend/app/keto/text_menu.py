@@ -1052,17 +1052,25 @@ def _section_names_by_dish() -> dict[str, str]:
     return {normalise(name): normalise(dish) for name, dish in names.items()}
 
 
+def heads_its_dishes(text: str, following: str, *, or_any: bool = False) -> bool:
+    """Whether ``text`` is a plural section name that is also a dish's
+    (``סלטים``) and ``following`` is one of its dishes, holding the singular
+    as a word (``סלט יווני``); with ``or_any``, whatever ``following``
+    is."""
+    singular = _section_names_by_dish().get(normalise(text))
+    if singular is None:
+        return False
+    return or_any or singular in normalise(following).split(" ")
+
+
 def _heads_its_dishes(text: str, read: list[_Line | None], index: int) -> bool:
     """Dart ``_headsItsDishes`` (#621): whether ``text``, unpriced line
     ``index``, is a plural section name that is also a dish's (``סלטים``)
     and the next line read is one of its dishes, holding the singular as a
     word (``סלט יווני``). With no line after it, it is a dish."""
-    singular = _section_names_by_dish().get(normalise(text))
-    if singular is None:
-        return False
     for later in read[index + 1 :]:
         if later is not None:
-            return singular in normalise(later.text).split(" ")
+            return heads_its_dishes(text, later.text)
     return False
 
 

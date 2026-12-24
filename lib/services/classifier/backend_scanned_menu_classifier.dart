@@ -56,8 +56,9 @@ import 'package:ketoclub/utils/constants.dart';
 /// A 200 may also name, in `tooSmallPages`, the pages whose photograph
 /// was too small to read well (issue #565); they become
 /// [ScannedMenuRead.tooSmallPages]; and in `unreadPages`, the pages
-/// nothing was read from, which become [ScannedMenuRead.unreadPages].
-/// Older servers send neither field. A scan with no dish may say why
+/// nothing was read from, which become [ScannedMenuRead.unreadPages]; and
+/// in `doubtfulPages`, the pages a dish may be missing from (D106).
+/// Older servers send none of these. A scan with no dish may say why
 /// (issue #588): 422 `tooSmall` or `noText` become
 /// [MenuAnalysisFailureReason.noDishesFound] with a [ScanReadProblem].
 ///
@@ -206,14 +207,15 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
       analysis: analysis,
       tooSmallPages: scanPagesFrom(decoded['tooSmallPages'], pageCount),
       unreadPages: scanPagesFrom(decoded['unreadPages'], pageCount),
+      doubtfulPages: scanPagesFrom(decoded['doubtfulPages'], pageCount),
       improvement: ScanImprovementTicket.tryFrom(decoded['improvement']),
     );
   }
 
-  /// The pages a success body's optional `tooSmallPages` or `unreadPages`
-  /// names (issue #565): the integers from 1 to [pageCount] in [raw],
-  /// ascending and each once. The fields only advise, so an absent or
-  /// malformed one, or an entry naming no page of this scan, is ignored
+  /// The pages a success body's optional `tooSmallPages`, `unreadPages` or
+  /// `doubtfulPages` names (issue #565): the integers from 1 to [pageCount]
+  /// in [raw], ascending and each once. The fields only advise, so an absent
+  /// or malformed one, or an entry naming no page of this scan, is ignored
   /// rather than failing a read whose menu and analysis are sound.
   @visibleForTesting
   static List<int> scanPagesFrom(Object? raw, int pageCount) {

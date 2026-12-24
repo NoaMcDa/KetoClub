@@ -709,6 +709,10 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get myPlacesLastTimeOtherPreferences =>
+      'אז היו לכם העדפות תזונה אחרות. בדקו את המנה בתפריט לפני שאתם מזמינים.';
+
+  @override
   String get myPlacesShowUsualCard => 'הצגת ההזמנה הקבועה שלי ככרטיס למלצר';
 
   @override
@@ -1806,6 +1810,23 @@ class AppLocalizationsHe extends AppLocalizations {
     final String countString = countNumberFormat.format(count);
 
     return 'Komeet קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
+  }
+
+  @override
+  String get scannedMenuPhotoDoubtful =>
+      'היה קשה לקרוא חלק מהתמונה, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו שוב.';
+
+  @override
+  String scannedMenuPagesDoubtful(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'היה קשה לקרוא חלק מעמודים $pages, ולכן ייתכן שחסרות כאן מנות. בדקו בתפריט עצמו, או צלמו את העמודים שוב.',
+      one:
+          'היה קשה לקרוא חלק מעמוד $pages, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו את העמוד שוב.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3989,6 +4010,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get dietFactsRateLimited =>
       'המכשיר הזה הגיע למספר התפריטים החדשים שאפשר לבדוק כרגע. אפשר לנסות שוב מאוחר יותר.';
+
+  @override
+  String get dietFactsNothingRead =>
+      'לא היה אפשר לקרוא את המנות בתפריט הזה. הוא מוצג בלי תוצאות. אפשר לפתוח אותו שוב מחר לניסיון נוסף.';
 
   @override
   String get dietFactsBadResponse =>
