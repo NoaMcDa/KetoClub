@@ -849,7 +849,7 @@ def _protein_of_the_name(record: Record, line: MenuLine) -> Record:
     return record
 
 
-_STARTER: Final[Words] = (
+STARTER: Final[Words] = (
     "זיתים|זיתי|מיקס זיתים|צלוחית זיתים|אגוזים|פיצוחים|שקדים|בוטנים|קשיו|ממרח|ממרחים"
     "|מטבל"
     "|מטבלים|מטבוחה|טחינה|איקרה|איקרת|טרמוסלטה|טרמה|פסטו|צזיקי|צ'זיקי|גוואקמולי|חמוצים"
@@ -866,7 +866,7 @@ def _starter_is_a_dip(record: Record, line: MenuLine) -> Record:
         record["item_type"] != "dish"
         or record["protein_level"] == "high"
         or has(record, "in_bread", "missing_info", "fixed_carb_side", "carb_choice")
-        or any(use is not Use.IS for use in uses(line.name, _STARTER))
+        or any(use is not Use.IS for use in uses(line.name, STARTER))
         or not _is_only(line.name)
         or any(record["groups"][g] == Role.CORE for g in (Group.MEAT, Group.EGG))
     ):
@@ -888,7 +888,7 @@ _STARTER_EXTRA: Final = re.compile(
 
 def _is_only(name: str) -> bool:
     """Whether ``name`` is one of the starters and nothing else."""
-    found = find(*_STARTER)
+    found = find(*STARTER)
     left = _STARTER_EXTRA.sub("", found.sub("", name))
     return found.search(name) is not None and not re.search(r"[^\W\d_]", left)
 

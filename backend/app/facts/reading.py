@@ -1,9 +1,11 @@
-"""From a model's record to the one the server keeps (D77, D80, D89, D90).
+"""From a model's record to the one the server keeps (D77, D80, D89, D90, D96).
 
 :func:`as_kept` runs the steps that no model does, in their order:
 
 1. :func:`app.facts.repair.repair` mends a contradiction;
-2. :func:`app.facts.menu_says.before_the_table` corrects what the menu's words
+2. :func:`app.facts.by_kind.before_the_table` asks about a milk that is only
+   guessed, and keeps the meat that a pizza is named for (D96), and
+   :func:`app.facts.menu_says.before_the_table` corrects what the menu's words
    settle;
 3. :func:`app.facts.rulings.before_the_table` applies the rulings on dishes the
    menu describes only in part (D89), and
@@ -11,8 +13,9 @@
 4. :func:`app.facts.bread.with_bread` reads the bread by the owner's rule;
 5. :func:`app.facts.dish_table.with_usual` adds what such a dish usually hides;
 6. :func:`app.facts.rulings.after_the_table`,
-   :func:`app.facts.known_dishes.after_the_table` and
-   :func:`app.facts.menu_says.after_the_table` look at the whole record;
+   :func:`app.facts.known_dishes.after_the_table`,
+   :func:`app.facts.menu_says.after_the_table` and
+   :func:`app.facts.by_kind.after_the_table` look at the whole record;
 7. :func:`app.facts.doubts.with_doubts` asks about what the reader was not sure
    of and nothing above settled (D90).
 
@@ -26,7 +29,15 @@ from enum import Enum
 from types import ModuleType
 from typing import Any, Final
 
-from app.facts import bread, doubts, known_dishes, menu_says, menu_words, rulings
+from app.facts import (
+    bread,
+    by_kind,
+    doubts,
+    known_dishes,
+    menu_says,
+    menu_words,
+    rulings,
+)
 from app.facts.dish_table import TABLE_WORDS, with_usual
 from app.facts.menu_words import MenuLine
 from app.facts.repair import repair
@@ -38,7 +49,8 @@ def as_kept(
     """The record of the dish ``line`` as the server keeps it, where ``unsure``
     names what its reader had to guess. A record that is refused is only mended:
     the caller asks again."""
-    fixed = menu_says.before_the_table(repair(record), line)
+    fixed = by_kind.before_the_table(repair(record), line)
+    fixed = menu_says.before_the_table(fixed, line)
     fixed = rulings.before_the_table(fixed, line)
     fixed = known_dishes.before_the_table(fixed, line)
     fixed = bread.with_bread(fixed, line)
@@ -48,6 +60,7 @@ def as_kept(
     fixed = rulings.after_the_table(fixed, line)
     fixed = known_dishes.after_the_table(fixed, line)
     fixed = menu_says.after_the_table(fixed, line)
+    fixed = by_kind.after_the_table(fixed, line)
     return doubts.with_doubts(fixed, line, unsure, record)
 
 
@@ -80,7 +93,15 @@ READING_FINGERPRINT: Final = hashlib.sha256(
             TABLE_WORDS,
             *map(
                 _words_of,
-                (menu_words, menu_says, rulings, known_dishes, bread, doubts),
+                (
+                    menu_words,
+                    menu_says,
+                    rulings,
+                    known_dishes,
+                    bread,
+                    doubts,
+                    by_kind,
+                ),
             ),
         ]
     ).encode("utf-8")

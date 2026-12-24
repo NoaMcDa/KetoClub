@@ -72,7 +72,7 @@ from app.facts.menu_words import (
 from app.facts.names import Group, Role
 from app.facts.repair import answer_errors
 
-LOGIC_VERSION: Final = 4
+LOGIC_VERSION: Final = 5
 """Raise it when the code here says something else of the same dish with the
 same word lists (:data:`app.facts.reading.READING_FINGERPRINT`)."""
 
@@ -809,6 +809,27 @@ _SALAD: Final[Words] = ("סלט|סלטים|אנטיפסטי|אנטי פסטי", 
 _HUMMUS_PLATE: Final[Words] = ("חומוס|מסבחה|משאוושה|פול", "hummus|masabacha|ful")
 
 
+SPRINKLED: Final = re.compile(
+    r"מפורר|מגור|גילופ|שבבי|פירורי|נגיעות|נגיעת|(?<![א-ת])(?:מעט|קצת)(?![א-ת])"
+    r"|shav|grated|crumbl|sprinkl|dusting|\bflakes|\b(?:touch|hint|bit) of",
+    re.IGNORECASE,
+)
+"""Words for a cheese that is only strewn over a dish."""
+_GREEK: Final = re.compile(r"יווני|greek|horiatiki", re.IGNORECASE)
+
+
+def _only_sprinkled(line: MenuLine) -> bool:
+    """Whether each cheese of the description is strewn over the dish, and the
+    name says none (D96). A Greek salad is its cheese, however it is cut."""
+    named = [p for p in PHRASES.split(line.description) if CHEESE.search(p)]
+    return (
+        bool(named)
+        and all(SPRINKLED.search(p) for p in named)
+        and not CHEESE.search(line.name)
+        and not _GREEK.search(line.name)
+    )
+
+
 def _protein(record: Record, line: MenuLine) -> Record:
     """A dessert is low in protein, a cheesecake too. Cheese on a salad makes
     it medium. A plate of hummus is a dish and not a dip."""
@@ -835,6 +856,7 @@ def _protein(record: Record, line: MenuLine) -> Record:
         and not has(record, "carb_body")
         and CHEESE.search(shown_by(record, Group.DAIRY))
         and find(*_SALAD).search(f"{line.name} {line.category}")
+        and not _only_sprinkled(line)
     ):
         fixed = {**fixed, "protein_level": "medium"}
     if (
