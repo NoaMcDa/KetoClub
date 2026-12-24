@@ -258,6 +258,17 @@ _COOKED_ANOTHER_WAY: Final = (
     "|salad|ceviche|pasta|linguine|spaghetti|risotto|paella|curry|soup|stew|scampi"
 )
 """How a calamari is cooked when it is not floured and fried."""
+_WINGS_THAT_SAY_HOW: Final = (
+    "על האש|(?:על )?ה?גריל|על הפחמים|פחמים|גחלים|צלוי|צלויה|צלויים|צלויות|אפוי|אפויים"
+    "|אפויות|תנור|טאבון|מעושן|מעושנים|מעושנות|ציפוי|מצופה|מצופים|מצופות|פנקו|טמפורה"
+    "|פירורי [א-ת]+|פירורים|קריספי|פריך|פריכים|פריכות|בלילה|בלילת [א-ת]+|קמח"
+    "|קמח [א-ת]+"
+    "|grilled|char ?grilled|grill|charcoal|baked|oven|roast|roasted|smoked|smoky"
+    "|coated|coating|breaded|battered|batter|crispy|crunchy|crusted|panko|tempura"
+    "|bread ?crumbs|crumbed|floured|flour"
+)
+"""How wings are cooked, or that they have a coating: then there is nothing to ask
+that the reader did not see."""
 _RAW_RINGS: Final = (
     "טבעות בצל (?:סגול|לבן|אדום|ירוק|טרי|חי|כבוש|מוחמץ|צלוי)"
     "|(?:raw|fresh|pickled|grilled|red|white) onion rings"
@@ -687,6 +698,19 @@ ROWS: Final[tuple[Row, ...]] = (
         reason="The onion is dipped in a batter or in crumbs.",
     ),
     Row(
+        id="wings",
+        hebrew="כנפיים|כנפונים|כנפי (?:עוף|פרגית|הודו)",
+        english="(?:chicken |buffalo |hot )?wings",
+        raises=_maybe(Group.DEEP_FRIED, *_WHEAT),
+        flags=("check_coating",),
+        unless=_WINGS_THAT_SAY_HOW,
+        unless_called=_WINGS_THAT_SAY_HOW,
+        unless_named="רוטב כנפיים|wings? sauce|skate wings?|כנפי (?:דג|טריגון)",
+        items=frozenset({"dish", "deal"}),
+        reason="Fried in some kitchens, at times in flour, and baked in others "
+        "(unit row 26).",
+    ),
+    Row(
         id="sausages",
         hebrew=(
             "נקניקיה|נקניקייה|נקניקיות|נקניקיית"
@@ -1107,7 +1131,9 @@ ROWS: Final[tuple[Row, ...]] = (
         raises=_maybe(Group.ADDED_SUGAR),
         flags=_ASK_SWEET,
         items=frozenset({"drink", "dish"}),
-        reason="Usually sweetened before it is served.",
+        unless_named="קפה קר שחור|קפה שחור קר|אמריקנו|black iced? coffees?"
+        "|iced? black coffees?|americano",
+        reason="Usually sweetened before it is served. A black one is not.",
     ),
     Row(
         id="the milk of an iced coffee, a shake and a chai",

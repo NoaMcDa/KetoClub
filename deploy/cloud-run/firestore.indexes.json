@@ -107,6 +107,18 @@
       "indexes": []
     },
     {
+      "collectionGroup": "user_history",
+      "fieldPath": "items_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "user_history",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "menus",
       "fieldPath": "fit",
       "ttl": false,

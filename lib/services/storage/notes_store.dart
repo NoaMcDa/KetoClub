@@ -17,10 +17,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// A note is a short annotation the user writes for themselves — e.g.
 /// "Waitstaff happily substituted cauliflower" — never a claim about
-/// keto-safety and never part of a verdict. **Notes never leave the
-/// device.** They are read only by `MenuController` and rendered only by
-/// `DishCard` and the note editor sheet: no note ever reaches a request
-/// to Komeet's server, the menu cache, or a log. That is
+/// keto-safety and never part of a verdict. **Notes stay on the device,
+/// unless the person switches the sync on** (architecture.md D104), which
+/// sends them to their own account and nowhere else. They are read only by
+/// `MenuController` and that sync, and rendered only by
+/// `DishCard` and the note editor sheet: no note ever reaches the shared
+/// menus, the menu cache, or a log. That is
 /// the point of D8's "nothing about the user is stored" — this is
 /// something the user chose to write about a dish, kept entirely local,
 /// and this interface is the one seam through which it is read or
@@ -57,6 +59,11 @@ abstract interface class NotesStore {
   ///
   /// Never null. Never throws.
   Future<Map<String, String>> readAll(VenueRef ref);
+
+  /// Every note on file, by venue and then dish id.
+  ///
+  /// Never null. Never throws.
+  Future<Map<VenueRef, Map<String, String>>> entries();
 }
 
 /// The shared_preferences key prefix a venue's notes are stored under, one
@@ -65,7 +72,21 @@ abstract interface class NotesStore {
 /// Namespaced separately from [VenueRef.cacheKey] (which already includes
 /// the platform and its own `/`) so a notes entry can never collide with
 /// `PrefsSettingsStore`'s single-key storage.
-String _notesKey(VenueRef ref) => 'ketoclub_notes_${ref.cacheKey}';
+String _notesKey(VenueRef ref) => '$_notesPrefix${ref.cacheKey}';
+
+const String _notesPrefix = 'ketoclub_notes_';
+
+/// The venue [key] holds the notes of, or null for another key.
+VenueRef? _refOfNotesKey(String key) {
+  if (!key.startsWith(_notesPrefix)) return null;
+  final cacheKey = key.substring(_notesPrefix.length);
+  final slash = cacheKey.indexOf('/');
+  if (slash == -1 || slash == cacheKey.length - 1) return null;
+  final source = MenuSource.tryParse(cacheKey.substring(0, slash));
+  return source == null
+      ? null
+      : VenueRef(source: source, platformId: cacheKey.substring(slash + 1));
+}
 
 /// A [NotesStore] over `shared_preferences`.
 ///
@@ -162,4 +183,20 @@ final class PrefsNotesStore implements NotesStore {
 
   @override
   Future<Map<String, String>> readAll(VenueRef ref) => _readMap(ref);
+
+  @override
+  Future<Map<VenueRef, Map<String, String>>> entries() async {
+    final Set<String> keys;
+    try {
+      keys = (await _preferences()).getKeys();
+    } on Exception {
+      return const <VenueRef, Map<String, String>>{};
+    }
+    final all = <VenueRef, Map<String, String>>{};
+    for (final ref in keys.map(_refOfNotesKey).nonNulls) {
+      final notes = await _readMap(ref);
+      if (notes.isNotEmpty) all[ref] = notes;
+    }
+    return all;
+  }
 }

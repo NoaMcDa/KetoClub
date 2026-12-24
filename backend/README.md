@@ -1647,8 +1647,7 @@ databases this way.
 signed-in contributor's profile: one `user_accounts` row (a `users/{uid}`
 document on the Firestore store, D47) per Firebase uid
 with a nickname or none, whether contributions show as anonymous, and a
-date. No email, name or photo. They are **the only routes that
-accept `Authorization`**, as `Bearer <Firebase ID token>`, through
+date. No email, name or photo. They accept `Authorization`, as `Bearer <Firebase ID token>`, through
 `app.accounts.dependencies.require_user`, which a future contribution
 route takes too; every other route keeps `reject_authorization`, and
 `tests/test_accounts.py` fails on a route that does neither.
@@ -1672,11 +1671,30 @@ route takes too; every other route keeps `reject_authorization`, and
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
 provider and a patched firebase-admin; nothing reaches Google.
 
+### A person's history on all their devices (D104)
+
+`GET`, `POST` and `DELETE /v1/me/history` (`app/routers/history.py`, `app/history/`)
+keep one copy an account of what the person liked, marked and noted. All need the
+ID token. `HISTORY_SYNC=false` (the default) answers `503 notConfigured` to the first
+two; the deletion always works. `DELETE /v1/me` deletes the copy too.
+
+- `POST` body, at most 512 KiB: `{"account": str | null, "start": bool, "changes":
+  [item]}`. An item is `{source, platformId, kind, key, changedAt, placeName?, city?,
+  value?}`; `kind` is `like`, `dish`, `usual` or `note`, and no `value` means that the
+  person removed it. The newest `changedAt` of an item wins.
+- `GET` and `POST` answer `{"account", "copy_id", "stopped", "items"}`. `account` is a
+  one-way mark, so that a device notices another account: 409 `otherAccount`.
+  `stopped` says that the person deleted the copy; only a `start` makes a new one.
+- 403 `passRequired`: a pass is needed and has ended (`app/history/access.py`, #903).
+  Reading still works for 90 days. 413 `historyFull`: over 2,000 items or 700,000
+  bytes.
+- No log line holds an item, a uid or the mark.
+
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports` and
-`POST /v1/suggestions`, and on nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/me/history`,
+`POST /v1/reports` and `POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -2098,7 +2116,7 @@ the variables in "Configuration" below.
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
-default. These are all the settings there are, 27 of at most 30, and a test holds
+default. These are all the settings there are, 28 of at most 30, and a test holds
 this server to `.env.example` (D74). Any other name in capitals in this guide is a
 constant beside the code that uses it: changing it takes a commit. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
 at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
@@ -2142,6 +2160,7 @@ the full list with defaults and descriptions.
 | `DATABASE_URL` | `sqlite:///./ketoclub.db` | The SQL store's database, with `STORE_BACKEND=sql` |
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
+| `HISTORY_SYNC` | `false` | `true` lets a signed-in person sync what they liked, marked and noted (D104). Needs `FIREBASE_PROJECT_ID`. Only after the owner approved its privacy text |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |
 
 ## The gate

@@ -44,17 +44,22 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/premium/entitlement.dart';
 import 'package:ketoclub/services/premium/preview_entitlement.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/support/store_tip_store.dart';
 import 'package:ketoclub/services/support/tip_store.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
+import 'fakes/fake_auth_service.dart';
 import 'fakes/fake_clock.dart';
 import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_menu_classifier.dart';
+import 'fakes/fake_my_places_store.dart';
+import 'fakes/fake_notes_store.dart';
 import 'fakes/fake_tip_store.dart';
 
 /// The backend address every "with a URL" case configures.
@@ -746,6 +751,44 @@ void main() {
           reason: 'browser: $runsInBrowser, released: $released',
         );
       }
+    });
+  });
+
+  group('history sync wiring (D104)', () {
+    test('the production graph does not offer it unless the build asks', () {
+      // KETOCLUB_HISTORY_SYNC is not defined in a test run.
+      final dependencies = buildDependencies();
+
+      expect(dependencies.historySync, isNull);
+      expect(dependencies.myPlaces, isA<HiveMyPlacesStore>());
+      expect(dependencies.notesStore, isA<PrefsNotesStore>());
+    });
+
+    test('it needs the switch, a backend and a sign-in, and wiring it sends '
+        'nothing', () {
+      final network = _UnreachableNetwork();
+      HistorySync? wire({
+        bool enabled = true,
+        bool signIn = true,
+        String? backend = 'https://api.ketoclub.test',
+      }) => historySyncFor(
+        enabled: enabled,
+        backendBase: backend == null ? null : Uri.parse(backend),
+        client: network.client,
+        authService: signIn
+            ? FakeAuthService()
+            : const UnavailableAuthService(),
+        appCheck: const NoAppCheckTokenProvider(),
+        places: FakeMyPlacesStore(),
+        notes: FakeNotesStore(),
+        clock: FakeClock(DateTime.utc(2026, 12, 24)),
+      );
+
+      expect(wire(enabled: false), isNull);
+      expect(wire(backend: null), isNull);
+      expect(wire(signIn: false), isNull);
+      expect(wire()!.client.isConfigured, isTrue);
+      expect(network.requests, isEmpty);
     });
   });
 

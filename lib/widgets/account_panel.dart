@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/state/account_controller.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/account_failure_copy.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -103,12 +104,18 @@ class _AccountPanelState extends State<AccountPanel> {
 
   Future<void> _confirmAndDelete(AccountController controller) async {
     final l10n = AppLocalizations.of(context)!;
+    final syncOffered = context.read<HistorySyncController?>() != null;
     final confirmed = await showDialog<bool>(
       context: context,
       traversalEdgeBehavior: kModalTraversalEdgeBehavior,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.accountDeleteConfirmTitle),
-        content: Text(l10n.accountDeleteConfirmBody),
+        content: Text(
+          syncOffered
+              ? '${l10n.accountDeleteConfirmBody}\n\n'
+                    '${l10n.historySyncAccountDeleteNote}'
+              : l10n.accountDeleteConfirmBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),

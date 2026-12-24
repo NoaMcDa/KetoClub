@@ -412,13 +412,18 @@ const _boundaries = <_Boundary>[
     'services/community/dish_confirmation_client.dart',
     'services/storage/install_id_store.dart',
   }),
+  // The person's synced history (D104): its route in its one client, and
+  // whether a build offers it read in the composition root only.
+  _Boundary('/v1/me/history', {'services/account/history_client.dart'}),
+  _Boundary('KETOCLUB_HISTORY_SYNC', {'di.dart'}),
   // No client of Komeet's backend sends an `Authorization` header (D25),
-  // except the account client, which sends a Firebase ID token to `/v1/me` alone (D50): the header's
-  // name as a literal appears in that one file.
+  // except the ones below. The first is the account's own sender, which
+  // puts a Firebase ID token on `/v1/me` (D50) and `/v1/me/history` (D104)
+  // alone: the header's name as a literal appears in that one file.
   // The operator's review queue (issue #660) is the second: its routes
   // take the operator's token as `Bearer`.
   _Boundary("'Authorization'", {
-    'services/account/account_client.dart',
+    'services/account/account_requests.dart',
     'services/community/moderation_client.dart',
     // A signed-in diner's suggestions (issue #662), the account client's
     // Firebase ID token, never on the public read.
