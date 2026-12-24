@@ -1,8 +1,9 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D104, issue #658): a
 // person likes a restaurant on one device, switches the sync on in Settings,
 // signs in on a second device, switches it on there and sees the restaurant
-// in My places. Until the switch, nothing of it is sent. The requests go
-// through the real BackendHistoryClient to a faked `/v1/me/history`.
+// in My places. Clearing that device leaves the account's copy. Until the
+// switch, nothing of it is sent. The requests go through the real
+// BackendHistoryClient to a faked `/v1/me/history`.
 
 import 'dart:async';
 import 'dart:convert';
@@ -18,6 +19,7 @@ import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/history_item.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/services/account/account_client.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/account/history_client.dart';
@@ -246,6 +248,19 @@ void main() {
       // Assert: it is there, and the page says where it is kept.
       expect(find.text('Example grill'), findsOneWidget);
       expect(find.text(_en.myPlacesIntroSynced), findsOneWidget);
+
+      // Act: clear the saved menus on this device.
+      await tapAndSettle(tester, navDestination(_en.navSettings));
+      await tester.ensureVisible(find.text(_en.settingsClearCache));
+      await tapAndSettle(tester, find.text(_en.settingsClearCache));
+      expect(find.textContaining(_en.historySyncClearNote), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(clearCacheConfirmKey));
+
+      // Assert: this device is empty with the sync off, and the account
+      // still has the restaurant.
+      expect(await second.historySync!.places.entries(), isEmpty);
+      expect(await second.historySync!.journal.link(), isNull);
+      expect(server.items, hasLength(1));
     });
   });
 }
