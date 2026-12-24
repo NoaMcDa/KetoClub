@@ -4592,7 +4592,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSectionNote.
   ///
   /// In en, this message translates to:
-  /// **'An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.'**
+  /// **'An account lets you add tips, ratings and changes to the shared map. The map, the menus on it and My places never need one.'**
   String get accountSectionNote;
 
   /// No description provided for @accountSignInRow.
@@ -4634,7 +4634,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInBody.
   ///
   /// In en, this message translates to:
-  /// **'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.'**
+  /// **'You need an account to share a menu on the map or to suggest a change. The map, the menus on it and My places never need one.'**
   String get accountSignInBody;
 
   /// No description provided for @accountSignInPrivacy.
@@ -6411,6 +6411,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This records the mistake so that it can be fixed. Nothing changes in the app by itself.'**
   String get moderationUpholdNote;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'This code is not right. Check it and try again.'**
+  String get accountFailurePassCodeUnknown;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'This code was used already. Each code works once.'**
+  String get accountFailurePassCodeUsed;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'This code is too old and no longer works.'**
+  String get accountFailurePassCodeEnded;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass is deleted too, with the new menus left in it. It cannot be given back.'**
+  String get accountDeletePassLost;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is new here, and checking a new menu takes a free account. The map and the menus on it stay open to everyone.'**
+  String get dietFactsSignInRequired;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'You have used your free new menus. A code for a pass opens more. The map and the menus on it stay free.'**
+  String get dietFactsTasteSpent;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'You have opened all the new menus of your pass. Another code opens more. The map and the menus on it stay free.'**
+  String get dietFactsPassSpent;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'You have opened all the new menus your pass gives for now. There will be more on {date}. The map and the menus on it stay free.'**
+  String dietFactsPassSpentUntil(String date);
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No free new menus left} one{1 free new menu left} other{{count} free new menus left}}'**
+  String menusLeftFree(int count);
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new menus left in your pass for now} one{1 new menu left in your pass} other{{count} new menus left in your pass}}'**
+  String menusLeftPass(int count);
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'The map and the menus on it are free and are not counted.'**
+  String get menusLeftFreeNote;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass is open until {date}.'**
+  String menusLeftPassUntil(String date);
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass is open until {date}. More new menus come on {again}.'**
+  String menusLeftPassAgain(String date, String again);
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code'**
+  String get passCodeAction;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code of your pass'**
+  String get passCodeTitle;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get passCodeLabel;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'12 letters and digits. Each code works once.'**
+  String get passCodeHelper;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the pass'**
+  String get passCodeOpen;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Codes for passes'**
+  String get moderationPassTitle;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Make a code and send it to the person who paid.'**
+  String get moderationPassIntro;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Code for 30 days'**
+  String get moderationPassDays30;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Code for a year'**
+  String get moderationPassYear;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy it now: it is not kept anywhere and cannot be shown again. It works once, within a year.'**
+  String get moderationPassOnce;
+
+  /// The limit on new menus and the pass (architecture.md D105).
+  ///
+  /// In en, this message translates to:
+  /// **'Passes are switched off on this server, so a code would open nothing.'**
+  String get moderationFailurePassesOff;
 }
 
 class _AppLocalizationsDelegate

@@ -98,6 +98,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/confirmations"): "heavy",
     ("PUT", "/v1/me"): "heavy",
     ("DELETE", "/v1/me"): "heavy",
+    ("POST", "/v1/me/pass"): "heavy",
     # A person's own history (D104): one document, up to 700 KB of it.
     ("GET", "/v1/me/history"): "heavy",
     ("POST", "/v1/me/history"): "heavy",
@@ -114,6 +115,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/admin/contributions/{contribution_id}"): "heavy",
     ("POST", "/v1/admin/contributions/{contribution_id}/review"): "heavy",
     ("GET", "/v1/admin/log"): "heavy",
+    ("POST", "/v1/admin/pass-codes"): "heavy",
     ("POST", "/v1/admin/contributions/{contribution_id}/author-trust"): "heavy",
     ("GET", "/v1/admin/trusted"): "heavy",
     ("DELETE", "/v1/admin/trusted/{handle}"): "heavy",

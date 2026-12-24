@@ -246,6 +246,57 @@ void main() {
     });
   });
 
+  group('AccountController.openPass (D105)', () {
+    test('sends the trimmed code and keeps the profile it answers', () async {
+      final rig = _rig();
+      await rig.controller.signIn(SignInProvider.google);
+
+      final failure = await rig.controller.openPass(' ABCD-EFGH-JKMN ');
+
+      expect(failure, isNull);
+      expect(rig.client.codes, ['ABCD-EFGH-JKMN']);
+      expect(rig.controller.profile?.menus, rig.client.opened);
+      expect(rig.controller.isBusy, isFalse);
+    });
+
+    test('a code that opens nothing says why and changes nothing', () async {
+      final rig = _rig();
+      await rig.controller.signIn(SignInProvider.google);
+      rig.client.passFailure = AccountFailureReason.passCodeUsed;
+
+      final failure = await rig.controller.openPass('ABCD-EFGH-JKMN');
+
+      expect(failure, AccountFailureReason.passCodeUsed);
+      expect(rig.controller.profile?.menus, isNull);
+      expect(rig.controller.isSignedIn, isTrue);
+      expect(rig.controller.isBusy, isFalse);
+    });
+
+    test('a blank code, or nobody signed in, sends nothing', () async {
+      final rig = _rig();
+      expect(
+        await rig.controller.openPass('ABCD'),
+        AccountFailureReason.signedOut,
+      );
+      await rig.controller.signIn(SignInProvider.google);
+      expect(
+        await rig.controller.openPass('  '),
+        AccountFailureReason.passCodeUnknown,
+      );
+      expect(rig.client.codes, isEmpty);
+    });
+
+    test('a refused token signs out', () async {
+      final rig = _rig();
+      await rig.controller.signIn(SignInProvider.google);
+      rig.client.passFailure = AccountFailureReason.signedOut;
+
+      await rig.controller.openPass('ABCD-EFGH-JKMN');
+
+      expect(rig.controller.isSignedIn, isFalse);
+    });
+  });
+
   group('AccountController.signOut and deleteAccount', () {
     test('signing out forgets the user and the hint', () async {
       final rig = _rig();

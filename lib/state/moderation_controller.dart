@@ -43,6 +43,9 @@ class ModerationController extends ChangeNotifier {
   ModerationFailureReason? _logFailure;
   List<TrustedAccount>? _trusted;
   ModerationFailureReason? _trustFailure;
+  String? _passCode;
+  ModerationFailureReason? _passCodeFailure;
+  bool _makingPassCode = false;
   final Set<String> _busy = <String>{};
   bool _disposed = false;
 
@@ -74,6 +77,15 @@ class ModerationController extends ChangeNotifier {
   /// Why the trusted accounts could not be read or changed, if not.
   ModerationFailureReason? get trustFailure => _trustFailure;
 
+  /// The last code made for a pass (D105), in this object's memory alone.
+  String? get passCode => _passCode;
+
+  /// Why the last code was not made, if it was not.
+  ModerationFailureReason? get passCodeFailure => _passCodeFailure;
+
+  /// Whether a code is being made.
+  bool get isMakingPassCode => _makingPassCode;
+
   /// Whether an action on [itemId] is on its way.
   bool isBusy(String itemId) => _busy.contains(itemId);
 
@@ -86,9 +98,33 @@ class ModerationController extends ChangeNotifier {
     await refresh();
   }
 
+  /// Makes a code that opens a pass of [kind] (D105), as [passCode].
+  Future<void> makePassCode(PassKind kind) async {
+    final token = _token;
+    if (token == null || _makingPassCode) return;
+    _makingPassCode = true;
+    _passCode = null;
+    _passCodeFailure = null;
+    _notify();
+    final result = await _client.makePassCode(token, kind);
+    _makingPassCode = false;
+    if (_disposed || _token != token) return;
+    switch (result) {
+      case ModerationDone(:final value):
+        _passCode = value;
+      case ModerationFailed(:final reason) when _refusesToken(reason):
+        _refuse(reason);
+      case ModerationFailed(:final reason):
+        _passCodeFailure = reason;
+    }
+    _notify();
+  }
+
   /// Drops the token and everything read with it.
   void lock() {
     _token = null;
+    _passCode = null;
+    _passCodeFailure = null;
     _queue = null;
     _log = null;
     _trusted = null;
@@ -275,6 +311,8 @@ class ModerationController extends ChangeNotifier {
   /// [reason], which the token form then shows.
   void _refuse(ModerationFailureReason reason) {
     _token = null;
+    _passCode = null;
+    _passCodeFailure = null;
     _queue = null;
     _log = null;
     _trusted = null;

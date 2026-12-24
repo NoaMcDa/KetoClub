@@ -26,6 +26,19 @@ final class FakeAccountClient implements AccountClient {
   /// The saves, in order, as (nickname, anonymous).
   final List<(String?, bool)> saves = <(String?, bool)>[];
 
+  /// When set, [openPass] fails with it.
+  AccountFailureReason? passFailure;
+
+  /// What a code opens.
+  MenusLeft opened = MenusLeft(
+    limit: 30,
+    left: 30,
+    passUntil: DateTime(2027, 1, 22),
+  );
+
+  /// The codes sent, in order.
+  final List<String> codes = <String>[];
+
   /// How many reads ran.
   int reads = 0;
 
@@ -52,6 +65,21 @@ final class FakeAccountClient implements AccountClient {
     final failure = saveFailure;
     if (failure != null) return ProfileFailed(failure);
     final profile = AccountProfile(nickname: nickname, anonymous: anonymous);
+    stored = profile;
+    return ProfileLoaded(profile);
+  }
+
+  @override
+  Future<ProfileResult> openPass(String code) async {
+    codes.add(code);
+    final failure = passFailure;
+    if (failure != null) return ProfileFailed(failure);
+    final before = stored ?? AccountProfile.fresh;
+    final profile = AccountProfile(
+      nickname: before.nickname,
+      anonymous: before.anonymous,
+      menus: opened,
+    );
     stored = profile;
     return ProfileLoaded(profile);
   }

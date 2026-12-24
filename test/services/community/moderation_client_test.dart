@@ -216,6 +216,44 @@ void main() {
     }
   });
 
+  group('codes for passes (D105)', () {
+    test('asks for the pass by name and reads the code', () async {
+      late http.Request sent;
+      final client = _build(
+        MockClient((request) async {
+          sent = request;
+          return http.Response('{"code": "ABCD-EFGH-JKMN"}', 200);
+        }),
+      );
+
+      final result = await client.makePassCode(_token, PassKind.year);
+
+      expect((result as ModerationDone<String>).value, 'ABCD-EFGH-JKMN');
+      expect(sent.method, 'POST');
+      expect(sent.url.path, '/root/v1/admin/pass-codes');
+      expect(sent.headers['Authorization'], 'Bearer $_token');
+      expect(jsonDecode(sent.body), {'kind': 'year'});
+    });
+
+    test('says when passes are off, and what else went wrong', () async {
+      final cases = <ModerationClient, ModerationFailureReason>{
+        _answering(503, _error('notConfigured')):
+            ModerationFailureReason.passesOff,
+        _answering(401, _error('unauthorized')):
+            ModerationFailureReason.tokenRejected,
+        _answering(200): ModerationFailureReason.badResponse,
+        _build(MockClient((_) async => throw http.ClientException('down'))):
+            ModerationFailureReason.backendUnreachable,
+        const NoModerationClient(): ModerationFailureReason.notConfigured,
+      };
+
+      for (final MapEntry(key: client, value: reason) in cases.entries) {
+        final result = await client.makePassCode(_token, PassKind.days30);
+        expect((result as ModerationFailed).reason, reason);
+      }
+    });
+  });
+
   test('NoModerationClient is never configured', () async {
     const client = NoModerationClient();
 

@@ -417,9 +417,11 @@ class SpendRepository(Protocol):
     memory, so a restart never starts a month's money again. Every call is
     one transaction, so two callers can never both take the last of it."""
 
-    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+    async def reserve(
+        self, month: str, amount: int, *, limit: int, kept: int = 0
+    ) -> SpendReserved:
         """Hold ``amount`` if the month's committed total then stays within
-        ``limit``."""
+        ``limit``, less the ``kept`` that this caller may not use (D105)."""
         ...
 
     async def settle(self, month: str, *, reserved: int, billed: int) -> MonthSpend:
@@ -497,15 +499,19 @@ class Store(Protocol):
 # --- pure shapes, shared by both implementations ------------------------------
 
 
-def spend_reserved(month: MonthSpend, amount: int, limit: int) -> SpendReserved:
-    """:meth:`SpendRepository.reserve`'s decision, from the month as read."""
-    allowed = month.committed + amount <= limit
+def spend_reserved(
+    month: MonthSpend, amount: int, limit: int, kept: int = 0
+) -> SpendReserved:
+    """:meth:`SpendRepository.reserve`'s decision, from the month as read. The
+    warning is about the whole limit, whatever is kept."""
+    allowed = month.committed + amount <= limit - kept
     after = (
         replace(month, reserved=month.reserved + amount, requests=month.requests + 1)
         if allowed
         else month
     )
-    reached = not allowed or after.committed * 100 >= limit * SPEND_WARN_PERCENT
+    refused = month.committed + amount > limit
+    reached = refused or after.committed * 100 >= limit * SPEND_WARN_PERCENT
     near = reached and month.warned_limit != limit
     if near:
         after = replace(after, warned_limit=limit)

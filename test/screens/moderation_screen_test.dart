@@ -385,6 +385,36 @@ void main() {
     expect(find.text(_en.moderationTrustedEmpty), findsOneWidget);
   });
 
+  testWidgets('makes a code for a pass and shows it once (D105)', (
+    tester,
+  ) async {
+    await _pump(tester, client);
+    await _unlock(tester, fakeOperatorToken);
+    await tester.scrollUntilVisible(
+      find.byKey(moderationPassCodesKey),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text(_en.moderationPassTitle));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text(_en.moderationPassYear));
+    await tester.tap(find.text(_en.moderationPassYear));
+    await tester.pumpAndSettle();
+
+    expect(client.passCodes, [PassKind.year]);
+    expect(find.text('ABCD-EFGH-JKM2'), findsOneWidget);
+    expect(find.text(_en.moderationPassOnce), findsOneWidget);
+
+    client.passCodeFailure = ModerationFailureReason.passesOff;
+    await tester.ensureVisible(find.text(_en.moderationPassDays30));
+    await tester.tap(find.text(_en.moderationPassDays30));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ABCD-EFGH-JKM2'), findsNothing);
+    expect(find.text(_en.moderationFailurePassesOff), findsOneWidget);
+  });
+
   testWidgets('a report has no sender to trust (D62)', (tester) async {
     await _pump(tester, client);
     await _unlock(tester, fakeOperatorToken);

@@ -14,6 +14,11 @@ paid model.
    money before each request. When it reads no dish at all: 503
    ``budgetSpent``, 504 ``timeout`` or 502 ``badResponse``.
 
+**A new menu may need an account** (``MENU_PASS``, D105): just before step 5,
+:mod:`app.services.menu_allowance` holds one of the person's places, and it is
+counted only when a dish was read. A menu that is kept in part is not new, so
+the rest of it is read for whoever opens it, and nobody is counted.
+
 **The cache key** (:func:`facts_key`) is what the model is sent and how: the
 dishes' ids and text, the record's schema version, the model, and the
 extractor's fingerprint (its settings, instructions and schema). A changed
@@ -43,7 +48,8 @@ import hashlib
 import json
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Final, Literal
@@ -68,6 +74,7 @@ from app.services.facts_extract import (
     FactsExtractor,
     FactsRecord,
 )
+from app.services.menu_allowance import Diner, Place
 from app.services.metrics import FactsRefusal, Metrics
 from app.store.base import FACTS_CACHE_TTL_SECONDS, FactsCacheRepository
 
@@ -122,9 +129,11 @@ class FactsContext:
     max_dishes: int
     ttl_seconds: int
     deadline_seconds: float
+    diner: Diner | None = None
+    """Whose new menus are counted; None when nobody's are."""
 
     @classmethod
-    def of(cls, request: Request) -> "FactsContext":
+    def of(cls, request: Request, diner: Diner | None = None) -> "FactsContext":
         """The context of one request. 503 ``notConfigured`` while the engine
         is off, so a route builds it before it reads the body."""
         state = request.app.state
@@ -139,7 +148,18 @@ class FactsContext:
             max_dishes=FACTS_MAX_DISHES,
             ttl_seconds=FACTS_CACHE_TTL_SECONDS,
             deadline_seconds=FACTS_DEADLINE_SECONDS,
+            diner=diner,
         )
+
+    @asynccontextmanager
+    async def new_menu(self, menu: Menu) -> AsyncIterator[Place]:
+        """A place for one new ``menu``, or the refusal of
+        :mod:`app.services.menu_allowance`."""
+        if self.diner is None:
+            yield Place(with_pass=False)
+            return
+        async with self.diner.new_menu(menu) as place:
+            yield place
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +243,7 @@ async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
     except TimeoutError:
         raise _refused(context, "timeout") from None
     try:
-        records, cache = await _records(dishes, key, context, deadline)
+        records, cache = await _records(menu, dishes, key, context, deadline)
     finally:
         lock.release()
 
@@ -240,12 +260,13 @@ async def read_facts(menu: Menu, context: FactsContext) -> MenuFacts:
 
 
 async def _records(
+    menu: Menu,
     dishes: Dishes,
     key: str,
     context: FactsContext,
     deadline: float,
 ) -> tuple[dict[str, FactsRecord], Literal["hit", "miss"]]:
-    """The records of ``dishes``: the kept ones, and the model's for the
+    """The records of ``menu``'s ``dishes``: the kept ones, and the model's for the
     rest."""
     kept = await _read_cache(context, key, dishes)
     pending = [
@@ -263,7 +284,9 @@ async def _records(
     if not context.extractor.ready:
         reason = "notConfigured"
     else:
-        found = await context.extractor.extract(pending, deadline=deadline)
+        found = await _extracted(
+            menu if not kept.records else None, pending, context, deadline
+        )
         if found.failure is None:
             return await _merged(context, key, kept, found), "miss"
         if found.given_up:
@@ -273,6 +296,21 @@ async def _records(
     if kept.records:
         return kept.records, "hit"
     raise _refused(context, reason)
+
+
+async def _extracted(
+    new: Menu | None, dishes: Dishes, context: FactsContext, deadline: float
+) -> Extraction:
+    """What the model reads of ``dishes``; for a ``new`` menu, in a place that
+    is counted when it read any."""
+    if new is None:
+        return await context.extractor.extract(dishes, deadline=deadline)
+    async with context.new_menu(new) as place:
+        found = await context.extractor.extract(
+            dishes, deadline=deadline, may_use_kept=place.with_pass
+        )
+        place.counted = found.failure is None
+    return found
 
 
 async def _merged(

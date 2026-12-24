@@ -83,6 +83,26 @@ final class FakeModerationClient implements ModerationClient {
   final List<({String id, ReviewAction action, String? note})> reviews =
       <({String id, ReviewAction action, String? note})>[];
 
+  /// When set, [makePassCode] fails with it.
+  ModerationFailureReason? passCodeFailure;
+
+  /// The passes a code was made for, in order.
+  final List<PassKind> passCodes = <PassKind>[];
+
+  @override
+  Future<ModerationResult<String>> makePassCode(
+    String token,
+    PassKind kind,
+  ) async {
+    if (!_accepts(token)) {
+      return const ModerationFailed(ModerationFailureReason.tokenRejected);
+    }
+    final failure = passCodeFailure;
+    if (failure != null) return ModerationFailed(failure);
+    passCodes.add(kind);
+    return ModerationDone('ABCD-EFGH-JKM${passCodes.length + 1}');
+  }
+
   bool _accepts(String sent) {
     tokens.add(sent);
     return sent == token;

@@ -26,6 +26,7 @@ import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
@@ -65,12 +66,14 @@ import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
 import 'package:ketoclub/widgets/note_editor_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
+import 'package:ketoclub/widgets/pass_code_sheet.dart';
 import 'package:ketoclub/widgets/rename_menu_dialog.dart';
 import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/scanned_page_chips.dart';
 import 'package:ketoclub/widgets/scanned_page_header.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
@@ -1281,8 +1284,23 @@ class _MenuScreenState extends State<MenuScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: AppNotice.info(
         key: const ValueKey('menuFactsFailure'),
-        message: menuFactsFailureMessage(l10n, reason),
+        message: menuFactsFailureMessage(
+          l10n,
+          reason,
+          againOn: controller.newMenusAgainOn,
+        ),
         actions: [
+          if (reason == MenuFactsFailureReason.signInRequired)
+            AppNoticeAction(
+              label: l10n.accountSignInRow,
+              onPressed: () => unawaited(_signInAndCheck(controller)),
+            ),
+          if (reason == MenuFactsFailureReason.tasteSpent ||
+              reason == MenuFactsFailureReason.passSpent)
+            AppNoticeAction(
+              label: l10n.passCodeAction,
+              onPressed: () => unawaited(_openPassAndCheck(controller)),
+            ),
           if (reason == MenuFactsFailureReason.consentWithheld)
             AppNoticeAction(
               label: l10n.actionOpenSettings,
@@ -1296,6 +1314,23 @@ class _MenuScreenState extends State<MenuScreen> {
         ],
       ),
     );
+  }
+
+  /// Signs the person in and asks for the menu again (architecture.md D105).
+  /// Someone the app thinks is signed in was refused by the backend, so that
+  /// session is dropped first.
+  Future<void> _signInAndCheck(MenuController controller) async {
+    final account = context.read<AccountController>();
+    if (account.isSignedIn) await account.signOut();
+    if (!mounted || !await requireAccount(context) || !mounted) return;
+    _retry(controller.reanalyse);
+  }
+
+  /// Takes a code for a pass and asks for the menu again.
+  Future<void> _openPassAndCheck(MenuController controller) async {
+    if (!await requireAccount(context) || !mounted) return;
+    if (!await showPassCodeSheet(context) || !mounted) return;
+    _retry(controller.reanalyse);
   }
 
   /// The fixed safety wording (`docs/DIET_PROFILES.md` section 13), over

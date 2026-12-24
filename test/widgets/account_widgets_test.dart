@@ -14,6 +14,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/account_failure_copy.dart';
 import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/legal_links.dart';
+import 'package:ketoclub/widgets/pass_code_sheet.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -485,6 +486,94 @@ void main() {
       expect(rig.client.deletions, 1);
       expect(find.text('Your account is deleted.'), findsOneWidget);
       expect(find.byKey(accountSignInRowKey), findsOneWidget);
+    });
+
+    testWidgets('says nothing of new menus while they are not counted', (
+      tester,
+    ) async {
+      final rig = _rig();
+      await rig.controller.signIn(SignInProvider.google);
+      await _pump(tester, rig.controller, const AccountPanel());
+
+      expect(find.byType(MenusLeftTile), findsNothing);
+      expect(find.byKey(passCodeRowKey), findsNothing);
+    });
+
+    testWidgets('shows the free menus left, and a code opens a pass whose '
+        'loss the deletion names (D105)', (tester) async {
+      final l10n = AppLocalizationsEn();
+      final rig = _rig();
+      rig.client.stored = const AccountProfile(
+        nickname: null,
+        anonymous: true,
+        menus: MenusLeft(limit: 2, left: 1),
+      );
+      await rig.controller.signIn(SignInProvider.google);
+      await _pump(tester, rig.controller, const AccountPanel());
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.menusLeftFree(1)), findsOneWidget);
+      expect(find.text(l10n.menusLeftFreeNote), findsOneWidget);
+
+      await tester.tap(find.byKey(accountDeleteKey));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l10n.accountDeletePassLost), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(passCodeRowKey));
+      await tester.pumpAndSettle();
+      rig.client.passFailure = AccountFailureReason.passCodeUsed;
+      await tester.enterText(find.byKey(passCodeFieldKey), 'ABCD-EFGH-JKMN');
+      await tester.tap(find.byKey(passCodeOpenKey));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.accountFailurePassCodeUsed), findsOneWidget);
+
+      rig.client.passFailure = null;
+      await tester.tap(find.byKey(passCodeOpenKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(PassCodeSheet), findsNothing);
+      expect(find.text(l10n.menusLeftPass(30)), findsOneWidget);
+      expect(
+        find.text(l10n.menusLeftPassUntil('Jan 22, 2027')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(accountDeleteKey));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l10n.accountDeletePassLost), findsOneWidget);
+    });
+
+    testWidgets('says when a pass gives more, and Cancel sends no code', (
+      tester,
+    ) async {
+      final l10n = AppLocalizationsHe();
+      final rig = _rig();
+      rig.client.stored = AccountProfile(
+        nickname: null,
+        anonymous: true,
+        menus: MenusLeft(
+          limit: 30,
+          left: 0,
+          passUntil: DateTime(2027, 12, 24),
+          againOn: DateTime(2027, 1, 23),
+        ),
+      );
+      await rig.controller.signIn(SignInProvider.google);
+      await _pump(
+        tester,
+        rig.controller,
+        const AccountPanel(),
+        locale: const Locale('he'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.menusLeftPass(0)), findsOneWidget);
+      expect(find.textContaining('23'), findsWidgets);
+
+      await tester.tap(find.byKey(passCodeRowKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.actionCancel));
+      await tester.pumpAndSettle();
+      expect(rig.client.codes, isEmpty);
     });
 
     testWidgets('a failed deletion says why and stays signed in', (

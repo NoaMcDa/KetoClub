@@ -44,8 +44,8 @@ the launch is GitHub epic #851.
 
 **Accounts, community and money**
 
-- Everything that a paid pass needs (D97): a count of new menus for each account, the
-  pass itself, and money kept for the people who paid. Nobody can be charged today.
+- A way to pay for a pass (D97). The count of new menus, the pass and the money kept
+  for it are built and off (D105). Nobody can be charged today.
 - Sync across devices (#658, D104) is built and switched off. It has never run with a
   real sign-in, a real Firestore or two real devices, and the owner has not approved
   the privacy text for it. No store product exists for Premium (D53), and the two
@@ -99,6 +99,8 @@ the launch is GitHub epic #851.
   Google's emulator, which checks no security rules, indexes, expiry or quotas (D47).
 - **No real Firebase project has been used** (D50, D52). No real sign-in, account
   deletion, App Check token or token check has run.
+- **The free taste and the pass** (D105) are built and off. Passes cannot be paid for in
+  the app, no real account has been counted, and the limit of a pass waits for the owner.
 - **No model has been asked through the Google project** (D75, D81). Not known:
   whether the project may use structured outputs with Claude, what Claude's terms
   and quota are there, and whether the $10 budget sees its cost. `docs/decisions/D81.md`

@@ -35,11 +35,13 @@ final Menu _menu = Menu(
 );
 
 BackendMenuFactsService _service(
-  Future<http.Response> Function(http.Request request) answer,
-) => BackendMenuFactsService(
+  Future<http.Response> Function(http.Request request) answer, {
+  Future<String?> Function()? token,
+}) => BackendMenuFactsService(
   client: MockClient(answer),
   baseUrl: Uri.parse('https://api.ketoclub.test/'),
   provider: 'Example AI',
+  token: token ?? () async => null,
 );
 
 http.Response _json(Object? body, [int status = 200]) => http.Response.bytes(
@@ -79,6 +81,76 @@ void main() {
         // What the privacy text names (issue #812).
         'provider': 'Example AI',
       });
+    });
+
+    group('a new menu that needs an account (D105)', () {
+      http.Response refused(String reason, int status, {String? againOn}) =>
+          _json({'reason': reason, 'againOn': againOn}, status);
+
+      test('is asked for again, once, with the token', () async {
+        final facts = menuFacts({'d1': dishFacts()});
+        final sent = <String?>[];
+
+        final result = await _service((request) async {
+          sent.add(request.headers['Authorization']);
+          return sent.length == 1
+              ? refused('signInRequired', 401)
+              : _json({'facts': facts.toJson()});
+        }, token: () async => 'tok').factsOf(_menu, consentGiven: true);
+
+        expect((result as MenuFactsRead).facts, facts);
+        expect(sent, [null, 'Bearer tok']);
+      });
+
+      test('a menu the backend answers never asks for the token', () async {
+        final facts = menuFacts({'d1': dishFacts()});
+
+        final result = await _service(
+          (_) async => _json({'facts': facts.toJson()}),
+          token: () async => fail('nobody needs it'),
+        ).factsOf(_menu, consentGiven: true);
+
+        expect(result, isA<MenuFactsRead>());
+      });
+
+      test('with nobody signed in, sign-in is the reason', () async {
+        var sent = 0;
+
+        final result = await _service((_) async {
+          sent++;
+          return refused('signInRequired', 401);
+        }).factsOf(_menu, consentGiven: true);
+
+        expect(
+          (result as MenuFactsFailed).reason,
+          MenuFactsFailureReason.signInRequired,
+        );
+        expect(sent, 1);
+      });
+
+      final spent = <String, (int, String?, MenuFactsFailureReason)>{
+        'tasteSpent': (403, null, MenuFactsFailureReason.tasteSpent),
+        'passSpent': (403, '2027-01-23', MenuFactsFailureReason.passSpent),
+        'unauthorized': (401, null, MenuFactsFailureReason.signInRequired),
+      };
+      for (final MapEntry(key: name, value: (status, day, reason))
+          in spent.entries) {
+        test('$name is said as $reason, with the day it names', () async {
+          var sent = 0;
+
+          final result = await _service(
+            (_) async => ++sent == 1
+                ? refused('signInRequired', 401)
+                : refused(name, status, againOn: day),
+            token: () async => 'tok',
+          ).factsOf(_menu, consentGiven: true);
+
+          final failed = result as MenuFactsFailed;
+          expect(failed.reason, reason);
+          expect(failed.againOn, day == null ? null : DateTime(2027, 1, 23));
+          expect(sent, 2);
+        });
+      }
     });
 
     test('sends nothing without consent', () async {

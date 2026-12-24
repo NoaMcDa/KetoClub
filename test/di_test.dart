@@ -54,6 +54,7 @@ import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
+import 'fakes/fake_account_hint_store.dart';
 import 'fakes/fake_auth_service.dart';
 import 'fakes/fake_clock.dart';
 import 'fakes/fake_connectivity.dart';
@@ -359,6 +360,27 @@ void main() {
       final primary = fallback.primary as BackendPlaceSearchService;
       expect(primary.baseUrl, _base);
       expect(fallback.fallback, isA<PhotonPlaceSearchService>());
+    });
+  });
+
+  group('rememberedToken (D105)', () {
+    test('starts no sign-in on a device that remembers none', () async {
+      final auth = FakeAuthService()..restorable = const AuthUser('u1');
+
+      expect(await rememberedToken(auth, FakeAccountHintStore()), isNull);
+      expect(auth.restoreCalls, 0);
+    });
+
+    test('is the token of the remembered session, or null', () async {
+      final hints = FakeAccountHintStore(signedIn: true);
+      final auth = FakeAuthService(isConfigured: false);
+      expect(await rememberedToken(auth, hints), isNull);
+
+      auth.isConfigured = true;
+      expect(await rememberedToken(auth, hints), isNull);
+
+      auth.restorable = const AuthUser('u1');
+      expect(await rememberedToken(auth, hints), 'fake-id-token');
     });
   });
 
@@ -807,6 +829,7 @@ void main() {
             backendBase: backendBase,
             client: _UnreachableNetwork().client,
             connectivity: FakeConnectivity(),
+            token: () async => null,
             clock: FakeClock(DateTime.utc(2026, 12, 22)),
           );
       final backend = Uri.parse('https://api.ketoclub.test');
@@ -855,6 +878,7 @@ void main() {
         provider: null,
         client: network.client,
         connectivity: FakeConnectivity(),
+        token: () async => null,
         clock: FakeClock(DateTime.utc(2026, 12, 23)),
       );
       expect(service.answersKeto, isFalse);

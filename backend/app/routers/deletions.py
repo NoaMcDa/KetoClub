@@ -13,9 +13,10 @@ deletes. ``what`` is one of:
   dish handled,
   more than :data:`KEPT_DAYS` days ago, each with its payload and its log
   entries.
-* ``{"kind": "account", "uid": ...}``: one person's profile and everything
-  they sent, in every status. A menu they put on the map names no account, so
-  it is not among them. The sign-in itself is deleted in Firebase's console.
+* ``{"kind": "account", "uid": ...}``: one person's profile, their count of
+  new menus and their pass (D105), and everything they sent, in every status.
+  A menu they put on the map names no account, so it is not among them. The
+  sign-in itself is deleted in Firebase's console.
 * ``{"kind": "restaurant", "source": ..., "platform_id": ...}``: one
   restaurant's stored menu, on the map or not: a place's under every source,
   as an approved report removes it (``Store.menus.take_down``). The diners'
@@ -33,6 +34,7 @@ from typing import Annotated, Any, Final, Literal
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.accounts.passes import Allowance, PassRepository
 from app.accounts.users import UID_MAX_LENGTH, UserRepository
 from app.moderation.contributions import ContributionRepository
 from app.routers.admin import require_admin
@@ -95,6 +97,8 @@ class DeletionResponse(BaseModel):
 
     deleted: bool
     profiles: int = 0
+    passes: int = 0
+    """The account's count of new menus, with its pass if it has one."""
     contributions: int = 0
     menus: int = 0
     left: int = 0
@@ -123,11 +127,14 @@ async def _contributions(
 async def _account(request: Request, uid: str, *, delete: bool) -> DeletionResponse:
     contributions: ContributionRepository = request.app.state.contributions
     users: UserRepository = request.app.state.users
+    passes: PassRepository = request.app.state.passes
     ids = await contributions.written_by(uid)
     done = await _contributions(request, ids, before=None, delete=delete)
     if delete:
         done.profiles = int(await users.delete(uid))
+        done.passes = int(await passes.delete(uid))
     else:
+        done.passes = int(await passes.read(uid) != Allowance())
         done.profiles = int(await users.get(uid) is not None)
     return done
 
@@ -164,10 +171,12 @@ async def deletions(request: Request, response: Response) -> DeletionResponse:
             ids = await contributions.settled_before(before)
             done = await _contributions(request, ids, before=before, delete=body.delete)
     logger.info(
-        "deletions kind=%s deleted=%s profiles=%d contributions=%d menus=%d left=%d",
+        "deletions kind=%s deleted=%s profiles=%d passes=%d contributions=%d"
+        " menus=%d left=%d",
         body.what.kind,
         done.deleted,
         done.profiles,
+        done.passes,
         done.contributions,
         done.menus,
         done.left,

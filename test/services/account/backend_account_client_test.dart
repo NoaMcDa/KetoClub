@@ -199,6 +199,74 @@ void main() {
       expect(sent, 0);
     });
 
+    test('openPass posts the code to /v1/me/pass and reads the profile '
+        '(D105)', () async {
+      late http.Request seen;
+      final client = _client(
+        MockClient((request) async {
+          seen = request;
+          return _json(<String, Object?>{
+            'nickname': null,
+            'anonymous': true,
+            'menus': <String, Object?>{
+              'limit': 30,
+              'left': 30,
+              'pass_until': '2027-01-22',
+              'again_on': null,
+            },
+          }, 200);
+        }),
+      );
+
+      final result = await client.openPass('ABCD-EFGH-JKMN');
+
+      expect(seen.method, 'POST');
+      expect(seen.url.toString(), 'https://api.ketoclub.test/v1/me/pass');
+      expect(seen.headers['Authorization'], 'Bearer tok');
+      expect(jsonDecode(seen.body), {'code': 'ABCD-EFGH-JKMN'});
+      expect(
+        (result as ProfileLoaded).profile.menus,
+        MenusLeft(limit: 30, left: 30, passUntil: DateTime(2027, 1, 22)),
+      );
+    });
+
+    final codeCases = <(int, String), AccountFailureReason>{
+      (404, 'passCodeUnknown'): AccountFailureReason.passCodeUnknown,
+      (409, 'passCodeUsed'): AccountFailureReason.passCodeUsed,
+      (410, 'passCodeEnded'): AccountFailureReason.passCodeEnded,
+      (503, 'notConfigured'): AccountFailureReason.serverNotConfigured,
+      (429, 'rateLimited'): AccountFailureReason.rateLimited,
+    };
+    for (final MapEntry(key: (status, reason), value: expected)
+        in codeCases.entries) {
+      test('a code answered $status $reason reads as $expected', () async {
+        final client = _client(
+          MockClient((_) async => _json({'reason': reason}, status)),
+        );
+
+        final result = await client.openPass('ABCD-EFGH-JKMN');
+
+        expect((result as ProfileFailed).reason, expected);
+      });
+    }
+
+    test('openPass sends nothing without a token, and a build with no '
+        'backend has none', () async {
+      final client = _client(
+        MockClient((_) async => fail('nothing is sent')),
+        auth: FakeAuthService(),
+      );
+
+      expect(
+        (await client.openPass('x') as ProfileFailed).reason,
+        AccountFailureReason.signedOut,
+      );
+      expect(
+        (await const NoAccountClient().openPass('x') as ProfileFailed).reason,
+        AccountFailureReason.notConfigured,
+      );
+    });
+
     final tokenCases = <AuthFailureReason, AccountFailureReason>{
       AuthFailureReason.signedOut: AccountFailureReason.signedOut,
       AuthFailureReason.notConfigured: AccountFailureReason.notConfigured,

@@ -3,7 +3,7 @@ import 'dart:async';
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/moderation.dart';
 import 'package:ketoclub/models/suggestion.dart';
@@ -24,6 +24,9 @@ const Key moderationTokenKey = ValueKey<String>('moderation-token');
 
 /// The "Open the queue" button.
 const Key moderationUnlockKey = ValueKey<String>('moderation-unlock');
+
+/// The part of the queue's page that makes codes for passes.
+const Key moderationPassCodesKey = ValueKey<String>('moderation-pass-codes');
 
 /// The confirmation dialog's button.
 const Key moderationConfirmKey = ValueKey<String>('moderation-confirm');
@@ -240,7 +243,10 @@ class _QueueView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(l10n.moderationMore, textAlign: TextAlign.center),
         ],
-        if (queue != null) _TrustedSection(controller: controller),
+        if (queue != null) ...[
+          _TrustedSection(controller: controller),
+          _PassCodeSection(controller: controller),
+        ],
       ],
     );
   }
@@ -520,6 +526,66 @@ class _TrustedSection extends StatelessWidget {
 
 /// Asks to confirm an action, with an optional note for the log; pops the
 /// note ('' for none), or null when cancelled.
+/// Makes the code the owner sends to a person who paid (D105).
+class _PassCodeSection extends StatelessWidget {
+  const new({required this.controller});
+
+  final ModerationController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final code = controller.passCode;
+    final failure = controller.passCodeFailure;
+    final making = controller.isMakingPassCode;
+    return ExpansionTile(
+      key: moderationPassCodesKey,
+      title: Text(l10n.moderationPassTitle),
+      subtitle: Text(l10n.moderationPassIntro),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (kind, label) in [
+              (PassKind.days30, l10n.moderationPassDays30),
+              (PassKind.year, l10n.moderationPassYear),
+            ])
+              OutlinedButton(
+                onPressed: making
+                    ? null
+                    : () => unawaited(controller.makePassCode(kind)),
+                child: Text(label),
+              ),
+          ],
+        ),
+        if (code != null) ...[
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: SelectableText(
+              code,
+              textDirection: TextDirection.ltr,
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+          Text(l10n.moderationPassOnce, style: theme.textTheme.bodySmall),
+        ],
+        if (failure != null) ...[
+          const SizedBox(height: 12),
+          AppNotice.info(
+            icon: Icons.error_outline,
+            message: moderationFailureCopy(l10n, failure),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _ConfirmDialog extends StatefulWidget {
   const new({required this.title, this.warning});
 
