@@ -460,9 +460,11 @@ class SqlSpend:
         # transactions on one connection are one.
         self._lock = threading.Lock()
 
-    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
+    async def reserve(
+        self, month: str, amount: int, *, limit: int, kept: int = 0
+    ) -> SpendReserved:
         def step(before: MonthSpend) -> tuple[MonthSpend, SpendReserved]:
-            result = spend_reserved(before, amount, limit)
+            result = spend_reserved(before, amount, limit, kept)
             return result.spend, result
 
         return await run_in_threadpool(self._change, month, step)

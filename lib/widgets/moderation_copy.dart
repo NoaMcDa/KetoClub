@@ -58,6 +58,7 @@ String moderationFailureCopy(
   ModerationFailureReason.alreadyDecided =>
     l10n.moderationFailureAlreadyDecided,
   ModerationFailureReason.notEditable => l10n.moderationFailureNotEditable,
+  ModerationFailureReason.passesOff => l10n.moderationFailurePassesOff,
   ModerationFailureReason.badResponse => l10n.moderationFailureBadResponse,
 };
 

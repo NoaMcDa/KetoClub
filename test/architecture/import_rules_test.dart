@@ -425,6 +425,9 @@ const _boundaries = <_Boundary>[
     // A signed-in diner's report of a contribution (D63): the token says
     // only whether the owner trusts the reporter; never on a restaurant's.
     'services/community/report_client.dart',
+    // A menu the backend does not know, once it answered that a new one
+    // needs an account (D103); never on the first request.
+    'services/facts/backend_menu_facts_service.dart',
   }),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),

@@ -148,8 +148,10 @@ class _Ledger:
     def __init__(self) -> None:
         self.spend = MonthSpend(month="")
 
-    async def reserve(self, month: str, amount: int, *, limit: int) -> SpendReserved:
-        allowed = self.spend.committed + amount <= limit
+    async def reserve(
+        self, month: str, amount: int, *, limit: int, kept: int = 0
+    ) -> SpendReserved:
+        allowed = self.spend.committed + amount <= limit - kept
         if allowed:
             self.spend = replace(
                 self.spend,
@@ -178,11 +180,11 @@ class RunCap(SpendCap):
         super().__init__(max_usd, lambda: self.ledger)
         self._left = max_requests
 
-    async def hold(self, usd: float) -> Hold | None:
+    async def hold(self, usd: float, *, may_use_kept: bool = False) -> Hold | None:
         if self._left <= 0:
             return None
         self._left -= 1
-        held = await super().hold(usd)
+        held = await super().hold(usd, may_use_kept=may_use_kept)
         if held is None:
             self._left += 1
         return held

@@ -178,6 +178,14 @@ class Settings(BaseSettings):
     # line at 80%. 0 sends nothing. Set the provider's own limit as well.
     FACTS_MONTHLY_BUDGET_USD: Annotated[float, Field(ge=0, allow_inf_nan=False)] = 7.0
 
+    # A new menu needs an account and is counted (D97, D103): TASTE_MENUS for
+    # everyone, and PASS_MENUS a period with a pass
+    # (app/accounts/passes.py). False (the default): nothing is counted,
+    # nobody is asked to sign in and a code opens nothing. Needs
+    # FIREBASE_PROJECT_ID. True only with the owner's yes, once the privacy
+    # policy says that a count is kept.
+    MENU_PASS: bool = False
+
     # --- Scans (D15, D33, D35; #506) -------------------------------------------
     # Tesseract 5, which reads photographed pages and PDF pages with no text
     # layer (D33, #505): the executable's full path, or a name on PATH. Empty
@@ -333,6 +341,14 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"APP_CHECK_MODE={self.APP_CHECK_MODE} needs FIREBASE_PROJECT_ID"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _passes_need_accounts(self) -> "Settings":
+        """Refuses ``MENU_PASS`` with no ``FIREBASE_PROJECT_ID`` at startup
+        (D103): nobody could sign in, so no new menu would ever open."""
+        if self.MENU_PASS and not self.FIREBASE_PROJECT_ID.strip():
+            raise ValueError("MENU_PASS=true needs FIREBASE_PROJECT_ID")
         return self
 
     @model_validator(mode="after")

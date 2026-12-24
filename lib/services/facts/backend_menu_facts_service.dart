@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/menu_facts_failure.dart';
@@ -17,6 +18,11 @@ const Map<String, MenuFactsFailureReason> _wireReasons =
     <String, MenuFactsFailureReason>{
       'notConfigured': MenuFactsFailureReason.notConfigured,
       'budgetSpent': MenuFactsFailureReason.budgetSpent,
+      'signInRequired': MenuFactsFailureReason.signInRequired,
+      // The token was refused: signing in again is the way on.
+      'unauthorized': MenuFactsFailureReason.signInRequired,
+      'tasteSpent': MenuFactsFailureReason.tasteSpent,
+      'passSpent': MenuFactsFailureReason.passSpent,
       'rateLimited': MenuFactsFailureReason.rateLimited,
       'badResponse': MenuFactsFailureReason.badResponse,
       'timeout': MenuFactsFailureReason.timeout,
@@ -28,10 +34,12 @@ const Map<String, MenuFactsFailureReason> _wireReasons =
 /// A [MenuFactsService] over `POST /v1/facts`: one request per menu and no
 /// retry.
 ///
-/// Sends nothing about the person or the install, and never an
-/// `Authorization` header. It refuses without consent but looks at neither
-/// the language nor the connection: `KeptMenuFactsService` stands in front
-/// of it.
+/// Sends nothing about the install, and first nothing about the person. Only
+/// when the backend answers that this menu is new and needs an account
+/// (architecture.md D103) is it asked once more, with the account's token: so
+/// the backend never learns who opened a menu that it knows. It refuses
+/// without consent but looks at neither the language nor the connection:
+/// `KeptMenuFactsService` stands in front of it.
 final class BackendMenuFactsService implements MenuFactsService {
   /// Creates a service that posts to [baseUrl]. A build with no backend
   /// has [NoMenuFactsService] instead.
@@ -39,6 +47,7 @@ final class BackendMenuFactsService implements MenuFactsService {
     required this._client,
     required this.baseUrl,
     required this.provider,
+    this.token = _noToken,
     this.timeout = analysisRequestTimeout,
   });
 
@@ -52,6 +61,11 @@ final class BackendMenuFactsService implements MenuFactsService {
   /// reads the dishes (issue #812). Sent with each request: the backend
   /// refuses, and sends nothing on, unless it is the one it would ask.
   final String provider;
+
+  /// The signed-in person's token, or null when nobody is signed in.
+  final Future<String?> Function() token;
+
+  static Future<String?> _noToken() async => null;
 
   /// How long the request is given before it is abandoned.
   final Duration timeout;
@@ -69,12 +83,26 @@ final class BackendMenuFactsService implements MenuFactsService {
     if (!consentGiven) {
       return const MenuFactsFailed(MenuFactsFailureReason.consentWithheld);
     }
+    final first = await _ask(menu, null);
+    if (first case MenuFactsFailed(
+      reason: MenuFactsFailureReason.signInRequired,
+    )) {
+      final bearer = await token();
+      if (bearer != null) return await _ask(menu, bearer);
+    }
+    return first;
+  }
+
+  Future<MenuFactsResult> _ask(Menu menu, String? bearer) async {
     final http.Response response;
     try {
       response = await _client
           .post(
             backendRouteUri(baseUrl, path),
-            headers: <String, String>{'Content-Type': 'application/json'},
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              if (bearer != null) 'Authorization': 'Bearer $bearer',
+            },
             body: jsonEncode(<String, Object?>{
               'menu': menu.toJson(),
               'provider': provider,
@@ -93,7 +121,12 @@ final class BackendMenuFactsService implements MenuFactsService {
   static MenuFactsResult _read(http.Response response, Menu menu) {
     final decoded = decodeBackendBody(response);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      return MenuFactsFailed(_reasonOf(decoded, response.statusCode));
+      return MenuFactsFailed(
+        _reasonOf(decoded, response.statusCode),
+        againOn: decoded is Map<String, Object?>
+            ? dayFrom(decoded['againOn'])
+            : null,
+      );
     }
     final raw = decoded is Map<String, Object?> ? decoded['facts'] : null;
     final facts = raw is Map<String, Object?> ? MenuFacts.tryFrom(raw) : null;

@@ -89,7 +89,8 @@ def _ask(client: httpx.Client, what: dict[str, str], *, delete: bool) -> dict[st
 def _counts(found: Mapping[str, int]) -> str:
     return (
         f"{found['contributions']} suggestions and reports, "
-        f"{found['profiles']} profiles, {found['menus']} menus"
+        f"{found['profiles']} profiles, {found['passes']} menu counts and passes, "
+        f"{found['menus']} menus"
     )
 
 
@@ -123,7 +124,7 @@ def main(
         if not args.delete:
             print("Nothing was deleted. Add --delete to delete them.")
             return 0
-        gone = {"contributions": 0, "profiles": 0, "menus": 0}
+        gone = {"contributions": 0, "profiles": 0, "passes": 0, "menus": 0}
         left = 1
         try:
             while left:

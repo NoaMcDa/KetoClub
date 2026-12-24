@@ -23,6 +23,16 @@ enum MenuFactsFailureReason {
   /// The backend, or the model behind it, took too long.
   timeout,
 
+  /// The backend does not know this menu, and a new one needs an account
+  /// (architecture.md D103).
+  signInRequired,
+
+  /// The account has used the new menus everybody may open.
+  tasteSpent,
+
+  /// The account's pass has no new menu left for now.
+  passSpent,
+
   /// This install asked for too many menus lately.
   rateLimited,
 
@@ -58,9 +68,19 @@ enum MenuFactsFailureReason {
     notConfigured ||
     budgetSpent ||
     consentWithheld ||
+    signInRequired ||
+    tasteSpent ||
+    passSpent ||
     tooLarge ||
     noDishesFound ||
     unsupportedLanguage ||
     otherLanguage => false,
+  };
+
+  /// Whether the person, not the menu or the backend, may open no new menu
+  /// now. Said under keto too, though the classifier still answers it.
+  bool get limitsThePerson => switch (this) {
+    signInRequired || tasteSpent || passSpent => true,
+    _ => false,
   };
 }

@@ -109,7 +109,8 @@ def test_the_first_get_makes_an_anonymous_profile(
     assert body["nickname"] is None
     assert body["anonymous"] is True
     assert body["created_at"]
-    assert set(body) == {"nickname", "anonymous", "created_at"}
+    assert set(body) == {"nickname", "anonymous", "created_at", "menus"}
+    assert body["menus"] is None  # Nothing is counted while MENU_PASS is off.
     assert response.headers["Cache-Control"] == "no-store"
     assert _users(client, "count") == 1
 
@@ -494,11 +495,16 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         "/admin/log",
         "/admin/map-facts",
         "/admin/metrics",
+        # D103: the owner makes a code that opens a pass.
+        "/admin/pass-codes",
         "/admin/queue",
         "/admin/seed-menus",
         "/admin/trusted",
         "/admin/trusted/{handle}",
+        # D103: only with MENU_PASS, and only for a new menu.
+        "/facts",
         "/me",
+        "/me/pass",
         # D62: an upload to the shared store needs an account.
         "/menus",
         # D63: a report may carry a token, to say a trusted account sent it.

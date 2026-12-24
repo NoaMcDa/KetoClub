@@ -468,11 +468,27 @@ MenuClassifier menuClassifierFor({
   connectivity,
 );
 
+/// The token of the person signed in on this device, or null. Firebase is
+/// started only where [hints] remembers a session, so a person who never signed
+/// in sends nothing to Google (architecture.md D50).
+Future<String?> rememberedToken(
+  AuthService auth,
+  AccountHintStore hints,
+) async {
+  if (!auth.isConfigured || !await hints.wasSignedIn()) return null;
+  if (await auth.restore() == null) return null;
+  return switch (await auth.idToken()) {
+    IdToken(:final value) => value,
+    NoIdToken() => null,
+  };
+}
+
 /// Reads what each dish of a menu holds (D64), or [NoMenuFactsService]
 /// where the build offers no preferences or has no [backendBase]: the
 /// device has no reader of its own. With no [provider] to name to the user
 /// only what the device already keeps is answered, and nothing is sent
-/// (issue #812). Constructing it performs no I/O.
+/// (issue #812). Constructing it performs no I/O. [token] is asked only for a
+/// new menu that needs an account (architecture.md D103).
 MenuFactsService menuFactsFor({
   required bool enabled,
   required Uri? backendBase,
@@ -480,6 +496,7 @@ MenuFactsService menuFactsFor({
   required http.Client client,
   required Connectivity connectivity,
   required Clock clock,
+  required Future<String?> Function() token,
 }) => !enabled || backendBase == null
     ? const NoMenuFactsService()
     : KeptMenuFactsService(
@@ -489,6 +506,7 @@ MenuFactsService menuFactsFor({
                 client: client,
                 baseUrl: backendBase,
                 provider: provider,
+                token: token,
               ),
         HiveMenuFactsCache(
           openBox: () async {
@@ -612,6 +630,9 @@ AppDependencies buildDependencies() {
     runsInBrowser: kIsWeb,
     platform: defaultTargetPlatform,
     appleSignIn: kAppleSignInEnabled,
+  );
+  final accountHints = PrefsAccountHintStore(
+    load: SharedPreferences.getInstance,
   );
   // App Check on the writes (D52): nothing starts until a write asks.
   final appCheck = appCheckTokenProviderFor(
@@ -836,7 +857,7 @@ AppDependencies buildDependencies() {
       authService: authService,
       appCheck: appCheck,
     ),
-    accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
+    accountHints: accountHints,
     // Support Komeet (issue #676, D51): the store on a phone, the
     // owner's page on the web once it is set. The store connects to the
     // plugin on first use: nothing here performs plugin I/O.
@@ -902,7 +923,8 @@ AppDependencies buildDependencies() {
     // What each dish holds, for the preferences (D64), keto too when the
     // build names who reads the dishes (D82):
     // kept on the device, then the backend, with consent. The box is
-    // opened on first use; the constructors send and read nothing.
+    // opened on first use; the constructors send and read nothing. The
+    // account's token is read only when the backend asks for it (D103).
     factsProvider: factsProvider,
     operatorName: _configuredOperatorName.trim(),
     contactClient: contactClientFor(_configuredContactUrl, client: client),
@@ -913,6 +935,7 @@ AppDependencies buildDependencies() {
       client: client,
       connectivity: connectivity,
       clock: clock,
+      token: () => rememberedToken(authService, accountHints),
     ),
   );
 }

@@ -64,6 +64,9 @@ class SpendCap:
     ``spend`` finds the store's ledger when it is needed, since the store
     opens after this is built. A ledger that cannot be written raises from
     :meth:`hold`, so nothing is ever sent that was not counted.
+
+    ``kept_share`` of the limit is only for holds that ask for it
+    (``may_use_kept``): the menus of people with a pass (D103).
     """
 
     def __init__(
@@ -71,12 +74,14 @@ class SpendCap:
         limit_usd: float,
         spend: Callable[[], SpendRepository],
         *,
+        kept_share: float = 0.0,
         metrics: Metrics | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.limit_usd = limit_usd
         # Down, so the cap is never a millionth more than the setting.
         self._limit = math.floor(limit_usd * MICRO)
+        self._kept = math.ceil(self._limit * kept_share)
         self._spend = spend
         self._metrics = metrics if metrics is not None else Metrics()
         self._now = now
@@ -84,12 +89,15 @@ class SpendCap:
         # it, but Firestore makes contending transactions retry.
         self._turn = asyncio.Lock()
 
-    async def hold(self, usd: float) -> Hold | None:
+    async def hold(self, usd: float, *, may_use_kept: bool = False) -> Hold | None:
         """Holds ``usd`` of the month, or None when it does not fit."""
         hold = Hold(month_of(self._now()), micro_usd(usd))
         async with self._turn:
             result = await self._spend().reserve(
-                hold.month, hold.amount, limit=self._limit
+                hold.month,
+                hold.amount,
+                limit=self._limit,
+                kept=0 if may_use_kept else self._kept,
             )
         if result.near:
             self._metrics.count_facts_near_cap()

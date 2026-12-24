@@ -66,7 +66,7 @@ enum AuthFailureReason {
 final class AccountProfile {
   /// A profile with [nickname] (null until picked) shown unless
   /// [anonymous].
-  const new({required this.nickname, required this.anonymous});
+  const new({required this.nickname, required this.anonymous, this.menus});
 
   /// The profile of a new account: no nickname, anonymous.
   static const AccountProfile fresh = AccountProfile(
@@ -80,6 +80,10 @@ final class AccountProfile {
   /// Whether the user's contributions show as anonymous.
   final bool anonymous;
 
+  /// What the account may still open (architecture.md D103), or null while
+  /// the backend counts nothing.
+  final MenusLeft? menus;
+
   /// The profile read from the route's JSON body, or null when [json] is
   /// not that shape.
   static AccountProfile? tryFrom(Object? json) {
@@ -88,18 +92,77 @@ final class AccountProfile {
     final anonymous = json['anonymous'];
     if (nickname != null && nickname is! String) return null;
     if (anonymous is! bool) return null;
-    return AccountProfile(nickname: nickname as String?, anonymous: anonymous);
+    return AccountProfile(
+      nickname: nickname as String?,
+      anonymous: anonymous,
+      menus: MenusLeft.tryFrom(json['menus']),
+    );
   }
 
   @override
   bool operator ==(Object other) =>
       other is AccountProfile &&
       other.nickname == nickname &&
-      other.anonymous == anonymous;
+      other.anonymous == anonymous &&
+      other.menus == menus;
 
   @override
-  int get hashCode => Object.hash(nickname, anonymous);
+  int get hashCode => Object.hash(nickname, anonymous, menus);
 }
+
+/// How many new menus an account may still open (architecture.md D103), as
+/// the backend counts them.
+@immutable
+final class MenusLeft {
+  /// [left] of [limit], with a pass until [passUntil].
+  const new({
+    required this.limit,
+    required this.left,
+    this.passUntil,
+    this.againOn,
+  });
+
+  /// How many there are in all, or in this part of the pass.
+  final int limit;
+
+  /// How many of them are left.
+  final int left;
+
+  /// The last day of the pass, or null with no pass.
+  final DateTime? passUntil;
+
+  /// The day the pass's next menus come, or null when it has no more.
+  final DateTime? againOn;
+
+  /// What [json] says, or null when it is not that shape.
+  static MenusLeft? tryFrom(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final limit = json['limit'];
+    final left = json['left'];
+    if (limit is! int || left is! int) return null;
+    return MenusLeft(
+      limit: limit,
+      left: left,
+      passUntil: dayFrom(json['pass_until']),
+      againOn: dayFrom(json['again_on']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenusLeft &&
+      other.limit == limit &&
+      other.left == left &&
+      other.passUntil == passUntil &&
+      other.againOn == againOn;
+
+  @override
+  int get hashCode => Object.hash(limit, left, passUntil, againOn);
+}
+
+/// The day the backend wrote as `YYYY-MM-DD`, or null.
+DateTime? dayFrom(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;
 
 /// Why an account request to Komeet's backend did not succeed.
 enum AccountFailureReason {
@@ -145,6 +208,15 @@ enum AccountFailureReason {
   /// own app (401 `appCheckRequired`, architecture.md D52) and this device
   /// could not give it. The person stays signed in.
   appNotVerified,
+
+  /// Nobody made this code for a pass (404 `passCodeUnknown`).
+  passCodeUnknown,
+
+  /// The code was used already (409 `passCodeUsed`).
+  passCodeUsed,
+
+  /// The code waited too long and opens nothing (410 `passCodeEnded`).
+  passCodeEnded,
 
   /// Any other answer.
   badResponse,

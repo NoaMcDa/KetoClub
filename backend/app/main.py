@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.accounts.identity import identity_provider_for
+from app.accounts.passes import pass_repository_for
 from app.accounts.users import user_repository_for
 from app.config import Settings, get_settings
 from app.confirmations.repository import confirmation_repository_for
@@ -57,6 +58,7 @@ from app.routers import (
     menus,
     moderation_admin,
     moderation_reminder,
+    pass_codes,
     places,
     reports,
     restaurants,
@@ -79,6 +81,7 @@ from app.services.ip_rate_limit import (
     IP_RATE_LIMIT_PER_MINUTE,
     IpRateLimitMiddleware,
 )
+from app.services.menu_allowance import KEPT_FOR_PASSES
 from app.services.metrics import Metrics
 from app.services.places import GEOCODER_BASE_URL, redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
@@ -225,6 +228,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine = store.engine
         # The contributors' own records (D50), in the same store.
         app.state.users = user_repository_for(store)
+        # The accounts' new menus and passes (D103), in the same store.
+        app.state.passes = pass_repository_for(store)
         # The dish confirmations' counts and marks (#656), in the same store.
         app.state.confirmations = confirmation_repository_for(store)
         # The review queue and its log (#660), in the same store.
@@ -342,6 +347,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.facts_spend = SpendCap(
         resolved_settings.FACTS_MONTHLY_BUDGET_USD,
         lambda: app.state.store.spend,
+        kept_share=KEPT_FOR_PASSES if resolved_settings.MENU_PASS else 0.0,
         metrics=app.state.metrics,
     )
     app.state.facts_extractor = extractor_for(
@@ -443,6 +449,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(reports.router, prefix="/v1")
     app.include_router(moderation_admin.router, prefix="/v1")
     app.include_router(deletions.router, prefix="/v1")
+    app.include_router(pass_codes.router, prefix="/v1")
     # The owner's daily 48-hour reminder (D63), called by Cloud Scheduler.
     app.include_router(moderation_reminder.router, prefix="/v1")
     app.include_router(suggestions.router, prefix="/v1")

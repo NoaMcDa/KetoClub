@@ -764,6 +764,7 @@ void main() {
             backendBase: backendBase,
             client: _UnreachableNetwork().client,
             connectivity: FakeConnectivity(),
+            token: () async => null,
             clock: FakeClock(DateTime.utc(2026, 12, 22)),
           );
       final backend = Uri.parse('https://api.ketoclub.test');
@@ -812,6 +813,7 @@ void main() {
         provider: null,
         client: network.client,
         connectivity: FakeConnectivity(),
+        token: () async => null,
         clock: FakeClock(DateTime.utc(2026, 12, 23)),
       );
       expect(service.answersKeto, isFalse);

@@ -10,6 +10,7 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/account_failure_copy.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/pass_code_sheet.dart';
 import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -67,7 +68,11 @@ class _AccountPanelState extends State<AccountPanel> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<AccountController>().restore());
+      if (!mounted) return;
+      final account = context.read<AccountController>();
+      unawaited(account.restore());
+      // Menus opened since the profile was read were counted (D103).
+      if (account.profile?.menus != null) unawaited(account.loadProfile());
     });
   }
 
@@ -108,7 +113,12 @@ class _AccountPanelState extends State<AccountPanel> {
       traversalEdgeBehavior: kModalTraversalEdgeBehavior,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.accountDeleteConfirmTitle),
-        content: Text(l10n.accountDeleteConfirmBody),
+        content: Text(
+          controller.profile?.menus?.passUntil == null
+              ? l10n.accountDeleteConfirmBody
+              : '${l10n.accountDeleteConfirmBody}\n\n'
+                    '${l10n.accountDeletePassLost}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -224,6 +234,7 @@ class _AccountPanelState extends State<AccountPanel> {
               ],
             ),
           ),
+        if (profile?.menus case final menus?) MenusLeftTile(menus: menus),
         SwitchListTile(
           key: accountAnonymousSwitchKey,
           title: Text(l10n.accountStayAnonymous),

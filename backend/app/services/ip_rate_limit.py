@@ -96,6 +96,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("POST", "/v1/confirmations"): "heavy",
     ("PUT", "/v1/me"): "heavy",
     ("DELETE", "/v1/me"): "heavy",
+    ("POST", "/v1/me/pass"): "heavy",
     # Heavy too: the operator's routes, reads included. One person uses
     # them, and each request is a try at ADMIN_TOKEN, so a guess spends
     # the tighter bucket (beside require_admin's own lock-out).
@@ -108,6 +109,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/admin/contributions/{contribution_id}"): "heavy",
     ("POST", "/v1/admin/contributions/{contribution_id}/review"): "heavy",
     ("GET", "/v1/admin/log"): "heavy",
+    ("POST", "/v1/admin/pass-codes"): "heavy",
     ("POST", "/v1/admin/contributions/{contribution_id}/author-trust"): "heavy",
     ("GET", "/v1/admin/trusted"): "heavy",
     ("DELETE", "/v1/admin/trusted/{handle}"): "heavy",

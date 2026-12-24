@@ -21,21 +21,29 @@ and their order are ``app.services.facts``'s. Failures:
 * 503 ``budgetSpent``: the month's money is used up.
 * 502 ``badResponse``: the model answered nothing usable.
 * 504 ``timeout``: it did not answer within ``FACTS_DEADLINE_SECONDS``.
+* 401 ``signInRequired`` or ``unauthorized``, and 403 ``tasteSpent`` or
+  ``passSpent``: only with ``MENU_PASS``, for a menu the server does not know
+  (:mod:`app.services.menu_allowance`, D103). The app then asks again with the
+  account's token; a menu that is known needs none, and the token of one is
+  not looked at. Without ``MENU_PASS`` the header is refused, as before.
 * 422 ``noDishesFound``, ``unsupportedLanguage`` and ``otherLanguage``, and
   413 ``payloadTooLarge`` past ``CLASSIFY_MAX_BODY_BYTES``: as
   ``POST /v1/classify``.
 """
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.accounts.dependencies import optional_authorization
 from app.errors import BackendError
 from app.facts_model.schema import FACTS_SCHEMA_VERSION
 from app.schemas import ErrorResponse, FactsRequest, FactsResponse, MenuFactsBody
 from app.services.auth import reject_authorization
 from app.services.diet_fit import keep_fit
 from app.services.facts import FactsContext, read_facts
+from app.services.menu_allowance import Diner
 from app.services.request_body import json_body_openapi, parse_body, read_menu_body
 
 logger = logging.getLogger("ketoclub.facts")
@@ -46,19 +54,24 @@ router = APIRouter()
 @router.post(
     "/facts",
     response_model=FactsResponse,
-    dependencies=[Depends(reject_authorization)],
     responses={
         status: {"model": ErrorResponse}
-        for status in (400, 413, 422, 429, 500, 502, 503, 504)
+        for status in (400, 401, 403, 413, 422, 429, 500, 502, 503, 504)
     },
     openapi_extra=json_body_openapi(FactsRequest),
 )
 async def menu_facts(
     request: Request,
     response: Response,
+    authorization: Annotated[str | None, Depends(optional_authorization)],
 ) -> FactsResponse:
     """The facts of the body's menu."""
-    context = FactsContext.of(request)
+    diner: Diner | None = None
+    if request.app.state.settings.MENU_PASS:
+        diner = Diner(request, authorization)
+    else:
+        reject_authorization(authorization)
+    context = FactsContext.of(request, diner)
     raw = await read_menu_body(request)
     body = parse_body(FactsRequest, raw)
     if (body.provider or "").casefold() != context.extractor.company.casefold():

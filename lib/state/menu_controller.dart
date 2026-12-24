@@ -172,6 +172,7 @@ final class MenuController extends ChangeNotifier {
   DietMenuReport? _dietReport;
 
   MenuFactsFailureReason? _factsFailure;
+  DateTime? _newMenusAgainOn;
 
   /// The name the visit history holds for the open venue; see
   /// [historyName].
@@ -267,9 +268,19 @@ final class MenuController extends ChangeNotifier {
     return answeredFromFacts ? _asksFacts : !judgedByPreferences;
   }
 
-  /// Why [menu] has no verdicts under [dietProfiles], or null.
-  MenuFactsFailureReason? get factsFailure =>
-      judgedByPreferences && _analysis == null ? _factsFailure : null;
+  /// Why [menu] has no verdicts under [dietProfiles], or null. For keto
+  /// alone, which the classifier answers instead, only a reason about the
+  /// person is given (architecture.md D103).
+  MenuFactsFailureReason? get factsFailure {
+    final reason = _factsFailure;
+    if (judgedByPreferences) return _analysis == null ? reason : null;
+    final limited = _asksFacts && !answeredFromFacts;
+    return limited && (reason?.limitsThePerson ?? false) ? reason : null;
+  }
+
+  /// The day the person may open new menus again, beside a [factsFailure]
+  /// that says they may not now; null when no day is known.
+  DateTime? get newMenusAgainOn => _newMenusAgainOn;
 
   /// What to show beside the verdict of the dish [dishId], or null for a
   /// verdict that is not by the preferences.
@@ -1657,6 +1668,7 @@ final class MenuController extends ChangeNotifier {
     final generation = _generation;
     _analysis = null;
     _factsFailure = null;
+    _newMenusAgainOn = null;
     _phase = LoadPhase.classifying;
     notifyListeners();
     final consentGiven = (await _settings.read()).estimationConsentGiven;
@@ -1669,8 +1681,9 @@ final class MenuController extends ChangeNotifier {
       case MenuFactsRead(:final facts):
         _menuFacts = facts;
         _judgeFacts(menu, facts);
-      case MenuFactsFailed(:final reason):
+      case MenuFactsFailed(:final reason, :final againOn):
         _factsFailure = reason;
+        _newMenusAgainOn = againOn;
     }
     if (_answersTheChoice) _settle();
   }

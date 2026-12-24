@@ -7,7 +7,8 @@ import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 
 /// The signed-in contributor's own profile on Komeet's backend
-/// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`.
+/// (architecture.md D50): `GET`, `PUT` and `DELETE /v1/me`, and
+/// `POST /v1/me/pass` (D103).
 ///
 /// Every method answers a sealed result and never throws.
 abstract interface class AccountClient {
@@ -23,6 +24,9 @@ abstract interface class AccountClient {
     required String? nickname,
     required bool anonymous,
   });
+
+  /// Opens a pass with [code], and answers the profile with it.
+  Future<ProfileResult> openPass(String code);
 
   /// Deletes the account: the profile and the Firebase user, on the
   /// backend.
@@ -93,6 +97,10 @@ final class NoAccountClient implements AccountClient {
   }) async => const ProfileFailed(AccountFailureReason.notConfigured);
 
   @override
+  Future<ProfileResult> openPass(String code) async =>
+      const ProfileFailed(AccountFailureReason.notConfigured);
+
+  @override
   Future<DeletionResult> delete() async =>
       const DeletionFailed(AccountFailureReason.notConfigured);
 }
@@ -101,12 +109,10 @@ final class NoAccountClient implements AccountClient {
 ///
 /// **The only client that sends an `Authorization` header** (D50): a
 /// fresh Firebase ID token from [AuthService.idToken] as `Bearer`, to
-/// `/v1/me` alone, and only while someone is signed in. Every other client
-/// still sends none. Like every backend client it also sends the install
-/// id, which the backend spends on its rate limit and drops. A [save], the
-/// one write the backend guards with App Check (D52), also carries the
-/// build's App Check token as [appCheckHeader], when there is one; a
-/// [read] and a [delete] never do.
+/// `/v1/me` and the pass under it, and only while someone is signed in. A
+/// [save] and an [openPass], the writes the backend guards with App Check
+/// (D52), also carry the build's App Check token as [appCheckHeader], when
+/// there is one; a [read] and a [delete] never do.
 ///
 /// Failure mapping:
 ///
@@ -126,7 +132,8 @@ final class NoAccountClient implements AccountClient {
 ///   and `503 notConfigured`: [AccountFailureReason.serverNotConfigured].
 ///   `503 identityUnavailable` or `appCheckUnavailable`:
 ///   [AccountFailureReason.identityUnavailable].
-///   `422` naming a nickname problem: that problem. Anything else, or a
+///   `422` naming a nickname problem: that problem. A code that opened
+///   nothing: the reason the backend names. Anything else, or a
 ///   body of another shape: [AccountFailureReason.badResponse].
 final class BackendAccountClient implements AccountClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
@@ -193,6 +200,21 @@ final class BackendAccountClient implements AccountClient {
   }
 
   @override
+  Future<ProfileResult> openPass(String code) async {
+    final sent = await _send(
+      'POST',
+      path: '/pass',
+      body: <String, Object?>{'code': code},
+      proveApp: true,
+    );
+    return switch (sent) {
+      final AccountFailureReason reason => ProfileFailed(reason),
+      final http.Response response => _profile(response),
+      _ => const ProfileFailed(AccountFailureReason.badResponse),
+    };
+  }
+
+  @override
   Future<DeletionResult> delete() async {
     final sent = await _send('DELETE');
     return switch (sent) {
@@ -209,6 +231,7 @@ final class BackendAccountClient implements AccountClient {
   /// came back as. [proveApp] adds the App Check token, when there is one.
   Future<Object> _send(
     String method, {
+    String path = '',
     Map<String, Object?>? body,
     bool proveApp = false,
   }) async {
@@ -232,7 +255,7 @@ final class BackendAccountClient implements AccountClient {
         bearer = value;
     }
     final appCheckToken = proveApp ? await _appCheck.token() : null;
-    final request = http.Request(method, _uri(base))
+    final request = http.Request(method, _uri(base, path))
       ..headers.addAll(<String, String>{
         'Accept': 'application/json',
         'Authorization': 'Bearer $bearer',
@@ -272,6 +295,9 @@ final class BackendAccountClient implements AccountClient {
       (401, 'appCheckRequired') => AccountFailureReason.appNotVerified,
       (401, _) => AccountFailureReason.signedOut,
       (429, _) => AccountFailureReason.rateLimited,
+      (404, 'passCodeUnknown') => AccountFailureReason.passCodeUnknown,
+      (409, 'passCodeUsed') => AccountFailureReason.passCodeUsed,
+      (410, 'passCodeEnded') => AccountFailureReason.passCodeEnded,
       (404, _) => AccountFailureReason.serverNotConfigured,
       (503, 'notConfigured') => AccountFailureReason.serverNotConfigured,
       (503, 'identityUnavailable') => AccountFailureReason.identityUnavailable,
@@ -294,11 +320,12 @@ final class BackendAccountClient implements AccountClient {
     }
   }
 
-  /// [base] with the route appended, whether or not it ends with a slash.
-  static Uri _uri(Uri base) {
-    final path = base.path.endsWith('/')
+  /// [base] with the route and [path] under it appended, whether or not it
+  /// ends with a slash.
+  static Uri _uri(Uri base, String path) {
+    final root = base.path.endsWith('/')
         ? base.path.substring(0, base.path.length - 1)
         : base.path;
-    return base.replace(path: '$path$_route');
+    return base.replace(path: '$root$_route$path');
   }
 }

@@ -207,10 +207,15 @@ class FactsExtractor(Protocol):
         ...
 
     async def extract(
-        self, dishes: Sequence[tuple[str, KetonDishInput]], *, deadline: float
+        self,
+        dishes: Sequence[tuple[str, KetonDishInput]],
+        *,
+        deadline: float,
+        may_use_kept: bool = False,
     ) -> Extraction:
         """Reads ``dishes`` (id and input, each id once) and answers by
-        ``deadline``, a ``time.monotonic`` moment."""
+        ``deadline``, a ``time.monotonic`` moment. ``may_use_kept``: the money
+        kept for people with a pass may pay for it (D103)."""
         ...
 
 
@@ -358,11 +363,15 @@ class ModelExtractor:
             ceiling_usd(self._entry, body, self._max_output, cached=self._cache),
         )
 
-    async def extract(self, dishes: Ask, *, deadline: float) -> Extraction:
+    async def extract(
+        self, dishes: Ask, *, deadline: float, may_use_kept: bool = False
+    ) -> Extraction:
         batches = list(self._batches(dishes))
         if self._cache and len(batches) > 1:
-            await self._warm_up(deadline)
-        first = await asyncio.gather(*(self._ask(b, deadline) for b in batches))
+            await self._warm_up(deadline, may_use_kept)
+        first = await asyncio.gather(
+            *(self._ask(b, deadline, may_use_kept) for b in batches)
+        )
         records = {k: v for asked in first for k, v in asked.records.items()}
         unsure = {k: v for asked in first for k, v in asked.unsure.items()}
         # Bad answers before lost ones: a lost dish is asked for again when
@@ -377,7 +386,7 @@ class ModelExtractor:
         if retry and time.monotonic() + wait + MIN_REQUEST_SECONDS < deadline:
             if wait:
                 await self._sleep(wait)
-            asked = await self._ask(retry, deadline)
+            asked = await self._ask(retry, deadline, may_use_kept)
             records.update(asked.records)
             unsure.update(asked.unsure)
             given_up = frozenset(asked.refused)
@@ -402,7 +411,7 @@ class ModelExtractor:
         if batch:
             yield batch
 
-    async def _ask(self, dishes: Ask, deadline: float) -> _Asked:
+    async def _ask(self, dishes: Ask, deadline: float, may_use_kept: bool) -> _Asked:
         """One batch: a slot, the hold, the request, the bill, the reply."""
         lost = [dish_id for dish_id, _ in dishes]
         try:
@@ -411,11 +420,13 @@ class ModelExtractor:
         except TimeoutError:
             return _Asked(lost=lost, failure="timeout", again=False)
         try:
-            return await self._paid(dishes, lost, deadline)
+            return await self._paid(dishes, lost, deadline, may_use_kept)
         finally:
             self._slots.release()
 
-    async def _paid(self, dishes: Ask, lost: list[str], deadline: float) -> _Asked:
+    async def _paid(
+        self, dishes: Ask, lost: list[str], deadline: float, may_use_kept: bool
+    ) -> _Asked:
         local = {f"d{n}": dish_id for n, (dish_id, _) in enumerate(dishes, start=1)}
         numbered = list(zip(local, (dish for _, dish in dishes), strict=True))
         outcome = await self._send(
@@ -423,6 +434,7 @@ class ModelExtractor:
             max_output=self._max_output,
             cached=self._cache and time.monotonic() < self._kept_until,
             deadline=deadline,
+            may_use_kept=may_use_kept,
         )
         if not isinstance(outcome, Outcome):
             return _Asked(lost=lost, failure=outcome, again=False)
@@ -436,7 +448,7 @@ class ModelExtractor:
             )
         return self._read(outcome.reply.text, local, dict(numbered))
 
-    async def _warm_up(self, deadline: float) -> None:
+    async def _warm_up(self, deadline: float, may_use_kept: bool) -> None:
         """Has the provider keep the instructions, unless it still does. Menus
         opened together do it once. A provider that answers and keeps nothing,
         or refuses, is not asked again."""
@@ -447,7 +459,11 @@ class ModelExtractor:
                     return
                 async with self._slots:
                     outcome = await self._send(
-                        WARM_UP_TEXT, max_output=1, cached=True, deadline=until
+                        WARM_UP_TEXT,
+                        max_output=1,
+                        cached=True,
+                        deadline=until,
+                        may_use_kept=may_use_kept,
                     )
         except TimeoutError:
             return
@@ -458,14 +474,21 @@ class ModelExtractor:
             logger.warning("facts instructions are not kept by the provider")
 
     async def _send(
-        self, user: str, *, max_output: int, cached: bool, deadline: float
+        self,
+        user: str,
+        *,
+        max_output: int,
+        cached: bool,
+        deadline: float,
+        may_use_kept: bool,
     ) -> Outcome | FactsFailure:
         """One request: the hold, the request, the bill. A failure means that
         nothing was sent."""
         body = self._body(user, max_output=max_output, cached=cached)
         try:
             hold = await self._cap.hold(
-                ceiling_usd(self._entry, body, max_output, cached=cached)
+                ceiling_usd(self._entry, body, max_output, cached=cached),
+                may_use_kept=may_use_kept,
             )
         except Exception as error:  # noqa: BLE001 - not counted, so not sent
             logger.warning("facts hold failed error=%s", type(error).__name__)

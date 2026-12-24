@@ -2,6 +2,7 @@
 /// preferences, and about a menu that could not be (D64).
 library;
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/dish_facts.dart';
 import 'package:ketoclub/models/menu_facts_failure.dart';
@@ -75,8 +76,16 @@ String dietNoteText(
 /// for each reason (architecture.md §10).
 String menuFactsFailureMessage(
   AppLocalizations l10n,
-  MenuFactsFailureReason reason,
-) => switch (reason) {
+  MenuFactsFailureReason reason, {
+  DateTime? againOn,
+}) => switch (reason) {
+  MenuFactsFailureReason.signInRequired => l10n.dietFactsSignInRequired,
+  MenuFactsFailureReason.tasteSpent => l10n.dietFactsTasteSpent,
+  MenuFactsFailureReason.passSpent when againOn != null =>
+    l10n.dietFactsPassSpentUntil(
+      DateFormat.yMMMd(l10n.localeName).format(againOn),
+    ),
+  MenuFactsFailureReason.passSpent => l10n.dietFactsPassSpent,
   MenuFactsFailureReason.notConfigured => l10n.dietFactsNotConfigured,
   MenuFactsFailureReason.budgetSpent => l10n.dietFactsBudgetSpent,
   MenuFactsFailureReason.consentWithheld => l10n.dietFactsConsentWithheld,

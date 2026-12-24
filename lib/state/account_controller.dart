@@ -189,6 +189,29 @@ class AccountController extends ChangeNotifier {
     }
   }
 
+  /// Opens a pass with [code] (architecture.md D103). Answers null when it is
+  /// open, else why not; a blank code is never sent.
+  Future<AccountFailureReason?> openPass(String code) async {
+    if (!isSignedIn) return AccountFailureReason.signedOut;
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) return AccountFailureReason.passCodeUnknown;
+    _busy = true;
+    _notify();
+    final result = await _client.openPass(trimmed);
+    _busy = false;
+    switch (result) {
+      case ProfileLoaded(:final profile):
+        _profile = profile;
+        _profileFailure = null;
+        _notify();
+        return null;
+      case ProfileFailed(:final reason):
+        if (reason == AccountFailureReason.signedOut) await _refused();
+        _notify();
+        return reason;
+    }
+  }
+
   /// Signs out on this device.
   Future<void> signOut() async {
     await _auth.signOut();

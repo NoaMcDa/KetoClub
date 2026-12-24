@@ -45,5 +45,8 @@ String accountFailureCopy(
   AccountFailureReason.nicknameReserved => l10n.accountFailureNicknameReserved,
   AccountFailureReason.nicknameRequired => l10n.accountFailureNicknameRequired,
   AccountFailureReason.appNotVerified => l10n.accountFailureAppNotVerified,
+  AccountFailureReason.passCodeUnknown => l10n.accountFailurePassCodeUnknown,
+  AccountFailureReason.passCodeUsed => l10n.accountFailurePassCodeUsed,
+  AccountFailureReason.passCodeEnded => l10n.accountFailurePassCodeEnded,
   AccountFailureReason.badResponse => l10n.accountFailureBadResponse,
 };
