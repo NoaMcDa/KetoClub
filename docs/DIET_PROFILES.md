@@ -2180,6 +2180,7 @@ which she asked the nutrition expert to confirm.
 | What the menu's own words settle | `backend/app/facts/menu_says.py`, `backend/app/facts/menu_words.py` |
 | The bread rule | `backend/app/facts/bread.py` (`with_bread`) |
 | The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
+| Dishes known by their name | `backend/app/facts/known_dishes.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
