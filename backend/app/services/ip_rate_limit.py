@@ -101,6 +101,7 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     # the tighter bucket (beside require_admin's own lock-out).
     ("GET", "/v1/admin/metrics"): "heavy",
     ("POST", "/v1/admin/seed-menus"): "heavy",
+    ("POST", "/v1/admin/deletions"): "heavy",
     ("GET", "/v1/admin/map-facts"): "heavy",
     ("POST", "/v1/admin/map-facts"): "heavy",
     ("GET", "/v1/admin/queue"): "heavy",

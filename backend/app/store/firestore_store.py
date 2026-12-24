@@ -871,6 +871,11 @@ class FirestoreMenus:
 
         return await self._documents.transaction(body)
 
+    async def held(self, source: str, platform_id: str) -> int:
+        path = restaurant_path(restaurant_id(source, platform_id))
+        found = (await self._documents.get_many([path]))[path]
+        return 0 if found is None else len(found.get("menus") or {})
+
     async def correct_place(
         self,
         source: str,
