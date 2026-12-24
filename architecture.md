@@ -2341,7 +2341,7 @@ earlier text: the file is the record of why.
 | D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
 | D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
 | D102 | [The privacy policy, the terms and a contact form that stands apart from the server](docs/decisions/D102.md) | In force; the owner approved the texts; nothing is deployed |
-| D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force on the server; the app's screen waits for the owner |
+| D103 | [A diner can report a dish that was marked wrong](docs/decisions/D103.md) | In force; nothing is deployed |
 
 ---
 
