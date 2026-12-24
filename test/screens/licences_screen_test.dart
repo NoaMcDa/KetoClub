@@ -202,6 +202,30 @@ void main() {
       expect(Directionality.of(tester.element(paragraph)), TextDirection.ltr);
     });
 
+    testWidgets("a package's name keeps its leading underscore first on a "
+        'Hebrew page', (tester) async {
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('he'),
+          home: const PackageLicencesScreen(
+            package: '_zeta',
+            entries: <LicenseEntry>[],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        tester.widget<Text>(find.text('_zeta')).textDirection,
+        TextDirection.ltr,
+      );
+    });
+
     testWidgets('builds nothing of its own before the first frame', (
       tester,
     ) async {
