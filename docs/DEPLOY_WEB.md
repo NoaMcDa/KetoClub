@@ -272,5 +272,7 @@ cd deploy/firebase-hosting
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 python3 -m unittest test_contact_rules
 ```
 
-Not checked: a message from a real browser to the real database, and whether
+Checked on 2026-12-24: a release build in headless Chrome, with every header of
+`build/firebase.json`, sent a message to Google's emulator on the same computer.
+Not checked: a message to the real database, and whether
 Google makes a database from the command line in a project with no card.
