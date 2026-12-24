@@ -1142,7 +1142,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String namePlaceOnMapNote(String date) {
-    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו.';
+    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו אחרי שהבעלים של Komeet יאשרו אותו.';
   }
 
   @override
@@ -2644,7 +2644,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'הבעלים של Komeet בודקים כל דיווח. הדיווח לא אומר עליכם דבר.';
+      'הבעלים של Komeet בודקים כל דיווח. נשמרים מה דיווחתם ומה הסיבה, ולא מי דיווח. אם אתם מחוברים ומדווחים על משפט של סועד, נשלח גם אישור ההתחברות שלכם, רק כדי לבדוק אם החשבון סומן כאמין.';
 
   @override
   String get reportReasonIncorrect => 'מקום, שם או תפריט שגויים';
@@ -3063,7 +3063,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'טיפים, דירוגים והצעות לשינוי נכנסים למפה המשותפת דרך החשבון שלך. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInPrivacy =>
@@ -3122,7 +3122,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'החשבון והכינוי שלך יימחקו מהשרת של Komeet, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+      'החשבון והכינוי שלך יימחקו מהשרת של Komeet, והמכשיר יתנתק מהחשבון. מה שתרמת, כמו הצעות, משפטים למלצר, דיווחים ומנות ששיתפת, נשאר, בלי שום דבר שמזהה אותך. הפרטים יכולים להישאר בגיבויים של Komeet עד 4 שבועות. לפי Google, המחיקה המלאה אצלה יכולה לקחת עד 180 יום. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
 
   @override
   String get accountDeleteConfirmAction => 'מחיקה';
@@ -3408,7 +3408,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. שום דבר שמזהה אתכם לא נשלח. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
+      'מוסיף אתכם לספירת הסועדים שהמנה עבדה להם. נשלחים המסעדה, המנה ומספר אקראי שנוצר במכשיר הזה, כדי שכל מכשיר ייספר פעם אחת. השם שלכם לא נשלח, ואחרי השליחה אי אפשר לבטל. פועל עד שתכבו אותו; המכשיר הזה זוכר את הבחירה שלכם.';
 
   @override
   String get dishConfirmPrivacyShared =>

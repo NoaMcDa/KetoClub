@@ -1138,7 +1138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namePlaceOnMapNote(String date) {
-    return 'This restaurant is already on the map with a menu from $date. Yours will replace it.';
+    return 'This restaurant is already on the map with a menu from $date. Yours will replace it after Komeet\'s owner approves it.';
   }
 
   @override
@@ -2638,7 +2638,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportSheetIntro =>
-      'Komeet\'s owner reviews every report. The report says nothing about you.';
+      'Komeet\'s owner reviews every report. What you reported and the reason are kept, not who reported it. If you are signed in and report a diner\'s line, your sign-in is sent too, only to check whether the account is marked as trusted.';
 
   @override
   String get reportReasonIncorrect => 'Wrong place, name or menu';
@@ -3065,7 +3065,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.';
+      'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.';
 
   @override
   String get accountSignInPrivacy =>
@@ -3126,7 +3126,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteConfirmBody =>
-      'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. What is saved on this device stays. It cannot be undone.';
+      'This deletes your account and your nickname from Komeet\'s server and signs you out. What you contributed, such as suggestions, waiter lines, reports and dishes you shared, stays, with nothing that names you. Your details can stay in Komeet\'s backups for up to 4 weeks. Google says that full deletion on its side can take up to 180 days. What is saved on this device stays. It cannot be undone.';
 
   @override
   String get accountDeleteConfirmAction => 'Delete';
@@ -3421,7 +3421,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishConfirmShareHint =>
-      'Adds you to the count of diners this dish worked for. Nothing that names you is sent. On until you turn it off; this device remembers your choice.';
+      'Adds you to the count of diners this dish worked for. The restaurant, the dish and a random number made on this device are sent, so that each device counts once. Your name is not sent, and a sent dish cannot be taken back. On until you turn it off; this device remembers your choice.';
 
   @override
   String get dishConfirmPrivacyShared =>
