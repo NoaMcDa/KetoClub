@@ -314,6 +314,46 @@ class FlutterFireHashesTest(unittest.TestCase):
             wh.flutterfire_hashes(Path("/nonexistent/package_config.json"))
 
 
+class CanvasKitTest(unittest.TestCase):
+    """KETOCLUB_CANVASKIT_CDN: Google's address serves CanvasKit."""
+
+    REVISION = "0123456789abcdef0123456789abcdef01234567"
+    FOLDER = f"https://www.gstatic.com/flutter-canvaskit/{REVISION}/"
+
+    def bootstrap(self, text: str) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "flutter_bootstrap.js"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_the_policy_allows_this_builds_folder_and_no_more(self) -> None:
+        source = wh.canvaskit_source(
+            self.bootstrap(
+                f'E("{wh.CANVASKIT_CDN}",r);b={{"engineRevision":"{self.REVISION}"}}'
+            )
+        )
+        self.assertEqual(self.FOLDER, source)
+        d = directives(wh.policy(BASE, [], source))
+        for name in ("script-src", "connect-src"):
+            with self.subTest(name):
+                google = [s for s in d[name] if "www.gstatic.com" in s]
+                self.assertEqual([self.FOLDER], google)
+
+    def test_a_build_that_serves_its_own_stops(self) -> None:
+        for text in (
+            "",
+            f'"{wh.CANVASKIT_CDN}" {{"engineRevision":"{self.REVISION}",'
+            '"useLocalCanvasKit":true}',
+            f'"{wh.CANVASKIT_CDN}" {{"engineRevision":"main"}}',
+            f'{{"engineRevision":"{self.REVISION}"}}',
+        ):
+            with self.subTest(text), self.assertRaises(wh.ConfigError):
+                wh.canvaskit_source(self.bootstrap(text))
+        with self.assertRaises(wh.ConfigError):
+            wh.canvaskit_source(Path("/nonexistent/flutter_bootstrap.js"))
+
+
 class MainTest(unittest.TestCase):
     def test_writes_the_file_and_fails_without_a_backend(self) -> None:
         import os
