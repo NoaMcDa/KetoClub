@@ -2324,6 +2324,7 @@ earlier text: the file is the record of why.
 | D89 | [What to say of a dish that the menu describes only in part](docs/decisions/D89.md) | In force; off by default with the facts engine |
 | D90 | [What the reader of a dish is not sure of is asked](docs/decisions/D90.md) | In force; off by default with the facts engine |
 | D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
+| D92 | [A pizza whose cheese is not named does not fit lactose free](docs/decisions/D92.md) | In force; off by default with the facts engine |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
 
 ---
