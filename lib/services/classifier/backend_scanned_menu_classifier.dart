@@ -57,7 +57,7 @@ import 'package:ketoclub/utils/constants.dart';
 /// was too small to read well (issue #565); they become
 /// [ScannedMenuRead.tooSmallPages]; and in `unreadPages`, the pages
 /// nothing was read from, which become [ScannedMenuRead.unreadPages]; and
-/// in `doubtfulPages`, the pages a dish may be missing from (D105).
+/// in `doubtfulPages`, the pages a dish may be missing from (D106).
 /// Older servers send none of these. A scan with no dish may say why
 /// (issue #588): 422 `tooSmall` or `noText` become
 /// [MenuAnalysisFailureReason.noDishesFound] with a [ScanReadProblem].

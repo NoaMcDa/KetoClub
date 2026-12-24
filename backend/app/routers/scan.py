@@ -23,7 +23,7 @@ then the structurer, then the analysis cache, Keton and the rule engine
 optional ``tooSmallPages`` (#565), present only when not empty, lists the
 pages (from 1) whose photograph was too small to read well, and the optional
 ``unreadPages``, likewise, the pages nothing was read from, and
-``doubtfulPages`` the pages on which a dish may be missing (D105). Pages that
+``doubtfulPages`` the pages on which a dish may be missing (D106). Pages that
 needed Tesseract when the server has none, with nothing else read, are 503
 ``notConfigured`` (the app says reading photographs is not available yet,
 #557); pages with no dish in them are 422 ``noDishesFound``, or, where the

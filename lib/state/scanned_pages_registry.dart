@@ -78,7 +78,7 @@ final class ScannedPagesRegistry {
   /// one would exceed [capacity]. [tooSmallPages] are the pages the server
   /// found too small to read well, [unreadPages] those nothing was read
   /// from (issue #565) and [doubtfulPages] those a dish may be missing
-  /// from (D105), kept and forgotten with the scan.
+  /// from (D106), kept and forgotten with the scan.
   void put(
     VenueRef ref,
     ScannedMenu scan, {
@@ -121,7 +121,7 @@ final class ScannedPagesRegistry {
   /// no pages for [ref].
   List<int> unreadPages(VenueRef ref) => _unread[ref] ?? const <int>[];
 
-  /// The pages of [ref]'s scan that a dish may be missing from (D105),
+  /// The pages of [ref]'s scan that a dish may be missing from (D106),
   /// numbered from 1; empty when the server saw no sign of it, or when
   /// [get] holds no pages for [ref].
   List<int> doubtfulPages(VenueRef ref) => _doubtful[ref] ?? const <int>[];

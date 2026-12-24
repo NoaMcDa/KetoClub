@@ -57,7 +57,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
 
   /// The pages (numbered from 1) that were read, but show a sign that a
   /// dish is missing: a price with no name, a hole between two dishes
-  /// (D105). Never also in the other two lists. Empty for most scans.
+  /// (D106). Never also in the other two lists. Empty for most scans.
   final List<int> doubtfulPages;
 
   /// The job judging the dishes past the server's limit, queued when it

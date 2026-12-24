@@ -99,7 +99,7 @@ void main() {
     });
 
     test('keeps the pages a dish may be missing from, and forgets them with '
-        'the scan (D105)', () {
+        'the scan (D106)', () {
       // Arrange
       final registry = ScannedPagesRegistry()
         ..put(_ref('a'), _scan(1), doubtfulPages: const <int>[2]);

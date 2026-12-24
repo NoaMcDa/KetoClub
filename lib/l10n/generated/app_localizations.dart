@@ -2735,7 +2735,7 @@ abstract class AppLocalizations {
   /// **'Part of this photo was hard to read, so a dish may be missing here. Check the menu itself, or take the photo again.'**
   String get scannedMenuPhotoDoubtful;
 
-  /// Some pages of a scan were read, but show a sign that a dish is missing, such as a price with no name (D105). pages is their numbers, already joined.
+  /// Some pages of a scan were read, but show a sign that a dish is missing, such as a price with no name (D106). pages is their numbers, already joined.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{Part of page {pages} was hard to read, so a dish may be missing here. Check the menu itself, or take the page again.} other{Parts of pages {pages} were hard to read, so dishes may be missing here. Check the menu itself, or take the pages again.}}'**

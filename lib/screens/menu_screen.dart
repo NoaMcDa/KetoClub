@@ -1442,7 +1442,7 @@ class _MenuScreenState extends State<MenuScreen> {
       ? widget.scannedPages?.unreadPages(widget.ref) ?? const <int>[]
       : const <int>[];
 
-  /// The pages of this scan a dish may be missing from (D105), while its
+  /// The pages of this scan a dish may be missing from (D106), while its
   /// pages are still in memory; empty otherwise.
   List<int> get _doubtfulPages => widget.ref.source == MenuSource.scan
       ? widget.scannedPages?.doubtfulPages(widget.ref) ?? const <int>[]
@@ -2135,7 +2135,7 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
       );
     }
-    // Pages that were read, but show a sign that a dish is missing (D105):
+    // Pages that were read, but show a sign that a dish is missing (D106):
     // the menu would otherwise read as if it were whole.
     final doubtful = _doubtfulPages;
     if (doubtful.isNotEmpty) {

@@ -405,7 +405,7 @@ void main() {
       );
     });
 
-    test('carries the pages a dish may be missing from (D105)', () async {
+    test('carries the pages a dish may be missing from (D106)', () async {
       // Arrange
       final menu = _menuOf(1);
       final body = jsonEncode(<String, Object?>{

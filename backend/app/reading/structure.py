@@ -19,7 +19,7 @@ module reads the layout instead of the text, in seven steps per page:
    kept as a *lone price*: it closes the dish above it. On a photograph,
    where prices stand in a column, a price joins the name level with it
    however far that is, and a scrap in the column (``4`` for ``84``) marks
-   its name as priced and is then dropped (D105).
+   its name as priced and is then dropped (D106).
 3. **Two languages.** On a page that holds Hebrew, Hebrew is the menu's
    language. A Latin segment level with a Hebrew one (``SALMON 51 סלמון``)
    is that segment's translation and is dropped, as is the Latin half of a
@@ -38,7 +38,7 @@ module reads the layout instead of the text, in seven steps per page:
    one does (a PDF's fonts), and the first line is the name. On a photograph
    an unpriced line set like the priced names, larger or further from the
    line above, is a name whose price was lost, and one set like their
-   descriptions is a description (:mod:`app.reading.rhythm`, D105). The
+   descriptions is a description (:mod:`app.reading.rhythm`, D106). The
    other lines are the description, joined. A heading is a short unpriced line
    that ends with ``:``, is a section's name or the menu's title
    (:func:`app.keto.text_menu.is_section_name`: ``מנות ראשונות``,
@@ -114,7 +114,7 @@ PRICE_REACH_X: Final = 0.75
 table's price column can sit across the page from a short name)."""
 
 PRICE_COLUMN_MIN: Final = 3
-"""This many prices one above the other are a price column (D105)."""
+"""This many prices one above the other are a price column (D106)."""
 
 PRICE_COLUMN_SLACK: Final = 0.75
 """Prices are one above the other when their left or right edges are at most
@@ -266,7 +266,7 @@ class _Seg:
     lone_price: bool = False
     damaged_price: bool = False
     """What is left of a price that was not read whole (``84`` read as
-    ``4``, D105): on the segment that holds it, and on the text it was
+    ``4``, D106): on the segment that holds it, and on the text it was
     joined to. It says a price stands there, never which."""
     trailing_number: list[Word] = field(default_factory=list)
     """A bare number cut off the segment's end as its price, kept in case
@@ -526,7 +526,7 @@ def _price_slope(words: Sequence[Word]) -> float | None:
     """The slope of a page whose lines are too short to show it, from its
     column of prices: a page tilted by an angle leans its columns by the same
     one. ``None`` when the page has no straight column of at least
-    :data:`PRICE_SLOPE_MIN` prices (D105)."""
+    :data:`PRICE_SLOPE_MIN` prices (D106)."""
     prices = [word for word in words if is_price_token(word.text)][:MAX_SLOPE_PRICES]
     lean = [
         (b.x0 - a.x0) / (b.center_y - a.center_y)
@@ -946,7 +946,7 @@ def join_prices(
     docstring, step 2); a price nothing claims stays a lone price. On a
     photographed page (not ``styled``) a short scrap that stands in a column
     of prices is a price that was not read whole: the text level with it is
-    marked as priced and the scrap is dropped (D105)."""
+    marked as priced and the scrap is dropped (D106)."""
     columns = [] if styled else [seg for seg in segs if seg.lone_price]
     scraps = [
         seg
@@ -1421,7 +1421,7 @@ class _PageStats:
     priced_page: bool
     name_size: float
     rhythm: Rhythm = Rhythm()
-    """How a photographed page sets its names apart (D105)."""
+    """How a photographed page sets its names apart (D106)."""
     colon_names: bool = False
     """Whether the page prints its dish names ``Name:`` (#633): then a
     colon marks a dish's name, not a heading."""
@@ -1533,7 +1533,7 @@ def _with_descriptions(
 ) -> list[list[_Line]]:
     """``paragraphs`` of a photographed page, one that starts with a line set
     like a description right under a priced name joined to it: the gap was
-    the page's bend, not a new dish (D105)."""
+    the page's bend, not a new dish (D106)."""
     joined: list[list[_Line]] = []
     for paragraph in paragraphs:
         first = paragraph[0]
@@ -1606,7 +1606,7 @@ def _is_heading(
 def _is_name_without_price(line: _Line, after: _Line | None, stats: _PageStats) -> bool:
     """Whether an unpriced line of a photographed page is a dish whose price
     was not read, and no heading: its letters are the size of the names', and
-    the line under it is set like a description (D105)."""
+    the line under it is set like a description (D106)."""
     return (
         after is not None
         and not after.priced
@@ -1765,7 +1765,7 @@ class _Reader:
                 starts = True
             elif set_like is not None and not line.priced:
                 # A photographed name whose price was lost starts its own
-                # dish, and a short description does not (D105).
+                # dish, and a short description does not (D106).
                 starts = set_like
             elif (
                 name_like is None
@@ -2088,7 +2088,7 @@ holds a few hundred, and the work grows with their square."""
 
 def doubtful_pages(pages: Iterable[PageWords]) -> list[int]:
     """The numbers of the photographed pages, ascending and each once, on
-    which a dish may be missing although the page was read (D105). They are
+    which a dish may be missing although the page was read (D106). They are
     pages that price their dishes, on which
 
     * a price stands beside no text, so its dish's name was not read; or

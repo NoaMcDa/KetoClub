@@ -535,7 +535,7 @@ class ScannedMenuResponse(WireModel):
     photograph was too small to read well (:mod:`app.reading.readable`);
     ``unreadPages`` the pages nothing was read from (a failed or timed-out
     reading, an undecodable picture, no Tesseract, past the OCR cap);
-    ``doubtfulPages`` (D105) the pages that were read, but show a sign that a
+    ``doubtfulPages`` (D106) the pages that were read, but show a sign that a
     dish is missing (:func:`app.reading.structure.doubtful_pages`).
     """
 

@@ -44,7 +44,7 @@ failed, timed out or found no word on a big enough picture, the picture
 could not be decoded, none is configured, or the page was past the OCR
 cap. A page in ``unread_pages`` is never also in ``too_small_pages``
 (:func:`page_marks`). Of the other pages it names those that show a sign that
-a dish is missing (:func:`app.reading.structure.doubtful_pages`, D105).
+a dish is missing (:func:`app.reading.structure.doubtful_pages`, D106).
 
 **One scan's time** (#764). A scan has ``SCAN_DEADLINE_SECONDS`` from when
 it starts to wait until it is read. It waits for the reader at most

@@ -1,4 +1,4 @@
-"""A dish whose price Tesseract damaged or lost is still a dish (D105). Every
+"""A dish whose price Tesseract damaged or lost is still a dish (D106). Every
 menu here is invented, and its words are placed as Tesseract boxes them: the
 ink only, so ``ק`` hangs below its line and ``ל`` stands above it."""
 

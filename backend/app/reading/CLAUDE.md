@@ -21,7 +21,7 @@ into a menu, which is judged like pasted text.
   page has broken others before.
 - On a photograph a name whose price was lost is known by how the page sets its other
   names (`rhythm.py`), and a page that may miss a dish is named in `doubtfulPages`
-  (D105). A scrap of a price is never turned into a price.
+  (D106). A scrap of a price is never turned into a price.
 - The log carries counts only, never a word of a menu. A test checks it.
 - `readable.py` says which photos were too small or hold no writing, so the app can
   ask for them again (#565). There is no second photo reader (D68).

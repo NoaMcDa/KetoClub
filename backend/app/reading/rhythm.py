@@ -1,5 +1,5 @@
 """How a photographed page sets its dish names apart from their descriptions
-(D105).
+(D106).
 
 A photograph gives no fonts, so the structurer knows a dish's name by its
 price. When Tesseract loses the price (``84`` read as ``4``, or not read at

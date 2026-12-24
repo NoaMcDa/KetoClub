@@ -331,7 +331,7 @@ def test_a_page_a_dish_may_be_missing_from_is_named(app_client: TestClient) -> N
 
     assert response.status_code == 200
     body = response.json()
-    # The last price stands beside no name (D105).
+    # The last price stands beside no name (D106).
     assert body["doubtfulPages"] == [1]
     assert list(body) == ["menu", "analysis", "doubtfulPages"]
     assert [name for name, _, _ in _dishes(body)] == names[:-1]
