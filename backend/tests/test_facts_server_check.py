@@ -159,6 +159,48 @@ def test_the_money_stops_it(
     assert summary["billed_usd"] + summary["bill_unknown_usd"] <= 0.03
 
 
+def test_a_run_cut_short_keeps_what_it_paid_for(
+    dishes: Path, tmp_path: Path, upstream: respx.MockRouter
+) -> None:
+    model = FakeModel()
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if len(model.requests) == 2:
+            raise KeyboardInterrupt
+        return model(request)
+
+    upstream.post(URL).mock(side_effect=answer)
+    out = tmp_path / "out"
+
+    with pytest.raises(KeyboardInterrupt):
+        main(_real(dishes, out), ENV)
+
+    summary = _json(out / "summary.json")
+    records = _json(out / "records.json")["dishes"]
+    assert summary["stopped"] == "interrupted"
+    assert summary["read"] == len(records) >= 25
+    assert summary["billed_usd"] >= len(records) / 25 * 0.0002
+    # The third request was sent, and nobody learned its bill.
+    assert summary["bill_unknown_usd"] > 0
+    known = {i for ids in _json(out / "in/map.json").values() for i in ids.values()}
+    assert len(known) == 70
+
+
+def test_a_refused_request_costs_nothing_and_ends_the_run(
+    dishes: Path, tmp_path: Path, upstream: respx.MockRouter
+) -> None:
+    route = upstream.post(URL).respond(400, json={"error": {"message": "schema"}})
+    out = tmp_path / "out"
+
+    assert main([*_real(dishes, out), "--cache"], ENV) == 1
+
+    summary = _json(out / "summary.json")
+    assert len(route.calls) == 4  # the warm-up and the first menu's three
+    assert (summary["billed_usd"], summary["bill_unknown_usd"]) == (0, 0)
+    assert _json(out / "records.json")["dishes"] == {}
+    assert "schema" in _json(out / "raw/001.json")["body"]
+
+
 def test_a_laptop_can_lend_its_identity(
     dishes: Path, tmp_path: Path, upstream: respx.MockRouter
 ) -> None:
