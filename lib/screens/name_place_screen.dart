@@ -326,6 +326,8 @@ class _NamePlaceScreenState extends State<NamePlaceScreen> {
             ),
             const SizedBox(height: 8),
           ],
+          // The search often answers with a similar name in another city.
+          Text(l10n.namePlaceNotListedTip, style: theme.textTheme.bodySmall),
         ];
     }
   }

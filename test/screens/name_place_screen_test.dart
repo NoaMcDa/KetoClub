@@ -344,6 +344,47 @@ void main() {
         find.text(_l10n(tester).namePlaceNoMatch('Nowhere')),
         findsOneWidget,
       );
+      expect(find.text(_l10n(tester).namePlaceNotListedTip), findsNothing);
+    });
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('an empty answer in $locale suggests the English name and '
+          'the city', (tester) async {
+        // Arrange
+        final harness = _Harness();
+        await _pump(tester, harness, locale: locale);
+        await _type(tester, 'namePlaceName', 'Nowhere');
+
+        // Act
+        await _tapKey(tester, 'namePlaceSearch');
+
+        // Assert
+        final hebrew = locale.languageCode == 'he';
+        expect(
+          find.textContaining(hebrew ? 'באנגלית' : 'in English'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(hebrew ? 'את העיר' : 'the city'),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('places that match come with a tip for when none is right', (
+      tester,
+    ) async {
+      // Arrange
+      final harness = _Harness()..restaurants.queueFound([_vitrina]);
+      await _pump(tester, harness);
+      expect(find.text(_l10n(tester).namePlaceNotListedTip), findsNothing);
+      await _type(tester, 'namePlaceName', 'Vitrina');
+
+      // Act
+      await _tapKey(tester, 'namePlaceSearch');
+
+      // Assert
+      expect(find.text(_l10n(tester).namePlaceNotListedTip), findsOneWidget);
     });
 
     testWidgets('adds a place by hand from a name and a street', (

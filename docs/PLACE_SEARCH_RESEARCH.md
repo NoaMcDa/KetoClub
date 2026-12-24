@@ -30,7 +30,7 @@ the Tel Aviv names were found, and few in Jerusalem and Haifa** ("The sample of
 |---|---|---|---|---|---|
 | **Photon** (photon.komoot.io, OpenStreetMap) | 10 of 50 with the Hebrew name and the city (8 with the name alone), 12 with English names too | OpenStreetMap: 3,115 `amenity=restaurant`, 1,732 cafes, 1,687 fast food, for Israel and the Palestinian territories together | $0 | Public demo server: "You are welcome to use the API for your project as long as the number of requests stay in a reasonable limit. Extensive usage will be throttled or completely banned." No availability guarantee. No rate limit number is published. Answers `403` to Dart's default User-Agent (found in D28). Data is ODbL: credit "OpenStreetMap"; KetoClub's own data kept beside it is a "Collective Database", not share-alike | [GitHub README](https://github.com/komoot/photon) (copy 2026-10-24), [API docs](https://github.com/komoot/photon/blob/master/docs/api-v1.md) (copy 2026-11-25); counts: `docs/RESTAURANT_SOURCES.md` §3.1, measured 2026-12-08 on taginfo |
 | **Nominatim** (public OSM server) | 10 of 50 with the Hebrew name and the city | Same OpenStreetMap data as Photon | $0 | Hard limit **1 request a second for the whole app**, all users together. No autocomplete. App must send its own User-Agent or Referer. Must be possible to switch it off from the server side "without a software update". "Apps whose main function is geocoding must run their own instance". Bulk or periodic queries forbidden. ODbL attribution | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) (copy 2026-12-11), [search API](https://nominatim.org/release-docs/latest/api/Search/) (2026-12-12) |
-| **Overture Maps places**, as a file KetoClub searches itself | Not measured | 19,654 eating and drinking places with country `IL`, 12,354 of them `restaurant`; 96% with an address; 54% with confidence 0.7 or more | $0 (monthly public download; search runs on the backend or the device) | CDLA Permissive 2.0 (Meta, Microsoft), Apache 2.0 (Foursquare), CC0: may be stored, changed and shipped; no share-alike. Quality is uneven (Facebook pages: closed, duplicated or not restaurants) | `docs/RESTAURANT_SOURCES.md` §3.2, measured 2026-12-08 on release `2026-11-18.0`; licences read there from [Overture attribution](https://docs.overturemaps.org/attribution/) |
+| **Overture Maps places**, as a file KetoClub searches itself | 35 of 50 are in the file; 16 found by the name as typed, 30 when Hebrew and Latin letters are compared by sound | 19,654 eating and drinking places with country `IL`, 12,354 of them `restaurant`; 96% with an address; 54% with confidence 0.7 or more | $0 (monthly public download; search runs on the backend or the device) | CDLA Permissive 2.0 (Meta, Microsoft), Apache 2.0 (Foursquare), CC0: may be stored, changed and shipped; no share-alike. Quality is uneven (Facebook pages: closed, duplicated or not restaurants) | `docs/RESTAURANT_SOURCES.md` §3.2, measured 2026-12-08 on release `2026-11-18.0`; licences read there from [Overture attribution](https://docs.overturemaps.org/attribution/) |
 | **Google Places API (New)** (paid) | Not measured; best known coverage in Israel (not measured) | Not stated | **$0 up to the free caps.** Autocomplete sessions that end in a Place Details call: "currently free". Place Details Essentials (`location`, `formattedAddress`): 10,000 free a month, then **$5.00**. `displayName` is a Pro field: 5,000 free, then **$17.00**. Text Search Pro (needed for name, address, location): 5,000 free, then **$32.00**. A billing account is required | Place ids may be kept "indefinitely". Coordinates "for up to 30 consecutive calendar days". Must not "copy and save business names, addresses, or user reviews". Google Maps logo (or "Google Maps" text) beside results | [Pricing](https://developers.google.com/maps/billing-and-pricing/pricing) (copy 2026-12-11), [fields per SKU](https://developers.google.com/maps/documentation/places/web-service/data-fields) (copy 2026-12-11), [usage and billing](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing) (copy 2026-12-11), [policies](https://developers.google.com/maps/documentation/places/web-service/policies) (copy 2026-12-11) |
 | **Mapbox Search Box API** (the other paid service) | Not measured; Israel and Hebrew not mentioned on the pages read | Not stated | 500 sessions a month free, then **$3.00 per 1,000 sessions** ("introductory preview pricing"); requests: 50,000 free, then $1.00 per 1,000. Mapbox's Geocoding API has no restaurants: "The Geocoding v6 API no longer provides POI data" | Storage terms for Search Box results not found on the pages read. For the Geocoding API, temporary results "are not allowed to be cached"; permanent ones may be stored, cost $5.00 per 1,000 with no free tier, and need a card on file | [Mapbox pricing](https://www.mapbox.com/pricing) (copy 2026-12-11), [Search Box API](https://docs.mapbox.com/api/search/search-box/) (copy 2026-12-11), [Geocoding API](https://docs.mapbox.com/api/search/geocoding/) (copy 2026-12-11), [temporary vs permanent](https://docs.mapbox.com/help/dive-deeper/understand-temporary-vs-permanent-geocoding.md) (2026-12-12) |
 | **Wolt venue data** (phone only, D39) | Not measured; Wolt lists 334 venues around Herzliya alone (D27) | Name, address and `[longitude, latitude]` per venue, read on the phone (`WoltVenueMapper`) | $0 | Terms (updated 30 July 2026): "Wolt prohibits scraping or otherwise conducting any systematic retrieval of data"; the user will not "collect, use, copy, or transfer any information obtained from the Wolt Service without the consent of Wolt". D39 already removed every server-side Wolt fetch | [Wolt Israel terms](https://explore.wolt.com/en/isr/terms) (copy 2026-12-10); `architecture.md` D39 |
@@ -67,15 +67,14 @@ the Tel Aviv names were found, and few in Jerusalem and Haifa** ("The sample of
 - Photon's public server returns names in English, German, French and the
   local name ("The dumps contain names in English, German, French and local
   language", [README](https://github.com/komoot/photon)). It has no Hebrew
-  language; D28 sends `lang=default` for Hebrew. Whether a Hebrew query finds
-  a place whose `name` is English (and the other way round) was **not
-  tested**.
+  language; D28 sends `lang=default` for Hebrew. A Hebrew query
+  does not find a place named only in English (the sample below).
 - Nominatim's `namedetails=1` returns "a full list of names for the result",
   including language variants. Whether its search matches `name:he` was
   **not tested**.
-- Overture has a primary name and language-tagged common names; how many
-  Israeli records carry both a Hebrew and an English name was **not
-  checked**.
+- Overture has a primary name and language-tagged common names; on
+  2026-12-24 about two thirds of the 25,797 food places in Israel had a primary
+  name with Hebrew letters, and the rest had none.
 - Google and Mapbox: Hebrew support was not confirmed on the pages read.
 - Whatever the source, KetoClub's own place record should hold both a Hebrew
   and an English name field, filled from the source where it has one and by
@@ -142,18 +141,48 @@ What limits these numbers:
   and each was sent again. The proxy there closed them, so it says nothing about
   Photon or about a phone.
 
-**What to do next.** Adding a place by hand will be the usual way outside Tel Aviv, so
-that step matters as much as the search. Two free improvements: when a Hebrew search
-finds nothing, suggest typing the English name or the city; and search Overture's
-open file on the server, as recommended above. Its coverage on this sample is not
-measured. Adding a source needs the owner's decision.
+**What was done.** Adding a place by hand will be the usual way outside Tel Aviv, so
+that step matters as much as the search. When a search finds nothing, the app now
+suggests the name in the other language and adding the city. It says the same below the
+places it did find, because 29 of the 50 Hebrew names got some answer, often a similar
+name in another city.
+
+### The same names in Overture's file
+
+Measured on release `2026-12-16.0`, read straight from Overture's public bucket at no
+cost. The file has 25,797 places in Israel under "food and drink", a wider group than
+the 19,654 counted above. A place counts when its address in the file is the
+restaurant's own.
+
+| | Tel Aviv (17) | Jerusalem (17) | Haifa (16) | All (50) |
+|---|---|---|---|---|
+| Photon, the Hebrew name and the city, for comparison | 9 | 1 | 0 | 10 |
+| In Overture's file at all | 16 | 11 | 8 | 35 |
+| Found by the name as typed, among the first five | 5 | 4 | 7 | 16 |
+| Found when Hebrew and Latin letters are compared by sound | 12 | 10 | 8 | 30 |
+
+- **The file knows the places; the letters are the obstacle.** Most of the missed ones
+  are written in Latin letters only. So a search in this file must compare the sound
+  of the two scripts, or it gains little.
+- **The last row is optimistic.** The comparison by sound was a trial script, written
+  after its author had seen these names. New names will do somewhat worse.
+- One place was counted with a confidence of only 0.2 in the file, so a cut at 0.5
+  would lose it.
+- Closed places were not checked. The file marks almost none as closed.
+
+**What to do next.** Search this file on Komeet's own server, comparing by sound, and
+keep Photon for what it does not find. It costs nothing to download and needs no new
+service. It adds a data source, a file to refresh and a line of credit, so it needs the
+owner's decision.
 
 ## What remains unmeasured
 
-- **The same 50 names in Overture's file, Google and Mapbox**, and the English names
-  of the places that were not tried. Take a new sample of names with their addresses,
-  because the list is not kept in this public repository. Send at most one request a
-  second, and count as above.
+- **The same 50 names in Google and Mapbox**, and the English names of the places
+  that were not tried. Take a new sample of names with their addresses, because the
+  list is not kept in this public repository. Send at most one request a second, and
+  count as above.
+- How well comparing by sound does on names its author has not seen, and how often it
+  puts a wrong place first.
 - Photon's real throttling threshold for an app (no number is published).
 - Whether Mapbox Search Box covers Israeli restaurants or Hebrew, and whether
   its results may be stored.

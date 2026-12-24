@@ -1724,8 +1724,14 @@ abstract class AppLocalizations {
   /// No description provided for @namePlaceNoMatch.
   ///
   /// In en, this message translates to:
-  /// **'No place found for “{query}”. Check the spelling, or add it by hand.'**
+  /// **'No place found for “{query}”. Try its name in English or in Hebrew, or add the city after the name. You can also add the place by hand.'**
   String namePlaceNoMatch(String query);
+
+  /// Below the places a search found: the search often answers with a similar name in another city (docs/PLACE_SEARCH_RESEARCH.md).
+  ///
+  /// In en, this message translates to:
+  /// **'Not the right place? Try its name in English or in Hebrew, or add the city after the name.'**
+  String get namePlaceNotListedTip;
 
   /// No description provided for @namePlaceAttribution.
   ///
