@@ -2174,9 +2174,10 @@ which she asked the nutrition expert to confirm.
 | The bread rule | `backend/app/facts/bread.py` (`with_bread`) |
 | The rulings on dishes a menu describes only in part | `backend/app/facts/rulings.py` |
 | What a dish usually hides | `backend/app/facts/dish_table.py` (`with_usual`) |
+| What the reader was not sure of | `backend/app/facts/doubts.py` (`with_doubts`) |
 | The "no changes" line | `lib/utils/no_changes.dart` (`dishesWithNoChanges`) |
 | The extractor's instructions for the bake-off | `backend/app/facts_model/prompt.md` |
-| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md`, `docs/decisions/D89.md` |
+| The decisions | `docs/decisions/D64.md`, `docs/decisions/D77.md`, `docs/decisions/D78.md`, `docs/decisions/D80.md`, `docs/decisions/D89.md`, `docs/decisions/D90.md` |
 
 The package is pure: no web framework, no HTTP, no database. Nothing calls
 it yet. Keto is `app.model.decision.derive`, called and not copied; a test
