@@ -1,8 +1,6 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/account.dart';
+import 'package:ketoclub/services/account/account_requests.dart';
 import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 
@@ -105,227 +103,80 @@ final class NoAccountClient implements AccountClient {
       const DeletionFailed(AccountFailureReason.notConfigured);
 }
 
-/// [AccountClient] over Komeet's backend.
-///
-/// **The only client that sends an `Authorization` header** (D50): a
-/// fresh Firebase ID token from [AuthService.idToken] as `Bearer`, to
-/// `/v1/me` and the pass under it, and only while someone is signed in. A
-/// [save] and an [openPass], the writes the backend guards with App Check
-/// (D52), also carry the build's App Check token as [appCheckHeader], when
-/// there is one; a [read] and a [delete] never do.
-///
-/// Failure mapping:
-///
-/// - [baseUrl] null: [AccountFailureReason.notConfigured], no I/O.
-/// - No token: [AccountFailureReason.signedOut] when nobody is signed in,
-///   [AccountFailureReason.notConfigured] with no sign-in configuration,
-///   [AccountFailureReason.backendUnreachable] when Firebase could not be
-///   reached, [AccountFailureReason.badResponse] otherwise. Nothing is
-///   sent.
-/// - A thrown `ClientException` or the like:
-///   [AccountFailureReason.backendUnreachable]; a timeout:
-///   [AccountFailureReason.timeout].
-/// - `401 appCheckRequired`: [AccountFailureReason.appNotVerified], and
-///   the person stays signed in. Any other `401`:
-///   [AccountFailureReason.signedOut]. `429`:
-///   [AccountFailureReason.rateLimited]. `404` (the routes switched off)
-///   and `503 notConfigured`: [AccountFailureReason.serverNotConfigured].
-///   `503 identityUnavailable` or `appCheckUnavailable`:
-///   [AccountFailureReason.identityUnavailable].
-///   `422` naming a nickname problem: that problem. A code that opened
-///   nothing: the reason the backend names. Anything else, or a
-///   body of another shape: [AccountFailureReason.badResponse].
+/// [AccountClient] over Komeet's backend: the profile routes, sent through
+/// [AccountRequests], which says what goes with each and what a failure
+/// reads as. A [save] and an [openPass], the writes here that the backend
+/// guards with App Check (D52), carry the build's App Check token; a [read]
+/// and a [delete] never do.
 final class BackendAccountClient implements AccountClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
   /// with tokens from [authService] and, on a [save], an App Check
   /// token from [appCheck] (none by default), each read per request.
   new({
     required http.Client client,
-    required this.baseUrl,
+    required Uri? baseUrl,
     required AuthService authService,
     AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
-    this.timeout = const Duration(seconds: 20),
-  })
-    // The fields are private and the parameters are not.
-    // ignore: prefer_initializing_formals
-    : _client = client,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _appCheck = appCheck,
-       // Same reason as above.
-       // ignore: prefer_initializing_formals
-       _authService = authService;
+    Duration timeout = const Duration(seconds: 20),
+  }) : _requests = AccountRequests(
+         client: client,
+         baseUrl: baseUrl,
+         authService: authService,
+         appCheck: appCheck,
+         timeout: timeout,
+       );
 
-  /// Komeet's backend, or null when this build has none.
-  final Uri? baseUrl;
-
-  /// How long one request waits.
-  final Duration timeout;
-
-  final http.Client _client;
-  final AuthService _authService;
-  final AppCheckTokenProvider _appCheck;
+  final AccountRequests _requests;
 
   /// The route's path, named once.
   static const String _route = '/v1/me';
 
   @override
-  bool get isConfigured => baseUrl != null;
+  bool get isConfigured => _requests.isConfigured;
 
   @override
-  Future<ProfileResult> read() async {
-    final sent = await _send('GET');
-    return switch (sent) {
-      final AccountFailureReason reason => ProfileFailed(reason),
-      final http.Response response => _profile(response),
-      _ => const ProfileFailed(AccountFailureReason.badResponse),
-    };
-  }
+  Future<ProfileResult> read() async =>
+      _profile(await _requests.send('GET', _route));
 
   @override
   Future<ProfileResult> save({
     required String? nickname,
     required bool anonymous,
-  }) async {
-    final sent = await _send(
+  }) async => _profile(
+    await _requests.send(
       'PUT',
+      _route,
       body: <String, Object?>{'nickname': nickname, 'anonymous': anonymous},
       proveApp: true,
-    );
-    return switch (sent) {
-      final AccountFailureReason reason => ProfileFailed(reason),
-      final http.Response response => _profile(response),
-      _ => const ProfileFailed(AccountFailureReason.badResponse),
-    };
-  }
+    ),
+  );
 
   @override
-  Future<ProfileResult> openPass(String code) async {
-    final sent = await _send(
+  Future<ProfileResult> openPass(String code) async => _profile(
+    await _requests.send(
       'POST',
-      path: '/pass',
+      '$_route/pass',
       body: <String, Object?>{'code': code},
       proveApp: true,
-    );
-    return switch (sent) {
-      final AccountFailureReason reason => ProfileFailed(reason),
-      final http.Response response => _profile(response),
-      _ => const ProfileFailed(AccountFailureReason.badResponse),
-    };
-  }
+    ),
+  );
 
   @override
-  Future<DeletionResult> delete() async {
-    final sent = await _send('DELETE');
-    return switch (sent) {
-      final AccountFailureReason reason => DeletionFailed(reason),
-      final http.Response response
-          when response.statusCode == 204 || response.statusCode == 200 =>
-        const AccountDeleted(),
-      final http.Response response => DeletionFailed(_failure(response)),
-      _ => const DeletionFailed(AccountFailureReason.badResponse),
-    };
-  }
+  Future<DeletionResult> delete() async =>
+      switch (await _requests.send('DELETE', _route)) {
+        AccountAnswered() => const AccountDeleted(),
+        AccountRefused(:final reason) => DeletionFailed(reason),
+      };
 
-  /// One request: the response, or the [AccountFailureReason] it never
-  /// came back as. [proveApp] adds the App Check token, when there is one.
-  Future<Object> _send(
-    String method, {
-    String path = '',
-    Map<String, Object?>? body,
-    bool proveApp = false,
-  }) async {
-    final base = baseUrl;
-    if (base == null) return AccountFailureReason.notConfigured;
-    final token = await _authService.idToken();
-    final String bearer;
-    switch (token) {
-      case NoIdToken(:final reason):
-        return switch (reason) {
-          AuthFailureReason.signedOut => AccountFailureReason.signedOut,
-          AuthFailureReason.notConfigured => AccountFailureReason.notConfigured,
-          AuthFailureReason.network => AccountFailureReason.backendUnreachable,
-          AuthFailureReason.cancelled ||
-          AuthFailureReason.rejected ||
-          AuthFailureReason.unsupported ||
-          AuthFailureReason.popupBlocked ||
-          AuthFailureReason.failed => AccountFailureReason.badResponse,
-        };
-      case IdToken(:final value):
-        bearer = value;
+  static ProfileResult _profile(AccountAnswer answer) {
+    switch (answer) {
+      case AccountRefused(:final reason):
+        return ProfileFailed(reason);
+      case AccountAnswered(:final json):
+        final profile = AccountProfile.tryFrom(json);
+        return profile == null
+            ? const ProfileFailed(AccountFailureReason.badResponse)
+            : ProfileLoaded(profile);
     }
-    final appCheckToken = proveApp ? await _appCheck.token() : null;
-    final request = http.Request(method, _uri(base, path))
-      ..headers.addAll(<String, String>{
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $bearer',
-        appCheckHeader: ?appCheckToken,
-      });
-    if (body != null) {
-      request
-        ..headers['Content-Type'] = 'application/json'
-        ..bodyBytes = utf8.encode(jsonEncode(body));
-    }
-    try {
-      final streamed = await _client.send(request).timeout(timeout);
-      return await http.Response.fromStream(streamed).timeout(timeout);
-    } on TimeoutException {
-      return AccountFailureReason.timeout;
-    } on Exception {
-      // http.ClientException and what IOClient lets through unwrapped;
-      // `services/` may not import dart:io to name them.
-      return AccountFailureReason.backendUnreachable;
-    }
-  }
-
-  static ProfileResult _profile(http.Response response) {
-    if (response.statusCode != 200) {
-      return ProfileFailed(_failure(response));
-    }
-    final profile = AccountProfile.tryFrom(_decode(response.bodyBytes));
-    return profile == null
-        ? const ProfileFailed(AccountFailureReason.badResponse)
-        : ProfileLoaded(profile);
-  }
-
-  static AccountFailureReason _failure(http.Response response) {
-    final decoded = _decode(response.bodyBytes);
-    final reason = decoded is Map<String, Object?> ? decoded['reason'] : null;
-    return switch ((response.statusCode, reason)) {
-      (401, 'appCheckRequired') => AccountFailureReason.appNotVerified,
-      (401, _) => AccountFailureReason.signedOut,
-      (429, _) => AccountFailureReason.rateLimited,
-      (404, 'passCodeUnknown') => AccountFailureReason.passCodeUnknown,
-      (409, 'passCodeUsed') => AccountFailureReason.passCodeUsed,
-      (410, 'passCodeEnded') => AccountFailureReason.passCodeEnded,
-      (404, _) => AccountFailureReason.serverNotConfigured,
-      (503, 'notConfigured') => AccountFailureReason.serverNotConfigured,
-      (503, 'identityUnavailable') => AccountFailureReason.identityUnavailable,
-      (503, 'appCheckUnavailable') => AccountFailureReason.identityUnavailable,
-      (422, 'nicknameTooShort') => AccountFailureReason.nicknameTooShort,
-      (422, 'nicknameTooLong') => AccountFailureReason.nicknameTooLong,
-      (422, 'nicknameCharacters') => AccountFailureReason.nicknameCharacters,
-      (422, 'nicknameReserved') => AccountFailureReason.nicknameReserved,
-      (422, 'nicknameRequired') => AccountFailureReason.nicknameRequired,
-      _ => AccountFailureReason.badResponse,
-    };
-  }
-
-  /// [body] as UTF-8 JSON, or null.
-  static Object? _decode(List<int> body) {
-    try {
-      return jsonDecode(utf8.decode(body));
-    } on FormatException {
-      return null;
-    }
-  }
-
-  /// [base] with the route and [path] under it appended, whether or not it
-  /// ends with a slash.
-  static Uri _uri(Uri base, String path) {
-    final root = base.path.endsWith('/')
-        ? base.path.substring(0, base.path.length - 1)
-        : base.path;
-    return base.replace(path: '$root$_route$path');
   }
 }

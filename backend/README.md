@@ -1673,6 +1673,24 @@ that read the header and fails on a route that does neither.
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
 provider and a patched firebase-admin; nothing reaches Google.
 
+### A person's history on all their devices (D104)
+
+`GET`, `POST` and `DELETE /v1/me/history` (`app/routers/history.py`, `app/history/`)
+keep one copy an account of what the person liked, marked and noted. All need the
+ID token. `HISTORY_SYNC=false` (the default) answers `503 notConfigured` to the first
+two; the deletion always works. `DELETE /v1/me` deletes the copy too.
+
+- `POST` body, at most 512 KiB: `{"account": str | null, "start": bool, "changes":
+  [item]}`. An item is `{source, platformId, kind, key, changedAt, placeName?, city?,
+  value?}`; `kind` is `like`, `dish`, `usual` or `note`, and no `value` means that the
+  person removed it. The newest `changedAt` of an item wins.
+- `GET` and `POST` answer `{"account", "copy_id", "stopped", "items"}`. `account` is a
+  one-way mark, so that a device notices another account: 409 `otherAccount`.
+  `stopped` says that the person deleted the copy; only a `start` makes a new one.
+- 403 `passRequired`: a pass is needed and has ended (`app/history/access.py`, #903).
+  Reading still works for 90 days. 413 `historyFull`: over 2,000 items or 700,000
+  bytes.
+- No log line holds an item, a uid or the mark.
 ### The free taste and the pass (D105)
 
 **Off by default** (`MENU_PASS`). With it on, `POST /v1/facts` counts the menus
@@ -1708,6 +1726,7 @@ Before turning it on, read "Before `MENU_PASS` is turned on" in
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
 its writes, `POST /v1/menus`, `PUT /v1/me`, `POST /v1/me/pass`,
+`POST /v1/me/history`,
 `POST /v1/reports` and `POST /v1/suggestions`, and on nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
@@ -2130,7 +2149,7 @@ the variables in "Configuration" below.
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
-default. These are all the settings there are, 27 of at most 30, and a test holds
+default. These are all the settings there are, 29 of at most 30, and a test holds
 this server to `.env.example` (D74). Any other name in capitals in this guide is a
 constant beside the code that uses it: changing it takes a commit. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
 at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
@@ -2175,6 +2194,7 @@ the full list with defaults and descriptions.
 | `FIREBASE_PROJECT_ID` | unset | The Firebase project whose sign-in tokens are accepted. Unset → every account route is 503 `notConfigured` (D50) |
 | `MENU_PASS` | `false` | `true` counts new menus for each account and lets a code open a pass (D105). Needs `FIREBASE_PROJECT_ID`. See "The free taste and the pass" |
 | `APP_CHECK_MODE` | `off` | `monitor` counts the writes' App Check tokens, `enforce-writes` refuses a write without a valid one (D52). Both need `FIREBASE_PROJECT_ID` |
+| `HISTORY_SYNC` | `false` | `true` lets a signed-in person sync what they liked, marked and noted (D104). Needs `FIREBASE_PROJECT_ID`. Only after the owner approved its privacy text |
 | `MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION` | unset | The map's background tiles and the provider's credit, as `GET /v1/map/config` tells the app (D63). Unset → the app's own source |
 
 ## The gate

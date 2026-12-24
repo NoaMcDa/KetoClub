@@ -48,6 +48,7 @@ class AccountController extends ChangeNotifier {
   AccountFailureReason? _profileFailure;
   AuthFailureReason? _signInFailure;
   bool _busy = false;
+  bool _wasDeleted = false;
   Future<void>? _restoring;
   bool _disposed = false;
 
@@ -59,6 +60,10 @@ class AccountController extends ChangeNotifier {
 
   /// Whether someone is signed in.
   bool get isSignedIn => _phase == AccountPhase.signedIn;
+
+  /// Whether nobody is signed in because the last person here deleted their
+  /// account, rather than signed out.
+  bool get wasDeleted => _wasDeleted;
 
   /// Whether this build can sign in at all: it has a sign-in
   /// configuration and a backend to keep the profile on.
@@ -120,6 +125,7 @@ class AccountController extends ChangeNotifier {
     switch (result) {
       case SignedIn(:final user):
         _user = user;
+        _wasDeleted = false;
         _restoring ??= Future<void>.value();
         await _hints.setSignedIn(signedIn: true);
         _set(AccountPhase.signedIn);
@@ -229,6 +235,7 @@ class AccountController extends ChangeNotifier {
     _busy = false;
     switch (result) {
       case AccountDeleted():
+        _wasDeleted = true;
         await _auth.signOut();
         await _forget();
         return null;

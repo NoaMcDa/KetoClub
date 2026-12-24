@@ -99,6 +99,10 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("PUT", "/v1/me"): "heavy",
     ("DELETE", "/v1/me"): "heavy",
     ("POST", "/v1/me/pass"): "heavy",
+    # A person's own history (D104): one document, up to 700 KB of it.
+    ("GET", "/v1/me/history"): "heavy",
+    ("POST", "/v1/me/history"): "heavy",
+    ("DELETE", "/v1/me/history"): "heavy",
     # Heavy too: the operator's routes, reads included. One person uses
     # them, and each request is a try at ADMIN_TOKEN, so a guess spends
     # the tighter bucket (beside require_admin's own lock-out).

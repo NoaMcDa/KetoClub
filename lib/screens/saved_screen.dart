@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/state/history_sync_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
@@ -240,7 +241,9 @@ class _SavedScreenState extends State<SavedScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.myPlacesIntro,
+                (context.watch<HistorySyncController?>()?.isOn ?? false)
+                    ? l10n.myPlacesIntroSynced
+                    : l10n.myPlacesIntro,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),

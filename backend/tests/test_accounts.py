@@ -504,6 +504,7 @@ def test_every_route_but_the_account_and_admin_ones_refuses_authorization() -> N
         # D105: only with MENU_PASS, and only for a new menu.
         "/facts",
         "/me",
+        "/me/history",
         "/me/pass",
         # D62: an upload to the shared store needs an account.
         "/menus",

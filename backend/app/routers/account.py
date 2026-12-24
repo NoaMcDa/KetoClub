@@ -250,6 +250,8 @@ async def delete_me(
     # Whatever MENU_PASS says now: a count kept while it was on goes too.
     passes: PassRepository = request.app.state.passes
     await passes.delete(user.uid)
+    # The synced history goes with the account (D104).
+    await request.app.state.history.delete(user.uid)
     contributions: ContributionRepository | None = getattr(
         request.app.state, "contributions", None
     )

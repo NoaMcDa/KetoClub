@@ -218,6 +218,18 @@ enum AccountFailureReason {
   /// The code waited too long and opens nothing (410 `passCodeEnded`).
   passCodeEnded,
 
+  /// Syncing the history needs a pass that has not ended (403
+  /// `passRequired`, architecture.md D104).
+  passRequired,
+
+  /// This device syncs with another account than the one signed in (409
+  /// `otherAccount`). Nothing was merged.
+  otherAccount,
+
+  /// The account's history is as large as the backend keeps (413
+  /// `historyFull`).
+  historyFull,
+
   /// Any other answer.
   badResponse,
 }

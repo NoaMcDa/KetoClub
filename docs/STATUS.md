@@ -46,7 +46,9 @@ the launch is GitHub epic #851.
 
 - A way to pay for a pass (D97). The count of new menus, the pass and the money kept
   for it are built and off (D105). Nobody can be charged today.
-- Sync across devices (#658). No store product exists for Premium (D53), and the two
+- Sync across devices (#658, D104) is built and switched off. It has never run with a
+  real sign-in, a real Firestore or two real devices, and the owner has not approved
+  the privacy text for it. No store product exists for Premium (D53), and the two
   in the code are names only.
 - No store product exists for the tips either, and the web build has no tip address
   yet (`docs/TIPS_SETUP.md`). The owner's story on the Support page is a
@@ -122,8 +124,8 @@ the launch is GitHub epic #851.
   server can switch to another one without a new version of the app. The key for the
   other one has not been requested.
 - The street and restaurant searches have reached Photon from scripts and tests on a
-  laptop, never from a phone. Nobody has measured how many Israeli restaurants
-  Photon knows (D28, D46).
+  laptop, never from a phone. On 50 real names Photon found 9 of 17 in Tel Aviv, and
+  3 of 33 in Jerusalem and Haifa (`docs/PLACE_SEARCH_RESEARCH.md`, 2026-12-24).
 - The 42 city centres in the location picker are approximate.
 
 **Reading and judging menus**

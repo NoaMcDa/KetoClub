@@ -239,6 +239,13 @@ class Settings(BaseSettings):
     # Default Credentials allowed to manage that project's users (Cloud
     # Run's service account, docs/ACCOUNTS_SETUP.md).
     FIREBASE_PROJECT_ID: str = ""
+    # The sync of a person's own history between their devices (D104, #658):
+    # liked restaurants, dishes that worked or did not, usual orders and
+    # notes, kept for a signed-in person who switched it on in the app. Off by
+    # default, and then nothing is taken or answered; a copy already kept can
+    # still be deleted. Needs FIREBASE_PROJECT_ID. The privacy text must say
+    # what is kept before this is turned on.
+    HISTORY_SYNC: bool = False
 
     # --- Firebase App Check (D52, control 3) ------------------------------------
     # What the writes (POST /v1/menus, PUT /v1/me) do with the app's

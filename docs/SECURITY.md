@@ -218,6 +218,16 @@ frontend (`# syntax=`) is pinned by version and digest too, and comes
 from `mirror.gcr.io` like the base, so the build pulls nothing from Docker
 Hub (the same test keeps it).*
 
+## A person's synced history (D104, off by default)
+
+- The copy is keyed by the Firebase uid from the checked token. No answer and no log
+  line holds the uid, a note or a restaurant's name.
+- A write asks Firebase whether the token was revoked, carries an App Check token and
+  counts in the server-wide cap on store writes. The body is capped at 512 KiB and an
+  account at 2,000 items.
+- A copy is private to its account. Nothing in it reaches the map, a count or
+  another person.
+
 ## Store trust (D62, 2026-12-16)
 
 - `POST /v1/menus` takes `require_user`: the upload carries the person's

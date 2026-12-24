@@ -33,8 +33,9 @@ says Komeet, in Latin letters in Hebrew too.
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
   (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), the count of new
-  menus with its pass (`MENU_PASS` on the server, D105) and Premium
-  (`KETOCLUB_PREMIUM`).
+  menus with its pass (`MENU_PASS` on the server, D105), Premium
+  (`KETOCLUB_PREMIUM`) and sync between devices (`KETOCLUB_HISTORY_SYNC`, and
+  `HISTORY_SYNC` on the server).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it
   before you report that something works.
 
@@ -85,11 +86,13 @@ says Komeet, in Latin letters in Hebrew too.
   or an email. One exception: a message in the contact form holds the reply
   address its writer typed. It is in the web app's own project, never on the
   server (D102). A Firebase uid is in no log line and no answer. Only a
-  contributor's profile and contributions keep it.
-- What a person read, liked or noted stays on their device (D45).
+  contributor's profile and contributions, and the copy that sync keeps, hold it.
+- What a person read, liked or noted stays on their device (D45). One exception, off
+  by default: a signed-in person may switch on sync of what they liked, marked and
+  noted (D104). The opened menus, the preferences and the position never leave.
 - A route refuses an `Authorization` header unless it needs one. The routes that
-  read it are `/v1/me`, `/v1/admin/*`, an upload to `/v1/menus`, sending or
-  listing one's own `/v1/suggestions`, and `/v1/reports`. With `MENU_PASS` on,
+  read it are `/v1/me` and the routes under it, `/v1/admin/*`, an upload to `/v1/menus`,
+  sending or listing one's own `/v1/suggestions`, and `/v1/reports`. With `MENU_PASS` on,
   `/v1/facts` reads it too, and only for a menu that is new to the server (D105). A
   test holds the list.
 

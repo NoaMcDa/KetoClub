@@ -48,5 +48,8 @@ String accountFailureCopy(
   AccountFailureReason.passCodeUnknown => l10n.accountFailurePassCodeUnknown,
   AccountFailureReason.passCodeUsed => l10n.accountFailurePassCodeUsed,
   AccountFailureReason.passCodeEnded => l10n.accountFailurePassCodeEnded,
+  AccountFailureReason.passRequired => l10n.accountFailurePassRequired,
+  AccountFailureReason.otherAccount => l10n.accountFailureOtherAccount,
+  AccountFailureReason.historyFull => l10n.accountFailureHistoryFull,
   AccountFailureReason.badResponse => l10n.accountFailureBadResponse,
 };
