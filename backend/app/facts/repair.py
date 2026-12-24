@@ -16,6 +16,10 @@ record as the model wrote it:
   profile that avoids the group avoids;
 * ``option_exists`` on a ``core`` or ``possible`` group: the option goes and
   the role stays;
+* ``in_bread`` with ``keto_core`` on a ``dip``: bread that comes with a dip lies
+  beside it, so the fact becomes ``fixed_carb_side``, which every profile reads
+  as strictly. Without ``keto_core`` it says that the bread cannot go, and the
+  record stays refused;
 * missing evidence (allowed, but the waiter's sentence is poorer): the words
   of ``gluten`` for ``grains`` and ``refined_grain``, of ``meat`` for
   ``processed_meat`` and of ``fish_seafood`` for ``shellfish``. Only with the
@@ -28,7 +32,7 @@ record as the model wrote it:
   prove that the group is there, and nothing says in which role;
 * evidence for a group that does not exist: it may mean another group;
 * anything on an item that is ``not_a_dish``: it may be a dish;
-* ``adjustable_drink`` on a non-drink, ``in_bread`` on a non-dish: the fact
+* ``adjustable_drink`` on a non-drink, ``in_bread`` on another non-dish: the fact
   or the item type may be the wrong one, and without the fact the dish
   could "fit";
 * ``missing_info`` with a red fact: dropping either loses a warning;
@@ -85,6 +89,13 @@ def repair(record: Mapping[str, Any]) -> dict[str, Any]:
             for group in record["option_exists"]
             if groups[group] not in (Role.CORE, Role.POSSIBLE)
         ]
+    if record["item_type"] == "dip" and {"in_bread", "keto_core"} <= {
+        *record["carb_facts"]
+    }:
+        beside = [f for f in record["carb_facts"] if f != "in_bread"]
+        beside += [] if "fixed_carb_side" in beside else ["fixed_carb_side"]
+        record = {**record, "carb_facts": beside}
+        fixed["carb_facts"] = beside
     if "carb_body" in record["carb_facts"]:
         fixed["carb_facts"] = [f for f in record["carb_facts"] if f != "keto_core"]
     if "coated" in record["carb_facts"]:

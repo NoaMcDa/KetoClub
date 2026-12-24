@@ -96,6 +96,8 @@ def test_a_contradiction_with_one_careful_reading_is_mended(
         # Mending would drop a caution.
         facts(carb_facts=["missing_info", "coated"], carb_load="moderate"),
         facts(carb_facts=["adjustable_drink"]),
+        facts(item_type="drink", carb_facts=["in_bread"]),
+        # With no ``keto_core`` it says that the bread cannot go.
         facts(item_type="dip", carb_facts=["in_bread"]),
         facts(item_type="not_a_dish", carb_load="unknown"),
     ],
@@ -103,6 +105,21 @@ def test_a_contradiction_with_one_careful_reading_is_mended(
 def test_what_needs_a_guess_stays_refused(broken: dict[str, Any]) -> None:
     assert repair(broken) == broken
     assert answer_errors(broken) != []
+
+
+def test_the_bread_of_a_dip_lies_beside_it() -> None:
+    given = facts(
+        item_type="dip",
+        gluten="removable",
+        grains="removable",
+        carb_facts=["keto_core", "in_bread"],
+    )
+    fixed = repair(given)
+    assert fixed["carb_facts"] == ["keto_core", "fixed_carb_side"]
+    assert fixed["groups"] == given["groups"]
+    assert answer_errors(fixed) == []
+    both = {**given, "carb_facts": ["keto_core", "in_bread", "fixed_carb_side"]}
+    assert repair(both)["carb_facts"] == ["keto_core", "fixed_carb_side"]
 
 
 def test_missing_words_are_copied_from_the_wider_or_paired_group() -> None:
