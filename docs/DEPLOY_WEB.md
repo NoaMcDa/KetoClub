@@ -62,7 +62,7 @@ stay out of git like the rest of the build's configuration:
 | `KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY` | The reCAPTCHA v3 site key (`docs/ACCOUNTS_SETUP.md` section 7). Needed before the backend enforces App Check (`docs/DEPLOY_CLOUD_RUN.md` section 15) |
 | `KETOCLUB_APPLE_SIGN_IN` | Leave unset, which is `false`: sign-in is Google only (D70). `true` adds Apple, after the Apple part of `docs/ACCOUNTS_SETUP.md` |
 | `KETOCLUB_CSP_REPORT_ONLY` | `true` only to try a policy without enforcing it (section 4) |
-| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64) |
+| `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER` | Unset at first: the preferences stay off (D64). They go on together with the server's `FACTS_ENGINE` and `FACTS_MODEL`, or the deploy stops (`docs/DEPLOY_CLOUD_RUN.md`, section 18) |
 
 The deploy also saves the map's restaurants to `/map_restaurants.json`, so the
 map has pins while the server wakes or is down (D72). It needs no variable: the

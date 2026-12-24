@@ -1360,6 +1360,24 @@ limit in the company's own console too.
    for a person who eats keto alone too (D82), so the cost the owner approves
    must count them.
 
+**The four settings, for a deploy from GitHub (#842).** The owner sets them as
+repository variables, all four in one sitting, after her yes to the cost for
+each menu and the monthly maximum:
+
+| Variable | To turn the preferences on |
+|---|---|
+| `KETOCLUB_DIET_PREFERENCES` | `true` |
+| `KETOCLUB_FACTS_PROVIDER` | the `company` of the model's entry in `prices.json` |
+| `FACTS_ENGINE` | `model` |
+| `FACTS_MODEL` | the model's `name` in `prices.json` |
+
+Then run the **Deploy** workflow with "web app and server".
+`deploy/check_preferences.sh` stops any deploy where the app has the
+preferences and the server does not, or the other way round, and one that
+names another company than the model's. It sees the settings, not what is live:
+after a change always deploy both halves. `build.sh` refuses a build by
+hand that names no company.
+
 **With no key, through this project (D75, D81).** The models whose `provider` is
 `google-cloud` or `google-cloud-anthropic` in `prices.json` need neither step 2 nor a $3 budget: Google
 bills them in this project, inside the $10. **Turning one on needs the owner's
@@ -1397,7 +1415,11 @@ none of this:
 
 Then use `claude-haiku-5-5-cloud` as `FACTS_MODEL`.
 
-To turn it off: deploy with `FACTS_ENGINE=off`. The key is then not mounted.
+To turn it off: delete `KETOCLUB_DIET_PREFERENCES` and `FACTS_ENGINE` from
+the repository variables and deploy "web app and server". The key is then not
+mounted. To stop the spending at once, without the web app:
+`FACTS_ENGINE=off deploy/cloud-run/deploy_service.sh` from Cloud Shell. The app
+then shows menus without those verdicts.
 
 Not verified: no deploy has run with it on.
 

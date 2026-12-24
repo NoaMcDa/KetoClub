@@ -73,6 +73,14 @@ jobs:
             echo "::error::CI has not passed on ${SHA}; run the CI workflow on this branch first"
             exit 1
           fi
+      - uses: actions/checkout@v7
+      - name: Stop unless the app and the server agree on the preferences
+        env:
+          KETOCLUB_DIET_PREFERENCES: ${{ vars.KETOCLUB_DIET_PREFERENCES }}
+          KETOCLUB_FACTS_PROVIDER: ${{ vars.KETOCLUB_FACTS_PROVIDER }}
+          FACTS_ENGINE: ${{ vars.FACTS_ENGINE }}
+          FACTS_MODEL: ${{ vars.FACTS_MODEL }}
+        run: deploy/check_preferences.sh
 
   web:
     name: Web app to Firebase Hosting
