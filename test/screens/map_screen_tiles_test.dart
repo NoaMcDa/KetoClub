@@ -3,6 +3,7 @@ import 'dart:async';
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/map_tile.dart';
@@ -11,6 +12,7 @@ import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
@@ -55,6 +57,7 @@ Future<RestaurantMapController> _pump(
   required FakeMapTileService tiles,
   FakeRestaurantMapService? service,
   Size size = const Size(420, 900),
+  bool zoomedOut = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -81,6 +84,7 @@ Future<RestaurantMapController> _pump(
     ),
   );
   await _settle(tester);
+  if (zoomedOut) await _zoomOutToBubbles(tester);
   return controller;
 }
 
@@ -92,10 +96,19 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Zooms the map out to where it counts restaurants in bubbles, as a pinch
+/// or the mouse wheel does. The map opens closer than that (D100).
+Future<void> _zoomOutToBubbles(WidgetTester tester) async {
+  final map = tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+  map.move(map.camera.center, mapClusterMaxZoom);
+  await _settle(tester);
+}
+
 void main() {
   group('MapScreen with tiles (D48)', () {
-    testWidgets('opens on Tel Aviv as count bubbles, and a bubble zooms in '
-        'to the pins', (tester) async {
+    testWidgets('opens on the pins in the middle of the city (D100)', (
+      tester,
+    ) async {
       // Arrange
       final tiles = FakeMapTileService(
         heldPins: [_grill],
@@ -104,6 +117,24 @@ void main() {
 
       // Act
       final controller = await _pump(tester, tiles: tiles);
+
+      // Assert: the pin, from a handful of cells, with no bubble asked for.
+      expect(controller.showsClusters, isFalse);
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(tiles.clusterCalls, isEmpty);
+      expect(tiles.pinCalls.length, lessThanOrEqualTo(12));
+    });
+
+    testWidgets('zoomed out it shows count bubbles, and a bubble zooms in '
+        'to the pins', (tester) async {
+      // Arrange
+      final tiles = FakeMapTileService(
+        heldPins: [_grill],
+        heldClusters: const [_bubble],
+      );
+
+      // Act
+      final controller = await _pump(tester, zoomedOut: true, tiles: tiles);
 
       // Assert: a handful of cluster cells, and the bubble.
       expect(controller.showsClusters, isTrue);
@@ -165,7 +196,7 @@ void main() {
       );
 
       // Act
-      final controller = await _pump(tester, tiles: tiles);
+      final controller = await _pump(tester, zoomedOut: true, tiles: tiles);
 
       // Assert: every restaurant counted once, no bubble over another.
       expect(find.byType(MapClusterBubble), findsNWidgets(2));
@@ -198,6 +229,7 @@ void main() {
       // Arrange
       final controller = await _pump(
         tester,
+        zoomedOut: true,
         tiles: FakeMapTileService(heldClusters: const [_bubble]),
       );
 
@@ -220,7 +252,7 @@ void main() {
         ],
         heldClusters: const [_bubble],
       );
-      await _pump(tester, tiles: tiles);
+      await _pump(tester, zoomedOut: true, tiles: tiles);
 
       // Assert: the bubbles speak for themselves until something is asked.
       expect(find.text(_en.mapClustersZoomIn(14)), findsNothing);
@@ -247,6 +279,7 @@ void main() {
       // Arrange
       final controller = await _pump(
         tester,
+        zoomedOut: true,
         tiles: FakeMapTileService(heldClusters: const [_bubble]),
       );
 
@@ -265,7 +298,7 @@ void main() {
       final gate = Completer<void>();
       final tiles = FakeMapTileService(heldClusters: const [_bubble])
         ..gate = gate.future;
-      final controller = await _pump(tester, tiles: tiles);
+      final controller = await _pump(tester, zoomedOut: true, tiles: tiles);
 
       // Act
       controller.setView(MapView.list);
@@ -311,7 +344,7 @@ void main() {
         ],
         heldClusters: const [_bubble],
       );
-      final controller = await _pump(tester, tiles: tiles);
+      final controller = await _pump(tester, zoomedOut: true, tiles: tiles);
       await tester.tap(find.text(_en.mapShowList));
       await _settle(tester);
 
@@ -341,6 +374,7 @@ void main() {
       // Arrange
       final controller = await _pump(
         tester,
+        zoomedOut: true,
         size: const Size(1400, 900),
         tiles: FakeMapTileService(
           heldPins: [_grill],
@@ -364,6 +398,7 @@ void main() {
       // Arrange
       final controller = await _pump(
         tester,
+        zoomedOut: true,
         tiles: FakeMapTileService(
           heldPins: [_grill],
           heldClusters: const [_bubble],

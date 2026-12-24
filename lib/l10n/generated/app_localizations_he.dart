@@ -2328,6 +2328,37 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mapSearchClear => 'ניקוי החיפוש';
 
   @override
+  String get mapSearchSearching => 'מחפשים בכל המפה…';
+
+  @override
+  String mapSearchElsewhere(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מסעדות במקומות אחרים במפה',
+      two: 'שתי מסעדות במקומות אחרים במפה',
+      one: 'מסעדה אחת במקום אחר במפה',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapSearchNear(String place) {
+    return 'ליד $place';
+  }
+
+  @override
+  String get mapSearchMore => 'יש עוד מסעדות מתאימות. אפשר להקליד עוד מהשם.';
+
+  @override
+  String get mapSearchNone => 'אין במפה מסעדה בשם הזה.';
+
+  @override
+  String mapSearchFailed(String reason) {
+    return 'לא הצלחנו לחפש בכל המפה. $reason';
+  }
+
+  @override
   String get mapFiltersButton => 'סינון';
 
   @override

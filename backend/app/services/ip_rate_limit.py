@@ -6,8 +6,8 @@ id. Every request that reaches the routes spends one hit of one of its
 address's two buckets, the same for every user:
 
 - **light**, ``IP_LIGHT_RATE_LIMIT_PER_MINUTE`` in any 60 s (600): the cheap
-  reads a person browsing the map makes many of, the map's tiles and clusters,
-  a restaurant or a stored menu, a scan's status, the health check
+  reads a person browsing the map makes many of, the map's tiles, clusters
+  and search by name, a restaurant or a stored menu, a scan's status, the health check
   (:data:`ROUTE_BUCKETS`);
 - **heavy**, ``IP_RATE_LIMIT_PER_MINUTE`` (120): everything
   else, which is an analysis, a scan, a website read, a
@@ -61,6 +61,8 @@ ROUTE_BUCKETS: Final[Mapping[tuple[str, str], Bucket]] = {
     ("GET", "/v1/health"): "light",
     ("GET", "/v1/map/tiles/{cell}"): "light",
     ("GET", "/v1/map/clusters/{cell4}"): "light",
+    # A name among the map's restaurants (D101): from a list in memory.
+    ("GET", "/v1/map/search"): "light",
     # The map's tile source (D63): a constant answer from the settings.
     ("GET", "/v1/map/config"): "light",
     ("GET", "/v1/restaurants/{source}/{platform_id:path}"): "light",

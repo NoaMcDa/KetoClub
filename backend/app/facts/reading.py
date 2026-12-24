@@ -1,4 +1,4 @@
-"""From a model's record to the one the server keeps (D77, D80, D89, D90, D96).
+"""From a model's record to the one the server keeps (D77, D80, D89, D90, D96, D98).
 
 :func:`as_kept` runs the steps that no model does, in their order:
 
@@ -9,7 +9,9 @@
    settle;
 3. :func:`app.facts.rulings.before_the_table` applies the rulings on dishes the
    menu describes only in part (D89), and
-   :func:`app.facts.known_dishes.before_the_table` what a dish's name says;
+   :func:`app.facts.known_dishes.before_the_table` what a dish's name says. Then
+   :func:`app.facts.sauces.before_the_table` says which sauces are asked about
+   sugar (D98);
 4. :func:`app.facts.bread.with_bread` reads the bread by the owner's rule;
 5. :func:`app.facts.dish_table.with_usual` adds what such a dish usually hides;
 6. :func:`app.facts.rulings.after_the_table`,
@@ -37,6 +39,7 @@ from app.facts import (
     menu_says,
     menu_words,
     rulings,
+    sauces,
 )
 from app.facts.dish_table import TABLE_WORDS, with_usual
 from app.facts.menu_words import MenuLine
@@ -53,6 +56,7 @@ def as_kept(
     fixed = menu_says.before_the_table(fixed, line)
     fixed = rulings.before_the_table(fixed, line)
     fixed = known_dishes.before_the_table(fixed, line)
+    fixed = sauces.before_the_table(fixed, line)
     fixed = bread.with_bread(fixed, line)
     fixed = with_usual(
         fixed, name=line.name, description=line.description, category=line.category
@@ -101,6 +105,7 @@ READING_FINGERPRINT: Final = hashlib.sha256(
                     bread,
                     doubts,
                     by_kind,
+                    sauces,
                 ),
             ),
         ]

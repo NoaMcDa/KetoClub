@@ -1,0 +1,32 @@
+{
+  "restaurants": [
+    {"id": "place_01", "name": "גריל הדוגמה"},
+    {"id": "place_02", "name": "בגריל של אף אחד"},
+    {"id": "place_03", "name": "קפה־בר המצאה"},
+    {"id": "place_04", "name": "צ'יפס ועוד ג׳ונגל"},
+    {"id": "place_05", "name": "Example Grill & Bar"},
+    {"id": "place_06", "name": "Grill of Nowhere"},
+    {"id": "place_07", "name": "Café Inventé"},
+    {"id": "place_08", "name": "גן שום מקום"},
+    {"id": "place_09", "name": "גנים של בדיה"},
+    {"id": "place_10", "name": "Chargrill Test"}
+  ],
+  "cases": [
+    {"why": "the name that begins with it, then a prefixed one",
+     "typed": "גריל", "ids": ["place_01", "place_02"]},
+    {"why": "case and spaces, start of the name, start of a word, inside one",
+     "typed": "  gRILL ", "ids": ["place_06", "place_05", "place_10"]},
+    {"why": "every word, in any order", "typed": "bar example",
+     "ids": ["place_05"]},
+    {"why": "a maqaf, a hyphen and a space are alike", "typed": "קפה-בר",
+     "ids": ["place_03"]},
+    {"why": "a geresh left out", "typed": "ציפס", "ids": ["place_04"]},
+    {"why": "another geresh", "typed": "ג'ונגל", "ids": ["place_04"]},
+    {"why": "accents", "typed": "cafe invente", "ids": ["place_07"]},
+    {"why": "a final letter in a word not typed to its end", "typed": "גן",
+     "ids": ["place_08", "place_09"]},
+    {"why": "one word that is nowhere", "typed": "גריל פיצה", "ids": []},
+    {"why": "one letter is too short", "typed": " ג' ", "ids": null},
+    {"why": "marks alone are nothing", "typed": "--- '", "ids": null}
+  ]
+}

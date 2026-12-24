@@ -15,6 +15,7 @@ import 'fake_contact_client.dart';
 import 'fake_dish_confirmation_client.dart';
 import 'fake_external_link_opener.dart';
 import 'fake_location_service.dart';
+import 'fake_map_name_search.dart';
 import 'fake_map_tile_service.dart';
 import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
@@ -142,6 +143,9 @@ final class FakeAppDependencies {
   /// The saved file's restaurants (D72); not configured by default.
   FakeMapTileService mapFileTiles = FakeMapTileService(isConfigured: false);
 
+  /// The search by name over the whole map (D101); not configured by default.
+  FakeMapNameSearch mapNameSearch = FakeMapNameSearch(isConfigured: false);
+
   /// Whether the app is built as one with a Komeet backend, which picks
   /// the consent text.
   bool backendConfigured = false;
@@ -233,6 +237,7 @@ final class FakeAppDependencies {
     accountHints: accountHints,
     mapTileService: mapTileService,
     mapFileTiles: mapFileTiles,
+    mapNameSearch: mapNameSearch,
     tipJar: tipJar,
     entitlement: entitlement,
     paywallHistory: paywallHistory,
