@@ -394,6 +394,165 @@ void main() {
       expect(report?.reasons, hasLength(2));
     });
 
+    group('one change is said once across preferences', () {
+      /// The lines for the waiter about a dish named [name].
+      List<String>? lines(
+        DishFacts facts,
+        Set<DietProfile> profiles, {
+        String name = 'מנת הבית',
+      }) => _judge(facts, profiles, name: name).dish?.modification?.split('\n');
+
+      DishFacts burger(String bun) => dishFacts(
+        groups: {
+          for (final group in breadGroups) group: FactRole.removable,
+          FactGroup.deepFried: FactRole.removable,
+        },
+        evidence: {FactGroup.gluten: bun},
+        carbFacts: {
+          CarbFact.ketoCore,
+          CarbFact.inBread,
+          CarbFact.fixedCarbSide,
+        },
+      );
+
+      DishFacts topped(
+        Map<FactGroup, String> evidence, {
+        Map<FactGroup, FactRole> groups = const <FactGroup, FactRole>{},
+        bool potato = false,
+      }) => dishFacts(
+        groups: {
+          for (final group in breadGroups) group: FactRole.removable,
+          ...groups,
+        },
+        evidence: evidence,
+        carbFacts: {CarbFact.ketoCore, CarbFact.carbBaseOrTopping},
+        potato: potato,
+      );
+
+      const ketoAndGluten = {DietProfile.keto, DietProfile.glutenFree};
+      final onPlate = ketonWaiterLinesHe[CarbFact.inBread.wire]!;
+      final swapSide = ketonWaiterLinesHe[CarbFact.fixedCarbSide.wire]!;
+      final noTopping = ketonWaiterLinesHe[CarbFact.carbBaseOrTopping.wire]!;
+
+      test('the bun of a burger, and its side keeps a line', () {
+        expect(lines(burger('לחמנייה'), ketoAndGluten), [
+          swapSide,
+          'בלי לחמנייה',
+        ]);
+        expect(
+          lines(burger('brioche bun'), ketoAndGluten, name: 'House burger'),
+          [ketonWaiterLinesEn['fixed_carb_side'], 'Without brioche bun'],
+        );
+      });
+
+      test('but bread that no line names keeps its own', () {
+        for (final other in ['פירורי לחם', 'רוטב סויה', 'צלחת']) {
+          expect(
+            lines(burger(other), ketoAndGluten),
+            containsAll([onPlate, 'בלי $other']),
+          );
+        }
+      });
+
+      test('the croutons of a salad', () {
+        expect(lines(topped({FactGroup.gluten: 'קרוטונים'}), ketoAndGluten), [
+          'בלי קרוטונים',
+        ]);
+      });
+
+      test('the noodles under tofu, which is a legume but no topping', () {
+        final facts = topped(
+          {FactGroup.gluten: 'נודלס', FactGroup.legumes: 'טופו'},
+          groups: {FactGroup.legumes: FactRole.core},
+        );
+        expect(lines(facts, ketoAndGluten), ['בלי נודלס']);
+      });
+
+      test('but another starch beside them keeps the general line', () {
+        final kept = [noTopping, 'בלי קרוטונים'];
+        expect(
+          lines(
+            topped({FactGroup.gluten: 'קרוטונים', FactGroup.grains: 'אורז'}),
+            ketoAndGluten,
+          ),
+          kept,
+        );
+        expect(
+          lines(
+            topped({FactGroup.gluten: 'קרוטונים'}, potato: true),
+            ketoAndGluten,
+          ),
+          kept,
+        );
+        expect(
+          lines(
+            topped({FactGroup.gluten: 'קרוטונים'}),
+            ketoAndGluten,
+            name: 'סלט עם קרוטונים ופירה',
+          ),
+          kept,
+        );
+        expect(
+          lines(
+            topped(
+              {FactGroup.gluten: 'קרוטונים', FactGroup.legumes: 'עדשים'},
+              groups: {FactGroup.legumes: FactRole.removable},
+            ),
+            ketoAndGluten,
+          ),
+          kept,
+        );
+      });
+
+      test('the side that keto and low carb both swap', () {
+        expect(
+          lines(burger('לחמנייה'), {DietProfile.keto, DietProfile.lowCarb}),
+          [onPlate, swapSide],
+        );
+      });
+
+      test('a question about a menu that makes no changes', () {
+        final asked = _judge(
+          burger('לחמנייה'),
+          ketoAndGluten,
+          category: 'עיקריות (ללא שינויים)',
+        ).dish?.modification;
+
+        expect(asked?.split('\n'), [
+          dietMaySwapSideHe,
+          'אפשר לקבל את המנה בלי לחמנייה?',
+        ]);
+      });
+
+      test('words written under gluten name the food for grains too', () {
+        final bun = burger('לחמנייה');
+        expect(lines(bun, {DietProfile.paleo}), ['בלי לחמנייה']);
+        expect(lines(bun, {DietProfile.paleo, DietProfile.glutenFree}), [
+          'בלי לחמנייה',
+        ]);
+        expect(
+          lines(
+            topped({FactGroup.gluten: 'קרוטונים', FactGroup.grains: 'תירס'}),
+            {DietProfile.paleo},
+          ),
+          ['בלי קרוטונים, תירס'],
+        );
+      });
+
+      test('but not when the other group plays another part', () {
+        final facts = dishFacts(
+          groups: {
+            FactGroup.meat: FactRole.core,
+            FactGroup.processedMeat: FactRole.removable,
+          },
+          evidence: {FactGroup.meat: 'סטייק'},
+        );
+        expect(lines(facts, {DietProfile.wholeFood}), [
+          'בלי ${dietGroupNamesHe['processed_meat']}',
+        ]);
+      });
+    });
+
     test('high protein alone is a verdict; among others it is a badge', () {
       final medium = dishFacts(proteinLevel: ProteinLevel.medium);
 
