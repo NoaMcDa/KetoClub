@@ -226,7 +226,8 @@ The report records the level that was sent.
   alone).
 
 The model must answer one JSON object, `{"dishes": [{"id": "d1", "facts":
-{...}}, ...]}`. The tool checks every `facts` against the schema itself,
+{...}, "unsure": [...]}, ...]}`, where `unsure` names what it had to guess and may
+be missing (D90). The tool checks every `facts` against the schema itself,
 whatever mode the provider was in.
 
 ## 6. Reading the results
@@ -320,6 +321,12 @@ Input, per request: the instructions (about 6,400 tokens, 3,200 in version
 1), the schema where it is sent (about 1,050), and 50 dishes (about 3,000):
 about 10,500 tokens, or 9,400 for the two models that are sent no schema.
 Four requests: about 42,000 (37,700).
+
+The fifth wording of the instructions (D90) is about 7,600 tokens by the same
+guess. That adds about 5,000 tokens to the four requests, and the word `unsure`
+adds about 5 to the answer for each dish. The table below is from before it: at
+the prices of the first two models the difference is about $0.001, and at most
+about $0.015 (Helium).
 
 Output is the real unknown. Two cases:
 

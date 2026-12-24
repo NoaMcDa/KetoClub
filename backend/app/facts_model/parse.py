@@ -11,7 +11,7 @@ Every dish a request sent ends in exactly one state:
   JSON at all, or never came.
 
 Nothing is repaired: a wrong value is not coerced, a missing key is not
-filled in. Two leniencies change only where something is written:
+filled in. Three leniencies change only where something is written:
 
 * A reply that wraps its JSON in a Markdown code fence is read from inside
   the fence, and the request is marked ``fenced`` so the report can say how
@@ -19,12 +19,16 @@ filled in. Two leniencies change only where something is written:
 * A carb fact or flag written beside its list as ``"name": true`` is put in
   the list, and one written as ``false`` is left out, which is what both
   say (see ``_filed``).
+* ``unsure``, the reader's own doubts (D90), is read beside the facts or inside
+  them. One that is missing or cannot be read is no doubt, and never costs the
+  dish its facts (:func:`app.facts.doubts.readable_doubts`).
 """
 
 import json
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from app.facts.doubts import readable_doubts
 from app.facts_model.schema import Schema, validate
 
 Status = Literal["ok", "invalid", "missing"]
@@ -42,6 +46,10 @@ class DishAnswer:
 
     errors: tuple[str, ...] = ()
     """The schema rules an ``invalid`` answer breaks."""
+
+    unsure: tuple[str, ...] = ()
+    """The facts the model said it had to guess, of
+    :data:`app.facts.doubts.DOUBTS`; empty unless ``ok``."""
 
 
 @dataclass(frozen=True)
@@ -100,7 +108,7 @@ def _filed(facts: Any, schema: Schema) -> Any:
     """
     if not isinstance(facts, dict):
         return facts
-    filed = dict(facts)
+    filed = {key: value for key, value in facts.items() if key != "unsure"}
     for name in ("carb_facts", "carb_flags"):
         if not isinstance(filed.get(name), list):
             continue
@@ -109,6 +117,15 @@ def _filed(facts: Any, schema: Schema) -> Any:
                 if filed.pop(word) and word not in filed[name]:
                     filed[name] = [*filed[name], word]
     return filed
+
+
+def _doubts(entry: dict[str, Any]) -> object:
+    """What ``entry`` gives as ``unsure``, beside its facts or, failing that,
+    inside them."""
+    facts = entry.get("facts")
+    inside = facts.get("unsure") if isinstance(facts, dict) else None
+    beside = entry.get("unsure")
+    return inside if beside is None else beside
 
 
 def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply:
@@ -123,11 +140,13 @@ def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply
     if not isinstance(entries, list):
         return ParsedReply(nothing, "wrong_shape", fenced, 0)
     seen: dict[str, list[Any]] = {}
+    unsure: dict[str, tuple[str, ...]] = {}
     unexpected = 0
     for entry in entries:
         dish_id = entry.get("id") if isinstance(entry, dict) else None
         if isinstance(dish_id, str) and dish_id in nothing:
             seen.setdefault(dish_id, []).append(_filed(entry.get("facts"), schema))
+            unsure[dish_id] = readable_doubts(_doubts(entry))
         else:
             unexpected += 1
     answers = dict(nothing)
@@ -141,6 +160,6 @@ def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply
         answers[dish_id] = (
             DishAnswer("invalid", found[0], tuple(errors))
             if errors
-            else DishAnswer("ok", found[0])
+            else DishAnswer("ok", found[0], unsure=unsure[dish_id])
         )
     return ParsedReply(answers, None, fenced, unexpected)

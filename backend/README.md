@@ -601,7 +601,8 @@ shapes, reply reading, prices). A dish goes out as its heading, name,
 description and options under an id made up for the request (`d1`…); an
 answer for any other id is dropped. Every record must pass
 `app.facts.record.validate`, and is then corrected from the menu's own words and
-by the bread rule (D80) and given what such a dish usually hides (D77), all in
+by the bread rule (D80), given what such a dish usually hides (D77) and asked about
+where the model said that it was guessing (`unsure`, D90), all in
 `app/facts/reading.py`. Bad, missing and lost answers are asked for in
 one more request, at most one batch; what is still missing is `unread`, and
 so is a dish past `FACTS_MAX_DISHES` or longer than 8,000 characters, which
