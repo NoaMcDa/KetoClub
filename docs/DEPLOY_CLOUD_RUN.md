@@ -1424,7 +1424,7 @@ after a change always deploy both halves. `build.sh` refuses a build by
 hand that names no company.
 
 **Before it goes on**, the check's dishes are read once through the server's own
-code (D94). Claude supplies the file of the 171 dishes and scores the answers.
+code (D94). Claude supplies the file, 177 new dishes, and scores the answers.
 Upload the file to Cloud Shell (the three dots → **Upload**): it lands in your home
 folder. With a key (`claude-haiku-5-5`, the launch's way, D95), from Cloud
 Shell. **It costs money, so it needs the owner's yes to that run
@@ -1439,8 +1439,8 @@ ANTHROPIC_API_KEY="$(gcloud secrets versions access latest --secret ketoclub-ant
   --cache --batch-dishes 10 --out ~/check --max-usd 0.265 --max-requests 24
 ```
 
-The first command sends nothing and prints the most the second can cost. It may say
-a little more than the 25.5 cents of D93, because the instructions have grown since.
+The first command sends nothing and prints the most the second can cost. It should
+say about 26.5 cents: more than D93, because the instructions have grown since.
 The second stops at 26.5 cents and 24 requests all the same. If it prints more
 than 24 requests, stop and ask. The tool says how many dishes were read, never
 "passed": the scoring is done after, from the folder `~/check` (the three dots →

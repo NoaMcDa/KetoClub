@@ -166,15 +166,15 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 - **First:** ask Claude for the file of test dishes. Bring it into the black window:
   the three dots at its top right → **Upload**. It lands in your home folder.
   Never put it in GitHub.
-- **Do:** only after your yes to this run. Type the two commands in
-  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on". The
-  first is free and prints the cost.
-- **It does not say "passed" or "failed".** It saves the answers in a folder called
-  `check`. Give that folder to Claude, which compares it with the right answers and
-  tells you. To pass: at least 92% right, and no dangerous answer.
+- **Do:** only after your yes to this run. The command is in
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on".
 - **Cost:** about 3 cents. **At most:** 27 cents.
 - **If it does not pass, stop here.** Then you choose: wait, or go up with keto
   only.
+- There are two commands. The first is free and prints the cost.
+- **It does not say "passed" or "failed".** It saves the answers in a folder called
+  `check`. Give that folder to Claude, which compares it with the right answers and
+  tells you. To pass: at least 92% right, and no dangerous answer.
 
 ### 10. Turn the preferences on
 
