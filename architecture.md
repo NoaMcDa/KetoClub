@@ -2328,6 +2328,7 @@ earlier text: the file is the record of why.
 | D92 | [A pizza whose cheese is not named does not fit lactose free](docs/decisions/D92.md) | In force; off by default with the facts engine |
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
+| D96 | [Four food rules: cheese and egg, starters, unwritten milk, a pizza named for its meat](docs/decisions/D96.md) | In force; off by default with the facts engine |
 
 ---
 
