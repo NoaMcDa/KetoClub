@@ -1,4 +1,4 @@
-"""From a model's record to the one the server keeps (D77, D80, D89, D90, D96, D97).
+"""From a model's record to the one the server keeps (D77, D80, D89, D90, D96, D98).
 
 :func:`as_kept` runs the steps that no model does, in their order:
 
@@ -11,7 +11,7 @@
    menu describes only in part (D89), and
    :func:`app.facts.known_dishes.before_the_table` what a dish's name says. Then
    :func:`app.facts.sauces.before_the_table` says which sauces are asked about
-   sugar (D97);
+   sugar (D98);
 4. :func:`app.facts.bread.with_bread` reads the bread by the owner's rule;
 5. :func:`app.facts.dish_table.with_usual` adds what such a dish usually hides;
 6. :func:`app.facts.rulings.after_the_table`,

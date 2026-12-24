@@ -1,4 +1,4 @@
-"""Tests for the sauces that are asked about sugar (D97, the owner, 2026-12-24).
+"""Tests for the sauces that are asked about sugar (D98, the owner, 2026-12-24).
 
 Every dish here is invented. ``None`` as the evidence means that the model saw no
 sugar. A text there is what the model showed for a sugar it was not sure of.

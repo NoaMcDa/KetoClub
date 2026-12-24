@@ -1,7 +1,7 @@
 <!--
 The system prompt of the fact extractor (D64; fact record version 3),
-sixth wording, 2026-12-24: the fifth one with the sauce rule of D97, the four
-food rules of D96 and the causes found in the fourth check (D98). It has NOT been
+sixth wording, 2026-12-24: the fifth one with the sauce rule of D98, the four
+food rules of D96 and the causes found in the fourth check (D99). It has NOT been
 measured. The fifth was, on 255 dishes and then on 171. This comment is not sent.
 Changing anything below it makes the server read every menu again, for money.
 

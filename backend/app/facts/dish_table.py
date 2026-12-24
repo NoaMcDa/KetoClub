@@ -272,7 +272,7 @@ SWEETER: Final = (
     "|sweet chill?i|sweet soy"
 )
 """Foods that are sweet by nature. They count as written, so a sauce beside them is
-not asked about as well (D97). "No sugar" is here too."""
+not asked about as well (D98). "No sugar" is here too."""
 
 ROWS: Final[tuple[Row, ...]] = (
     # --- White sauces, cheese and cream -----------------------------------------
@@ -840,7 +840,7 @@ ROWS: Final[tuple[Row, ...]] = (
         apart=_written(Group.ADDED_SUGAR),
         unless=SWEETER,
         reason="Something sweet balances the salt: 68% of 256 recipes, and coleslaw "
-        "45% of 93 (D97). It is a spoon, so no carbohydrate is asked about.",
+        "45% of 93 (D98). It is a spoon, so no carbohydrate is asked about.",
     ),
     Row(
         id="a red wine sauce",
@@ -860,7 +860,7 @@ ROWS: Final[tuple[Row, ...]] = (
         apart=_written(Group.ADDED_SUGAR),
         unless=SWEETER,
         reason="Half a teaspoon to a teaspoon balances the wine in 4 of 8 recipes, "
-        "and in 23% of 22 (D97).",
+        "and in 23% of 22 (D98).",
     ),
     # --- Japan, China and Korea -------------------------------------------------
     Row(
