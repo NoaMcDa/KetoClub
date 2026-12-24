@@ -264,6 +264,16 @@ _RAW_RINGS: Final = (
 )
 """Rings that are sliced, and not fried in a batter."""
 
+SWEETER: Final = (
+    "דבש|סילאן|מייפל|סוכר|סירופ|אגבה|מולסה|ריבה|ריבת|קרמל|מתקתק|מתקתקה|חמוץ מתוק"
+    "|צ'ילי מתוק|סויה מתוקה|טריאקי|טריקי|הויסין|ברביקיו|קטשופ|צ'אטני|צ'טני"
+    "|honey|silan|maple|sugar(?!\\ssnap)|syrup|agave|molasses|jam|marmalade|caramel"
+    "|teriyaki|hoisin|barbecue|bbq|ketchup|chutney|sweet (?:and|&|n) sour"
+    "|sweet chill?i|sweet soy"
+)
+"""Foods that are sweet by nature. They count as written, so a sauce beside them is
+not asked about as well (D98). "No sugar" is here too."""
+
 ROWS: Final[tuple[Row, ...]] = (
     # --- White sauces, cheese and cream -----------------------------------------
     Row(
@@ -805,6 +815,52 @@ ROWS: Final[tuple[Row, ...]] = (
         where="text",
         reason="Fish or oyster sauce, soy sauce and sugar are usual in it (the "
         "owner, 2026-12-24).",
+    ),
+    Row(
+        id="a mixed Asian sauce",
+        hebrew=(
+            "סאטה|(?:רוטב|ויניגרט|מרינדת|מרינדה של|גלייז) (?:"
+            "סויה (?:ו|עם )?(?:ג'ינג'ר|שומשום|שמן שומשום|שום|צ'ילי|ליים|לימון|בוטנים)"
+            "|ג'ינג'ר(?: ו?(?:סויה|סוי|שומשום))?|שומשום (?:ו?סויה|ו?ג'ינג'ר|יפני)"
+            "|(?:של |מ|ה)?בוטנים|סאטה|סטאי|צדפות|גומה|מוקפץ|יפני|קוריאני|גוצ'וג'אנג)"
+            "|נואק צ'אם|נוק צ'אם|נאם ג'ים|קונג פאו|קול סלאו|קולסלו"
+        ),
+        english=(
+            "(?:soy|ginger|sesame|garlic|chill?i|lime)(?: (?:and|&))? (?:soy|ginger)"
+            "(?: [a-z]+)? (?:sauce|dressing|vinaigrette|glaze|marinade)"
+            "|soy(?: (?:and|&))? (?:sesame|garlic|chill?i|lime)(?: [a-z]+)? "
+            "(?:sauce|dressing|vinaigrette|glaze|marinade)"
+            "|ginger (?:sauce|dressing|vinaigrette)|(?:peanut|satay|oyster|stir fry"
+            "|gochujang) (?:sauce|dressing)|(?:japanese|korean)(?: style)? (?:[a-z]+ )?"
+            "(?:sauce|dressing|vinaigrette|glaze|marinade)|satay|goma(?:e| dressing)"
+            "|nuoc cham|nam jim|kung pao|cole slaw"
+        ),
+        raises=_maybe(Group.ADDED_SUGAR),
+        where="text",
+        apart=_written(Group.ADDED_SUGAR),
+        unless=SWEETER,
+        reason="Something sweet balances the salt: 68% of 256 recipes, and coleslaw "
+        "45% of 93 (D98). It is a spoon, so no carbohydrate is asked about.",
+    ),
+    Row(
+        id="a red wine sauce",
+        hebrew=(
+            "רוטב יין אדום|(?:רוטב|צמצום|רדוקציית|רדוקציה של|גרייבי|ציר)"
+            "(?: (?!עגבניות)[א-ת]+)?(?: של)? ו?(?:ה)?יין אדום"
+            "|בורגיניון|בורגניון|בורדלז|קוק או ואן|קוק או ון"
+        ),
+        english=(
+            "red wine (?!vinegar|vinaigrette)(?:[a-z]+ ){0,2}"
+            "(?:sauce|reduction|jus|gravy|glaze|demi ?glace)"
+            "|(?:sauce|reduction|jus) of red wine|bourguignonn?e?|bordelaise"
+            "|coq au vin"
+        ),
+        raises=_maybe(Group.ADDED_SUGAR),
+        where="text",
+        apart=_written(Group.ADDED_SUGAR),
+        unless=SWEETER,
+        reason="Half a teaspoon to a teaspoon balances the wine in 4 of 8 recipes, "
+        "and in 23% of 22 (D98).",
     ),
     # --- Japan, China and Korea -------------------------------------------------
     Row(
