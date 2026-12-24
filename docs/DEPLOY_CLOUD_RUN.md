@@ -1436,12 +1436,12 @@ uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku
   --cache --batch-dishes 10 --dry-run
 ANTHROPIC_API_KEY="$(gcloud secrets versions access latest --secret ketoclub-anthropic-api-key)" \
   uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku-5-5 \
-  --cache --batch-dishes 10 --out ~/check --max-usd 0.26 --max-requests 24
+  --cache --batch-dishes 10 --out ~/check --max-usd 0.265 --max-requests 24
 ```
 
 The first command sends nothing and prints the most the second can cost. It may say
 a little more than the 25.5 cents of D93, because the instructions have grown since.
-The second stops at 26 cents and 24 requests all the same. If it prints more
+The second stops at 26.5 cents and 24 requests all the same. If it prints more
 than 24 requests, stop and ask. The tool says how many dishes were read, never
 "passed": the scoring is done after, from the folder `~/check` (the three dots →
 **Download**). That folder must be new or empty for each run. If `uv` is not found,

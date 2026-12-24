@@ -172,7 +172,7 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 - **It does not say "passed" or "failed".** It saves the answers in a folder called
   `check`. Give that folder to Claude, which compares it with the right answers and
   tells you. To pass: at least 92% right, and no dangerous answer.
-- **Cost:** about 4 cents. **At most:** 26 cents: the command stops itself there.
+- **Cost:** about 3 cents. **At most:** 27 cents.
 - **If it does not pass, stop here.** Then you choose: wait, or go up with keto
   only.
 
