@@ -2328,7 +2328,8 @@ earlier text: the file is the record of why.
 | D92 | [A pizza whose cheese is not named does not fit lactose free](docs/decisions/D92.md) | In force; off by default with the facts engine |
 | D93 | [Claude Haiku 5.5 is the model for the dish facts, and it is not switched on yet](docs/decisions/D93.md) | In force; off until it passes through the server's own route |
 | D94 | [The paid model is checked through the server's own code, and may keep its instructions](docs/decisions/D94.md) | In force; keeping them is off |
-| D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; the way to Haiku is proposed; nothing is deployed |
+| D95 | [All the preferences go up in the first upload, and Keton does not](docs/decisions/D95.md) | In force; nothing is deployed |
+| D100 | [The map opens close, on pins and not on bubbles](docs/decisions/D100.md) | In force. Replaces point 8 of D48 |
 
 ---
 
