@@ -317,6 +317,112 @@ def test_a_contribution_nobody_sees_cannot_be_reported(client: TestClient) -> No
         assert response.json()["reason"] == "contributionNotFound"
 
 
+# --- POST /v1/reports: a dish (#543) ----------------------------------------------
+
+_DISH = {"name": "שניצל עוף", "category": "עיקריות", "shown": "orderAsIs"}
+
+
+def _queue(client: TestClient) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = client.get("/v1/admin/queue", headers=_ADMIN).json()[
+        "items"
+    ]
+    return items
+
+
+def test_a_wrong_dish_on_the_map_joins_the_queue_in_the_menus_own_words(
+    client: TestClient,
+) -> None:
+    _put_restaurant(client)
+    dish = {**_DISH, "restaurant": _PLACE, "description": "words the menu lacks"}
+
+    first = _report(
+        client,
+        {"dish": {**dish, "contains": ["flour"]}, "reason": "unsuitable"},
+    )
+    _report(client, {"dish": {**dish, "name": " שניצל  עוף"}, "reason": "misread"})
+
+    assert (first.status_code, first.json()) == (202, {"received": True})
+    [item] = _queue(client)
+    assert item["kind"] == "dishReport"
+    assert item["restaurant"]["platform_id"] == _PLACE["platform_id"]
+    assert item["content"] == {
+        "dish_name": "שניצל עוף",
+        "description": "",
+        "category": "עיקריות",
+        "name": "Hamosad",
+        "address": "Herzl 5",
+        "city": "Tel Aviv",
+        "shown": {"orderAsIs": 2},
+        "contains": {"flour": 1},
+    }
+    assert item["report_reasons"] == {"unsuitable": 1, "misread": 1}
+    assert item["from_account"] is False
+
+
+def test_a_wrong_dish_of_an_unshared_menu_keeps_its_words_and_no_restaurant(
+    client: TestClient,
+) -> None:
+    body = {"dish": {**_DISH, "description": "עם  פירורי לחם"}, "reason": "suitable"}
+
+    assert _report(client, body).status_code == 202
+
+    [item] = _queue(client)
+    assert item["restaurant"] is None
+    assert item["content"] == {
+        "dish_name": "שניצל עוף",
+        "description": "עם פירורי לחם",
+        "category": "עיקריות",
+        "shown": {"orderAsIs": 1},
+        "contains": {},
+    }
+
+
+def test_a_dish_the_map_does_not_hold_is_404(client: TestClient) -> None:
+    dish = {**_DISH, "restaurant": _PLACE}
+    missing = _report(client, {"dish": dish, "reason": "other"})
+    _put_restaurant(client)
+    unlisted = _report(client, {"dish": {**dish, "name": "סושי"}, "reason": "other"})
+
+    assert (missing.status_code, missing.json()["reason"]) == (
+        404,
+        "restaurantNotFound",
+    )
+    assert (unlisted.status_code, unlisted.json()["reason"]) == (404, "dishNotFound")
+    assert _queue(client) == []
+
+
+def test_upholding_a_dish_report_changes_nothing_a_diner_sees(
+    client: TestClient,
+) -> None:
+    _put_restaurant(client)
+    _report(client, {"dish": {**_DISH, "restaurant": _PLACE}, "reason": "unsuitable"})
+    [item] = _queue(client)
+
+    upheld = _review(client, item["id"], action="approve")
+
+    assert upheld.json()["status"] == "approved"
+    assert _queue(client) == []
+    assert _shown(client) == []
+    cell = geohash.encode(*TEL_AVIV, geohash.TILE_PRECISION)
+    assert len(client.get(f"/v1/map/tiles/{cell}").json()["pins"]) == 1
+    # A report is not something a diner can report, nor the owner edit.
+    again = _report(client, {"contribution_id": item["id"], "reason": "spam"})
+    assert again.status_code == 404
+    edited = _review(client, item["id"], action="edit", content={"dish_name": "x"})
+    assert edited.json()["reason"] == "notEditable"
+
+
+def test_a_dish_report_logs_no_words(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="ketoclub.moderation"):
+        _report(client, {"dish": _DISH, "reason": "unsuitable"})
+
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert record.getMessage().endswith("target=dish reason=unsuitable hidden=False")
+    assert "שניצל" not in caplog.text
+
+
 # --- POST /v1/reports: what is refused --------------------------------------------
 
 
@@ -326,6 +432,16 @@ def test_a_contribution_nobody_sees_cannot_be_reported(client: TestClient) -> No
         {"reason": "spam"},
         {"restaurant": _PLACE, "contribution_id": "abc", "reason": "spam"},
         {"restaurant": _PLACE, "reason": "boring"},
+        {"restaurant": _PLACE, "reason": "unsuitable"},
+        {"restaurant": _PLACE, "dish": _DISH, "reason": "other"},
+        {"dish": _DISH, "reason": "closed"},
+        {"dish": {**_DISH, "name": "  "}, "reason": "other"},
+        {"dish": {**_DISH, "name": "a\u0000b"}, "reason": "other"},
+        {"dish": {**_DISH, "description": "a" * 301}, "reason": "other"},
+        {"dish": {**_DISH, "shown": "green"}, "reason": "other"},
+        {"dish": {**_DISH, "contains": ["egg"]}, "reason": "misread"},
+        {"dish": {**_DISH, "contains": ["egg", "egg"]}, "reason": "unsuitable"},
+        {"dish": {**_DISH, "install_id": "x"}, "reason": "other"},
         {"restaurant": {**_PLACE, "source": "wolt"}, "reason": "spam"},
         {"contribution_id": "../etc", "reason": "spam"},
         {"restaurant": _PLACE, "reason": "spam", "note": "free text"},
