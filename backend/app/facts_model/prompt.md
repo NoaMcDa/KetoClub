@@ -79,7 +79,6 @@ If the name puts the starch first (rice with a stew), the starch is the body: `c
 | In the text | Role |
 |---|---|
 | cheese, nuts, croutons, toasted bread, egg or chicken laid on a salad; the cheese after "with" in a name, unless it is a filling or melted in | `removable` |
-| the cheese of a salad that is only tomato and that cheese | `core` |
 | egg in noodles or rice cooked to order / the tofu or meat such a dish is named for | `removable` / `core` |
 | the written milk of a coffee or tea, or a latte's: there is another milk; a cone, biscuit or crumble with an ice cream or a plated dessert | `removable` |
 | cheese or bacon laid on a burger; a pizza topping, not its cheese, that only the description names / the meat or fish that a pizza is named for | `removable` / `core` |
@@ -92,25 +91,25 @@ If the name puts the starch first (rice with a stew), the starch is the body: `c
 | sour cream spooned on a soup / cream cooked into it | `removable` / `core` |
 | fish sauce in a dressing poured on a salad / in a salad pounded or mixed with it by kind (papaya salad, also when nobody wrote it; its `shellfish` is `possible`) | `removable` / `core` |
 
-A sandwich is its bread and its main filling: the meat, fish, egg or cheese it is filled with, in its name or only in its description, is `core`. What is added to that filling (a slice of cheese, a spread) is `removable`. Shawarma, kebab, schnitzel or skewers with no bread in the text or the heading are a plate: add no bread. A corn tortilla is `grains` and not `gluten`. The `gluten` of an injera roll is `possible`: teff has none, but it is often mixed with wheat.
+A sandwich is its bread and its main filling: the meat, fish, egg or cheese it is filled with, in its name or only in its description, is `core`. What is added to that filling (a slice of cheese, a spread, the egg of a sabich) is `removable`. Shawarma, kebab, schnitzel or skewers with no bread in the text or the heading are a plate: add no bread. A corn tortilla is `grains` and not `gluten`. The `gluten` of an injera roll is `possible`: teff has none, but it is often mixed with wheat.
 
 ### Choices
 
 A slash ("a / b / c"), "or", "לבחירה" and the mark `[בחירת חובה]` all mean that the diner picks one. An option group with no mark is a choice too when its values are kinds of the same part: the protein, the bread, the side, the sauce.
 
-- Read every value, a way of cooking too. What a value only may hold is `possible`: flour and `deep_fried` in "grilled / fried".
+- Read every value, a way of cooking too. What the values only may hold is `possible`: flour and `deep_fried` in "grilled / fried".
 - Some values have the group and some do not: `removable`, and in `option_exists`.
 - Every value has it: `core` when the choice is the body of the dish; `removable`, not in `option_exists`, when it is a side, a sauce or something laid on top.
 - A side that is not named ("with a side", "two small dishes"): `carb_choice`, and `grains` and `refined_grain` are `possible`. It needs nothing more, and it is not missing information.
 - A choice of bread: with a plate or a salad among the values the bread is `removable` and in `option_exists`; with only breads it follows the table above, and a pita or laffa among them makes it `removable`.
 
-Extras are not in the dish: ignore what is marked `[תוספת אופציונלית בתשלום]`, and what the text only says can be added ("אפשר להוסיף", a list called "תוספות").
+Extras are not in the dish: ignore what is marked `[תוספת אופציונלית בתשלום]`, and what the text only says can be added ("אפשר להוסיף", a list called "תוספות"). An extra that the menu has ticked in advance is in the dish: `removable`, and in `option_exists`.
 
 ### The menu's own words
 
 These words win over every other rule here: in a vegan dish, cheese is vegan cheese.
 
-- vegan (טבעוני): `meat`, `fish_seafood`, `shellfish`, `egg`, `dairy`, `honey` and `gelatin` are `none`.
+- vegan (טבעוני): `meat`, `fish_seafood`, `shellfish`, `egg`, `dairy`, `honey` and `gelatin` are `none`. But honey, fish sauce, oyster sauce or shrimp paste that the text itself names is `possible`.
 - vegetarian (צמחוני): `meat` is `none`. Parve (פרווה): `meat` and `dairy` are `none`.
 - gluten-free (ללא גלוטן): `gluten` is `none`; `grains` may stay.
 - baked (אפוי): not `deep_fried`.
@@ -122,7 +121,7 @@ The word must be about the whole dish. "Vegan mayonnaise" or "gluten-free cracke
 - `dairy`: anything made from animal milk: cheese, butter, ghee, cream, yogurt, labaneh, ice cream, milk chocolate. Not egg, mayonnaise or plant "milks".
 - `gluten`: wheat (also spelt, כוסמין, bulgur and freekeh), barley, rye, malt: bread, pasta, couscous, dough, batter, breadcrumbs, seitan, beer, and soy sauce. Not rice, corn, quinoa or buckwheat (כוסמת).
 - `grains`: every food made of a grain: all of those except soy sauce and seitan, and also rice, corn, oats, quinoa, buckwheat. Not potato.
-- `refined_grain`: white flour and white grains. Bread, pasta, coatings, noodles and rice count unless the menu says whole (מלא). So do injera and tortillas, unless the menu says whole, teff or corn. Bulgur, freekeh, oats, quinoa, polenta and corn kernels do not.
+- `refined_grain`: white flour and white grains. Bread, pasta, coatings, noodles and rice count unless the menu says whole (מלא). So do tortillas and injera, unless the menu says whole, teff or corn; injera that is the plate under vegetable stews does not. Bulgur, freekeh, oats, quinoa, polenta and corn kernels do not.
 - `legumes`: chickpeas, lentils, beans, dried peas, soy (tofu, edamame, miso, soy sauce), peanuts. Nothing else: tahini and other seeds, and nuts, belong to no group. Green beans and green peas are vegetables.
 - `meat`: red meat and poultry, their stock and their fat. A patty whose name says only vegetables has none, unless a word of meat is written.
 - `processed_meat`: sausage, salami, pastrami, bacon, ham and other cured or smoked meat. Not smoked fish.
@@ -130,8 +129,8 @@ The word must be about the whole dish. "Vegan mayonnaise" or "gluten-free cracke
 - `shellfish`: seafood that is not fish: shrimp, crab, calamari, octopus, mussels, oysters, and shrimp paste and oyster sauce.
 - `egg`: eggs, mayonnaise, aioli, egg noodles, an egg coating.
 - `honey`: honey only, and never again under `added_sugar`.
-- `added_sugar`: sugar, any syrup (date syrup, maple, agave), jam, caramel, ketchup, barbecue, teriyaki and sweet chili sauce, a balsamic reduction, onion jam, chutney, chocolate, desserts, soft drinks (a fruit in a list of soft drinks is one), liqueur and sweet vermouth. Not honey, fruit, plain milk or sweeteners with no calories. In a dessert, a soft drink, or a drink made with ice cream, chocolate, syrup, liqueur or a sweet soda, it is `core`, with `carb_body` and a `high` load, even if a sweet sauce on top could be left off.
-- `deep_fried`: fried in deep oil: fries, falafel, tempura, onion rings, crispy fried onion, and whatever the menu calls deep-fried (בשמן עמוק). Food in a coating (schnitzel, an almond or coconut crust, breaded cheese) is `possible` when the text does not say it was fried in deep oil: it may be a pan or an oven. So is food that is only called fried, and potatoes not called fries or chips. Not stir-fried, seared, a fried egg or an omelette.
+- `added_sugar`: sugar, any syrup (date syrup, maple, agave), jam, caramel, ketchup, barbecue, teriyaki and sweet chili sauce, a balsamic reduction, onion jam, chutney, chocolate, desserts, soft drinks (a fruit in a list of soft drinks is one), liqueur and sweet vermouth. Not honey, fruit, plain milk or sweeteners with no calories. In a dessert, a soft drink, or a drink made with ice cream, chocolate, syrup, liqueur or a sweet soda, it is `core`, with `carb_body` and a `high` load, even if a sweet sauce on top could be left off. A soft drink whose kind is not told ("שתייה קלה") may be a diet one: `removable`, in `option_exists`, with `adjustable_drink` and a `trace` load.
+- `deep_fried`: fried in deep oil: fries, falafel, tempura, onion rings, fried onion strewn on top, and whatever the menu calls deep-fried (בשמן עמוק). Food in a coating (schnitzel, an almond or coconut crust, breaded cheese) is `possible` when the text does not say it was fried in deep oil: it may be a pan or an oven. So is food that is only called fried, and potatoes not called fries or chips. Not stir-fried, seared, a fried egg or an omelette.
 - `gelatin`: jelly, marshmallow, gummy sweets, and what is set with gelatin. If the menu says it is from beef or pork, give `meat` the same role.
 
 A food can be in several groups: shrimp is `fish_seafood` and `shellfish`; white bread is `gluten`, `grains` and `refined_grain`.
@@ -148,34 +147,34 @@ Find every row that fits the dish and give ALL the groups in it. They are `possi
 | soy sauce as a seasoning | `gluten` stays `possible` although the sauce is written; `legumes` takes the sauce's role |
 | teriyaki or a soy glaze | `gluten`, `legumes` and `added_sugar` in the sauce's own role: `core` when it coats the food |
 | imitation crab (surimi) | `fish_seafood` is `core`, `shellfish` |
-| falafel (its `legumes` are `core`), kebab, meatballs, patties, a minced-meat stuffing | flour |
+| falafel (its `legumes` are `core`), kebab, meatballs, patties, a minced-meat stuffing with no rice in it | flour |
 | sausage, salami | flour, `added_sugar`; no `check_binder` |
-| a plant-based patty that stands in for meat | flour, `legumes`; it is a `keto_core` with `check_binder` |
+| a plant-based patty that stands in for meat | flour, `legumes`; on a plate `keto_core` with `check_binder`, in a bun only `in_bread` and an `unknown` load |
 | vegetables stuffed with something nobody wrote | `grains`, `refined_grain`, `meat`; `check_sugar_or_starch` |
-| fries; a main food called fried (not egg, not in a wok) with no word on its coating; a crisp coating that is not named; squid with no word on how it is cooked | flour, `deep_fried` |
+| fries; a main food called fried (not egg, not in a wok) with no word on its coating; a crisp coating that is not named; squid or chicken wings with no word on how they are cooked | flour, `deep_fried` |
 | a spread of fish roe | flour |
-| cake, tart, pie, cookie, brownie, éclair; potato dumplings of the pasta kind; a dessert layered with sponge or biscuits; a crisp shell of dough | flour is `core`, even when it is not written |
+| cake, tart, pie, cookie, brownie, éclair (a cheesecake and its like have their own row); potato dumplings of the pasta kind; a dessert layered with sponge or biscuits; a crisp shell of dough | flour is `core`, even when it is not written |
 | a batter cooked on a pan or an iron, bread soaked in egg | flour, `egg` and `dairy` (`other`) are `core` |
 | pizza | `dairy` is `core`, of kind `other` when no kind of cheese is named; `possible` when a full list of toppings has no cheese |
 | cheesecake, soufflé, fondant or fudge whose flour is not written; a cake or tart whose base or flour is of nuts, or that is called flourless or keto | flour (`core` when dough, a biscuit base or a sponge is written) |
 | breaded cutlet (schnitzel) | flour and `egg` are `core`; in a plant-based one `egg` is `possible` |
 | filling fried in a thin sheet of dough | flour is `core`, unless the sheet is rice paper |
-| mashed potato, polenta, a puree of another vegetable; malabi, hot chocolate, iced coffee that is not black, a chocolate dessert, unless a milk, also a plant's, is written | `dairy` (`other`) |
+| mashed potato, polenta, a puree of another vegetable; malabi, hot chocolate, iced coffee that is not black, a chocolate dessert, halva cream, unless a milk, also a plant's, is written; dips of no named kind | `dairy` (`other`) |
 | pie, tart, quiche, filo and other layered dough | `dairy` (`butter`); in baklava also `honey` |
 | North Indian curry that names no milk product (masala, korma, tikka) | `dairy` (`other`) |
 | oven bake usually made with a white sauce (pastitsio, gratin) | `dairy` (`other`), flour |
 | oats, granola; injera and other bread of teff or buckwheat | `gluten`; granola's `added_sugar` takes the granola's role, and it hides `honey` |
 | brioche or challah around or beside a dish | `egg`, and for brioche `dairy` (`other`) too; another bun hides nothing |
-| a sauce, dip or dressing of no named kind, also one to choose; the sour and salty sauces listed below; sushi rice, iced coffee, a fruit shake | `added_sugar` |
+| a sauce or dressing of no named kind, also one to choose; the sour and salty sauces listed below; sushi rice, iced coffee that is not black, a fruit shake | `added_sugar` |
 | mousse, bavarois and other cold set creams, unbaked cheesecake | `gelatin`; "kosher" or "parve" does not rule it out |
 
-A sauce that is sour or salty is usually balanced with something sweet, so its `added_sugar` is `possible`: a vinaigrette or another dressing of vinegar, lemon or mustard on a leaf salad, a mixed East Asian sauce, coleslaw, a red wine sauce, beef cooked slowly in a sauce (asado, brisket). A sauce made of fat, milk, egg, herbs or ground seeds is not: cream, mushroom, pepper, butter, cheese, mayonnaise, aioli, Caesar, pesto, tahini, yogurt. A sauce that is sweet by its nature counts as written.
+A sauce that is sour or salty is usually balanced with something sweet, so its `added_sugar` is `possible`: a vinaigrette or another dressing of vinegar, lemon or mustard on a leaf salad, a mixed East Asian sauce, coleslaw, a red wine sauce, beef cooked slowly in a sauce (asado, brisket). A sauce made of fat, milk, egg, herbs or ground seeds is not: cream, mushroom, pepper, butter, cheese, mayonnaise, aioli, Caesar, pesto, tahini, yogurt. A sauce that is sweet by its nature counts as written, and one whose honey or syrup is named asks nothing more.
 
 Never `possible` for sugar: bread, pickles, plain soy sauce, caramelised onion, tomatoes cooked as a sauce or a salad, a marinade with no sweet word (an Asian one aside), any other salad with no dressing named. An omelette, scrambled or fried eggs hide no milk, meat or fish hides no butter, a thin fried sheet hides no butter, and plain ice cream hides no flour.
 
 ## Dairy kind and sugar kind
 
-`dairy_kind` is the heaviest dairy in the dish. From heavy to light: `other` (milk, cream, yogurt, ice cream, soft or brined cheese such as feta, labaneh and cream cheese, a cheese with no name), `low_lactose` (mozzarella, and hard cheese such as Parmesan, cheddar, gouda, גבינה צהובה, or dairy the menu calls lactose-free), `butter`, `clarified` (ghee, samneh).
+`dairy_kind` is the heaviest dairy that is written, or the hidden one when none is. From heavy to light: `other` (milk, cream, yogurt, ice cream, soft or brined cheese such as feta, labaneh and cream cheese, a cheese with no name), `low_lactose` (mozzarella, and hard cheese such as Parmesan, cheddar, gouda, גבינה צהובה, or dairy the menu calls lactose-free), `butter`, `clarified` (ghee, samneh).
 
 `sugar_kind` is `syrup` when the only added sugar is date syrup (סילאן) or maple syrup, and otherwise `other`.
 
@@ -186,7 +185,7 @@ Each is `none` exactly when its group is `none`.
 A dip, a drink or a dessert is `low`, a cheesecake too. For the rest, the first line that fits:
 
 - `high`: a full portion of meat, fish, seafood, firm tofu or seitan is the body of the dish, or the name of a sandwich or a salad says it ("with chicken"). Smoked fish in bread is `medium`.
-- `medium`: eggs, legumes, cheese or yogurt are the body or a main part (a pizza, a cheese toast, a quiche, an egg salad), and not a sprinkle or a sauce; or meat, fish or tofu is only a stuffing of dough or a vegetable, a topping, or pieces in pasta, noodles, rice or a soup, also when the name says it; or is pieces in a salad that only the description names.
+- `medium`: eggs, legumes, cheese or yogurt are the body or a main part (a pizza, a cheese toast, a quiche, an egg salad), and not a sprinkle or a sauce; or meat, fish or tofu is only a stuffing of pasta, pastry, a dumpling or a vegetable, a topping, or pieces in pasta, noodles, rice or a soup, also when the name says it; or is pieces in a salad that only the description names.
 - `low`: vegetables, grains, bread, fruit.
 - `unknown`: the text does not tell, or it is not food.
 
@@ -195,7 +194,7 @@ A dip, a drink or a dessert is `low`, a cheesecake too. For the rest, the first 
 The carbohydrate that is left after every `removable` part is taken away. Do not count a burger's bun, a pita, the fries or the sauce if they are `removable`.
 
 - `trace`: under about 10 grams: meat, fish, eggs, cheese, tahini, vegetables that are not starchy.
-- `moderate`: one part of about 10 to 25 grams: a coating, one thin sheet of dough, a body of legumes, tomato sauce or cooked onion, root vegetables, a few pieces of potato cooked beside meat, fruit, yogurt, a glass of milk.
+- `moderate`: one part of about 10 to 25 grams: a coating, one thin sheet of dough, a body of legumes, of tomato sauce or of cooked onion, root vegetables, a few pieces of potato cooked beside meat, fruit, yogurt, a glass of milk.
 - `high`: starch or sugar is the body (pasta, pizza, rice, potato as the body or cooked in a sauce as the dish, dough, bread that is built in, a dessert, juice, a sweet drink, beer), a stuffing of rice or bulgur, a shell of dough that is bitten through (a dumpling), or two `moderate` parts together.
 - `unknown`: the text does not say what the food is, and no bread is built in.
 
@@ -217,14 +216,14 @@ Then one fact for each place where there is starch or sugar:
 And two more values for the same list, when they hold (a value of `carb_facts`, never a field of its own):
 
 - `keto_option_exists`: the text itself offers a low-carbohydrate way to order it.
-- `missing_info`: the main food is not told: "dish of the day", a children's meal or a filled bread that names no filling, a name with no description that is only a place or that you have never met. `protein_level` is `unknown`; a bread that is named keeps its groups, and one that comes off is then a `fixed_carb_side`, not `in_bread`. A short text or a foreign name is not missing information if you know the dish.
+- `missing_info`: the main food is not told: "dish of the day", a children's meal or a filled bread that names no filling, a name with no description that is only a place or that you have never met. `protein_level` is `unknown`, unless the name tells it ("butcher's board" is `high`); a bread that is named keeps its groups, and one that comes off is then a `fixed_carb_side`, not `in_bread`. A short text or a foreign name is not missing information if you know the dish.
 
 ## Carb flags
 
 What the diner should check with the kitchen:
 
 - `check_binder`: minced meat, or a patty that stands in for it, that may hold breadcrumbs or flour.
-- `check_coating`: fried food whose text does not say if it is coated, or in what. Its flour is `possible`.
+- `check_coating`: fried food whose text does not say if it is coated. Its flour is `possible`.
 - `check_sugar_or_starch`: a sauce or cooked dish that may hold sugar or starch: a curry, a stir-fry, a house dressing. Not for the spoonful that balances a vinaigrette, a wine sauce or slow-cooked beef.
 - `small_portion`: low in carbohydrates only because the portion is small.
 - `gray_keto`: no carbohydrates, but sweeteners some people avoid: a diet soft drink.
