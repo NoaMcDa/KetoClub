@@ -145,8 +145,8 @@ dishes for them. Its key comes from Anthropic, not from Google.
   name `ketoclub-anthropic-api-key`. **Then run the script of step 3 again**, so
   that the server may read it.
 - **If you pay for this credit**, lower Google's limit to $3, so that both together
-  stay under $10. In the black window, after the `gcloud config set project` line
-  of step 7:
+  stay under $10. In the black window, type `cd ~/KetoClub`, then the
+  `gcloud config set project` line of step 7, and then:
   - a card billed in dollars: `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh`
   - a card billed in shekels:
     `BUDGET_CURRENCY=ILS BUDGET_AMOUNT=10 deploy/cloud-run/install_cost_cap.sh`,
@@ -202,7 +202,7 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6: step 7b sends you a
   test email, and step 8 tests the off switch.
 - **The next day**, one more look, to see that Google's own count reaches the
-  switch: type
+  switch: type the `gcloud config set project` line of step 7, and then
   `gcloud functions logs read ketoclub-cost-cap --region europe-west1`. A line
   must say `under budget`. If none does, the limit will not work: close the
   server ([`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 7) and ask for
@@ -232,6 +232,10 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 - **Where:** your phone.
 - **Do:** the list in [`RELEASE.md`](RELEASE.md), section 1, "After it, on the
   real site". The review page is the site's address with `/admin` at the end.
+- Choose a preference other than keto and open a menu that nobody has opened yet:
+  every dish gets an answer. Open it again: the answers are the same, and the
+  spending shown at <https://platform.claude.com> does not grow the second time (it can
+  take a while to show).
 - Send yourself a message from the site's address with `/contact` at the end, and
   find it in Firebase: the web app's project → **Build** → **Firestore
   Database** → `contact_messages`.
