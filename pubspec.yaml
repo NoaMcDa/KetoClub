@@ -154,15 +154,14 @@ flutter:
         - asset: assets/fonts/InstrumentSerif-400.ttf
           weight: 400
     # The last face a glyph falls back to: Arabic and Cyrillic, which no face
-    # above it has. Two weights are enough, and a web page fetches every file
-    # listed here before it shows anything.
+    # above it has. One weight is enough (Flutter thickens it for bold), and
+    # a web page fetches every file listed here before it shows anything. The
+    # files are kept small by tool/subset_fonts.py.
     - family: Rubik
       fonts:
         - asset: assets/fonts/Rubik-400.ttf
           weight: 400
-        - asset: assets/fonts/Rubik-700.ttf
-          weight: 700
-    # The Hebrew-only Noto Sans Hebrew (about 46 KB per weight), first in
+    # The Hebrew-only Noto Sans Hebrew (about 15 KB per weight), first in
     # both fallback chains so a Hebrew string never depends on a runtime
     # download from fonts.gstatic.com (issue #261, audit G7).
     - family: Noto Sans Hebrew

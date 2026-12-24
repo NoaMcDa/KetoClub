@@ -1290,7 +1290,7 @@ Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 | `GCP_PROJECT_ID` | the project id |
 | `GCP_WIF_PROVIDER` | the script prints it at the end |
 | `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
-| `MODEL_BUNDLE_URL` | as for step 4 |
+| `MODEL_BUNDLE_URL` | as for step 4. **Not set, the server goes up without Keton**, as the launch does (D95) |
 | `WEB_PROJECT_ID`, `KETOCLUB_*` | the web app's, `docs/DEPLOY_WEB.md` section 1 |
 
 and Settings → Environments → **production** (the job names it): add
@@ -1340,7 +1340,9 @@ limit in the company's own console too.
    ```
 
    The script stops when the model is not in the price table or a secret
-   does not exist. **Every deploy sets these again**, so to keep them on, set
+   does not exist. After making the secret, run `deploy/cloud_setup.sh` again: it
+   lets the server read the key, and GitHub see only that it is there.
+   **Every deploy sets these again**, so to keep them on, set
    the three in `config.sh` in a reviewed commit, or as repository variables
    of the same names for the deploys from GitHub (section 17). The deploy
    account must be able to see the secret, as it does the admin token.
@@ -1391,6 +1393,21 @@ preferences and the server does not, or the other way round, and one that
 names another company than the model's. It sees the settings, not what is live:
 after a change always deploy both halves. `build.sh` refuses a build by
 hand that names no company.
+
+**Before it goes on**, the check's dishes are read once through the server's own
+code (D94). With a key (`claude-haiku-5-5`, the launch's way, D95), from Cloud
+Shell, in `backend/`. **It costs money, so it needs the owner's yes to that run
+and its maximums**:
+
+```bash
+uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5 \
+  --cache --batch-dishes 10 --dry-run
+ANTHROPIC_API_KEY="$(gcloud secrets versions access latest --secret ketoclub-anthropic-api-key)" \
+  uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5 \
+  --cache --batch-dishes 10 --out ~/check --max-usd <dollars> --max-requests <number>
+```
+
+The first command sends nothing and prints the most the second can cost.
 
 **With no key, through this project (D75, D81).** The models whose `provider` is
 `google-cloud` or `google-cloud-anthropic` in `prices.json` need neither step 2 nor a $3 budget: Google
