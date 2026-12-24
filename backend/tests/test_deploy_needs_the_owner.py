@@ -2,7 +2,11 @@
 only, and Google trusts only a run she approved."""
 
 import re
+import subprocess
+import textwrap
 from pathlib import Path
+
+import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _WORKFLOW = (_REPO / ".github/workflows/deploy.yml").read_text("utf-8")
@@ -75,3 +79,35 @@ def test_the_app_and_the_server_must_agree() -> None:
             line = f" {name}: ${{{{ vars.{name} }}}}\n"
             assert line in check, name
             assert line in deploy, name
+
+
+_GOOGLE = ("GCP_PROJECT_ID", "GCP_WIF_PROVIDER", "GCP_DEPLOY_SA")
+
+
+@pytest.mark.parametrize("missing", [(), *((name,) for name in _GOOGLE), _GOOGLE])
+def test_a_deploy_with_no_link_to_google_stops_and_says_what_is_missing(
+    missing: tuple[str, ...],
+) -> None:
+    check = _WORKFLOW[_WORKFLOW.index("\n  check:\n") : _WORKFLOW.index("\n  web:\n")]
+    first = check.split("      - ")[1]
+    assert first.startswith("name: Stop unless Google is connected\n")
+    for name in _GOOGLE:
+        assert f"{name}: ${{{{ vars.{name} }}}}\n" in first
+    script = textwrap.dedent(first.split("run: |\n")[1])
+
+    # GitHub passes a variable that is not set as an empty one.
+    done = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", script],
+        env={name: "" if name in missing else "set" for name in _GOOGLE},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == (1 if missing else 0)
+    named = re.findall(r"^::error::the repository variable (\w+) ", done.stdout, re.M)
+    assert tuple(named) == missing
+
+
+def test_the_owner_check_stands_by_itself() -> None:
+    assert "    if: github.actor == github.repository_owner\n" in _WORKFLOW

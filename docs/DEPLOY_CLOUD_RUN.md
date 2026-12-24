@@ -418,13 +418,26 @@ read -r -s -p "ADMIN_TOKEN: " v; printf %s "$v" | gcloud secrets create ketoclub
 ```
 
 A new value later: `gcloud secrets versions add <name> --data-file=-` the same
-way, then redeploy (step 6).
+way, then press **Deploy**, "server" (section 17).
 
 ### Step 6. Deploy
 
 ```bash
 deploy/cloud-run/deploy_service.sh
 ```
+
+**Once GitHub deploys the server, do not run this by hand to change one thing.**
+Cloud Shell has neither the image GitHub built nor GitHub's variables. The script
+stops with "no image", and with `IMAGE` given it would switch the dish reader off
+and let in the web app `ketoclub-web` in place of yours. Press **Deploy**, "server"
+(section 17). To change one setting at once, without waiting for a deploy:
+
+```bash
+gcloud run services update ketoclub-backend --region me-west1 \
+  --update-env-vars NAME=value
+```
+
+The next deploy sets it back to what `config.sh` or GitHub's variable says.
 
 It prints the service's URL and its `/v1/health` answer; with the bundle,
 `"model_configured":true,"model_version":"0.5.1"`. The first request after
@@ -619,7 +632,8 @@ BUDGET_AMOUNT=15 deploy/cloud-run/install_cost_cap.sh   # if raising it for this
 deploy/cloud-run/reopen_service.sh
 ```
 
-A raise given this way lasts until the next run of `install_cost_cap.sh`
+On an account billed in shekels, add `BUDGET_CURRENCY=ILS` and give the amount in
+shekels. A raise given this way lasts until the next run of `install_cost_cap.sh`
 without it, which puts the owner's $10 back.
 
 Note that `deploy_service.sh` makes the service public again too
@@ -899,7 +913,7 @@ switch.
 **What an email means.**
 - *admin blocked*: someone guessed at the operator token. The block lifts
   itself in 15 minutes. If it was not you, give the secret a new value
-  (step 5) and redeploy.
+  (step 5) and press **Deploy**, "server".
 - *429 flood*: a client is past the rate limits, or the one instance is
   full (section 5). Cloud Run's request log is not stored (section 16), so
   read the backend's own lines (`gcloud run services logs read`); the kill
@@ -999,11 +1013,12 @@ service at it:
 
 ```bash
 FIRESTORE_DATABASE=ketoclub-restored deploy/cloud-run/firestore_setup.sh   # rules, TTL, protection, its own weekly backup
-FIRESTORE_DATABASE=ketoclub-restored deploy/cloud-run/deploy_service.sh      # or IMAGE=<the image now serving>
+gcloud run services update ketoclub-backend --region me-west1 \
+  --update-env-vars FIRESTORE_DATABASE=ketoclub-restored                    # the server, at once
 ```
 
-Every later run of either script needs the same `FIRESTORE_DATABASE` (or
-change its default in `config.sh` in a reviewed commit). The old database
+Then change the default of `FIRESTORE_DATABASE` in `config.sh` in a reviewed
+commit, or the next deploy goes back to the old database. The old database
 can stay, protected, until the new one is trusted. Anything written after
 the backup's `snapshotTime` is lost; the shared menus come back as phones
 upload them again, and the analysis cache refills by itself.
@@ -1207,20 +1222,25 @@ look again:
    app" in the monitor period (that message is the app's reaction to `401
    appCheckRequired`, so under `monitor` it should never appear).
 
-**Switching** is a reviewed one-line commit and a redeploy of the image
-already serving:
+**Switching** is a reviewed one-line commit and a deploy from GitHub:
 
 1. In `deploy/cloud-run/config.sh`, set
    `APP_CHECK_MODE="${APP_CHECK_MODE:-enforce-writes}"`, and record the
    date and the summed counters in the commit message.
-2. `IMAGE="$(gcloud run services describe ketoclub-backend --region me-west1 --format 'value(spec.template.spec.containers[0].image)')" deploy/cloud-run/deploy_service.sh`
+2. Press **Deploy**, "server", on the branch that has the commit (section 17).
+   Not `deploy_service.sh` from Cloud Shell: step 6 says why.
 3. Read the counters an hour later and the next day: `valid` still rising
    means the app's writes still arrive.
 
-**Going back** if the app's writes start failing: `APP_CHECK_MODE=monitor`
-with the same `deploy_service.sh` line (and revert the commit), or
-`APP_CHECK_MODE=off` to stop reading the header at all. Neither touches the
-data.
+**Going back** if the app's writes start failing, at once, from Cloud Shell:
+
+```bash
+gcloud run services update ketoclub-backend --region me-west1 \
+  --update-env-vars APP_CHECK_MODE=monitor
+```
+
+(`off` in place of `monitor` stops reading the header at all.) Then revert the
+commit, or the next deploy enforces again. Neither touches the data.
 
 ## 16. Cloud Run's request log is not stored (#706)
 
@@ -1255,8 +1275,8 @@ hand from Cloud Shell (steps 1 to 7).
 It signs in to Google **keyless**, with Workload Identity
 Federation: GitHub's short-lived OIDC token is exchanged for one deploy
 service account's token. There is no JSON key and no secret in GitHub or
-the repository. **It does nothing until the four repository variables
-below are set**, and it **refuses to deploy while the kill switch has the
+the repository. **It stops, and names what is missing, until the first three
+repository variables below are set**, and it **refuses to deploy while the kill switch has the
 service closed**, since a deploy would make it public again (section 7).
 
 Google's side is step 6 of `deploy/cloud_setup.sh` (section 6): the deploy
@@ -1275,14 +1295,8 @@ the run, so Google refuses a run she did not approve. The last two lines
 refuse any other workflow, and any run a push or a pull request starts. A test pins the
 condition, and a second run of the script puts back one that was changed. If
 you make the operator's password (step 5) or the facts key (section 18)
-later: for the first, run the script again; for the second, deploy once by
-hand with it, then
-
-```bash
-gcloud secrets add-iam-policy-binding <the key's secret> \
-  --member "serviceAccount:ketoclub-deployer@<project>.iam.gserviceaccount.com" \
-  --role roles/secretmanager.viewer
-```
+later, run the script again: it lets the server read it, and GitHub see that it
+is there.
 
 Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
 (not secrets: none of these is secret; the script prints the values):
@@ -1334,8 +1348,9 @@ in Firestore, and the deploy refuses a larger number. When it stops, the
 map, the saved menus and the keto check keep working. The $10 budget and its
 kill switch (section 1) see Google's bill only: a model Google bills in this
 project is inside it, and one another company bills is not, so for that one
-run `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh` and set a $7
-limit in the company's own console too.
+run `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh` and set a limit of at
+most $7 in the company's own console too ($5 at the launch, D95). An account billed
+in shekels needs `BUDGET_CURRENCY=ILS` as well, and the amount in shekels, not 3.
 
 1. Choose the model with the bake-off (`docs/FACT_BAKEOFF.md`): a `name` in
    `backend/app/facts_model/prices.json`. Its `key_env` is the environment
@@ -1350,20 +1365,15 @@ limit in the company's own console too.
 
    A model whose `base_url` names another variable in braces, such as an
    account id, needs that one as a secret in the same way.
-3. Deploy with it on:
+3. Run `deploy/cloud_setup.sh` again: it lets the server read the key, and
+   GitHub see only that it is there. Then set the repository variables below
+   and deploy (section 17). The deploy stops when the model is not in the price
+   table or a secret does not exist. Before any deploy from GitHub, by hand:
 
    ```bash
    FACTS_ENGINE=model FACTS_MODEL=<name> \
      deploy/cloud-run/deploy_service.sh
    ```
-
-   The script stops when the model is not in the price table or a secret
-   does not exist. After making the secret, run `deploy/cloud_setup.sh` again: it
-   lets the server read the key, and GitHub see only that it is there.
-   **Every deploy sets these again**, so to keep them on, set
-   the three in `config.sh` in a reviewed commit, or as repository variables
-   of the same names for the deploys from GitHub (section 17). The deploy
-   account must be able to see the secret, as it does the admin token.
 
 4. Build the app with the company that receives the dishes, the `company`
    of the model's entry in `prices.json`:
@@ -1414,25 +1424,36 @@ after a change always deploy both halves. `build.sh` refuses a build by
 hand that names no company.
 
 **Before it goes on**, the check's dishes are read once through the server's own
-code (D94). With a key (`claude-haiku-5-5`, the launch's way, D95), from Cloud
-Shell, in `backend/`. **It costs money, so it needs the owner's yes to that run
+code (D94). Claude supplies the file of the 171 dishes and scores the answers.
+Upload the file to Cloud Shell (the three dots → **Upload**): it lands in your home
+folder. With a key (`claude-haiku-5-5`, the launch's way, D95), from Cloud
+Shell. **It costs money, so it needs the owner's yes to that run
 and its maximums**:
 
 ```bash
-uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5 \
+cd ~/KetoClub/backend
+uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku-5-5 \
   --cache --batch-dishes 10 --dry-run
 ANTHROPIC_API_KEY="$(gcloud secrets versions access latest --secret ketoclub-anthropic-api-key)" \
-  uv run python tools/facts_server_check.py --dishes <file> --model claude-haiku-5-5 \
-  --cache --batch-dishes 10 --out ~/check --max-usd <dollars> --max-requests <number>
+  uv run python tools/facts_server_check.py --dishes ~/<file> --model claude-haiku-5-5 \
+  --cache --batch-dishes 10 --out ~/check --max-usd 0.26 --max-requests 24
 ```
 
-The first command sends nothing and prints the most the second can cost.
+The first command sends nothing and prints the most the second can cost. It may say
+a little more than the 25.5 cents of D93, because the instructions have grown since.
+The second stops at 26 cents and 24 requests all the same. If it prints more
+than 24 requests, stop and ask. The tool says how many dishes were read, never
+"passed": the scoring is done after, from the folder `~/check` (the three dots →
+**Download**). That folder must be new or empty for each run. If `uv` is not found,
+[uv's page](https://docs.astral.sh/uv/getting-started/installation/) has the line
+that installs it; nobody has run this in Cloud Shell yet.
 
 **With no key, through this project (D75, D81).** The models whose `provider` is
 `google-cloud` or `google-cloud-anthropic` in `prices.json` need neither step 2 nor a $3 budget: Google
 bills them in this project, inside the $10. **Turning one on needs the owner's
 yes, with the cost and the monthly maximum stated first.** Do step 3 once by
-hand from Cloud Shell, with that name as `FACTS_MODEL`. The script then
+hand from Cloud Shell, with that name as `FACTS_MODEL` (and `IMAGE` and
+`WEB_PROJECT`, once GitHub has deployed: step 6). The script then
 enables `aiplatform.googleapis.com` and gives the service's identity a role of
 its own, `ketoclubModelCaller`, with the single permission
 `aiplatform.endpoints.predict`; no key is mounted. Later deploys, GitHub's

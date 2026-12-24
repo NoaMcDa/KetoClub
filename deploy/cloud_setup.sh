@@ -601,4 +601,5 @@ item "Google sign-in: docs/ACCOUNTS_SETUP.md."
 item "After the first upload of the server:" \
   "run this script once more (it adds a daily reminder)," \
   "then test the off switch. It costs nothing:" \
-  "PROJECT_ID=${PROJECT_ID} deploy/cloud-run/test_cost_cap.sh"
+  "PROJECT_ID=${PROJECT_ID} deploy/cloud-run/test_cost_cap.sh" \
+  "If that test fails, close the server at once: it prints how."

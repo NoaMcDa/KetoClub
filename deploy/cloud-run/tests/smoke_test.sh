@@ -458,6 +458,12 @@ fresh
 expect "publishes an over-budget notification" 'pubsub topics publish ketoclub-budget .*"costAmount":2.00,.*"budgetAmount":1.00'
 expect "reopens the service after the test" "run services add-iam-policy-binding ketoclub-backend .*--member allUsers --role roles/run.invoker"
 fresh
+refuses "a switch that does not close the server fails the test" \
+  env FAKE_NEVER_CLOSES=1 "${scripts}/test_cost_cap.sh"
+check "and it says to close it by hand now" grep -qF \
+  "gcloud run services remove-iam-policy-binding ketoclub-backend --region me-west1 --project test-project --member allUsers --role roles/run.invoker" \
+  "${work}/out"
+fresh
 refuses "a live disable-billing switch is not tested" \
   env FAKE_MODE=disable-billing "${scripts}/test_cost_cap.sh"
 

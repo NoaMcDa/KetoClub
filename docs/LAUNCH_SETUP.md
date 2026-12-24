@@ -11,7 +11,7 @@ is done already.
 | Where | What it costs | The most it can reach |
 |---|---|---|
 | The server's Google project (has your card) | We expect about $0 a month with few users | **$10 a month.** Then an off switch closes the server. Google counts up to a day late, so a bad month can reach about **$12.50**. An attack on that day could cost more: about $5 from one computer, and tens of dollars from many |
-| The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** until the trial ends |
+| The same project, in the first 90 days | Google's free trial | **$0.** Google charges nothing until you press "Activate" or "Upgrade". **Do not press it** before day 80: see "After the launch" |
 | The web app's Google project (no card) | $0 | **$0, always.** After 10 GB of visits in a month the site rests until the next month |
 | Claude Haiku, which reads the dishes, paid to Anthropic | $0 from a Claude Max plan's monthly credit. With no credit, about one cent for each new menu | **$5 a month**, or what you bought in advance if that is less |
 | Google sign-in, App Check, GitHub | $0 | $0 |
@@ -36,8 +36,8 @@ sections 1 and 3. Nobody has seen a real bill yet.
 
 - **Where:** <https://console.cloud.google.com/billing>
 - **Do:** make a billing account and add the card.
-- If Google offers the 90-day free trial, take it. Later, do not press
-  "Activate" or "Upgrade" until the trial is about to end.
+- If Google offers the 90-day free trial, take it, and write down its last day.
+  Do not press "Activate" or "Upgrade" before day 80 ("After the launch", below).
 - **Cost:** nothing by itself. **At most:** $0 now. Step 3 makes the $10 limit
   before anything that can cost money.
 
@@ -52,6 +52,12 @@ sections 1 and 3. Nobody has seen a real bill yet.
   it again, type `cd ~/KetoClub`, then `deploy/cloud_setup.sh`, and give the
   same names.
 - If Google opens a small window, press **Authorize**.
+- If your card is billed in shekels, it asks how much $10 is in shekels. Type the
+  number by today's rate.
+- **If Google refuses to build the off switch** (step 2 on the screen, a message
+  about its region, `europe-west1`), type `export FUNCTION_REGION=us-central1` and
+  run the script again. From then on type that line first in **every** new black
+  window. Nobody has tried this at Google yet.
 - **It makes:** the $10 limit and the off switch, the database, **the emails
   that warn you**, the link to GitHub, and the web app's project with the
   contact form's database in it.
@@ -83,6 +89,10 @@ sections 1 and 3. Nobody has seen a real bill yet.
   **Project settings** → **Your apps** → **`</>`**. Copy the five values into
   GitHub as [`DEPLOY_WEB.md`](DEPLOY_WEB.md), section 1, lists them.
 - If it offers **Identity Platform**, say **no**. It is not needed.
+- This project shows the **Blaze** plan. That is normal: it is the one with your
+  card. Only the web app's project must never have it.
+- Firebase moves its menus from time to time. If a name here is not where we say,
+  type it in the search box at the top of the page.
 - **Cost:** free. **At most:** $0.
 
 ### 6. Turn on App Check
@@ -98,8 +108,9 @@ It helps the server know that a menu came from our site and not from a robot.
   ([Google's page](https://docs.cloud.google.com/recaptcha/docs/billing-information)).
   Past that the checks fail until the next month. **At most:** $0, because
   that project has no card.
-- **Two weeks after the launch** it is made stricter:
-  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 15.
+- **Two weeks after the launch** it is made stricter. Claude checks the numbers
+  with you and changes one line of code. Then you press the Deploy button for the
+  server, as in step 11. ([`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 15.)
 
 ### 7. Make the operator password
 
@@ -113,6 +124,8 @@ You need it to open the review page: reports, and menus that wait for you.
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 6, step 5. **Then run
   the script of step 3 again**, so that the server may read it.
 - Never send it to anyone, and never put it in GitHub.
+- **To change it later:** store the new one as that section says, and press the
+  Deploy button for the server.
 - **Cost:** free (6 stored keys are free, then 6 cents each a month).
   **At most:** inside the $10 limit.
 
@@ -131,8 +144,17 @@ dishes for them. Its key comes from Anthropic, not from Google.
   in [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 2, under the
   name `ketoclub-anthropic-api-key`. **Then run the script of step 3 again**, so
   that the server may read it.
-- **If you pay for this credit**, lower Google's limit to $3 with the command at
-  the top of the same section, so that both together stay under $10.
+- **If you pay for this credit**, lower Google's limit to $3, so that both together
+  stay under $10. In the black window, after the `gcloud config set project` line
+  of step 7:
+  - a card billed in dollars: `BUDGET_AMOUNT=3 deploy/cloud-run/install_cost_cap.sh`
+  - a card billed in shekels:
+    `BUDGET_CURRENCY=ILS BUDGET_AMOUNT=10 deploy/cloud-run/install_cost_cap.sh`,
+    where 10 is what $3 is in shekels. Work it out by today's rate. **Do not
+    type 3 there**: that is 3 shekels, and the server would close far too early.
+- **To stop Haiku's spending at once**, at any time: delete the key at
+  <https://platform.claude.com>. The site keeps working and shows new menus without
+  those verdicts.
 - Never send the key to anyone, and never put it in GitHub.
 - **Cost:** making a key is free. **At most:** what you bought, or the plan's
   credit. When it is used up the requests stop.
@@ -141,9 +163,16 @@ dishes for them. Its key comes from Anthropic, not from Google.
 
 It passed our check, but not yet in the way the server asks it (D93, D94).
 
-- **Do:** only after your yes to this run. The command is in
-  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on".
-- **Cost:** about 4 cents. **At most:** 26 cents.
+- **First:** ask Claude for the file of test dishes. Bring it into the black window:
+  the three dots at its top right → **Upload**. It lands in your home folder.
+  Never put it in GitHub.
+- **Do:** only after your yes to this run. Type the two commands in
+  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on". The
+  first is free and prints the cost.
+- **It does not say "passed" or "failed".** It saves the answers in a folder called
+  `check`. Give that folder to Claude, which compares it with the right answers and
+  tells you. To pass: at least 92% right, and no dangerous answer.
+- **Cost:** about 4 cents. **At most:** 26 cents: the command stops itself there.
 - **If it does not pass, stop here.** Then you choose: wait, or go up with keto
   only.
 
@@ -177,7 +206,15 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
   `gcloud functions logs read ketoclub-cost-cap --region europe-west1`. A line
   must say `under budget`. If none does, the limit will not work: close the
   server ([`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 7) and ask for
-  help.
+  help. (If you used `us-central1` in step 3, type it there in place of
+  `europe-west1`.)
+- **If the test of the off switch fails, close the server now**, with the one
+  command at the top of [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 7.
+  Until the switch works, nothing stops the spending by itself.
+- **During the free trial, probably no real warning will come.** The $10 limit counts what is
+  left to pay after Google's credit, so it should stay at 0 until the trial ends.
+  The two tests here still work, because their numbers are made up. We have not seen
+  this at Google.
 - **Do not go on if the email does not arrive or the switch does not work.**
 - **Cost:** free. **At most:** inside the $10 limit.
 
@@ -202,16 +239,31 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 
 ### 15. Read the launch restaurants
 
-After the approved restaurants are on the map, each is read once, so that every
-pin says how it suits each preference.
+Until now the map is empty. This puts the restaurants you approved on it. Then each
+is read once, so that every pin says how it suits each preference. Claude can help
+with each part.
 
-- **Do:** only after your yes to the amount, which the first command prints:
-  [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 5.
+- **First, put them on the map.** Do it on the computer that has the folder with
+  the restaurants, with the command in
+  [`SEED_FROM_WEBSITES.md`](SEED_FROM_WEBSITES.md), "Keeping a run". It needs the
+  password of step 7. It is free. The same page says how to add the four whose menus
+  are pictures.
+- **Then read them:** only after your yes to the amount, which the first command
+  prints: [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, step 5.
+- **Last, press the Deploy button for the web app again**, as in step 13. Each upload
+  of the site carries a copy of the map as it is at that moment. The site shows the
+  copy until the server answers, and the copy of step 13 has no restaurants.
 - **Cost:** about half a dollar for 42 restaurants, a rough guess. **At most:**
   the amount you approve.
 
 ## After the launch, what stays with you
 
+- **On day 80 of Google's free trial: decide.** Put it in your calendar today. If you
+  do nothing, on day 90 Google stops the server, and the map with it. As far
+  as we know, about 30 days later it deletes them for good; we could not check the
+  30 days, so read what Google writes to you. To go on, press **Upgrade** at
+  <https://console.cloud.google.com/billing>. From then on your card pays, and the
+  $10 limit is what protects you. So first repeat the two tests of step 12.
 - **Once a day:** look for new messages, in the place of step 14. Nothing tells
   you that one arrived. The policy promises an answer to a request about personal
   details within 30 days. An address in a message is there only to answer it.
