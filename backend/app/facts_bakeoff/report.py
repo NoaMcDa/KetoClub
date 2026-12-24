@@ -35,6 +35,8 @@ def prediction_lines(run: ModelRun, dishes: list[BakeoffDish]) -> Iterator[str]:
             row["status"] = answer.status
             if answer.status != "missing":
                 row["facts"] = answer.facts
+            if answer.unsure:
+                row["unsure"] = list(answer.unsure)
             if answer.errors:
                 row["errors"] = list(answer.errors)
         yield json.dumps(row, ensure_ascii=False)
@@ -47,7 +49,7 @@ def valid_facts(
     them and, with ``dish_table``, with what such dishes usually hide (D77)."""
     read = {dish.id: dish.dish for dish in dishes}
     return {
-        i: served(a.facts, read[i], dish_table=dish_table)
+        i: served(a.facts, read[i], unsure=a.unsure, dish_table=dish_table)
         for i, a in run.answers.items()
         if a.status == "ok"
     }

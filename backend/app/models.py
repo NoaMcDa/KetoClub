@@ -153,8 +153,8 @@ class FactsCache(Base):
     ``app.services.facts.facts_key``'s sha256 hex digest over the dishes'
     text, the record's schema version, the model and the prompt.
 
-    ``facts_json`` holds fact records by dish id and the ids the model gave
-    up on: no install id, address, venue or menu name. ``created_at`` is naive
+    ``facts_json`` holds fact records by dish id, what the model was not sure
+    of in them (D90) and the ids it gave up on: no install id, address, venue or menu name. ``created_at`` is naive
     UTC; a row older than ``FACTS_CACHE_TTL_SECONDS`` is a miss
     and is purged.
     """
