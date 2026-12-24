@@ -1795,6 +1795,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get scannedMenuPhotoDoubtful =>
+      'Part of this photo was hard to read, so a dish may be missing here. Check the menu itself, or take the photo again.';
+
+  @override
+  String scannedMenuPagesDoubtful(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Parts of pages $pages were hard to read, so dishes may be missing here. Check the menu itself, or take the pages again.',
+      one:
+          'Part of page $pages was hard to read, so a dish may be missing here. Check the menu itself, or take the page again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get scannedMenuRetakeAction => 'Take again';
 
   @override

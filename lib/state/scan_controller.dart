@@ -560,6 +560,7 @@ final class ScanController extends ChangeNotifier {
           :final analysis,
           :final tooSmallPages,
           :final unreadPages,
+          :final doubtfulPages,
           :final improvement,
         ):
           ref = menu.venueRef;
@@ -573,6 +574,7 @@ final class ScanController extends ChangeNotifier {
             scan,
             tooSmallPages: tooSmallPages,
             unreadPages: unreadPages,
+            doubtfulPages: doubtfulPages,
           );
           // The server is judging the dishes past its limit (D38): the menu
           // screen follows it while the menu is open.

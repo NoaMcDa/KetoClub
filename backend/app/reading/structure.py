@@ -16,7 +16,10 @@ module reads the layout instead of the text, in seven steps per page:
    side a price is printed for that script (left of Hebrew, right of
    Latin). A price inside a segment (``name /// 57 NIS``,
    ``פוקלה // ₪68 // Focalla``) is cut out. A price with no text near it is
-   kept as a *lone price*: it closes the dish above it.
+   kept as a *lone price*: it closes the dish above it. On a photograph,
+   where prices stand in a column, a price joins the name level with it
+   however far that is, and a scrap in the column (``4`` for ``84``) marks
+   its name as priced and is then dropped (D105).
 3. **Two languages.** On a page that holds Hebrew, Hebrew is the menu's
    language. A Latin segment level with a Hebrew one (``SALMON 51 סלמון``)
    is that segment's translation and is dropped, as is the Latin half of a
@@ -32,8 +35,11 @@ module reads the layout instead of the text, in seven steps per page:
 6. **Lines to dishes.** Lines split into paragraphs at gaps wider than the
    block's usual line gap. In a paragraph with two or more prices each
    priced line starts a dish; otherwise a bold or larger line after a plain
-   one does (a PDF's fonts), and the first line is the name. The other
-   lines are the description, joined. A heading is a short unpriced line
+   one does (a PDF's fonts), and the first line is the name. On a photograph
+   an unpriced line set like the priced names, larger or further from the
+   line above, is a name whose price was lost, and one set like their
+   descriptions is a description (:mod:`app.reading.rhythm`, D105). The
+   other lines are the description, joined. A heading is a short unpriced line
    that ends with ``:``, is a section's name or the menu's title
    (:func:`app.keto.text_menu.is_section_name`: ``מנות ראשונות``,
    ``תפריט פסח``; #612), is clearly larger than the dish names, or stands
@@ -57,12 +63,19 @@ import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from operator import attrgetter
 from typing import Final
 
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
-from app.keto.text_menu import dart_iso8601, is_section_name, unwrap_heading
+from app.keto.text_menu import (
+    dart_iso8601,
+    heads_its_dishes,
+    is_section_name,
+    unwrap_heading,
+)
 from app.keto.vocabulary import vocabulary
+from app.reading.rhythm import MIN_SAMPLES, Core, Rhythm, core_of, rhythm_of
 from app.reading.words import (
     PageWords,
     Script,
@@ -100,6 +113,21 @@ PRICE_REACH_X: Final = 0.75
 """A price joins text at most this share of the page width away from it (a
 table's price column can sit across the page from a short name)."""
 
+PRICE_COLUMN_MIN: Final = 3
+"""This many prices one above the other are a price column (D105)."""
+
+PRICE_COLUMN_SLACK: Final = 0.75
+"""Prices are one above the other when their left or right edges are at most
+this many heights apart."""
+
+PRICE_COLUMN_CLEAR: Final = 4.0
+"""A price of a column joins the text level with it however far that is,
+when no other text stands between them this many heights up or down: a
+second column of dishes would."""
+
+DAMAGED_PRICE_CHARS: Final = 4
+"""What is left of a price has at most this many characters."""
+
 PRICE_REACH_Y: Final = 0.8
 """A price joins text whose centre is at most this many heights above or
 below its own."""
@@ -133,6 +161,16 @@ a name."""
 MIN_SKEW: Final = 0.005
 """A photograph whose lines slope less than this (about 0.3 degrees) is
 read as it is."""
+
+FEW_SLOPES: Final = 6
+"""Under this many lines of three words or more, a page of short names, the
+price column shows the tilt better than they do."""
+
+PRICE_SLOPE_MIN: Final = 5
+"""A page's tilt is read off its price column from this many prices."""
+
+MAX_SLOPE_PRICES: Final = 300
+"""... and from at most this many: every pair of them is looked at."""
 
 MAX_SKEW: Final = 0.2
 """A slope steeper than this (about 11 degrees) is not a tilt to level."""
@@ -226,6 +264,10 @@ class _Seg:
     price_x: float | None = None
     alt: list[str] = field(default_factory=list)
     lone_price: bool = False
+    damaged_price: bool = False
+    """What is left of a price that was not read whole (``84`` read as
+    ``4``, D105): on the segment that holds it, and on the text it was
+    joined to. It says a price stands there, never which."""
     trailing_number: list[Word] = field(default_factory=list)
     """A bare number cut off the segment's end as its price, kept in case
     the next line shows it was a quantity (``250`` then ``grams ...``)."""
@@ -252,7 +294,7 @@ class _Seg:
 
     @property
     def priced(self) -> bool:
-        return self.price is not None or self.lone_price
+        return self.price is not None or self.lone_price or self.damaged_price
 
 
 def _box(words: Sequence[Word]) -> tuple[float, float, float, float]:
@@ -480,23 +522,59 @@ def _with_text(word: Word, text: str) -> Word:
     )
 
 
+def _price_slope(words: Sequence[Word]) -> float | None:
+    """The slope of a page whose lines are too short to show it, from its
+    column of prices: a page tilted by an angle leans its columns by the same
+    one. ``None`` when the page has no straight column of at least
+    :data:`PRICE_SLOPE_MIN` prices (D105)."""
+    prices = [word for word in words if is_price_token(word.text)][:MAX_SLOPE_PRICES]
+    lean = [
+        (b.x0 - a.x0) / (b.center_y - a.center_y)
+        for i, a in enumerate(prices)
+        for b in prices[i + 1 :]
+        if abs(b.center_y - a.center_y) > 3 * a.height
+    ]
+    if len(prices) < PRICE_SLOPE_MIN or not lean:
+        return None
+    usual = statistics.median(lean)
+    middle_y = statistics.median(word.center_y for word in prices)
+    feet = [word.x0 - usual * (word.center_y - middle_y) for word in prices]
+    foot = statistics.median(feet)
+    straight = sum(
+        1
+        for x, word in zip(feet, prices, strict=True)
+        if abs(x - foot) <= 0.5 * word.height
+    )
+    return -usual if straight * 4 >= 3 * len(prices) else None
+
+
 def deskew(words: Sequence[Word]) -> list[Word]:
     """``words`` of a tilted photograph levelled: the slant of the reader's
-    own lines (the median slope of their word centres, over lines of three
-    words or more) is rotated out, each word's box turned about the middle
-    of the words with its size kept, so rows come level and column gutters
-    upright. Words with no ``line``, or a slope under :data:`MIN_SKEW`, come
-    back as they are."""
+    own lines (the median slope of where their words stand, over lines of three
+    words or more; with under :data:`FEW_SLOPES` of them, the lean of the price
+    column when there is one, :func:`_price_slope`) is rotated out, each word's
+    box turned about the middle of the words with its size kept, so rows come
+    level and column gutters upright. Words with no ``line``, or a slope under
+    :data:`MIN_SKEW`, come back as they are."""
     by_line: dict[int, list[Word]] = {}
     for word in words:
         if word.line is not None:
             by_line.setdefault(word.line, []).append(word)
+    if not by_line:
+        return list(words)
     slopes: list[float] = []
     for line in by_line.values():
         if len(line) < 3:
             continue
-        xs = [(word.x0 + word.x1) / 2 for word in line]
-        ys = [word.center_y for word in line]
+        # The middle of a Hebrew word moves with its letters (``ל``, ``ק``),
+        # which on a short line looks like a tilt; where they stand does not.
+        standing = [(word, core) for word in line if (core := core_of([word]))]
+        if len(standing) >= 3:
+            xs = [(word.x0 + word.x1) / 2 for word, _ in standing]
+            ys = [core.base for _, core in standing]
+        else:
+            xs = [(word.x0 + word.x1) / 2 for word in line]
+            ys = [word.center_y for word in line]
         mean_x = statistics.fmean(xs)
         mean_y = statistics.fmean(ys)
         spread = sum((x - mean_x) ** 2 for x in xs)
@@ -504,9 +582,13 @@ def deskew(words: Sequence[Word]) -> list[Word]:
             continue
         slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
         slopes.append(slope / spread)
-    if len(slopes) < 3:
+    column = _price_slope(words) if len(slopes) < FEW_SLOPES else None
+    if column is not None:
+        slope = column
+    elif len(slopes) >= 3:
+        slope = statistics.median(slopes)
+    else:
         return list(words)
-    slope = statistics.median(slopes)
     if abs(slope) < MIN_SKEW or abs(slope) > MAX_SKEW:
         return list(words)
     angle = math.atan(slope)
@@ -762,11 +844,14 @@ def _settle_segment(seg: _Seg, primary: Script) -> _Seg | None:
             slash = part[0]
             words.append(_with_text(slash, "/"))
         words.extend(part)
-    letters = [word for word in words if letter_counts(word.text) != (0, 0)]
-    if not letters and price is None:
+    if price is None and not any(char.isalnum() for w in words for char in w.text):
         return None
     x0, y0, x1, y1 = _box(seg.words)
     return _Seg(words, x0, y0, x1, y1, price=price, alt=alt, trailing_number=trailing)
+
+
+def _has_letters(seg: _Seg) -> bool:
+    return letter_counts(seg.text) != (0, 0) or seg.priced
 
 
 def restore_quantities(lines: Sequence["_Line"]) -> None:
@@ -797,22 +882,101 @@ def _between(seg: _Seg, a: _Seg, b: _Seg) -> bool:
     )
 
 
-def join_prices(segs: list[_Seg], width: float, primary: Script) -> list[_Seg]:
+def _in_column(seg: _Seg, prices: Sequence[_Seg]) -> bool:
+    """Whether ``seg`` stands in a column of prices: at least
+    :data:`PRICE_COLUMN_MIN` of ``prices``, itself among them when it is one,
+    have its left edge or its right one."""
+    slack = PRICE_COLUMN_SLACK * seg.height
+    return any(
+        sum(1 for price in prices if abs(edge(price) - edge(seg)) <= slack)
+        >= PRICE_COLUMN_MIN
+        for edge in (attrgetter("x0"), attrgetter("x1"))
+    )
+
+
+def _runs(texts: Sequence[_Seg]) -> list[tuple[float, float, float]]:
+    """``texts`` level with each other and closer than a gutter, as one run
+    each: its left and right edges and its vertical middle."""
+    left = sorted(texts, key=lambda seg: seg.x0)
+    runs: list[list[_Seg]] = []
+    for seg in left:
+        for run in runs:
+            last = run[-1]
+            if _same_row(
+                (last.y0, last.y1), (seg.y0, seg.y1)
+            ) and seg.x0 - last.x1 <= GUTTER * max(last.height, seg.height):
+                run.append(seg)
+                break
+        else:
+            runs.append([seg])
+    return [(run[0].x0, max(seg.x1 for seg in run), run[0].center_y) for run in runs]
+
+
+def _clear_between(
+    text: _Seg, price: _Seg, runs: Sequence[tuple[float, float, float]]
+) -> bool:
+    """Whether no second column stands between ``price`` and ``text`` in the
+    rows around them (:data:`PRICE_COLUMN_CLEAR`): at most one row with text
+    wholly between them, which a line read in pieces also leaves."""
+    left, right = (price.x1, text.x0) if price.x1 <= text.x0 else (text.x1, price.x0)
+    reach = PRICE_COLUMN_CLEAR * text.height
+    between = sum(
+        1
+        for x0, x1, middle in runs
+        if x0 >= left and x1 <= right and abs(middle - price.center_y) <= reach
+    )
+    return between <= 1
+
+
+def _is_damaged_price(seg: _Seg, primary: Script) -> bool:
+    """Whether ``seg`` could be what Tesseract left of a price: one short
+    word with no Hebrew letter (``4``, ``ay``) on a Hebrew page, or with no
+    letter at all on another."""
+    if len(seg.words) != 1 or not any(char.isalnum() for char in seg.text):
+        return False
+    return len(seg.text) <= DAMAGED_PRICE_CHARS and (
+        seg.script == "none" or (primary == "he" and seg.script == "la")
+    )
+
+
+def join_prices(
+    segs: list[_Seg], width: float, primary: Script, styled: bool = False
+) -> list[_Seg]:
     """Each lone price joined to the text it prices (see the module
-    docstring, step 2); a price nothing claims stays a lone price."""
+    docstring, step 2); a price nothing claims stays a lone price. On a
+    photographed page (not ``styled``) a short scrap that stands in a column
+    of prices is a price that was not read whole: the text level with it is
+    marked as priced and the scrap is dropped (D105)."""
+    columns = [] if styled else [seg for seg in segs if seg.lone_price]
+    scraps = [
+        seg
+        for seg in segs
+        if not seg.priced
+        and _is_damaged_price(seg, primary)
+        and _in_column(seg, columns)
+    ]
+    for scrap in scraps:
+        scrap.lone_price = scrap.damaged_price = True
+    segs = [seg for seg in segs if seg.lone_price or _has_letters(seg)]
     texts = [seg for seg in segs if not seg.lone_price]
     prices = [seg for seg in segs if seg.lone_price]
+    runs = _runs(texts) if columns else []
     left_over: list[_Seg] = []
     for price in sorted(prices, key=lambda seg: (seg.y0, seg.x0)):
         best: tuple[tuple[float, ...], _Seg] | None = None
         for text in texts:
-            if text.price is not None:
+            if text.priced:
                 continue
             reach_y = PRICE_REACH_Y * max(text.height, price.height)
             if abs(text.center_y - price.center_y) > reach_y:
                 continue
             gap = max(text.x0 - price.x1, price.x0 - text.x1)
-            if gap > PRICE_REACH_X * width:
+            level = _same_row((text.y0, text.y1), (price.y0, price.y1))
+            if gap > PRICE_REACH_X * width and not (
+                level
+                and _in_column(price, columns)
+                and _clear_between(text, price, runs)
+            ):
                 continue
             if any(
                 other is not text and _between(other, text, price) for other in texts
@@ -825,7 +989,6 @@ def join_prices(segs: list[_Seg], width: float, primary: Script) -> list[_Seg]:
                 if rtl
                 else text.x1 <= price.x0 + tolerance
             )
-            level = _same_row((text.y0, text.y1), (price.y0, price.y1))
             key = (
                 0.0 if preferred else 1.0,
                 0.0 if level else 1.0,
@@ -836,7 +999,11 @@ def join_prices(segs: list[_Seg], width: float, primary: Script) -> list[_Seg]:
             if best is None or key < best[0]:
                 best = (key, text)
         if best is None:
-            left_over.append(price)
+            if not price.damaged_price:
+                left_over.append(price)
+            continue
+        if price.damaged_price:
+            best[1].damaged_price = True
             continue
         best[1].price = price.price
         best[1].price_x = (price.x0 + price.x1) / 2
@@ -1035,6 +1202,11 @@ class _Line:
     @property
     def lone_price(self) -> bool:
         return all(part.lone_price for part in self.parts)
+
+    @property
+    def core(self) -> Core | None:
+        """Where the line's letters stand and how tall they are."""
+        return core_of(self.words)
 
     @property
     def left(self) -> float:
@@ -1248,6 +1420,8 @@ class _PageStats:
     primary: Script
     priced_page: bool
     name_size: float
+    rhythm: Rhythm = Rhythm()
+    """How a photographed page sets its names apart (D105)."""
     colon_names: bool = False
     """Whether the page prints its dish names ``Name:`` (#633): then a
     colon marks a dish's name, not a heading."""
@@ -1284,6 +1458,25 @@ _CONTINUATIONS: Final = frozenset(
     }
 )
 """Words a description line starts with and a dish name does not."""
+
+
+NAME_VOTE: Final = 0.8
+"""A photographed line is set like a name, or like a description, from this
+:meth:`~app.reading.rhythm.Rhythm.vote` up, or down from its opposite."""
+
+
+def _set_like(
+    line: _Line | None, above: _Line | None, stats: _PageStats
+) -> bool | None:
+    """Whether a line of a photographed page is set like the names whose
+    price was read (``True``) or like their descriptions (``False``);
+    ``None`` when the page does not say."""
+    if line is None or stats.styled or not stats.rhythm.known:
+        return None
+    vote = stats.rhythm.vote(line.core, above.core if above is not None else None)
+    if abs(vote) < NAME_VOTE:
+        return None
+    return vote > 0
 
 
 def _shaped_like_name(line: _Line) -> bool:
@@ -1335,15 +1528,38 @@ def _paragraphs(lines: Sequence[_Line]) -> list[list[_Line]]:
     return paragraphs
 
 
+def _with_descriptions(
+    paragraphs: Sequence[list[_Line]], stats: _PageStats
+) -> list[list[_Line]]:
+    """``paragraphs`` of a photographed page, one that starts with a line set
+    like a description right under a priced name joined to it: the gap was
+    the page's bend, not a new dish (D105)."""
+    joined: list[list[_Line]] = []
+    for paragraph in paragraphs:
+        first = paragraph[0]
+        if (
+            joined
+            and not first.priced
+            and joined[-1][-1].priced
+            and _set_like(first, joined[-1][-1], stats) is False
+        ):
+            joined[-1].extend(paragraph)
+        else:
+            joined.append(list(paragraph))
+    return joined
+
+
 def _is_heading(
     line: _Line,
     paragraph: Sequence[_Line],
     stats: _PageStats,
     following: _Line | None = None,
+    after: _Line | None = None,
 ) -> bool:
     """Whether ``line`` is a section heading (step 6). A short line ending
     in ``:`` is one when a dish follows it (a priced line, a name), and a
-    dish named ``Name:`` when an unpriced description does."""
+    dish named ``Name:`` when an unpriced description does. ``following`` is
+    the next line of its paragraph, ``after`` the next of its block."""
     if line.priced or _holds_price(line):
         return False  # a price is a dish's, wherever it stands (#633)
     text = line.text.strip()
@@ -1368,6 +1584,14 @@ def _is_heading(
         # (``תפריט פסח``), whatever its size: a photograph's headings are
         # often set no larger than its dish names (#612).
         return True
+    if after is not None and heads_its_dishes(
+        text, after.text, or_any=stats.priced_page and after.priced
+    ):
+        # ``סלטים`` over ``סלט יווני``, as in a pasted menu; and, on a page
+        # that prices its dishes, over any priced dish.
+        return True
+    if _is_name_without_price(line, after, stats):
+        return False
     if stats.colon_names and not stats.styled:
         # A photographed page that prints its names ``Name:``: a name whose
         # colon was not read is set no differently, and OCR heights are too
@@ -1377,6 +1601,18 @@ def _is_heading(
     if stats.name_size > 0 and line.size >= ratio * stats.name_size:
         return True
     return stats.priced_page and len(paragraph) == 1
+
+
+def _is_name_without_price(line: _Line, after: _Line | None, stats: _PageStats) -> bool:
+    """Whether an unpriced line of a photographed page is a dish whose price
+    was not read, and no heading: its letters are the size of the names', and
+    the line under it is set like a description (D105)."""
+    return (
+        after is not None
+        and not after.priced
+        and _set_like(after, line, stats) is False
+        and not stats.rhythm.larger_than_a_name(line.core)
+    )
 
 
 def _is_colon_name(line: _Line) -> bool:
@@ -1447,8 +1683,11 @@ class _Reader:
         )
         widths = [line.right - line.left for line in kept if not line.lone_price]
         width = max(widths, default=0.0)
-        for paragraph in _paragraphs(kept):
-            self._read_paragraph(paragraph, page, stats, body_size, width)
+        start = 0
+        for paragraph in _with_descriptions(_paragraphs(kept), stats):
+            start += len(paragraph)
+            after = kept[start] if start < len(kept) else None
+            self._read_paragraph(paragraph, page, stats, body_size, width, after)
 
     def _read_paragraph(
         self,
@@ -1457,7 +1696,9 @@ class _Reader:
         stats: _PageStats,
         body_size: float,
         width: float,
+        after: _Line | None,
     ) -> None:
+        """``after`` is the block's first line past ``paragraph``."""
         priced_lines = sum(
             1 for line in paragraph if line.priced and not line.lone_price
         )
@@ -1476,7 +1717,7 @@ class _Reader:
                     draft = None
                 previous = None
                 continue
-            if _is_heading(line, paragraph, stats, following):
+            if _is_heading(line, paragraph, stats, following, following or after):
                 self._finish(draft, page, stats)
                 draft = None
                 self._heading(line, stats)
@@ -1487,10 +1728,23 @@ class _Reader:
                 previous = line
                 continue
             name_like = _name_like(line, body_size, stats.styled)
+            set_like = _set_like(line, previous, stats)
             starts = False
             if stats.colon_names and _is_colon_name(line):
                 # ``Name:`` on a page that prints its names so: a new dish
                 # (#633), and the line after it is its description.
+                starts = True
+            elif (
+                line.priced
+                and set_like
+                and (
+                    draft.description
+                    or _set_like(previous, None, stats) is False
+                    or (previous is not None and not _shaped_like_name(previous))
+                )
+            ):
+                # The dish above it lost its price, or its name, and this one
+                # did not.
                 starts = True
             elif line.priced and not names_lead and (draft.priced or priced_lines >= 2):
                 # On a photograph a price can land one line low: a
@@ -1509,6 +1763,10 @@ class _Reader:
                 and _name_like(previous, body_size, stats.styled) is False
             ):
                 starts = True
+            elif set_like is not None and not line.priced:
+                # A photographed name whose price was lost starts its own
+                # dish, and a short description does not (D105).
+                starts = set_like
             elif (
                 name_like is None
                 and previous is not None
@@ -1656,7 +1914,7 @@ def page_lines(page: PageWords, primary: Script) -> list[list[_Line]]:
         else segments(deskew(page.words))
     )
     settled = [seg for seg in (_settle_segment(seg, primary) for seg in raw) if seg]
-    joined = join_prices(settled, page.width, primary)
+    joined = join_prices(settled, page.width, primary, page.styled)
     paired = pair_translations(joined, page.width, primary)
     rtl = primary == "he"
     return [rows(block, rtl) for block in layout(paired, rtl)]
@@ -1679,12 +1937,41 @@ def _page_stats(
     name_size = _name_size([line.size for line in text_lines], styled)
     described = _described_name_size(blocks, name_size, styled)
     return _PageStats(
+        rhythm=Rhythm() if styled else _page_rhythm(blocks),
         styled=styled,
         primary=primary,
         priced_page=priced_page,
         name_size=described or name_size,
         colon_names=_colon_names(text_lines),
     )
+
+
+def _page_rhythm(blocks: Sequence[Sequence[_Line]]) -> Rhythm:
+    """How the page's priced lines are set, against the unpriced ones right
+    under them (:mod:`app.reading.rhythm`)."""
+    names: list[tuple[Core, Core | None]] = []
+    under: list[tuple[Core, Core]] = []
+    for block in blocks:
+        lines = [line for line in block if not is_junk(line.text)]
+        first_price = next((i for i, line in enumerate(lines) if line.priced), 0)
+        for index, line in enumerate(lines):
+            core = line.core
+            if core is None:
+                continue
+            above = lines[index - 1] if index else None
+            above_core = above.core if above is not None else None
+            if line.priced:
+                described = (
+                    above is not None
+                    and not above.priced
+                    and index - 1 > first_price
+                    and not is_section_name(above.text)
+                )
+                names.append((core, above_core if described else None))
+            elif above is not None and above.priced and above_core is not None:
+                if not is_section_name(line.text):
+                    under.append((core, above_core))
+    return rhythm_of(names, under)
 
 
 COLON_NAMES_MIN: Final = 3
@@ -1787,6 +2074,68 @@ def _name_size(sizes: Sequence[float], styled: bool) -> float:
     if len(larger) > HEADING_SHARE * len(sizes):
         return statistics.median(larger)
     return usual
+
+
+HOLE: Final = 1.6
+"""A row is missing between a dish and the priced name under it when they are
+this many times further apart than such lines are on the page."""
+
+
+DOUBT_MAX_WORDS: Final = 2_000
+"""The most words of a page looked at for a missing dish: a dense menu page
+holds a few hundred, and the work grows with their square."""
+
+
+def doubtful_pages(pages: Iterable[PageWords]) -> list[int]:
+    """The numbers of the photographed pages, ascending and each once, on
+    which a dish may be missing although the page was read (D105). They are
+    pages that price their dishes, on which
+
+    * a price stands beside no text, so its dish's name was not read; or
+    * there is a hole of a row above a priced name (:data:`HOLE`).
+
+    A page of over :data:`DOUBT_MAX_WORDS` words is no menu's and is not
+    looked at. A page that is not named may still miss a dish: these are the signs a
+    reader can see, not all there are."""
+    return sorted(
+        {
+            page.page
+            for page in pages
+            if not page.styled
+            and len(page.words) <= DOUBT_MAX_WORDS
+            and _is_doubtful(page)
+        }
+    )
+
+
+def _is_doubtful(page: PageWords) -> bool:
+    primary = primary_script([page])
+    blocks = page_lines(page, primary)
+    stats = _page_stats(blocks, page.styled, primary)
+    if not stats.priced_page:
+        return False
+    if any(line.lone_price for block in blocks for line in block):
+        return True
+    under_name: list[float] = []
+    under_text: list[float] = []
+    for block in blocks:
+        first = next((i for i, line in enumerate(block) if line.priced), len(block))
+        for above, line in zip(block[first:], block[first + 1 :], strict=False):
+            core, above_core = line.core, above.core
+            if (
+                not line.priced
+                or core is None
+                or above_core is None
+                or is_section_name(above.text)
+                or (not above.priced and stats.rhythm.larger_than_a_name(above_core))
+            ):
+                continue
+            apart = under_name if above.priced else under_text
+            apart.append(core.base - above_core.base)
+    return any(
+        len(apart) >= MIN_SAMPLES and max(apart) > HOLE * statistics.median(apart)
+        for apart in (under_name, under_text)
+    )
 
 
 def read_dishes(pages: Sequence[PageWords]) -> list[ReadDish]:

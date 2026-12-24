@@ -919,6 +919,12 @@
     "description": "A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.",
     "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
   },
+  "scannedMenuPhotoDoubtful": "Part of this photo was hard to read, so a dish may be missing here. Check the menu itself, or take the photo again.",
+  "scannedMenuPagesDoubtful": "{count, plural, =1{Part of page {pages} was hard to read, so a dish may be missing here. Check the menu itself, or take the page again.} other{Parts of pages {pages} were hard to read, so dishes may be missing here. Check the menu itself, or take the pages again.}}",
+  "@scannedMenuPagesDoubtful": {
+    "description": "Some pages of a scan were read, but show a sign that a dish is missing, such as a price with no name (D105). pages is their numbers, already joined.",
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
   "scannedMenuRetakeAction": "Take again",
   "menuImprovingLine": "Komeet is still checking the rest of the dishes…",
   "menuImprovingCount": "{count, plural, one{Komeet is still checking 1 dish, so it is not in the counters or the score yet…} other{Komeet is still checking {count} dishes, so they are not in the counters or the score yet…}}",

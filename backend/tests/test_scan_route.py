@@ -306,7 +306,35 @@ def test_the_scan_answer_schema_keeps_its_fields(app_client: TestClient) -> None
     schemas = app_client.get("/openapi.json").json()["components"]["schemas"]
     properties = schemas["ScannedMenuResponse"]["properties"]
 
-    assert {"menu", "analysis", "tooSmallPages", "unreadPages"} <= set(properties)
+    assert {
+        "menu",
+        "analysis",
+        "tooSmallPages",
+        "unreadPages",
+        "doubtfulPages",
+    } <= set(properties)
+
+
+def test_a_page_a_dish_may_be_missing_from_is_named(app_client: TestClient) -> None:
+    names = ["Grilled salmon", "Smash burger", "Green salad", "Lentil soup", ""]
+    words = [
+        word
+        for row, name in enumerate(names)
+        for word in (
+            *ocr_line(name, 40, 40 + 80 * row, 2 * row),
+            *ocr_line(str(40 + row), 900, 40 + 80 * row, 2 * row + 1),
+        )
+    ]
+    _use_reader(app_client, [tsv(words)])
+
+    response = _post(app_client, pages=_pages(("image/png", _PHOTO)))
+
+    assert response.status_code == 200
+    body = response.json()
+    # The last price stands beside no name (D105).
+    assert body["doubtfulPages"] == [1]
+    assert list(body) == ["menu", "analysis", "doubtfulPages"]
+    assert [name for name, _, _ in _dishes(body)] == names[:-1]
 
 
 @pytest.mark.parametrize(

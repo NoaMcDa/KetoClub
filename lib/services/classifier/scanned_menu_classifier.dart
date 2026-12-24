@@ -24,13 +24,15 @@ sealed class ScannedMenuResult {
 final class ScannedMenuRead extends ScannedMenuResult {
   /// Creates a successful read of [menu], classified as [analysis], with
   /// [tooSmallPages] the pages that were too small to read well, the
-  /// pages nothing was read from ([unreadPages]), and the second pass over
-  /// a long menu's dishes, if any ([improvement], D38).
+  /// pages nothing was read from ([unreadPages]), the pages a dish may be
+  /// missing from ([doubtfulPages]), and the second pass over a long menu's
+  /// dishes, if any ([improvement], D38).
   const new({
     required this.menu,
     required this.analysis,
     this.tooSmallPages = const <int>[],
     this.unreadPages = const <int>[],
+    this.doubtfulPages = const <int>[],
     this.improvement,
   });
 
@@ -53,6 +55,11 @@ final class ScannedMenuRead extends ScannedMenuResult {
   /// scans.
   final List<int> unreadPages;
 
+  /// The pages (numbered from 1) that were read, but show a sign that a
+  /// dish is missing: a price with no name, a hole between two dishes
+  /// (D105). Never also in the other two lists. Empty for most scans.
+  final List<int> doubtfulPages;
+
   /// The job judging the dishes past the server's limit, queued when it
   /// answered (D38), or null when there is none.
   final ScanImprovementTicket? improvement;
@@ -64,6 +71,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
       other.analysis == analysis &&
       listEquals(other.tooSmallPages, tooSmallPages) &&
       listEquals(other.unreadPages, unreadPages) &&
+      listEquals(other.doubtfulPages, doubtfulPages) &&
       other.improvement == improvement;
 
   @override
@@ -72,6 +80,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
     analysis,
     Object.hashAll(tooSmallPages),
     Object.hashAll(unreadPages),
+    Object.hashAll(doubtfulPages),
     improvement,
   );
 

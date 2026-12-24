@@ -132,7 +132,7 @@ the launch is GitHub epic #851.
   measured on that desktop too (`docs/KETON_BUDGET.md`), so
   `KETON_MAX_DISHES` is to be measured again on Cloud Run after the first upload
   (D59, #838).
-- **The photo and PDF reader has been measured on one Windows desktop only** (D33). It still loses dishes on photographs. Its time on a hosted machine is
+- **The photo and PDF reader has been measured on one Windows desktop only** (D33). It still loses dishes on photographs, and says so only when the page shows a sign of it (D105, measured on drawn menus and not on real ones). Its time on a hosted machine is
   unknown.
 - Restaurant websites have been read once for real, from a laptop: on 2026-12-16 the
   seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a

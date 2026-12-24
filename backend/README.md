@@ -331,8 +331,9 @@ Pages are dropped: nothing stores them, and the one log line,
 dishes=<n> outcome=<...>`, carries counts only, never a word read from a page.
 
 The answer may also carry `tooSmallPages` (#565: pages whose photograph was
-too small to read well; the app asks for them again) and `unreadPages` (pages
-nothing was read from), each only when not empty, and `improvement` when a long
+too small to read well; the app asks for them again), `unreadPages` (pages
+nothing was read from) and `doubtfulPages` (D105: pages that were read, but on
+which a dish may be missing), each only when not empty, and `improvement` when a long
 menu's remaining dishes are judged in the background (below).
 
 ### The status of a second pass (D38)

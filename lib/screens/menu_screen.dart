@@ -1442,6 +1442,12 @@ class _MenuScreenState extends State<MenuScreen> {
       ? widget.scannedPages?.unreadPages(widget.ref) ?? const <int>[]
       : const <int>[];
 
+  /// The pages of this scan a dish may be missing from (D105), while its
+  /// pages are still in memory; empty otherwise.
+  List<int> get _doubtfulPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.doubtfulPages(widget.ref) ?? const <int>[]
+      : const <int>[];
+
   /// [pages] as one localised list of numbers ("2, 3").
   static String _pageList(BuildContext context, List<int> pages) {
     final format = NumberFormat.decimalPattern(
@@ -2121,6 +2127,31 @@ class _MenuScreenState extends State<MenuScreen> {
           icon: Icons.report_gmailerrorred_outlined,
           actions: <AppNoticeAction>[
             if (tooSmall.isEmpty)
+              AppNoticeAction(
+                label: l10n.scannedMenuRetakeAction,
+                onPressed: () => _backToScan(context),
+              ),
+          ],
+        ),
+      );
+    }
+    // Pages that were read, but show a sign that a dish is missing (D105):
+    // the menu would otherwise read as if it were whole.
+    final doubtful = _doubtfulPages;
+    if (doubtful.isNotEmpty) {
+      final pageCount = _scannedPages?.pages.length ?? 0;
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-doubtful'),
+          message: pageCount < 2
+              ? l10n.scannedMenuPhotoDoubtful
+              : l10n.scannedMenuPagesDoubtful(
+                  doubtful.length,
+                  _pageList(context, doubtful),
+                ),
+          icon: Icons.report_gmailerrorred_outlined,
+          actions: <AppNoticeAction>[
+            if (tooSmall.isEmpty && unread.isEmpty)
               AppNoticeAction(
                 label: l10n.scannedMenuRetakeAction,
                 onPressed: () => _backToScan(context),

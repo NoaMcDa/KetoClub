@@ -694,6 +694,11 @@
   "@scannedMenuPagesUnread": {
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
+  "scannedMenuPhotoDoubtful": "היה קשה לקרוא חלק מהתמונה, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו שוב.",
+  "scannedMenuPagesDoubtful": "{count, plural, =1{היה קשה לקרוא חלק מעמוד {pages}, ולכן ייתכן שחסרה כאן מנה. בדקו בתפריט עצמו, או צלמו את העמוד שוב.} other{היה קשה לקרוא חלק מעמודים {pages}, ולכן ייתכן שחסרות כאן מנות. בדקו בתפריט עצמו, או צלמו את העמודים שוב.}}",
+  "@scannedMenuPagesDoubtful": {
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
   "scannedMenuRetakeAction": "צילום מחדש",
   "menuImprovingLine": "Komeet עדיין בודק את שאר המנות…",
   "menuImprovingCount": "{count, plural, one{Komeet עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…} two{Komeet עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…} other{Komeet עדיין בודק {count} מנות, ולכן הן עוד לא נספרות במונים ובציון…}}",

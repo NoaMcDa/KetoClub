@@ -67,6 +67,7 @@ final class ScannedPagesRegistry {
   final Map<VenueRef, ScannedMenu> _scans = <VenueRef, ScannedMenu>{};
   final Map<VenueRef, List<int>> _tooSmall = <VenueRef, List<int>>{};
   final Map<VenueRef, List<int>> _unread = <VenueRef, List<int>>{};
+  final Map<VenueRef, List<int>> _doubtful = <VenueRef, List<int>>{};
 
   // Insertion-ordered too, and held to [capacity] the same way.
   final Map<VenueRef, PendingImprovement> _improvements =
@@ -75,13 +76,15 @@ final class ScannedPagesRegistry {
   /// Keeps [scan] as the pages [ref]'s menu was read from, replacing any
   /// pages already kept for [ref] and evicting the oldest scan when this
   /// one would exceed [capacity]. [tooSmallPages] are the pages the server
-  /// found too small to read well and [unreadPages] those nothing was
-  /// read from (issue #565), kept and forgotten with the scan.
+  /// found too small to read well, [unreadPages] those nothing was read
+  /// from (issue #565) and [doubtfulPages] those a dish may be missing
+  /// from (D105), kept and forgotten with the scan.
   void put(
     VenueRef ref,
     ScannedMenu scan, {
     List<int> tooSmallPages = const <int>[],
     List<int> unreadPages = const <int>[],
+    List<int> doubtfulPages = const <int>[],
   }) {
     _scans
       ..remove(ref)
@@ -93,6 +96,10 @@ final class ScannedPagesRegistry {
     _unread.remove(ref);
     if (unreadPages.isNotEmpty) {
       _unread[ref] = List<int>.unmodifiable(unreadPages);
+    }
+    _doubtful.remove(ref);
+    if (doubtfulPages.isNotEmpty) {
+      _doubtful[ref] = List<int>.unmodifiable(doubtfulPages);
     }
     while (_scans.length > capacity) {
       remove(_scans.keys.first);
@@ -114,11 +121,17 @@ final class ScannedPagesRegistry {
   /// no pages for [ref].
   List<int> unreadPages(VenueRef ref) => _unread[ref] ?? const <int>[];
 
+  /// The pages of [ref]'s scan that a dish may be missing from (D105),
+  /// numbered from 1; empty when the server saw no sign of it, or when
+  /// [get] holds no pages for [ref].
+  List<int> doubtfulPages(VenueRef ref) => _doubtful[ref] ?? const <int>[];
+
   /// Forgets the pages kept for [ref], if any.
   void remove(VenueRef ref) {
     _scans.remove(ref);
     _tooSmall.remove(ref);
     _unread.remove(ref);
+    _doubtful.remove(ref);
   }
 
   /// Keeps [improvement] as the second pass the server is running for
