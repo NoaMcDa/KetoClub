@@ -50,7 +50,7 @@ const Map<String, List<String>> _fonts = {
     'PublicSans-700.ttf',
     'PublicSans-800.ttf',
   ],
-  'Rubik': ['Rubik-400.ttf', 'Rubik-700.ttf'],
+  'Rubik': ['Rubik-400.ttf'],
   'Noto Sans Hebrew': ['NotoSansHebrew-400.ttf', 'NotoSansHebrew-700.ttf'],
   'Instrument Serif': ['InstrumentSerif-400.ttf'],
 };
