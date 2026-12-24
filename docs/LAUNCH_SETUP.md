@@ -143,7 +143,7 @@ It passed our check, but not yet in the way the server asks it (D93, D94).
 
 - **Do:** only after your yes to this run. The command is in
   [`DEPLOY_CLOUD_RUN.md`](DEPLOY_CLOUD_RUN.md), section 18, "Before it goes on".
-- **Cost:** about 4 cents. **At most:** 26 cents.
+- **Cost:** about 3 cents. **At most:** 27 cents.
 - **If it does not pass, stop here.** Then you choose: wait, or go up with keto
   only.
 
