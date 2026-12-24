@@ -158,7 +158,7 @@ _LITTLE_FLOUR: Final = (
 )
 """Sweets that have little flour or none, or that some bake with none."""
 
-_NOT_A_CAKE_TEXT: Final = "רועים|קוטג' פאי|shepherd'?s|cottage pie"
+_NOT_A_CAKE_TEXT: Final = "פאי דנג|פאי דאנג|רועים|קוטג' פאי|shepherd'?s|cottage pie"
 _NOT_A_CAKE: Final = (
     '(?:עוגת|עוגות|עוגיות) (?:ה)?(?:אורז|תפוחי? אדמה|תפו["״]א|דג|דגים|סרטן|סרטנים'
     "|בשר|סלמון|טונה|עוף|שרימפס)"

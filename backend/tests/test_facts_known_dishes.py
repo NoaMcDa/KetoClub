@@ -185,6 +185,11 @@ def test_what_the_model_found_is_left_as_it_was() -> None:
     assert letters(MEAT, "Fish and steak platter", "")["pesc"] == "N"
 
 
+def test_a_thai_word_is_no_pie() -> None:
+    """ "פאי דנג" is Thai for a red flame."""
+    assert letters(GREENS, "כרוב סיני פאי דנג", "שום וצ'ילי")["gluten"] == "Y"
+
+
 def test_a_filling_that_no_menu_names_is_a_question() -> None:
     """The model that only guesses at rice, and cooks it in all the same."""
     guess = facts(
