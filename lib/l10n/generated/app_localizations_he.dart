@@ -3071,7 +3071,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSectionNote =>
-      'חשבון נדרש רק כדי להוסיף טיפים, דירוגים ושינויים למפה המשותפת. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון מאפשר להוסיף טיפים, דירוגים ושינויים למפה המשותפת. המפה, התפריטים שבה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInRow => 'התחברות';
@@ -3094,7 +3094,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+      'חשבון נדרש כדי לשתף תפריט במפה או להציע שינוי. המפה, התפריטים שבה והמקומות שלי לא צריכים חשבון אף פעם.';
 
   @override
   String get accountSignInPrivacy =>

@@ -3071,7 +3071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSectionNote =>
-      'An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.';
+      'An account lets you add tips, ratings and changes to the shared map. The map, the menus on it and My places never need one.';
 
   @override
   String get accountSignInRow => 'Sign in';
@@ -3095,7 +3095,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSignInBody =>
-      'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.';
+      'You need an account to share a menu on the map or to suggest a change. The map, the menus on it and My places never need one.';
 
   @override
   String get accountSignInPrivacy =>

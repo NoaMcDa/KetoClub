@@ -15,8 +15,9 @@ back when no answer came. A place whose request died is free again after
 
 **What is kept.** For an account: how many, the pass's dates and the mark of
 the code that opened it (:class:`Allowance`). Never which menus. For a code:
-its one-way mark, what it opens and when it was used, never by whom. The code
-itself is in no store and no log.
+its one-way mark, what it opens and when it was used. Its record names nobody,
+but while the account exists the account holds the same mark, so the two can be
+linked. The code itself is in no store and no log.
 
 :class:`SqlPassRepository` and :class:`DocumentPassRepository` keep the same
 two documents; :func:`pass_repository_for` picks the one of the store (D47).

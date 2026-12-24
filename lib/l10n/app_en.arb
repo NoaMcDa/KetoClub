@@ -1420,7 +1420,7 @@
   "suggestRestaurantAction": "Suggest a restaurant",
   "@suggestRestaurantAction": {"description": "On the map's list: suggests a restaurant to add to the map (issue #662)."},
   "accountSectionTitle": "Account",
-  "accountSectionNote": "An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.",
+  "accountSectionNote": "An account lets you add tips, ratings and changes to the shared map. The map, the menus on it and My places never need one.",
   "accountSignInRow": "Sign in",
   "accountSignInRowSubtitle": "With Google, to contribute to the map",
   "accountSignInRowSubtitleWithApple": "With Google or Apple, to contribute to the map",
@@ -1428,7 +1428,7 @@
   "accountUnavailable": "Signing in is not available yet.",
   "accountChecking": "Checking your account…",
   "accountSignInTitle": "Sign in to contribute",
-  "accountSignInBody": "You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.",
+  "accountSignInBody": "You need an account to share a menu on the map or to suggest a change. The map, the menus on it and My places never need one.",
   "accountSignInPrivacy": "Your contributions show a nickname you choose, or no name at all. Never your real name or email.",
   "accountSignInLegal": "Google's sign-in service keeps your email address. Komeet's server does not. An account is for people aged 14 and over; under 18 you need a parent's or guardian's approval.",
   "@accountSignInLegal": {

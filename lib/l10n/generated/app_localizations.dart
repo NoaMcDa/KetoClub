@@ -4586,7 +4586,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSectionNote.
   ///
   /// In en, this message translates to:
-  /// **'An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.'**
+  /// **'An account lets you add tips, ratings and changes to the shared map. The map, the menus on it and My places never need one.'**
   String get accountSectionNote;
 
   /// No description provided for @accountSignInRow.
@@ -4628,7 +4628,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInBody.
   ///
   /// In en, this message translates to:
-  /// **'You need an account to share a menu on the map or to suggest a change. Browsing, scanning and My places never need one.'**
+  /// **'You need an account to share a menu on the map or to suggest a change. The map, the menus on it and My places never need one.'**
   String get accountSignInBody;
 
   /// No description provided for @accountSignInPrivacy.
