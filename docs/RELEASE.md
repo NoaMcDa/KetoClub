@@ -50,6 +50,12 @@ phone build. Everything about the stores waits in section 3.
 - [ ] Open the site in **Safari on an iPhone** and in **Chrome on an Android
       phone**: the map, a pasted menu, a photographed page, the waiter card,
       Hebrew.
+- [ ] On the iPhone, in Safari: photograph a menu, and also choose a photo that is
+      already in the library. Both are read, and neither is refused as "not a photo".
+- [ ] On both: tap the text box of "Paste text". The keyboard does not hide what is
+      typed, and the page is back in place when it closes.
+- [ ] On both: move the map with one finger and zoom with two. The page itself does
+      not zoom.
 - [ ] Add it to the home screen on both (iPhone: Share → Add to Home Screen.
       Android: ⋮ → Install app). It is called Komeet, has the green icon,
       opens on the map with no address bar, and keeps its Recent list.
@@ -57,6 +63,12 @@ phone build. Everything about the stores waits in section 3.
       window there, and nobody has tried it on a phone.
 - [ ] Nothing offers Premium, and Support Komeet, if it is shown, opens the
       owner's tip page. A build for the web cannot sell Premium (D76).
+- [ ] Know this about iPhones: when tracking prevention is on, as it is by default,
+      Safari deletes what a site keeps on the phone after seven days of using Safari
+      without touching the site
+      ([MDN](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)).
+      So a visitor who comes back after a while can find Recent, liked places and
+      notes gone. Only keeping them in the account (#658) solves it.
 - [ ] The two-week App Check dates are written down (section 2).
 
 ## 2. Checks for every release

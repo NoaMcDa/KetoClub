@@ -492,7 +492,7 @@ absent "GitHub cannot read the messages" "binding test-web .*(datastore|owner|ed
 check "the key is on no command line or screen" nowhere "${hf_token}"
 absent "nor is the address on a command line" "^gcloud .*${address}"
 check "each step says what it can cost" test "$(grep -c '^Can it cost money?' "${work}/out")" = 7
-for text in "Required reviewers" "only the last 10 uploads" "GCP_PROJECT_ID = test-server" "WEB_PROJECT_ID = test-web" \
+for text in "Required reviewers" "only the last 10 uploads" "GCP_PROJECT_ID = test-server" "WEB_PROJECT_ID = test-web" "KETOCLUB_MAP_TILE_ALT_URLS = https://basemaps.cartocdn.com" \
   "GCP_WIF_PROVIDER = projects/123456789/locations/global/workloadIdentityPools/github/providers/ketoclub" \
   "GCP_DEPLOY_SA = ketoclub-deployer@test-server.iam.gserviceaccount.com"; do
   check "the last list says: ${text}" last_list_says "${text}"

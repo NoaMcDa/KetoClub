@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/menu_facts_failure.dart';
@@ -19,6 +20,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
@@ -51,6 +53,7 @@ import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/dish_confirmation_copy.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
+import 'package:ketoclub/widgets/dish_report_sheet.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/fetch_failure_action.dart';
@@ -162,6 +165,7 @@ class MenuScreen extends StatefulWidget {
     this.hint,
     this.scannedPages,
     this.namePlaceServices,
+    this.reportClient = const NoReportClient(),
     super.key,
   });
 
@@ -170,6 +174,10 @@ class MenuScreen extends StatefulWidget {
   /// build could put on the map shows a card that opens the step; null
   /// offers no step.
   final NamePlaceServices? namePlaceServices;
+
+  /// Sends a report that a dish was marked wrong (issue #543); one that is
+  /// not configured hides the flag on every dish.
+  final ReportClient reportClient;
 
   /// Which venue, on which platform, to load a menu for.
   final VenueRef ref;
@@ -308,6 +316,44 @@ class _MenuScreenState extends State<MenuScreen> {
   /// [DishConfirmationController] is provided, which hides the counts and
   /// the share switch.
   DishConfirmationController? _confirmations;
+
+  /// The dishes reported from this screen (issue #543), by id: each once.
+  /// Kept while the menu is open only.
+  final Set<String> _reportedDishes = <String>{};
+
+  /// What a card's flag calls, or null when nothing can be sent.
+  ValueChanged<DishRow>? get _onReportDish => widget.reportClient.isConfigured
+      ? (row) => unawaited(_reportDish(row))
+      : null;
+
+  /// Opens the report sheet for [row]. The restaurant is named only for a
+  /// menu on the map ([confirmationTarget]): one the person kept to
+  /// themselves is reported by the dish's words alone (D103).
+  Future<void> _reportDish(DishRow row) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final menu = context.read<MenuController>();
+    final restaurant = confirmationTarget(
+      menu.ref,
+      place: menu.place,
+      placeShared: menu.placeShared,
+    );
+    final sent = await showDishReportSheet(
+      context,
+      row: row,
+      send: (reason, contains) => widget.reportClient.reportDish(
+        DishReport.ofRow(
+          row,
+          reason: reason,
+          restaurant: restaurant,
+          contains: contains,
+        ),
+      ),
+    );
+    if (!sent || !mounted) return;
+    setState(() => _reportedDishes.add(row.dish.id));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.reportSent)));
+  }
 
   /// The menu and the confirmations [_syncConfirmationTarget] keeps in
   /// step; null until the first frame.
@@ -2224,6 +2270,8 @@ class _MenuScreenState extends State<MenuScreen> {
         onFeedback: _memory == null
             ? null
             : (marked) => unawaited(_openFeedback(controller, marked)),
+        onReport: _onReportDish,
+        reported: _reportedDishes.contains(row.dish.id),
         // What other diners shared about it (issue #656).
         confirmations: _confirmations?.dinersFor(row) ?? 0,
         diet: controller.dietReportFor(row.dish.id),
@@ -2422,6 +2470,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 localeTag: localeTag,
                 onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
                 unclassified: true,
+                // Only a dish the menu lists; a stray name has no category.
+                onReport: row.category.isEmpty ? null : _onReportDish,
+                reported: _reportedDishes.contains(row.dish.id),
                 // The same price rule as the classified cards; a dish
                 // the menu does not contain has no price to show.
                 showPrice:

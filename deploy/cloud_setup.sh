@@ -573,6 +573,7 @@ item "Tell GitHub the names. None is a secret." \
   "GCP_DEPLOY_SA = ${DEPLOYER_SA}" \
   "WEB_PROJECT_ID = ${WEB_PROJECT}" \
   "KETOCLUB_BACKEND_URL = https://${SERVICE}-${number}.${REGION}.run.app" \
+  "KETOCLUB_MAP_TILE_ALT_URLS = https://basemaps.cartocdn.com" \
   "More, all optional: docs/DEPLOY_WEB.md, section 1."
 item "Switch on the web app's hosting." \
   "Open https://console.firebase.google.com" \

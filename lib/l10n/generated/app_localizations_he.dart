@@ -4113,4 +4113,91 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get savedNotCheckedForYou => 'לא נבדק לפי ההעדפות שלך במכשיר הזה.';
+
+  @override
+  String get dishReportAction => 'דיווח על סימון שגוי';
+
+  @override
+  String dishReportActionSemanticLabel(String dish) {
+    return 'דיווח על סימון שגוי של המנה $dish';
+  }
+
+  @override
+  String dishReportDoneSemanticLabel(String dish) {
+    return 'דיווחתם על המנה $dish';
+  }
+
+  @override
+  String get dishReportDone => 'דיווחתם על המנה הזו';
+
+  @override
+  String get dishReportTitle => 'מה לא נכון כאן?';
+
+  @override
+  String dishReportShown(String verdict) {
+    return 'באפליקציה מסומן: $verdict';
+  }
+
+  @override
+  String get dishReportShownModifiable => 'עם שינוי או שאלה';
+
+  @override
+  String get dishReportUnsuitable => 'יש בה משהו שלא מתאים';
+
+  @override
+  String get dishReportSuitable => 'היא דווקא כן מתאימה';
+
+  @override
+  String get dishReportWaiterLine => 'המשפט למלצר לא נכון';
+
+  @override
+  String get dishReportMisread => 'השם או התיאור נקראו לא נכון';
+
+  @override
+  String get dishReportContains => 'מה יש בה? (לא חובה)';
+
+  @override
+  String get dishContentSugar => 'סוכר';
+
+  @override
+  String get dishContentFlour => 'קמח או לחם';
+
+  @override
+  String get dishContentDairy => 'חלב';
+
+  @override
+  String get dishContentEgg => 'ביצה';
+
+  @override
+  String get dishContentMeat => 'בשר או עוף';
+
+  @override
+  String get dishContentFish => 'דג';
+
+  @override
+  String get dishContentShellfish => 'פירות ים';
+
+  @override
+  String get dishReportPrivacy =>
+      'נשמרים רק המנה, הסימון שלה ומה שבחרתם, ושם המסעדה אם התפריט במפה. לא נשמר מי דיווח ולא נשלחות ההעדפות שלכם.';
+
+  @override
+  String get moderationKindDishReport => 'דיווח על מנה';
+
+  @override
+  String moderationDishShown(String counts) {
+    return 'הוצג: $counts';
+  }
+
+  @override
+  String moderationDishContains(String counts) {
+    return 'לפי המדווחים יש בה: $counts';
+  }
+
+  @override
+  String get moderationActionUphold => 'אישור הטעות';
+
+  @override
+  String get moderationUpholdNote =>
+      'האישור רושם את הטעות כדי שאפשר יהיה לתקן אותה. שום דבר לא משתנה באפליקציה מעצמו.';
 }

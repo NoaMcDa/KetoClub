@@ -7,5 +7,9 @@ case "$*" in
 "build web"*)
   mkdir -p build/web
   echo "<!DOCTYPE html>" >build/web/index.html
+  local_canvaskit=""
+  [[ "$*" != *--no-web-resources-cdn* ]] || local_canvaskit=',"useLocalCanvasKit":true'
+  echo "\"https://www.gstatic.com/flutter-canvaskit\" {\"engineRevision\":\"0123456789abcdef0123456789abcdef01234567\"${local_canvaskit}}" \
+    >build/web/flutter_bootstrap.js
   ;;
 esac
