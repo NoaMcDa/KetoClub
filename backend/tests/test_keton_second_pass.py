@@ -310,7 +310,7 @@ def test_the_next_open_is_complete_at_once(db: Engine) -> None:
 def test_a_tail_dish_the_rules_do_not_know_is_judged_by_keton_once(
     db: Engine,
 ) -> None:
-    # D89: past the cap the rules give "Chef surprise" no verdict. It is
+    # D91: past the cap the rules give "Chef surprise" no verdict. It is
     # listed as not read until Keton judges it, and then no longer.
     names = ["Steak", "Fish", "Salmon", "Chef surprise", "Napkin", "Tuna"]
     menu = _menu_of(

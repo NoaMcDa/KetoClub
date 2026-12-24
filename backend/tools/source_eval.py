@@ -132,7 +132,7 @@ def venue_answers(
     snapshot = AnalysisOptionsSnapshot(
         net_carb_limit_grams=vocabulary().caps.default_net_carb_limit_grams
     )
-    # A dish the rules do not know (D89) has no verdict, as a notADish has none.
+    # A dish the rules do not know (D91) has no verdict, as a notADish has none.
     rules = {
         dish.id: Verdict(
             NOT_A_DISH if verdict is None else LABELS.index(verdict.verdict), False

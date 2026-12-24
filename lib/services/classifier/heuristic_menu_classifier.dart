@@ -36,7 +36,7 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// no constraint. The rules stay, unchanged, because the golden corpus
 /// pins them to the backend's Python port (D25). Never throws.
 ///
-/// A dish the vocabulary knows nothing about gets no verdict (D89): a food
+/// A dish the vocabulary knows nothing about gets no verdict (D91): a food
 /// one is named in [MenuAnalysed.unclassified], as Keton's composer does,
 /// and a drink, an extra or a notice is in neither list.
 ///
@@ -101,7 +101,7 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// dish's own.
   ///
   /// Null when the vocabulary found nothing in the dish, neither against it
-  /// nor for it (D89). No option changes which dishes those are.
+  /// nor for it (D91). No option changes which dishes those are.
   AnalysedDish? _analyse(
     Dish dish,
     ClassificationOptions options, {

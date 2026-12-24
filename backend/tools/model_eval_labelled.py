@@ -199,7 +199,7 @@ def first_dishes(menu: Menu) -> dict[str, Dish]:
 
 def rule_answers(menu: Menu) -> dict[str, Answer]:
     """The rule engine over ``menu``, per dish id (first occurrence). A dish
-    it does not know (D89) has no verdict, as ``notADish`` has none; it is
+    it does not know (D91) has no verdict, as ``notADish`` has none; it is
     never unsure."""
     out: dict[str, Answer] = {}
     for dish, analysed in zip(

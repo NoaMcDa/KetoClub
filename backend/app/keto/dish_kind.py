@@ -287,7 +287,7 @@ def heading_drink_base(*, category: str, dish: Dish) -> str | None:
 
 
 def recognises_drink(*, category: str, dish: Dish) -> bool:
-    """Dart ``recognisesDrink`` (D89): whether the vocabulary knows what the
+    """Dart ``recognisesDrink`` (D91): whether the vocabulary knows what the
     drink ``dish`` is, by a plain drink word in its name or a wine heading. A
     cocktail can be anything."""
     name = normalise(dish.name)

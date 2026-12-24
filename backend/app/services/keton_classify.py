@@ -381,7 +381,7 @@ def _tail_of(
     """The dishes of ``analysis`` the second pass judges (D38): those at
     ``max_dishes`` or later in menu order whose input validates and whose
     verdict is the rule engine's (no Keton ``confidence``), with those the
-    rules did not know (D89) beside them. ``None`` when there is none, or when
+    rules did not know (D91) beside them. ``None`` when there is none, or when
     ``analysis`` does not pair with ``menu``.
 
     A dish with no verdict is one the rules did not know or one Keton called
@@ -630,7 +630,7 @@ def _merged(
 
     ``compose_menu`` keeps menu order and gives one ``AnalysedDish`` per
     decided dish that is not ``notADish``; ``rules`` holds one entry per dish
-    of the menu, by position, ``None`` for one the rules do not know (D89).
+    of the menu, by position, ``None`` for one the rules do not know (D91).
     """
     keton_dishes = iter(composed.dishes)
     verdicts: list[AnalysedDish | None] = []

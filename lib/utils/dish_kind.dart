@@ -298,7 +298,7 @@ String? headingDrinkBase({required String category, required Dish dish}) {
   return null;
 }
 
-/// Whether the vocabulary knows what the drink [dish] is (D89): its name
+/// Whether the vocabulary knows what the drink [dish] is (D91): its name
 /// holds a plain drink ([plainDrinkWordsEn]) or a word that makes a sweet
 /// one plain ([drinkHeadingGuardWordsEn], "unsweetened"), and none that can
 /// hold anything ([mixedDrinkWords]), or it is on a wine list

@@ -276,7 +276,7 @@ final List<_CompiledBase> _fillingProteinHe = _compileDietaryHe(
   fillingProteinTriggersHe,
 );
 
-/// See [_baseEn]; the food no other list names ([knownFoodWordsEn], D89).
+/// See [_baseEn]; the food no other list names ([knownFoodWordsEn], D91).
 final List<_CompiledBase> _knownFoodEn = _compileDietaryEn(knownFoodWordsEn);
 
 /// See [_knownFoodEn].
@@ -950,7 +950,7 @@ abstract final class ClassificationRules {
     return false;
   }
 
-  /// Whether the vocabulary knows what [dish] is (D89): its name or
+  /// Whether the vocabulary knows what [dish] is (D91): its name or
   /// description holds a protein, dairy, plant or other known food word
   /// ([knownFoodWordsEn]), or a carb word that a keto substitute cancelled
   /// ("Keto bread"). When it holds none, finding nothing against the dish

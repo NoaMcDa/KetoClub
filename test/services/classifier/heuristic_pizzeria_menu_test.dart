@@ -176,7 +176,7 @@ void main() {
     });
 
     test('the dips are extras, never counted, and one the rules do not know '
-        'has no verdict (D89)', () {
+        'has no verdict (D91)', () {
       // Act
       final kinds = dishKindsOf(_pizzeria);
       // Assert

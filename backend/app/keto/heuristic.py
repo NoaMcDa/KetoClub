@@ -26,7 +26,7 @@ whole :class:`~app.keto.models.MenuAnalysed` it returns.
   re-stamps the real reason), the options
   snapshot is recorded as given, and ``schemaVersion`` keeps its default.
 
-* **Not known** (D89): a dish with no carb word and no food word the
+* **Not known** (D91): a dish with no carb word and no food word the
   vocabulary knows gets no verdict. A food one is named in ``unclassified``,
   as :func:`app.model.compose.compose_menu` does; a drink, an extra or a
   notice is in neither list. No option changes which dishes those are.
@@ -93,7 +93,7 @@ def rule_verdicts(
     menu: Menu, options: AnalysisOptionsSnapshot
 ) -> list[AnalysedDish | None]:
     """The rules' verdict for each of ``menu``'s dishes, in menu order;
-    ``None`` for one they know nothing about (D89)."""
+    ``None`` for one they know nothing about (D91)."""
     return [
         _analyse(dish, options, category=category.name)
         for category in menu.categories

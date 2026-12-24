@@ -739,7 +739,7 @@ def _is_carb_only_qualifier(word: str) -> bool:
 
 
 def recognises(dish: Dish) -> bool:
-    """``ClassificationRules.recognises`` (D89): whether the name or the
+    """``ClassificationRules.recognises`` (D91): whether the name or the
     description of ``dish`` holds any food word the vocabulary knows, a carb
     word that a keto substitute cancelled included. When it holds none, the
     rules know nothing about the dish."""

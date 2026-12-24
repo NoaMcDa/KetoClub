@@ -87,7 +87,7 @@ void main() {
         'Hazy IPA',
         'Wings',
       ]);
-      // Not red as a beer, and not called safe either (D89).
+      // Not red as a beer, and not called safe either (D91).
       expect(verdicts, {'Wings': DishVerdict.orderAsIs});
     });
 
@@ -243,7 +243,7 @@ void main() {
     });
   });
 
-  group('a dish the rules know nothing about (D89)', () {
+  group('a dish the rules know nothing about (D91)', () {
     Future<MenuAnalysed> judged(
       String heading,
       List<String> names, {

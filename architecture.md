@@ -726,7 +726,7 @@ often shows only in "choice of side". D14 limits this. A word such as "pizza" is
 looked for in the dish's name and description only, never in its options. An option
 that removes something ("no onions") is dropped. §6.2 has the order of the rules.
 A dish that the rules know no word of gets no verdict: it is "Not read", never
-"order as it is" (D89).
+"order as it is" (D91).
 Today's sources give no options. `Dish.options` still exists, with `required` and
 `paid` on each option, because a menu kept from an older version may hold them.
 
@@ -2316,7 +2316,7 @@ earlier text: the file is the record of why.
 | D85 | [One engine on the server; which one is still open](docs/decisions/D85.md) | Decided, not built; the engine is not chosen |
 | D86 | [English menus, after a small check](docs/decisions/D86.md) | Decided, not built |
 | D88 | [The server answers before Keton is loaded](docs/decisions/D88.md) | In force; [D85](docs/decisions/D85.md) may end it |
-| D89 | [A dish the rules know nothing about gets no verdict](docs/decisions/D89.md) | In force |
+| D91 | [A dish the rules know nothing about gets no verdict](docs/decisions/D91.md) | In force |
 
 ---
 

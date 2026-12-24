@@ -2673,7 +2673,7 @@ const List<String> fillingProteinTriggersHe = <String>[
 /// rules find nothing against is "order as it is" only when its name or
 /// description holds one of these or of the protein, dairy and plant words;
 /// any other is one they know nothing about, and say so
-/// (`ClassificationRules.recognises`, D89).
+/// (`ClassificationRules.recognises`, D91).
 ///
 /// Only a word that says what the dish is: no seasoning, cooking method or
 /// word such as "soup" that can be anything. No dish mostly served in a
@@ -2849,7 +2849,7 @@ const List<String> knownFoodWordsHe = <String>[
 ];
 
 /// Plain drinks ([plainDrinkWordsEn]) that say nothing of what is in the
-/// glass, so the rules cannot call one "order as it is" (D89).
+/// glass, so the rules cannot call one "order as it is" (D91).
 const List<String> mixedDrinkWords = <String>[
   'cocktail',
   'milkshake',
@@ -2858,7 +2858,7 @@ const List<String> mixedDrinkWords = <String>[
 ];
 
 /// The headings that say what every drink under them is: a wine list names
-/// its wines by their makers (D89).
+/// its wines by their makers (D91).
 const List<String> wineHeadingWords = <String>['wine', 'wines', 'יין', 'יינות'];
 
 /// The waiter sentence for a non-keto base that appears only among a
