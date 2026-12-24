@@ -22,6 +22,7 @@ def test_health_reports_ok_with_no_key_configured(client: TestClient) -> None:
         "version": __version__,
         "model_configured": False,
         "model_version": None,
+        "model_loading": False,
     }
 
 
@@ -36,7 +37,7 @@ def _health(**overrides: object) -> dict[str, object]:
         settings=Settings(**overrides)  # type: ignore[arg-type]
     )
     with TestClient(app) as client:
-        body: dict[str, object] = client.get("/v1/health").json()
+        body: dict[str, object] = client.get("/v1/health?wait_for_model=true").json()
     return body
 
 

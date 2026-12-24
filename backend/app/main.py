@@ -34,7 +34,9 @@ from app.logs import configure_logging
 from app.model.runtime_state import (
     KETON_OFF,
     NO_BUNDLE,
+    ModelLoading,
     ModelNotConfigured,
+    ModelReady,
     ModelState,
 )
 from app.moderation.contributions import contribution_repository_for
@@ -123,25 +125,46 @@ async def _forget_addresses_periodically(
         guard.forget_expired()
 
 
-def _load_keton(settings: Settings) -> ModelState:
-    """The Keton bundle at ``MODEL_BUNDLE_PATH``, loaded once (#522).
+def _start_keton(app: FastAPI, settings: Settings) -> ModelState:
+    """What ``app.state.keton`` is when the server starts to answer.
 
-    Unset: :data:`NO_BUNDLE`, and the runtime module (with numpy, ONNX
-    Runtime and the tokenizer) is never imported. ``CLASSIFIER_ENGINE=off``
-    is the kill switch (#536): :data:`KETON_OFF`, nothing is loaded or
-    imported even with a path set. A bundle that fails to load logs one line
-    with the reason and is ``notConfigured``.
-
-    With ``MODEL_BUNDLE_SHA256`` or ``MODEL_BUNDLE_VERSION`` set (#520) the
-    bundle is checked against that pin before anything is loaded; a bundle
-    that does not match is ``notConfigured`` like any other load failure.
-    With neither set nothing is hashed. Blocks (hashing a 563 MB graph and
-    loading it): the lifespan runs it in a worker thread.
+    With no ``MODEL_BUNDLE_PATH`` it is :data:`NO_BUNDLE`, and the runtime
+    module (with numpy, ONNX Runtime and the tokenizer) is never imported.
+    ``CLASSIFIER_ENGINE=off`` is the kill switch (#536): :data:`KETON_OFF`,
+    nothing is loaded or imported even with a path set. Otherwise it is
+    :class:`ModelLoading`, which puts the loaded bundle, or why there is none,
+    in its place (D88).
     """
     if not settings.MODEL_BUNDLE_PATH:
         return NO_BUNDLE
     if not settings.keton_selected:
         return KETON_OFF
+
+    async def load() -> ModelReady | ModelNotConfigured:
+        state: ModelReady | ModelNotConfigured
+        try:
+            state = await asyncio.to_thread(_load_keton, settings)
+        except Exception as error:  # noqa: BLE001 - the server is already answering
+            state = ModelNotConfigured(type(error).__name__)
+            logging.getLogger("ketoclub.model").warning(
+                "keton bundle not loaded: %s", state.reason
+            )
+        app.state.keton = state
+        return state
+
+    return ModelLoading(load())
+
+
+def _load_keton(settings: Settings) -> ModelReady | ModelNotConfigured:
+    """The Keton bundle at ``MODEL_BUNDLE_PATH``, loaded once (#522). A bundle
+    that fails to load logs one line with the reason and is ``notConfigured``.
+
+    With ``MODEL_BUNDLE_SHA256`` or ``MODEL_BUNDLE_VERSION`` set (#520) the
+    bundle is checked against that pin before anything is loaded; a bundle
+    that does not match is ``notConfigured`` like any other load failure.
+    With neither set nothing is hashed. Blocks (hashing a 563 MB graph and
+    loading it): :func:`_start_keton` runs it in a worker thread.
+    """
     from app.model.bundle_pin import bundle_pin
     from app.model.runtime import MODEL_BATCH_SIZE, open_bundle
 
@@ -196,8 +219,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             lambda host: app.state.resolve_host(host),
             app.state.website_network_backend,
         )
-        # Off the event loop (#520): a pinned bundle is hashed before it loads.
-        app.state.keton = await asyncio.to_thread(_load_keton, resolved_settings)
         # How many Keton inferences run at once (#527). Built inside the
         # lifespan so it belongs to the event loop that serves the requests.
         app.state.keton_slots = asyncio.Semaphore(app.state.keton_pass.inferences)
@@ -226,9 +247,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # on this loop.
         app.state.background_tail.bind(asyncio.get_running_loop())
         app.state.menu_improvements.start()
+        # Last, and never waited for (D88): the server answers from here on,
+        # and a menu that needs Keton waits for the load itself.
+        app.state.keton = _start_keton(app, resolved_settings)
         try:
             yield
         finally:
+            if isinstance(app.state.keton, ModelLoading):
+                app.state.keton.abandon()
             await app.state.menu_improvements.aclose()
             forgetter.cancel()
             await app.state.prediction_log.aclose()

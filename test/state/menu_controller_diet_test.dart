@@ -261,6 +261,38 @@ void main() {
       expect(controller.analysis, same(shown));
       expect(repository.savedAnalyses, hasLength(1));
     });
+
+    test("a second pass of the classifier's verdicts does not take the place "
+        'of facts on their way', () async {
+      final menu = _menuAt(_ref);
+      facts
+        ..result = MenuFactsRead(_ketoFacts)
+        ..gate = Completer<void>();
+      final opening = controller.open(_ref);
+      await pumpEventQueue();
+
+      expect(await controller.adoptImprovement(menu, _ketonOf(menu)), isTrue);
+      facts.gate!.complete();
+      await opening;
+
+      expect(controller.answeredFromFacts, isTrue);
+      expect(verdicts()['d1'], DishVerdict.nonKeto);
+      expect(repository.savedAnalyses, hasLength(1));
+    });
+
+    test('refresh asks for the facts again after they failed, with the menu '
+        'unchanged', () async {
+      facts.result = const MenuFactsFailed(MenuFactsFailureReason.timeout);
+      await controller.open(_ref);
+      expect(controller.answeredFromFacts, isFalse);
+      facts.result = MenuFactsRead(_ketoFacts);
+
+      await controller.refresh();
+
+      expect(controller.answeredFromFacts, isTrue);
+      expect(facts.calls, hasLength(2));
+      expect(classifier.calls, hasLength(1));
+    });
   });
 
   group('MenuController with other preferences (D64)', () {

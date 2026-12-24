@@ -70,7 +70,7 @@ from app.keto.models import (
     counts_as_analysis,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
-from app.model.runtime_state import ModelReady, ModelState
+from app.model.runtime_state import ModelState, may_answer
 from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
 from app.services.write_cap import StoreWriteCap
@@ -96,9 +96,10 @@ the first deploy (``docs/DEPLOY_CLOUD_RUN.md``, step 11)."""
 
 KETON_DEADLINE_SECONDS: Final = 45.0
 """The latest a Keton inference may start, from the start of the request's
-Keton step (#552). A request still waiting for a slot then gets the rule
-engine stamped ``timeout``. With one menu's run after it, an answer comes
-within about 85 s, under the app's 120 s wait."""
+Keton step (#552), the wait for a bundle that is still loading included
+(D88). A request still waiting then gets the rule engine stamped ``timeout``.
+With one menu's run after it, an answer comes within about 85 s, under the
+app's 120 s wait."""
 
 MODEL_MAX_CONCURRENT_INFERENCES: Final = 1
 """Keton inferences at once across the server (#527). With
@@ -116,8 +117,9 @@ turn (#761): about 0.1 s of work on a desktop core."""
 RulesReason = Literal["notConfigured", "timeout", "badResponse"]
 """The reasons a server-side rules answer is stamped with, each one of the
 client's ``MenuAnalysisFailureReason`` names; the counters
-(``app.services.metrics.RulesReason``) share the set. ``timeout`` is Keton's
-queue running out (#552), ``badResponse`` a Keton failure."""
+(``app.services.metrics.RulesReason``) share the set. ``timeout`` is the wait
+for Keton running out, for its queue (#552) or for its load (D88),
+``badResponse`` a Keton failure."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +142,7 @@ class ClassifyContext:
     analysis_cache: AnalysisCacheRepository
     """The store's analysis cache (D47)."""
     keton: ModelState
-    """The Keton bundle, loaded or not (#522)."""
+    """The Keton bundle: loaded, still loading (D88) or none (#522)."""
     keton_slots: asyncio.Semaphore
     """Bounds how many Keton inferences run at once (#527)."""
     prediction_log: PredictionSink = NULL_PREDICTION_LOG
@@ -338,12 +340,12 @@ async def _classify(
     if not menu.all_dishes():
         return None
     moment = now or datetime.now(UTC)
-    bundle_loaded = isinstance(context.keton, ModelReady)
+    has_bundle = may_answer(context.keton)
     plan = engine_plan(
         context.settings,
         menu.venue_ref.source,
         language=language,
-        bundle_loaded=bundle_loaded,
+        has_bundle=has_bundle,
     )
     if plan == "unsupported":
         logger.info("classify engine=none reason=unsupportedLanguage")
@@ -359,7 +361,7 @@ async def _classify(
     if plan == "rules":
         # Keton on, but not for this menu: no cache.
         context.metrics.count_keton_fallback(
-            "source_not_listed" if bundle_loaded else "no_bundle"
+            "source_not_listed" if has_bundle else "no_bundle"
         )
     # "off" (the kill switch) is no Keton fallback: Keton was not asked.
     return await rules_answer(menu, options, "notConfigured", context, now=moment)
@@ -392,7 +394,7 @@ def engine_plan(
     source: str,
     *,
     language: MenuLanguage,
-    bundle_loaded: bool,
+    has_bundle: bool,
 ) -> EnginePlan:
     """The path for a menu from ``source`` written in ``language``, decided
     in one place (#536, D40): which engine answers this menu.
@@ -402,10 +404,10 @@ def engine_plan(
       runs: :func:`classify` raises :class:`UnsupportedLanguage`.
     * ``"off"``: ``CLASSIFIER_ENGINE`` is ``off``, the kill switch. The rule
       engine stamped ``notConfigured``: no cache read or write.
-    * ``"keton"``: the engine is ``keton``, a bundle is loaded and
-      ``source`` is listed in ``KETON_SOURCES``. The analysis cache, Keton,
-      then the rule engine.
-    * ``"rules"``: the engine is ``keton`` but the bundle is not loaded or
+    * ``"keton"``: the engine is ``keton``, a bundle is loaded or still
+      loading (D88; the request then waits for it) and ``source`` is listed in
+      ``KETON_SOURCES``. The analysis cache, Keton, then the rule engine.
+    * ``"rules"``: the engine is ``keton`` but there is no bundle or
       ``source`` is not listed. The rule engine stamped ``notConfigured``,
       counted as a Keton fallback: no cache read or write.
 
@@ -415,7 +417,7 @@ def engine_plan(
         return "unsupported"
     if not settings.keton_selected:
         return "off"
-    if bundle_loaded and source in KETON_SOURCES:
+    if has_bundle and source in KETON_SOURCES:
         return "keton"
     return "rules"
 

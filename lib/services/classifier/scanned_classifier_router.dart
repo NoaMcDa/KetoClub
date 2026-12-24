@@ -1,11 +1,12 @@
-/// The scan path's router: the consent and connectivity rules the text
-/// router applies, in front of Komeet's server's page reader, with no
-/// rules fallback behind it (architecture.md §6.2, D33; issue #89).
+/// The scan path's router: the consent rule the text router applies, in
+/// front of Komeet's server's page reader, with no rules fallback behind it
+/// (architecture.md §6.2, D33; issue #89).
 library;
 
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
+import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
@@ -13,17 +14,16 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 /// Decides, per scan, whether Komeet's server may be asked to read it
 /// at all (architecture.md §6.2).
 ///
-/// Mirrors `RoutingMenuClassifier`'s first two rules, in the same order:
+/// In order, as `RoutingMenuClassifier` does:
 ///
 /// 1. **No consent.** When the user has not allowed analysis,
-///    [MenuAnalysisFailureReason.consentWithheld] — neither
-///    [_connectivity] nor [_reader] is consulted, so no page leaves the
-///    device.
-/// 2. **The `Connectivity` pre-check (D10).** A `false` reading is
-///    [MenuAnalysisFailureReason.offline] without a request spent.
-/// 3. **The reader**, whose result — a read, or a failure named by a
+///    [MenuAnalysisFailureReason.consentWithheld] — [_reader] is not
+///    consulted, so no page leaves the device.
+/// 2. **The reader**, whose result — a read, or a failure named by a
 ///    [MenuAnalysisFailureReason], [MenuAnalysisFailureReason.noDishesFound]
-///    for a read with no dish — is returned as it is.
+///    for a read with no dish — is returned as it is. Only a request that
+///    got no answer from a device that looks offline is named
+///    [MenuAnalysisFailureReason.offline] instead (issue #845).
 ///
 /// Unlike the text router there is no rules fallback: the heuristic needs
 /// dish text, and a photograph has none until the server reads it. Every
@@ -31,8 +31,8 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 /// copy `failure_copy.dart` already has.
 @immutable
 final class RoutingScannedMenuClassifier implements ScannedMenuClassifier {
-  /// Creates a router in front of `reader` that pre-checks `connectivity`
-  /// before ever calling it.
+  /// Creates a router in front of `reader` that asks `connectivity` only
+  /// after a request got no answer.
   const new({required this._reader, required this._connectivity});
 
   final ScannedMenuClassifier _reader;
@@ -49,11 +49,11 @@ final class RoutingScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.consentWithheld,
       );
     }
-    if (!await _connectivity.isOnline()) {
-      // Rule 2 (§6.2, D10): the device plainly has no route, so the
-      // request — and the quota it would spend — is skipped.
+    final result = await _reader.classify(scan, options: options);
+    if (result case ScannedMenuFailed(:final reason)
+        when isNoAnswer(reason) && !await _connectivity.isOnline()) {
       return const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline);
     }
-    return await _reader.classify(scan, options: options);
+    return result;
   }
 }

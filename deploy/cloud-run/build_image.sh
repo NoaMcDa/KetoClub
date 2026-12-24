@@ -58,7 +58,10 @@ fi
 # The context is backend/; backend/.dockerignore admits only what the image
 # needs, so no .env, database, data/ or local bundle can reach a layer.
 say "building ${image}"
+# --provenance=false: one push is then one version. Otherwise Docker may add
+# two small ones, and the repository's "keep the two newest" would count them.
 docker build --platform linux/amd64 -f "${BACKEND_DIR}/Dockerfile" \
+  --provenance=false \
   "${build_args[@]}" -t "${image}" "${BACKEND_DIR}" ||
   die "the image did not build; with a bundle, the line above names the digest expected and the one found"
 docker image inspect "${image}" --format 'image size: {{.Size}} bytes'

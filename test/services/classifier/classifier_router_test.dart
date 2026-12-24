@@ -328,7 +328,11 @@ void main() {
       test('so do the rules when the device is offline', () async {
         // Arrange
         final router = RoutingMenuClassifier(
-          FakeMenuClassifier(),
+          FakeMenuClassifier()..respondWith(
+            const MenuAnalysisFailed(
+              reason: MenuAnalysisFailureReason.backendUnreachable,
+            ),
+          ),
           FakeMenuClassifier(),
           FakeConnectivity(online: false),
         );
@@ -580,40 +584,75 @@ void main() {
       },
     );
 
-    test('classify given the device reports offline returns the heuristic '
-        'result stamped offline, and the server was never called', () async {
-      // Arrange
+    for (final reason in [
+      MenuAnalysisFailureReason.backendUnreachable,
+      MenuAnalysisFailureReason.timeout,
+    ]) {
+      test('a request with no answer (${reason.name}) from an offline device '
+          'is the heuristic result stamped offline', () async {
+        // Arrange
+        final dishes = [_dishNamed('dish-1', 'סלמון')];
+        final server = FakeMenuClassifier()
+          ..respondWith(MenuAnalysisFailed(reason: reason));
+        final heuristicResult = _heuristicAnalysis(dishes);
+        final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
+        final connectivity = FakeConnectivity(online: false);
+        final router = RoutingMenuClassifier(server, heuristic, connectivity);
+        const options = ClassificationOptions(estimationConsentGiven: true);
+
+        // Act
+        final result = await router.classify(_menuOf(dishes), options: options);
+
+        // Assert
+        expect(server.calls, hasLength(1));
+        expect(heuristic.calls, hasLength(1));
+        final analysed = result as MenuAnalysed;
+        expect(analysed.dishes, equals(heuristicResult.dishes));
+        expect(
+          analysed.engine,
+          equals(const RulesEngine(reason: MenuAnalysisFailureReason.offline)),
+        );
+      });
+    }
+
+    test('an answer is never preceded by a connectivity question, and an '
+        'error the server sent keeps its own name offline', () async {
+      // Arrange: a server that answers, whatever the device believes.
       final dishes = [_dishNamed('dish-1', 'סלמון')];
-      final server = FakeMenuClassifier();
-      final heuristicResult = _heuristicAnalysis(dishes);
-      final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
+      final server = FakeMenuClassifier()
+        ..respondWith(_heuristicAnalysis(dishes));
       final connectivity = FakeConnectivity(online: false);
-      final router = RoutingMenuClassifier(server, heuristic, connectivity);
-      final menu = _menuOf(dishes);
+      final router = RoutingMenuClassifier(
+        server,
+        FakeMenuClassifier(),
+        connectivity,
+      );
       const options = ClassificationOptions(estimationConsentGiven: true);
 
       // Act
-      final result = await router.classify(menu, options: options);
+      final answered = await router.classify(_menuOf(dishes), options: options);
+      server.respondWith(
+        const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.unavailable),
+      );
+      final refused = await router.classify(_menuOf(dishes), options: options);
 
       // Assert
-      expect(server.calls, isEmpty);
-      expect(heuristic.calls, hasLength(1));
-      final analysed = result as MenuAnalysed;
-      expect(analysed.dishes, equals(heuristicResult.dishes));
+      expect(answered, equals(_heuristicAnalysis(dishes)));
+      expect(connectivity.asked, 0);
       expect(
-        analysed.engine,
-        equals(const RulesEngine(reason: MenuAnalysisFailureReason.offline)),
+        (refused as MenuAnalysed).engine,
+        const RulesEngine(reason: MenuAnalysisFailureReason.unavailable),
       );
     });
 
     test(
       'classify given withheld consent stamps consentWithheld even when the '
-      'device is also offline: rule 1 is decided before rule 2 is reached',
+      'device is also offline: rule 1 is decided before the request',
       () async {
         // Arrange: connectivity reports offline too, so a stamp of
-        // `offline` rather than `consentWithheld` would mean rule 2 ran
-        // first — that is the only way to tell the two rules apart from
-        // the outside.
+        // `offline` rather than `consentWithheld` would mean the request
+        // was tried first — that is the only way to tell the two rules
+        // apart from the outside.
         final server = FakeMenuClassifier();
         final heuristic = FakeMenuClassifier();
         final connectivity = FakeConnectivity(online: false);
@@ -636,9 +675,8 @@ void main() {
       },
     );
 
-    test('classify given the device reports online but the server call then '
-        'fails offline anyway still returns the heuristic result stamped '
-        'offline: the pre-check is a hint, never a verdict', () async {
+    test('classify given a call that already failed as offline returns the '
+        'heuristic result stamped offline without asking the device', () async {
       // Arrange
       final dishes = [_dishNamed('dish-1', 'סלמון')];
       final server = FakeMenuClassifier()
@@ -655,9 +693,9 @@ void main() {
       // Act
       final result = await router.classify(menu, options: options);
 
-      // Assert: the server was tried (the pre-check said online), it failed,
-      // and the result is indistinguishable from the pre-check path above.
+      // Assert
       expect(server.calls, hasLength(1));
+      expect(connectivity.asked, 0);
       expect(heuristic.calls, hasLength(1));
       final analysed = result as MenuAnalysed;
       expect(
@@ -726,8 +764,8 @@ void main() {
       expect(requests, isEmpty);
     });
 
-    test('classify with consent while offline announces only the rules — '
-        'the pre-check skips the backend before it starts', () async {
+    test('classify with consent while offline announces only the rules, '
+        'after the one request that failed', () async {
       // Arrange
       connectivity.online = false;
       final options = ClassificationOptions(
@@ -740,7 +778,7 @@ void main() {
 
       // Assert
       expect(heard, equals([ClassifyingEngine.rules]));
-      expect(requests, isEmpty);
+      expect(requests, hasLength(1));
     });
 
     test('classify with consent and a backend answer announces nothing: '

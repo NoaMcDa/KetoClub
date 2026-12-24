@@ -147,9 +147,11 @@ def photo(data: bytes, budget: ReadBudget) -> Picture | None:
 
 def _picture(data: bytes, budget: ReadBudget, *arguments: str) -> Picture | None:
     output, ended = _run(data, budget, *arguments)
-    header, _newline, pgm = output.partition(b"\n")
-    row = next(_rows(header + b"\n"), None)
-    if not ended or row is None:
+    if not ended:  # What it wrote may stop anywhere, or be nothing at all.
+        raise Unreadable
+    header, newline, pgm = output.partition(b"\n")
+    row = next(_rows(header + newline), None)
+    if row is None:
         raise Unreadable
     if row.get("none"):
         return None

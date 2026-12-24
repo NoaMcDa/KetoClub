@@ -313,11 +313,13 @@ start() {
   containers+=("${name}")
   docker run -d --name "${name}" --network none -e STORE_IN_MEMORY=true "$2" >/dev/null
 }
-# health <container>: the health check's line once it passes (90 s at most).
+# health <container>: the health check's line once it passes and Keton's load
+# is over (D88), 90 s at most.
 health() {
   local line
   for _ in $(seq 1 90); do
-    if line="$(docker exec "$1" python -m app.healthcheck 2>/dev/null)"; then
+    if line="$(docker exec "$1" python -m app.healthcheck 2>/dev/null)" &&
+      [[ "${line}" != *'"model_loading":true'* ]]; then
       echo "${line}"
       return 0
     fi

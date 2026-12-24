@@ -33,7 +33,7 @@ if gcloud artifacts repositories describe "${REPOSITORY}" \
   --project "${PROJECT_ID}" --location "${REGION}" >/dev/null 2>&1; then
   echo "repository exists"
 else
-  gcloud artifacts repositories create "${REPOSITORY}" \
+  with_retries gcloud artifacts repositories create "${REPOSITORY}" \
     --project "${PROJECT_ID}" --location "${REGION}" \
     --repository-format docker \
     --description "Komeet backend images"

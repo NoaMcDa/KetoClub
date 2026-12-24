@@ -242,6 +242,32 @@ void main() {
       },
     );
 
+    testWidgets('user searches a name on the opening map, and is led to the '
+        'restaurant', (tester) async {
+      // Setup
+      final tiles = _FlowFakeMapTileService();
+      await _pumpMap(tester, tiles);
+
+      // Act
+      final search = find.descendant(
+        of: find.byType(MapScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(search, 'grill');
+      await _rest(tester);
+
+      // Assert: the bubbles cannot be searched, and the app says so.
+      expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapClustersGo));
+      await _rest(tester);
+
+      // Assert
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(tiles.pinCalls, contains('sv8wr'));
+    });
+
     testWidgets('user sees the List ask to zoom in while bubbles show, and '
         'goes to the restaurants from it', (tester) async {
       // Setup

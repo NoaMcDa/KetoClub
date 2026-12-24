@@ -767,6 +767,25 @@ void main() {
       expect(percentOf('Grill'), 100);
     });
 
+    test('the open card follows a change back to keto alone', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: keptMenu()));
+      await controller.refreshJudgedHere();
+      controller.select(
+        controller.restaurants.firstWhere((r) => r.name == 'Grill'),
+      );
+
+      // Act
+      controller.judgeBy({DietProfile.keto});
+
+      // Assert
+      expect(controller.selected, isNotNull);
+      expect(
+        controller.selected,
+        same(controller.restaurants.firstWhere((r) => r.name == 'Grill')),
+      );
+    });
+
     test('is not read under keto alone, and is once another preference '
         'is chosen', () async {
       // Arrange

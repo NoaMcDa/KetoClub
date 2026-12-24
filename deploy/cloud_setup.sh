@@ -57,12 +57,21 @@ echo "If you ran this before, give the same names."
 echo
 
 command -v gcloud >/dev/null || stop "gcloud is missing. Use Google Cloud Shell."
+# The first real question to Google. Cloud Shell asks for leave in a window of
+# its own; without it every "is it there?" below would wrongly answer no.
+echo "If Google opens a window, press Authorize."
+gcloud auth print-access-token >/dev/null ||
+  stop "Google did not let this window work for you. Run the script again and press Authorize."
+echo "You are signed in as: $(gcloud config get-value account 2>/dev/null || true)"
+echo "Not the account with your card? Close this window and"
+echo "switch the account at the top right of Google's page."
+echo
 chosen="$(gcloud config get-value project 2>/dev/null || true)"
 ask_for PROJECT_ID "Name (id) of the server's project" "${chosen}"
 ask_for WEB_PROJECT "Name (id) of the web app's project" "ketoclub-web"
 origin="$(git -C "${here}" remote get-url origin 2>/dev/null || true)"
 origin="$(sed -nE 's#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p' <<<"${origin}")"
-ask_for GITHUB_REPO "The GitHub repository, as owner/name" "${origin%.git}"
+ask_for GITHUB_REPO "The GitHub repository, as owner/name, with its capital letters" "${origin%.git}"
 
 for id in "${PROJECT_ID}" "${WEB_PROJECT}"; do
   [[ "${id}" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] ||
@@ -87,11 +96,38 @@ readonly POOL="github" PROVIDER="ketoclub"
 readonly TOKEN_SECRET="ketoclub-model-bundle-token"
 # GitHub puts these two in the pass it signs, the second only after the
 # owner approved the run. Google refuses any other pass.
-readonly WIF_CONDITION="assertion.repository=='${GITHUB_REPO}' && assertion.environment=='production'"
+# The last two let in the Deploy button's workflow and no other one.
+readonly WIF_CONDITION="assertion.repository=='${GITHUB_REPO}' && assertion.environment=='production' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref.startsWith('${GITHUB_REPO}/.github/workflows/deploy.yml@')"
 readonly DEPLOYER_ROLES=(roles/run.admin roles/artifactregistry.writer
   roles/logging.configWriter roles/datastore.viewer roles/browser)
 
+# The names people see for the two projects this script makes.
+readonly SERVER_TITLE="Komeet" WEB_TITLE="Komeet web"
 project_exists() { gcloud projects describe "$1" --format 'value(projectNumber)' >/dev/null 2>&1; }
+
+# Stops when the project $1, called $2, is not there but another one of that
+# name is: a mistyped name would start a second setup beside the first.
+refuse_second_project() {
+  local others
+  ! project_exists "$1" || return 0
+  others="$(gcloud projects list --format 'value(projectId,name)' |
+    awk -F '\t' -v title="$2" '$2 == title { print $1 }')"
+  [[ -z "${others}" ]] ||
+    stop "you already have a project called ${2}: ${others//$'\n'/, }. Run the script again and give that name. (If you really want a new one, first delete the old one at https://console.cloud.google.com/cloud-resource-manager )"
+}
+# Makes the project $1, called $2.
+make_project() {
+  gcloud projects create "$1" --name "$2" ||
+    stop "Google did not make the project ${1}. If it says the name is in use, somebody else has it: run the script again with another name."
+}
+# What a step will do with the project $1.
+about_project() {
+  if project_exists "$1"; then
+    echo "Uses: the project ${1}, which is there already,"
+  else
+    echo "Makes: a new project, ${1},"
+  fi
+}
 
 # --- The steps -----------------------------------------------------------------
 total=7
@@ -102,6 +138,7 @@ finish() {
     printf '\nStep %s did not finish. Nothing after it was made.\n' "${current}" >&2
     echo "Read the message above, then run the script again." >&2
     echo "It goes on from here. (New projects sometimes need 5 minutes.)" >&2
+    echo "Give the same names: ${PROJECT_ID} and ${WEB_PROJECT}" >&2
   fi
 }
 trap finish EXIT
@@ -138,6 +175,7 @@ run_step() {
 ready_server() { project_exists "${PROJECT_ID}" && [[ -n "$(billing_account 2>/dev/null)" ]]; }
 ask_server() {
   local accounts
+  refuse_second_project "${PROJECT_ID}" "${SERVER_TITLE}"
   [[ -z "${BILLING_ACCOUNT:-}" ]] || return 0
   accounts="$(gcloud billing accounts list --filter open=true \
     --format 'value(name.basename(),displayName)')"
@@ -154,7 +192,7 @@ ask_server() {
   fi
 }
 about_server() {
-  echo "Makes: the project ${PROJECT_ID}, if it is not there,"
+  about_project "${PROJECT_ID}"
   echo "  and links your card's billing account to it."
   echo "  (${BILLING_ACCOUNT})"
   echo "Can it cost money? Not by itself. But from here on"
@@ -163,10 +201,10 @@ about_server() {
 }
 make_server() {
   if ! project_exists "${PROJECT_ID}"; then
-    gcloud projects create "${PROJECT_ID}" --name "Komeet"
+    make_project "${PROJECT_ID}" "${SERVER_TITLE}"
   fi
   if [[ -z "$(billing_account)" ]]; then
-    gcloud billing projects link "${PROJECT_ID}" \
+    with_retries gcloud billing projects link "${PROJECT_ID}" \
       --billing-account "${BILLING_ACCOUNT#billingAccounts/}" --format none
   fi
 }
@@ -197,6 +235,12 @@ ask_limit() {
   if [[ -n "${currency}" && "${currency}" != "${BUDGET_CURRENCY}" ]]; then
     echo "Your account is billed in ${currency}."
     ask_for typed "How much is ${BUDGET_AMOUNT} ${BUDGET_CURRENCY} in ${currency}? Type a number"
+    # A dollar is under 5 shekels: more is a slip of the finger, and this
+    # number is what stops the bill.
+    if [[ "${currency}" == "ILS" ]] &&
+      ! awk -v typed="${typed}" -v usd="${BUDGET_AMOUNT}" 'BEGIN { exit !(typed + 0 <= usd * 5) }'; then
+      stop "${typed} ILS is far more than ${BUDGET_AMOUNT} USD. Look at today's rate and run again."
+    fi
     BUDGET_AMOUNT="${typed}"
     BUDGET_CURRENCY="${currency}"
   fi
@@ -212,7 +256,8 @@ about_limit() {
   echo "  is a tiny program. Its use fits Google's free amounts,"
   echo "  so we expect 0, and a few cents at worst."
   echo "Good to know: Google counts some hours late, so a bad"
-  echo "  month can pass the limit by a little."
+  echo "  month can pass the limit by a few dollars, and a real"
+  echo "  attack by more (docs/DEPLOY_CLOUD_RUN.md, section 1)."
 }
 make_limit() { "${here}/cloud-run/install_cost_cap.sh"; }
 
@@ -266,18 +311,22 @@ make_database() { "${here}/cloud-run/firestore_setup.sh"; }
 
 # Step 5: the emails (alerts_setup.sh). The daily reminder needs the server's
 # address, so it is made on a run after the first upload.
+has_alert() {
+  [[ -n "$(gcloud monitoring policies list --project "${PROJECT_ID}" \
+    --filter "displayName=\"${ALERT_POLICY_PREFIX} $1\"" \
+    --format 'value(name)' 2>/dev/null)" ]]
+}
 ready_emails() {
   local account
   [[ -n "$(owner_alert_channel)" ]] || return 1
-  [[ -n "$(gcloud monitoring policies list --project "${PROJECT_ID}" \
-    --filter "displayName=\"${ALERT_POLICY_PREFIX} review queue overdue\"" \
-    --format 'value(name)' 2>/dev/null)" ]] || return 1
+  has_alert "review queue overdue" || return 1
   account="$(billing_account)" || return 1
   [[ -n "$(gcloud billing budgets list --billing-account "${account#billingAccounts/}" \
     --billing-project "${PROJECT_ID}" --filter "displayName=${BUDGET_NAME}" \
     --format 'value(notificationsRule.monitoringNotificationChannels)' 2>/dev/null)" ]] || return 1
   if gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
     --region "${REGION}" --format 'value(metadata.name)' >/dev/null 2>&1; then
+    has_alert "429 flood" && has_alert "5xx burst" || return 1
     gcloud scheduler jobs describe "${REMINDER_JOB_NAME}" --project "${PROJECT_ID}" \
       --location "${SCHEDULER_REGION}" >/dev/null 2>&1 || return 1
   fi
@@ -328,14 +377,14 @@ ask_github() { :; }
 about_github() {
   echo "Makes: a link that lets GitHub upload to this project."
   echo "  Google accepts it only from ${GITHUB_REPO}"
-  echo "  and only for an upload you approved there."
+  echo "  and only from its Deploy button, after you approve."
   echo "  Also keeps the model's download key, locked."
   echo "  You can paste that key after yes, or skip it."
   echo "Can it cost money? The link never can. Keeping a few"
   echo "  keys is free (6 a month, then 6 cents each)."
 }
 grant_secret() {
-  gcloud secrets add-iam-policy-binding "$1" --project "${PROJECT_ID}" \
+  with_retries gcloud secrets add-iam-policy-binding "$1" --project "${PROJECT_ID}" \
     --member "serviceAccount:$2" --role "$3" --format none
 }
 make_github() {
@@ -348,7 +397,7 @@ make_github() {
     grant_project_role "serviceAccount:${DEPLOYER_SA}" "${role}"
   done
   # It uploads as the server's own identity.
-  gcloud iam service-accounts add-iam-policy-binding "${RUNTIME_SA}" \
+  with_retries gcloud iam service-accounts add-iam-policy-binding "${RUNTIME_SA}" \
     --project "${PROJECT_ID}" --member "serviceAccount:${DEPLOYER_SA}" \
     --role roles/iam.serviceAccountUser --format none
   if ! gcloud iam workload-identity-pools describe "${POOL}" \
@@ -357,12 +406,12 @@ make_github() {
       --project "${PROJECT_ID}" --location global --display-name "GitHub"
   fi
   if wif_condition >/dev/null; then provider_action=update-oidc; fi
-  gcloud iam workload-identity-pools providers "${provider_action}" "${PROVIDER}" \
+  with_retries gcloud iam workload-identity-pools providers "${provider_action}" "${PROVIDER}" \
     --project "${PROJECT_ID}" --location global --workload-identity-pool "${POOL}" \
     --issuer-uri https://token.actions.githubusercontent.com \
     --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment' \
     --attribute-condition "${WIF_CONDITION}"
-  gcloud iam service-accounts add-iam-policy-binding "${DEPLOYER_SA}" \
+  with_retries gcloud iam service-accounts add-iam-policy-binding "${DEPLOYER_SA}" \
     --project "${PROJECT_ID}" --member "$(wif_member)" \
     --role roles/iam.workloadIdentityUser --format none
 
@@ -422,21 +471,33 @@ ready_web() {
     has_role "serviceAccount:${DEPLOYER_SA}" roles/firebasehosting.admin \
       projects get-iam-policy "${WEB_PROJECT}"
 }
-ask_web() { :; }
+ask_web() { refuse_second_project "${WEB_PROJECT}" "${WEB_TITLE}"; }
 about_web() {
-  echo "Makes: the project ${WEB_PROJECT}, if it is not there,"
+  about_project "${WEB_PROJECT}"
   echo "  and lets approved uploads from GitHub reach it."
   echo "Can it cost money? Never. It has no card."
   echo "  After 10 GB of visits in a month the site rests"
   echo "  until the next month."
 }
 make_web() {
+  local role
   if ! project_exists "${WEB_PROJECT}"; then
-    gcloud projects create "${WEB_PROJECT}" --name "Komeet web"
+    make_project "${WEB_PROJECT}" "${WEB_TITLE}"
   fi
   web_has_no_card
-  gcloud services enable --project "${WEB_PROJECT}" firebasehosting.googleapis.com
-  grant_project_role "serviceAccount:${DEPLOYER_SA}" roles/firebasehosting.admin "${WEB_PROJECT}"
+  with_retries gcloud services enable --project "${WEB_PROJECT}" firebasehosting.googleapis.com
+  # The upload tool's requests count against the project its identity lives
+  # in, the server's, and Google refuses them where the API is off
+  # (https://docs.cloud.google.com/docs/quotas/quota-project). Free.
+  gcloud services enable --project "${PROJECT_ID}" \
+    firebase.googleapis.com firebasehosting.googleapis.com serviceusage.googleapis.com
+  # What Firebase asks for an upload with its command line tool
+  # (https://firebase.google.com/docs/projects/iam/roles-predefined-product):
+  # to look at the project's keys and services, and to change its site.
+  for role in roles/serviceusage.apiKeysViewer roles/serviceusage.serviceUsageConsumer \
+    roles/firebasehosting.admin; do
+    grant_project_role "serviceAccount:${DEPLOYER_SA}" "${role}" "${WEB_PROJECT}"
+  done
 }
 
 # --- Go -------------------------------------------------------------------------
@@ -465,6 +526,10 @@ cat <<EOF
 
 ========================================
 The setup is done. Nothing was uploaded.
+
+The server's project: ${PROJECT_ID}
+The web app's project: ${WEB_PROJECT}
+Write both down. This script needs them again.
 
 ONLY YOU can do these, by hand:
 EOF
@@ -497,7 +562,8 @@ if ! secret_exists "${TOKEN_SECRET}"; then
 fi
 if ! secret_exists "${ADMIN_TOKEN_SECRET}"; then
   item "Optional: a password for the operator's pages." \
-    "docs/DEPLOY_CLOUD_RUN.md, step 5. Then run this script again."
+    "First type: gcloud config set project ${PROJECT_ID}" \
+    "Then docs/DEPLOY_CLOUD_RUN.md, step 5, and this script again."
 fi
 item "Google sign-in: docs/ACCOUNTS_SETUP.md."
 item "After the first upload of the server:" \

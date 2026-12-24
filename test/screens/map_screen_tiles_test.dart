@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/state/restaurant_map_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
@@ -205,6 +208,97 @@ void main() {
       // Assert
       expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
       expect(find.byType(RestaurantCard), findsNothing);
+    });
+
+    testWidgets('a name searched over the bubbles says to zoom in, and goes '
+        'to the restaurants', (tester) async {
+      // Arrange
+      final tiles = FakeMapTileService(
+        heldPins: [
+          _grill,
+          samplePin('place_2', name: 'Pasta', latitude: 32.09),
+        ],
+        heldClusters: const [_bubble],
+      );
+      await _pump(tester, tiles: tiles);
+
+      // Assert: the bubbles speak for themselves until something is asked.
+      expect(find.text(_en.mapClustersZoomIn(14)), findsNothing);
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'grill');
+      await _settle(tester);
+
+      // Assert
+      expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapClustersGo));
+      await _settle(tester);
+
+      // Assert: the one that matches.
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(find.text(_en.mapClustersZoomIn(14)), findsNothing);
+    });
+
+    testWidgets('a filter set over the bubbles says to zoom in too', (
+      tester,
+    ) async {
+      // Arrange
+      final controller = await _pump(
+        tester,
+        tiles: FakeMapTileService(heldClusters: const [_bubble]),
+      );
+
+      // Act
+      controller.setFilters(const MapFilters(minScore: 8));
+      await _settle(tester);
+
+      // Assert
+      expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+    });
+
+    testWidgets('the List says it is loading while the server wakes', (
+      tester,
+    ) async {
+      // Arrange
+      final gate = Completer<void>();
+      final tiles = FakeMapTileService(heldClusters: const [_bubble])
+        ..gate = gate.future;
+      final controller = await _pump(tester, tiles: tiles);
+
+      // Act
+      controller.setView(MapView.list);
+      await _settle(tester);
+
+      // Assert
+      expect(find.text(_en.mapLoading), findsOneWidget);
+
+      // Act
+      gate.complete();
+      await _settle(tester);
+
+      // Assert
+      expect(find.text(_en.mapLoading), findsNothing);
+      expect(find.text(_en.mapClustersZoomIn(14)), findsOneWidget);
+    });
+
+    testWidgets('beside the map, only the map says it is loading', (
+      tester,
+    ) async {
+      // Arrange
+      final gate = Completer<void>();
+      final tiles = FakeMapTileService()..gate = gate.future;
+
+      // Act
+      await _pump(tester, tiles: tiles, size: const Size(1280, 800));
+
+      // Assert
+      expect(find.text(_en.mapLoading), findsOneWidget);
+
+      // Act
+      gate.complete();
+      await _settle(tester);
     });
 
     testWidgets('the List goes to the restaurants itself, and the map is '

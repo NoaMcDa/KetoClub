@@ -87,7 +87,7 @@ if [[ -n "${channel}" ]]; then
     --channel-content-from-file "${work}/channel.json" --format none
   echo "channel updated"
 else
-  channel="$(gcloud beta monitoring channels create --project "${PROJECT_ID}" \
+  channel="$(with_retries gcloud beta monitoring channels create --project "${PROJECT_ID}" \
     --channel-content-from-file "${work}/channel.json" --format 'value(name)')"
   [[ -n "${channel}" ]] || die "the channel was not created"
   echo "channel created"
@@ -267,6 +267,9 @@ with open(f"{work}/policies", "w", encoding="utf-8") as listing:
             json.dump(policy, out, indent=1)
         listing.write(f"{work}/{key}.json\t{policy['displayName']}\n")
 PY
+service_url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+  --region "${REGION}" --format 'value(status.url)' 2>/dev/null || true)"
+later=""
 while IFS=$'\t' read -r file name; do
   existing="$(gcloud monitoring policies list --project "${PROJECT_ID}" \
     --filter "displayName=\"${name}\"" --format 'value(name)' | head -n 1)"
@@ -274,12 +277,24 @@ while IFS=$'\t' read -r file name; do
     gcloud monitoring policies update "${existing}" --project "${PROJECT_ID}" \
       --policy-from-file "${file}" --format none
     echo "updated: ${name}"
+  elif [[ "${file}" == */too-many-* && -z "${service_url}" ]]; then
+    # These two count Cloud Run's replies, and Google can refuse an alert on
+    # a count that no service has made yet. So one try, and then later.
+    if gcloud monitoring policies create --project "${PROJECT_ID}" \
+      --policy-from-file "${file}" --format none; then
+      echo "created: ${name}"
+    else
+      later="yes"
+    fi
   else
-    gcloud monitoring policies create --project "${PROJECT_ID}" \
+    with_retries gcloud monitoring policies create --project "${PROJECT_ID}" \
       --policy-from-file "${file}" --format none
     echo "created: ${name}"
   fi
 done <"${work}/policies"
+if [[ -n "${later}" ]]; then
+  warn "an alert that counts the server's replies must wait for the server. That is normal: run this again after the first upload"
+fi
 
 say "budget emails at 50%, 90% and 100% to the channel"
 # Without the billing roles these reads fail; the policies are made by
@@ -287,10 +302,7 @@ say "budget emails at 50%, 90% and 100% to the channel"
 account="$(billing_account 2>/dev/null || true)"
 budget=""
 if [[ -n "${account}" ]]; then
-  budget="$(gcloud billing budgets list --billing-account "${account#billingAccounts/}" \
-    --billing-project "${PROJECT_ID}" \
-    --filter "displayName=${BUDGET_NAME}" --format 'value(name)' 2>/dev/null |
-    head -n 1 || true)"
+  budget="$(cap_budget "${account#billingAccounts/}" 2>/dev/null || true)"
 fi
 if [[ -n "${budget}" ]]; then
   # The topic is named again so the kill switch keeps its notifications
@@ -309,8 +321,6 @@ say "the review queue's daily reminder (Cloud Scheduler)"
 # The job posts to the backend's reminder route, which logs the overdue
 # line the queue-overdue policy matches. It needs no credential: the route
 # answers 204 to anyone and reads the queue at most once an hour.
-service_url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
-  --region "${REGION}" --format 'value(status.url)' 2>/dev/null || true)"
 if [[ -z "${service_url}" ]]; then
   warn "no service ${SERVICE} deployed yet: run deploy_service.sh, then this script again, for the reminder job"
 else
@@ -341,8 +351,7 @@ fi
 
 say "done"
 cat <<EOF
-The channel and five policies are in Monitoring, Alerting, and the
-reminder job is in Cloud Scheduler. To see an
+What was made is in Monitoring, Alerting, and in Cloud Scheduler. To see an
 email arrive, run again with ALERT_TEST=yes: it writes one made-up
 admin-block line, and the email should come within minutes
 (docs/DEPLOY_CLOUD_RUN.md, "Email alerts").

@@ -272,7 +272,7 @@ upload commands are in that section; they are not repeated here.
 6. **Confirm the version:**
 
    ```bash
-   curl -sS localhost:8000/v1/health
+   curl -sS 'localhost:8000/v1/health?wait_for_model=true'
    # ... "model_configured":true,"model_version":"<version>"
    ```
 

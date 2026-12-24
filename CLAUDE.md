@@ -111,7 +111,7 @@ says Komeet, in Latin letters in Hebrew too.
 
 ## Commands
 
-Flutter **3.50.3** (Dart 3.14.3), pinned in `.github/workflows/ci.yml` and
+Flutter **3.50.3** (Dart 3.14.3), pinned in `.github/workflows/ci.yml` (and `ios.yml`, `deploy.yml`) and
 `pubspec.yaml`. Change both in one commit. The backend uses `uv`.
 
 ```bash

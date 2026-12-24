@@ -25,7 +25,14 @@ app must not live there; the deploy refuses if the two names are the same.
 
 `deploy/cloud_setup.sh` makes it, as its last step (`docs/DEPLOY_CLOUD_RUN.md`
 section 6, D71): the project, the hosting service in it, and the right of an
-approved deploy to upload to it (`roles/firebasehosting.admin`). It stops if
+approved deploy to upload to it (`roles/firebasehosting.admin`, and
+`roles/serviceusage.apiKeysViewer`, which
+[Firebase asks for](https://firebase.google.com/docs/projects/iam/roles-predefined-product)
+from its command line tool, and `roles/serviceusage.serviceUsageConsumer`). It
+also turns on the Firebase and Hosting APIs in the **server's** project: the
+deploy account lives there, and Google checks a request in
+[its account's project](https://docs.cloud.google.com/docs/quotas/quota-project).
+Both are free. It stops if
 the project has a billing account. Google's project names are unique in the
 world: if `ketoclub-web` is taken, give it another and use that one everywhere
 below.
@@ -71,9 +78,10 @@ There are no automatic previews: nothing reaches the site without the owner.
 
 **Limits that apply** ([quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing),
 read 2026-12-23): 10 GB stored and 10 GB sent out a month, 2 GB a file. A
-first visit downloads about 5 MB compressed (measured on a local build with
-gzip; what Google really sends is unmeasured), so 10 GB is roughly **2,000
-first visits a month**. A return visit asks only what changed. Past the
+first visit downloads 4.3 MB compressed (measured on 2026-12-23 on a local
+build with no Firebase, with gzip; what Google really sends is unmeasured, and
+sign-in adds Firebase's own scripts), so 10 GB is roughly **2,000 first visits
+a month**. A return visit asks only what changed: about 25 KB. Past the
 limit the site stops until the next month; nobody is charged. A bigger
 audience is a decision for then: either a card on the project, or a host with
 no traffic limit such as Cloudflare Pages.
@@ -194,7 +202,21 @@ headers (written for Cloudflare Pages then), against a local backend:
   sign-in sheet opened `apis.google.com`, App Check started reCAPTCHA, and
   a shared menu reached `POST /v1/menus`. Only violation: the same one.
 
-On 2026-12-23, a build with the new `firebase.json` in Firebase's own
+On 2026-12-23, a build with no Firebase, served with every header and the
+rewrite of `build/firebase.json`, against a local backend with invented
+restaurants, in headless Chrome at 390x844 and 1280x800, in Hebrew and
+English: the map, its list, filters and search, a restaurant, a pasted menu
+to the waiter card, a PDF, a website that does not answer, My places,
+Settings, both languages, dark mode, Back, a reload on a menu's address,
+offline, and a backend that is down or takes 12 seconds. Only violation: the
+Identity Services script. The map's real tiles and Photon were not reachable
+there. The first load, with the browser slowed to a phone's: 25 seconds until
+the app shows on a slow 4G connection (1.6 Mbps), 7 on a good one (9 Mbps),
+and 3 to 4 on a return visit. CanvasKit (2.0 MB) and the app's code (1.5 MB)
+are most of it, and 13 font files another 0.6 MB. (Two of Rubik's four weights
+were removed after this measurement, about 0.15 MB.)
+
+On the same day, a build with the new `firebase.json` in Firebase's own
 Hosting emulator (`firebase-tools` 15.39.0): `/`, a menu's address and a
 script all answered with every header, and the menu's address with the app.
 

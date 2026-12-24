@@ -48,6 +48,12 @@ MenuAnalysisFailed? unservedLanguageFailure(Menu menu) {
   );
 }
 
+/// Whether [reason] says that a request to Komeet's server got no answer:
+/// a router then asks whether the device is offline (issue #845).
+bool isNoAnswer(MenuAnalysisFailureReason reason) =>
+    reason == MenuAnalysisFailureReason.backendUnreachable ||
+    reason == MenuAnalysisFailureReason.timeout;
+
 /// Re-stamps [heuristicResult] with a [RulesEngine] tag naming [reason],
 /// the way the router shows "why" it fell back instead of using the
 /// backend.
@@ -90,7 +96,7 @@ MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
 /// The remote engine is `BackendMenuClassifier`: Komeet's server, which
 /// answers with Keton or its own rule engine (D32).
 ///
-/// Four rules, in order:
+/// Three rules, in order:
 ///
 /// 0. **The menu's language** (D40). A menu in a language no engine answers
 ///    yet ([unservedLanguageFailure]: today English) is answered
@@ -102,23 +108,16 @@ MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
 ///    to the unclassified ones.
 /// 1. **No consent.** When the user has not allowed analysis in
 ///    Settings, the heuristic answers, stamped
-///    [MenuAnalysisFailureReason.consentWithheld]. Neither
-///    [_connectivity] nor [_backend] is consulted: no dish text leaves the
-///    device.
-/// 2. **The `Connectivity` pre-check (architecture.md §14 D10).** Before
-///    ever sending a request to Komeet's server, [classify] asks
-///    [_connectivity] whether the device appears to have a route at all;
-///    a `false` reading skips the request entirely, falling straight to
-///    the heuristic stamped [MenuAnalysisFailureReason.offline].
-///    [Connectivity.isOnline] is a hint, never a verdict, so a `true`
-///    reading that turns out wrong is not a bug in this router: the
-///    request is still attempted and still fails with its own reason.
-/// 3. **The backend.** Every failure except
+///    [MenuAnalysisFailureReason.consentWithheld]. [_backend] is not
+///    consulted: no dish text leaves the device.
+/// 2. **The backend.** Every failure except
 ///    [MenuAnalysisFailureReason.noDishesFound] falls back to the
 ///    heuristic with the reason carried, so the UI can say why it is
 ///    showing rule-based results. A build with no backend answers
 ///    [MenuAnalysisFailureReason.notConfigured] here without I/O. Nothing
-///    pre-checks whether the server is up: the call is the probe.
+///    pre-checks whether the device is online or the server is up: the
+///    call is the probe (issue #845). A call that got no answer from a
+///    device that looks offline is [MenuAnalysisFailureReason.offline].
 ///
 /// The router announces nothing through
 /// [ClassificationOptions.onEngineStarted] itself: it passes `options`
@@ -128,8 +127,8 @@ MenuAnalysis _withWithheld(MenuAnalysis analysis, List<String> withheld) {
 @immutable
 final class RoutingMenuClassifier implements MenuClassifier {
   /// Creates a router that sends the primary engine's requests through
-  /// [_backend], falls back to [_heuristic], and consults [_connectivity]
-  /// before ever calling [_backend].
+  /// [_backend], falls back to [_heuristic], and asks [_connectivity] only
+  /// after a call to [_backend] got no answer.
   ///
   /// Positional and private, matching every other service constructor
   /// in this layer (see `HeuristicMenuClassifier`, `MenuController`):
@@ -160,14 +159,6 @@ final class RoutingMenuClassifier implements MenuClassifier {
       );
     }
 
-    final online = await _connectivity.isOnline();
-    if (!online) {
-      // Rule 2 (architecture.md §6.2, §14 D10): the device plainly has
-      // no route, so the request — and the quota it would spend — is
-      // skipped entirely, straight to the heuristic.
-      return await _rules(menu, options, MenuAnalysisFailureReason.offline);
-    }
-
     final result = await _backend.classify(menu, options: options);
     return switch (result) {
       final MenuAnalysed analysed => analysed,
@@ -178,6 +169,14 @@ final class RoutingMenuClassifier implements MenuClassifier {
       ),
     };
   }
+
+  /// [reason], or [MenuAnalysisFailureReason.offline] when it says that no
+  /// answer came and the device looks offline.
+  Future<MenuAnalysisFailureReason> _named(
+    MenuAnalysisFailureReason reason,
+  ) async => isNoAnswer(reason) && !await _connectivity.isOnline()
+      ? MenuAnalysisFailureReason.offline
+      : reason;
 
   /// The heuristic's analysis of [menu], stamped with [reason]: of its
   /// Hebrew part only when it is printed in Hebrew and then in English,
@@ -221,7 +220,7 @@ final class RoutingMenuClassifier implements MenuClassifier {
         // `consentWithheld` cannot come from the backend in practice —
         // only rule 1 above produces it — but if it ever did, falling
         // back is what that reason means.
-        return await _rules(menu, options, failed.reason);
+        return await _rules(menu, options, await _named(failed.reason));
       case MenuAnalysisFailureReason.noDishesFound:
       // The server read the menu's language as one no engine answers yet
       // (D40); rule 0 normally answers first, so the two disagreed. The

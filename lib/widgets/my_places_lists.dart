@@ -5,12 +5,14 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
+import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
+import 'package:provider/provider.dart';
 
 /// Opens the menu [ref], named [name] in [city] when they are known.
 typedef OpenPlace = void Function(VenueRef ref, String? name, String? city);
@@ -249,9 +251,18 @@ class _LikedPlaceCard extends StatelessWidget {
       ?place.city,
       if (place.visits case final visits?) l10n.myPlacesVisits(visits),
     ].join(' · ');
-    // The visit's score is about keto alone: no number under any other
+    // Keto's score, as the Recent list shows it for the same menu (D82), and
+    // the visit's for one it does not list. No number under any other
     // preferences (D64).
-    final score = watchDietPreferences(context) == null ? place.score : null;
+    final recent = context.select<SavedController, RecentEntry?>(
+      (saved) =>
+          saved.entries.where((entry) => entry.ref == place.ref).firstOrNull,
+    );
+    final score = watchDietPreferences(context) != null
+        ? null
+        : recent == null
+        ? place.score
+        : recent.score;
     final label = [title, if (details.isNotEmpty) details, ?highlight];
     return _TappableCard(
       label: label.join('. '),

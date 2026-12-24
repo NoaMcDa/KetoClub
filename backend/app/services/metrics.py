@@ -74,6 +74,7 @@ FallbackCause = Literal[
     "source_not_listed",
     "no_converter",
     "no_bundle",
+    "load_timeout",
     "invalid_input",
     "inference_error",
     "invalid_analysis",
@@ -84,6 +85,8 @@ FallbackCause = Literal[
 * ``source_not_listed``: the source is not in ``KETON_SOURCES`` (#536).
 * ``no_converter``: the source is listed but Keton has no converter for it.
 * ``no_bundle``: no bundle is loaded.
+* ``load_timeout``: the bundle was still loading when
+  ``KETON_DEADLINE_SECONDS`` ran out (D88).
 * ``invalid_input``: no dish's input validated, or the converter did not
   answer dish for dish (#544).
 * ``inference_error``: inference, the decision or the composer raised.

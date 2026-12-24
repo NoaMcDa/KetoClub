@@ -394,7 +394,7 @@ def test_keton_on_with_a_bundle_of_another_text_format_answers_with_rules(
     card["text_format_version"] = "2"
     bundle = build_bundle(tmp_path / "bundle", card=card)
     with client(keton_settings(bundle)) as test_client:
-        health = test_client.get("/v1/health").json()
+        health = test_client.get("/v1/health?wait_for_model=true").json()
         response = _post(test_client, _body(_STEAK_AND_SALAD))
 
     assert health["model_configured"] is False

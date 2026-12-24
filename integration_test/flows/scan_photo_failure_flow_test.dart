@@ -3,8 +3,8 @@
 // tab says so in its own scan copy (there is no rules fallback for a
 // photograph), keeps the pages, and Retry sends them again.
 //
-// Connectivity reports online, so the router does not short-circuit: the
-// failure comes from the call itself, through the real
+// Connectivity reports online, so the failure keeps the name the call gave
+// it: a server that could not be reached. It comes through the real
 // `BackendScannedMenuClassifier`, exactly as a dropped connection
 // mid-request would. Only `POST /v1/scan` is scripted (`FlowScanServer`).
 

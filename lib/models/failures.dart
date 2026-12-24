@@ -171,8 +171,8 @@ enum MenuAnalysisFailureReason {
   /// results."
   notConfigured,
 
-  /// No network route was found — by the device's connectivity
-  /// pre-check, or by the server talking to a platform. The router falls
+  /// No network route was found: the request to the server got no answer
+  /// and the device looks offline. The router falls
   /// back to the rules engine; the user sees "Offline.
   /// Showing rule-based results."
   offline,
