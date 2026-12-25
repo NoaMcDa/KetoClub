@@ -120,8 +120,8 @@ MAP_TILE_ATTRIBUTION="${MAP_TILE_ATTRIBUTION:-}"
 # off (the default, and the kill switch) or model: POST /v1/facts then asks
 # FACTS_MODEL, a "name" in backend/app/facts_model/prices.json, for money.
 # Restaurant dish text leaves the server then. photos: the photographs of a
-# scan go to that model to be copied, and no dish text does (D107); model+photos:
-# both. Photographs need the owner's yes and the privacy text first
+# scan go to the model marked reads_photos there to be copied, and no dish text
+# does (D107); model+photos: both. Photographs need the owner's yes and the privacy text first
 # (docs/DEPLOY_CLOUD_RUN.md, section 18). Its key is never here:
 # deploy_service.sh mounts it from Secret Manager, from the secret named
 # after the variable the price table gives (facts_secret_name in lib.sh),

@@ -94,7 +94,8 @@ class FactsSpend(BaseModel):
     engine: str
     """``FACTS_ENGINE``."""
     model: str | None
-    """The price table's name for the model, or ``None`` when off."""
+    """The price table's name for the model, or ``None`` when off. With dishes
+    and photographs both on, the two names with `` + `` between."""
     month: str | None
     """The UTC month, ``YYYY-MM``."""
     budget_usd: float
@@ -127,7 +128,7 @@ async def _facts_spend(request: Request) -> FactsSpend:
     state = request.app.state
     extractor: FactsExtractor | None = state.facts_extractor
     copier: PhotoCopier | None = state.photo_copier
-    reader = extractor or copier
+    readers = [reader.name for reader in (extractor, copier) if reader is not None]
     cap: SpendCap = state.facts_spend
     spend: MonthSpend | None
     try:
@@ -137,7 +138,7 @@ async def _facts_spend(request: Request) -> FactsSpend:
         spend = None
     return FactsSpend(
         engine=state.settings.FACTS_ENGINE,
-        model=None if reader is None else reader.name,
+        model=" + ".join(readers) or None,
         month=None if spend is None else spend.month,
         budget_usd=cap.limit_usd,
         billed_usd=None if spend is None else spend.billed / MICRO,

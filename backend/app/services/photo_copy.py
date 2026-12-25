@@ -97,6 +97,7 @@ class PhotoCopier:
         self._leave_share = leave_share
         self._model = PaidModel(entry, cap, client, metrics=metrics, env=env)
         self._system = photo_prompt()
+        self._preparing = asyncio.Semaphore(1)
 
     @property
     def name(self) -> str:
@@ -145,7 +146,10 @@ class PhotoCopier:
     async def _copy(
         self, number: int, page: bytes, budget: ReadBudget, deadline: float
     ) -> CopiedPage | None:
-        picture = await asyncio.to_thread(ready_to_send, page, budget)
+        # One at a time for the whole server: turning or shrinking a large
+        # photograph is a process of its own with over 200 MB.
+        async with self._preparing:
+            picture = await asyncio.to_thread(ready_to_send, page, budget)
         if picture is None or deadline - time.monotonic() < MIN_REQUEST_SECONDS:
             return None
         body = images_body(

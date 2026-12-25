@@ -1,4 +1,4 @@
-"""One paid request to the model ``FACTS_MODEL`` names (D64).
+"""One paid request to a model of the price table (D64).
 
 Every request the server makes to a model provider goes through
 :class:`PaidModel`: the dishes (:mod:`app.services.facts_extract`) and the

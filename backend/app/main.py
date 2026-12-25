@@ -366,7 +366,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.metrics,
     )
     app.state.facts_locks = MenuLocks()
-    # A scan's photographs copied by the same model, from the same money
+    # A scan's photographs copied by a paid model, from the same money
     # (D107): None unless FACTS_ENGINE says photos, and no photograph leaves
     # the server then.
     app.state.photo_copier = photo_copier_for(

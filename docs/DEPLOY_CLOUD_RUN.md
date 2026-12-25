@@ -1430,7 +1430,9 @@ not `FACTS_MODEL`. It is Google's and is asked through this project with no key,
 billing account must be a paid one, not a trial (D81). Then set
 `FACTS_ENGINE` to `model+photos` (or `photos` alone) and `KETOCLUB_PHOTOS_PROVIDER` to that
 model's `company`, `Google`, and deploy both halves. The same script stops a deploy with one of
-them. To switch photos off, set `FACTS_ENGINE` back to `model`, delete the variable and
+them. Do not
+roll the server back to a version from before D107 after that: it refuses the menus
+that carry the new marks. To switch photos off, set `FACTS_ENGINE` back to `model`, delete the variable and
 deploy both halves.
 
 **Before it goes on**, the check's dishes are read once through the server's own

@@ -109,7 +109,7 @@ labelled dishes and check results are in the owner's private project folder, und
 | Feature | Switch, all off by default |
 |---|---|
 | The 13 preferences | App `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER`; server `FACTS_ENGINE`, `FACTS_MODEL` |
-| Hard photos copied by a paid model (D107) | App `KETOCLUB_PHOTOS_PROVIDER`; server `FACTS_ENGINE`, `FACTS_MODEL` |
+| Hard photos copied by a paid model (D107) | App `KETOCLUB_PHOTOS_PROVIDER`; server `FACTS_ENGINE` |
 | Keton | `CLASSIFIER_ENGINE` |
 | Sync between devices | `KETOCLUB_HISTORY_SYNC`, `HISTORY_SYNC` |
 | Free taste and pass | `MENU_PASS` |

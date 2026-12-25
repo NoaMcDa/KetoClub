@@ -625,6 +625,15 @@ def test_photos_alone_read_no_dish_facts(upstream: respx.MockRouter) -> None:
     assert not upstream.calls
 
 
+def test_the_operator_sees_both_models_when_both_are_on() -> None:
+    token = "t" * 40
+    with client(both_settings(ADMIN_TOKEN=token)) as test_client:
+        body = test_client.get(
+            "/v1/admin/metrics", headers={"Authorization": f"Bearer {token}"}
+        ).json()
+    assert body["facts"]["model"] == f"claude-haiku-5-5 + {NAME}"
+
+
 def test_the_operator_sees_what_photos_cost(upstream: respx.MockRouter) -> None:
     upstream.post(URL).mock(return_value=answered(copied(*COPY)))
     token = "t" * 40
