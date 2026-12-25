@@ -234,6 +234,16 @@ sys.exit(not any(e["name"] == sys.argv[2] and e["provider"] in ("google-cloud", 
 ' "${BACKEND_DIR}/app/facts_model/prices.json" "$1"
 }
 
+# The name of the one model that copies photographs of menus (D107).
+photo_model_name() {
+  python3 -c '
+import json, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+[entry] = [e for e in table["models"] if e.get("reads_photos") is True]
+print(entry["name"])
+' "${BACKEND_DIR}/app/facts_model/prices.json"
+}
+
 # The role that may ask a hosted model for an answer and nothing else (D75).
 ensure_model_caller_role() {
   ensure_custom_role "$1" ketoclubModelCaller "Komeet model requests" \

@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -60,12 +62,18 @@ List<String> _semanticsOf(SemanticsNode node) {
   return out;
 }
 
-Dish _dish({String description = ''}) => Dish(
+Dish _dish({
+  String description = '',
+  bool unsure = false,
+  bool copied = false,
+}) => Dish(
+  copied: copied,
   id: 'dish_1',
   name: 'Grilled Salmon',
   description: description,
   price: 64,
   options: const [],
+  unsure: unsure,
 );
 
 void main() {
@@ -125,6 +133,57 @@ void main() {
           why: 'Fish and vegetables.',
         ),
       );
+
+      for (final (l10n, unsure, analysis) in [
+        (AppLocalizationsEn(), true, judged.analysis),
+        (AppLocalizationsHe(), true, null),
+        (AppLocalizationsEn(), false, judged.analysis),
+      ]) {
+        testWidgets('says to check a dish on the menu only when it may be '
+            'misread (D107): ${l10n.localeName}, $unsure', (tester) async {
+          await _pump(
+            tester,
+            DishCard(
+              row: DishRow(
+                dish: _dish(unsure: unsure),
+                category: 'Mains',
+                analysis: analysis,
+              ),
+              localeTag: l10n.localeName,
+              onShowScript: (_) {},
+            ),
+            locale: Locale(l10n.localeName),
+          );
+
+          expect(
+            find.text(l10n.dishCardUnsure),
+            unsure ? findsOneWidget : findsNothing,
+          );
+        });
+      }
+
+      for (final l10n in [AppLocalizationsEn(), AppLocalizationsHe()]) {
+        testWidgets('says to check every dish a model copied, and keeps its '
+            'verdict (D107): ${l10n.localeName}', (tester) async {
+          await _pump(
+            tester,
+            DishCard(
+              row: DishRow(
+                dish: _dish(copied: true),
+                category: 'Mains',
+                analysis: judged.analysis,
+              ),
+              localeTag: l10n.localeName,
+              onShowScript: (_) {},
+            ),
+            locale: Locale(l10n.localeName),
+          );
+
+          expect(find.text(l10n.dishCardCopied), findsOneWidget);
+          expect(find.text(l10n.dishCardUnsure), findsNothing);
+          expect(find.byType(StatusBadge), findsOneWidget);
+        });
+      }
 
       testWidgets('carries the Still checking pill beside its verdict', (
         tester,

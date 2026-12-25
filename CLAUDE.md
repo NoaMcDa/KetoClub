@@ -33,7 +33,8 @@ says Komeet, in Latin letters in Hebrew too.
   person names the restaurant and shares it.
 - **Off by default:** Keton (`CLASSIFIER_ENGINE`), the other preferences
   (`KETOCLUB_DIET_PREFERENCES`, and `FACTS_ENGINE` on the server), the count of new
-  menus with its pass (`MENU_PASS` on the server, D105), Premium
+  menus with its pass (`MENU_PASS` on the server, D105), hard photos copied by a paid
+  model (`KETOCLUB_PHOTOS_PROVIDER`, and `FACTS_ENGINE` on the server, D107), Premium
   (`KETOCLUB_PREMIUM`) and sync between devices (`KETOCLUB_HISTORY_SYNC`, and
   `HISTORY_SYNC` on the server).
 - `docs/STATUS.md` lists what is not built and what nobody has verified. Read it

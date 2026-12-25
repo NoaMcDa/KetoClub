@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
@@ -61,6 +62,7 @@ import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_menu_classifier.dart';
 import 'fakes/fake_my_places_store.dart';
 import 'fakes/fake_notes_store.dart';
+import 'fakes/fake_settings_store.dart';
 import 'fakes/fake_tip_store.dart';
 
 /// The backend address every "with a URL" case configures.
@@ -338,6 +340,71 @@ void main() {
         ),
       );
     });
+  });
+
+  group('scannedClassifierFor and photographs that go to a company (D107)', () {
+    const company = 'Example AI';
+    for (final (configured, settings, provider) in [
+      (null, const AppSettings(), null),
+      (company, const AppSettings(), null),
+      (
+        company,
+        const AppSettings(photosAskedAbout: company, photosMayLeave: true),
+        company,
+      ),
+      // "Only on Komeet's server".
+      (company, const AppSettings(photosAskedAbout: company), null),
+      // A yes for another company is no yes.
+      (
+        company,
+        const AppSettings(photosAskedAbout: 'Other AI', photosMayLeave: true),
+        null,
+      ),
+      // A build that names nobody sends no name, whatever was answered.
+      (
+        null,
+        const AppSettings(photosAskedAbout: company, photosMayLeave: true),
+        null,
+      ),
+    ]) {
+      test(
+        'a build that names $configured, with $settings about '
+        '${settings.photosAskedAbout}: the request names $provider',
+        () async {
+          // Arrange
+          Map<String, Object?>? body;
+          final classifier = scannedClassifierFor(
+            backendBase: _base,
+            client: MockClient((request) async {
+              body = jsonDecode(request.body) as Map<String, Object?>;
+              return http.Response('{}', 500);
+            }),
+            connectivity: FakeConnectivity(),
+            photosProvider: allowedPhotosProvider(
+              configured,
+              FakeSettingsStore(initial: settings),
+            ),
+          );
+
+          // Act
+          await classifier.classify(
+            ScannedMenu(
+              pages: [
+                ScannedPage(
+                  mimeType: ScannedPage.jpeg,
+                  bytes: Uint8List.fromList([1, 2, 3]),
+                ),
+              ],
+            ),
+            options: const ClassificationOptions(estimationConsentGiven: true),
+          );
+
+          // Assert
+          expect(body!.containsKey('provider'), provider != null);
+          expect(body!['provider'], provider);
+        },
+      );
+    }
   });
 
   group('placeSearchFor (issue #449, D28)', () {
@@ -867,6 +934,18 @@ void main() {
       expect(named('Example AI'), isNull);
       expect(named('Example AI', enabled: false, backendBase: backend), isNull);
       expect(buildDependencies().factsProvider, isNull);
+    });
+
+    test('the Scan tab names a company only where photographs go to it '
+        '(D107)', () {
+      final backend = Uri.parse('https://api.ketoclub.test');
+      String? named(String configured, {Uri? backendBase}) =>
+          photosProviderFor(backendBase: backendBase, configured: configured);
+
+      expect(named(' Example AI ', backendBase: backend), 'Example AI');
+      expect(named('  ', backendBase: backend), isNull);
+      expect(named('Example AI'), isNull);
+      expect(buildDependencies().photosProvider, isNull);
     });
 
     test('with no company to name, no dish is sent to be read', () async {

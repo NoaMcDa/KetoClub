@@ -360,6 +360,10 @@ final class FakeAppDependencies {
   /// as [wireScanServer] and [wireBackendBuild] do.
   bool backendConfigured = false;
 
+  /// The company the build names as the one that receives photographs of
+  /// menus (D107): none by default. [wireScanServer] sets it.
+  String? photosProvider;
+
   /// How the app takes a tip (issue #676): null by default, a build that
   /// takes none. A Support flow sets one over [FlowFakeTipStore].
   TipJar? tipJar;
@@ -440,6 +444,7 @@ final class FakeAppDependencies {
     suggestionClient: suggestionClient,
     dietPreferencesEnabled: dietPreferencesEnabled,
     menuFacts: menuFacts,
+    photosProvider: photosProvider,
     contactClient: contactClient,
     operatorName: 'Example Person',
   );
@@ -1114,10 +1119,12 @@ final class FlowFakeQrScanner implements QrScanner {
 }
 
 /// One `POST /v1/scan` the app sent, as [FlowScanServer] read it: the
-/// pages in the order sent, and the options object.
+/// pages in the order sent, the options object, and the company the app says
+/// receives the photographs (D107), when it names one.
 typedef FlowScanRequest = ({
   List<ScannedPage> pages,
   Map<String, Object?> options,
+  String? provider,
 });
 
 /// Komeet's backend at [flowBackendUrl] as the Scan tab reaches it
@@ -1231,6 +1238,7 @@ final class FlowScanServer {
           ),
       ],
       options: body['options']! as Map<String, Object?>,
+      provider: body['provider'] as String?,
     );
     requests.add(sent);
     if (_queue.isEmpty) {
@@ -1261,9 +1269,11 @@ void wireScanServer(
   FakeAppDependencies fakes,
   FlowScanServer server, {
   Connectivity? connectivity,
+  String? photosProvider,
 }) {
   fakes
     ..backendConfigured = true
+    ..photosProvider = photosProvider
     // The better reading's status route (issue #568), on the same server.
     ..scanImprovementClient = BackendScanImprovementClient(
       client: server.client,
@@ -1273,6 +1283,10 @@ void wireScanServer(
       backendBase: backendBaseUrl(flowBackendUrl),
       client: server.client,
       connectivity: connectivity ?? fakes.connectivity,
+      photosProvider: allowedPhotosProvider(
+        photosProvider,
+        fakes.settingsStore,
+      ),
     );
 }
 

@@ -86,6 +86,7 @@ from app.services.ip_rate_limit import (
 )
 from app.services.menu_allowance import KEPT_FOR_PASSES
 from app.services.metrics import Metrics
+from app.services.photo_copy import photo_copier_for
 from app.services.places import GEOCODER_BASE_URL, redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import WindowLimiter
@@ -349,7 +350,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         metrics=app.state.metrics,
     )
     # Dish facts a paid model reads (D64): the month's money, held in the
-    # store; the extractor, None while FACTS_ENGINE is off; one lock a menu,
+    # store; the extractor, None unless FACTS_ENGINE says model; one lock a menu,
     # so no menu is paid for twice at once. A FACTS_MODEL the price table does
     # not have stops the server here.
     app.state.facts_spend = SpendCap(
@@ -365,6 +366,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.metrics,
     )
     app.state.facts_locks = MenuLocks()
+    # A scan's photographs copied by a paid model, from the same money
+    # (D107): None unless FACTS_ENGINE says photos, and no photograph leaves
+    # the server then.
+    app.state.photo_copier = photo_copier_for(
+        resolved_settings,
+        app.state.facts_spend,
+        lambda: app.state.http_client,
+        app.state.metrics,
+    )
     # What the shared store keeps as an upload's analysis (D55, #704): the
     # server's own, never the uploader's. A test swaps it for a stand-in
     # engine.

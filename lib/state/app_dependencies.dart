@@ -193,6 +193,7 @@ class AppDependencies {
     this.suggestionClient = const NoSuggestionClient(),
     this.dietPreferencesEnabled = false,
     this.factsProvider,
+    this.photosProvider,
     this.operatorName = '',
     this.contactClient = const NoContactClient(),
     this.menuFacts = const NoMenuFactsService(),
@@ -392,6 +393,11 @@ class AppDependencies {
   /// the privacy text in Settings names (issue #812); null when no dish is
   /// sent to one.
   final String? factsProvider;
+
+  /// The company whose model copies the dishes off photographs of menus
+  /// (D107), which the Scan tab asks about before the first photograph is
+  /// sent; null when no photograph leaves Komeet's server.
+  final String? photosProvider;
 
   /// The full name of the person who runs Komeet, for the privacy policy and
   /// the terms (architecture.md D102). Empty when the build does not say.

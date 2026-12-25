@@ -10,6 +10,7 @@ key is read from when a request is sent (:mod:`app.facts_model.providers`).
 """
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal, cast, get_args
@@ -120,6 +121,10 @@ class ModelEntry:
 
     system_role: str
     """The role of the instructions on an OpenAI-shaped endpoint."""
+
+    reads_photos: bool
+    """Whether it is the one model the server may ask to copy menu photographs
+    (D107, :func:`photo_reader`)."""
 
     note: str
     """What the owner should know before choosing it."""
@@ -262,6 +267,7 @@ def _entry(raw: object, position: int) -> ModelEntry:
             raw, "max_tokens_param", name, _TOKENS_PARAMS, "max_completion_tokens"
         ),
         system_role=_choice(raw, "system_role", name, _SYSTEM_ROLES, "system"),
+        reads_photos=raw.get("reads_photos") is True,
         note=str(raw.get("note", "")),
         price_source=_text(raw, "price_source", name),
         id_source=_text(raw, "id_source", name),
@@ -326,3 +332,15 @@ def effort_for(entry: ModelEntry, override: str | None) -> str | None:
         allowed = ", ".join(entry.effort_values)
         raise PriceTableError(f"{entry.name}: effort must be one of {allowed}")
     return override
+
+
+def photo_reader(table: Mapping[str, ModelEntry]) -> ModelEntry:
+    """The one entry marked ``reads_photos`` (D107). The owner chose it after
+    a comparison (#923), so another one is a change of the table and not a
+    setting. None, or more than one, is a :class:`PriceTableError`."""
+    marked = [entry for entry in table.values() if entry.reads_photos]
+    if len(marked) != 1:
+        raise PriceTableError(
+            f"exactly one model must have reads_photos, and {len(marked)} do"
+        )
+    return marked[0]

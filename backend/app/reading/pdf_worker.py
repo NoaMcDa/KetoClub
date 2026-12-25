@@ -22,9 +22,11 @@ Commands, each writing one or more JSON lines:
   characters allowed in all.
 * ``page <index> <scale>``: that page drawn in grey.
 * ``photo``: a JPEG or PNG decoded in grey and scaled up.
+* ``upright <scale>``: a JPEG or PNG turned the way it is to be seen, in grey,
+  at ``scale`` (at most 1), as a PNG after an empty JSON object (D107).
 
-The last two write ``{"width", "height", "scale"}`` and then the picture's
-PGM bytes; ``{"none": true}`` when it cannot be drawn.
+``page`` and ``photo`` write ``{"width", "height", "scale"}`` and then the picture's
+PGM bytes; all three write ``{"none": true}`` when it cannot be drawn.
 """
 
 import json
@@ -32,7 +34,7 @@ import sys
 from collections.abc import Sequence
 from typing import Any, BinaryIO, Final
 
-from app.reading import images, pdf
+from app.reading import images, pdf, sendable
 from app.reading.words import Word
 
 MEMORY_LIMIT_BYTES: Final = 768 * 1024 * 1024
@@ -129,6 +131,23 @@ def write_photo(data: bytes, output: BinaryIO) -> None:
     _picture(output, grey, scale)
 
 
+def write_upright(data: bytes, output: BinaryIO, *, scale: float) -> None:
+    """The ``upright`` command."""
+    wrapped = images.image_pdf(data)
+    pixels = None
+    if wrapped is not None:
+        with pdf.open_pdf(wrapped.pdf) as document:
+            if document is not None:
+                pixels = pdf.render_pixels(document, 0, scale, exact=scale == 1)
+    if pixels is None:
+        _line(output, {"none": True})
+        return
+    png = sendable.grey_png(pixels)
+    _line(output, {})
+    output.write(png)
+    output.flush()
+
+
 def _picture(output: BinaryIO, grey: pdf.GreyImage | None, scale: float) -> None:
     if grey is None:
         _line(output, {"none": True})
@@ -153,6 +172,8 @@ def main(arguments: Sequence[str], data: bytes, output: BinaryIO) -> None:
             write_page(data, output, index=int(index), scale=float(scale))
         case ["photo"]:
             write_photo(data, output)
+        case ["upright", scale]:
+            write_upright(data, output, scale=float(scale))
         case _:
             raise SystemExit(2)
 

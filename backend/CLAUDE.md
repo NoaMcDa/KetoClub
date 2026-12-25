@@ -110,7 +110,8 @@ rules, or to the list of diets or its order, raises `FIT_VERSION` here and
 files listed in `tests/test_no_gemini.py` may hold Google's addresses (D75). It is off
 (`FACTS_ENGINE=off`), and it costs money when it is on: `/CLAUDE.md` says who
 decides. Every request goes through `SpendCap` (`app/services/facts_budget.py`)
-first.
+first. The model marked `reads_photos` in `prices.json` can copy photos (D107, off): its instructions,
+`photo_prompt.md`, are the measured ones and a test pins them.
 
 ## Folders with rules of their own
 

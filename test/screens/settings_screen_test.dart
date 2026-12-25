@@ -118,6 +118,7 @@ Future<void> _pump(
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
   String? factsProvider,
+  String? photosProvider,
   List<String>? pushedRoutes,
   ThemeData? theme,
   PremiumController? premium,
@@ -153,6 +154,7 @@ Future<void> _pump(
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
           factsProvider: factsProvider,
+          photosProvider: photosProvider,
         ),
       ),
     ),
@@ -1300,6 +1302,68 @@ void main() {
         );
       });
     }
+
+    group('the switch for photographs (D107)', () {
+      const company = 'Example AI';
+
+      Future<void> pump(
+        WidgetTester tester,
+        FakeSettingsStore store, {
+        String? provider = company,
+      }) async {
+        await _pump(
+          tester,
+          _controllerFor(settingsStore: store),
+          backendConfigured: true,
+          photosProvider: provider,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      SwitchListTile shown(WidgetTester tester) =>
+          tester.widget<SwitchListTile>(find.byKey(photosSwitchKey));
+
+      testWidgets('is off until a yes, names the company, and changes the '
+          'answer both ways', (tester) async {
+        final store = FakeSettingsStore(initial: const AppSettings());
+        await pump(tester, store);
+        expect(shown(tester).value, isFalse);
+        expect(find.text(_en.settingsPhotosMayLeave(company)), findsOneWidget);
+        expect(find.text(_en.settingsPhotosNote(company)), findsOneWidget);
+
+        for (final allowed in [true, false]) {
+          await tester.ensureVisible(find.byKey(photosSwitchKey));
+          await tester.tap(find.byKey(photosSwitchKey));
+          await tester.pumpAndSettle();
+          expect(shown(tester).value, allowed);
+          expect((await store.read()).photosAnswerFor(company), allowed);
+        }
+      });
+
+      testWidgets('is off and cannot be turned while analysis is off', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          FakeSettingsStore(
+            initial: const AppSettings(
+              estimationConsentGiven: false,
+              photosAskedAbout: company,
+              photosMayLeave: true,
+            ),
+          ),
+        );
+        expect(shown(tester).value, isFalse);
+        expect(shown(tester).onChanged, isNull);
+      });
+
+      testWidgets('is not there in a build that names no company', (
+        tester,
+      ) async {
+        await pump(tester, FakeSettingsStore(), provider: null);
+        expect(find.byKey(photosSwitchKey), findsNothing);
+      });
+    });
 
     for (final backend in [false, true]) {
       testWidgets('the expanded consent text holds no position sentence, '

@@ -507,10 +507,14 @@ class ScanPage(WireModel):
 
 class ScanRequest(WireModel):
     """``POST /v1/scan``: one to ``MAX_SCAN_PAGES`` photographed or PDF
-    pages of one menu (D15), read with no tokens (D33, #506)."""
+    pages of one menu (D15), read on this server (D33, #506)."""
 
     pages: list[ScanPage] = Field(..., min_length=1, max_length=MAX_SCAN_PAGES)
     options: ClassificationOptionsBody
+    provider: Annotated[str, Field(max_length=40)] | None = None
+    """The company the app told its user photographs go to (D107). A server
+    that sends photographs to a model sends this scan's only when it is that
+    company; every other server ignores it."""
 
     def page_bound_violation(self, max_pages: int, max_bytes: int) -> str | None:
         """Why ``pages`` breaks the configured bounds, or None when it does not.

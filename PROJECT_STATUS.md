@@ -109,6 +109,7 @@ labelled dishes and check results are in the owner's private project folder, und
 | Feature | Switch, all off by default |
 |---|---|
 | The 13 preferences | App `KETOCLUB_DIET_PREFERENCES`, `KETOCLUB_FACTS_PROVIDER`; server `FACTS_ENGINE`, `FACTS_MODEL` |
+| Hard photos copied by a paid model (D107) | App `KETOCLUB_PHOTOS_PROVIDER`; server `FACTS_ENGINE` |
 | Keton | `CLASSIFIER_ENGINE` |
 | Sync between devices | `KETOCLUB_HISTORY_SYNC`, `HISTORY_SYNC` |
 | Free taste and pass | `MENU_PASS` |
@@ -199,7 +200,7 @@ The priorities are a proposal, in the order of `docs/LAUNCH_SETUP.md` and epic #
       *Touches:* `backend/tools/read_map_facts.py`, `backend/tools/export_map_file.py`.
 - [ ] **Measure the hosted server** (#838): wake time, long menus.
       *Touches:* `docs/DEPLOY_CLOUD_RUN.md`.
-- [ ] **Better photo reading** (#850): send photos to Haiku, with Tesseract as the fallback.
+- [ ] **Better photo reading** (#850): send hard photos to Gemini 3.1 Flash-Lite, with Tesseract as the fallback.
       *Touches:* `backend/app/reading/reader.py`, `backend/app/facts_model/photos.py`,
       `backend/app/services/facts_budget.py`. *Needs:* the owner's choice, $ a paid check,
       and a change to the approved privacy text.
@@ -262,7 +263,7 @@ no dietitian the food rules. `docs/STATUS.md` has the full list.
 | Question | Recommended |
 |---|---|
 | Approve the four added legal lines? (PR #914) | Yes |
-| Build photo reading with Haiku, switched off? (#850) | Yes. On the same 6 photos it found 111 dishes and invented 12, in a trial outside our server |
+| Build photo reading with Haiku, switched off? (#850) | Yes. Since then compared again on 15 photos, and the owner chose Gemini 3.1 Flash-Lite (#923, D107) |
 | The limit of a pass (D97) | 30 new menus a month |
 | Search restaurants in Overture's file? (#650) | Yes, after the first upload |
 | "Fits me" on the map keeps places with a single fitting dish. Ask for more? | Leave it |

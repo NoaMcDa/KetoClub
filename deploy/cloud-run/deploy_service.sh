@@ -16,8 +16,10 @@
 #   FIREBASE_PROJECT_ID the Firebase project (this project by default);
 #                       empty needs APP_CHECK_MODE=off
 #   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
-#   FACTS_ENGINE        off (the default) or model: dish facts from the paid
-#                       model FACTS_MODEL, FACTS_MONTHLY_BUDGET_USD a month at
+#   FACTS_ENGINE        off (the default); model: dish facts from the paid
+#                       model FACTS_MODEL; photos: the model marked
+#                       reads_photos in prices.json copies the dishes off
+#                       photographs of menus (D107); or model+photos. FACTS_MONTHLY_BUDGET_USD a month at
 #                       most (D64); its key must be in Secret Manager,
 #                       unless this project itself reaches it (D75)
 #   HISTORY_SYNC        true, or false (the default): the history sync
@@ -55,29 +57,45 @@ true)
 *) die "HISTORY_SYNC must be true, false or unset" ;;
 esac
 facts_pairs=()
+paid_models=()
 case "${FACTS_ENGINE}" in
 off) ;;
-model)
+model | photos | model+photos)
   [[ "${FACTS_MONTHLY_BUDGET_USD}" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
     die "FACTS_MONTHLY_BUDGET_USD must be a number of US dollars, such as 7"
   awk -v a="${FACTS_MONTHLY_BUDGET_USD}" -v b="${FACTS_BUDGET_CEILING_USD}" \
     'BEGIN { exit !(a + 0 <= b + 0) }' ||
     die "FACTS_MONTHLY_BUDGET_USD may be at most ${FACTS_BUDGET_CEILING_USD}: the owner's limit is 10 dollars a month for everything (D65)"
-  variables="$(facts_model_variables "${FACTS_MODEL}")" ||
-    die "FACTS_ENGINE=model needs FACTS_MODEL, a name in backend/app/facts_model/prices.json; '${FACTS_MODEL}' is not one"
-  for variable in ${variables}; do
+  if [[ "${FACTS_ENGINE}" == *photos* ]]; then
+    photo_model="$(photo_model_name)" ||
+      die "exactly one model in backend/app/facts_model/prices.json must have reads_photos"
+    paid_models+=("${photo_model}")
+  fi
+  if [[ "${FACTS_ENGINE}" == *model* ]]; then
+    paid_models+=("${FACTS_MODEL}")
+  fi
+  variables=""
+  for paid in "${paid_models[@]}"; do
+    variables+=" $(facts_model_variables "${paid}")" ||
+      die "FACTS_ENGINE=${FACTS_ENGINE} needs FACTS_MODEL, a name in backend/app/facts_model/prices.json; '${paid}' is not one"
+  done
+  for variable in $(tr ' ' '\n' <<<"${variables}" | awk '!seen[$0]++'); do
     secret="$(facts_secret_name "${variable}")"
     secret_exists "${secret}" ||
-      die "FACTS_ENGINE=model needs the secret ${secret} (${variable}); docs/DEPLOY_CLOUD_RUN.md, section 18, says how to make it"
+      die "FACTS_ENGINE=${FACTS_ENGINE} needs the secret ${secret} (${variable}); docs/DEPLOY_CLOUD_RUN.md, section 18, says how to make it"
     facts_pairs+=("${variable}=${secret}")
   done
   ;;
-*) die "FACTS_ENGINE must be off or model" ;;
+*) die "FACTS_ENGINE must be off, model, photos or model+photos" ;;
 esac
 gcloud firestore databases describe --project "${PROJECT_ID}" \
   --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
   die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
-if [[ "${FACTS_ENGINE}" == "model" ]] && facts_model_in_project "${FACTS_MODEL}"; then
+in_project=false
+for paid in "${paid_models[@]}"; do
+  if facts_model_in_project "${paid}"; then in_project=true; fi
+done
+if [[ "${in_project}" == true ]]; then
   # No key: the service signs with its own identity, which gets one
   # permission (D75). Granted once, by hand: the GitHub deploys' account may
   # read the project's roles, not change them (section 17).

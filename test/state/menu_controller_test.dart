@@ -604,6 +604,33 @@ void main() {
       expect(rows.every((row) => row.analysis == null), isTrue);
     });
 
+    test('of two dishes with one name, the row not read is the one with no '
+        'verdict (D107)', () async {
+      final judged = _dish('Salad', id: 'page1');
+      final unread = _dish('Salad', id: 'page2');
+      repository.stub(_ref, MenuFetched(menu: _menuOf([judged, unread])));
+      classifier.respondWith(
+        MenuAnalysed(
+          dishes: const <AnalysedDish>[
+            AnalysedDish(
+              dishId: 'page1',
+              name: 'Salad',
+              verdict: DishVerdict.orderAsIs,
+              why: 'No carbs.',
+            ),
+          ],
+          unclassified: const <String>['Salad'],
+          engine: const RulesEngine(
+            reason: MenuAnalysisFailureReason.notConfigured,
+          ),
+          analysedAt: clock.now(),
+        ),
+      );
+      await controller.open(_ref);
+
+      expect(controller.unclassifiedRows.map((row) => row.dish.id), ['page2']);
+    });
+
     test('unclassifiedRows is empty before any analysis (issue #244)', () {
       // Act & Assert
       expect(controller.unclassifiedRows, isEmpty);
@@ -2166,6 +2193,33 @@ void main() {
       // Assert
       expect(classifier.calls, isEmpty);
       expect(controller.analysis, equals(legacy));
+    });
+
+    test('a dish nobody is sure was read right is not green in a reused '
+        'analysis (D107)', () async {
+      // Arrange
+      final unsure = _menuOf([
+        Dish(
+          id: steak.id,
+          name: steak.name,
+          description: steak.description,
+          price: steak.price,
+          options: steak.options,
+          unsure: true,
+        ),
+      ]);
+      repository
+        ..stub(_ref, MenuFetched(menu: unsure, fromCache: true))
+        ..seedCache(CachedMenu(menu: unsure, analysis: ketonAnalysis()));
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(classifier.calls, isEmpty);
+      final shown = controller.analysis! as MenuAnalysed;
+      expect(shown.dishes, isEmpty);
+      expect(shown.unclassified, [steak.name]);
     });
 
     test('a reused analysis is told at once, under settling, before the '

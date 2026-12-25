@@ -119,7 +119,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | `FIREBASE_PROJECT_ID` | This project (`config.sh`) | Firebase is added to the same Google Cloud project (`docs/ACCOUNTS_SETUP.md`, step 1): sign-in and App Check tokens are checked against it. Until Firebase is set up nobody has a token, so the account routes refuse every sign-in and App Check counts every write `missing`. `FIREBASE_PROJECT_ID=''` with `APP_CHECK_MODE=off` deploys with no Firebase at all |
 | `APP_CHECK_MODE` | **`monitor`** (`config.sh`) | The owner's decision of 2026-12-16 (D60): count every write's App Check token and refuse nothing at launch; `enforce-writes` about two weeks later (section 15). `deploy_service.sh` stops on an unknown mode, and on any mode but `off` with no Firebase project, as the server would |
 | `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
-| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64). The model's key is mounted from Secret Manager only when the engine is `model`; a model of this project has none (D75). Section 18 |
+| `FACTS_ENGINE`, `FACTS_MODEL`, `FACTS_MONTHLY_BUDGET_USD` | **`off`**, none, 7, which is also the most the script accepts (`config.sh`, D65) | Dish facts from a paid model (D64), and hard photos (D107). The model's key is mounted from Secret Manager only when the engine is not `off`; a model of this project has none (D75). Section 18 |
 | `HISTORY_SYNC` | **`false`** (`config.sh`) | The sync between devices (D104). `deploy_service.sh` refuses it with no `FIREBASE_PROJECT_ID`. It stays off for now: section 17 |
 
 The image is the backend's own, `backend/Dockerfile` (#171, #540;
@@ -1422,6 +1422,18 @@ preferences and the server does not, or the other way round, and one that
 names another company than the model's. It sees the settings, not what is live:
 after a change always deploy both halves. `build.sh` refuses a build by
 hand that names no company.
+
+**Photos (D107) stay off at the launch.** They go on later, after a paid test through
+`backend/tools/photo_server_check.py`, new privacy wording and a separate yes. The model
+that copies them is the one with `reads_photos` in `backend/app/facts_model/prices.json`,
+not `FACTS_MODEL`. It is Google's and is asked through this project with no key, so the
+billing account must be a paid one, not a trial (D81). Then set
+`FACTS_ENGINE` to `model+photos` (or `photos` alone) and `KETOCLUB_PHOTOS_PROVIDER` to that
+model's `company`, `Google`, and deploy both halves. The same script stops a deploy with one of
+them. Do not
+roll the server back to a version from before D107 after that: it refuses the menus
+that carry the new marks. To switch photos off, set `FACTS_ENGINE` back to `model`, delete the variable and
+deploy both halves.
 
 **Before it goes on**, the check's dishes are read once through the server's own
 code (D94). Claude supplies the file, 177 new dishes, and scores the answers.

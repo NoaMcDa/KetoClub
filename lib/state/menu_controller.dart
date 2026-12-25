@@ -27,6 +27,7 @@ import 'package:ketoclub/utils/dish_identity.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
+import 'package:ketoclub/utils/unsure_dishes.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -919,7 +920,9 @@ final class MenuController extends ChangeNotifier {
   /// one as a `DishCard` (issue #244) with its description, price and photo.
   ///
   /// Each name is matched, in menu order, to a dish of that name the list
-  /// has not already used, so two dishes sharing a name stay two rows. A
+  /// has not already used, so two dishes sharing a name stay two rows. One
+  /// with no verdict comes before one that has a verdict: of two dishes of
+  /// the same name, the row is the one that was not read (D107). A
   /// name the menu does not contain (a classifier can name a dish by what
   /// it read) still gets a row, a bare one built from the name alone: an
   /// unclassified dish is never dropped (architecture.md §6.6, constraint
@@ -935,11 +938,16 @@ final class MenuController extends ChangeNotifier {
         ? currentAnalysis.unclassified
         : const <String>[];
     if (names.isEmpty) return const <DishRow>[];
-    final unused = <DishRow>[
+    final analysedById = _analysedById();
+    final all = <DishRow>[
       if (currentMenu != null)
         for (final category in currentMenu.categories)
           for (final dish in category.dishes)
             DishRow(dish: dish, category: category.name),
+    ];
+    final unused = <DishRow>[
+      ...all.where((row) => !analysedById.containsKey(row.dish.id)),
+      ...all.where((row) => analysedById.containsKey(row.dish.id)),
     ];
     final rows = <DishRow>[];
     for (final name in names) {
@@ -1917,7 +1925,8 @@ final class MenuController extends ChangeNotifier {
     if (analysis.schemaVersion != MenuAnalysed.currentSchemaVersion) {
       return null;
     }
-    return analysis;
+    // A stored analysis may be older than the mark, or another build's (D107).
+    return withoutUnsureGreens(fetched, analysis);
   }
 
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue

@@ -70,6 +70,7 @@ from app.keto.models import (
     counts_as_analysis,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
+from app.keto.unsure import without_unsure_greens
 from app.model.runtime_state import ModelState, may_answer
 from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
@@ -260,7 +261,10 @@ async def classify(
     if result is None:
         return None
     _count_answer(context.metrics, menu.venue_ref.source, result)
-    return _with_withheld(result, menu, part.withheld)
+    result = _with_withheld(result, menu, part.withheld)
+    # After the count and never in the cache, whose key does not know it (D107).
+    sure = without_unsure_greens(menu, result.analysis)
+    return replace(result, analysis=sure)
 
 
 def _served(menu: Menu) -> tuple[ServedPart, MenuLanguage]:

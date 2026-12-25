@@ -19,6 +19,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
@@ -55,6 +56,7 @@ Future<void> _pump(
   List<String>? pushed,
   PagePicker? picker,
   bool backendConfigured = true,
+  String? photosProvider,
 }) async {
   // Tall enough that the whole screen is built: a ListView builds lazily,
   // so anything below the fold would be absent from the tree.
@@ -76,6 +78,7 @@ Future<void> _pump(
               child: ScanScreen(
                 pagePicker: picker ?? FakePagePicker(),
                 backendConfigured: backendConfigured,
+                photosProvider: photosProvider,
               ),
             );
           }
@@ -90,11 +93,12 @@ Future<void> _pump(
 ScanController _controller(
   FakeMenuRepository repository, {
   FakeScannedMenuClassifier? classifier,
+  FakeSettingsStore? settings,
 }) => ScanController(
   classifier: classifier ?? FakeScannedMenuClassifier(),
   repository: repository,
   clock: FakeClock(DateTime.utc(2026, 9, 29)),
-  settingsStore: FakeSettingsStore(),
+  settingsStore: settings ?? FakeSettingsStore(),
 );
 
 /// A distinct JPEG page, so several in one scan do not compare equal.
@@ -2084,6 +2088,138 @@ void main() {
         );
       }
       expect(_en.scanScreenDisclosure, contains("Komeet's server"));
+    });
+
+    group('the question about photographs (D107)', () {
+      const company = 'Example AI';
+      late FakeSettingsStore settings;
+      late ScanController asking;
+
+      ScanController build(AppSettings initial) {
+        settings = FakeSettingsStore(initial: initial);
+        final built = _controller(
+          repository,
+          classifier: classifier,
+          settings: settings,
+        );
+        addTearDown(built.dispose);
+        return asking = built;
+      }
+
+      Future<void> photograph(
+        WidgetTester tester,
+        List<ScannedPage> pages, {
+        AppLocalizations? l10n,
+        String? photosProvider = company,
+      }) async {
+        final copy = l10n ?? _en;
+        picker.queueTakePhoto(pages);
+        classifier.respondWith(
+          const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline),
+        );
+        await _pump(
+          tester,
+          asking,
+          picker: picker,
+          locale: Locale(copy.localeName),
+          photosProvider: photosProvider,
+        );
+        await tester.tap(_action(copy.scanScreenActionTakePhoto));
+        await tester.pumpAndSettle();
+        await tester.tap(_analysePages(copy));
+        await tester.pumpAndSettle();
+      }
+
+      const agreed = AppSettings();
+
+      for (final (l10n, allowed) in [(_en, true), (_he, false)]) {
+        testWidgets('is asked once, names the company, and is remembered: '
+            '${l10n.localeName}, $allowed', (tester) async {
+          build(agreed);
+
+          await photograph(tester, [_jpeg(1)], l10n: l10n);
+
+          expect(find.text(l10n.photosQuestionTitle(company)), findsOneWidget);
+          expect(find.text(l10n.photosQuestionBody(company)), findsOneWidget);
+          expect(classifier.calls, isEmpty);
+
+          await tester.tap(
+            find.text(
+              allowed
+                  ? l10n.photosQuestionAllow
+                  : l10n.photosQuestionServerOnly,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(classifier.calls, hasLength(1));
+          expect((await settings.read()).photosAnswerFor(company), allowed);
+
+          // The scan failed, so the same button now says "Try again".
+          await tester.tap(find.text(l10n.actionRetry));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(classifier.calls, hasLength(2));
+        });
+      }
+
+      testWidgets('leaving it sends nothing, keeps the pages and asks again', (
+        tester,
+      ) async {
+        build(agreed);
+        await photograph(tester, [_jpeg(1)]);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(classifier.calls, isEmpty);
+        expect(asking.pages, hasLength(1));
+        expect((await settings.read()).photosAnswerFor(company), isNull);
+
+        await tester.tap(_analysePages(_en));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+      });
+
+      testWidgets('an answer about another company is no answer', (
+        tester,
+      ) async {
+        build(
+          agreed.copyWith(photosAskedAbout: 'Other AI', photosMayLeave: true),
+        );
+        await photograph(tester, [_jpeg(1)]);
+        expect(find.text(_en.photosQuestionTitle(company)), findsOneWidget);
+      });
+
+      testWidgets('is not asked in a build that names no company', (
+        tester,
+      ) async {
+        build(agreed);
+        await photograph(tester, [_jpeg(1)], photosProvider: null);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(classifier.calls, hasLength(1));
+      });
+
+      testWidgets('is not asked while analysis is off', (tester) async {
+        build(const AppSettings(estimationConsentGiven: false));
+        await photograph(tester, [_jpeg(1)]);
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+
+      testWidgets('is not asked for a PDF alone, and is beside a photo', (
+        tester,
+      ) async {
+        build(agreed);
+        await photograph(tester, [_pdf()]);
+        expect(find.byType(AlertDialog), findsNothing);
+
+        await asking.addPickedPages([_jpeg(1)]);
+        await tester.pumpAndSettle();
+        await tester.tap(_analysePages(_en));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+      });
     });
 
     testWidgets('the Settings link opens /settings', (tester) async {

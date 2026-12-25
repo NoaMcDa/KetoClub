@@ -405,6 +405,37 @@ String? factsProviderFor({
   return enabled && backendBase != null && company.isNotEmpty ? company : null;
 }
 
+/// The company whose model copies the dishes off photographs of menus
+/// (architecture.md D107): `--dart-define=KETOCLUB_PHOTOS_PROVIDER=…`, the
+/// `company` of the server's model in its price table. Empty, the default,
+/// means a photograph never leaves Komeet's server.
+const String _configuredPhotosProvider = String.fromEnvironment(
+  'KETOCLUB_PHOTOS_PROVIDER',
+);
+
+/// The company the Scan tab asks about and Settings names as the one that may
+/// receive photographs (D107): [configured], trimmed, in a build that has a
+/// backend; null in any other, where no page is sent.
+String? photosProviderFor({
+  required Uri? backendBase,
+  required String configured,
+}) {
+  final company = configured.trim();
+  return backendBase != null && company.isNotEmpty ? company : null;
+}
+
+/// What a scan's request asks before it names [company] (D107): the company
+/// when the person, by their answer in [settings], lets photographs go to it,
+/// else null. Null itself without a [company].
+Future<String?> Function()? allowedPhotosProvider(
+  String? company,
+  SettingsStore settings,
+) => company == null
+    ? null
+    : () async => (await settings.read()).photosAnswerFor(company) ?? false
+          ? company
+          : null;
+
 /// The contact form's client for [configured] (architecture.md D102), an
 /// address under [backendBaseUrl]'s rules that names a database's documents;
 /// [NoContactClient] for anything else.
@@ -585,16 +616,21 @@ MenuFactsService menuFactsFor({
 /// one it is an [UnavailableScannedMenuClassifier], which answers
 /// `notConfigured` without I/O, and the Scan tab says reading photographs
 /// is not available yet. Constructing either performs no I/O.
+///
+/// [photosProvider] answers the company the photographs may go to (D107,
+/// [allowedPhotosProvider]), which the request then names; null names none.
 ScannedMenuClassifier scannedClassifierFor({
   required Uri? backendBase,
   required http.Client client,
   required Connectivity connectivity,
+  Future<String?> Function()? photosProvider,
 }) => backendBase == null
     ? const UnavailableScannedMenuClassifier()
     : RoutingScannedMenuClassifier(
         reader: BackendScannedMenuClassifier(
           client: client,
           baseUrl: backendBase,
+          photosProvider: photosProvider,
         ),
         connectivity: connectivity,
       );
@@ -679,6 +715,10 @@ AppDependencies buildDependencies() {
     backendBase: backendBase,
     configured: _configuredFactsProvider,
   );
+  final photosProvider = photosProviderFor(
+    backendBase: backendBase,
+    configured: _configuredPhotosProvider,
+  );
   // The contributor sign-in (D50): nothing starts until a sign-in tap.
   final firebaseConfig = FirebaseConfig.tryFrom(_firebaseDefines);
   final authService = authServiceFor(
@@ -734,6 +774,7 @@ AppDependencies buildDependencies() {
     backendBase: backendBase,
     client: client,
     connectivity: connectivity,
+    photosProvider: allowedPhotosProvider(photosProvider, settingsStore),
   );
   // `screen_brightness` has no web implementation; the no-op is a
   // deliberate composition choice for that platform, not a fallback from a
@@ -1007,6 +1048,7 @@ AppDependencies buildDependencies() {
     // opened on first use; the constructors send and read nothing. The
     // account's token is read only when the backend asks for it (D105).
     factsProvider: factsProvider,
+    photosProvider: photosProvider,
     operatorName: _configuredOperatorName.trim(),
     contactClient: contactClientFor(_configuredContactUrl, client: client),
     menuFacts: menuFactsFor(

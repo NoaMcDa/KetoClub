@@ -9,6 +9,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/utils/menu_language.dart';
+import 'package:ketoclub/utils/unsure_dishes.dart';
 
 /// The menu languages no engine answers yet (architecture.md D40, issue
 /// #579): the app's one record of which engine answers a menu by its
@@ -144,7 +145,16 @@ final class RoutingMenuClassifier implements MenuClassifier {
   Future<MenuAnalysis> classify(
     Menu menu, {
     ClassificationOptions options = const ClassificationOptions(),
-  }) async {
+  }) async => switch (await _classify(menu, options)) {
+    // Whoever judged, a dish that may be misread is never green (D107).
+    final MenuAnalysed analysed => withoutUnsureGreens(menu, analysed),
+    final MenuAnalysisFailed failed => failed,
+  };
+
+  Future<MenuAnalysis> _classify(
+    Menu menu,
+    ClassificationOptions options,
+  ) async {
     // Rule 0 (D40): which engine answers a menu starts with its language.
     final unserved = unservedLanguageFailure(menu);
     if (unserved != null) return unserved;

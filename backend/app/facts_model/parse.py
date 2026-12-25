@@ -84,7 +84,7 @@ def _unfence(text: str) -> str | None:
     return rest if first.strip().isalpha() else inner
 
 
-def _load(text: str) -> tuple[object, bool, bool]:
+def load_json(text: str) -> tuple[object, bool, bool]:
     """``text`` as JSON: the value, whether it parsed, whether fenced."""
     try:
         return json.loads(text), True, False
@@ -133,7 +133,7 @@ def parse_reply(text: str | None, ids: list[str], schema: Schema) -> ParsedReply
     nothing = {dish_id: MISSING for dish_id in ids}
     if text is None or not text.strip():
         return ParsedReply(nothing, "no_text", False, 0)
-    value, parsed, fenced = _load(text)
+    value, parsed, fenced = load_json(text)
     if not parsed:
         return ParsedReply(nothing, "not_json", False, 0)
     entries = value.get("dishes") if isinstance(value, dict) else value

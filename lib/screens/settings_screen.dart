@@ -44,6 +44,10 @@ const Key languageRadioGroupKey = Key('settingsLanguageRadioGroup');
 /// for the same reason as [languageRadioGroupKey].
 const Key appearanceRadioGroupKey = Key('settingsAppearanceRadioGroup');
 
+/// The switch that lets hard-to-read photographs go to a company (D107).
+@visibleForTesting
+const ValueKey<String> photosSwitchKey = ValueKey<String>('photosMayLeave');
+
 /// The "What leaves this device" disclosure in the AI & privacy section
 /// (issue #255), collapsed by default; a test taps it to read the consent
 /// body text, which is not built while the disclosure is closed.
@@ -132,12 +136,17 @@ class SettingsScreen extends StatefulWidget {
     this.showMySuggestions = false,
     this.showDietPreferences = false,
     this.factsProvider,
+    this.photosProvider,
     super.key,
   });
 
   /// The company the consent text names as the one whose model reads the
   /// dishes for the preferences (D64, issue #812); null names none.
   final String? factsProvider;
+
+  /// The company that may receive hard-to-read photographs of menus (D107),
+  /// with the switch that decides it; null shows none.
+  final String? photosProvider;
 
   /// Reads the app's version and build number (issue #258).
   final AppInfo appInfo;
@@ -546,6 +555,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
               title: Text(l10n.settingsConsentAccept),
             ),
+            // The answer the Scan tab asks for once (D107).
+            if (widget.photosProvider case final provider?)
+              SwitchListTile(
+                key: photosSwitchKey,
+                value:
+                    controller.consentGiven &&
+                    controller.photosMayGoTo(provider),
+                onChanged: busy || !controller.consentGiven
+                    ? null
+                    : (allowed) => unawaited(
+                        controller.setPhotosMayGoTo(provider, allowed: allowed),
+                      ),
+                title: Text(l10n.settingsPhotosMayLeave(provider)),
+                subtitle: Text(l10n.settingsPhotosNote(provider)),
+              ),
           ],
         ),
       ],

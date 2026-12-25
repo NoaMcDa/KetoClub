@@ -181,11 +181,15 @@ class RunCap(SpendCap):
         super().__init__(max_usd, lambda: self.ledger)
         self._left = max_requests
 
-    async def hold(self, usd: float, *, may_use_kept: bool = False) -> Hold | None:
+    async def hold(
+        self, usd: float, *, may_use_kept: bool = False, leave_share: float = 0.0
+    ) -> Hold | None:
         if self._left <= 0:
             return None
         self._left -= 1
-        held = await super().hold(usd, may_use_kept=may_use_kept)
+        held = await super().hold(
+            usd, may_use_kept=may_use_kept, leave_share=leave_share
+        )
         if held is None:
             self._left += 1
         return held
@@ -258,7 +262,7 @@ class CheckExtractor(ModelExtractor):
         return asked
 
 
-def _identity(env: Mapping[str, str]) -> dict[str, httpx.AsyncBaseTransport]:
+def identity_mounts(env: Mapping[str, str]) -> dict[str, httpx.AsyncBaseTransport]:
     """A stand-in for the metadata server, from the environment."""
     project = env.get("FACTS_CHECK_PROJECT", "").strip()
     token = env.get("FACTS_CHECK_TOKEN", "").strip()
@@ -275,7 +279,7 @@ def _identity(env: Mapping[str, str]) -> dict[str, httpx.AsyncBaseTransport]:
     return {f"all://{METADATA_HOST}": httpx.MockTransport(answer)}
 
 
-def _save_raw(replies: Replies) -> Callable[[httpx.Response], Any]:
+def save_raw(replies: Replies) -> Callable[[httpx.Response], Any]:
     count = 0
 
     async def save(response: httpx.Response) -> None:
@@ -306,7 +310,7 @@ async def run(
     stopped: str | None = "interrupted"
     try:
         async with httpx.AsyncClient(
-            mounts=_identity(env), event_hooks={"response": [_save_raw(replies)]}
+            mounts=identity_mounts(env), event_hooks={"response": [save_raw(replies)]}
         ) as client:
             extractor = extractor_for(lambda: client)
             extractor.replies = replies
@@ -351,14 +355,14 @@ def _summary(
 # --- the command line --------------------------------------------------------
 
 
-def _positive(text: str) -> int:
+def positive(text: str) -> int:
     value = int(text)
     if value < 1:
         raise argparse.ArgumentTypeError("must be 1 or more")
     return value
 
 
-def _dollars(text: str) -> float:
+def dollars(text: str) -> float:
     value = float(text)
     if not math.isfinite(value) or value <= 0:
         raise argparse.ArgumentTypeError("must be more than 0")
@@ -374,12 +378,12 @@ def parser() -> argparse.ArgumentParser:
     made.add_argument("--model", required=True, help="a name in the price table")
     made.add_argument("--dry-run", action="store_true", help="send nothing")
     made.add_argument("--out", type=Path)
-    made.add_argument("--max-usd", type=_dollars, help="no default: the owner's yes")
+    made.add_argument("--max-usd", type=dollars, help="no default: the owner's yes")
     made.add_argument(
-        "--max-requests", type=_positive, help="no default: the owner's yes"
+        "--max-requests", type=positive, help="no default: the owner's yes"
     )
-    made.add_argument("--menu-dishes", type=_positive, default=60)
-    made.add_argument("--batch-dishes", type=_positive, default=FACTS_BATCH_DISHES)
+    made.add_argument("--menu-dishes", type=positive, default=60)
+    made.add_argument("--batch-dishes", type=positive, default=FACTS_BATCH_DISHES)
     made.add_argument(
         "--cache",
         action=argparse.BooleanOptionalAction,
@@ -389,7 +393,7 @@ def parser() -> argparse.ArgumentParser:
     return made
 
 
-def _folder(out: Path | None) -> Path:
+def new_folder(out: Path | None) -> Path:
     if out is None:
         raise CheckError("a real run needs --out")
     folder = out.expanduser().resolve()
@@ -449,8 +453,8 @@ def _checked(args: argparse.Namespace, env: Mapping[str, str]) -> int:
         raise CheckError("--max-usd is less than the run is expected to cost")
     if not planned.ready:
         raise CheckError(f"the environment has no key for {entry.name}")
-    folder = _folder(args.out)
-    _identity(env)
+    folder = new_folder(args.out)
+    identity_mounts(env)
     cap = RunCap(args.max_usd, args.max_requests)
     summary = asyncio.run(
         run(lambda client: extractor(cap, client), cap, menus, Replies(folder), env)

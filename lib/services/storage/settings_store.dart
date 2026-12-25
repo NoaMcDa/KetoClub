@@ -84,6 +84,8 @@ final class AppSettings {
     this.discoveryStreet,
     this.shareConfirmations = true,
     this.dietProfiles = defaultDietProfiles,
+    this.photosAskedAbout,
+    this.photosMayLeave = false,
   });
 
   /// The dietary preferences of a person who never chose any (D64): keto
@@ -168,6 +170,11 @@ final class AppSettings {
         _ => true,
       },
       dietProfiles: _readDietProfiles(json['dietProfiles']),
+      photosAskedAbout: switch (json['photosAskedAbout']) {
+        final String company when company.isNotEmpty => company,
+        _ => null,
+      },
+      photosMayLeave: json['photosMayLeave'] == true,
     );
   }
 
@@ -253,6 +260,19 @@ final class AppSettings {
   /// saves none; an empty set is stored as [defaultDietProfiles].
   final Set<DietProfile> dietProfiles;
 
+  /// The company the person was asked about, whether hard-to-read photographs
+  /// may go to it (architecture.md D107); null before the question. Kept with
+  /// the answer, so that a yes for one company is never a yes for another.
+  final String? photosAskedAbout;
+
+  /// The answer to that question. Read through [photosAnswerFor].
+  final bool photosMayLeave;
+
+  /// Whether photographs may go to [company]; null when the person was not
+  /// asked about it.
+  bool? photosAnswerFor(String company) =>
+      photosAskedAbout == company ? photosMayLeave : null;
+
   /// Returns a copy with the given fields replaced.
   ///
   /// Omitting [languageTag], [lastVenue], [lastFilter],
@@ -275,6 +295,8 @@ final class AppSettings {
     Object? discoveryStreet = _unset,
     bool? shareConfirmations,
     Set<DietProfile>? dietProfiles,
+    String? photosAskedAbout,
+    bool? photosMayLeave,
   }) => AppSettings(
     languageTag: identical(languageTag, _unset)
         ? this.languageTag
@@ -297,6 +319,8 @@ final class AppSettings {
         : discoveryStreet as StreetPlace?,
     shareConfirmations: shareConfirmations ?? this.shareConfirmations,
     dietProfiles: dietProfiles ?? this.dietProfiles,
+    photosAskedAbout: photosAskedAbout ?? this.photosAskedAbout,
+    photosMayLeave: photosMayLeave ?? this.photosMayLeave,
   );
 
   /// Writes a form [tryFrom] can read back.
@@ -316,6 +340,10 @@ final class AppSettings {
             .contains(profile))
           profile.wire,
     ],
+    if (photosAskedAbout != null) ...<String, Object?>{
+      'photosAskedAbout': photosAskedAbout,
+      'photosMayLeave': photosMayLeave,
+    },
   };
 
   @override
@@ -330,7 +358,9 @@ final class AppSettings {
       other.discoveryPlaceId == discoveryPlaceId &&
       other.discoveryStreet == discoveryStreet &&
       other.shareConfirmations == shareConfirmations &&
-      setEquals(other.dietProfiles, dietProfiles);
+      setEquals(other.dietProfiles, dietProfiles) &&
+      other.photosAskedAbout == photosAskedAbout &&
+      other.photosMayLeave == photosMayLeave;
 
   @override
   int get hashCode => Object.hash(
@@ -344,6 +374,8 @@ final class AppSettings {
     discoveryStreet,
     shareConfirmations,
     Object.hashAllUnordered(dietProfiles),
+    photosAskedAbout,
+    photosMayLeave,
   );
 
   @override
@@ -354,7 +386,8 @@ final class AppSettings {
       'discoveryPlace: $discoveryPlaceId, '
       'discoveryStreet: ${discoveryStreet != null}, '
       'shareConfirmations: $shareConfirmations, '
-      'dietProfiles: ${dietProfiles.length})';
+      'dietProfiles: ${dietProfiles.length}, '
+      'photosMayLeave: $photosMayLeave)';
 }
 
 /// On-device storage for [AppSettings] (architecture.md §6.4). Backed by

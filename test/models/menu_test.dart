@@ -1117,5 +1117,44 @@ void main() {
       // Act & Assert
       expect(a, isNot(equals(b)));
     });
+
+    test('a dish that may be misread keeps its mark, and any other writes '
+        'none (D107)', () {
+      const sure = Dish(
+        id: 'd1',
+        name: 'Soup',
+        description: '',
+        price: 0,
+        options: <DishOption>[],
+      );
+      const unsure = Dish(
+        id: 'd1',
+        name: 'Soup',
+        description: '',
+        price: 0,
+        options: <DishOption>[],
+        unsure: true,
+      );
+
+      expect(sure.toJson().containsKey('unsure'), isFalse);
+      expect(Dish.tryFrom(unsure.toJson()), unsure);
+      expect(sure.toJson().containsKey('copied'), isFalse);
+      const copied = Dish(
+        id: 'd1',
+        name: 'Soup',
+        description: '',
+        price: 0,
+        options: <DishOption>[],
+        copied: true,
+      );
+      expect(Dish.tryFrom(copied.toJson()), copied);
+      expect(copied, isNot(sure));
+      expect(Dish.tryFrom(sure.toJson()), sure);
+      expect(unsure, isNot(sure));
+      expect(
+        Dish.tryFrom({...sure.toJson(), 'unsure': 'yes'})!.unsure,
+        isFalse,
+      );
+    });
   });
 }

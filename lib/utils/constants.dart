@@ -212,6 +212,16 @@ const String shareYellowHeadingEn = 'With changes:';
 /// `MenuShareText`'s output, Hebrew. See [shareGreenHeadingEn].
 const String shareYellowHeadingHe = 'עם שינויים:';
 
+/// The last line of `MenuShareText`'s output when a model copied a dish of
+/// it off a photograph (architecture.md D107), English. See
+/// [shareGreenHeadingEn].
+const String shareCopiedNoteEn =
+    'Read from a photo. Check the dishes on the menu.';
+
+/// The last line of `MenuShareText`'s output when a model copied a dish of
+/// it off a photograph (architecture.md D107), Hebrew.
+const String shareCopiedNoteHe = 'המנות נקראו מתמונה. כדאי לבדוק אותן בתפריט.';
+
 // ---------------------------------------------------------------------------
 // Keton's reasons and waiter lines (issue #523)
 // ---------------------------------------------------------------------------

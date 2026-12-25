@@ -231,6 +231,29 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
+        // Copied off a photograph by a model (D107): beside the verdict and
+        // on a dish that was not read alike.
+        if (dish.unsure || dish.copied) ...[
+          const SizedBox(height: 6),
+          Row(
+            key: const ValueKey('dishCardUnsure'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.help_outline,
+                size: 16,
+                color: theme.textTheme.bodySmall?.color,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  dish.unsure ? l10n.dishCardUnsure : l10n.dishCardCopied,
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+                ),
+              ),
+            ],
+          ),
+        ],
         // The reason, in the app's language and direction (#601); one
         // cached before #601 is menu content, in the dish's (#548).
         if (reason != null) ...[
