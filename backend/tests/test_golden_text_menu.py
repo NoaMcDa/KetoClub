@@ -98,7 +98,7 @@ def test_inline_price_source_is_the_vocabulary_pattern_spelled_for_python() -> N
     # R5: a price in a line's middle, before the dish's description.
     dart = vocabulary().pasted.pasted_inline_price.pattern
     spelled = (
-        dart.replace(r"[\d.,/]", "[0-9.,/]")
+        dart.replace(r"[\d./]", "[0-9./]")
         .replace(r"\s", WS)
         .replace(r"\S", NOT_WS)
         .replace(r"\d", "[0-9]")

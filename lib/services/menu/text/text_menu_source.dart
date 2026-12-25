@@ -45,7 +45,8 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   `45 ₪`, `48 ש"ח`, `(128)`, `........ 48`, `48/56`, `140 🔥`), a
 ///   leading one
 ///   ([pastedPricePrefix]: `45 Pasta`, `₪38 Omelette`) and a size's one
-///   ([pastedSizedPrice]). A line that was only a price disappears. Prices
+///   ([pastedSizedPrice]). A line that was only a price disappears, after
+///   it has said which lines above and below it are one dish (below). Prices
 ///   never reach a dish, so none can reach a prompt or a card. A clock time
 ///   (`23:00`) is no price. Before that, a line of opening hours or a
 ///   street address ([holdsVenueDetails]: `פתוח א'-ה' 12:00-23:00`, `רחוב
@@ -57,6 +58,12 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   after its name (`כתף טלה בתנור - יש להזמין מראש 320`) is a dish, the
 ///   notice its description (#629); only a priced line that is nothing but
 ///   a notice (`מינימום הזמנה 350 ש"ח`) stays one.
+///
+/// When more prices stand on a line of their own ([_isOwnPrice]: `98 ₪`,
+/// `98`) than inside one, as in text copied from a web page, each such
+/// price marks one dish (#927): a line near it is the dish's name and the
+/// other lines are its description ([_partsByOwnPrices]). Such a name or
+/// description is not read by the rules below.
 ///
 /// Then each line is, in this order:
 ///
@@ -119,12 +126,22 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   line that lost a price is a dish, never such a header (#696). When
 ///   every line of the paste is separated from the next by a blank one,
 ///   this rule is off, since otherwise every dish would read as a header.
+/// - In a paste without prices whose groups of lines are each one dish and
+///   its description ([_groupsAreDishes]), a line standing alone is a dish
+///   too, not a header (#928), and the second line of a group is the
+///   description. Straight before such a group it may still be a header,
+///   so the dish is [Dish.unsure].
 /// - Every other line is a dish: `price: 0`, no options, id `p1..pN` in
 ///   line order. At most [maxAnalysedDishes] dishes are kept.
 ///
 /// A section header loses the runs of symbols it starts and ends with
 /// (`★ בשרים ★`, `מרקים ==`), and a line wrapped in a mixed run of marks
 /// (`-= ילדים =-`) is emphasised like one wrapped in one mark (#630).
+///
+/// A header with nothing under it may have been a dish, so it is kept as
+/// one that is [Dish.unsure], which is never "order as it is" (#928). Only
+/// a section's name and a menu's title ([_isSectionName]) are dropped then:
+/// they are no dish.
 ///
 /// The result is `null` when no dish survived, when every dish is a
 /// notice (#630), and when the text holds
@@ -150,6 +167,10 @@ abstract final class TextMenuSource {
     ];
     final blankRuleOn = _hasAdjacentLines(lines);
     final all = [for (final line in lines) _read(line)];
+    final parts = _partsByOwnPrices(lines, all);
+    for (final MapEntry(key: index, value: part) in parts.entries) {
+      all[index] = all[index]!.asDish(priced: part == _Part.name);
+    }
     if (_isOneWord(all)) return null;
     // A serving sentence straight under a priced dish describes it, even
     // with a notice's words in it (#629): `מוגש עם אורז. לא כלול בעסקית`.
@@ -186,6 +207,8 @@ abstract final class TextMenuSource {
     final symbolsHead = pricedPaste && _symbolsHead(read);
     final listsBare = pricedPaste && _listsBare(read);
     final describesOnOneLine = pricedPaste && _describesOnOneLine(read);
+    final groupsAreDishes =
+        !pricedPaste && blankRuleOn && _groupsAreDishes(lines, read);
 
     final categories = <MenuCategory>[];
     var categoryId = _uncategorisedId;
@@ -202,7 +225,49 @@ abstract final class TextMenuSource {
     // The line that made the current dish, which decides what may join it.
     _Line? dishLine;
 
+    // The last header, while nothing stands under it.
+    String? emptyHeader;
+
+    // A header with nothing under it goes back to the dishes before it.
+    void keepEmptyHeader() {
+      final header = emptyHeader;
+      emptyHeader = null;
+      if (header == null ||
+          _isSectionName(header) ||
+          dishCount >= maxAnalysedDishes) {
+        return;
+      }
+      dishCount += 1;
+      final dish = Dish(
+        id: 'p$dishCount',
+        name: header,
+        description: '',
+        price: 0,
+        options: const <DishOption>[],
+        unsure: true,
+      );
+      if (categories.isEmpty) {
+        categories.add(
+          MenuCategory(
+            id: _uncategorisedId,
+            name: uncategorisedName,
+            dishes: <Dish>[dish],
+          ),
+        );
+        return;
+      }
+      final last = categories.removeLast();
+      categories.add(
+        MenuCategory(
+          id: last.id,
+          name: last.name,
+          dishes: <Dish>[...last.dishes, dish],
+        ),
+      );
+    }
+
     void startCategory(String name) {
+      keepEmptyHeader();
       if (dishes.isNotEmpty) {
         categories.add(
           MenuCategory(id: categoryId, name: categoryName, dishes: dishes),
@@ -212,6 +277,7 @@ abstract final class TextMenuSource {
       headerCount += 1;
       categoryId = '$_uncategorisedId-$headerCount';
       categoryName = _headingName(name);
+      emptyHeader = categoryName;
       canContinue = false;
     }
 
@@ -226,8 +292,26 @@ abstract final class TextMenuSource {
               : '${last.description} $part',
           price: 0,
           options: const <DishOption>[],
+          unsure: last.unsure,
         ),
       );
+    }
+
+    void addDish(_Line line, {bool unsure = false}) {
+      emptyHeader = null;
+      dishCount += 1;
+      dishes.add(
+        Dish(
+          id: 'p$dishCount',
+          name: line.text,
+          description: line.note,
+          price: 0,
+          options: const <DishOption>[],
+          unsure: unsure,
+        ),
+      );
+      canContinue = true;
+      dishLine = line;
     }
 
     for (var i = 0; i < lines.length; i++) {
@@ -242,6 +326,17 @@ abstract final class TextMenuSource {
       if (line == null) continue;
       final cleaned = line.text;
 
+      final part = parts[i];
+      if (part == _Part.name) {
+        orderable += 1;
+        addDish(line);
+        continue;
+      }
+      if (part == _Part.description && dishes.isNotEmpty) {
+        describe(line.whole);
+        continue;
+      }
+
       if (cleaned.endsWith(':')) {
         final name = cleaned.substring(0, cleaned.length - 1).trim();
         if (name.isNotEmpty) {
@@ -252,18 +347,7 @@ abstract final class TextMenuSource {
       if (line.notice) {
         // A dish of this section, which `dishKindOf` reads as a notice by
         // the same test. A line may join it as it may join any dish.
-        dishCount += 1;
-        dishes.add(
-          Dish(
-            id: 'p$dishCount',
-            name: cleaned,
-            description: line.note,
-            price: 0,
-            options: const <DishOption>[],
-          ),
-        );
-        canContinue = true;
-        dishLine = line;
+        addDish(line);
         continue;
       }
       if (line.emphasised && !line.priced) {
@@ -279,6 +363,10 @@ abstract final class TextMenuSource {
       }
 
       final above = dishLine;
+      if (groupsAreDishes && canContinue && above != null && !line.priced) {
+        describe(line.whole);
+        continue;
+      }
       if (canContinue &&
           above != null &&
           above.priced &&
@@ -326,25 +414,24 @@ abstract final class TextMenuSource {
       }
 
       // A line that carried a price is a dish, never a header (#696).
-      if (blankRuleOn && !line.priced && _isShortHeader(cleaned, lines, i)) {
+      if (blankRuleOn &&
+          !groupsAreDishes &&
+          !line.priced &&
+          _isShortHeader(cleaned, lines, i)) {
         startCategory(cleaned);
         continue;
       }
 
-      dishCount += 1;
       orderable += 1;
-      dishes.add(
-        Dish(
-          id: 'p$dishCount',
-          name: cleaned,
-          description: line.note,
-          price: 0,
-          options: const <DishOption>[],
-        ),
+      addDish(
+        line,
+        unsure:
+            groupsAreDishes &&
+            _isShortHeader(cleaned, lines, i) &&
+            _groupFollows(lines, i),
       );
-      canContinue = true;
-      dishLine = line;
     }
+    keepEmptyHeader();
     if (dishes.isNotEmpty) {
       categories.add(
         MenuCategory(id: categoryId, name: categoryName, dishes: dishes),
@@ -540,7 +627,13 @@ abstract final class TextMenuSource {
 
   /// What the words after a price in a line's middle start with: two
   /// letters, a word and not a lone mark (`x`), or an opening bracket.
-  static final RegExp _describes = RegExp(r'^(?:\p{L}{2}|\()', unicode: true);
+  /// Or a weight or a count (`300 גרם`), after `סטייק 120, ` (#928).
+  static final RegExp _describes = RegExp(
+    r'^(?:\p{L}{2}|\(|\d+\s*'
+    '(?:$pastedQuantityUnitSource)'
+    r'(?![\p{L}\d]))',
+    unicode: true,
+  );
 
   /// Where a clause may start inside a dish line: ` - `, ` – `, ` — `, a
   /// comma, an opening bracket or a full stop and a space.
@@ -921,6 +1014,235 @@ abstract final class TextMenuSource {
     return false;
   }
 
+  /// Whether [line] is a price and nothing else (#927): `98 ₪`, `₪98`,
+  /// `48/56`, or a bare number of two or three digits, so that neither a
+  /// year nor a page's number is one.
+  static bool _isOwnPrice(String line) {
+    final text = line.replaceAll('*', '').trim();
+    return pastedPriceSuffix.hasMatch(text) &&
+        !_hasLetterOrDigit.hasMatch(text.replaceFirst(pastedPriceSuffix, '')) &&
+        (_priceCurrency.hasMatch(text) || _barePrice.hasMatch(text));
+  }
+
+  static final RegExp _priceCurrency = RegExp(
+    priceCurrencySource,
+    caseSensitive: false,
+  );
+  static final RegExp _barePrice = RegExp(r'(?<!\d)\d{2,3}(?!\d)');
+
+  /// What each line is of the dish that a price on its own line marks
+  /// (#927), by the line's index: nothing unless more prices stand alone
+  /// than inside a line.
+  ///
+  /// When every group of lines that holds such a price holds one, and a
+  /// name too, a group is a dish. Otherwise the blank lines say nothing and
+  /// the lines between two prices are one dish, or the end of one and the
+  /// name of the next: [_describesAfterPrice] says which.
+  static Map<int, _Part> _partsByOwnPrices(
+    List<String> lines,
+    List<_Line?> all,
+  ) {
+    final own = <int>[
+      for (var i = 0; i < lines.length; i++)
+        if (all[i] == null && _isOwnPrice(lines[i])) i,
+    ];
+    final inline = all.where((line) => line != null && line.priced).length;
+    if (own.length <= inline) return const <int, _Part>{};
+
+    // The unpriced lines from [from] up to [to], after the last priced one.
+    List<int> between(int from, int to) {
+      final found = <int>[];
+      for (var i = from; i < to; i++) {
+        final line = all[i];
+        if (line == null) continue;
+        if (line.priced) {
+          found.clear();
+        } else if (!line.notice || _startsServing(line.text)) {
+          found.add(i);
+        }
+      }
+      return found;
+    }
+
+    final parts = <int, _Part>{};
+    // The first line that is no heading is the name, the rest describe it.
+    void nameFirst(List<int> found) {
+      var start = 0;
+      while (start < found.length - 1 && _headsOwnPrice(all, found[start])) {
+        start += 1;
+      }
+      for (var i = start; i < found.length; i++) {
+        if (i > start && _headsOwnPrice(all, found[i])) break;
+        parts[found[i]] = i == start ? _Part.name : _Part.description;
+      }
+    }
+
+    void describeWith(List<int> found) {
+      for (final index in found) {
+        if (_headsOwnPrice(all, index)) break;
+        parts[index] = _Part.description;
+      }
+    }
+
+    final isOwn = own.toSet();
+    List<int> pricesIn(int start, int end) => <int>[
+      for (var i = start; i < end; i++)
+        if (isOwn.contains(i)) i,
+    ];
+
+    final groups = _groups(lines);
+    var texts = 0;
+    var priced = 0;
+    var whole = true;
+    for (final (start, end) in groups) {
+      final prices = pricesIn(start, end).length;
+      final found = between(start, end).isNotEmpty;
+      if (prices == 0) {
+        if (found) texts += 1;
+        continue;
+      }
+      priced += 1;
+      if (prices > 1 || !found) whole = false;
+    }
+    if (whole && (priced == 1 || texts < priced)) {
+      for (final (start, end) in groups) {
+        final price = pricesIn(start, end).firstOrNull;
+        if (price == null) continue;
+        final above = between(start, price);
+        final below = between(price + 1, end);
+        nameFirst(above.isEmpty ? below : above);
+        // One price in all does not say whether the line under it describes
+        // the dish or is the next one.
+        if (above.isNotEmpty &&
+            below.isNotEmpty &&
+            (priced > 1 || _describesDish(all[below.first]!.text))) {
+          describeWith(below);
+        }
+      }
+      return parts;
+    }
+
+    final runs = <List<int>>[
+      between(0, own.first),
+      for (var i = 0; i < own.length; i++)
+        between(own[i] + 1, i + 1 < own.length ? own[i + 1] : lines.length),
+    ];
+    if (runs.first.isEmpty) {
+      runs.skip(1).forEach(nameFirst);
+    } else if (_describesAfterPrice(all, runs)) {
+      for (var i = 0; i < runs.length; i++) {
+        final run = runs[i];
+        if (run.isEmpty) continue;
+        if (i == runs.length - 1) {
+          describeWith(run);
+          continue;
+        }
+        if (i > 0) describeWith(run.sublist(0, run.length - 1));
+        parts[run.last] = _Part.name;
+      }
+    } else {
+      runs.take(runs.length - 1).forEach(nameFirst);
+    }
+    return parts;
+  }
+
+  /// Whether the lines before, between and after the prices ([runs]) read
+  /// name, price, description, rather than name, description, price
+  /// (#927). Two lines before the first price, or a run that ends in words
+  /// that describe, speak for the second; a run that starts with such words
+  /// for the first, and so do lines after the last price, unless every
+  /// price has one line above it and those lines look like a dish.
+  static bool _describesAfterPrice(List<_Line?> all, List<List<int>> runs) {
+    bool describes(int index) => _describesDish(all[index]!.text);
+
+    final inner = runs.sublist(1, runs.length - 1);
+    final last = runs.last;
+    var score =
+        last.isNotEmpty &&
+            (describes(last.first) || inner.any((run) => run.length > 1))
+        ? 1
+        : 0;
+    final first = runs.first.where((i) => !_headsOwnPrice(all, i));
+    if (first.length > 1) score -= 1;
+    for (final run in inner) {
+      if (run.length < 2) continue;
+      if (describes(run.first)) score += 1;
+      if (describes(run.last)) score -= 1;
+    }
+    return score > 0;
+  }
+
+  /// Whether [text] reads as what is in a dish, not as a name: a serving
+  /// sentence, a list, or more words than a name has.
+  static bool _describesDish(String text) =>
+      _startsServing(text) ||
+      text.contains(',') ||
+      text.split(_whitespace).length > pastedHeaderMaxWords;
+
+  /// Whether line [index] is a heading among lines that own prices sort
+  /// into dishes: one that says so itself (`דגים:`, `Starters`).
+  static bool _headsOwnPrice(List<_Line?> all, int index) {
+    final text = all[index]!.text;
+    return text.endsWith(':') ||
+        _isSectionName(text) ||
+        _headsItsDishes(text, all, index);
+  }
+
+  /// The runs of [lines] with no blank line in them, each as its first
+  /// index and the one after its last.
+  static List<(int, int)> _groups(List<String> lines) {
+    final groups = <(int, int)>[];
+    var start = 0;
+    for (var i = 0; i <= lines.length; i++) {
+      if (i < lines.length && lines[i].isNotEmpty) continue;
+      if (i > start) groups.add((start, i));
+      start = i + 1;
+    }
+    return groups;
+  }
+
+  /// Whether every group of lines in a paste without prices is one dish
+  /// and what describes it (#928): a first line shaped like a name and no
+  /// section's, then lines that wrap or say how it is served, or one line
+  /// that lists what is in it.
+  static bool _groupsAreDishes(List<String> lines, List<_Line?> read) {
+    var described = 0;
+    for (final (start, end) in _groups(lines)) {
+      if (end - start < 2) continue;
+      final name = read[start];
+      if (name == null ||
+          name.emphasised ||
+          name.bullet != _Bullet.none ||
+          !_isHeaderShaped(name.text) ||
+          _headsOwnPrice(read, start)) {
+        return false;
+      }
+      for (var i = start + 1; i < end; i++) {
+        final line = read[i];
+        if (line == null || line.priced) return false;
+        final lists =
+            end - start == 2 &&
+            line.bullet == _Bullet.none &&
+            _describesDish(line.text);
+        if (!lists && !_continues(line, name) && !_startsServing(line.text)) {
+          return false;
+        }
+      }
+      described += 1;
+    }
+    return described > 0;
+  }
+
+  /// Whether the next group after the lone line [index] holds two lines or
+  /// more.
+  static bool _groupFollows(List<String> lines, int index) {
+    for (var i = index + 1; i < lines.length; i++) {
+      if (lines[i].isEmpty) continue;
+      return i + 1 < lines.length && lines[i + 1].isNotEmpty;
+    }
+    return false;
+  }
+
   /// Whether at least two non-blank lines sit next to each other. A paste
   /// with none is double-spaced throughout, so a blank line after a line
   /// says nothing about that line being a header.
@@ -946,6 +1268,15 @@ abstract final class TextMenuSource {
     }
     return false;
   }
+}
+
+/// What a line is of the dish that a price on its own line marks (#927).
+enum _Part {
+  /// The dish's name.
+  name,
+
+  /// Its description, or a part of it.
+  description,
 }
 
 /// How a pasted line started (#282).
@@ -989,10 +1320,11 @@ final class _Line {
   /// [text] and [note] together, as the line read.
   String get whole => note.isEmpty ? text : '$text $note';
 
-  /// This line read as a dish line, not a notice (#629).
-  _Line asDish() => _Line(
+  /// This line read as a dish line, not a notice (#629), and as one with a
+  /// price when [priced] says so (#927).
+  _Line asDish({bool priced = false}) => _Line(
     text: text,
-    priced: priced,
+    priced: priced || this.priced,
     bullet: bullet,
     emphasised: emphasised,
     notice: false,

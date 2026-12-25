@@ -170,3 +170,10 @@ What is left is not this rule's to fix, but the owner may want issues for it:
 4. **Pastes with no prices**, which is every website menu here: the rule
    never runs, and 18,439 of 18,498 heading lines are read as dishes, with
    or without it.
+
+## Since then (D108, 2026-12-25)
+
+The rules measured here did not change. What changed is around them: a heading with
+nothing under it is kept as a dish that was not read, a price on its own line marks a
+dish, and in a menu without prices whose groups are each one dish, a line alone is a
+dish. The counts above were not measured again.

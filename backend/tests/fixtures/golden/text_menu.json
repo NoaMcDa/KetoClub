@@ -644,6 +644,21 @@
             {
               "description": "",
               "id": "p1",
+              "name": "Empty",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
               "name": "Steak",
               "options": [],
               "page": null,
@@ -658,11 +673,848 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "f1ca3cff",
+        "platformId": "9c71d4a0",
         "source": "scan"
       }
     },
     "text": "Empty:\nMains:\nSteak",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל\nבציפוי פירורי לחם\n98 ₪\nסטייק פרגית\nמוגש בלחמנייה\n78 ₪",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל\nבציפוי פירורי לחם\n98\nסטייק פרגית\nמוגש בלחמנייה\n78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל\nבציפוי פירורי לחם\n98 ₪\n\nסטייק פרגית\nמוגש בלחמנייה\n78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "cc140699",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון\n\nבציפוי פירורי לחם\n\n98 ₪\n\nסטייק\n\nמוגש בלחמנייה\n\n78 ₪",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל\n98 ₪\nבציפוי פירורי לחם\nסטייק פרגית\n78 ₪\nמוגש בלחמנייה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל\n98\nבציפוי פירורי לחם\n\nסטייק פרגית\n78\nמוגש בלחמנייה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "98 ₪\nסלמון בגריל\nבציפוי פירורי לחם\n78 ₪\nסטייק פרגית\nמוגש בלחמנייה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "07bc8a2e",
+        "source": "scan"
+      }
+    },
+    "text": "98 ₪\nסלמון\nבציפוי פירורי לחם\n\n78 ₪\nסטייק פרגית\nמוגש בלחמנייה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט חסה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "עם פיתה",
+              "id": "p3",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "6b6f731d",
+        "source": "scan"
+      }
+    },
+    "text": "ראשונות\nסלט יווני\n42\nסלט חסה\n38\nעיקריות:\nקבב\nעם פיתה\n78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עגבנייה, בצל",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט חסה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "מהגינה"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "מהים"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "e558a9fa",
+        "source": "scan"
+      }
+    },
+    "text": "מהגינה\n\nסלט יווני\nעגבנייה, בצל\n42\n\nסלט חסה\n38\n\nמהים\n\nדניס\n120",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "בציפוי פירורי לחם",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש בלחמנייה",
+              "id": "p2",
+              "name": "סטייק פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "8c3df342",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל 98\nבציפוי פירורי לחם\nסטייק פרגית 78\nמוגש בלחמנייה\n12",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם פירה. לא כלול בעסקית",
+              "id": "p1",
+              "name": "סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "מחירים כוללים מע\"מ",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "96458a81",
+        "source": "scan"
+      }
+    },
+    "text": "2026\nסלמון\nעם פירה. לא כלול בעסקית\n**98 ₪**\nמחירים כוללים מע\"מ\nקבב\n78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם פירה, סלט",
+              "id": "p1",
+              "name": "סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9005a72d",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון\n98\nעם פירה, סלט",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            },
+            {
+              "description": "עם פיתה",
+              "id": "p2",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "פילה סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "מרק היום",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "86b6c254",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני\n\nקבב\nעם פיתה\n\nסטייק\n\nפילה סלמון\n\nמרק היום",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            },
+            {
+              "description": "חומוס, סלט ופיתה",
+              "id": "p2",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "מרק היום",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f1ab6dab",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני\n\nקבב\nחומוס, סלט ופיתה\n\nסטייק\n\nמרק היום",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חסה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "פילה דניס",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "אסאדו",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "בריסקט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-3",
+          "name": "מהמעשנה"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "5cb11020",
+        "source": "scan"
+      }
+    },
+    "text": "ראשונות\nחסה\nסלק\n\nפילה דניס\n\nמהמעשנה\n\nאסאדו\nבריסקט",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עם פיתה",
+              "id": "p2",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "כולל צ'יפס",
+              "id": "p3",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "300 גרם",
+              "id": "p4",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "סלמון",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "מרק היום",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c58a5baa",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני 42\nקבב 62, עם פיתה\nשניצל 58, כולל צ'יפס\nסטייק 120, 300 גרם\nסלמון 98\nמרק היום 32",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Combo 10,500 points",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "672b4de6",
+        "source": "scan"
+      }
+    },
+    "text": "Combo 10,500 points\nSteak",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "מהגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            }
+          ],
+          "id": "pasted-3",
+          "name": "דגים"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "26493694",
+        "source": "scan"
+      }
+    },
+    "text": "תפריט ערב\nעיקריות\nדגים\nסלמון בגריל\nמהגריל:",
     "uncategorisedName": "Pasted menu"
   },
   {
@@ -1473,6 +2325,21 @@
             {
               "description": "",
               "id": "p1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0,
+              "unsure": true
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
               "name": "Tuna",
               "options": [],
               "page": null,
@@ -1487,7 +2354,7 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "49641d0d",
+        "platformId": "f9a4905f",
         "source": "scan"
       }
     },
