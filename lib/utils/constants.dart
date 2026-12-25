@@ -4295,15 +4295,16 @@ final RegExp pastedPricePrefix = RegExp(
 /// and splits there only when a letter stands before it and a letter or
 /// an opening bracket starts what follows. Two or three digits, after
 /// whitespace, with an optional currency on either side, then a
-/// separator (a run of `-`, an en or em dash, `:` or `|`) or whitespace.
+/// separator (a run of `-`, an en or em dash, `:` or `|`, or a comma that
+/// is no thousands mark: `קבב 62, עם פיתה`, #928) or whitespace.
 /// A number followed by a unit ([pastedQuantityUnitSource]: `300 גרם`,
 /// `12 שנה`, `30 ס"מ`) is a quantity, not a price, and stays.
 final RegExp pastedInlinePrice = RegExp(
   r'(?<=\S)\s+(?:'
   '$priceCurrencySource'
-  r'\s*)?\d{2,3}(?:[.,]\d{1,2})?(?![\d.,/])(?:\s*'
+  r'\s*)?\d{2,3}(?:[.,]\d{1,2})?(?![\d./]|,\d)(?:\s*'
   '$priceCurrencySource'
-  r')?(?:\s*[-–—:|]+\s*|\s+)'
+  r')?(?:\s*(?:[-–—:|]+|,(?!\d))\s*|\s+)'
   '(?!(?:$pastedQuantityUnitSource)'
   r'(?:\s|[.,)\x27"״׳]|$))(?=\S)',
   caseSensitive: false,
@@ -4363,6 +4364,12 @@ const List<String> servingLineWords = <String>[
   'מוגשים',
   'מוגשות',
   'בליווי',
+  // No dish's name starts with one of these (#927).
+  'עם',
+  'בציפוי',
+  'בתוספת',
+  'ברוטב',
+  'with',
   'served',
   'comes with',
   // R5: what may be asked of the dish above ([noticeLineWordsHe]).

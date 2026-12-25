@@ -1666,6 +1666,11 @@ const String _pastedMarkup =
     '<ſcript>x</script> Tuna <5g carbs 40\n'
     '<span class="dish">Salmon</span>  &  <em>rice</em> 75';
 
+/// Prices with a comma after them (#928).
+const String _pastedCommaPrices =
+    "סלט יווני 42\nקבב 62, עם פיתה\nשניצל 58, כולל צ'יפס\n"
+    'סטייק 120, 300 גרם\nסלמון 98\nמרק היום 32';
+
 /// `TextMenuSource.parse` inputs, lifted from `text_menu_source_test.dart`
 /// and extended with the regex edges a Python port could read
 /// differently (`\d`, `\s`, line breaks, `\p{Ll}`).
@@ -1684,6 +1689,27 @@ const List<String> pastedTexts = <String>[
   'Steak\nSalmon\n\nDessert\n\n',
   'Steak\n\nSalmon\n\nTuna',
   'Empty:\nMains:\nSteak',
+  // Prices on lines of their own, in each order and spacing (#927).
+  'סלמון בגריל\nבציפוי פירורי לחם\n98 ₪\nסטייק פרגית\nמוגש בלחמנייה\n78 ₪',
+  'סלמון בגריל\nבציפוי פירורי לחם\n98\nסטייק פרגית\nמוגש בלחמנייה\n78',
+  'סלמון בגריל\nבציפוי פירורי לחם\n98 ₪\n\nסטייק פרגית\nמוגש בלחמנייה\n78',
+  'סלמון\n\nבציפוי פירורי לחם\n\n98 ₪\n\nסטייק\n\nמוגש בלחמנייה\n\n78 ₪',
+  'סלמון בגריל\n98 ₪\nבציפוי פירורי לחם\nסטייק פרגית\n78 ₪\nמוגש בלחמנייה',
+  'סלמון בגריל\n98\nבציפוי פירורי לחם\n\nסטייק פרגית\n78\nמוגש בלחמנייה',
+  '98 ₪\nסלמון בגריל\nבציפוי פירורי לחם\n78 ₪\nסטייק פרגית\nמוגש בלחמנייה',
+  '98 ₪\nסלמון\nבציפוי פירורי לחם\n\n78 ₪\nסטייק פרגית\nמוגש בלחמנייה',
+  'ראשונות\nסלט יווני\n42\nסלט חסה\n38\nעיקריות:\nקבב\nעם פיתה\n78',
+  'מהגינה\n\nסלט יווני\nעגבנייה, בצל\n42\n\nסלט חסה\n38\n\nמהים\n\nדניס\n120',
+  'סלמון בגריל 98\nבציפוי פירורי לחם\nסטייק פרגית 78\nמוגש בלחמנייה\n12',
+  '2026\nסלמון\nעם פירה. לא כלול בעסקית\n**98 ₪**\nמחירים כוללים מע"מ\nקבב\n78',
+  'סלמון\n98\nעם פירה, סלט',
+  // No dish is lost (#928).
+  'סלט יווני\n\nקבב\nעם פיתה\n\nסטייק\n\nפילה סלמון\n\nמרק היום',
+  'סלט יווני\n\nקבב\nחומוס, סלט ופיתה\n\nסטייק\n\nמרק היום',
+  'ראשונות\nחסה\nסלק\n\nפילה דניס\n\nמהמעשנה\n\nאסאדו\nבריסקט',
+  _pastedCommaPrices,
+  'Combo 10,500 points\nSteak',
+  'תפריט ערב\nעיקריות\nדגים\nסלמון בגריל\nמהגריל:',
   'A:\nSteak\nB:\nSalmon',
   _pastedWrapped,
   'סלמון על הגריל\n- עם ירקות\nסלט קיסר',

@@ -223,12 +223,26 @@ void main() {
         expect(_names(menu), ['Steak', 'Salmon', 'Tuna']);
       });
 
-      test('a header with no dishes under it makes no category', () {
+      test('a header with nothing under it is an unsure dish (#928)', () {
         // Act
-        final menu = _parse('Empty:\nMains:\nSteak');
+        final menu = _parse('From the grill:\nMains:\nSteak\nLast one:');
 
         // Assert
-        expect([for (final c in menu.categories) c.name], ['Mains']);
+        expect(_names(menu), ['From the grill', 'Steak', 'Last one']);
+        expect(
+          [for (final dish in menu.allDishes) dish.unsure],
+          [true, false, true],
+        );
+        expect(menu.categories.last.name, 'Mains');
+      });
+
+      test('a section name or a title with nothing under it is dropped', () {
+        // Act
+        final menu = _parse('תפריט ערב\nעיקריות\nדגים\nסלמון בגריל');
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל']);
+        expect([for (final c in menu.categories) c.name], ['דגים']);
       });
 
       test('a header ids each category apart', () {
@@ -1508,6 +1522,182 @@ void main() {
           'סלטים',
           'סלט יווני',
           'רטבים',
+        ]);
+      });
+    });
+
+    group('a price on its own line (#927)', () {
+      const salmon = 'סלמון בגריל';
+      const crumbs = 'בציפוי פירורי לחם';
+      const chicken = 'סטייק פרגית';
+      const bun = 'מוגש בלחמנייה';
+
+      for (final (layout, text) in <(String, String)>[
+        ('with a sign', '$salmon\n$crumbs\n98 ₪\n$chicken\n$bun\n78 ₪'),
+        ('without one', '$salmon\n$crumbs\n98\n$chicken\n$bun\n78'),
+        (
+          'with a blank line between dishes',
+          '$salmon\n$crumbs\n98 ₪\n\n$chicken\n$bun\n78 ₪',
+        ),
+        (
+          'with a blank line between all lines',
+          '$salmon\n\n$crumbs\n\n98 ₪\n\n$chicken\n\n$bun\n\n78 ₪',
+        ),
+        (
+          'before the description',
+          '$salmon\n98 ₪\n$crumbs\n$chicken\n78 ₪\n$bun',
+        ),
+        (
+          'before the description, with a blank line between dishes',
+          '$salmon\n98\n$crumbs\n\n$chicken\n78\n$bun',
+        ),
+        (
+          'before the description, with blank lines everywhere',
+          '$salmon\n\n98 ₪\n\n$crumbs\n\n$chicken\n\n78 ₪\n\n$bun',
+        ),
+        ('before the name', '98 ₪\n$salmon\n$crumbs\n78 ₪\n$chicken\n$bun'),
+        (
+          'before the name, with a blank line between dishes',
+          '98 ₪\n$salmon\n$crumbs\n\n78 ₪\n$chicken\n$bun',
+        ),
+      ]) {
+        test('$layout gives two dishes with their descriptions', () {
+          // Act
+          final menu = _parse(text);
+
+          // Assert
+          expect(_names(menu), [salmon, chicken]);
+          expect(
+            [for (final dish in menu.allDishes) dish.description],
+            [crumbs, bun],
+          );
+        });
+      }
+
+      test('headings stay headings, and a dish may have no description', () {
+        // Act
+        final tight = _parse(
+          'ראשונות\nסלט יווני\n42\nסלט חסה\n38\nעיקריות:\nקבב\nעם פיתה\n78',
+        );
+        final spaced = _parse(
+          'מהגינה\n\nסלט יווני\nעגבנייה, מלפפון ובצל\n42\n\nסלט חסה\n38\n\n'
+          'מהמעשנה\n\nאסאדו\n120',
+        );
+
+        // Assert
+        expect(
+          [for (final c in tight.categories) c.name],
+          ['ראשונות', 'עיקריות'],
+        );
+        expect(_names(tight), ['סלט יווני', 'סלט חסה', 'קבב']);
+        expect(tight.allDishes.last.description, 'עם פיתה');
+        expect(
+          [for (final c in spaced.categories) c.name],
+          ['מהגינה', 'מהמעשנה'],
+        );
+        expect(_names(spaced), ['סלט יווני', 'סלט חסה', 'אסאדו']);
+      });
+
+      test('a notice or a year between the lines changes nothing', () {
+        // Act
+        final menu = _parse(
+          '2026\n$salmon\n$crumbs. לא כלול בעסקית\n98 ₪\n'
+          'מחירים כוללים מע"מ\n$chicken\n$bun\n78 ₪',
+        );
+
+        // Assert
+        final dishes = {
+          for (final dish in menu.allDishes) dish.name: dish.description,
+        };
+        expect(dishes[salmon], '$crumbs. לא כלול בעסקית');
+        expect(dishes[chicken], bun);
+      });
+
+      test('lone numbers among priced lines are ignored', () {
+        // Act: a page number under a menu with its prices on the line.
+        final menu = _parse('$salmon 98\n$crumbs\n$chicken 78\n$bun\n12');
+
+        // Assert
+        expect(_names(menu), [salmon, chicken]);
+        expect(menu.allDishes.first.description, crumbs);
+      });
+    });
+
+    group('no dish is lost (#928)', () {
+      test('dishes between blank lines, one with a description', () {
+        for (final description in [
+          'עם פיתה',
+          'חומוס, סלט ופיתה',
+          'מנה גדולה וטעימה מאוד של הבית',
+        ]) {
+          // Act
+          final menu = _parse(
+            'סלט יווני\n\nקבב\n$description\n\nסטייק\n\nפילה סלמון\n\nמרק היום',
+          );
+
+          // Assert: the first may still be a heading, so it is unsure.
+          expect(_names(menu), [
+            'סלט יווני',
+            'קבב',
+            'סטייק',
+            'פילה סלמון',
+            'מרק היום',
+          ]);
+          expect(menu.categories, hasLength(1));
+          expect(menu.allDishes.elementAt(1).description, description);
+          expect(
+            [for (final dish in menu.allDishes) dish.unsure],
+            [true, false, false, false, false],
+          );
+        }
+      });
+
+      test('lone lines over lists of dishes are headings', () {
+        // Act
+        final menu = _parse('מהמעשנה\n\nאסאדו\nבריסקט\n\nמהים\n\nדניס\nלברק');
+
+        // Assert
+        expect([for (final c in menu.categories) c.name], ['מהמעשנה', 'מהים']);
+        expect(_names(menu), ['אסאדו', 'בריסקט', 'דניס', 'לברק']);
+      });
+
+      test('two lone lines over a list keep the first as an unsure dish', () {
+        // Act
+        final menu = _parse(
+          'ראשונות\nחסה\nסלק\n\nפילה דניס\n\nמהמעשנה\n\nאסאדו\nבריסקט',
+        );
+
+        // Assert
+        expect(_names(menu), ['חסה', 'סלק', 'פילה דניס', 'אסאדו', 'בריסקט']);
+        expect(menu.allDishes.elementAt(2).unsure, isTrue);
+        expect(menu.categories.last.name, 'מהמעשנה');
+      });
+
+      test('a price before a comma is a price', () {
+        // Act
+        final menu = _parse(
+          "סלט יווני 42\nקבב 62, עם פיתה\nשניצל 58, כולל צ'יפס\n"
+          'סטייק 120, 300 גרם\nפילה סלמון 98\nמרק היום 32',
+        );
+
+        // Assert
+        expect(
+          {for (final dish in menu.allDishes) dish.name: dish.description},
+          {
+            'סלט יווני': '',
+            'קבב': 'עם פיתה',
+            'שניצל': "כולל צ'יפס",
+            'סטייק': '300 גרם',
+            'פילה סלמון': '',
+            'מרק היום': '',
+          },
+        );
+      });
+
+      test('a comma inside a number is no separator', () {
+        expect(_names(_parse('Combo 10,500 points\nSteak')), [
+          'Combo 10,500 points',
+          'Steak',
         ]);
       });
     });

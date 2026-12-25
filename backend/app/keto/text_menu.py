@@ -324,8 +324,8 @@ QUANTITY_UNIT_SOURCE: Final = (
 
 INLINE_PRICE_SOURCE: Final = (
     rf"(?<={NOT_WS}){WS}+(?:{CURRENCY_SOURCE}{WS}*)?"
-    rf"[0-9]{{2,3}}(?:[.,][0-9]{{1,2}})?(?![0-9.,/])"
-    rf"(?:{WS}*{CURRENCY_SOURCE})?(?:{WS}*[-–—:|]+{WS}*|{WS}+)"
+    rf"[0-9]{{2,3}}(?:[.,][0-9]{{1,2}})?(?![0-9./]|,[0-9])"
+    rf"(?:{WS}*{CURRENCY_SOURCE})?(?:{WS}*(?:[-–—:|]+|,(?![0-9])){WS}*|{WS}+)"
     rf"(?!(?:{QUANTITY_UNIT_SOURCE})(?:{WS}|[.,)\x27"
     '"'
     rf"״׳]|\Z))(?={NOT_WS})"
@@ -478,15 +478,24 @@ def _split_notice(text: str) -> tuple[str, str] | None:
     return None
 
 
+_QUANTITY: Final = regex.compile(
+    rf"[0-9]+{WS}*(?:{QUANTITY_UNIT_SOURCE})(?![\p{{L}}0-9])"
+)
+"""A weight or a count that says how much of a dish there is (#928)."""
+
+
 def _split_inline_price(text: str) -> tuple[str, str] | None:
     """Dart ``_splitInlinePrice`` (R5): a line with no price at either end,
     split at a price in its middle into the dish's name and the words after
-    it, or ``None``. The words must start with two letters or ``(``."""
+    it, or ``None``. The words must start with two letters, ``(``, or a
+    weight or a count (``300 גרם``, #928)."""
     for price in _INLINE_PRICE.finditer(text):
         name = dart_trim(text[: price.start()])
         rest = dart_trim(text[price.end() :])
-        describes = rest.startswith("(") or (
-            len(rest) >= 2 and _is_letter(rest[0]) and _is_letter(rest[1])
+        describes = (
+            rest.startswith("(")
+            or (len(rest) >= 2 and _is_letter(rest[0]) and _is_letter(rest[1]))
+            or _QUANTITY.match(rest) is not None
         )
         if has_letter(name) and describes:
             return name, rest
@@ -566,6 +575,13 @@ def parse(
     ]
     blank_rule_on = _has_adjacent_lines(lines)
     every = [_read(line) for line in lines]
+    parts = _parts_by_own_prices(lines, every)
+    for index, part in parts.items():
+        line = every[index]
+        assert line is not None
+        every[index] = replace(
+            line, notice=False, priced=line.priced or part == _PART_NAME
+        )
     if _is_one_word(every):
         return None
     # A serving sentence straight under a priced dish describes it, even
@@ -597,6 +613,9 @@ def parse(
     symbols_head = priced_paste and _symbols_head(read)
     lists_bare = priced_paste and _lists_bare(read)
     describes_on_one_line = priced_paste and _describes_on_one_line(read)
+    groups_are_dishes = (
+        not priced_paste and blank_rule_on and _groups_are_dishes(lines, read)
+    )
     max_words = vocabulary().pasted.pasted_header_max_words
 
     categories: list[MenuCategory] = []
@@ -609,9 +628,41 @@ def parse(
     orderable = 0
     can_continue = False
     dish_line: _Line | None = None
+    # The last header, while nothing stands under it.
+    empty_header: str | None = None
+
+    def keep_empty_header() -> None:
+        """A header with nothing under it goes back to the dishes before it."""
+        nonlocal empty_header, dish_count
+        header = empty_header
+        empty_header = None
+        if header is None or is_section_name(header) or dish_count >= max_dishes:
+            return
+        dish_count += 1
+        dish = Dish(
+            id=f"p{dish_count}",
+            name=header,
+            description="",
+            price=0.0,
+            options=[],
+            unsure=True,
+        )
+        if not categories:
+            categories.append(
+                MenuCategory(
+                    id=_UNCATEGORISED_ID, name=uncategorised_name, dishes=[dish]
+                )
+            )
+            return
+        last = categories.pop()
+        categories.append(
+            MenuCategory(id=last.id, name=last.name, dishes=[*last.dishes, dish])
+        )
 
     def start_category(name: str) -> None:
         nonlocal category_id, category_name, dishes, header_count, can_continue
+        nonlocal empty_header
+        keep_empty_header()
         if dishes:
             categories.append(
                 MenuCategory(id=category_id, name=category_name, dishes=dishes)
@@ -620,6 +671,7 @@ def parse(
         header_count += 1
         category_id = f"{_UNCATEGORISED_ID}-{header_count}"
         category_name = _heading_name(name)
+        empty_header = category_name
         can_continue = False
 
     def describe(part: str) -> None:
@@ -633,8 +685,26 @@ def parse(
                 else f"{last.description} {part}",
                 price=0.0,
                 options=[],
+                unsure=last.unsure,
             )
         )
+
+    def add_dish(line: _Line, *, unsure: bool = False) -> None:
+        nonlocal empty_header, dish_count, can_continue, dish_line
+        empty_header = None
+        dish_count += 1
+        dishes.append(
+            Dish(
+                id=f"p{dish_count}",
+                name=line.text,
+                description=line.note,
+                price=0.0,
+                options=[],
+                unsure=unsure,
+            )
+        )
+        can_continue = True
+        dish_line = line
 
     for index, raw in enumerate(lines):
         if not raw:
@@ -648,6 +718,15 @@ def parse(
             continue
         cleaned = line.text
 
+        role = parts.get(index)
+        if role == _PART_NAME:
+            orderable += 1
+            add_dish(line)
+            continue
+        if role == _PART_DESCRIPTION and dishes:
+            describe(line.whole)
+            continue
+
         if cleaned.endswith(":"):
             name = dart_trim(cleaned[:-1])
             if name:
@@ -656,18 +735,7 @@ def parse(
         if line.notice:
             # A dish of this section, which ``dish_kind_of`` reads as a
             # notice by the same test. A line may join it as any dish.
-            dish_count += 1
-            dishes.append(
-                Dish(
-                    id=f"p{dish_count}",
-                    name=cleaned,
-                    description=line.note,
-                    price=0.0,
-                    options=[],
-                )
-            )
-            can_continue = True
-            dish_line = line
+            add_dish(line)
             continue
         if line.emphasised and not line.priced:
             start_category(cleaned)
@@ -682,6 +750,9 @@ def parse(
             continue
 
         above = dish_line
+        if groups_are_dishes and can_continue and above is not None and not line.priced:
+            describe(line.whole)
+            continue
         if (
             can_continue
             and above is not None
@@ -732,26 +803,24 @@ def parse(
         # A line that carried a price is a dish, never a header (#696).
         if (
             blank_rule_on
+            and not groups_are_dishes
             and not line.priced
             and _is_short_header(cleaned, lines, index)
         ):
             start_category(cleaned)
             continue
 
-        dish_count += 1
         orderable += 1
-        dishes.append(
-            Dish(
-                id=f"p{dish_count}",
-                name=cleaned,
-                description=line.note,
-                price=0.0,
-                options=[],
-            )
+        add_dish(
+            line,
+            unsure=(
+                groups_are_dishes
+                and _is_short_header(cleaned, lines, index)
+                and _group_follows(lines, index)
+            ),
         )
-        can_continue = True
-        dish_line = line
 
+    keep_empty_header()
     if dishes:
         categories.append(
             MenuCategory(id=category_id, name=category_name, dishes=dishes)
@@ -771,6 +840,237 @@ def parse(
         fetched_at=fetched_at,
         categories=categories,
     )
+
+
+_PART_NAME: Final = "name"
+_PART_DESCRIPTION: Final = "description"
+
+_CURRENCY_SIGN: Final = re.compile(CURRENCY_SOURCE, re.IGNORECASE | re.ASCII)
+_BARE_PRICE: Final = re.compile("(?<![0-9])[0-9]{2,3}(?![0-9])")
+
+
+def _is_own_price(line: str) -> bool:
+    """Dart ``_isOwnPrice`` (#927): ``line`` is a price and nothing else, a
+    bare number only when it has two or three digits."""
+    text = dart_trim(line.replace("*", ""))
+    price = _PRICE_SUFFIX.search(text)
+    return (
+        price is not None
+        and not has_letter_or_digit(text[: price.start()] + text[price.end() :])
+        and (
+            _CURRENCY_SIGN.search(text) is not None
+            or _BARE_PRICE.search(text) is not None
+        )
+    )
+
+
+def _parts_by_own_prices(lines: list[str], every: list[_Line | None]) -> dict[int, str]:
+    """Dart ``_partsByOwnPrices`` (#927): what each line is of the dish that
+    a price on its own line marks, by the line's index; nothing unless more
+    prices stand alone than inside a line."""
+    own = [
+        index
+        for index, line in enumerate(lines)
+        if every[index] is None and line and _is_own_price(line)
+    ]
+    inline = sum(1 for line in every if line is not None and line.priced)
+    if len(own) <= inline:
+        return {}
+    is_own = set(own)
+    parts: dict[int, str] = {}
+
+    def between(start: int, end: int) -> list[int]:
+        """The unpriced lines from ``start`` up to ``end``, after the last
+        priced one."""
+        found: list[int] = []
+        for index in range(start, end):
+            line = every[index]
+            if line is None:
+                continue
+            if line.priced:
+                found.clear()
+            elif not line.notice or _starts_serving(line.text):
+                found.append(index)
+        return found
+
+    def name_first(found: list[int]) -> None:
+        """The first line that is no heading is the name, the rest describe
+        it."""
+        start = 0
+        while start < len(found) - 1 and _heads_own_price(every, found[start]):
+            start += 1
+        for place in range(start, len(found)):
+            if place > start and _heads_own_price(every, found[place]):
+                break
+            parts[found[place]] = _PART_NAME if place == start else _PART_DESCRIPTION
+
+    def describe_with(found: list[int]) -> None:
+        for index in found:
+            if _heads_own_price(every, index):
+                break
+            parts[index] = _PART_DESCRIPTION
+
+    def prices_in(start: int, end: int) -> list[int]:
+        return [index for index in range(start, end) if index in is_own]
+
+    groups = _groups(lines)
+    texts = 0
+    priced = 0
+    whole = True
+    for start, end in groups:
+        prices = len(prices_in(start, end))
+        found = bool(between(start, end))
+        if prices == 0:
+            texts += found
+            continue
+        priced += 1
+        if prices > 1 or not found:
+            whole = False
+    if whole and (priced == 1 or texts < priced):
+        for start, end in groups:
+            in_group = prices_in(start, end)
+            if not in_group:
+                continue
+            above = between(start, in_group[0])
+            below = between(in_group[0] + 1, end)
+            name_first(above or below)
+            # One price in all does not say whether the line under it
+            # describes the dish or is the next one.
+            if (
+                above
+                and below
+                and (priced > 1 or _describes_dish(_text(every, below[0])))
+            ):
+                describe_with(below)
+        return parts
+
+    runs = [between(0, own[0])]
+    runs += [
+        between(price + 1, own[place + 1] if place + 1 < len(own) else len(lines))
+        for place, price in enumerate(own)
+    ]
+    if not runs[0]:
+        for run in runs[1:]:
+            name_first(run)
+    elif _describes_after_price(every, runs):
+        for place, run in enumerate(runs):
+            if not run:
+                continue
+            if place == len(runs) - 1:
+                describe_with(run)
+                continue
+            if place > 0:
+                describe_with(run[:-1])
+            parts[run[-1]] = _PART_NAME
+    else:
+        for run in runs[:-1]:
+            name_first(run)
+    return parts
+
+
+def _text(every: list[_Line | None], index: int) -> str:
+    """The text of line ``index``, which was read."""
+    line = every[index]
+    assert line is not None
+    return line.text
+
+
+def _describes_after_price(every: list[_Line | None], runs: list[list[int]]) -> bool:
+    """Dart ``_describesAfterPrice`` (#927): whether the lines before,
+    between and after the prices read name, price, description, rather than
+    name, description, price."""
+
+    def describes(index: int) -> bool:
+        return _describes_dish(_text(every, index))
+
+    inner = runs[1:-1]
+    last = runs[-1]
+    score = 0
+    if last and (describes(last[0]) or any(len(run) > 1 for run in inner)):
+        score += 1
+    if sum(1 for index in runs[0] if not _heads_own_price(every, index)) > 1:
+        score -= 1
+    for run in inner:
+        if len(run) < 2:
+            continue
+        score += describes(run[0])
+        score -= describes(run[-1])
+    return score > 0
+
+
+def _describes_dish(text: str) -> bool:
+    """Dart ``_describesDish``: whether ``text`` reads as what is in a dish,
+    not as a name: a serving sentence, a list, or more words than a name."""
+    return (
+        _starts_serving(text)
+        or "," in text
+        or len(_WHITESPACE.split(text)) > vocabulary().pasted.pasted_header_max_words
+    )
+
+
+def _heads_own_price(every: list[_Line | None], index: int) -> bool:
+    """Dart ``_headsOwnPrice``: whether line ``index`` says itself that it is
+    a heading (``דגים:``, ``Starters``)."""
+    text = _text(every, index)
+    return (
+        text.endswith(":")
+        or is_section_name(text)
+        or _heads_its_dishes(text, every, index)
+    )
+
+
+def _groups(lines: list[str]) -> list[tuple[int, int]]:
+    """Dart ``_groups``: the runs of ``lines`` with no blank line in them, as
+    the first index and the one after the last."""
+    groups: list[tuple[int, int]] = []
+    start = 0
+    for index in range(len(lines) + 1):
+        if index < len(lines) and lines[index]:
+            continue
+        if index > start:
+            groups.append((start, index))
+        start = index + 1
+    return groups
+
+
+def _groups_are_dishes(lines: list[str], read: list[_Line | None]) -> bool:
+    """Dart ``_groupsAreDishes`` (#928): whether every group of lines in a
+    paste without prices is one dish and what describes it."""
+    described = 0
+    for start, end in _groups(lines):
+        if end - start < 2:
+            continue
+        name = read[start]
+        if (
+            name is None
+            or name.emphasised
+            or name.bullet != _BULLET_NONE
+            or not _is_header_shaped(name.text)
+            or _heads_own_price(read, start)
+        ):
+            return False
+        for index in range(start + 1, end):
+            line = read[index]
+            if line is None or line.priced:
+                return False
+            lists = (
+                end - start == 2
+                and line.bullet == _BULLET_NONE
+                and _describes_dish(line.text)
+            )
+            if not (lists or _continues(line, name) or _starts_serving(line.text)):
+                return False
+        described += 1
+    return described > 0
+
+
+def _group_follows(lines: list[str], index: int) -> bool:
+    """Dart ``_groupFollows``: whether the next group after the lone line
+    ``index`` holds two lines or more."""
+    for later in range(index + 1, len(lines)):
+        if lines[later]:
+            return later + 1 < len(lines) and bool(lines[later + 1])
+    return False
 
 
 def _has_adjacent_lines(lines: list[str]) -> bool:
@@ -1063,15 +1363,23 @@ def heads_its_dishes(text: str, following: str, *, or_any: bool = False) -> bool
     return or_any or singular in normalise(following).split(" ")
 
 
+def _next_read(read: list[_Line | None], index: int) -> _Line | None:
+    """The next line after ``index`` that was read. It copies nothing, so a
+    long paste is read in linear time."""
+    for later in range(index + 1, len(read)):
+        line = read[later]
+        if line is not None:
+            return line
+    return None
+
+
 def _heads_its_dishes(text: str, read: list[_Line | None], index: int) -> bool:
     """Dart ``_headsItsDishes`` (#621): whether ``text``, unpriced line
     ``index``, is a plural section name that is also a dish's (``סלטים``)
     and the next line read is one of its dishes, holding the singular as a
     word (``סלט יווני``). With no line after it, it is a dish."""
-    for later in read[index + 1 :]:
-        if later is not None:
-            return heads_its_dishes(text, later.text)
-    return False
+    later = _next_read(read, index)
+    return later is not None and heads_its_dishes(text, later.text)
 
 
 def _may_head(read: list[_Line | None], index: int) -> bool:
@@ -1085,10 +1393,8 @@ def _may_head(read: list[_Line | None], index: int) -> bool:
         return True
     if line.bullet != _BULLET_SYMBOL:
         return False
-    for later in read[index + 1 :]:
-        if later is not None:
-            return later.bullet == _BULLET_NONE
-    return True
+    later = _next_read(read, index)
+    return later is None or later.bullet == _BULLET_NONE
 
 
 def _symbols_head(read: list[_Line | None]) -> bool:
@@ -1109,7 +1415,5 @@ def _symbols_head(read: list[_Line | None]) -> bool:
 
 def _next_is_priced(read: list[_Line | None], index: int) -> bool:
     """Whether the next line after ``index`` that was read is priced."""
-    for later in read[index + 1 :]:
-        if later is not None:
-            return later.priced
-    return False
+    later = _next_read(read, index)
+    return later is not None and later.priced

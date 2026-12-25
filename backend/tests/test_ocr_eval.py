@@ -185,14 +185,13 @@ def test_reflowed_prices_let_the_parser_attach_hebrew_descriptions() -> None:
     text = (
         "סלט ירוק\nעגבניות ומלפפון\n42\nדג על הגריל\nלימון ועשבים\n88\nמרק\nירקות\n30"
     )
-    loose = parse_text(text)
-    assert len(loose) == 6  # each description read as a dish of its own
-    reflowed = parse_text(reflow_prices(text))
-    assert [(d.name, d.description) for d in reflowed] == [
-        ("סלט ירוק", "עגבניות ומלפפון"),
-        ("דג על הגריל", "לימון ועשבים"),
-        ("מרק", "ירקות"),
-    ]
+    # The parser does it itself since #927, so the repair changes nothing.
+    for pasted in (text, reflow_prices(text)):
+        assert [(d.name, d.description) for d in parse_text(pasted)] == [
+            ("סלט ירוק", "עגבניות ומלפפון"),
+            ("דג על הגריל", "לימון ועשבים"),
+            ("מרק", "ירקות"),
+        ]
 
 
 # --- truth --------------------------------------------------------------------
