@@ -239,23 +239,23 @@ differ "the app on, the server off" "KETOCLUB_DIET_PREFERENCES is true but" "${a
 differ "a value that is neither on nor off" \
   "KETOCLUB_DIET_PREFERENCES must be true" KETOCLUB_DIET_PREFERENCES=yes
 differ "an engine that does not exist" "FACTS_ENGINE must be model" FACTS_ENGINE=on
-photos=(KETOCLUB_PHOTOS_PROVIDER=Anthropic FACTS_ENGINE=photos FACTS_MODEL="${model}")
+photos=(KETOCLUB_PHOTOS_PROVIDER=Google FACTS_ENGINE=photos)
 agree "photographs in both, no preferences" "${photos[@]}"
-agree "photographs and the preferences" "${app[@]}" "${photos[@]}" FACTS_ENGINE=model+photos
+agree "photographs and the preferences, each with its own company" "${app[@]}" "${server[@]}" "${photos[@]}" FACTS_ENGINE=model+photos
 differ "photographs on the server only" "FACTS_ENGINE is photos but KETOCLUB_PHOTOS_PROVIDER" \
-  FACTS_ENGINE=photos FACTS_MODEL="${model}"
+  FACTS_ENGINE=photos
 differ "photographs on the server only, with the preferences" \
   "FACTS_ENGINE is model.photos but KETOCLUB_PHOTOS_PROVIDER" \
   "${app[@]}" "${server[@]}" FACTS_ENGINE=model+photos
-differ "photographs in the app only" "KETOCLUB_PHOTOS_PROVIDER is 'Anthropic' but" \
-  KETOCLUB_PHOTOS_PROVIDER=Anthropic
+differ "photographs in the app only" "KETOCLUB_PHOTOS_PROVIDER is 'Google' but" \
+  KETOCLUB_PHOTOS_PROVIDER=Google
 differ "photographs in the app and dishes on the server" \
-  "KETOCLUB_PHOTOS_PROVIDER is 'Anthropic' but FACTS_ENGINE is model," \
-  "${app[@]}" "${server[@]}" KETOCLUB_PHOTOS_PROVIDER=Anthropic
-differ "another company for the photographs" "KETOCLUB_PHOTOS_PROVIDER must be Anthropic" \
-  "${photos[@]}" KETOCLUB_PHOTOS_PROVIDER=Google
-differ "a model that was not measured on photographs" "FACTS_MODEL is .*not measured" \
-  "${photos[@]}" FACTS_MODEL=gpt-6-luna KETOCLUB_PHOTOS_PROVIDER=OpenAI
+  "KETOCLUB_PHOTOS_PROVIDER is 'Google' but FACTS_ENGINE is model," \
+  "${app[@]}" "${server[@]}" KETOCLUB_PHOTOS_PROVIDER=Google
+differ "another company for the photographs" "KETOCLUB_PHOTOS_PROVIDER must be Google" \
+  "${photos[@]}" KETOCLUB_PHOTOS_PROVIDER=Anthropic
+differ "no model for the dishes beside the photographs" "FACTS_MODEL must be a name" \
+  "${app[@]}" "${photos[@]}" FACTS_ENGINE=model+photos
 differ "the preferences with a server that reads photographs only" \
   "KETOCLUB_DIET_PREFERENCES is true but" "${app[@]}" "${photos[@]}"
 agree "the sync on in both" KETOCLUB_HISTORY_SYNC=true HISTORY_SYNC=true

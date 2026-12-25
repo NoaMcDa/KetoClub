@@ -1138,6 +1138,17 @@ void main() {
 
       expect(sure.toJson().containsKey('unsure'), isFalse);
       expect(Dish.tryFrom(unsure.toJson()), unsure);
+      expect(sure.toJson().containsKey('copied'), isFalse);
+      const copied = Dish(
+        id: 'd1',
+        name: 'Soup',
+        description: '',
+        price: 0,
+        options: <DishOption>[],
+        copied: true,
+      );
+      expect(Dish.tryFrom(copied.toJson()), copied);
+      expect(copied, isNot(sure));
       expect(Dish.tryFrom(sure.toJson()), sure);
       expect(unsure, isNot(sure));
       expect(

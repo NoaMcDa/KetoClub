@@ -231,9 +231,9 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
-        // Read off a hard photograph (D107): beside the verdict and on a
-        // dish that was not read alike.
-        if (dish.unsure) ...[
+        // Copied off a photograph by a model (D107): beside the verdict and
+        // on a dish that was not read alike.
+        if (dish.unsure || dish.copied) ...[
           const SizedBox(height: 6),
           Row(
             key: const ValueKey('dishCardUnsure'),
@@ -247,7 +247,7 @@ class _DishCardState extends State<DishCard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  l10n.dishCardUnsure,
+                  dish.unsure ? l10n.dishCardUnsure : l10n.dishCardCopied,
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
                 ),
               ),

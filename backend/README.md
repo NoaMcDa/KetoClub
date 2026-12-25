@@ -334,12 +334,15 @@ dishes=<n> outcome=<...>`, carries counts only, never a word read from a page.
 
 **Hard photos copied by a paid model (D107). Off by default.** With `FACTS_ENGINE`
 `photos` or `model+photos`, a photo that Tesseract struggled with
-(`app/reading/struggled.py`) goes to the model that `FACTS_MODEL` names. The model
-copies the dishes, and they are judged as above. It is sent only when the body has
+(`app/reading/struggled.py`) goes to the one model with
+`reads_photos` in `app/facts_model/prices.json`, through the server's own project (D75).
+`FACTS_MODEL` does not choose it. The model copies the dishes, and they are judged as
+above. It is sent only when the body has
 `"provider"`, the company the person agreed to, and that is the model's `company`. Any
 other body reads the photos here alone. A PDF and a photo under 600 pixels are never
-sent. The copy is checked against Tesseract's words: a dish that was not found has
-`"unsure": true` and is never `orderAsIs`. When the model gives nothing, Tesseract's
+sent. Every dish it copied has `"copied": true`, and the app says to check it on the
+menu. The copy is checked against Tesseract's words: a dish that was not found has
+`"unsure": true` too and is never `orderAsIs`. When the model gives nothing, Tesseract's
 dishes are the answer. The log line `scan photos copied=<n> used=<n> doubtful=<n>` holds
 counts only. To measure it on photos of your own, outside the repository:
 
@@ -2194,7 +2197,7 @@ the full list with defaults and descriptions.
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` (`scan`, `website`) with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
 | `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
 | `FACTS_ENGINE` | `off` | `model` lets `POST /v1/facts` ask a paid model (D64); `photos` lets `POST /v1/scan` send it hard photos (D107); `model+photos` is both. `off` answers 503 `notConfigured` and sends nothing. See "Dish facts" and "`POST /v1/scan`" |
-| `FACTS_MODEL` | unset | A `name` in `app/facts_model/prices.json`; required unless `FACTS_ENGINE=off`, and an unknown one, or for photos one that was not measured on photos (`reads_photos`), stops the server at startup. Its key is read from the environment variable the table names, never from `.env` |
+| `FACTS_MODEL` | unset | A `name` in `app/facts_model/prices.json`; required with `model` and `model+photos`, and an unknown one stops the server at startup. It does not choose who copies photos. Its key is read from the environment variable the table names, never from `.env` |
 | `FACTS_MONTHLY_BUDGET_USD` | `7.00` | The most the model may cost in a UTC calendar month, for everyone together, kept in the store. With `model+photos`, photos leave half of it to the dishes. Spent → 503 `budgetSpent`; cached menus still answer |
 | `PREDICTION_LOG_ENABLED` | `false` | `true`, with `CLASSIFIER_ENGINE=keton`, writes one document per fresh Keton answer to the store's `predictions` (#535, D47). Replaces `MONGODB_URI` |
 | `STORE_BACKEND` | `sql` | `sql` (SQLAlchemy over `DATABASE_URL`) or `firestore` (D47); see "The store" |

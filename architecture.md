@@ -1727,7 +1727,8 @@ class Dish {
   final double price;                  // major units (ILS), already converted
   final List<DishOption> options;      // "Choice of side: purée | salad"
   final int? page;                     // the scanned page it was read from (D22)
-  final bool unsure;                   // a copied photo's dish to check on the menu (D107)
+  final bool unsure;                   // copied off a photo and doubtful: never "order as it is" (D107)
+  final bool copied;                   // a model copied it off a photo: the card says to check it (D107)
 }
 
 class DishOption {
@@ -2381,7 +2382,7 @@ request.
 | D104 | [A signed-in person's history is the same on all their devices, if they switch it on](docs/decisions/D104.md) | In force; off by default. Amends D45 |
 | D105 | [New menus are counted for each account, and a code opens a pass](docs/decisions/D105.md) | In force; off by default (`MENU_PASS`); a pass's limit waits for the owner |
 | D106 | [A dish whose price was not read is still a dish](docs/decisions/D106.md) | In force; measured on drawn menus only |
-| D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off; waits for the first upload, a paid test and the owner's yes. Amends D33 and D68 |
+| D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off, with Gemini 3.1 Flash-Lite, the owner's choice; every copied dish says to check it. Waits for the first upload, a paid Google account, a paid test and the owner's yes. Amends D33 and D68 |
 
 ---
 

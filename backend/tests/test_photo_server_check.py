@@ -13,13 +13,16 @@ import pytest
 import respx
 
 from app.reading.reader import PageReader
-from tests.facts_support import KEY, MODEL, URL
+from tests.fact_bakeoff_support import ENV as KEYS
 from tests.reading_support import FakeTesseract, png
 from tests.test_scan_photos import COPY, DISHES, answered, copied, hard_page, row
 from tools import photo_server_check as tool
 from tools.facts_server_check import REPOSITORY
 
-ENV = {"ANTHROPIC_API_KEY": KEY, "TESSERACT_CMD": sys.executable}
+MODEL = "gemini-3.1-flash-lite"
+URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+KEY = KEYS["GEMINI_API_KEY"]
+ENV = {"GEMINI_API_KEY": KEY, "TESSERACT_CMD": sys.executable}
 
 
 @pytest.fixture
@@ -48,7 +51,7 @@ def _args(photos: Path, *more: str) -> list[str]:
 
 
 def _real(photos: Path, out: Path) -> list[str]:
-    limits = ("--max-usd", "0.02", "--max-requests", "5")
+    limits = ("--max-usd", "0.05", "--max-requests", "5")
     return _args(photos, "--out", str(out), *limits)
 
 
@@ -58,7 +61,7 @@ def test_a_dry_run_sends_nothing_and_says_the_most(
     assert tool.main(_args(photos, "--dry-run"), {}) == 0
     said = capsys.readouterr().out
     assert "2 photographs: 1 requests" in said
-    assert "never more than $0.0047" in said
+    assert "never more than $0.0137" in said
     assert "Nothing was sent" in said
     assert not upstream.calls
 
@@ -74,7 +77,7 @@ def test_a_dry_run_sends_nothing_and_says_the_most(
             ["--max-usd", "1", "--max-requests", "5", "--out", str(REPOSITORY / "x")],
             "outside the repository",
         ),
-        (["--model", "gpt-6-luna"], "--model must be one of: claude-haiku-5-5,"),
+        (["--model", "gpt-6-luna"], "--model must be one of: gemini-3.1-flash-lite,"),
     ],
 )
 def test_it_does_not_start_when_something_is_missing(
@@ -113,7 +116,7 @@ def test_a_run_reads_as_the_server_does_and_keeps_what_it_paid_for(
     assert route.call_count == 1
     summary: dict[str, Any] = json.loads((out / "summary.json").read_text())
     assert summary["photos"] == 2
-    assert (summary["requests"], summary["billed_usd"]) == (1, 0.00123)
+    assert (summary["requests"], summary["billed_usd"]) == (1, 0.003575)
     assert (summary["copied_by_the_model"], summary["of_them_doubtful"]) == (1, 0)
     assert summary["scores"][tool.SERVED]["found"] == 2 * len(DISHES)
     assert summary["scores"][tool.SERVED]["invented_dishes"] == 1

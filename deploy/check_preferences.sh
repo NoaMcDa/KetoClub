@@ -62,28 +62,29 @@ else
     stop "KETOCLUB_PHOTOS_PROVIDER is '${photos}' but FACTS_ENGINE is ${server}, which sends no photograph: set both or neither"
 fi
 
-# The company of the model, and whether it was measured on photographs.
-{ read -r company && read -r reads_photos; } < <(python3 -c '
+# The company of FACTS_MODEL, and that of the one model that copies photographs.
+company="" photo_company=""
+{ read -r company && read -r photo_company; } < <(python3 -c '
 import json, sys
-table = json.load(open(sys.argv[1], encoding="utf-8"))
-entry = next((e for e in table["models"] if e["name"] == sys.argv[2]), {})
-print(entry.get("company", ""))
-print(entry.get("reads_photos") is True)
+models = json.load(open(sys.argv[1], encoding="utf-8"))["models"]
+print(next((e["company"] for e in models if e["name"] == sys.argv[2]), ""))
+marked = [e["company"] for e in models if e.get("reads_photos") is True]
+print(marked[0] if len(marked) == 1 else "")
 ' "${prices}" "${FACTS_MODEL:-}")
-[[ -n "${company}" ]] ||
-  stop "FACTS_MODEL must be a name in backend/app/facts_model/prices.json; '${FACTS_MODEL:-}' is not one"
 # The server compares each name without regard to case (app/routers/facts.py
 # and app/routers/scan.py).
 if [[ "${app}" == true ]]; then
+  [[ -n "${company}" ]] ||
+    stop "FACTS_MODEL must be a name in backend/app/facts_model/prices.json; '${FACTS_MODEL:-}' is not one"
   named="${KETOCLUB_FACTS_PROVIDER:-}"
   [[ "${named,,}" == "${company,,}" ]] ||
     stop "KETOCLUB_FACTS_PROVIDER must be ${company}, the company that receives the dishes ${FACTS_MODEL} reads; it is '${named}'"
   echo "The dietary preferences are on: ${company} receives the dishes."
 fi
 if [[ -n "${photos}" ]]; then
-  [[ "${photos,,}" == "${company,,}" ]] ||
-    stop "KETOCLUB_PHOTOS_PROVIDER must be ${company}, the company that receives the photographs ${FACTS_MODEL} reads; it is '${photos}'"
-  [[ "${reads_photos}" == True ]] ||
-    stop "FACTS_MODEL is ${FACTS_MODEL}, which was not measured on photographs (reads_photos in backend/app/facts_model/prices.json)"
-  echo "Photographs of menus go to a model: ${company} receives them."
+  [[ -n "${photo_company}" ]] ||
+    stop "exactly one model in backend/app/facts_model/prices.json must have reads_photos"
+  [[ "${photos,,}" == "${photo_company,,}" ]] ||
+    stop "KETOCLUB_PHOTOS_PROVIDER must be ${photo_company}, the company that receives the photographs; it is '${photos}'"
+  echo "Photographs of menus go to a model: ${photo_company} receives them."
 fi

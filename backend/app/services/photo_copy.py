@@ -1,8 +1,10 @@
 """A scan's photographs copied by a paid model (#850, D107). Off by default.
 
 While ``FACTS_ENGINE`` is ``photos`` or ``model+photos``, ``POST /v1/scan``
-sends some photographs to the model ``FACTS_MODEL`` names, with the instructions
-that were measured (``app/facts_model/photo_prompt.md``). The model only copies
+sends some photographs to the one model the price table marks for it
+(``reads_photos``: #923), whatever ``FACTS_MODEL`` reads
+the dishes with. The instructions are the measured ones
+(``app/facts_model/photo_prompt.md``). The model only copies
 the dishes; the rules judge them, as they judge a pasted menu.
 
 **Tesseract reads every page first.** Only a page it struggled with
@@ -10,7 +12,9 @@ the dishes; the rules judge them, as they judge a pasted menu.
 server. Its answer also stands when the model gives none: the month's money is
 used up, the key is missing, the model refuses, is busy, is too slow or answers
 something else than the JSON it was asked for. Nothing is asked twice. Its words
-check the model's copy too (:mod:`app.reading.copied`).
+check the model's copy too (:mod:`app.reading.copied`). Every dish it copied is
+marked ``copied``, because this model does not say when it is unsure: the app
+tells the person to check it on the menu.
 
 **What is sent.** One photograph a request, without its metadata and turned
 upright, and the instructions: no install id, address, place or restaurant. A
@@ -49,7 +53,7 @@ from app.facts_model.photos import (
     photos_ceiling_usd,
     read_photo_copy,
 )
-from app.facts_model.prices import ModelEntry, PriceTableError
+from app.facts_model.prices import ModelEntry, load_prices, photo_reader
 from app.facts_model.providers import Outcome
 from app.reading import images, pdf_process, sendable
 from app.reading.budget import ReadBudget
@@ -58,7 +62,6 @@ from app.reading.readable import SMALL_PAGE_SIDE
 from app.reading.structure import ReadDish, clean_description, clean_name, is_junk
 from app.reading.words import script_of
 from app.services.facts_budget import SpendCap
-from app.services.facts_extract import configured_model
 from app.services.metrics import Metrics
 from app.services.paid_model import MIN_REQUEST_SECONDS, PaidModel
 
@@ -209,6 +212,7 @@ def _dish(number: int, copied: CopiedDish) -> ReadDish | None:
         description=clean_description(text),
         page=number,
         unsure=copied.unclear,
+        copied=True,
     )
 
 
@@ -218,19 +222,13 @@ def photo_copier_for(
     client: Callable[[], httpx.AsyncClient],
     metrics: Metrics,
 ) -> PhotoCopier | None:
-    """The copier ``FACTS_ENGINE`` and ``FACTS_MODEL`` name; None when no
-    photograph may leave the server. Sends nothing. A model that was not
-    measured on photographs stops the server at startup."""
+    """The copier while ``FACTS_ENGINE`` says so; None when no photograph may
+    leave the server. Sends nothing. A price table that marks no model, or
+    two, stops the server at startup."""
     if not settings.photos_go_to_a_model:
         return None
-    entry = configured_model(settings)
-    if not entry.reads_photos:
-        raise PriceTableError(
-            f"FACTS_ENGINE={settings.FACTS_ENGINE}: {entry.name} was not measured "
-            "on photographs ('reads_photos' in the price table)"
-        )
     return PhotoCopier(
-        entry,
+        photo_reader(load_prices()),
         cap,
         client,
         metrics=metrics,

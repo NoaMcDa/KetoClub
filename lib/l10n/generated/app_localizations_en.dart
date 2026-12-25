@@ -192,6 +192,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photosQuestionServerOnly => 'Read them only on Komeet\'s server';
 
   @override
+  String get dishCardCopied => 'Read from a photo. Check it on the menu.';
+
+  @override
   String get dishCardUnsure =>
       'This dish was hard to read in the photo. Check it on the menu.';
 

@@ -1424,9 +1424,12 @@ after a change always deploy both halves. `build.sh` refuses a build by
 hand that names no company.
 
 **Photos (D107) stay off at the launch.** They go on later, after a paid test through
-`backend/tools/photo_server_check.py`, new privacy wording and a separate yes. Then set
-`FACTS_ENGINE` to `model+photos` (or `photos` alone) and `KETOCLUB_PHOTOS_PROVIDER` to the
-model's `company`, and deploy both halves. The same script stops a deploy with one of
+`backend/tools/photo_server_check.py`, new privacy wording and a separate yes. The model
+that copies them is the one with `reads_photos` in `backend/app/facts_model/prices.json`,
+not `FACTS_MODEL`. It is Google's and is asked through this project with no key, so the
+billing account must be a paid one, not a trial (D81). Then set
+`FACTS_ENGINE` to `model+photos` (or `photos` alone) and `KETOCLUB_PHOTOS_PROVIDER` to that
+model's `company`, `Google`, and deploy both halves. The same script stops a deploy with one of
 them. To switch photos off, set `FACTS_ENGINE` back to `model`, delete the variable and
 deploy both halves.
 

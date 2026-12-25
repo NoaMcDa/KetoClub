@@ -16,8 +16,8 @@ wrote, down to key order and ``json.dumps`` bytes:
   ``AnalysedDish.modification``, ``MenuAnalysed.options``), so ``to_json``
   never passes ``exclude_none``. The named exceptions are the five
   optional Keton fields of ``AnalysedDish`` (#514), which both sides write
-  only when set, after ``hiddenCarbs``, ``Dish.unsure`` (D107), written only
-  when true, and its ``whyByLanguage`` (#601),
+  only when set, after ``hiddenCarbs``, ``Dish.unsure`` and ``Dish.copied`` (D107),
+  written only when true, and its ``whyByLanguage`` (#601),
   written only when set, after ``why``; ``AnalysedDish`` drops them itself.
 * **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``)
   are ``float`` here:
@@ -203,13 +203,15 @@ class DishOption(WireModel):
 
 
 class Dish(WireModel):
-    """Dart ``Dish``: ``{id, name, description, price, options, page, unsure?}``.
+    """Dart ``Dish``: ``{id, name, description, price, options, page, unsure?,
+    copied?}``.
 
     ``description`` is ``""`` (never null) when absent or null. ``page`` is
     read tolerantly, as Dart does: anything but an int of at least 1 reads
     as null. It is always written, null included. ``unsure`` marks a dish of a
-    photograph that may have been misread (D107); it is written only when true,
-    and anything else reads as false.
+    photograph that may have been misread (D107), and ``copied`` every dish a
+    model copied off one; each is written only when true, and anything else
+    reads as false.
 
     A dish carries no photo (architecture.md D39). An ``imageUrl`` key, which
     app builds from before D39 send, is accepted and dropped, as Dart's
@@ -223,10 +225,11 @@ class Dish(WireModel):
     options: list[DishOption]
     page: Annotated[int, Field(ge=1)] | None = None
     unsure: bool = Field(default=False, exclude_if=operator.not_)
+    copied: bool = Field(default=False, exclude_if=operator.not_)
 
-    @field_validator("unsure", mode="before")
+    @field_validator("unsure", "copied", mode="before")
     @classmethod
-    def _tolerant_unsure(cls, value: object) -> object:
+    def _tolerant_mark(cls, value: object) -> object:
         return value is True
 
     @field_validator("description", mode="before")

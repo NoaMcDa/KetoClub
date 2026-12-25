@@ -4,6 +4,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 
 /// The venue every test builds its menu against.
@@ -84,6 +85,29 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('ends with a line to check the menu when a listed dish was copied '
+        'off a photo (D107)', () {
+      final plain = _dish('סלט ירוק');
+      const copied = Dish(
+        id: 'copied',
+        name: 'פילה סלמון',
+        description: '',
+        price: 0,
+        options: <DishOption>[],
+        copied: true,
+      );
+      String shared(List<Dish> dishes) => MenuShareText.build(
+        venueName: 'Cafe',
+        menu: _menuOf(dishes),
+        analysis: _analysisOf([
+          for (final dish in dishes) _verdictFor(dish, DishVerdict.orderAsIs),
+        ]),
+      );
+
+      expect(shared([plain, copied]), endsWith('\n\n$shareCopiedNoteHe'));
+      expect(shared([plain]), isNot(contains(shareCopiedNoteHe)));
     });
 
     test('is false when the only dish to order may be misread (D107)', () {

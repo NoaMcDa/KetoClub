@@ -77,7 +77,7 @@ them herself. The ones that surprise people:
 | Photos and PDFs are read with no tokens: a PDF's text layer, else Tesseract. The second photo reader (Surya) was deleted | Reading must cost nothing | D33, D68 |
 | Only the server reads a restaurant's website, slowly and by the site's robots rules | One polite reader, in one language | D19, D73 |
 | A dish whose price was not read is still a dish | Dishes were lost from photographed menus | D106 |
-| A photo that was hard to read can be copied by a paid model, after the person agrees. Built and off | The free reader found half of the dishes on six photos | D107 |
+| A photo that was hard to read can be copied by **Gemini 3.1 Flash-Lite**, after the person agrees. Every dish it copied says "check it on the menu". Built and off | On 15 photos the free reader found 166 of 271 dishes and Flash-Lite 260, at 0.22 cents a photo. It does not say when it is unsure | D107 |
 | The first restaurants on the map come from their own websites, by a tool a person runs. The owner approves each one | At least 30 Tel Aviv restaurants at launch, with nothing from Wolt, 10bis or Google Places | D49 |
 
 ## 6. The map and the community

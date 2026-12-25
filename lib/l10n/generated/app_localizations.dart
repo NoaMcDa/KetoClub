@@ -413,6 +413,12 @@ abstract class AppLocalizations {
   /// **'Read them only on Komeet\'s server'**
   String get photosQuestionServerOnly;
 
+  /// On the card of every other dish that a company's model copied off a photograph: it can be wrong without saying so (D107). DRAFT until the owner approves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from a photo. Check it on the menu.'**
+  String get dishCardCopied;
+
   /// On the card of a dish that may have been misread off a photograph, or may not be on the menu at all (D107). DRAFT until the owner approves it.
   ///
   /// In en, this message translates to:

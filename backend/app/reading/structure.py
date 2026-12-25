@@ -240,13 +240,15 @@ _JUNK_PATTERNS: Final = tuple(
 class ReadDish:
     """One dish the structurer read: its heading (``None`` above any), its
     name and description in the menu's language, and its scan page.
-    ``unsure``: a model copied it and it may be wrong (D107)."""
+    ``copied``: a model copied it off a photograph. ``unsure``: and it may be
+    wrong (D107)."""
 
     category: str | None
     name: str
     description: str
     page: int
     unsure: bool = False
+    copied: bool = False
 
 
 # --- segments ------------------------------------------------------------------
@@ -2206,6 +2208,7 @@ def to_menu(dishes: Sequence[ReadDish], *, now: datetime | str) -> Menu | None:
                 options=[],
                 page=dish.page,
                 unsure=dish.unsure,
+                copied=dish.copied,
             )
         )
     provisional = Menu(

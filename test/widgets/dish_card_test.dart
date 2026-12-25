@@ -62,7 +62,12 @@ List<String> _semanticsOf(SemanticsNode node) {
   return out;
 }
 
-Dish _dish({String description = '', bool unsure = false}) => Dish(
+Dish _dish({
+  String description = '',
+  bool unsure = false,
+  bool copied = false,
+}) => Dish(
+  copied: copied,
   id: 'dish_1',
   name: 'Grilled Salmon',
   description: description,
@@ -154,6 +159,29 @@ void main() {
             find.text(l10n.dishCardUnsure),
             unsure ? findsOneWidget : findsNothing,
           );
+        });
+      }
+
+      for (final l10n in [AppLocalizationsEn(), AppLocalizationsHe()]) {
+        testWidgets('says to check every dish a model copied, and keeps its '
+            'verdict (D107): ${l10n.localeName}', (tester) async {
+          await _pump(
+            tester,
+            DishCard(
+              row: DishRow(
+                dish: _dish(copied: true),
+                category: 'Mains',
+                analysis: judged.analysis,
+              ),
+              localeTag: l10n.localeName,
+              onShowScript: (_) {},
+            ),
+            locale: Locale(l10n.localeName),
+          );
+
+          expect(find.text(l10n.dishCardCopied), findsOneWidget);
+          expect(find.text(l10n.dishCardUnsure), findsNothing);
+          expect(find.byType(StatusBadge), findsOneWidget);
         });
       }
 

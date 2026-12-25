@@ -99,6 +99,8 @@
   "@photosQuestionAllow": {"description": "The question's yes (D107). DRAFT until the owner approves it."},
   "photosQuestionServerOnly": "Read them only on Komeet's server",
   "@photosQuestionServerOnly": {"description": "The question's no: photographs are never passed on (D107). DRAFT until the owner approves it."},
+  "dishCardCopied": "Read from a photo. Check it on the menu.",
+  "@dishCardCopied": {"description": "On the card of every other dish that a company's model copied off a photograph: it can be wrong without saying so (D107). DRAFT until the owner approves it."},
   "dishCardUnsure": "This dish was hard to read in the photo. Check it on the menu.",
   "@dishCardUnsure": {"description": "On the card of a dish that may have been misread off a photograph, or may not be on the menu at all (D107). DRAFT until the owner approves it."},
   "factsProviderNote": "One exception: when you open a menu, Komeet's server sends the dishes' names, descriptions, headings and options to {provider}, whose artificial intelligence model reads what each dish contains and can be wrong. Nothing that identifies you, the restaurant or your preferences is sent with them.",

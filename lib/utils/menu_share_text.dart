@@ -58,6 +58,8 @@ abstract final class MenuShareText {
   /// line (`DishKind.notice`, issue #445) is left out too. A group
   /// with no dishes is omitted — heading included — rather than printed
   /// empty; when both groups are empty the result is [venueName] alone.
+  /// When a model copied a listed dish off a photograph (D107), the last
+  /// line says to check the dishes on the menu.
   ///
   /// Both groups keep [MenuAnalysed.dishes]' own order. Every
   /// `MenuClassifier` already produces that list in the menu's own
@@ -98,6 +100,15 @@ abstract final class MenuShareText {
         ..add('')
         ..add(isHebrew ? shareYellowHeadingHe : shareYellowHeadingEn)
         ..addAll(yellow.expand(_yellowLines));
+    }
+    final copied = <String>{
+      for (final dish in menu.allDishes)
+        if (dish.copied) dish.id,
+    };
+    if ([...green, ...yellow].any((dish) => copied.contains(dish.dishId))) {
+      lines
+        ..add('')
+        ..add(isHebrew ? shareCopiedNoteHe : shareCopiedNoteEn);
     }
     return lines.join('\n');
   }

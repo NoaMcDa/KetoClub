@@ -47,7 +47,7 @@ import httpx
 
 from app.facts_model.cost import estimate_tokens, request_usd
 from app.facts_model.photos import image_tokens, photo_prompt
-from app.facts_model.prices import ModelEntry, load_prices
+from app.facts_model.prices import ModelEntry, load_prices, photo_reader
 from app.keto.text_menu import dart_iso8601
 from app.reading import images
 from app.reading.budget import ReadBudget
@@ -228,9 +228,13 @@ def parser() -> argparse.ArgumentParser:
 
 
 def _checked(args: argparse.Namespace, env: Mapping[str, str]) -> int:
-    entry = load_prices().get(args.model)
-    if entry is None or not entry.reads_photos:
-        names = ", ".join(e.name for e in load_prices().values() if e.reads_photos)
+    # The model that copies photographs, with a key or through the project.
+    table = load_prices()
+    entry = table.get(args.model)
+    if entry is None or entry.model != photo_reader(table).model:
+        names = ", ".join(
+            e.name for e in table.values() if e.model == photo_reader(table).model
+        )
         raise CheckError(f"--model must be one of: {names}")
     scans = scans_of(args.photos)
     count, expected = plan(entry, scans)

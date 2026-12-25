@@ -3,9 +3,9 @@
 // hard-to-read photographs copied by a company's model. The first time, a
 // question names the company before anything is sent. After "OK" the request
 // names the same one, and the dishes come back judged, one of them with the
-// note to check it on the menu. After "only on Komeet's server" the request
-// names nobody. A build that names nobody
-// asks and sends nothing of it.
+// stronger note to check it on the menu and the other with the usual one.
+// After "only on Komeet's server" the request names nobody. A build that names
+// nobody asks and sends nothing of it.
 //
 // The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
 // and `BackendScannedMenuClassifier`; only `POST /v1/scan` at the far end is
@@ -48,6 +48,7 @@ Dish _dish(String id, String name, String description, {bool unsure = false}) =>
       options: const <DishOption>[],
       page: 1,
       unsure: unsure,
+      copied: true,
     );
 
 /// The menu the server answers with.
@@ -136,7 +137,7 @@ void main() {
       // Assert: one request, which names the company the person agreed to.
       expect(server.requests.single.provider, _company);
 
-      // Assert: the dishes with their verdicts, the note on the unsure one,
+      // Assert: the dishes with their verdicts, a note on each to check it,
       // and the notice that one may be missing.
       expect(find.byType(DishCard), findsNWidgets(2));
       expect(find.text('פילה סלמון'), findsOneWidget);
@@ -148,6 +149,7 @@ void main() {
         [DishVerdict.orderAsIs, DishVerdict.nonKeto],
       );
       expect(find.text(_en.dishCardUnsure), findsOneWidget);
+      expect(find.text(_en.dishCardCopied), findsOneWidget);
       expect(find.text(_en.scannedMenuPhotoDoubtful), findsOneWidget);
     });
 

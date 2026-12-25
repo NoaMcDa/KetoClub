@@ -146,6 +146,7 @@ final class Dish {
     required this.options,
     this.page,
     this.unsure = false,
+    this.copied = false,
   });
 
   /// Reads a dish written by [toJson].
@@ -183,6 +184,7 @@ final class Dish {
       options: options,
       page: rawPage is int && rawPage >= 1 ? rawPage : null,
       unsure: json['unsure'] == true,
+      copied: json['copied'] == true,
     );
   }
 
@@ -215,8 +217,13 @@ final class Dish {
   /// on the menu, and it is never "order as it is" (`withoutUnsureGreens`).
   final bool unsure;
 
-  /// Writes a form [tryFrom] can read back. `unsure` is written only when
-  /// true.
+  /// Whether a company's model copied the dish off a photograph (D107). It
+  /// does not say when it is unsure, so the card of every such dish says to
+  /// check it on the menu.
+  final bool copied;
+
+  /// Writes a form [tryFrom] can read back. `unsure` and `copied` are written
+  /// only when true.
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'name': name,
@@ -225,6 +232,7 @@ final class Dish {
     'options': options.map((option) => option.toJson()).toList(),
     'page': page,
     if (unsure) 'unsure': true,
+    if (copied) 'copied': true,
   };
 
   @override
@@ -236,7 +244,8 @@ final class Dish {
       other.price == price &&
       _listEquals(other.options, options) &&
       other.page == page &&
-      other.unsure == unsure;
+      other.unsure == unsure &&
+      other.copied == copied;
 
   @override
   int get hashCode => Object.hash(
@@ -247,6 +256,7 @@ final class Dish {
     Object.hashAll(options),
     page,
     unsure,
+    copied,
   );
 
   @override

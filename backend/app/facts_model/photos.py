@@ -36,10 +36,13 @@ counted whole (the vision page, "Calculate image costs")."""
 
 MAX_IMAGE_TOKENS: Final = 4_784
 """The most tokens one picture can cost: a larger one is made smaller by the
-provider first (the same page, for the models that read high resolution)."""
+provider first (the same page, for the models that read high resolution). It
+is a safe maximum for Gemini 3.1 Flash-Lite too, whose own counter gave 1,064
+to 1,088 for blank pictures from 600x800 to 4000x3000 (2026-12-25)."""
 
 MAX_IMAGE_SIDE: Final = 2_576
-"""The longest side, in pixels, those models look at."""
+"""The longest side, in pixels, Claude's models look at. Google names none that
+could be read, so its pictures are kept within the same."""
 
 
 def photo_prompt() -> str:
@@ -63,7 +66,7 @@ def images_body(
     here."""
     encoded = [(kind, base64.b64encode(data).decode("ascii")) for kind, data in images]
     ask = f"Copy the dishes from these {len(encoded)} photographs."
-    if entry.provider == "gemini":
+    if entry.provider in ("gemini", "google-cloud"):
         config: dict[str, Any] = {
             "maxOutputTokens": max_output_tokens,
             "responseMimeType": "application/json",

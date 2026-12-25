@@ -153,9 +153,10 @@ the launch is GitHub epic #851.
   shows a sign of it (D106, measured on drawn menus and not on real ones). Its time on
   Cloud Run is unknown. In the container on a development machine, six photographs
   took about 12 s (`docs/DEPLOY_CLOUD_RUN.md` section 9).
-- **Hard photos copied by a paid model are built and off** (D107). The code has never sent
-  a photo. Its thresholds, what it finds and what a photo costs are not measured. It waits
-  for the first upload, a paid test, new privacy wording and the owner's yes.
+- **Hard photos copied by a paid model are built and off** (D107). The model, Gemini 3.1
+  Flash-Lite, was measured on 15 photos, but not through the server's own code, which has
+  never sent one. Its thresholds are guesses. It waits for the first upload, a paid Google
+  account, a paid test, new privacy wording and the owner's yes.
 - Restaurant websites have been read once for real, from a laptop: on 2026-12-16 the
   seeding tool found 49 menus on 53 Tel Aviv sites, Keton judged 42 of them, and a
   local web build showed them on its map (`docs/SEED_FROM_WEBSITES.md`). The lists

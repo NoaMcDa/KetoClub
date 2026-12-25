@@ -192,6 +192,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get photosQuestionServerOnly => 'לקרוא רק בשרת של Komeet';
 
   @override
+  String get dishCardCopied => 'המנה נקראה מתמונה. כדאי לבדוק אותה בתפריט.';
+
+  @override
   String get dishCardUnsure =>
       'היה קשה לקרוא את המנה הזאת בתמונה. כדאי לבדוק אותה בתפריט.';
 

@@ -4,6 +4,7 @@ sent, and what is read from the reply (D107)."""
 import base64
 import hashlib
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -17,11 +18,11 @@ from app.facts_model.photos import (
     photos_ceiling_usd,
     read_photo_copy,
 )
-from app.facts_model.prices import load_prices
+from app.facts_model.prices import PriceTableError, load_prices, photo_reader
 from tests.fact_bakeoff_support import entry
 
-MODEL = "claude-haiku-5-5"
-CLOUD = "claude-haiku-5-5-cloud"
+MODEL = "gemini-3.1-flash-lite"
+CLOUD = "gemini-3.1-flash-lite-cloud"
 
 
 def row(name: str = "שניצל עוף", **changes: Any) -> dict[str, Any]:
@@ -54,30 +55,23 @@ def test_the_instructions_are_the_measured_ones() -> None:
 
 def test_the_picture_comes_before_the_words() -> None:
     body = images_body(entry(MODEL), "system", [("image/png", b"dots")], 8000)
+    dots = base64.b64encode(b"dots").decode()
     assert body == {
-        "model": "claude-haiku-5-5",
-        "max_tokens": 8000,
-        "system": "system",
-        "messages": [
+        "systemInstruction": {"parts": [{"text": "system"}]},
+        "contents": [
             {
                 "role": "user",
-                "content": [
-                    {
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": "image/png",
-                            "data": base64.b64encode(b"dots").decode(),
-                        },
-                    },
-                    {
-                        "type": "text",
-                        "text": "Copy the dishes from these 1 photographs.",
-                    },
+                "parts": [
+                    {"inlineData": {"mimeType": "image/png", "data": dots}},
+                    {"text": "Copy the dishes from these 1 photographs."},
                 ],
             }
         ],
-        "output_config": {"effort": "low"},
+        "generationConfig": {
+            "maxOutputTokens": 8000,
+            "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingLevel": "minimal"},
+        },
     }
 
 
@@ -85,13 +79,25 @@ def test_the_servers_own_project_gets_the_same_request() -> None:
     images = [("image/png", b"dots")]
     own = images_body(entry(CLOUD), "system", images, 8000)
     keyed = images_body(entry(MODEL), "system", images, 8000)
-    assert own.pop("anthropic_version") == "2026-10-21"
-    assert keyed.pop("model") == "claude-haiku-5-5"
+    assert own["generationConfig"].pop("thinkingConfig")["thinkingLevel"] == "MINIMAL"
+    assert keyed["generationConfig"].pop("thinkingConfig")
     assert own == keyed
 
 
-def test_only_the_measured_model_may_read_photographs() -> None:
-    assert [e.name for e in load_prices().values() if e.reads_photos] == [MODEL, CLOUD]
+def test_the_owners_choice_reads_photographs() -> None:
+    """Another model needs a new comparison and a new choice (#923, D107)."""
+    reader = photo_reader(load_prices())
+    assert (reader.name, reader.company, reader.key_env) == (CLOUD, "Google", None)
+
+
+@pytest.mark.parametrize("marked", [0, 2])
+def test_a_table_that_marks_none_or_two_is_refused(marked: int) -> None:
+    table = {
+        name: replace(load_prices()[name], reads_photos=index < marked)
+        for index, name in enumerate((MODEL, CLOUD))
+    }
+    with pytest.raises(PriceTableError, match=f"and {marked} do"):
+        photo_reader(table)
 
 
 # --- the price ----------------------------------------------------------------------
@@ -105,14 +111,14 @@ def test_a_picture_costs_by_its_size(size: tuple[int, int], tokens: int) -> None
     assert image_tokens(*size) == tokens
 
 
-def test_the_most_a_photograph_costs_is_half_a_cent() -> None:
+def test_the_most_a_photograph_costs_is_a_cent_and_a_half() -> None:
     most = photos_ceiling_usd(entry(MODEL), photo_prompt(), 1, 8000)
-    # 8,000 tokens out at $0.50 a million, 4,784 for the picture and one for
-    # each byte of the rest at $0.10.
+    # 8,000 tokens out at $1.50 a million, 4,784 for the picture and one for
+    # each byte of the rest at $0.25.
     empty = images_body(entry(MODEL), photo_prompt(), [("image/jpeg", b"")], 8000)
     rest = len(json.dumps(empty, ensure_ascii=False).encode())
-    assert most == pytest.approx((8000 * 0.5 + (4784 + rest) * 0.1) / 1e6)
-    assert 0.0045 < most < 0.0050
+    assert most == pytest.approx((8000 * 1.5 + (4784 + rest) * 0.25) / 1e6)
+    assert 0.0130 < most < 0.0145
 
 
 # --- the reply ----------------------------------------------------------------------

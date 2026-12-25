@@ -16,10 +16,8 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.facts_model.photos import photo_prompt
-from app.facts_model.prices import PriceTableError
 from app.keto.models import Menu
 from app.keto.normaliser import normalise
-from app.main import create_app
 from app.reading.reader import PageReader
 from app.reading.tesseract import Tesseract
 from app.services import photo_copy, scan
@@ -30,8 +28,8 @@ from tests.analysis_support import (
     database_text,
     settings,
 )
-from tests.fact_bakeoff_support import ENV, anthropic_reply
-from tests.facts_support import KEY, MODEL, PROVIDER, URL, dish, facts_settings, menu
+from tests.fact_bakeoff_support import ENV, gemini_reply
+from tests.facts_support import dish, facts_settings, menu
 from tests.reading_support import (
     FakeTesseract,
     exif_segment,
@@ -40,11 +38,16 @@ from tests.reading_support import (
     png,
     tsv,
 )
-from tests.test_facts_google_cloud import HAIKU, HAIKU_URL, METADATA
+from tests.test_facts_google_cloud import METADATA, MODEL_URL, NAME, PROJECT, TOKEN
 from tests.test_facts_route import post as post_facts
 from tests.test_facts_route import spend
 from tests.test_scan_route import _MENU_PDF, _SCANNED_PDF, _b64, _pages
 
+PROVIDER = "Google"
+"""The company whose model copies photographs, which a request must name."""
+
+URL = MODEL_URL
+KEY = TOKEN
 PHOTO = _pages(("image/png", _b64(png(700, 900))))
 OTHER = _pages(("image/png", _b64(png(700, 900, value=250))))
 DISHES = [
@@ -103,11 +106,18 @@ def copied(*rows: dict[str, Any], missed: int = 0) -> str:
 
 
 def answered(text: str, tokens: tuple[int, int] = (2300, 2000), **more: Any) -> Any:
-    return httpx.Response(200, json=anthropic_reply(text, *tokens, **more))
+    return httpx.Response(200, json=gemini_reply(text, *tokens, thoughts=0, **more))
 
 
 def photo_settings(**overrides: object) -> Settings:
-    return facts_settings(**{"FACTS_ENGINE": "photos", **overrides})
+    """Photographs only, with no model named for the dishes."""
+    alone = {"FACTS_ENGINE": "photos", "FACTS_MODEL": ""}
+    return facts_settings(**{**alone, **overrides})
+
+
+def both_settings(**overrides: object) -> Settings:
+    """Photographs and dish facts, each from its own company's model."""
+    return facts_settings(**{"FACTS_ENGINE": "model+photos", **overrides})
 
 
 @pytest.fixture(autouse=True)
@@ -118,7 +128,12 @@ def keys(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def upstream() -> Iterator[respx.MockRouter]:
+    """The model, asked through the server's own project: no key anywhere."""
     with respx.mock(assert_all_called=False) as router:
+        router.get(f"{METADATA}/project/project-id").respond(text=PROJECT)
+        router.get(url__startswith=f"{METADATA}/instance").respond(
+            json={"access_token": TOKEN}
+        )
         yield router
 
 
@@ -190,12 +205,12 @@ def test_photos_are_off_by_default() -> None:
 # --- on ------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("engine", ["photos", "model+photos"])
+@pytest.mark.parametrize("on", [photo_settings, both_settings])
 def test_the_dishes_are_the_models_and_the_rules_judge_them(
-    upstream: respx.MockRouter, engine: str
+    upstream: respx.MockRouter, on: Callable[[], Settings]
 ) -> None:
     route = upstream.post(URL).mock(return_value=answered(copied(*COPY)))
-    with client(photo_settings(FACTS_ENGINE=engine)) as test_client:
+    with client(on()) as test_client:
         read_by(test_client, hard_page(count=9))
         response = post(test_client)
         billed, held, requests = spend(test_client)
@@ -209,8 +224,11 @@ def test_the_dishes_are_the_models_and_the_rules_judge_them(
     assert body["analysis"]["engine"]["kind"] == "rules"
     assert not {"doubtfulPages", "unreadPages", "tooSmallPages"} & set(body)
     assert route.call_count == 1
-    # 2,300 tokens in at $0.10 a million and 2,000 out at $0.50.
-    assert (billed, held, requests) == (1230, 0, 1)
+    # 2,300 tokens in at $0.25 a million and 2,000 out at $1.50.
+    assert (billed, held, requests) == (3575, 0, 1)
+    # Every dish says to check it on the menu, and keeps its verdict.
+    assert all(d.copied and not d.unsure for d in menu.all_dishes())
+    assert "orderAsIs" in {d["verdict"] for d in body["analysis"]["dishes"]}
 
 
 def test_each_photo_is_one_request_with_the_measured_words_and_nothing_else(
@@ -228,17 +246,11 @@ def test_each_photo_is_one_request_with_the_measured_words_and_nothing_else(
     kinds = []
     for call in route.calls:
         body = json.loads(call.request.content)
-        assert set(body) == {
-            "model",
-            "max_tokens",
-            "system",
-            "messages",
-            "output_config",
-        }
-        assert body["system"] == photo_prompt()
-        picture, ask = body["messages"][0]["content"]
+        assert set(body) == {"systemInstruction", "contents", "generationConfig"}
+        assert body["systemInstruction"]["parts"] == [{"text": photo_prompt()}]
+        picture, ask = body["contents"][0]["parts"]
         assert ask["text"] == "Copy the dishes from these 1 photographs."
-        kinds.append(picture["source"]["media_type"])
+        kinds.append(picture["inlineData"]["mimeType"])
         sent = call.request.content.decode()
         assert INSTALL_ID not in sent and "32.0853N" not in sent
     assert kinds == ["image/png", "image/png"]
@@ -255,21 +267,6 @@ def test_choices_printed_with_a_dish_are_judged_with_it(
         response = post(test_client)
     last = Menu.model_validate(response.json()["menu"]).all_dishes()[-1]
     assert (last.name, last.description) == ("אנטריקוט", "בגריל, פירה, אורז")
-
-
-def test_the_servers_own_project_reads_photos_too(
-    upstream: respx.MockRouter,
-) -> None:
-    upstream.get(f"{METADATA}/project/project-id").respond(text="stand-in-project")
-    upstream.get(url__startswith=f"{METADATA}/instance").respond(
-        json={"access_token": "stand-in-token"}
-    )
-    route = upstream.post(HAIKU_URL).mock(return_value=answered(copied(*COPY)))
-    with client(photo_settings(FACTS_MODEL=HAIKU)) as test_client:
-        read_by(test_client, hard_page(count=9))
-        assert names(post(test_client)) == NAMES
-    body = json.loads(route.calls[0].request.content)
-    assert "model" not in body and body["anthropic_version"]
 
 
 # --- what never goes to the model ----------------------------------------------------
@@ -321,24 +318,24 @@ def test_a_page_that_was_read_well_never_leaves_the_server(
     assert route.call_count == 1
     assert names(both) == [*NAMES, "קפה הפוך"]
     sent = json.loads(route.calls[0].request.content)
-    source = sent["messages"][0]["content"][0]["source"]
-    assert source["data"] == OTHER[0]["data"]
+    picture = sent["contents"][0]["parts"][0]["inlineData"]
+    assert picture["data"] == OTHER[0]["data"]
 
 
 # --- Tesseract answers when the model does not ---------------------------------------
 
 
 FAILURES: dict[str, Callable[[], Any]] = {
-    "refused": lambda: answered("I can't help with that.", stop="refusal"),
-    "refused with dishes": lambda: answered(copied(*COPY[:2]), stop="refusal"),
-    "cut off": lambda: answered(copied(*COPY[:2]), stop="max_tokens"),
+    "refused": lambda: answered("I can't help with that.", finish="SAFETY"),
+    "refused with dishes": lambda: answered(copied(*COPY[:2]), finish="SAFETY"),
+    "cut off": lambda: answered(copied(*COPY[:2]), finish="MAX_TOKENS"),
     "nonsense": lambda: answered("Here are the dishes: many."),
     "no dishes": lambda: answered(copied()),
-    "no text": lambda: httpx.Response(200, json={"content": []}),
-    "busy": lambda: httpx.Response(529, json={"error": {"message": "overloaded"}}),
+    "no text": lambda: httpx.Response(200, json={"candidates": []}),
+    "busy": lambda: httpx.Response(503, json={"error": {"message": "overloaded"}}),
     "limited": lambda: httpx.Response(429, headers={"retry-after": "60"}),
     "broken": lambda: httpx.Response(500, text="oops"),
-    "wrong key": lambda: httpx.Response(401, json={"error": {"message": KEY}}),
+    "not allowed": lambda: httpx.Response(401, json={"error": {"message": KEY}}),
 }
 
 
@@ -366,15 +363,17 @@ def test_tesseract_answers_when_the_network_fails(
         assert names(post(test_client)) == NAMES
 
 
-def test_tesseract_answers_without_a_key(
-    upstream: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY")
+def test_tesseract_answers_outside_the_project(upstream: respx.MockRouter) -> None:
+    """A computer that is no Google Cloud instance has no identity to ask with."""
+    upstream.get(f"{METADATA}/project/project-id").mock(
+        side_effect=httpx.ConnectError("no such host")
+    )
+    route = upstream.post(URL)
     with client(photo_settings()) as test_client:
         read_by(test_client, hard_page())
         assert names(post(test_client)) == NAMES
-        assert spend(test_client) == (0, 0, 0)
-    assert not upstream.calls
+        assert spend(test_client)[:2] == (0, 0)  # Nothing billed or held.
+    assert not route.called
 
 
 def test_tesseract_answers_when_the_money_is_used_up(
@@ -385,14 +384,14 @@ def test_tesseract_answers_when_the_money_is_used_up(
     route = upstream.post(URL).mock(
         return_value=answered(copied(*COPY), tokens=(4000, 8000))
     )
-    budget = photo_settings(FACTS_MONTHLY_BUDGET_USD=0.006)
+    budget = photo_settings(FACTS_MONTHLY_BUDGET_USD=0.02)
     with client(budget) as test_client:
         read_by(test_client, hard_page(count=9), hard_page(count=3))
         assert names(post(test_client)) == NAMES
         assert names(post(test_client, OTHER)) == NAMES[:3]
         billed, held, requests = spend(test_client)
     assert route.call_count == 1
-    assert (billed, held, requests) == (4400, 0, 1)
+    assert (billed, held, requests) == (13000, 0, 1)
 
 
 def test_photos_stop_before_the_dishes(upstream: respx.MockRouter) -> None:
@@ -400,14 +399,14 @@ def test_photos_stop_before_the_dishes(upstream: respx.MockRouter) -> None:
     route = upstream.post(URL).mock(
         return_value=answered(copied(*COPY), tokens=(4000, 8000))
     )
-    budget = photo_settings(FACTS_ENGINE="model+photos", FACTS_MONTHLY_BUDGET_USD=0.012)
+    budget = both_settings(FACTS_MONTHLY_BUDGET_USD=0.04)
     with client(budget) as test_client:
         read_by(test_client, hard_page(), hard_page(count=3))
         assert names(post(test_client)) == NAMES
         assert names(post(test_client, OTHER)) == NAMES[:3]  # Tesseract's own.
         assert route.call_count == 1
         app: Any = test_client.app
-        left = asyncio.run(app.state.facts_spend.hold(0.007))
+        left = asyncio.run(app.state.facts_spend.hold(0.02))
     assert left is not None  # What a menu's dishes may still use.
 
 
@@ -437,7 +436,7 @@ def test_a_request_that_may_have_been_billed_keeps_its_hold(
         post(test_client)
         billed, held, _ = spend(test_client)
     assert billed == 0
-    assert held > 4000
+    assert held > 13000
 
 
 def test_a_slow_model_gets_only_its_part_of_the_scans_time(
@@ -613,16 +612,10 @@ def test_no_picture_word_or_reply_is_logged_or_kept(
 # --- the settings --------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("model", ["gpt-6-luna", "no-such-model"])
-def test_a_model_not_measured_on_photos_stops_the_server(model: str) -> None:
-    with pytest.raises(PriceTableError):
-        create_app(settings=photo_settings(FACTS_MODEL=model))
-
-
-@pytest.mark.parametrize("engine", ["photos", "model+photos"])
-def test_photos_need_a_model(engine: str) -> None:
+def test_only_the_dishes_need_a_model_named() -> None:
+    assert photo_settings().photos_go_to_a_model
     with pytest.raises(ValueError, match="needs FACTS_MODEL"):
-        photo_settings(FACTS_ENGINE=engine, FACTS_MODEL="")
+        both_settings(FACTS_MODEL="")
 
 
 def test_photos_alone_read_no_dish_facts(upstream: respx.MockRouter) -> None:
@@ -642,5 +635,5 @@ def test_the_operator_sees_what_photos_cost(upstream: respx.MockRouter) -> None:
             "/v1/admin/metrics", headers={"Authorization": f"Bearer {token}"}
         ).json()
     facts = body["facts"]
-    assert (facts["engine"], facts["model"]) == ("photos", MODEL)
-    assert (facts["billed_usd"], facts["requests"]) == (0.00123, 1)
+    assert (facts["engine"], facts["model"]) == ("photos", NAME)
+    assert (facts["billed_usd"], facts["requests"]) == (0.003575, 1)

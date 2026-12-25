@@ -162,8 +162,9 @@ class Settings(BaseSettings):
     # nothing is sent or read. "model": FACTS_MODEL reads them, for money.
     # Restaurant dish text, headings and options leave this server then; no
     # install id, address, venue or place does.
-    # "photos" (D107): the photographs of POST /v1/scan go to FACTS_MODEL to be
-    # copied, and no dish facts are read. "model+photos": both. A PDF is never
+    # "photos" (D107): the photographs of POST /v1/scan go to the one model the
+    # price table marks with reads_photos, to be copied, and no dish facts are
+    # read. "model+photos": both. A PDF is never
     # sent. Photographs leave this server for the first time then: only with the
     # owner's yes, once the privacy text says so, and only from an app that
     # names the company first. One setting, because the server has no room for
@@ -171,8 +172,8 @@ class Settings(BaseSettings):
     FACTS_ENGINE: Literal["off", "model", "photos", "model+photos"] = "off"
     # The model: a "name" in app/facts_model/prices.json, which says where it
     # answers, what it costs and which environment variable holds its key.
-    # Required unless FACTS_ENGINE is off; an unknown name, or for photographs
-    # a model that was not measured on them, fails at startup.
+    # Required when it reads dishes ("model", "model+photos"); an unknown name
+    # fails at startup. It does not choose who copies photographs.
     # There is no default: the bake-off chooses it (docs/FACT_BAKEOFF.md).
     # The key is no setting: it is read from the process's environment (not
     # from .env) when a request is sent, and is never kept.
@@ -367,11 +368,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _facts_need_a_model(self) -> "Settings":
-        """Refuses a ``FACTS_ENGINE`` other than ``off`` with no ``FACTS_MODEL``
+        """Refuses a ``FACTS_ENGINE`` that reads dishes with no ``FACTS_MODEL``
         at startup (D64). Whether the price table has the name is checked where the
         extractor is built (``app.services.facts_extract``): the image's
         bundle stage reads these settings without that table."""
-        if self.FACTS_ENGINE != "off" and not self.FACTS_MODEL.strip():
+        if self.dishes_go_to_a_model and not self.FACTS_MODEL.strip():
             raise ValueError(f"FACTS_ENGINE={self.FACTS_ENGINE} needs FACTS_MODEL")
         return self
 
@@ -382,7 +383,7 @@ class Settings(BaseSettings):
 
     @property
     def photos_go_to_a_model(self) -> bool:
-        """Whether ``FACTS_MODEL`` copies a scan's photographs (D107)."""
+        """Whether a model copies a scan's photographs (D107)."""
         return self.FACTS_ENGINE in ("photos", "model+photos")
 
     @model_validator(mode="after")
