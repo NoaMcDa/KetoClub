@@ -1808,7 +1808,7 @@
           {
             "dishId": "14d1daa2d1f0531b81b53d39",
             "hiddenCarbs": [],
-            "modification": "אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי קטשופ? אפשר מיונז או טחינה במקום.",
+            "modification": "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת.\nאפשר בבקשה בלי הבצל המטוגן? הוא מקומח.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי קטשופ? אפשר מיונז או טחינה במקום.",
             "name": "💙",
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן.",
@@ -1820,7 +1820,7 @@
           {
             "dishId": "25ce05bb274a0b3d933851c7",
             "hiddenCarbs": [],
-            "modification": "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה בלי הפרי?",
+            "modification": "אפשר בבקשה בלי הפול, ועם ירקות מאודים במקום?\nיש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה בלי הפרי?",
             "name": "סמאש כפול",
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן.",
@@ -6469,13 +6469,13 @@
           {
             "dishId": "4100034",
             "hiddenCarbs": [],
-            "modification": null,
+            "modification": "אפשר בבקשה תה קר בלי סוכר?",
             "name": "תה קר אפרסק",
-            "verdict": "orderAsIs",
-            "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
+            "verdict": "modifiable",
+            "why": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן.",
             "whyByLanguage": {
-              "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-              "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
+              "en": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below.",
+              "he": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
             }
           },
           {
@@ -8290,13 +8290,13 @@
           {
             "dishId": "h10",
             "hiddenCarbs": [],
-            "modification": null,
+            "modification": "אפשר בבקשה את הדג על הגריל, בלי ציפוי?",
             "name": "דג מטוגן",
-            "verdict": "orderAsIs",
-            "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
+            "verdict": "modifiable",
+            "why": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן.",
             "whyByLanguage": {
-              "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-              "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
+              "en": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below.",
+              "he": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
             }
           },
           {
@@ -8384,11 +8384,11 @@
         "unclassified": []
       },
       "counts": {
-        "green": 4,
+        "green": 3,
         "hiddenCarbYellow": 0,
         "red": 4,
-        "score": 5.0,
-        "yellow": 3
+        "score": 4.5,
+        "yellow": 4
       },
       "menu": {
         "categories": [
@@ -9191,13 +9191,13 @@
           {
             "dishId": "d22",
             "hiddenCarbs": [],
-            "modification": null,
+            "modification": "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת.",
             "name": "קציצות בטעם של ברכה",
-            "verdict": "orderAsIs",
-            "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא.",
+            "verdict": "modifiable",
+            "why": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן.",
             "whyByLanguage": {
-              "en": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed.",
-              "he": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
+              "en": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below.",
+              "he": "בסיס המנה מתאים לקיטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
             }
           }
         ],
@@ -9215,11 +9215,11 @@
         ]
       },
       "counts": {
-        "green": 2,
+        "green": 1,
         "hiddenCarbYellow": 0,
         "red": 0,
-        "score": 10.0,
-        "yellow": 0
+        "score": 7.5,
+        "yellow": 1
       },
       "menu": {
         "categories": [

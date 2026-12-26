@@ -716,8 +716,8 @@ void main() {
 
     test('a yellow dish keeps its carb sentence and the carb why, and gains '
         'the rule sentence after it', () async {
-      // Act: not "fried chicken", which is red since issue #274.
-      final analysed = await classifyOne('Fried fish with rice', seedOilOnly);
+      // Act: not "fried chicken" (red, #274) or "fried fish" (#926).
+      final analysed = await classifyOne('Fried steak with rice', seedOilOnly);
 
       // Assert
       expect(analysed.verdict, DishVerdict.modifiable);
