@@ -88,7 +88,7 @@ them herself. The ones that surprise people:
 | A first menu of a place shows at once, with a report button. A change to a restaurant already on the map waits for the owner | The map must not be changed by a stranger | D57, D62 |
 | One review queue. The owner decides within 48 hours, and gets an email for a report | | D57, D63 |
 | A diner can report a dish that was marked wrong, by choices only, with no account | Only the diner at the table sees a wrong answer | D103 |
-| "I ordered this and it worked" is shared as an anonymous count | | D54 |
+| "I ordered this and it worked" is shared as an anonymous count, by and for people who eat keto alone | A count does not say what the diner eats, so to a vegan it would prove nothing | D54, D110 |
 | The map's restaurants also ship in a file beside the web app | A visitor should not wait for a sleeping server | D72 |
 | The map pictures are OpenStreetMap's. The server can switch the provider with no new app version | Whether a public release may use them is not settled | D63 |
 

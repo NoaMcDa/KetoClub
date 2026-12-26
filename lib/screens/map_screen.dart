@@ -3,6 +3,9 @@ import 'dart:async';
 // SDK Material until the material_ui move; see analysis_options.yaml.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/suggestion.dart';
@@ -20,6 +23,8 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/map_filters_sheet.dart';
+import 'package:ketoclub/widgets/map_overlay_layout.dart';
+import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:ketoclub/widgets/map_search_results.dart';
 import 'package:ketoclub/widgets/restaurant_card.dart';
 import 'package:ketoclub/widgets/restaurant_map_view.dart';
@@ -81,7 +86,23 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   late final TextEditingController _search;
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'mapSearch');
+  final FocusNode _clearFocus = FocusNode(debugLabel: 'mapSearchClear');
+
+  /// Around the card, to know that the keyboard is in it; never focused
+  /// itself.
+  final FocusNode _cardFocus = FocusNode(
+    debugLabel: 'mapCard',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// The pin the keyboard opened the card from, which gets the focus back.
+  FocusNode? _cardOpener;
   bool _opening = false;
+
+  /// Whether the map, and so the selected restaurant's card, is on screen.
+  bool _showsMap = false;
 
   /// Whether no other route covers the map.
   bool _onTop = true;
@@ -91,6 +112,7 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
     final controller = context.read<RestaurantMapController>();
     _search = TextEditingController(text: controller.query);
+    HardwareKeyboard.instance.addHandler(_onKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(controller.load());
@@ -118,8 +140,67 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _search.dispose();
+    _searchFocus.dispose();
+    _clearFocus.dispose();
+    _cardFocus.dispose();
     super.dispose();
+  }
+
+  /// Escape closes the card wherever the focus is: after a click on a pin
+  /// nothing on the map has it, and a focused widget alone hears its keys.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !_onTop ||
+        !_showsMap) {
+      return false;
+    }
+    final controller = context.read<RestaurantMapController>();
+    if (controller.selected == null) return false;
+    _closeCard(controller);
+    return true;
+  }
+
+  /// Shows [restaurant]'s card. Opened with the keyboard, the card takes
+  /// the focus: it is drawn far from its pin, past every other pin.
+  void _openCard(RestaurantMapController controller, Restaurant restaurant) {
+    final focused = FocusManager.instance.primaryFocus;
+    final onPin =
+        focused?.context?.findAncestorWidgetOfExactType<MapPin>() != null;
+    _cardOpener = onPin ? focused : null;
+    controller.select(restaurant);
+    if (!onPin) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cardFocus.traversalDescendants.firstOrNull?.requestFocus();
+    });
+  }
+
+  /// Closes the card, and gives the focus that was in it back to its pin.
+  void _closeCard(RestaurantMapController controller) {
+    final opener = _cardOpener;
+    if (_cardFocus.hasFocus && (opener?.context?.mounted ?? false)) {
+      opener?.requestFocus();
+    }
+    _cardOpener = null;
+    controller.select(null);
+  }
+
+  /// Empties the search field. A button that has the focus gives it to the
+  /// field, and only then goes: a browser that loses the focused element
+  /// leaves the field deaf to typing (issue #933).
+  void _clearSearch(RestaurantMapController controller) {
+    void clear() {
+      _search.clear();
+      controller.setQuery('');
+    }
+
+    if (!_clearFocus.hasFocus) return clear();
+    _searchFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) clear();
+    });
   }
 
   String get _language => Localizations.localeOf(context).languageCode;
@@ -246,7 +327,12 @@ class _MapScreenState extends State<MapScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= mapSidePanelBreakpoint;
-            final map = _mapLayer(controller, l10n, wide: wide);
+            _showsMap = wide || controller.view == MapView.map;
+            final size = Size(
+              constraints.maxWidth - (wide ? mapSidePanelWidth + 1 : 0),
+              constraints.maxHeight,
+            );
+            final map = _mapLayer(controller, l10n, wide: wide, size: size);
             if (!wide) {
               return controller.view == MapView.list
                   ? _listLayer(controller, l10n, showToggle: true)
@@ -284,145 +370,166 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  /// The map with its search, chips, notices, buttons and card on top.
+  /// The map with its search, chips, notices, buttons and card on top, in
+  /// a place of [size].
+  ///
+  /// Each part is a stop of its own, in one order for the keyboard and for
+  /// a screen reader (issue #933). Where the two differed, a browser sent
+  /// Tab from the last control back to an earlier one, for ever.
   Widget _mapLayer(
     RestaurantMapController controller,
     AppLocalizations l10n, {
     required bool wide,
+    required Size size,
   }) {
     final selected = controller.selected;
-    final notice = _notice(controller, l10n, inList: false);
+    final beside = MapOverlayLayout.isBeside(size);
+    // No room for both, and the card is what was asked for.
+    final crowded =
+        selected != null &&
+        (beside || MediaQuery.textScalerOf(context).scale(14) > 14 * 1.2);
+    // Beside the List (wide), the notice is the List's.
+    final notice = wide || crowded
+        ? null
+        : _notice(controller, l10n, inList: false);
     // The backend's tile source once it has answered (D63), else the
     // build's own.
     final tiles =
         context.watch<MapTileSourceController?>()?.source ?? widget.tiles;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: RestaurantMapView(
-            restaurants: controller.visible,
-            clusters: controller.clusters,
-            selected: selected,
-            tiles: tiles,
-            point: controller.point,
-            viewpoint: controller.viewpoint,
-            moveGeneration: controller.moveGeneration,
-            initialCentre: controller.usesTiles
-                ? mapTilesDefaultCentre
-                : mapDefaultCentre,
-            initialZoom: controller.usesTiles
-                ? mapTilesDefaultZoom
-                : mapDefaultZoom,
-            placeZoom: mapPlaceZoom,
-            onAreaChanged: (area, zoom) => controller.setArea(area, zoom: zoom),
-            onPinTap: controller.select,
-            onMapTap: () => controller.select(null),
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: _Stop(
+              order: 2,
+              child: RestaurantMapView(
+                restaurants: controller.visible,
+                clusters: controller.clusters,
+                selected: selected,
+                tiles: tiles,
+                point: controller.point,
+                viewpoint: controller.viewpoint,
+                moveGeneration: controller.moveGeneration,
+                initialCentre: controller.usesTiles
+                    ? mapTilesDefaultCentre
+                    : mapDefaultCentre,
+                initialZoom: controller.usesTiles
+                    ? mapTilesDefaultZoom
+                    : mapDefaultZoom,
+                placeZoom: mapPlaceZoom,
+                onAreaChanged: (area, zoom) =>
+                    controller.setArea(area, zoom: zoom),
+                onPinTap: (restaurant) => _openCard(controller, restaurant),
+                onMapTap: () => controller.select(null),
+              ),
+            ),
           ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!wide) ...[
-                  _searchField(controller, l10n),
-                  MapSearchResults(
-                    controller: controller,
-                    onChosen: (found) => _goToFound(controller, found),
-                    maxHeight: _resultsHeight(context),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                _chipRow(controller, l10n),
-                if (needsDishFacts(controller.preferences) &&
-                    !controller.showsClusters &&
-                    controller.visible.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  const _PinsNote(),
-                ],
-                if (controller.phase == MapPhase.loading)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: KetoLoaderStrip(
-                          status: l10n.mapLoading,
-                          talk: false,
+          Positioned.fill(
+            // Above the tiles' attribution, which must stay readable.
+            bottom: tiles == null ? 12 : 30,
+            left: 12,
+            top: 12,
+            right: 12,
+            child: MapOverlayLayout(
+              beside: beside,
+              controls: _Stop(
+                order: 0,
+                child: _controls(controller, l10n, wide: wide),
+              ),
+              notice: controller.phase == MapPhase.loading && !crowded
+                  ? _Stop(
+                      order: 1,
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: KetoLoaderStrip(
+                            status: l10n.mapLoading,
+                            talk: false,
+                          ),
+                        ),
+                      ),
+                    )
+                  : notice == null
+                  ? null
+                  : _Stop(order: 1, child: _onMap(notice)),
+              buttons: _Stop(
+                order: 3,
+                child: Row(
+                  children: [
+                    if (!wide)
+                      FilledButton.tonalIcon(
+                        onPressed: () => controller.setView(MapView.list),
+                        icon: const Icon(Icons.list),
+                        label: Text(l10n.mapShowList),
+                      ),
+                    const Spacer(),
+                    IconButton.filledTonal(
+                      tooltip: l10n.mapCentreOnMe,
+                      onPressed: controller.isLocating
+                          ? null
+                          : () => _locate(controller),
+                      icon: const Icon(Icons.my_location),
+                    ),
+                  ],
+                ),
+              ),
+              card: selected == null
+                  ? null
+                  : _Stop(
+                      order: 4,
+                      label: restaurantName(selected, l10n),
+                      child: Focus(
+                        focusNode: _cardFocus,
+                        includeSemantics: false,
+                        child: RestaurantCard(
+                          key: ValueKey<String>(
+                            'mapCard:${selected.ref.cacheKey}',
+                          ),
+                          restaurant: selected,
+                          distanceKm: controller.distanceKmTo(selected),
+                          opening: _opening,
+                          onOpenMenu: () => _openMenu(controller, selected),
+                          onOpenPage: () => _openPage(selected),
+                          onClose: () => _closeCard(controller),
                         ),
                       ),
                     ),
-                  ),
-                // Beside the List (wide), the notice is the List's.
-                if (notice != null && !wide)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 560),
-                        child: _onMap(notice),
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ),
-        ),
-        PositionedDirectional(
-          start: 12,
-          end: 12,
-          // Above the tiles' attribution, which must stay readable.
-          bottom: tiles == null ? 12 : 30,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (!wide)
-                    FilledButton.tonalIcon(
-                      onPressed: () => controller.setView(MapView.list),
-                      icon: const Icon(Icons.list),
-                      label: Text(l10n.mapShowList),
-                    ),
-                  const Spacer(),
-                  IconButton.filledTonal(
-                    tooltip: l10n.mapCentreOnMe,
-                    onPressed: controller.isLocating
-                        ? null
-                        : () => _locate(controller),
-                    icon: const Icon(Icons.my_location),
-                  ),
-                ],
-              ),
-              if (selected != null) ...[
-                const SizedBox(height: 8),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: RestaurantCard(
-                      key: ValueKey<String>('mapCard:${selected.ref.cacheKey}'),
-                      restaurant: selected,
-                      distanceKm: controller.distanceKmTo(selected),
-                      opening: _opening,
-                      onOpenMenu: () => _openMenu(controller, selected),
-                      onOpenPage: () => _openPage(selected),
-                      onClose: () => controller.select(null),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+
+  /// The search field with what it found, the chips and the pins' note.
+  Widget _controls(
+    RestaurantMapController controller,
+    AppLocalizations l10n, {
+    required bool wide,
+  }) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (!wide) ...[
+        _searchField(controller, l10n),
+        MapSearchResults(
+          controller: controller,
+          onChosen: (found) => _goToFound(controller, found),
+          maxHeight: _resultsHeight(context),
+        ),
+        const SizedBox(height: 8),
+      ],
+      _chipRow(controller, l10n),
+      if (needsDishFacts(controller.preferences) &&
+          !controller.showsClusters &&
+          controller.visible.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        const _PinsNote(),
+      ],
+    ],
+  );
 
   /// The same restaurants as a list, with the search and chips over it.
   Widget _listLayer(
@@ -527,6 +634,7 @@ class _MapScreenState extends State<MapScreen> {
       color: Theme.of(context).colorScheme.surface,
       child: TextField(
         controller: _search,
+        focusNode: _searchFocus,
         onChanged: controller.setQuery,
         onSubmitted: (_) => unawaited(controller.searchNow()),
         textInputAction: TextInputAction.search,
@@ -536,12 +644,10 @@ class _MapScreenState extends State<MapScreen> {
           suffixIcon: controller.query.isEmpty
               ? null
               : IconButton(
+                  focusNode: _clearFocus,
                   tooltip: l10n.mapSearchClear,
                   icon: const Icon(Icons.close),
-                  onPressed: () {
-                    _search.clear();
-                    controller.setQuery('');
-                  },
+                  onPressed: () => _clearSearch(controller),
                 ),
           // The theme's fill is square without a border, and covered the
           // rounded surface this field sits on.
@@ -800,7 +906,33 @@ class _PinsNote extends StatelessWidget {
   }
 }
 
-/// An active filter over the map, removed with its cross.
+/// One part of the map page, [order]th for Tab and for a screen reader
+/// alike, which calls it [label] when it has one.
+class _Stop extends StatelessWidget {
+  const new({required this.order, required this.child, this.label});
+
+  final double order;
+  final String? label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalOrder(
+    order: NumericFocusOrder(order),
+    child: FocusTraversalGroup(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        sortKey: OrdinalSortKey(order),
+        role: label == null ? null : SemanticsRole.region,
+        label: label,
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// An active filter over the map, removed with its cross or, since it is
+/// switched on and a tap switches it off, with a tap anywhere on it.
 class _FilterChip extends StatelessWidget {
   const new({required this.label, required this.onRemove});
 
@@ -814,6 +946,8 @@ class _FilterChip extends StatelessWidget {
       label: Text(label),
       selected: true,
       showCheckmark: false,
+      // With no action of its own the chip reads as a disabled one.
+      onSelected: (_) => onRemove(),
       onDeleted: onRemove,
       deleteButtonTooltipMessage: l10n.mapChipRemove(label),
     );

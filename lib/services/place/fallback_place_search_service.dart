@@ -7,7 +7,7 @@ import 'package:ketoclub/services/place/place_search_service.dart';
 /// Falls through on [PlaceSearchFailureReason.backendUnreachable],
 /// [PlaceSearchFailureReason.timeout] and
 /// [PlaceSearchFailureReason.rateLimited] only — the reasons that say the
-/// backend, not the geocoder, is the problem. `offline` and
+/// backend, not the geocoder, is the problem. `searchDown` and
 /// `providerChanged` are an answer about the geocoder, reported through
 /// the backend, and are the primary's. A success, empty or not, is the
 /// primary's too. If the fallback also fails, the primary's failure is
@@ -47,6 +47,7 @@ final class FallbackPlaceSearchService implements PlaceSearchService {
         PlaceSearchFailureReason.timeout ||
         PlaceSearchFailureReason.rateLimited => true,
         PlaceSearchFailureReason.offline ||
+        PlaceSearchFailureReason.searchDown ||
         PlaceSearchFailureReason.providerChanged => false,
       };
 }

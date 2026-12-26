@@ -2402,6 +2402,11 @@ void main() {
         expect(refresh.right, lessThanOrEqualTo(open.left + 0.01));
         expect(open.right, lessThanOrEqualTo(width));
         expect(text.center.dy, closeTo(refresh.center.dy, 20));
+        // Each is a whole tap target (issue #934).
+        for (final icon in [Icons.refresh, Icons.open_in_new]) {
+          final button = tester.getSize(find.widgetWithIcon(IconButton, icon));
+          expect(button.shortestSide, greaterThanOrEqualTo(48));
+        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -4100,6 +4105,8 @@ void main() {
         // in words (#695), since _menuOf never sets venueName.
         final expected = MenuShareText.build(
           venueName: 'V1',
+          preferences: const ['Keto'],
+          safety: null,
           menu: menu,
           analysis: analysis,
         );
@@ -4158,6 +4165,8 @@ void main() {
           expect(sharer.shareCalls, hasLength(1));
           return MenuShareText.build(
             venueName: 'V1',
+            preferences: const ['Keto'],
+            safety: null,
             menu: menu,
             analysis: analysis,
           );
@@ -4737,6 +4746,8 @@ void main() {
           sharer.shareCalls.single.text,
           MenuShareText.build(
             venueName: 'Steak, Fries',
+            preferences: const ['Keto'],
+            safety: null,
             menu: menu,
             analysis: analysis,
           ),

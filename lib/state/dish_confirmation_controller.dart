@@ -36,10 +36,11 @@ VenueRef? confirmationTarget(
 /// One controller per open menu. The menu screen tells it which stored
 /// menu the open one is ([follow], with [confirmationTarget]); it reads
 /// that menu's counts once, and keeps them in step with each confirmation
-/// sent from here. With no target, or no backend ([canConfirm] false),
-/// every count is 0 and nothing is sent. A read that fails leaves the
-/// counts at 0 rather than saying so: a count is a hint, not something
-/// the menu needs.
+/// sent from here. A count is keto's alone, so under any other preferences
+/// the screen gives no target (D110). With no target, or no backend
+/// ([canConfirm] false), every count is 0 and nothing is sent. A read that
+/// fails leaves the counts at 0 rather than saying so: a count is a hint,
+/// not something the menu needs.
 ///
 /// Never throws: the client promises not to.
 final class DishConfirmationController extends ChangeNotifier {

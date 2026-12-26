@@ -50,7 +50,7 @@ Routes shipped so far:
 | `GET /v1/map/config` | D63 | The map's tile source (`MAP_TILE_URL_TEMPLATE`, `MAP_TILE_ATTRIBUTION`), or nulls for the app's own; light bucket, cacheable for an hour |
 | `GET /v1/map/clusters/{cell4}` | D47 | Pin counts and centres per geohash5 child of one geohash4 cell, with an ETag, see below |
 | `GET /v1/map/search?name=` | D101 | At most 10 restaurants of the whole map by name, from a list in memory; the name is not logged, see "The map, a cell at a time" |
-| `POST /v1/confirmations` | #656 | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54) |
+| `POST /v1/confirmations` | #656 | "I ordered this and it worked" for one dish of a restaurant on the map, as an anonymous count (D54). The app sends it for a person who eats keto alone, and the server cannot check that (D110) |
 | `GET /v1/confirmations/{source}/{platform_id}` | #656 | How many diners each dish of that restaurant worked for (D54) |
 | `POST /v1/classify` | #333 | A complete analysis of a menu the client holds (D25), see below |
 | `POST /v1/facts` | D64 | A menu's dishes as diet-neutral facts, read by a paid model; **off by default** (503 `notConfigured`), see "Dish facts" |
@@ -293,6 +293,8 @@ tokens, by `app/reading/`:
 3. **A JPEG or PNG** is wrapped as a one-page PDF, rendered in grey, scaled
    up when small (towards a 2400 px short side, at most 3x) and read by
    Tesseract; a WebP goes to Tesseract as it is.
+4. **A page Tesseract read on its side or upside down** is turned and read again
+   (`app/reading/turned.py`, D111). A page read well is read once.
 
 Tesseract runs as `tesseract stdin stdout -l heb+eng --psm 3` with TSV
 output, one page at a time and within `OCR_PAGE_TIMEOUT_SECONDS`; at most 30
@@ -310,8 +312,8 @@ cache, Keton, then the rule engine.
 | 200 | `{menu, analysis}`, also when only some pages could be read; `X-KetoClub-Cache` says where the analysis came from |
 | 503 `notConfigured` | no dish was read and some page needed Tesseract, which the server does not have (`TESSERACT_CMD` empty or naming nothing); the app says reading photographs is not available yet |
 | 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
-| 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
-| 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
+| 422 `noText` | no dish was read, every page was read, and no writing could be read: a blank page, a photo of no text, a blurred page (#588, D111) |
+| 422 `noDishesFound` | nothing read is a dish (a page that could not be read, bytes that are no picture). With `notAMenu: true`, the pages hold a text that is no menu (`app/reading/no_menu.py`, D111) |
 | 503 `busy` | `SCAN_MAX_WAITING` scans wait for the reader already, or this one waited `SCAN_MAX_WAIT_SECONDS` (#764); the app reads it as the server being unavailable |
 | 504 `timeout` | `SCAN_DEADLINE_SECONDS` passed with no dish read (#764) |
 
@@ -1081,7 +1083,8 @@ on this machine. The settings it gives (reasons in full in
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
-  ≈ 102 s, under the app's 120 s (about 112 s with four other requests
+  ≈ 102 s, under the app's 120 s for a scan or a website; a keto text
+  menu waits at most 59 s and is then judged on the device, D112 (about 112 s with four other requests
   sharing the CPU; a cap of 120 would reach 121 s there). The issue's 90
   would allow about 147 s.
   At 45 and 100, five 150-dish menus at once on one logical processor

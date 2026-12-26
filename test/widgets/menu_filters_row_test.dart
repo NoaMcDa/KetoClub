@@ -108,6 +108,12 @@ void main() {
         ),
       );
 
+      // A whole tap target on a phone (issue #934).
+      expect(
+        tester.getSize(find.byType(InkWell)).height,
+        greaterThanOrEqualTo(48),
+      );
+
       // Act
       await tester.tap(find.text(_en.menuFilters));
 

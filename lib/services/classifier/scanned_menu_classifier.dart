@@ -135,9 +135,13 @@ enum ScanReadProblem {
   /// failure's [ScannedMenuFailed.tooSmallPages] names which.
   tooSmall,
 
-  /// Every page was read and none held writing: a blank page, or a photo
-  /// of the food rather than the menu.
+  /// No writing could be read on any page: a blank page, a photo of the food
+  /// rather than the menu, or a page too blurred.
   noText,
+
+  /// The pages were read and hold a text that is no menu, such as a notice
+  /// (architecture.md D111).
+  notAMenu,
 }
 
 /// The pages could not be read or classified, for [reason].

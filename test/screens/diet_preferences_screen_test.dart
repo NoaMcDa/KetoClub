@@ -399,6 +399,71 @@ void main() {
       expect(find.byKey(dietSafetyNoticeKey), findsNothing);
       expect(find.text(_en.dietPreferencesNotMedical), findsOneWidget);
     });
+
+    for (final (language, l10n) in [('en', _en), ('he', _he)]) {
+      testWidgets('$language on a small phone: the allergy line is on screen '
+          'from the start, and each tick shows the whole notice above the '
+          'buttons with no scroll (issue #934)', (tester) async {
+        // Arrange
+        tester.platformDispatcher.localesTestValue = [Locale(language)];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        await _pumpApp(tester, await _offered(), size: const Size(360, 640));
+
+        // Assert
+        final line = tester.getRect(find.text(l10n.dietPreferencesNotMedical));
+        final done = tester.getRect(find.byKey(dietPreferencesDoneKey));
+        expect(line.top, greaterThan(0));
+        expect(line.bottom, lessThanOrEqualTo(done.top));
+
+        // Act and assert: each of the four alone.
+        for (final profile in dietSafetyProfiles) {
+          await _tapRow(tester, profile);
+          final notice = tester.getRect(find.byKey(dietSafetyNoticeKey));
+          final row = tester.getRect(find.byKey(dietProfileRowKey(profile)));
+          final bar = tester.getRect(find.text(l10n.dietPreferencesPicked(1)));
+          expect(notice.top, greaterThanOrEqualTo(row.bottom));
+          expect(notice.top, greaterThanOrEqualTo(0), reason: profile.wire);
+          expect(
+            notice.bottom,
+            lessThanOrEqualTo(bar.top),
+            reason: profile.wire,
+          );
+          await _tapRow(tester, profile);
+        }
+      });
+    }
+
+    testWidgets('stays where it appeared while others are ticked, and moves '
+        'when its own row is cleared (issue #934)', (tester) async {
+      // Arrange
+      await _pumpApp(tester, await _offered());
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final notice = find.byKey(dietSafetyNoticeKey);
+      Finder rowOf(DietProfile one) => find.byKey(dietProfileRowKey(one));
+
+      // Act
+      await _tapRow(tester, DietProfile.dairyFree);
+      final before = top(notice);
+      await _tapRow(tester, DietProfile.glutenFree);
+
+      // Assert: it names both, in the same place.
+      expect(top(notice), before);
+      expect(
+        find.text(
+          dietSafetyText(_en, const {
+            DietProfile.dairyFree,
+            DietProfile.glutenFree,
+          })!,
+        ),
+        findsOneWidget,
+      );
+
+      // Act
+      await _tapRow(tester, DietProfile.dairyFree);
+
+      // Assert
+      expect(top(notice), greaterThan(top(rowOf(DietProfile.glutenFree))));
+    });
   });
 
   group('The answer bar (#781)', () {

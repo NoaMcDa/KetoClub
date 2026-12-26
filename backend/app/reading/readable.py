@@ -76,6 +76,10 @@ MIN_LETTER_PX: Final = 4.0
 ``too_small`` whatever its size. The #505 units' smallest was 5.3 px; the
 failed shrunk copies went down to 3.3."""
 
+MIN_BELIEVED_SHARE: Final = 0.5
+"""A big page with under :data:`MIN_SURE_WORDS` sure words is still believed when
+they are this share of its words."""
+
 
 class Readability(StrEnum):
     """How well one page could be read."""
@@ -97,8 +101,8 @@ def readability(
     docstring)."""
     factor = scale if scale > 0 else 1.0
     short_side = min(width, height) / factor
-    lettered = [word for word in words if _LETTER.search(word.text)]
-    sure = [word for word in lettered if _is_sure(word)]
+    lettered = lettered_words(words)
+    sure = [word for word in lettered if is_sure(word)]
     if short_side < SMALL_PAGE_SIDE and (
         len(sure) < MIN_SURE_WORDS or len(sure) / len(lettered) < MIN_SURE_SHARE
     ):
@@ -142,16 +146,33 @@ def too_small_pages(pages: Iterable[PageWords]) -> list[int]:
     )
 
 
+def nothing_to_read(page: PageWords) -> bool:
+    """Whether what Tesseract wrote for ``page`` is to be thrown away (#931): it
+    is a ``no_text`` page, and Tesseract was sure of less than half of its few
+    words. A board with three dishes, each read well, is kept."""
+    return (
+        page_readability(page) is Readability.NO_TEXT
+        and sure_share(page.words) < MIN_BELIEVED_SHARE
+    )
+
+
 def sure_share(words: Iterable[Word]) -> float:
     """The share of the lettered words among ``words`` that Tesseract was sure
     of; 0.0 when there is none."""
-    lettered = [word for word in words if _LETTER.search(word.text)]
+    lettered = lettered_words(words)
     if not lettered:
         return 0.0
-    return sum(map(_is_sure, lettered)) / len(lettered)
+    return sum(map(is_sure, lettered)) / len(lettered)
 
 
-def _is_sure(word: Word) -> bool:
+def lettered_words(words: Iterable[Word]) -> list[Word]:
+    """The ``words`` with a Hebrew or a Latin letter."""
+    return [word for word in words if _LETTER.search(word.text)]
+
+
+def is_sure(word: Word) -> bool:
+    """Whether ``word`` counts as sure: two characters or more, and Tesseract's
+    confidence of :data:`MIN_SURE_CONFIDENCE`."""
     return (
         word.confidence is not None
         and word.confidence >= MIN_SURE_CONFIDENCE

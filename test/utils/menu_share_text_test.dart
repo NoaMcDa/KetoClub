@@ -1,11 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
+import 'package:ketoclub/widgets/diet_profile_copy.dart';
 
 /// The venue every test builds its menu against.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
@@ -100,6 +105,8 @@ void main() {
       );
       String shared(List<Dish> dishes) => MenuShareText.build(
         venueName: 'Cafe',
+        preferences: const ['Keto'],
+        safety: null,
         menu: _menuOf(dishes),
         analysis: _analysisOf([
           for (final dish in dishes) _verdictFor(dish, DishVerdict.orderAsIs),
@@ -161,6 +168,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Cafe',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: _analysisOf([
           _verdictFor(notice, DishVerdict.orderAsIs),
@@ -194,6 +203,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'מסעדה',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: _analysisOf(verdicts),
       );
@@ -220,6 +231,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -246,6 +259,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -270,6 +285,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -295,6 +312,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'מסעדה',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -317,6 +336,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -335,6 +356,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -354,6 +377,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -363,7 +388,7 @@ void main() {
       expect(text, contains('With changes:'));
     });
 
-    test('is just the venue name when neither group has a dish', () {
+    test('lists nothing when neither group has a dish', () {
       // Arrange
       final pasta = _dish('Spaghetti Carbonara');
       final menu = _menuOf([pasta]);
@@ -372,12 +397,17 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
 
       // Assert
-      expect(text, equals('Sunny Diner'));
+      expect(
+        text,
+        'Sunny Diner\nDietary preferences: Keto\n\n$shareLeftOutNoteEn',
+      );
     });
 
     test('excludes unclassified dish names', () {
@@ -396,6 +426,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -418,6 +450,8 @@ void main() {
       // Act
       final text = MenuShareText.build(
         venueName: 'Sunny Diner',
+        preferences: const ['Keto'],
+        safety: null,
         menu: menu,
         analysis: analysis,
       );
@@ -428,5 +462,65 @@ void main() {
         lessThan(text.indexOf('Apple Tart Salad')),
       );
     });
+  });
+
+  group('MenuShareText.build names the preferences (issue #930)', () {
+    // The green heading, the dish and the note, for each menu language.
+    final languages = <String, (AppLocalizations, String, String, String)>{
+      'en': (
+        AppLocalizationsEn(),
+        'Grilled fish',
+        'Dietary preferences:',
+        '$shareGreenHeadingEn\n- Grilled fish\n\n$shareLeftOutNoteEn',
+      ),
+      'he': (
+        AppLocalizationsHe(),
+        'דג על הגריל',
+        'העדפות תזונה:',
+        '$shareGreenHeadingHe\n- דג על הגריל\n\n$shareLeftOutNoteHe',
+      ),
+    };
+    for (final MapEntry(key: language, value: (l10n, name, heading, dishes))
+        in languages.entries) {
+      String shared(Set<DietProfile> chosen) {
+        final dish = _dish(name);
+        final menu = _menuOf([dish]);
+        expect(MenuShareText.languageOf(menu), language);
+        return MenuShareText.build(
+          venueName: 'Cafe',
+          menu: menu,
+          analysis: _analysisOf([_verdictFor(dish, DishVerdict.orderAsIs)]),
+          preferences: [for (final one in chosen) dietProfileName(l10n, one)],
+          safety: dietSafetyText(l10n, chosen),
+        );
+      }
+
+      test('$language: keto alone, with no warning', () {
+        expect(
+          shared(const {DietProfile.keto}),
+          'Cafe\n$heading ${l10n.dietProfileKeto}\n\n$dishes',
+        );
+      });
+
+      test('$language: gluten-free, with the warning before the dishes', () {
+        const chosen = {DietProfile.glutenFree};
+        expect(
+          shared(chosen),
+          'Cafe\n$heading ${l10n.dietProfileGlutenFree}\n\n'
+          '${dietSafetyText(l10n, chosen)}\n\n$dishes',
+        );
+      });
+
+      test('$language: several, each by its name', () {
+        const chosen = {DietProfile.glutenFree, DietProfile.vegan};
+        expect(
+          shared(chosen),
+          startsWith(
+            'Cafe\n$heading ${l10n.dietProfileGlutenFree}, '
+            '${l10n.dietProfileVegan}\n\n${dietSafetyText(l10n, chosen)}\n',
+          ),
+        );
+      });
+    }
   });
 }

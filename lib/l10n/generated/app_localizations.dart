@@ -1685,6 +1685,12 @@ abstract class AppLocalizations {
   /// **'The street search could not be reached. Check your connection, then try again.'**
   String get placeSearchFailedBackendUnreachable;
 
+  /// Komeet's server answered, and the search service behind it did not: the person's own connection is fine (issue #934).
+  ///
+  /// In en, this message translates to:
+  /// **'The street search is not working right now. Try again later.'**
+  String get placeSearchFailedSearchDown;
+
   /// No description provided for @placeSearchFailedProviderChanged.
   ///
   /// In en, this message translates to:
@@ -1816,6 +1822,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The place search could not be reached. Check your connection, then try again.'**
   String get namePlaceSearchFailedBackendUnreachable;
+
+  /// No description provided for @namePlaceSearchFailedSearchDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search is not working right now. Try again later.'**
+  String get namePlaceSearchFailedSearchDown;
 
   /// No description provided for @namePlaceSearchFailedProviderChanged.
   ///
@@ -3089,6 +3101,12 @@ abstract class AppLocalizations {
   /// **'No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.'**
   String get scanScreenFailureNoDishesFound;
 
+  /// Beside scanScreenFailureNoDishesFound, when every page is a PDF, so words about sharp photos would mislead (issue #934).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No dishes could be read from this PDF. The file may be damaged. Photograph the menu, or paste its text instead.} other{No dishes could be read from these PDFs. The files may be damaged. Photograph the menu, or paste its text instead.}}'**
+  String scanScreenFailureNoDishesInPdf(int count);
+
   /// No description provided for @scanScreenFailureBackendUnreachable.
   ///
   /// In en, this message translates to:
@@ -3143,11 +3161,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}'**
   String scanScreenFailureTooSmall(int count);
 
-  /// No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.
+  /// No dish was read and no writing could be read on any page: a blank page, a photo of the food, a blurred page (#588); count is how many pages the scan holds.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}'**
+  /// **'{count, plural, =1{No writing could be read on this page. Photograph the menu itself, straight and in good light, or paste its text instead.} other{No writing could be read on these pages. Photograph the menu itself, straight and in good light, or paste its text instead.}}'**
   String scanScreenFailureNoText(int count);
+
+  /// The pages were read well and hold a text that is no menu, such as a notice (D111); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This page does not look like a menu. Photograph the menu itself, or paste its text instead.} other{These pages do not look like a menu. Photograph the menu itself, or paste its text instead.}}'**
+  String scanScreenFailureNotAMenu(int count);
 
   /// No description provided for @scanScreenShrinkingPdf.
   ///
@@ -3776,7 +3800,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'Komeet\'s server sent something the app cannot read.'**
+  /// **'Something went wrong on Komeet\'s server. Try again in a moment.'**
   String get mapFailureBadResponse;
 
   /// Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft.
@@ -4523,6 +4547,12 @@ abstract class AppLocalizations {
   /// **'This version of Komeet has no server, so it cannot send suggestions.'**
   String get suggestFailureNotConfigured;
 
+  /// No description provided for @suggestFailureSignInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions need an account, and this version of Komeet has no sign-in.'**
+  String get suggestFailureSignInUnavailable;
+
   /// No description provided for @suggestFailureSignedOut.
   ///
   /// In en, this message translates to:
@@ -4606,6 +4636,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What you suggested, and where each stands'**
   String get mySuggestionsSettingsHint;
+
+  /// The My suggestions page opened with nobody signed in, over a Sign in button (issue #934).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your suggestions.'**
+  String get mySuggestionsSignIn;
 
   /// No description provided for @mySuggestionsEmpty.
   ///

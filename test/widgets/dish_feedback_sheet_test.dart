@@ -8,6 +8,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
@@ -58,7 +59,14 @@ void main() {
       );
 
       // Assert
-      expect(find.text(_en.myPlacesFeedbackTitle('Entrecote')), findsOne);
+      expect(
+        find.text(
+          _en.myPlacesFeedbackTitle(
+            isolateContent('Entrecote', TextDirection.ltr),
+          ),
+        ),
+        findsOne,
+      );
       expect(find.text(_en.myPlacesFeedbackPrivacy), findsOneWidget);
       expect(find.text(_en.myPlacesFeedbackClear), findsNothing);
       final save = find.widgetWithText(FilledButton, _en.myPlacesFeedbackSave);
@@ -75,6 +83,25 @@ void main() {
       expect(find.textContaining('wrong'), findsNothing);
       expect(saved, isNull);
     });
+
+    for (final (locale, l10n, dish, direction) in [
+      (const Locale('en'), _en, 'סלט חלומי', TextDirection.ltr),
+      (const Locale('he'), _he, 'Halloumi salad', TextDirection.rtl),
+    ]) {
+      testWidgets('in ${locale.languageCode} the question keeps its own '
+          "direction, whatever the dish's (issue #934)", (tester) async {
+        await _open(
+          tester,
+          DishFeedbackSheet(dishName: dish, onSave: (_) {}),
+          locale: locale,
+        );
+        final title = find.text(
+          l10n.myPlacesFeedbackTitle(isolateContent(dish, direction)),
+        );
+        expect(tester.widget<Text>(title).textDirection, isNull);
+        expect(Directionality.of(tester.element(title)), direction);
+      });
+    }
 
     testWidgets('"It worked" with a line and the usual switch saves all '
         'three, trimmed, and closes', (tester) async {

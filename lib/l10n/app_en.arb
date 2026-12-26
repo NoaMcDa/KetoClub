@@ -532,6 +532,8 @@
   "@placeSearchFailedBackendUnreachable": {
     "description": "Neither Komeet's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
   },
+  "placeSearchFailedSearchDown": "The street search is not working right now. Try again later.",
+  "@placeSearchFailedSearchDown": {"description": "Komeet's server answered, and the search service behind it did not: the person's own connection is fine (issue #934)."},
   "placeSearchFailedProviderChanged": "The street search service answered in a way Komeet could not read. Please report this.",
   "namePlaceTitle": "Which restaurant is this?",
   "@namePlaceTitle": {
@@ -584,6 +586,7 @@
   "namePlaceSearchFailedTimeout": "The place search took too long to answer. Try again in a moment.",
   "namePlaceSearchFailedRateLimited": "Too many place searches in a row. Wait a minute, then try again.",
   "namePlaceSearchFailedBackendUnreachable": "The place search could not be reached. Check your connection, then try again.",
+  "namePlaceSearchFailedSearchDown": "The place search is not working right now. Try again later.",
   "namePlaceSearchFailedProviderChanged": "The place search service answered in a way Komeet could not read. Please report this.",
   "namePlaceAddByHand": "It is not in the list. Add the place by hand",
   "namePlaceByHandHeading": "Add the place by hand",
@@ -1058,6 +1061,8 @@
   "scanScreenFailureBadResponse": "Komeet's server gave an unusable answer. Your pages are kept; try again.",
   "scanScreenFailureUnavailable": "Komeet's server is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
+  "scanScreenFailureNoDishesInPdf": "{count, plural, =1{No dishes could be read from this PDF. The file may be damaged. Photograph the menu, or paste its text instead.} other{No dishes could be read from these PDFs. The files may be damaged. Photograph the menu, or paste its text instead.}}",
+  "@scanScreenFailureNoDishesInPdf": {"description": "Beside scanScreenFailureNoDishesFound, when every page is a PDF, so words about sharp photos would mislead (issue #934).", "placeholders": {"count": {"type": "int"}}},
   "scanScreenFailureBackendUnreachable": "Komeet's server could not be reached. Your pages are kept; try again.",
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to Komeet's server to be read. Allow analysis in Settings to scan a menu.",
   "scanScreenDisclosure": "The pages are sent to Komeet's server, which reads and analyses them. The menu is shared with others only if you name its restaurant and leave sharing on.",
@@ -1079,9 +1084,14 @@
     "description": "No dish was read and a page was too small to read (#588); count is how many pages the scan holds.",
     "placeholders": { "count": { "type": "int" } }
   },
-  "scanScreenFailureNoText": "{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}",
+  "scanScreenFailureNoText": "{count, plural, =1{No writing could be read on this page. Photograph the menu itself, straight and in good light, or paste its text instead.} other{No writing could be read on these pages. Photograph the menu itself, straight and in good light, or paste its text instead.}}",
   "@scanScreenFailureNoText": {
-    "description": "No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.",
+    "description": "No dish was read and no writing could be read on any page: a blank page, a photo of the food, a blurred page (#588); count is how many pages the scan holds.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNotAMenu": "{count, plural, =1{This page does not look like a menu. Photograph the menu itself, or paste its text instead.} other{These pages do not look like a menu. Photograph the menu itself, or paste its text instead.}}",
+  "@scanScreenFailureNotAMenu": {
+    "description": "The pages were read well and hold a text that is no menu, such as a notice (D111); count is how many pages the scan holds.",
     "placeholders": { "count": { "type": "int" } }
   },
   "scanScreenShrinkingPdf": "Making the PDF smaller to send…",
@@ -1271,7 +1281,7 @@
   "mapMayBeOutdated": "The list shown may be out of date.",
   "@mapMayBeOutdated": {"description": "Follows a sentence saying why the server did not answer, when the map shows the restaurants saved with the app (issue #823)."},
   "mapFailureNotFound": "This restaurant is no longer on the map.",
-  "mapFailureBadResponse": "Komeet's server sent something the app cannot read.",
+  "mapFailureBadResponse": "Something went wrong on Komeet's server. Try again in a moment.",
   "mapReadFailureTimeout": "Komeet's server took too long to answer.",
   "@mapReadFailureTimeout": {"description": "Why one restaurant or its menu could not be read: on the restaurant page, and as mapOpenMenuFailed's reason (issue #788). A draft."},
   "mapReadFailureUnreachable": "Komeet's server could not be reached.",
@@ -1423,6 +1433,7 @@
   "suggestProblemDishNotFound": "That dish is no longer on the menu.",
   "suggestProblemOther": "Komeet's server did not accept this suggestion as written.",
   "suggestFailureNotConfigured": "This version of Komeet has no server, so it cannot send suggestions.",
+  "suggestFailureSignInUnavailable": "Suggestions need an account, and this version of Komeet has no sign-in.",
   "suggestFailureSignedOut": "You were signed out. Sign in again to send a suggestion.",
   "suggestFailureBackendUnreachable": "Komeet's server could not be reached, so nothing was sent. Try again later.",
   "suggestFailureTimeout": "Komeet's server did not answer in time. Try again.",
@@ -1440,6 +1451,8 @@
   "reportLineAction": "Report this line",
   "mySuggestionsTitle": "My suggestions",
   "mySuggestionsSettingsHint": "What you suggested, and where each stands",
+  "mySuggestionsSignIn": "Sign in to see your suggestions.",
+  "@mySuggestionsSignIn": {"description": "The My suggestions page opened with nobody signed in, over a Sign in button (issue #934)."},
   "mySuggestionsEmpty": "You have not suggested anything yet.",
   "mySuggestionStatusPending": "Waiting for review",
   "mySuggestionStatusApproved": "Approved",

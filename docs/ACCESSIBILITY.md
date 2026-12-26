@@ -83,6 +83,7 @@ surface:
 | `DishCard` | `dish_card_test.dart` | Changed the price/net-carb-chip `Row` to a `Wrap`, so the chip drops to its own line instead of overflowing |
 | `VenueCard` | `venue_card_test.dart` | Already safe — its name is `Expanded` and its meta line already a `Wrap` |
 | `WaiterScriptWidget` / the Waiter Card | `waiter_script_widget_test.dart`, `waiter_card_sheet_test.dart` | Already safe — every text line sits in an `Expanded` |
+| The map's card (`RestaurantCard`) and what lies over the map (`MapOverlayLayout`) | `map_screen_access_test.dart`: 360 and 320 wide, 844x390 and 740x360, in both languages | Where the text leaves no room, the name, each count and each button take a line of their own, and the card scrolls under its close button. On a phone held sideways the card stands beside the search (#933) |
 
 No widget in this table throws under a 2x scale on a 320-360px surface any
 more.
@@ -166,8 +167,20 @@ a traversal group of its own. Icon buttons draw a 2px accent ring on keyboard
 focus (`iconButtonTheme`), and Explore's title and the menu's venue name are
 semantic headings, as every app bar title already is.
 
-Not covered: a real browser's Tab key and focus ring have not been observed;
-the evidence is `flutter test` with `sendKeyEvent` only.
+**The map (#933).** Tab and a screen reader visit the same parts in the same
+order: the search and the chips, the notice, the pins, the List and location
+buttons, then the card. They must agree: at the end of the app's order the
+browser moves on by the order of the page, and where the two differed it went
+back to an earlier button, for ever. A card opened from its pin with the
+keyboard takes the focus; Escape closes it, and the focus returns to the pin.
+Clear hands the focus to the search field before its button goes, because a
+browser that loses the focused element leaves the field deaf to typing. A
+filter chip that is on is a control of its own: a tap switches it off. Pinned
+by `map_screen_access_test.dart` and `map_card_keyboard_flow_test.dart`.
+
+A real browser's Tab key was observed on the map only (Chromium, with the
+semantics tree on, #933). Everywhere else the evidence is `flutter test` with
+`sendKeyEvent`.
 
 ## 7. What this audit did not touch
 

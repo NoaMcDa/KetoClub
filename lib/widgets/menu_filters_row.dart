@@ -69,8 +69,10 @@ class MenuFiltersRow extends StatelessWidget {
             child: InkWell(
               onTap: onToggle,
               borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMinInteractiveDimension,
+                ),
                 child: Row(
                   children: [
                     Icon(Icons.tune, size: 16, color: ink),

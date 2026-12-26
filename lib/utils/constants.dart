@@ -22,11 +22,33 @@ const String appName = 'Komeet';
 /// (architecture.md §6.4, §17.5).
 const Duration menuCacheTtl = Duration(hours: 24);
 
-/// How long the app waits for Komeet's server to analyse a menu, or to
-/// read and analyse scanned pages, where a scan may need Tesseract at about
-/// 2 s a page (D33). A slow server is not an offline device, so running
-/// out maps to `timeout`, never to `offline`.
+/// How long the app waits for Komeet's server where the device has no answer
+/// of its own: scanned pages, where a scan may need Tesseract at about 2 s a
+/// page (D33), a website, or what a menu's dishes hold. A menu that the
+/// device can judge for keto has [ketoAnswerWait]. A slow server is not an
+/// offline device, so running out maps to `timeout`, never to `offline`.
 const Duration analysisRequestTimeout = Duration(seconds: 120);
+
+/// The part of [ketoAnswerWait] that does not depend on the menu: a server
+/// that slept, starting (15 s, the guess of `docs/DEPLOY_CLOUD_RUN.md`).
+const Duration ketoAnswerWaitBase = Duration(seconds: 15);
+
+/// What [ketoAnswerWait] adds for each dish. The slowest 110-dish menu Keton
+/// read alone took 20.05 s on the measuring desktop, 182 ms a dish, and a
+/// cloud processor is taken to need twice as long.
+const Duration ketoAnswerWaitPerDish = Duration(milliseconds: 400);
+
+/// The dishes [ketoAnswerWait] counts: Keton reads no more of one menu in a
+/// request (`KETON_MAX_DISHES` on the server).
+const int ketoAnswerWaitMaxDishes = 110;
+
+/// How long the app waits for Komeet's server to judge a menu of [dishes]
+/// for keto before the device's own rules answer (D112): 19 s for 10 dishes,
+/// 39 s for 60 and 59 s at most. Only for a request that the device can
+/// answer itself; every other one has [analysisRequestTimeout].
+Duration ketoAnswerWait(int dishes) =>
+    ketoAnswerWaitBase +
+    ketoAnswerWaitPerDish * dishes.clamp(0, ketoAnswerWaitMaxDishes);
 
 /// The most dishes a pasted or website menu keeps (`TextMenuSource`, and
 /// the backend's readers, which take the number from the golden vocabulary,
@@ -211,6 +233,25 @@ const String shareYellowHeadingEn = 'With changes:';
 /// Heading for the "with changes" (yellow) group in
 /// `MenuShareText`'s output, Hebrew. See [shareGreenHeadingEn].
 const String shareYellowHeadingHe = 'עם שינויים:';
+
+/// The line under the restaurant's name in `MenuShareText`'s output: which
+/// preferences the dishes were chosen for (#930), English. See
+/// [shareGreenHeadingEn].
+const String sharePreferencesEn = 'Dietary preferences: {preferences}';
+
+/// The line under the restaurant's name in `MenuShareText`'s output: which
+/// preferences the dishes were chosen for (#930), Hebrew.
+const String sharePreferencesHe = 'העדפות תזונה: {preferences}';
+
+/// The line under the dishes in `MenuShareText`'s output: what the list does
+/// not hold (#930), English. See [shareGreenHeadingEn].
+const String shareLeftOutNoteEn =
+    'Dishes to skip, and dishes that were not read, are not on this list.';
+
+/// The line under the dishes in `MenuShareText`'s output: what the list does
+/// not hold (#930), Hebrew.
+const String shareLeftOutNoteHe =
+    'מנות שכדאי לדלג עליהן, ומנות שלא נקראו, לא מופיעות ברשימה.';
 
 /// The last line of `MenuShareText`'s output when a model copied a dish of
 /// it off a photograph (architecture.md D107), English. See

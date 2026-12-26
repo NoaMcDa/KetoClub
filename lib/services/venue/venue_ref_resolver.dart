@@ -60,7 +60,10 @@ final RegExp _bareDomain = RegExp(
 ///   user info: a restaurant's own website (architecture.md D19; issue
 ///   #181). Its [VenueRef.platformId] is the URL normalised by
 ///   [normaliseWebsiteUrl]. Wolt and 10bis keep priority: a URL on either
-///   host that is not a venue page is still null, never a website.
+///   host that is not a venue page, and Wolt's short links
+///   (`wolt.app.link`), resolve to the platform with [unnamedVenueId]
+///   (issue #934): never a website and never read, so the menu screen's
+///   page says that Komeet does not open that platform's menus.
 ///
 /// A bare token (anything that is not itself a recognisable URL) is told
 /// apart by shape, not by an explicit platform prefix: a 10bis id is
@@ -82,11 +85,8 @@ final RegExp _bareDomain = RegExp(
 abstract final class VenueRefResolver {
   /// Returns null when [input] is not something Komeet can read:
   /// empty or whitespace-only input, a URL that is not `http`/`https`,
-  /// has no dotted host or carries user info, a Wolt or 10bis host
-  /// with no landmark path segment (or a `10bis.co.il` URL with no
-  /// numeric id after it), anything that would otherwise resolve to an
-  /// empty [VenueRef.platformId], or a bare token that carries no hyphen
-  /// (issue #169: not slug-shaped).
+  /// has no dotted host or carries user info, or a bare token that carries
+  /// no hyphen (issue #169: not slug-shaped).
   ///
   /// Text pasted around a link is read the way a person pastes it (issue
   /// #477): the first `http(s)` URL inside a share message is the link,
@@ -228,16 +228,24 @@ abstract final class VenueRefResolver {
   static VenueRef? _fromUri(Uri uri) {
     final host = uri.host.toLowerCase();
     if (host == 'wolt.com' || host.endsWith('.wolt.com')) {
-      return _fromWoltUri(uri);
+      return _fromWoltUri(uri) ?? _unnamed(MenuSource.wolt);
     }
     if (host == '10bis.co.il' || host.endsWith('.10bis.co.il')) {
-      return _fromTenBisUri(uri);
+      return _fromTenBisUri(uri) ?? _unnamed(MenuSource.tenbis);
     }
-    // A short link (`wolt.app.link/…`) names its venue only behind a
+    if (host == 'wolt.app.link') return _unnamed(MenuSource.wolt);
+    // Another short link names its page only behind a
     // redirect, which resolving here cannot follow; it is not a website.
     if (host == 'app.link' || host.endsWith('.app.link')) return null;
     return _fromWebsiteUri(uri);
   }
+
+  /// The [VenueRef.platformId] of a link to Wolt or 10bis that names no
+  /// venue. It names no restaurant either ([nameFromLink]).
+  static const String unnamedVenueId = '-';
+
+  static VenueRef _unnamed(MenuSource source) =>
+      VenueRef(source: source, platformId: unnamedVenueId);
 
   /// Resolves a restaurant website [uri] (D19): null unless
   /// [normaliseWebsiteUrl] accepts it.

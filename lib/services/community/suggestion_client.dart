@@ -40,6 +40,10 @@ enum SuggestionFailureReason {
   /// This build has no backend; nothing was sent.
   notConfigured,
 
+  /// This build has a backend and no sign-in, which a suggestion needs;
+  /// nothing was sent (issue #934).
+  signInUnavailable,
+
   /// Nobody is signed in, or the backend refused the sign-in (401).
   signedOut,
 
@@ -232,7 +236,7 @@ final class BackendSuggestionClient implements SuggestionClient {
             AuthFailureReason.network =>
               SuggestionFailureReason.backendUnreachable,
             AuthFailureReason.notConfigured =>
-              SuggestionFailureReason.notConfigured,
+              SuggestionFailureReason.signInUnavailable,
             AuthFailureReason.signedOut ||
             AuthFailureReason.cancelled ||
             AuthFailureReason.rejected ||

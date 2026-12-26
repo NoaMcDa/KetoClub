@@ -792,7 +792,6 @@ class _SavedEntryTile extends StatelessWidget {
     child: TextButton.icon(
       onPressed: onTogglePin,
       style: TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
       icon: Icon(
@@ -818,7 +817,6 @@ class _SavedEntryTile extends StatelessWidget {
     child: TextButton.icon(
       onPressed: rename,
       style: TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
       icon: const Icon(Icons.edit_outlined, size: 18),

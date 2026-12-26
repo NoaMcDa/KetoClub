@@ -48,6 +48,7 @@ from tests.reading_support import (
     FakeTesseract,
     TextLine,
     ocr_line,
+    ocr_line_rtl,
     png,
     text_pdf,
     tsv,
@@ -494,6 +495,59 @@ def test_pages_with_no_writing_are_422_no_text(
 
     assert response.status_code == 422
     assert response.json() == {"reason": "noText", "status_code": 422}
+
+
+_NOTICE = tsv(
+    [
+        word
+        for index, line in enumerate(
+            [
+                "הודעה לדיירי הבניין",
+                "ביום שלישי תתבצע עבודת תחזוקה בחדר המדרגות",
+                "אנא הקפידו לסגור את הדלת לפני היציאה",
+                "תודה על שיתוף הפעולה",
+            ]
+        )
+        for word in ocr_line_rtl(line, 1000, 60 + 90 * index, index)
+    ]
+)
+_NOT_A_MENU = {**_NO_DISHES, "notAMenu": True}
+
+
+def test_a_text_that_is_no_menu_says_so(app_client: TestClient) -> None:
+    # #931: it opened as a menu, with an offer to put it on the map.
+    _use_reader(app_client, [_NOTICE])
+
+    response = _post(app_client, pages=_pages(("image/png", _BIG_PHOTO)))
+
+    assert response.status_code == 422
+    assert response.json() == _NOT_A_MENU
+
+
+def test_a_text_beside_a_page_nobody_read_is_only_no_dish(
+    app_client: TestClient,
+) -> None:
+    # The page that was not read may be the menu.
+    _use_reader(app_client, [_NOTICE, None])
+
+    response = _post(
+        app_client, pages=_pages(("image/png", _BIG_PHOTO), ("image/png", _BIG_PHOTO))
+    )
+
+    assert response.status_code == 422
+    assert response.json() == _NO_DISHES
+
+
+def test_a_page_upside_down_is_read_the_right_way_up(app_client: TestClient) -> None:
+    straight = ocr_line_rtl("פילה סלמון בגריל 62", 640, 60, 1)
+    unsure = tsv([replace(word, confidence=30.0) for word in straight])
+    fake = _use_reader(app_client, [unsure, tsv(straight)])
+
+    response = _post(app_client, pages=_pages(("image/png", _BIG_PHOTO)))
+
+    assert response.status_code == 200
+    assert [name for name, _, _ in _dishes(response.json())] == ["פילה סלמון בגריל"]
+    assert len(fake.calls) == 2
 
 
 def test_a_lone_photo_too_small_to_read_is_422_too_small(

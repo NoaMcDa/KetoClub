@@ -26,6 +26,9 @@ into a menu, which is judged like pasted text.
 - `readable.py` says which photos were too small or hold no writing, so the app can
   ask for them again (#565). There is no second photo reader on
   the server (D68).
+- `turned.py` turns a page that Tesseract read on its side or upside down, and
+  `no_menu.py` says when the pages are a text that is no menu (D111). A page read well
+  is read once, and a real menu is never refused in doubt: keep both so.
 - With `photos` on, Tesseract still reads every page first. Only a page that
   `struggled.py` names may go to the model, and `copied.py` checks the copy against
   Tesseract's words. A dish that was not found stays and is marked `unsure`: never drop

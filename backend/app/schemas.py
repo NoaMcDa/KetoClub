@@ -46,7 +46,8 @@ class ErrorResponse(BaseModel):
     status_code}``. A scan that gave no dish because a photo was too small
     (``tooSmall``, #588) also names the pages, from 1, as ``tooSmallPages``
     and ``unreadPages``, and ``passSpent`` the day new menus come again as
-    ``againOn`` (D105), each written only when there is one, so every other
+    ``againOn`` (D105). ``notAMenu`` says that a scan with no dish holds a text
+    and no menu (D111). Each is written only when there is one, so every other
     error keeps exactly its two keys."""
 
     reason: str
@@ -58,6 +59,7 @@ class ErrorResponse(BaseModel):
         default=None, serialization_alias="unreadPages"
     )
     again_on: date | None = Field(default=None, serialization_alias="againOn")
+    not_a_menu: bool | None = Field(default=None, serialization_alias="notAMenu")
 
 
 ImageMimeType = Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]

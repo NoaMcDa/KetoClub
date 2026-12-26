@@ -344,9 +344,10 @@ void main() {
       (first as SuggestionFailed<MySuggestion>).reason,
       SuggestionFailureReason.backendUnreachable,
     );
+    // The server is there; it is the sign-in that is missing (#934).
     expect(
       (second as SuggestionFailed<MySuggestion>).reason,
-      SuggestionFailureReason.notConfigured,
+      SuggestionFailureReason.signInUnavailable,
     );
   });
 

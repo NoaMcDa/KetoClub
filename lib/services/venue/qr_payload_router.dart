@@ -96,7 +96,9 @@ abstract final class QrPayloadRouter {
       return const QrPhotographInstead();
     }
     final ref = VenueRefResolver.resolve(trimmed);
-    return ref == null ? const QrPhotographInstead() : QrVenue(ref);
+    return ref == null || ref.platformId == VenueRefResolver.unnamedVenueId
+        ? const QrPhotographInstead()
+        : QrVenue(ref);
   }
 
   static final RegExp _whitespace = RegExp(r'\s');

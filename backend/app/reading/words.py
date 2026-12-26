@@ -69,7 +69,9 @@ class PageWords:
     how many of the words' units make one pixel of the picture that was
     sent: the factor a small photograph was scaled up by before Tesseract
     read it, 1.0 otherwise (#565: a letter's height is judged in the
-    photograph's own pixels).
+    photograph's own pixels). ``turned`` is how many quarters, against the
+    clock, the picture was turned to be read (#931,
+    :mod:`app.reading.turned`).
     """
 
     page: int
@@ -78,6 +80,7 @@ class PageWords:
     words: tuple[Word, ...]
     styled: bool
     scale: float = 1.0
+    turned: int = 0
 
 
 _HEBREW_LETTER: Final = re.compile("[א-ת]")

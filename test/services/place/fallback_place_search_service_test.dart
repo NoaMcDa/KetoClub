@@ -83,6 +83,7 @@ void main() {
 
     for (final reason in <PlaceSearchFailureReason>[
       PlaceSearchFailureReason.offline,
+      PlaceSearchFailureReason.searchDown,
       PlaceSearchFailureReason.providerChanged,
     ]) {
       test('keeps the backend answer ${reason.name} without asking '

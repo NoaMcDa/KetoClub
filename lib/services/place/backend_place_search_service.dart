@@ -24,7 +24,8 @@ import 'package:ketoclub/services/place/place_search_service.dart';
 ///   the same reading `BackendVenueSearchService` gives such statuses.
 /// - `429`: [PlaceSearchFailureReason.rateLimited]; `504` and a
 ///   client-side timeout: [PlaceSearchFailureReason.timeout].
-/// - `502` with reason `offline`: [PlaceSearchFailureReason.offline].
+/// - `502` with reason `offline`, the backend's own lost connection to the
+///   geocoder: [PlaceSearchFailureReason.searchDown], never the device's.
 /// - Anything else — `502 providerChanged`, any other status, a 2xx body
 ///   without a `places` list, or an element that is not an object:
 ///   [PlaceSearchFailureReason.providerChanged]. An element that is an
@@ -110,7 +111,7 @@ final class BackendPlaceSearchService implements PlaceSearchService {
     }
     if (status == 502 && _errorReason(response.bodyBytes) == 'offline') {
       return const PlaceSearchFailed(
-        PlaceSearchFailureReason.offline,
+        PlaceSearchFailureReason.searchDown,
         statusCode: 502,
       );
     }

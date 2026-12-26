@@ -9,6 +9,10 @@
   Tesseract; a **WebP** or a picture that cannot be wrapped goes to
   Tesseract as it is.
 
+A photograph that Tesseract read on its side or upside down is turned and read
+again, and one whose few words are nonsense counts as holding none (#931,
+:mod:`app.reading.turned`). A page read well the first time is read once.
+
 With no Tesseract configured, a page that needs one is counted in
 :attr:`Reading.needs_ocr` and not read. Tesseract reads up to
 :attr:`PageReader.ocr_workers` pages at once, and a page is drawn only when
@@ -34,8 +38,9 @@ from functools import partial
 from itertools import batched
 from typing import Final
 
-from app.reading import images, pdf, pdf_process, process
+from app.reading import images, pdf, pdf_process, process, turned
 from app.reading.budget import ReadBudget
+from app.reading.readable import nothing_to_read
 from app.reading.tesseract import Runner, Tesseract, read_words
 from app.reading.words import PageWords, Word
 
@@ -204,33 +209,101 @@ class PageReader:
     ) -> None:
         """``jobs`` read by Tesseract, at once, into ``found``."""
         if len(jobs) == 1:
-            results = [self._ocr(jobs[0], budget)]
+            results = [self._page(jobs[0], budget)]
         else:
             with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-                results = list(pool.map(lambda job: self._ocr(job, budget), jobs))
-        for job, words in zip(jobs, results, strict=True):
-            if words is None:
-                if budget.spent():
-                    found.timed_out += 1
-                else:
-                    found.unreadable += 1
-                continue
-            # A picture sent as it is is measured by its words; with no word
-            # it is 0 x 0, not measured (#614: never judged small for it).
-            width = job.width or max((word.x1 for word in words), default=0.0)
-            height = job.height or max((word.y1 for word in words), default=0.0)
-            found.read.append(
-                PageWords(job.page, width, height, tuple(words), False, job.scale)
-            )
+                results = list(pool.map(lambda job: self._page(job, budget), jobs))
+        for page in results:
+            if page is not None:
+                found.read.append(page)
+            elif budget.spent():
+                found.timed_out += 1
+            else:
+                found.unreadable += 1
 
-    def _ocr(self, job: _Job, budget: ReadBudget) -> list[Word] | None:
+    def _page(self, job: _Job, budget: ReadBudget) -> PageWords | None:
+        """``job``'s page, read the way up it is; ``None`` when Tesseract gave
+        nothing."""
+        words = self._ocr(job.image, budget)
+        if words is None:
+            return None
+        read: tuple[int, list[Word]] | None = (0, words)
+        if turns := turned.turns_to_try(words):
+            read = (
+                _raw_turned(job, words)
+                if job.width is None  # Its pixels are not ours to turn.
+                else self._reread(job, words, turns, budget)
+            )
+        if read is None:
+            return None
+        page = _upright(job, words, *read)
+        return replace(page, words=()) if nothing_to_read(page) else page
+
+    def _reread(
+        self, job: _Job, words: list[Word], turns: tuple[int, ...], budget: ReadBudget
+    ) -> tuple[int, list[Word]] | None:
+        """The turn, of 0 and ``turns``, on which Tesseract was sure of the most
+        words, and those words; ``words`` are the ones it read with none. ``None``
+        when the page lies on its side and could not be read again."""
+        sideways = turned.lies_sideways(words)
+        best = None if sideways else (0, words)
+        for turn in turns:
+            if budget.spent():
+                break
+            again = self._ocr(turned.turned_picture(job.image, turn), budget)
+            if again is None:
+                continue
+            if best is None or turned.sure_words(again) > turned.sure_words(best[1]):
+                best = (turn, again)
+            if not turned.read_poorly(again):
+                break
+        if best is None and job.width and not turned.read_poorly(words):
+            return 1, turned.stood_up(words, job.width)  # No time to read it again.
+        return best
+
+    def _ocr(self, image: bytes, budget: ReadBudget) -> list[Word] | None:
         assert self.tesseract is not None
         left = budget.at_most(self.tesseract.timeout_seconds)
         return read_words(
-            job.image,
+            image,
             replace(self.tesseract, timeout_seconds=left),
             runner=self.runner or partial(process.run, spent=budget.spent),
         )
+
+
+def _raw_turned(job: _Job, words: list[Word]) -> tuple[int, list[Word]]:
+    """What is left of ``words`` when Tesseract read them on its side or poorly,
+    in a picture whose pixels nothing here can turn: a page on its side that it
+    read well is stood up, and what is not to be believed is no word at all, so
+    that the app asks for the page again."""
+    size = images.picture_size(job.image)
+    if turned.lies_sideways(words):
+        if size is None or turned.read_poorly(words):
+            return 0, []
+        return 1, turned.stood_up(words, size[0])
+    if turned.not_to_be_believed(words):
+        return 0, []
+    return 0, words
+
+
+def _upright(job: _Job, words: list[Word], turn: int, upright: list[Word]) -> PageWords:
+    """The page of ``job``, first read as ``words``, from the ``upright`` ones it
+    gave after ``turn`` quarters."""
+    width, height = job.width, job.height
+    if turn % 2:
+        width, height = height, width
+    # A picture sent as it is is measured by its words; with no word
+    # it is 0 x 0, not measured (#614: never judged small for it).
+    seen = upright or words
+    return PageWords(
+        job.page,
+        width or max((word.x1 for word in seen), default=0.0),
+        height or max((word.y1 for word in seen), default=0.0),
+        tuple(upright),
+        False,
+        job.scale,
+        turn,
+    )
 
 
 @dataclass

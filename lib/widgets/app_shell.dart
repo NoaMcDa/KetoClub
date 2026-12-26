@@ -44,10 +44,10 @@ import 'package:ketoclub/widgets/route_title.dart';
 /// `generateRoute` build a fresh controller on purpose (so two visits to a
 /// screen start clean), and an `IndexedStack` would have to own `/settings`
 /// as one of its children, breaking the direct deep link `test/app_test.dart`
-/// asserts. The Map and Explore keep their state across a tab switch
-/// anyway, because its `VenueSearchController` lives as long as the app
-/// rather than the route (issue #233) — see `generateRoute`'s doc comment in
-/// `app.dart`.
+/// asserts. The Map, Explore and Scan keep their state across a tab switch
+/// anyway, because their controllers live as long as the app rather than
+/// the route (issues #233, #653, #932) — see `generateRoute`'s doc comment
+/// in `app.dart`.
 class AppShell extends StatelessWidget {
   /// Creates the shell around [child], with tab [currentIndex] highlighted.
   const new({

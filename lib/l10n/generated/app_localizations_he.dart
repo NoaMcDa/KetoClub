@@ -1060,6 +1060,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.';
 
   @override
+  String get placeSearchFailedSearchDown =>
+      'חיפוש הרחובות לא עובד כרגע. נסו שוב מאוחר יותר.';
+
+  @override
   String get placeSearchFailedProviderChanged =>
       'שירות חיפוש הרחובות ענה בצורה ש-Komeet לא הצליח לקרוא. אנא דווחו על זה.';
 
@@ -1161,6 +1165,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get namePlaceSearchFailedBackendUnreachable =>
       'לא ניתן היה להגיע לחיפוש המקומות. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String get namePlaceSearchFailedSearchDown =>
+      'חיפוש המקומות לא עובד כרגע. נסו שוב מאוחר יותר.';
 
   @override
   String get namePlaceSearchFailedProviderChanged =>
@@ -2065,6 +2073,17 @@ class AppLocalizationsHe extends AppLocalizations {
       'לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.';
 
   @override
+  String scanScreenFailureNoDishesInPdf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'לא ניתן היה לקרוא מנות מקובצי ה-PDF האלה. ייתכן שהקבצים פגומים. צלמו את התפריט, או הדביקו את הטקסט שלו במקום.',
+      one: 'לא ניתן היה לקרוא מנות מה-PDF הזה. ייתכן שהקובץ פגום. צלמו את התפריט, או הדביקו את הטקסט שלו במקום.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get scanScreenFailureBackendUnreachable =>
       'לא ניתן להגיע לשרת של Komeet. העמודים נשמרו; נסו שוב.';
 
@@ -2126,8 +2145,19 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
-      one: 'לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      other: 'לא הצלחנו לקרוא כתב בעמודים האלה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.',
+      one: 'לא הצלחנו לקרוא כתב בעמוד הזה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNotAMenu(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'העמודים האלה לא נראים כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      one: 'העמוד הזה לא נראה כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
     );
     return '$_temp0';
   }
@@ -2596,7 +2626,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mapFailureBadResponse =>
-      'השרת של Komeet שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+      'משהו השתבש בשרת של Komeet. נסו שוב בעוד רגע.';
 
   @override
   String get mapReadFailureTimeout => 'השרת של Komeet לא ענה בזמן.';
@@ -3048,6 +3078,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'לגרסה הזו של Komeet אין שרת, ולכן אי אפשר לשלוח ממנה הצעות.';
 
   @override
+  String get suggestFailureSignInUnavailable =>
+      'כדי להציע צריך חשבון, ובגרסה הזו של Komeet אין התחברות.';
+
+  @override
   String get suggestFailureSignedOut =>
       'התנתקתם. כדי לשלוח הצעה צריך להתחבר שוב.';
 
@@ -3100,6 +3134,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get mySuggestionsSettingsHint => 'מה הצעתם, ומה מצב כל הצעה';
+
+  @override
+  String get mySuggestionsSignIn => 'כדי לראות את ההצעות שלך צריך להתחבר.';
 
   @override
   String get mySuggestionsEmpty => 'עדיין לא הצעתם שום דבר.';

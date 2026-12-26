@@ -697,4 +697,67 @@ void main() {
       expect((result as MenuFetched).dishesJob, 'job-1');
     });
   });
+
+  group('CachedMenuRepository.keepRead (issue #934)', () {
+    late FakePlatformMenuAdapter adapter;
+    late FakeClock clock;
+    late CachedMenuRepository repository;
+    late MenuFetched read;
+
+    setUp(() {
+      adapter = FakePlatformMenuAdapter();
+      clock = FakeClock(_epoch);
+      repository = CachedMenuRepository(
+        adapters: [adapter],
+        cache: FakeMenuCache(),
+        clock: clock,
+        freshFor: _freshFor,
+      );
+      // Read by the store long ago, so stale by its own time.
+      read = MenuFetched(
+        menu: _menuWith(_woltRef, _epoch.subtract(const Duration(days: 9))),
+        storedName: 'Example grill',
+      );
+    });
+
+    test('the next load answers what was just read, however old the menu, '
+        'and asks nobody', () async {
+      // Act
+      await repository.keepRead(read);
+      final result = await repository.load(_woltRef);
+
+      // Assert
+      expect(result, read);
+      expect(adapter.fetchCalls, isEmpty);
+      expect((await repository.cached(_woltRef))?.menu, read.menu);
+    });
+
+    test('it answers once: a later load asks again, as for any old '
+        'menu', () async {
+      // Arrange
+      await repository.keepRead(read);
+      await repository.load(_woltRef);
+
+      // Act
+      await repository.load(_woltRef);
+
+      // Assert
+      expect(adapter.fetchCalls, hasLength(1));
+    });
+
+    test('a refresh, a wait past the window and a removal ask too', () async {
+      // Act
+      await repository.keepRead(read);
+      await repository.load(_woltRef, forceRefresh: true);
+      await repository.keepRead(read);
+      clock.advance(_freshFor);
+      await repository.load(_woltRef);
+      await repository.keepRead(read);
+      await repository.remove(_woltRef);
+      await repository.load(_woltRef);
+
+      // Assert
+      expect(adapter.fetchCalls, hasLength(3));
+    });
+  });
 }

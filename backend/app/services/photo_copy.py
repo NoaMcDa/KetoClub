@@ -125,9 +125,13 @@ class PhotoCopier:
         return (company or "").casefold() == self.company.casefold()
 
     async def copy(
-        self, pages: Mapping[int, bytes], budget: ReadBudget
+        self,
+        pages: Mapping[int, bytes],
+        budget: ReadBudget,
+        turns: Mapping[int, int] | None = None,
     ) -> dict[int, CopiedPage]:
-        """The usable copies of ``pages``, by page number. A page with none is
+        """The usable copies of ``pages``, by page number. ``turns`` says which
+        of them lie on their side or upside down (D111). A page with none is
         Tesseract's alone. Never raises for a page or an answer it cannot
         use."""
         if not self.ready:
@@ -135,7 +139,10 @@ class PhotoCopier:
             return {}
         deadline = time.monotonic() + budget.at_most(PHOTO_SECONDS)
         found = await asyncio.gather(
-            *(self._copy(n, page, budget, deadline) for n, page in pages.items())
+            *(
+                self._copy(n, page, (turns or {}).get(n, 0), budget, deadline)
+                for n, page in pages.items()
+            )
         )
         copies = {
             n: copy for n, copy in zip(pages, found, strict=True) if copy is not None
@@ -144,12 +151,12 @@ class PhotoCopier:
         return copies
 
     async def _copy(
-        self, number: int, page: bytes, budget: ReadBudget, deadline: float
+        self, number: int, page: bytes, turn: int, budget: ReadBudget, deadline: float
     ) -> CopiedPage | None:
         # One at a time for the whole server: turning or shrinking a large
         # photograph is a process of its own with over 200 MB.
         async with self._preparing:
-            picture = await asyncio.to_thread(ready_to_send, page, budget)
+            picture = await asyncio.to_thread(ready_to_send, page, budget, turn)
         if picture is None or deadline - time.monotonic() < MIN_REQUEST_SECONDS:
             return None
         body = images_body(
@@ -165,9 +172,12 @@ class PhotoCopier:
         return None if copy is None else _page(number, copy)
 
 
-def ready_to_send(page: bytes, budget: ReadBudget) -> tuple[str, bytes] | None:
+def ready_to_send(
+    page: bytes, budget: ReadBudget, turn: int = 0
+) -> tuple[str, bytes] | None:
     """The media type and bytes of the photograph ``page`` as they are sent:
-    without metadata, upright, and no larger than the model looks at, so that
+    without metadata, upright (``turn`` quarters against the clock from how its file
+    shows it), and no larger than the model looks at, so that
     nobody makes it smaller a second time. ``None`` for a PDF, a photograph
     under 600 pixels and a picture that cannot be prepared."""
     size = images.picture_size(page)
@@ -177,9 +187,9 @@ def ready_to_send(page: bytes, budget: ReadBudget) -> tuple[str, bytes] | None:
     if plain is None:  # Cut short, or not only a picture.
         return None
     scale = _fitting_scale(*size)
-    if scale == 1.0 and sendable.is_upright(page):
+    if scale == 1.0 and not turn and sendable.is_upright(page):
         return plain
-    png = pdf_process.upright(page, budget, scale)
+    png = pdf_process.upright(page, budget, scale, turn)
     return None if png is None else ("image/png", png)
 
 

@@ -40,7 +40,9 @@ Key dietProfileRowKey(DietProfile profile) =>
 /// the line under the list says. Nothing is saved before the button is
 /// pressed, and it is off with nothing picked, since the choice is never
 /// empty. Ticking one of [dietSafetyProfiles] shows the fixed safety
-/// wording; the "not medical advice" line is always there.
+/// wording right under that row, scrolled into view; the "not medical
+/// advice" line is always there, in the bar with the button, so nobody goes
+/// on without either (#934).
 class DietPreferencesScreen extends StatefulWidget {
   /// Creates the page. With [onFirstChoiceMade] it is the first-run
   /// question: nothing is ticked, there is no way back, "Skip for now" is
@@ -67,11 +69,53 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
 
   bool get _firstRun => widget.onFirstChoiceMade != null;
 
+  /// The row the safety notice was first shown under.
+  DietProfile? _noticeAt;
+
+  /// The notice as laid out, to scroll to.
+  final GlobalKey _noticeContext = GlobalKey();
+
   void _toggle(Set<DietProfile> picked, DietProfile profile) {
+    final ticking = !picked.contains(profile);
+    final shownAt = _noticeRow(picked);
+    final appears =
+        shownAt == null && ticking && dietSafetyProfiles.contains(profile);
     setState(() {
+      _noticeAt = appears ? profile : shownAt;
       _ticked = <DietProfile>{...picked, profile};
-      if (picked.contains(profile)) _ticked!.remove(profile);
+      if (!ticking) _ticked!.remove(profile);
     });
+    if (appears) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_showNotice()),
+      );
+    }
+  }
+
+  /// The row the safety notice stands under (#934): the one it appeared
+  /// under, for as long as that one is ticked, so another tick moves nothing
+  /// on the page; else the first that needs it, and null when none does.
+  DietProfile? _noticeRow(Set<DietProfile> picked) {
+    final needing = dietSafetyProfiles.where(picked.contains);
+    return needing.contains(_noticeAt) ? _noticeAt : needing.firstOrNull;
+  }
+
+  /// Scrolls just enough to show the whole notice above the bar, for a row
+  /// ticked at the bottom of the screen; its start, where it is taller than
+  /// the room there is.
+  Future<void> _showNotice() async {
+    for (final policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      final notice = _noticeContext.currentContext;
+      if (notice == null || !notice.mounted) return;
+      await Scrollable.ensureVisible(
+        notice,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: policy,
+      );
+    }
   }
 
   /// Saves through [save], then leaves the page.
@@ -117,6 +161,7 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final safety = dietSafetyText(l10n, picked);
+    final noticeRow = _noticeRow(picked);
     // The mockup's two heading sizes: the Hebrew face is the larger one.
     final hebrew = Localizations.localeOf(context).languageCode == 'he';
     return Column(
@@ -160,30 +205,31 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
                   picked: picked.contains(profile),
                   onToggle: _saving ? null : () => _toggle(picked, profile),
                 ),
+                if (safety != null && profile == noticeRow)
+                  Padding(
+                    key: _noticeContext,
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    child: Semantics(
+                      key: dietSafetyNoticeKey,
+                      container: true,
+                      liveRegion: true,
+                      child: AppNotice.warning(
+                        message: safety,
+                        icon: Icons.info_outline,
+                      ),
+                    ),
+                  ),
               ],
             ],
           ),
-        ),
-        if (safety != null) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            key: dietSafetyNoticeKey,
-            container: true,
-            liveRegion: true,
-            child: AppNotice.warning(message: safety, icon: Icons.info_outline),
-          ),
-        ],
-        const SizedBox(height: 16),
-        Text(
-          l10n.dietPreferencesNotMedical,
-          style: theme.textTheme.bodySmall?.copyWith(height: 18 / 12.5),
         ),
       ],
     );
   }
 
-  /// The count and the buttons, held at the foot of the window over the
-  /// list (#781): under it, no phone showed a way on.
+  /// The count, the "not medical advice" line and the buttons, held at the
+  /// foot of the window over the list (#781): under it, no phone showed a way
+  /// on.
   Widget _answerBar(BuildContext context, Set<DietProfile> picked) {
     final theme = Theme.of(context);
     return DecoratedBox(
@@ -228,6 +274,11 @@ class _DietPreferencesScreenState extends State<DietPreferencesScreen> {
               color: VerdictColors.of(context).green.ink,
             ),
           ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.dietPreferencesNotMedical,
+          style: theme.textTheme.bodySmall?.copyWith(height: 18 / 12.5),
         ),
         const SizedBox(height: 8),
         FilledButton(
