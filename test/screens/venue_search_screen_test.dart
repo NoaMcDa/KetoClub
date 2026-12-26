@@ -248,8 +248,8 @@ void main() {
         // Act
         await tester.enterText(
           find.byType(TextField),
-          // Not a Wolt venue page; Wolt keeps priority over websites (D19).
-          'https://wolt.com/en/discovery',
+          // A short link: what it opens is known only behind a redirect.
+          'https://cafe.app.link/x',
         );
         await tester.pump();
 
@@ -257,6 +257,18 @@ void main() {
         expect(find.text(_l10n(tester).venueSearchInvalidWeb), findsOneWidget);
       },
     );
+    testWidgets('typing a Wolt link that names no venue shows no invalid '
+        'message (issue #934)', (tester) async {
+      // Arrange
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+
+      // Act: it opens the page that says Wolt is not read.
+      await tester.enterText(find.byType(TextField), 'wolt.com/en/discovery');
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_l10n(tester).venueSearchInvalidWeb), findsNothing);
+    });
     testWidgets('an empty field shows no invalid message', (tester) async {
       // Arrange
       await _pump(tester, controller: controller, pushedNames: pushedNames);
