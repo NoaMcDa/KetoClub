@@ -118,6 +118,10 @@ void main() {
     testWidgets("a website menu's address opens the same menu after a "
         'reload, and Back lands on the map', (tester) async {
       // Setup
+      // Tall enough for both dishes: the menu's list is built lazily.
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final fakes = _browser(MenuFetched(menu: _menu()));
       await pumpAppOnExplore(tester, fakes);
 

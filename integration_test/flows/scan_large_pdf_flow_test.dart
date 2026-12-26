@@ -109,7 +109,12 @@ void main() {
     testWidgets(
       'a PDF over the upload limit is shrunk on the device, sent and read',
       (tester) async {
-        // Setup: the real scan path and the real shrinker, over a server
+        // Setup: tall enough for both dishes, since the menu's list is built
+        // lazily.
+        tester.view.physicalSize = const Size(800, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // The real scan path and the real shrinker, over a server
         // that can read the PDF.
         final fakes = FakeAppDependencies()
           ..scanBudgetOverride = const ScanBudget(
