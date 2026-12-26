@@ -145,7 +145,11 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
     final canShare = widget.onShare != null;
     final sharing = canShare && worked == true && _share;
     final synced = context.watch<HistorySyncController?>()?.isOn ?? false;
-    final title = l10n.myPlacesFeedbackTitle(widget.dishName);
+    // The question reads in the app's own direction, whatever the dish's
+    // (#934).
+    final title = l10n.myPlacesFeedbackTitle(
+      isolateContent(widget.dishName, ambient),
+    );
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsetsDirectional.only(
@@ -162,7 +166,6 @@ class _DishFeedbackSheetState extends State<DishFeedbackSheet> {
               header: true,
               child: Text(
                 title,
-                textDirection: contentDirection(widget.dishName, ambient),
                 style: AppTypography.displayStyle(
                   size: 28,
                   color: theme.colorScheme.onSurface,

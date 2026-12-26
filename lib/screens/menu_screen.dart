@@ -28,6 +28,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/account_controller.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/dish_confirmation_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
@@ -365,20 +366,29 @@ class _MenuScreenState extends State<MenuScreen> {
   MenuController? _confirmationsMenu;
   DishConfirmationController? _confirmationsFollower;
 
+  /// Heard directly, not only through the menu: a menu still being judged
+  /// says nothing when the choice changes.
+  DietPreferencesController? _confirmationsDiet;
+
   /// Tells the [DishConfirmationController] which stored menu the open one
   /// is ([confirmationTarget], issue #656), whenever the menu, its place or
   /// whether it is shared changes. The same target again reads nothing.
+  ///
+  /// The counts are keto's alone (D110): under any other preferences there is
+  /// no target, so none is asked for, shown or added to.
   void _syncConfirmationTarget() {
     final menu = _confirmationsMenu;
     final confirmations = _confirmationsFollower;
     if (menu == null || confirmations == null) return;
     unawaited(
       confirmations.follow(
-        confirmationTarget(
-          menu.ref,
-          place: menu.place,
-          placeShared: menu.placeShared,
-        ),
+        menu.judgedByPreferences
+            ? null
+            : confirmationTarget(
+                menu.ref,
+                place: menu.place,
+                placeShared: menu.placeShared,
+              ),
       ),
     );
   }
@@ -399,6 +409,7 @@ class _MenuScreenState extends State<MenuScreen> {
     _retryHold?.cancel();
     _secondPassWatcher?.removeListener(_syncSecondPass);
     _confirmationsMenu?.removeListener(_syncConfirmationTarget);
+    _confirmationsDiet?.removeListener(_syncConfirmationTarget);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
       ..dispose();
@@ -426,6 +437,8 @@ class _MenuScreenState extends State<MenuScreen> {
       _confirmationsFollower = context.read<DishConfirmationController?>();
       if (_confirmationsFollower != null) {
         _confirmationsMenu = controller..addListener(_syncConfirmationTarget);
+        _confirmationsDiet = context.read<DietPreferencesController?>()
+          ?..addListener(_syncConfirmationTarget);
       }
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
@@ -695,16 +708,27 @@ class _MenuScreenState extends State<MenuScreen> {
   /// principle rebuild between that check and a tap reaching here, but no
   /// test exercises it. The venue name follows the same fallback [_header]
   /// uses, so the shared text names the venue exactly as the header does.
+  ///
+  /// The preferences and the safety wording go with it (#930), in the menu's
+  /// language as the rest of the text: whoever reads it sees no screen.
   Future<void> _shareMenu(MenuController controller) async {
     final menu = controller.menu;
     final analysis = controller.analysis;
     if (menu == null || analysis is! MenuAnalysed) return;
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final menuL10n = lookupAppLocalizations(
+      Locale(MenuShareText.languageOf(menu)),
+    );
     final text = MenuShareText.build(
       venueName: _displayName(controller, l10n),
       menu: menu,
       analysis: analysis,
+      preferences: <String>[
+        for (final profile in controller.dietProfiles)
+          dietProfileName(menuL10n, profile),
+      ],
+      safety: _safetyText(menuL10n, controller),
     );
     final outcome = await widget.menuSharer.shareText(text);
     if (outcome != ShareOutcome.unavailable) return;
@@ -1117,7 +1141,6 @@ class _MenuScreenState extends State<MenuScreen> {
             () => _restaurantNoticesExpanded = !_restaurantNoticesExpanded,
           ),
         ),
-      const SizedBox(height: 4),
     ];
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
@@ -1159,7 +1182,8 @@ class _MenuScreenState extends State<MenuScreen> {
         // horizontal row to the chips past its edge (issue #225).
         wrap: twoPane,
       ),
-      const SizedBox(height: 8),
+      // One row of chips brings its own room under it (#934).
+      if (twoPane) const SizedBox(height: 8),
     ];
     // Under a verdict filter, the drinks and extras of that verdict, which
     // the tile does not count (issue #585): listed apart, under a heading
@@ -1335,12 +1359,21 @@ class _MenuScreenState extends State<MenuScreen> {
     _retry(controller.reanalyse);
   }
 
-  /// The fixed safety wording (`docs/DIET_PROFILES.md` section 13), over
-  /// verdicts under a preference a person may take for a medical diet.
+  /// The fixed safety wording (`docs/DIET_PROFILES.md` section 13) for the
+  /// preferences the menu is judged by, or null when they need none: on the
+  /// screen, on the waiter card and in the shared text alike.
+  static String? _safetyText(
+    AppLocalizations l10n,
+    MenuController controller,
+  ) => controller.judgedByPreferences
+      ? dietSafetyText(l10n, controller.dietProfiles)
+      : null;
+
+  /// [_safetyText] over the verdicts, under a preference a person may take
+  /// for a medical diet.
   Widget? _dietSafetyNotice(AppLocalizations l10n, MenuController controller) {
-    if (!controller.judgedByPreferences) return null;
     if (controller.analysis is! MenuAnalysed) return null;
-    final text = dietSafetyText(l10n, controller.dietProfiles);
+    final text = _safetyText(l10n, controller);
     if (text == null) return null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -1725,8 +1758,6 @@ class _MenuScreenState extends State<MenuScreen> {
             icon: const Icon(Icons.refresh, size: 16),
             tooltip: l10n.actionRefreshMenu,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            visualDensity: VisualDensity.compact,
             // Disabled while a load runs (issue #287): a second refresh
             // would start a second classification.
             onPressed: controller.isLoading
@@ -1766,8 +1797,6 @@ class _MenuScreenState extends State<MenuScreen> {
       icon: const Icon(Icons.open_in_new, size: 18),
       tooltip: label,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      visualDensity: VisualDensity.compact,
       onPressed: () => unawaited(widget.externalLinkOpener.open(url)),
     );
   }
@@ -2563,12 +2592,7 @@ class _MenuScreenState extends State<MenuScreen> {
       builder: (_) => WaiterCardSheet(
         row: row,
         screenBrightness: widget.screenBrightness,
-        safetyText: controller.judgedByPreferences
-            ? dietSafetyText(
-                AppLocalizations.of(context)!,
-                controller.dietProfiles,
-              )
-            : null,
+        safetyText: _safetyText(AppLocalizations.of(context)!, controller),
       ),
     );
   }

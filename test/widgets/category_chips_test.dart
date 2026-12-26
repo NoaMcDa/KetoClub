@@ -35,6 +35,26 @@ void main() {
       expect(find.byType(ActionChip), findsNothing);
     });
 
+    testWidgets('a chip takes a tap 48px high on a phone (issue #934)', (
+      tester,
+    ) async {
+      // Arrange
+      final taps = <String>[];
+      await _pump(
+        tester,
+        CategoryChips(categories: const ['Mains'], onSelected: taps.add),
+      );
+      final chip = tester.getRect(find.byType(ActionChip));
+
+      // Act: at the very edges of its height.
+      await tester.tapAt(chip.topCenter + const Offset(0, 1));
+      await tester.tapAt(chip.bottomCenter - const Offset(0, 1));
+
+      // Assert
+      expect(chip.height, greaterThanOrEqualTo(48));
+      expect(taps, ['Mains', 'Mains']);
+    });
+
     testWidgets('renders one chip per category, in order', (tester) async {
       // Arrange & Act
       await _pump(

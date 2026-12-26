@@ -19,6 +19,7 @@ import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/dish_facts.dart';
@@ -28,7 +29,9 @@ import 'package:ketoclub/screens/diet_preferences_screen.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/facts/backend_menu_facts_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/diet_menu_widgets.dart';
+import 'package:ketoclub/widgets/diet_profile_copy.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
@@ -267,6 +270,35 @@ void main() {
       expect(_badge(_en.dietVerdictNotSuitable), findsOneWidget);
       expect(_badge(_en.dietVerdictSuitable), findsOneWidget);
       expect(rig.requests, hasLength(1));
+    });
+
+    testWidgets('A gluten-free menu shared as text names the preference and '
+        'carries the warning on the screen (issue #930)', (tester) async {
+      // Setup: dairy-free first, then gluten-free in its place.
+      final rig = _rig(() => _json({'facts': _facts.toJson()}, 200));
+      await _openDairyFree(tester, rig.fakes);
+      await _reachAndTap(tester, find.text(_en.dietEditAction));
+      for (final profile in [DietProfile.dairyFree, DietProfile.glutenFree]) {
+        await _reachAndTap(tester, find.byKey(dietProfileRowKey(profile)));
+      }
+      await _reachAndTap(tester, find.byKey(dietPreferencesDoneKey));
+      const chosen = {DietProfile.glutenFree};
+      expect(find.text(dietSafetyText(_en, chosen)!), findsOneWidget);
+
+      // Act
+      await tapAndSettle(tester, find.byTooltip(_en.actionMoreMenuOptions));
+      await tapAndSettle(tester, find.text(_en.actionShareMenu));
+
+      // Assert: in the menu's Hebrew, and without the pasta.
+      final he = AppLocalizationsHe();
+      expect(
+        rig.fakes.menuSharer.shareCalls.single.text,
+        'Inventa\n'
+        'העדפות תזונה: ${he.dietProfileGlutenFree}\n\n'
+        '${dietSafetyText(he, chosen)}\n\n'
+        '$shareGreenHeadingHe\n- סלט עוף\n\n'
+        '$shareLeftOutNoteHe',
+      );
     });
 
     testWidgets('A server with no facts shows the dishes and why, and no '

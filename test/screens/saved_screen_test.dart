@@ -2008,6 +2008,8 @@ void main() {
         matching: find.byType(TextButton),
       );
       expect(button, findsOneWidget);
+      // A whole tap target on a phone (issue #934).
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
 
       // Act: Tab until the button has focus, then press Enter.
       var reached = false;
