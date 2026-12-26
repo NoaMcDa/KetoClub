@@ -2078,7 +2078,7 @@ device, what the server keeps, and the rules that hold both.
 | A street is searched | The typed text, after a tap and never while typing | Komeet's server, which asks Photon (a free OpenStreetMap search). With no server, Photon itself |
 | A restaurant is named | The typed name, after a tap | Photon |
 | A menu is shared | The menu, its analysis, the restaurant's name, address and position, and the sign-in token | Komeet's server |
-| "It worked" is shared | The restaurant, the dish, and the anonymous install id, so that one install counts once (D54). The server keeps a one-way mark and never the id. No other request carries the id (D74) | Komeet's server |
+| "It worked" is shared, by a person who eats keto alone (D110) | The restaurant, the dish, and the anonymous install id, so that one install counts once (D54). The server keeps a one-way mark and never the id. No other request carries the id (D74) | Komeet's server |
 | A report or a suggestion is sent | Its content. A suggestion needs an account, so the sign-in token goes too. A report needs none, and carries the token only when the person is signed in | Komeet's server |
 | Someone signs in | What Google's sign-in asks for | Google |
 | Sync between devices is on (off by default, and the person's own switch; D104) | The restaurants they liked, the dishes they marked with the note and the line for the waiter, their usual orders and their notes, and the sign-in token | Komeet's server |
@@ -2086,7 +2086,8 @@ device, what the server keeps, and the rules that hold both.
 | The other preferences are on (off by default, §9), whatever is chosen, keto alone too (D82) | The dishes' text, with no restaurant and no person. The app first names the company that will get it. With `MENU_PASS` on (off by default), a menu that is new to the server is sent once more with the sign-in token (D105) | Komeet's server, which asks that company |
 
 The device's exact position never leaves it. The preferences a person chose and the
-menus they opened are never sent. What they liked, marked or noted is sent only with
+menus they opened are never sent. The text of "Share the menu" names the preferences,
+and goes only where the person sends it (#930). What they liked, marked or noted is sent only with
 sync on (D104). There are no analytics. With App Check on,
 a write also carries a short-lived token from Google, which shows that the request came
 from the real app (D52).
@@ -2107,7 +2108,7 @@ from the real app (D52).
   account, and 90 days after a pass ends.
 - **Reports, suggestions and the review log** (D57, D58). A report holds nothing about
   its sender. No answer and no log line shows a Firebase id.
-- **Counts of dishes that worked** (D54).
+- **Counts of dishes that worked** (D54), from people who eat keto alone (D110).
 - **Copies of answers** by the menu's text: Keton's for 7 days, dish facts for 90.
 - **Keton's prediction log**, off by default (`PREDICTION_LOG_ENABLED`; D31, D47). For
   each fresh Keton answer it holds every dish's text, Keton's output and verdict, the
@@ -2330,7 +2331,7 @@ request.
 | D51 | [Support KetoClub: a personal tip jar, never offered unasked](docs/decisions/D51.md) | In force |
 | D52 | [Ten security controls before the cloud goes live](docs/decisions/D52.md) | Partly replaced by [D59](docs/decisions/D59.md), [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
 | D53 | [KetoClub Premium: the groundwork, off until the owner turns it on](docs/decisions/D53.md) | In force (off by default), narrowed by [D76](docs/decisions/D76.md), changed by [D97](docs/decisions/D97.md) |
-| D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | Partly replaced by [D74](docs/decisions/D74.md) |
+| D54 | ["I ordered this and it worked", shared as an anonymous count](docs/decisions/D54.md) | Partly replaced by [D74](docs/decisions/D74.md), narrowed by [D110](docs/decisions/D110.md) |
 | D55 | [The shared store keeps the server's own analysis, never the uploader's](docs/decisions/D55.md) | In force |
 | D56 | [A server-wide cap on menu-store writes](docs/decisions/D56.md) | Partly replaced by [D60](docs/decisions/D60.md), [D74](docs/decisions/D74.md) |
 | D57 | [One review queue: diners report, the owner decides within 48 hours](docs/decisions/D57.md) | Partly replaced by [D62](docs/decisions/D62.md), [D63](docs/decisions/D63.md) |
@@ -2384,6 +2385,7 @@ request.
 | D106 | [A dish whose price was not read is still a dish](docs/decisions/D106.md) | In force; measured on drawn menus only |
 | D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off, with Gemini 3.1 Flash-Lite, the owner's choice; every copied dish says to check it. Waits for the first upload, a paid Google account, a paid test and the owner's yes. Amends D33 and D68 |
 | D108 | [A pasted menu loses no dish, and a price alone on its line marks one](docs/decisions/D108.md) | In force. Refines D18 |
+| D110 | ["It worked" counts are for keto alone](docs/decisions/D110.md) | In force. Narrows D54 |
 
 ---
 

@@ -18,9 +18,14 @@ import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/diet_profile.dart';
+import 'package:ketoclub/models/dish_facts.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/place/restaurant_search_service.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
@@ -163,6 +168,76 @@ Future<void> _shareFirstDish(WidgetTester tester, {bool marked = false}) async {
   await tapAndSettle(tester, find.text(_en.myPlacesFeedbackSave));
 }
 
+/// An install over [backend] whose person chose [profiles], in a build that
+/// offers the preferences.
+Future<FakeAppDependencies> _install(
+  _Backend backend,
+  Set<DietProfile> profiles,
+) async {
+  final fakes = FakeAppDependencies()
+    ..dietPreferencesEnabled = true
+    ..menuFacts = const _EveryDishSuits()
+    ..dishConfirmations = BackendDishConfirmationClient(
+      client: backend.client,
+      baseUrl: _backend,
+      installIdStore: FlowFakeInstallIdStore(),
+      logger: FlowFakeAppLogger(),
+    );
+  fakes.restaurantSearchService.result = const RestaurantPlacesFound(
+    <RestaurantPlace>[_vitrina],
+  );
+  await fakes.settingsStore.write(AppSettings(dietProfiles: profiles));
+  return fakes;
+}
+
+/// Finds nothing in any dish that a preference avoids; answers keto too.
+final class _EveryDishSuits implements MenuFactsService {
+  const new();
+
+  @override
+  bool get answersKeto => true;
+
+  @override
+  Future<MenuFactsResult> factsOf(
+    Menu menu, {
+    required bool consentGiven,
+  }) async => MenuFactsRead(
+    MenuFacts(
+      model: 'flow-reader',
+      dishes: <String, DishFacts>{
+        for (final dish in menu.allDishes)
+          dish.id: DishFacts(
+            itemType: DishItemType.dish,
+            groups: <FactGroup, FactRole>{
+              for (final group in FactGroup.values) group: FactRole.none,
+            },
+            proteinLevel: ProteinLevel.high,
+            carbLoad: CarbLoad.trace,
+            carbFacts: const <CarbFact>{},
+            carbFlags: const <CarbFlag>{},
+          ),
+      },
+    ),
+  );
+}
+
+/// Pastes the menu, names it after [_vitrina] and puts it on the map.
+Future<void> _putOnMap(WidgetTester tester) async {
+  await tapAndSettle(tester, navDestination(_en.navScan));
+  await tapAndSettle(tester, find.text(_en.scanScreenModePaste));
+  await enterText(tester, _pasted);
+  await tapAndSettle(
+    tester,
+    find.widgetWithText(FilledButton, _en.scanAnalyse),
+  );
+  await tapAndSettle(tester, find.text(_en.namePlaceCardAction));
+  await tester.enterText(_key('namePlaceName'), 'Vitrina');
+  await tester.pump();
+  await tapAndSettle(tester, _key('namePlaceSearch'));
+  await tapAndSettle(tester, _key('namePlaceResult-osm:node/42'));
+  await tapAndSettle(tester, _key('namePlaceSubmit'));
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -242,6 +317,49 @@ void main() {
       expect(find.text(_en.dishConfirmRepeat), findsOneWidget);
       expect(find.text(_en.dishConfirmedCount(1)), findsOneWidget);
       expect(find.text(_en.menuConfirmedDiners(2)), findsOneWidget);
+    });
+
+    testWidgets('a keto diner confirms a dish; a vegan opens the same menu, '
+        'sees no count and sends none (issue #929, D110)', (tester) async {
+      // Setup: a diner who eats keto alone.
+      _useTallSurface(tester);
+      final backend = _Backend(earlierDiners: 0);
+      await pumpApp(tester, await _install(backend, {DietProfile.keto}));
+      await _putOnMap(tester);
+
+      // Act
+      await _shareFirstDish(tester);
+
+      // Assert
+      expect(find.text(_en.dishConfirmedCount(1)), findsOneWidget);
+      expect(find.text(_en.menuConfirmedDiners(1)), findsOneWidget);
+
+      // Act: another install, whose person is vegan.
+      final before = backend.requests.length;
+      await tester.pumpWidget(const SizedBox());
+      final vegan = await _install(backend, {DietProfile.vegan});
+      await pumpApp(tester, vegan);
+      await _putOnMap(tester);
+
+      // Assert: the same menu on the map, with no count anywhere.
+      expect(find.byType(DishCard), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('dishCardConfirmations')), findsNothing);
+      expect(find.byKey(const ValueKey('menuSharedDiners')), findsNothing);
+
+      // Act: the vegan says it worked too.
+      await _clearSnackBars(tester);
+      await tapAndSettle(
+        tester,
+        find.byTooltip(_en.myPlacesFeedbackAction).first,
+      );
+      await tapAndSettle(tester, find.byKey(dishFeedbackWorkedKey));
+      expect(find.byKey(dishFeedbackShareKey), findsNothing);
+      await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
+      await tapAndSettle(tester, find.text(_en.myPlacesFeedbackSave));
+
+      // Assert: kept on the device, and the server was told nothing.
+      expect(find.text(_en.myPlacesDishWorked), findsWidgets);
+      expect(backend.requests, hasLength(before));
     });
   });
 }

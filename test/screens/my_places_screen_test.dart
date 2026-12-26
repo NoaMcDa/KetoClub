@@ -5,23 +5,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/my_places_lists.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_my_places_store.dart';
+import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_visit_history_store.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
@@ -54,6 +58,7 @@ Future<void> _pump(
   Locale locale = const Locale('en'),
   List<RouteSettings>? pushed,
   FakeMenuRepository? menus,
+  Set<DietProfile>? chosen,
 }) async {
   final saved = SavedController(menus ?? FakeMenuRepository(), history);
   final myPlaces = places == null ? null : MyPlacesController(places, history);
@@ -64,6 +69,18 @@ Future<void> _pump(
   if (myPlaces != null) {
     screen = ChangeNotifierProvider<MyPlacesController>.value(
       value: myPlaces,
+      child: screen,
+    );
+  }
+  if (chosen != null) {
+    final diet = DietPreferencesController(
+      FakeSettingsStore(),
+      history,
+      enabled: true,
+    );
+    await diet.save(chosen);
+    screen = ChangeNotifierProvider<DietPreferencesController>.value(
+      value: diet,
       child: screen,
     );
   }
@@ -156,7 +173,14 @@ void main() {
       expect(find.text('Example grill'), findsNWidgets(2));
       expect(find.text('Tel Aviv · ${_en.myPlacesVisits(3)}'), findsOneWidget);
       expect(find.text('8.6'), findsOneWidget);
-      expect(find.text(_en.myPlacesUsualLine('Salad, no fries.')), findsOne);
+      expect(
+        find.text(
+          _en.myPlacesUsualLine(isolateContent('Entrecote', TextDirection.ltr)),
+        ),
+        findsOne,
+      );
+      expect(find.text('Salad, no fries.'), findsOne);
+      expect(find.text(_en.myPlacesLastTimeOtherPreferences), findsNothing);
       expect(
         find.text(_en.myPlacesDidNotWorkHeading.toUpperCase()),
         findsOneWidget,
@@ -164,6 +188,83 @@ void main() {
       expect(find.text('Kebab skewers'), findsOneWidget);
       expect(find.text(_en.myPlacesNoteLine('Breadcrumbs.')), findsOneWidget);
     });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('he'), _he),
+    ]) {
+      for (final asUsual in [true, false]) {
+        testWidgets(
+          'in ${locale.languageCode} the ${asUsual ? 'usual' : 'last'}'
+          ' order names its dish, and says when the preferences were others '
+          'in place of the line (issue #934)',
+          (tester) async {
+            // Arrange: a keto line, then a vegan person.
+            const dish = 'סלט חלומי';
+            const line = 'בלי קרוטונים, בבקשה.';
+            var memory = const PlaceMemory(ref: _grill)
+                .withLiked(_t, name: 'Example grill')
+                .withDish(
+                  DishMemory(
+                    name: dish,
+                    category: 'Mains',
+                    worked: true,
+                    markedAt: _t,
+                    waiterLine: line,
+                    preferences: const {DietProfile.keto},
+                  ),
+                );
+            if (asUsual) {
+              memory = memory.withUsual(
+                UsualOrder(
+                  dishName: dish,
+                  category: 'Mains',
+                  savedAt: _t,
+                  waiterLine: line,
+                  preferences: const {DietProfile.keto},
+                ),
+              );
+            }
+            final named = isolateContent(dish, TextDirection.ltr);
+            final heading = asUsual
+                ? l10n.myPlacesUsualLine(named)
+                : l10n.myPlacesWorkedLine(named);
+
+            // Act
+            await _pump(
+              tester,
+              history: history,
+              places: FakeMyPlacesStore()..seed(memory),
+              locale: locale,
+              chosen: const {DietProfile.vegan},
+            );
+
+            // Assert
+            expect(find.text(heading), findsOneWidget);
+            expect(find.text(line), findsNothing);
+            expect(find.text(l10n.myPlacesLastTimeOtherPreferences), findsOne);
+
+            // Act: the same person eating keto.
+            await tester.pumpWidget(const SizedBox());
+            await _pump(
+              tester,
+              history: history,
+              places: FakeMyPlacesStore()..seed(memory),
+              locale: locale,
+              chosen: const {DietProfile.keto},
+            );
+
+            // Assert
+            expect(find.text(heading), findsOneWidget);
+            expect(find.text(line), findsOneWidget);
+            expect(
+              find.text(l10n.myPlacesLastTimeOtherPreferences),
+              findsNothing,
+            );
+          },
+        );
+      }
+    }
 
     testWidgets('"Dishes that worked" lists them with the line said to the '
         'waiter, and Recent goes back to the history', (tester) async {

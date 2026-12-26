@@ -10,20 +10,26 @@ import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/diet_profile.dart';
 import 'package:ketoclub/models/dish_report.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/dish_confirmation_client.dart';
+import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/diet_preferences_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 import 'package:ketoclub/widgets/dish_report_sheet.dart';
+import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_dependencies.dart';
 import '../fakes/fake_dish_confirmation_client.dart';
+import '../fakes/fake_menu_facts_service.dart';
 import '../fakes/fake_report_client.dart';
 
 final AppLocalizations _en = AppLocalizationsEn();
@@ -175,6 +181,96 @@ void main() {
     ]);
     expect(find.text(_en.reportSent), findsOneWidget);
     expect(find.byTooltip(_en.dishReportDone), findsOneWidget);
+  });
+
+  group('The counts are keto alone (issue #929, D110)', () {
+    /// A build that offers the preferences, whose person chose [profiles].
+    Future<FakeAppDependencies> choosing(Set<DietProfile> profiles) async {
+      final fakes = FakeAppDependencies(startedAt: _t)
+        ..dietPreferencesEnabled = true
+        ..menuFacts = FakeMenuFactsService(
+          MenuFactsRead(
+            menuFacts({'steak': dishFacts(), 'burger': dishFacts()}),
+          ),
+        )
+        ..dishConfirmations = (FakeDishConfirmationClient()
+          ..seed(_pin, _earlier));
+      await fakes.settingsStore.write(AppSettings(dietProfiles: profiles));
+      return fakes;
+    }
+
+    for (final profiles in const [
+      {DietProfile.vegan},
+      {DietProfile.keto, DietProfile.glutenFree},
+    ]) {
+      final names = profiles.map((one) => one.wire).join(' and ');
+      testWidgets('$names: no count is asked for or shown, and a dish that '
+          'worked stays on the device', (tester) async {
+        // Arrange
+        final fakes = await choosing(profiles);
+
+        // Act
+        await _openMenu(tester, fakes);
+
+        // Assert
+        expect(find.text('Entrecote'), findsOneWidget);
+        expect(find.byKey(const ValueKey('menuSharedDiners')), findsNothing);
+        expect(
+          find.byKey(
+            const ValueKey('dishCardConfirmations'),
+            skipOffstage: false,
+          ),
+          findsNothing,
+        );
+
+        // Act
+        await _openWorked(tester, index: 0);
+        expect(find.byKey(dishFeedbackShareKey), findsNothing);
+        expect(find.text(_en.myPlacesFeedbackPrivacy), findsOneWidget);
+        await tester.ensureVisible(find.text(_en.myPlacesFeedbackSave));
+        await tester.tap(find.text(_en.myPlacesFeedbackSave));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(fakes.dishConfirmations.reads, isEmpty);
+        expect(fakes.dishConfirmations.confirms, isEmpty);
+        expect(fakes.myPlaces.writeCalls, isNotEmpty);
+      });
+    }
+
+    testWidgets('keto alone sees them, and loses them on choosing another '
+        'preference', (tester) async {
+      // Arrange
+      final fakes = await choosing(const {DietProfile.keto});
+      await _openMenu(tester, fakes);
+      expect(find.text(_en.menuConfirmedDiners(2)), findsOneWidget);
+      expect(find.text(_en.dishConfirmedCount(2)), findsOneWidget);
+
+      // Act
+      await tester
+          .element(find.text(_en.menuConfirmedDiners(2)))
+          .read<DietPreferencesController>()
+          .save(const {DietProfile.vegan});
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.menuConfirmedDiners(2)), findsNothing);
+      expect(find.text(_en.dishConfirmedCount(2)), findsNothing);
+      expect(fakes.dishConfirmations.reads, [_pin]);
+    });
+
+    testWidgets('a build with the preferences off shows them, whatever is '
+        'stored', (tester) async {
+      // Arrange
+      final fakes = await choosing(const {DietProfile.vegan});
+      fakes.dietPreferencesEnabled = false;
+
+      // Act
+      await _openMenu(tester, fakes);
+
+      // Assert
+      expect(find.text(_en.menuConfirmedDiners(2)), findsOneWidget);
+    });
   });
 
   group('Menu screen confirmations (issue #656)', () {

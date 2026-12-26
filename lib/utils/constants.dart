@@ -212,6 +212,25 @@ const String shareYellowHeadingEn = 'With changes:';
 /// `MenuShareText`'s output, Hebrew. See [shareGreenHeadingEn].
 const String shareYellowHeadingHe = 'עם שינויים:';
 
+/// The line under the restaurant's name in `MenuShareText`'s output: which
+/// preferences the dishes were chosen for (#930), English. See
+/// [shareGreenHeadingEn].
+const String sharePreferencesEn = 'Dietary preferences: {preferences}';
+
+/// The line under the restaurant's name in `MenuShareText`'s output: which
+/// preferences the dishes were chosen for (#930), Hebrew.
+const String sharePreferencesHe = 'העדפות תזונה: {preferences}';
+
+/// The line under the dishes in `MenuShareText`'s output: what the list does
+/// not hold (#930), English. See [shareGreenHeadingEn].
+const String shareLeftOutNoteEn =
+    'Dishes to skip, and dishes that were not read, are not on this list.';
+
+/// The line under the dishes in `MenuShareText`'s output: what the list does
+/// not hold (#930), Hebrew.
+const String shareLeftOutNoteHe =
+    'מנות שכדאי לדלג עליהן, ומנות שלא נקראו, לא מופיעות ברשימה.';
+
 /// The last line of `MenuShareText`'s output when a model copied a dish of
 /// it off a photograph (architecture.md D107), English. See
 /// [shareGreenHeadingEn].

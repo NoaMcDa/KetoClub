@@ -64,7 +64,8 @@ class CategoryChips extends StatelessWidget {
     ];
     if (wrap) return Wrap(spacing: 8, runSpacing: 8, children: chips);
     return SizedBox(
-      height: 36,
+      // The chip's whole tap target on a phone (#934).
+      height: kMinInteractiveDimension,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(

@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/remembered_line.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/diet_preferences_scope.dart';
@@ -251,7 +253,8 @@ class _TappableCard extends StatelessWidget {
 }
 
 /// One liked restaurant: its score, name, city and visits, and its usual
-/// order or the dish that last worked there.
+/// order or the dish that last worked there, by name, with what was said to
+/// the waiter or a word that the preferences were others then (#934).
 class _LikedPlaceCard extends StatelessWidget {
   const new({required this.place, required this.onOpen});
 
@@ -268,10 +271,30 @@ class _LikedPlaceCard extends StatelessWidget {
     final title = _placeTitle(place.ref, place.name, l10n, recent: recent);
     final usual = place.memory.usual;
     final worked = place.memory.lastWorked;
-    final highlight = usual != null
-        ? l10n.myPlacesUsualLine(usual.waiterLine ?? usual.dishName)
+    final chosen = watchDietPreferences(context);
+    final order = usual != null
+        ? (name: usual.dishName, line: usual.waiterLine, of: usual.preferences)
         : worked != null
-        ? l10n.myPlacesWorkedLine(worked.waiterLine ?? worked.name)
+        ? (name: worked.name, line: worked.waiterLine, of: worked.preferences)
+        : null;
+    final highlight = order == null
+        ? null
+        : usual != null
+        ? l10n.myPlacesUsualLine(isolateContent(order.name, ambient))
+        : l10n.myPlacesWorkedLine(isolateContent(order.name, ambient));
+    // The menu is not read here, so a line written under other preferences
+    // has no verdict to replace it: the card says so instead (#934).
+    final remembered = order == null
+        ? null
+        : rememberedOrder(
+            line: order.line,
+            writtenFor: order.of,
+            now: chosen ?? AppSettings.defaultDietProfiles,
+            verdict: null,
+          );
+    final line = remembered?.line;
+    final otherPreferences = remembered != null && !remembered.safe
+        ? l10n.myPlacesLastTimeOtherPreferences
         : null;
     final details = <String>[
       ?place.city,
@@ -280,12 +303,18 @@ class _LikedPlaceCard extends StatelessWidget {
     // Keto's score, as the Recent list shows it for the same menu (D82), and
     // the visit's for one it does not list. No number under any other
     // preferences (D64).
-    final score = watchDietPreferences(context) != null
+    final score = chosen != null
         ? null
         : recent == null
         ? place.score
         : recent.score;
-    final label = [title, if (details.isNotEmpty) details, ?highlight];
+    final label = [
+      title,
+      if (details.isNotEmpty) details,
+      ?highlight,
+      ?line,
+      ?otherPreferences,
+    ];
     return _TappableCard(
       label: label.join('. '),
       onTap: () => onOpen(place.ref, place.name, place.city),
@@ -321,6 +350,24 @@ class _LikedPlaceCard extends StatelessWidget {
                       color: green.ink,
                     ),
                   ),
+                ],
+                if (line != null) ...[
+                  const SizedBox(height: 3),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      line,
+                      textDirection: contentDirection(line, ambient),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: green.ink,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                ],
+                if (otherPreferences != null) ...[
+                  const SizedBox(height: 3),
+                  Text(otherPreferences, style: theme.textTheme.bodySmall),
                 ],
               ],
             ),

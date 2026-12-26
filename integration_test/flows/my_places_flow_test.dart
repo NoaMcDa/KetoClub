@@ -17,6 +17,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 
 import 'flow_support.dart';
@@ -163,7 +164,13 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Example grill'), findsOneWidget);
-        expect(find.text(_en.myPlacesUsualLine(_line)), findsOneWidget);
+        expect(
+          find.text(
+            _en.myPlacesUsualLine(isolateContent(_dishName, TextDirection.ltr)),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(_line), findsOneWidget);
 
         // Act: the dishes that worked.
         await tapAndSettle(tester, find.text(_en.myPlacesChipDishes));

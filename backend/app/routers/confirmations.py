@@ -19,6 +19,10 @@ A dish is matched by its category and name, normalised, against the stored
 menu; counts are kept per restaurant (``app.store.base.restaurant_id``), so
 a place's menus under two sources share them.
 
+**Keto alone** (D110). The app sends and reads counts only for a person who
+eats keto and nothing else. The body names no preference, so nothing here can
+check it.
+
 **No account, and no identifier kept.** The POST is the one route that needs
 ``X-KetoClub-Install-Id`` (D74). It turns the id into two one-way marks
 (``app.confirmations.repository.marks_for``) that make one install count
