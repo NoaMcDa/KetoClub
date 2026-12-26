@@ -42,7 +42,11 @@ void main() {
     testWidgets('user opens and closes a card with the keyboard alone', (
       tester,
     ) async {
-      // Setup
+      // Setup: narrow enough for one pane. A wide window lists the
+      // restaurant beside the map too, in a card of its own.
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final fakes = FakeAppDependencies()
         ..backendConfigured = true
         ..restaurantMapService = FlowFakeRestaurantMapService(

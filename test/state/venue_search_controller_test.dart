@@ -74,9 +74,9 @@ void main() {
 
       test('setInput with nonsense sets isInvalid true', () {
         // Arrange
-        // A Wolt page that is not a venue: Wolt keeps priority over the
-        // website source (D19), so this is unreadable, not a website.
-        const nonsense = 'https://wolt.com/en/discovery';
+        // A short link: what it opens is known only behind a redirect. A
+        // Wolt link opens the page that says Wolt is not read (#934).
+        const nonsense = 'https://cafe.app.link/x';
 
         // Act
         controller.setInput(nonsense);
