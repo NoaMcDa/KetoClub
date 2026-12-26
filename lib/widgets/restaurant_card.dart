@@ -62,9 +62,12 @@ String restaurantDistanceLabel(double km, AppLocalizations l10n) {
 /// how many of its dishes suit them, and which they are.
 ///
 /// The selected pin's card over the map, with [onClose]; and each row of
-/// the List view, without it. Nothing in it is written by diners: the
-/// rating, the confirmations and the like of the mockup wait for a
-/// community backend.
+/// the List view, without it. In large text or on a very narrow screen the
+/// name and each button take a line of their own, and a card taller than
+/// its place scrolls under its close button (issue #933).
+///
+/// Nothing in it is written by diners: the rating, the confirmations and
+/// the like of the mockup wait for a community backend.
 class RestaurantCard extends StatelessWidget {
   /// Creates the card of [restaurant].
   const new({
@@ -104,95 +107,161 @@ class RestaurantCard extends StatelessWidget {
     final fit = preferences == null
         ? null
         : restaurant.fit?.countsFor(preferences);
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            restaurantName(restaurant, l10n),
+            style: AppTypography.displayStyle(
+              size: 24,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          restaurantDetailsLine(restaurant, l10n, distanceKm: distanceKm),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (fit != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.mapFitCounts(fit.suitable, fit.withChange),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: VerdictColors.of(context).green.ink,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+    final score = preferences == null
+        ? RestaurantScoreBox(score: restaurant.score)
+        : RestaurantFitBox(percent: fit?.percent);
+    final closeButton = close == null
+        ? null
+        : IconButton(
+            tooltip: l10n.mapCloseCard,
+            onPressed: close,
+            icon: const Icon(Icons.close),
+          );
+    final counts = preferences == null
+        ? RestaurantCountTiles(counts: restaurant.counts)
+        : RestaurantFitDetails(fit: fit, preferences: preferences);
+    final openMenu = FilledButton(
+      onPressed: opening ? null : onOpenMenu,
+      child: Text(l10n.mapOpenMenu),
+    );
+    final aboutPlace = OutlinedButton(
+      onPressed: onOpenPage,
+      child: Text(l10n.mapAboutPlace),
+    );
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = _widthInText(context, constraints) < _rowsMinWidth;
+          // The score and the close button; with the name between them when
+          // there is room for it.
+          final top = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (narrow)
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          restaurantName(restaurant, l10n),
-                          style: AppTypography.displayStyle(
-                            size: 24,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        restaurantDetailsLine(
-                          restaurant,
-                          l10n,
-                          distanceKm: distanceKm,
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (fit != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.mapFitCounts(fit.suitable, fit.withChange),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: VerdictColors.of(context).green.ink,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: score,
                   ),
-                ),
+                )
+              else ...[
+                Expanded(child: heading),
                 const SizedBox(width: 12),
-                if (preferences == null)
-                  RestaurantScoreBox(score: restaurant.score)
-                else
-                  RestaurantFitBox(percent: fit?.percent),
-                if (close != null)
-                  IconButton(
-                    tooltip: l10n.mapCloseCard,
-                    onPressed: close,
-                    icon: const Icon(Icons.close),
-                  ),
+                score,
               ],
-            ),
+              ?closeButton,
+            ],
+          );
+          final rest = <Widget>[
+            if (narrow) ...[heading, const SizedBox(height: 12)],
+            counts,
             const SizedBox(height: 12),
-            if (preferences == null)
-              RestaurantCountTiles(counts: restaurant.counts)
-            else
-              RestaurantFitDetails(fit: fit, preferences: preferences),
-            const SizedBox(height: 12),
-            Row(
+            if (narrow) ...[
+              openMenu,
+              const SizedBox(height: 8),
+              aboutPlace,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: openMenu),
+                  const SizedBox(width: 8),
+                  aboutPlace,
+                ],
+              ),
+          ];
+          // In large text the card may be taller than its place, so the
+          // close button stays put above what scrolls.
+          final pinned =
+              narrow &&
+              constraints.hasBoundedHeight &&
+              constraints.maxHeight >= _pinnedMinHeight;
+          if (pinned) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: opening ? null : onOpenMenu,
-                    child: Text(l10n.mapOpenMenu),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: top,
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: rest,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: onOpenPage,
-                  child: Text(l10n.mapAboutPlace),
-                ),
+              ],
+            );
+          }
+          final whole = Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                top,
+                SizedBox(height: narrow ? 8 : 12),
+                ...rest,
               ],
             ),
-          ],
-        ),
+          );
+          return constraints.hasBoundedHeight
+              ? SingleChildScrollView(primary: false, child: whole)
+              : whole;
+        },
       ),
     );
   }
+
+  /// The width, at normal text size, under which the name and the buttons
+  /// take a line each (issue #933).
+  static const double _rowsMinWidth = 330;
+
+  /// The height under which even the score and the close button scroll.
+  static const double _pinnedMinHeight = 200;
 }
+
+/// The width [constraints] leave, measured in the reader's text size: twice
+/// the text on one screen has as little room as half the screen.
+double _widthInText(BuildContext context, BoxConstraints constraints) =>
+    constraints.maxWidth * 14 / MediaQuery.textScalerOf(context).scale(14);
 
 /// The share of a restaurant's dishes that suit the chosen preferences
 /// (D64), in a box of its band's colour over "FIT YOU"; a quiet box saying
@@ -379,39 +448,81 @@ class RestaurantCountTiles extends StatelessWidget {
   }
 }
 
-/// Tinted tiles side by side, each a count over its label.
+/// Tinted tiles side by side, each a count over its label; or one under
+/// another, each on one line, where the labels would not fit (issue #933).
 class _CountTiles extends StatelessWidget {
   const new(this.tiles);
 
   final List<(int, String, VerdictTone)> tiles;
 
+  /// The width, at normal text size, under which the tiles are stacked.
+  static const double _rowMinWidth = 250;
+
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      // One height, also when one label takes two lines.
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, (count, label, tone)) in tiles.indexed) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(
-            child: _CountTile(count: count, label: label, tone: tone),
-          ),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (_widthInText(context, constraints) < _rowMinWidth) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, (count, label, tone)) in tiles.indexed) ...[
+              if (index > 0) const SizedBox(height: 8),
+              _CountTile(count: count, label: label, tone: tone, flat: true),
+            ],
+          ],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          // One height, also when one label takes two lines.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, (count, label, tone)) in tiles.indexed) ...[
+              if (index > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _CountTile(count: count, label: label, tone: tone),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
   );
 }
 
 class _CountTile extends StatelessWidget {
-  const new({required this.count, required this.label, required this.tone});
+  const new({
+    required this.count,
+    required this.label,
+    required this.tone,
+    this.flat = false,
+  });
 
   final int count;
   final String label;
   final VerdictTone tone;
 
+  /// Whether the count stands beside the label, not over it.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final number = Text(
+      '$count',
+      style: theme.textTheme.titleLarge?.copyWith(
+        color: tone.ink,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final words = Text(
+      label,
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: tone.ink,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return Semantics(
       label: '$label: $count',
       excludeSemantics: true,
@@ -421,25 +532,18 @@ class _CountTile extends StatelessWidget {
           color: tone.tint,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$count',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: tone.ink,
-                fontWeight: FontWeight.w700,
+        child: flat
+            ? Row(
+                children: [
+                  number,
+                  const SizedBox(width: 8),
+                  Expanded(child: words),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [number, words],
               ),
-            ),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: tone.ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
