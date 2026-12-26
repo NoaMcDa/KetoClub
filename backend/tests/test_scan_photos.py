@@ -3,6 +3,7 @@ over a stand-in for the model and one for Tesseract. No real key, no real
 request, and every dish is invented."""
 
 import asyncio
+import base64
 import json
 import logging
 import time
@@ -18,9 +19,11 @@ from app.config import Settings
 from app.facts_model.photos import photo_prompt
 from app.keto.models import Menu
 from app.keto.normaliser import normalise
+from app.reading.budget import ReadBudget
 from app.reading.reader import PageReader
 from app.reading.tesseract import Tesseract
 from app.services import photo_copy, scan
+from app.services.photo_copy import ready_to_send
 from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
@@ -41,7 +44,14 @@ from tests.reading_support import (
 from tests.test_facts_google_cloud import METADATA, MODEL_URL, NAME, PROJECT, TOKEN
 from tests.test_facts_route import post as post_facts
 from tests.test_facts_route import spend
-from tests.test_scan_route import _MENU_PDF, _SCANNED_PDF, _b64, _pages
+from tests.test_scan_route import (
+    _MENU_PDF,
+    _NOT_A_MENU,
+    _NOTICE,
+    _SCANNED_PDF,
+    _b64,
+    _pages,
+)
 
 PROVIDER = "Google"
 """The company whose model copies photographs, which a request must name."""
@@ -254,6 +264,41 @@ def test_each_photo_is_one_request_with_the_measured_words_and_nothing_else(
         sent = call.request.content.decode()
         assert INSTALL_ID not in sent and "32.0853N" not in sent
     assert kinds == ["image/png", "image/png"]
+
+
+def test_a_photo_upside_down_is_sent_the_right_way_up(
+    upstream: respx.MockRouter,
+) -> None:
+    """Whether it is hard is judged once it is turned, and so it is sent (D111)."""
+    route = upstream.post(URL).mock(return_value=answered(copied(*COPY)))
+    photo = half_dark_jpeg(900, 1200)
+    with client(photo_settings()) as test_client:
+        read_by(test_client, *_upside_down(tesseract_page(count=3)))
+        post(test_client, _pages(("image/jpeg", _b64(photo))))
+        assert route.call_count == 1
+        read_by(test_client, *_upside_down(tesseract_page()))
+        well_read = post(test_client, _pages(("image/jpeg", _b64(photo))))
+
+    assert names(well_read) == NAMES
+    assert route.call_count == 1  # Read well once it was turned: it never left.
+    parts = json.loads(route.calls[0].request.content)["contents"][0]["parts"]
+    sent = base64.b64decode(parts[0]["inlineData"]["data"])
+    assert sent == ready_to_send(photo, ReadBudget(), 2)[1]  # type: ignore[index]
+
+
+def _upside_down(page: str) -> tuple[str, str]:
+    """What Tesseract reads on ``page`` upside down, and then once it is turned."""
+    return page.replace("\t95.0\t", "\t30.0\t"), page
+
+
+def test_a_text_that_is_no_menu_is_not_sent(upstream: respx.MockRouter) -> None:
+    route = upstream.post(URL).mock(return_value=answered(copied(*COPY)))
+    with client(photo_settings()) as test_client:
+        read_by(test_client, _NOTICE)
+        response = post(test_client)
+
+    assert response.json() == _NOT_A_MENU
+    assert route.call_count == 0
 
 
 def test_choices_printed_with_a_dish_are_judged_with_it(

@@ -4,7 +4,8 @@ A route or service raises ``BackendError(status_code, reason)``; the handler
 ``create_app`` registers turns it into a ``JSONResponse`` with an
 ``ErrorResponse`` body, exactly ``{"reason": ..., "status_code": ...}``: the
 shape the Dart client parses. The additions are a scan's ``tooSmall`` 422,
-which also names its pages (#588), and ``passSpent``'s ``againOn`` (D105).
+which also names its pages (#588), ``notAMenu`` on its ``noDishesFound``
+(D111), and ``passSpent``'s ``againOn`` (D105).
 ``HTTPException`` is not used for these because its body is ``{"detail": ...}``.
 
 A request that fails validation keeps FastAPI's ``{"detail": [...]}`` 422, but
@@ -40,7 +41,8 @@ class BackendError(Exception):
     ``too_small_pages`` and ``unread_pages`` name scan pages (from 1) for a
     scan that gave no dish (#588); empty, as for every other error, they
     are left out of the body. ``again_on`` is the day a refused new menu can
-    be opened (D105), left out in the same way.
+    be opened (D105), left out in the same way, and so is ``not_a_menu``, which
+    says that a scan holds a text and no menu (D111).
     """
 
     def __init__(
@@ -51,6 +53,7 @@ class BackendError(Exception):
         too_small_pages: Sequence[int] = (),
         unread_pages: Sequence[int] = (),
         again_on: date | None = None,
+        not_a_menu: bool = False,
     ) -> None:
         super().__init__(f"{status_code} {reason}")
         self.status_code = status_code
@@ -58,6 +61,7 @@ class BackendError(Exception):
         self.too_small_pages = tuple(too_small_pages)
         self.unread_pages = tuple(unread_pages)
         self.again_on = again_on
+        self.not_a_menu = not_a_menu
 
 
 async def handle_backend_error(_request: Request, exc: Exception) -> JSONResponse:
@@ -74,6 +78,7 @@ async def handle_backend_error(_request: Request, exc: Exception) -> JSONRespons
         too_small_pages=list(exc.too_small_pages) or None,
         unread_pages=list(exc.unread_pages) or None,
         again_on=exc.again_on,
+        not_a_menu=exc.not_a_menu or None,
     )
     return JSONResponse(
         status_code=exc.status_code,

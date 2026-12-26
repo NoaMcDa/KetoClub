@@ -3143,11 +3143,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}'**
   String scanScreenFailureTooSmall(int count);
 
-  /// No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.
+  /// No dish was read and no writing could be read on any page: a blank page, a photo of the food, a blurred page (#588); count is how many pages the scan holds.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}'**
+  /// **'{count, plural, =1{No writing could be read on this page. Photograph the menu itself, straight and in good light, or paste its text instead.} other{No writing could be read on these pages. Photograph the menu itself, straight and in good light, or paste its text instead.}}'**
   String scanScreenFailureNoText(int count);
+
+  /// The pages were read well and hold a text that is no menu, such as a notice (D111); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This page does not look like a menu. Photograph the menu itself, or paste its text instead.} other{These pages do not look like a menu. Photograph the menu itself, or paste its text instead.}}'**
+  String scanScreenFailureNotAMenu(int count);
 
   /// No description provided for @scanScreenShrinkingPdf.
   ///

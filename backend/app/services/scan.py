@@ -25,7 +25,9 @@ reading photographs is not available yet, #557); pages read with no dish in
 them are 422 ``noDishesFound``. :func:`scan` says more where the reading
 shows why (#588, :func:`no_dish_error`): 422 ``tooSmall`` when a page
 was too small to read, naming the pages, and 422 ``noText`` when every page
-was read and none held writing (a blank page, a photo of the food). A
+was read and none held writing (a blank page, a photo of the food, a page
+too blurred). A text that is no menu, such as a notice (#931, D111,
+:mod:`app.reading.no_menu`), is 422 ``noDishesFound`` with ``notAMenu``. A
 website's PDF (:func:`read_menu`) keeps ``noDishesFound``.
 A menu read in a language no engine answers yet is :func:`classify`'s 422
 ``unsupportedLanguage`` (D40). Pages that gave no dish because their
@@ -84,6 +86,7 @@ from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.reading.budget import ReadBudget
 from app.reading.copied import CopiedPage, merged
+from app.reading.no_menu import is_no_menu
 from app.reading.readable import (
     Readability,
     page_readability,
@@ -283,21 +286,23 @@ class ScanReader:
         struggled with."""
         budget = ReadBudget(time.monotonic() + self.deadline_seconds)
 
-        def read() -> tuple[Reading, list[ReadDish]]:
+        def read() -> tuple[Reading, list[ReadDish], bool]:
             reading = self.reader.read(pages, budget)
-            return reading, read_dishes(reading.pages)
+            return reading, read_dishes(reading.pages), is_no_menu(reading.pages)
 
         wait = min(self.max_wait_seconds, self.deadline_seconds)
         async with self.slots.taken(seconds=wait, gone=self.gone) as done_reading:
             work = asyncio.ensure_future(asyncio.to_thread(read))
-            reading, dishes = await self._until_gone(work, budget.stop)
+            reading, dishes, no_menu = await self._until_gone(work, budget.stop)
             done_reading()
             copies: dict[int, CopiedPage] = {}
-            if photos is not None and (hard := _hard_pages(pages, reading, dishes)):
-                copying = asyncio.ensure_future(_copies(photos, hard, budget))
+            hard = {} if no_menu else _hard_pages(pages, reading, dishes)
+            if photos is not None and hard:
+                turns = {page.page: page.turned for page in reading.pages}
+                copying = asyncio.ensure_future(_copies(photos, hard, turns, budget))
                 copies = await self._until_gone(copying, copying.cancel)
         if not copies:
-            return MenuRead(reading, to_menu(dishes, now=fetched_at))
+            return MenuRead(reading, to_menu(dishes, now=fetched_at), no_menu=no_menu)
         found = await asyncio.to_thread(merged, reading.pages, dishes, copies)
         logger.info(
             "scan photos copied=%d used=%d doubtful=%d",
@@ -337,20 +342,23 @@ class ScanReader:
 @dataclass(frozen=True, slots=True)
 class MenuRead:
     """What a scan's pages gave: the server's own reading, the menu, if any,
-    the pages whose dishes a model copied (D107), and those of them on which a
-    dish may be missing or wrong."""
+    the pages whose dishes a model copied (D107), those of them on which a
+    dish may be missing or wrong, and whether the pages are a text that is no menu
+    (D111)."""
 
     reading: Reading
     menu: Menu | None
     copied: frozenset[int] = frozenset()
     doubtful: frozenset[int] = frozenset()
+    no_menu: bool = False
 
 
 def _hard_pages(
     pages: Sequence[bytes], reading: Reading, dishes: Sequence[ReadDish]
 ) -> dict[int, bytes]:
     """The pages Tesseract struggled with (:mod:`app.reading.struggled`), by
-    number: the only ones a model may be asked about."""
+    number: the only ones a model may be asked about. A page that lay on its side
+    is judged as it was read once it was turned (D111)."""
     read = {page.page: page for page in reading.pages}
     found = Counter(dish.page for dish in dishes)
     return {
@@ -361,12 +369,15 @@ def _hard_pages(
 
 
 async def _copies(
-    photos: "PhotoCopier", pages: Mapping[int, bytes], budget: ReadBudget
+    photos: "PhotoCopier",
+    pages: Mapping[int, bytes],
+    turns: Mapping[int, int],
+    budget: ReadBudget,
 ) -> dict[int, CopiedPage]:
     """The model's copies of ``pages``; none when that fails, because
     Tesseract has read them."""
     try:
-        return await photos.copy(pages, budget)
+        return await photos.copy(pages, budget, turns)
     except Exception as error:  # noqa: BLE001 - a scan never fails for it
         logger.warning("scan photos failed error=%s", type(error).__name__)
         return {}
@@ -401,6 +412,8 @@ async def _read_menu(
         raise BackendError(422, "noDishesFound")
     read = await scan_reader.read(pages, fetched_at=dart_now(now), photos=photos)
     reading, menu = read.reading, read.menu
+    if explain and read.no_menu:
+        menu = None
     if menu is None:
         if reading.needs_ocr:
             error = BackendError(503, "notConfigured")
@@ -409,7 +422,7 @@ async def _read_menu(
         elif in_other_script(reading.pages):
             error = UnsupportedLanguage("other")
         elif explain:
-            error = no_dish_error(reading, len(pages))
+            error = no_dish_error(reading, len(pages), no_menu=read.no_menu)
         else:
             error = BackendError(422, "noDishesFound")
         _log_read(pages, reading, dishes=0, outcome=error.reason)
@@ -459,7 +472,9 @@ def in_other_script(read: Sequence[PageWords]) -> bool:
     return other >= MIN_OTHER_LETTERS and other > hebrew + latin
 
 
-def no_dish_error(reading: Reading, count: int) -> BackendError:
+def no_dish_error(
+    reading: Reading, count: int, *, no_menu: bool = False
+) -> BackendError:
     """Why ``count`` scan pages read as ``reading`` gave no dish (#588), when
     no page waited for a Tesseract the server does not have:
 
@@ -472,6 +487,9 @@ def no_dish_error(reading: Reading, count: int) -> BackendError:
       and none held writing: no word at all on a picture big enough to
       read, or one on which Tesseract was sure of almost nothing
       (``no_text``).
+    * 422 ``noDishesFound`` with ``notAMenu`` when what was read is a text and
+      ``no_menu``, and no page was left out: a page nobody read may be the menu.
+      An app that does not know the field says that no dish was found.
     * 422 ``noDishesFound`` otherwise: words were read but no dish was
       found in them, or a page could not be read at all.
     """
@@ -484,7 +502,8 @@ def no_dish_error(reading: Reading, count: int) -> BackendError:
     )
     if reading.pages and blank and not reading.unreadable and not reading.skipped:
         return BackendError(422, "noText")
-    return BackendError(422, "noDishesFound")
+    complete = not (unread or reading.unreadable or reading.skipped)
+    return BackendError(422, "noDishesFound", not_a_menu=no_menu and complete)
 
 
 async def scan(

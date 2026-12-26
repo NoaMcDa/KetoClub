@@ -65,8 +65,9 @@ import 'package:ketoclub/utils/constants.dart';
 /// nothing was read from, which become [ScannedMenuRead.unreadPages]; and
 /// in `doubtfulPages`, the pages a dish may be missing from (D106).
 /// Older servers send none of these. A scan with no dish may say why
-/// (issue #588): 422 `tooSmall` or `noText` become
-/// [MenuAnalysisFailureReason.noDishesFound] with a [ScanReadProblem].
+/// (issue #588): 422 `tooSmall`, `noText` or `noDishesFound` with
+/// `notAMenu` (D111) become [MenuAnalysisFailureReason.noDishesFound] with a
+/// [ScanReadProblem].
 ///
 /// A read is checked before it is returned: its menu must be addressed
 /// to [MenuSource.scan] and every verdict must name a dish of that menu,
@@ -176,7 +177,8 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   }
 
   /// The scan's own 422s (issue #588): `tooSmall`, naming the pages in
-  /// `tooSmallPages` and `unreadPages`, and `noText`. Each is
+  /// `tooSmallPages` and `unreadPages`, `noText`, and the `notAMenu` beside a
+  /// `noDishesFound` (D111). Each is
   /// [MenuAnalysisFailureReason.noDishesFound] with its [ScanReadProblem],
   /// so everything that reads only the reason reads it as before. Null for
   /// any other answer, which [backendFailureReasonFrom] maps.
@@ -189,6 +191,8 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     final problem = switch (decoded['reason']) {
       'tooSmall' => ScanReadProblem.tooSmall,
       'noText' => ScanReadProblem.noText,
+      'noDishesFound' when decoded['notAMenu'] == true =>
+        ScanReadProblem.notAMenu,
       _ => null,
     };
     if (problem == null) return null;

@@ -2117,8 +2117,19 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'No writing was found on these pages. Photograph the menu itself, or paste its text instead.',
-      one: 'No writing was found on this page. Photograph the menu itself, or paste its text instead.',
+      other: 'No writing could be read on these pages. Photograph the menu itself, straight and in good light, or paste its text instead.',
+      one: 'No writing could be read on this page. Photograph the menu itself, straight and in good light, or paste its text instead.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNotAMenu(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'These pages do not look like a menu. Photograph the menu itself, or paste its text instead.',
+      one: 'This page does not look like a menu. Photograph the menu itself, or paste its text instead.',
     );
     return '$_temp0';
   }

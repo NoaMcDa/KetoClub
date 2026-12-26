@@ -293,6 +293,8 @@ tokens, by `app/reading/`:
 3. **A JPEG or PNG** is wrapped as a one-page PDF, rendered in grey, scaled
    up when small (towards a 2400 px short side, at most 3x) and read by
    Tesseract; a WebP goes to Tesseract as it is.
+4. **A page Tesseract read on its side or upside down** is turned and read again
+   (`app/reading/turned.py`, D111). A page read well is read once.
 
 Tesseract runs as `tesseract stdin stdout -l heb+eng --psm 3` with TSV
 output, one page at a time and within `OCR_PAGE_TIMEOUT_SECONDS`; at most 30
@@ -310,8 +312,8 @@ cache, Keton, then the rule engine.
 | 200 | `{menu, analysis}`, also when only some pages could be read; `X-KetoClub-Cache` says where the analysis came from |
 | 503 `notConfigured` | no dish was read and some page needed Tesseract, which the server does not have (`TESSERACT_CMD` empty or naming nothing); the app says reading photographs is not available yet |
 | 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
-| 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
-| 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
+| 422 `noText` | no dish was read, every page was read, and no writing could be read: a blank page, a photo of no text, a blurred page (#588, D111) |
+| 422 `noDishesFound` | nothing read is a dish (a page that could not be read, bytes that are no picture). With `notAMenu: true`, the pages hold a text that is no menu (`app/reading/no_menu.py`, D111) |
 | 503 `busy` | `SCAN_MAX_WAITING` scans wait for the reader already, or this one waited `SCAN_MAX_WAIT_SECONDS` (#764); the app reads it as the server being unavailable |
 | 504 `timeout` | `SCAN_DEADLINE_SECONDS` passed with no dish read (#764) |
 

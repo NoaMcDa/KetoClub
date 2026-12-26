@@ -2126,8 +2126,19 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
-      one: 'לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      other: 'לא הצלחנו לקרוא כתב בעמודים האלה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.',
+      one: 'לא הצלחנו לקרוא כתב בעמוד הזה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNotAMenu(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'העמודים האלה לא נראים כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      one: 'העמוד הזה לא נראה כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
     );
     return '$_temp0';
   }
