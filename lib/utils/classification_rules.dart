@@ -65,6 +65,12 @@ const Set<String> _noPrefixHebrewTriggers = <String>{
   'חלבה',
   'וחלבה',
   'בחלבה',
+  // Issue #926: the particle is a part of the trigger.
+  'בתפוזים',
+  'ברימונים',
+  'במיסו',
+  'בסויה',
+  'ותפוחים',
 };
 
 /// Builds a Hebrew trigger pattern for one already-normalised trigger.

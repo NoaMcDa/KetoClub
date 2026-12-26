@@ -12,6 +12,7 @@
   },
   "carbModifierCounterpartsEn": {
     "amba": "עמבה",
+    "and apples": "ותפוחים",
     "baguette": "באגט",
     "balsamic glaze": "זיגוג בלסמי",
     "barbecue": "ברביקיו",
@@ -60,6 +61,8 @@
     "flavoured syrup": "סירופ",
     "floured": "מקומח",
     "frappe": "קפה קר",
+    "fried cheese": "גבינה מטוגנת",
+    "fried fish": "דג מטוגן",
     "fries": "צ'יפס",
     "frijoles": "פריחולס",
     "fruit": "פירות",
@@ -74,8 +77,13 @@
     "hummus": "חומוס",
     "iced coffee": "קפה קר",
     "iced latte": "הפוך קר",
+    "iced tea": "תה קר",
     "jam": "ריבה",
+    "kebab": "קבב",
+    "kebabs": "קבב",
     "ketchup": "קטשופ",
+    "kofta": "קופתה",
+    "kung pao": "קונג פאו",
     "laffa": "לאפה",
     "latte": "לאטה",
     "lentils": "עדשים",
@@ -83,14 +91,23 @@
     "mash": "פירה",
     "mashed potato": "פירה תפוחי אדמה",
     "mashed potatoes": "פירה תפוחי אדמה",
+    "meatball": "קציצות",
+    "meatballs": "קציצות",
+    "miso glaze": "במיסו",
+    "miso glazed": "במיסו",
+    "mongolian": "מונגולי",
     "naan": "נאן",
     "onion ring": "טבעות בצל",
     "onion rings": "טבעות בצל",
+    "orange chicken": "רוטב תפוזים",
+    "orange sauce": "רוטב תפוזים",
     "oyster sauce": "רוטב צדפות",
     "peanut sauce": "רוטב בוטנים",
     "peas": "אפונה",
     "pita": "פיתה",
     "plum sauce": "שזיפים",
+    "poke": "פוקה",
+    "pomegranate sauce": "רוטב רימונים",
     "port reduction": "רוטב יין פורט",
     "port sauce": "רוטב יין פורט",
     "port wine glaze": "רוטב יין פורט",
@@ -102,12 +119,15 @@
     "puree": "פירה",
     "quinoa": "קינואה",
     "red beans": "שעועית אדומה",
+    "red bull": "רד בול",
     "refried beans": "פריחולס",
     "rice": "אורז",
+    "sabich": "סביח",
     "sandwich": "כריך",
     "sandwiches": "כריך",
     "satay": "סאטה",
     "silan": "סילן",
+    "soy glazed": "בסויה",
     "sweet and sour": "חמוץ מתוק",
     "sweet chili": "צ'ילי מתוק",
     "sweet potato": "בטטה",
@@ -126,6 +146,7 @@
     "tortilla": "טורטייה",
     "vinaigrette": "ויניגרט",
     "white beans": "שעועית לבנה",
+    "with apples": "ותפוחים",
     "wrap": "ראפ"
   },
   "carbModifierCounterpartsHe": {
@@ -147,7 +168,9 @@
     "בטטה": "sweet potato",
     "בטטות": "sweet potato",
     "בלסמי מצומצם": "balsamic glaze",
+    "במיסו": "miso glaze",
     "בננה": "fruit",
+    "בסויה": "soy glazed",
     "בצל מטוגן": "crispy onion",
     "בצל קריספי": "crispy onion",
     "ברביקיו": "bbq",
@@ -155,7 +178,11 @@
     "ברוסקטה": "bruschetta",
     "ברוסקטות": "bruschetta",
     "ברוסקטת": "bruschetta",
+    "ברימונים": "pomegranate sauce",
+    "בתפוזים": "orange sauce",
     "ג'בטה": "bread",
+    "גבינה מטוגנת": "fried cheese",
+    "גבינות מטוגנות": "fried cheese",
     "גוצ'וג'אנג": "gochujang",
     "גוצ'וג'נג": "gochujang",
     "גזר": "carrots",
@@ -166,6 +193,8 @@
     "גרעיני תירס": "corn",
     "דבש": "honey",
     "דבש תמרים": "date honey",
+    "דג מטוגן": "fried fish",
+    "דגים מטוגנים": "fried fish",
     "דובדבן": "fruit",
     "האש בראון": "hash browns",
     "הויסין": "hoisin",
@@ -174,6 +203,7 @@
     "הפוך": "latte",
     "הפוך קר": "iced latte",
     "ויניגרט": "vinaigrette",
+    "ותפוחים": "and apples",
     "זיגוג בלסמי": "balsamic glaze",
     "זיגוג דבש": "honey",
     "חומוס": "hummus",
@@ -193,6 +223,7 @@
     "טריאיקי": "teriyaki",
     "טריאקי": "teriyaki",
     "טריקי": "teriyaki",
+    "כדורי בשר": "meatballs",
     "כוסמת": "buckwheat",
     "כריך": "sandwich",
     "כריכים": "sandwich",
@@ -210,8 +241,11 @@
     "לחמנית": "burger",
     "ליצ'י": "fruit",
     "מוזלי": "granola",
+    "מונגולי": "mongolian",
+    "מונגולית": "mongolian",
     "מחית תפו\"א": "mashed potatoes",
     "מחית תפוחי אדמה": "mashed potatoes",
+    "מיטבולס": "meatballs",
     "מייפל": "maple",
     "מירין": "teriyaki",
     "מנגו": "fruit",
@@ -226,6 +260,7 @@
     "מתקתקה": "sweet sauce",
     "נאן": "naan",
     "סאטה": "satay",
+    "סביח": "sabich",
     "סוכר": "syrup",
     "סילאן": "silan",
     "סילן": "silan",
@@ -237,11 +272,13 @@
     "סנדוויץ'": "sandwich",
     "סנדוויצ'ים": "sandwich",
     "עדשים": "lentils",
+    "עם תפוחים": "and apples",
     "עמבה": "amba",
     "פוטטו": "potatoes",
     "פוטטוס": "potatoes",
     "פול": "fava beans",
     "פומלה": "fruit",
+    "פוקה": "poke",
     "פירה": "puree",
     "פירה תפו\"א": "mashed potatoes",
     "פירה תפוחי אדמה": "mashed potatoes",
@@ -261,10 +298,18 @@
     "צ'יפס": "fries",
     "צימוקים": "fruit",
     "צנוברים מסוכרים": "candied nuts",
+    "קבב": "kebab",
+    "קבבוני": "kebab",
+    "קבבים": "kebab",
+    "קונג פאו": "kung pao",
+    "קופתה": "kofta",
     "קטשופ": "ketchup",
     "קינואה": "quinoa",
     "קפה קר": "iced coffee",
     "קפוצ'ינו": "cappuccino",
+    "קציצה": "meatballs",
+    "קציצות": "meatballs",
+    "קציצת": "meatballs",
     "קראמבל": "crumble",
     "קרוטונים": "croutons",
     "קריספי שאלוט": "crispy onion",
@@ -274,6 +319,8 @@
     "קרקר": "bread",
     "קרקרים": "bread",
     "ראפ": "wrap",
+    "רד בול": "red bull",
+    "רדבול": "red bull",
     "רדוקציית יין פורט": "port wine sauce",
     "רדוקציית פורט": "port wine sauce",
     "רוטב בוטנים": "peanut sauce",
@@ -281,10 +328,14 @@
     "רוטב הבית": "house dressing",
     "רוטב חמוציות": "cranberry sauce",
     "רוטב יין פורט": "port wine sauce",
+    "רוטב מיסו": "miso glaze",
     "רוטב פורט": "port wine sauce",
     "רוטב צדפות": "oyster sauce",
+    "רוטב רימונים": "pomegranate sauce",
     "רוטב שוקולד": "chocolate sauce",
+    "רוטב תפוזים": "orange sauce",
     "ריבה": "jam",
+    "ריבות": "jam",
     "ריבת": "jam",
     "רייס": "rice",
     "שאלוט קריספי": "crispy onion",
@@ -292,6 +343,7 @@
     "שעועית אדומה": "red beans",
     "שעועית לבנה": "white beans",
     "שעועית שחורה": "black beans",
+    "תה קר": "iced tea",
     "תירס": "corn",
     "תירס גמדי": "corn",
     "תמר": "dates",
@@ -303,6 +355,7 @@
     "תפודים": "potatoes",
     "תפוח אדמה": "potatoes",
     "תפוח אדמה מתוק": "sweet potato",
+    "תפוח ירוק": "and apples",
     "תפוחי אדמה": "potatoes",
     "תפוחי אדמה מטוגנים": "fries"
   },
@@ -770,6 +823,90 @@
     [
       "flavoured syrup",
       "Please leave out the flavoured syrup."
+    ],
+    [
+      "sabich",
+      "Please serve the sabich on a plate, without the pita."
+    ],
+    [
+      "poke",
+      "Please serve the poke on green leaves instead of rice."
+    ],
+    [
+      "fried fish",
+      "Please grill the fish, with no coating."
+    ],
+    [
+      "fried cheese",
+      "Please grill the cheese, with no coating."
+    ],
+    [
+      "orange sauce",
+      "Please leave out the orange sauce; it contains sugar."
+    ],
+    [
+      "orange chicken",
+      "Please leave out the orange sauce; it contains sugar."
+    ],
+    [
+      "pomegranate sauce",
+      "Please leave out the pomegranate sauce; it contains sugar."
+    ],
+    [
+      "kung pao",
+      "Please leave out the kung pao sauce; it contains sugar."
+    ],
+    [
+      "mongolian",
+      "Please leave out the Mongolian sauce; it contains sugar."
+    ],
+    [
+      "miso glaze",
+      "Please leave out the miso sauce; it usually contains sugar."
+    ],
+    [
+      "miso glazed",
+      "Please leave out the miso sauce; it usually contains sugar."
+    ],
+    [
+      "soy glazed",
+      "Please leave out the soy sauce; it is often cooked with sugar."
+    ],
+    [
+      "meatball",
+      "Are there breadcrumbs or flour in the meatballs? If so, I will choose another dish."
+    ],
+    [
+      "meatballs",
+      "Are there breadcrumbs or flour in the meatballs? If so, I will choose another dish."
+    ],
+    [
+      "kebab",
+      "Are there breadcrumbs or flour in the kebab? If so, I will choose another dish."
+    ],
+    [
+      "kebabs",
+      "Are there breadcrumbs or flour in the kebab? If so, I will choose another dish."
+    ],
+    [
+      "kofta",
+      "Are there breadcrumbs or flour in the meatballs? If so, I will choose another dish."
+    ],
+    [
+      "with apples",
+      "Please leave out the apples."
+    ],
+    [
+      "and apples",
+      "Please leave out the apples."
+    ],
+    [
+      "iced tea",
+      "Iced tea with no sugar, please."
+    ],
+    [
+      "red bull",
+      "Please use soda water instead of the Red Bull; it is full of sugar."
     ]
   ],
   "carbModifiersHe": [
@@ -1476,6 +1613,134 @@
     [
       "טוניק",
       "אפשר בבקשה לשים סודה במקום הטוניק? הטוניק עתיר סוכר."
+    ],
+    [
+      "סביח",
+      "אפשר בבקשה את הסביח בצלחת, בלי הפיתה?"
+    ],
+    [
+      "פוקה",
+      "אפשר בבקשה את הפוקה על עלים ירוקים במקום האורז?"
+    ],
+    [
+      "דג מטוגן",
+      "אפשר בבקשה את הדג על הגריל, בלי ציפוי?"
+    ],
+    [
+      "דגים מטוגנים",
+      "אפשר בבקשה את הדג על הגריל, בלי ציפוי?"
+    ],
+    [
+      "גבינה מטוגנת",
+      "אפשר בבקשה את הגבינה על הגריל, בלי ציפוי?"
+    ],
+    [
+      "גבינות מטוגנות",
+      "אפשר בבקשה את הגבינה על הגריל, בלי ציפוי?"
+    ],
+    [
+      "רוטב תפוזים",
+      "אפשר בבקשה בלי רוטב התפוזים? יש בו סוכר."
+    ],
+    [
+      "בתפוזים",
+      "אפשר בבקשה בלי רוטב התפוזים? יש בו סוכר."
+    ],
+    [
+      "רוטב רימונים",
+      "אפשר בבקשה בלי רוטב הרימונים? יש בו סוכר."
+    ],
+    [
+      "ברימונים",
+      "אפשר בבקשה בלי רוטב הרימונים? יש בו סוכר."
+    ],
+    [
+      "קונג פאו",
+      "אפשר בבקשה בלי רוטב הקונג פאו? יש בו סוכר."
+    ],
+    [
+      "מונגולי",
+      "אפשר בבקשה בלי הרוטב המונגולי? יש בו סוכר."
+    ],
+    [
+      "מונגולית",
+      "אפשר בבקשה בלי הרוטב המונגולי? יש בו סוכר."
+    ],
+    [
+      "במיסו",
+      "אפשר בבקשה בלי רוטב המיסו? לרוב יש בו סוכר."
+    ],
+    [
+      "רוטב מיסו",
+      "אפשר בבקשה בלי רוטב המיסו? לרוב יש בו סוכר."
+    ],
+    [
+      "בסויה",
+      "אפשר בבקשה בלי רוטב הסויה? לרוב מבשלים אותו עם סוכר."
+    ],
+    [
+      "קציצות",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קציצה",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קציצת",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "כדורי בשר",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "מיטבולס",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קבב",
+      "יש בקבב פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קבבים",
+      "יש בקבב פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קבבוני",
+      "יש בקבב פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "קופתה",
+      "יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת."
+    ],
+    [
+      "ותפוחים",
+      "אפשר בבקשה בלי התפוחים?"
+    ],
+    [
+      "עם תפוחים",
+      "אפשר בבקשה בלי התפוחים?"
+    ],
+    [
+      "תפוח ירוק",
+      "אפשר בבקשה בלי התפוחים?"
+    ],
+    [
+      "ריבות",
+      "אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר."
+    ],
+    [
+      "תה קר",
+      "אפשר בבקשה תה קר בלי סוכר?"
+    ],
+    [
+      "רד בול",
+      "אפשר בבקשה סודה במקום הרד בול? יש בו הרבה סוכר."
+    ],
+    [
+      "רדבול",
+      "אפשר בבקשה סודה במקום הרד בול? יש בו הרבה סוכר."
     ]
   ],
   "carbOnlyBaseLabels": {
@@ -1726,7 +1991,8 @@
     "מטוגנים",
     "מטוגנות",
     "דק",
-    "עבה"
+    "עבה",
+    "בתנור"
   ],
   "carbOnlyToppingsEn": [
     "truffle",
@@ -2219,6 +2485,7 @@
       "iced latte",
       "cappuccino",
       "iced coffee",
+      "iced tea",
       "frappe",
       "tonic",
       "tonic water",
@@ -2232,7 +2499,6 @@
       "americano",
       "macchiato",
       "tea",
-      "iced tea",
       "diet coke",
       "coke zero",
       "cocktail",
@@ -2292,11 +2558,15 @@
       "גזוז",
       "מוחיטו",
       "ספריץ",
+      "אייס קפה",
+      "אייסקפה",
+      "יין פורט",
       "הפוך",
       "הפוך קר",
       "לאטה",
       "קפוצ'ינו",
       "קפה קר",
+      "תה קר",
       "טוניק",
       "מים",
       "מים מינרלים",
@@ -2306,7 +2576,6 @@
       "אמריקנו",
       "מקיאטו",
       "תה",
-      "תה קר",
       "קוקטייל",
       "וודקה",
       "ויסקי",
@@ -2596,7 +2865,6 @@
       "americano",
       "macchiato",
       "tea",
-      "iced tea",
       "diet coke",
       "coke zero",
       "cocktail",
@@ -2622,7 +2890,6 @@
       "אמריקנו",
       "מקיאטו",
       "תה",
-      "תה קר",
       "קוקטייל",
       "וודקה",
       "ויסקי",
@@ -2648,6 +2915,7 @@
       "iced latte",
       "cappuccino",
       "iced coffee",
+      "iced tea",
       "frappe",
       "tonic",
       "tonic water"
@@ -2658,6 +2926,7 @@
       "לאטה",
       "קפוצ'ינו",
       "קפה קר",
+      "תה קר",
       "טוניק"
     ]
   },
@@ -3023,6 +3292,14 @@
         "air"
       ]
     },
+    "fried fish": {
+      "after": [],
+      "before": [
+        "pan",
+        "stir",
+        "air"
+      ]
+    },
     "fuze tea": {
       "after": [
         "zero",
@@ -3052,6 +3329,28 @@
         "keto",
         "bunless",
         "naked"
+      ]
+    },
+    "iced tea": {
+      "after": [
+        "zero",
+        "diet",
+        "sugar-free",
+        "sugar free",
+        "no sugar",
+        "zero sugar",
+        "unsweetened",
+        "light"
+      ],
+      "before": [
+        "zero",
+        "diet",
+        "sugar-free",
+        "sugar free",
+        "no sugar",
+        "zero sugar",
+        "unsweetened",
+        "light"
       ]
     },
     "juice": {
@@ -3276,6 +3575,28 @@
         "poached"
       ]
     },
+    "red bull": {
+      "after": [
+        "zero",
+        "diet",
+        "sugar-free",
+        "sugar free",
+        "no sugar",
+        "zero sugar",
+        "unsweetened",
+        "light"
+      ],
+      "before": [
+        "zero",
+        "diet",
+        "sugar-free",
+        "sugar free",
+        "no sugar",
+        "zero sugar",
+        "unsweetened",
+        "light"
+      ]
+    },
     "rice": {
       "after": [
         "vinegar"
@@ -3459,6 +3780,34 @@
         "שיראטקי",
         "קטו",
         "קיטו"
+      ]
+    },
+    "אייס קפה": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ]
+    },
+    "אייסקפה": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
       ]
     },
     "באן": {
@@ -3665,6 +4014,46 @@
         "שקדים"
       ]
     },
+    "יין פורט": {
+      "after": [
+        "מבושל",
+        "מבושלת",
+        "מבושלים",
+        "צלוי",
+        "צלויה",
+        "צלי",
+        "רוטב",
+        "ברוטב",
+        "רדוקציה",
+        "רדוקציית",
+        "זיגוג",
+        "בזיגוג",
+        "מרינדה",
+        "במרינדה",
+        "במרינדת",
+        "הרוטב",
+        "הרדוקציית"
+      ],
+      "before": [
+        "מבושל",
+        "מבושלת",
+        "מבושלים",
+        "צלוי",
+        "צלויה",
+        "צלי",
+        "רוטב",
+        "ברוטב",
+        "רדוקציה",
+        "רדוקציית",
+        "זיגוג",
+        "בזיגוג",
+        "מרינדה",
+        "במרינדה",
+        "במרינדת",
+        "הרוטב",
+        "הרדוקציית"
+      ]
+    },
     "לוטוס": {
       "after": [
         "שורש"
@@ -3763,6 +4152,16 @@
         "דיאט",
         "ללא סוכר",
         "ללא סוכרים"
+      ]
+    },
+    "מגש פירות": {
+      "after": [
+        "ים",
+        "הים"
+      ],
+      "before": [
+        "ים",
+        "הים"
       ]
     },
     "מוס": {
@@ -3967,6 +4366,20 @@
         "ללא סוכרים"
       ]
     },
+    "סביח": {
+      "after": [
+        "בצלחת",
+        "צלחת",
+        "ללא לחם",
+        "בלי לחם"
+      ],
+      "before": [
+        "בצלחת",
+        "צלחת",
+        "ללא לחם",
+        "בלי לחם"
+      ]
+    },
     "סבן אפ": {
       "after": [
         "זירו",
@@ -4009,6 +4422,16 @@
       "before": [
         "איכות",
         "באיכות"
+      ]
+    },
+    "סלט פירות": {
+      "after": [
+        "ים",
+        "הים"
+      ],
+      "before": [
+        "ים",
+        "הים"
       ]
     },
     "ספרייט": {
@@ -4095,6 +4518,16 @@
         "הים",
         "ללא",
         "בלי"
+      ]
+    },
+    "פלטת פירות": {
+      "after": [
+        "ים",
+        "הים"
+      ],
+      "before": [
+        "ים",
+        "הים"
       ]
     },
     "פנטה": {
@@ -4245,6 +4678,16 @@
         "קיטו"
       ]
     },
+    "צלחת פירות": {
+      "after": [
+        "ים",
+        "הים"
+      ],
+      "before": [
+        "ים",
+        "הים"
+      ]
+    },
     "קולה": {
       "after": [
         "זירו",
@@ -4279,6 +4722,34 @@
       ],
       "before": [
         "ללא בצק"
+      ]
+    },
+    "רד בול": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ]
+    },
+    "רדבול": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
       ]
     },
     "ריזוטו": {
@@ -4325,6 +4796,20 @@
       "before": [
         "תזונתיים",
         "תזונתי"
+      ]
+    },
+    "תה קר": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
       ]
     },
     "תירס": {
@@ -5175,6 +5660,11 @@
   },
   "noPrefixHebrewTriggers": [
     "הפוך",
+    "בתפוזים",
+    "ברימונים",
+    "במיסו",
+    "בסויה",
+    "ותפוחים",
     "חלבה",
     "וחלבה",
     "בחלבה",
@@ -5390,6 +5880,17 @@
     "acai",
     "fried rice",
     "onigiri",
+    "mozzarella stick",
+    "cheese ball",
+    "crispy cauliflower",
+    "general tso",
+    "stuffed cabbage",
+    "stuffed zucchini",
+    "stuffed pepper",
+    "watermelon",
+    "fruit salad",
+    "fruit platter",
+    "baked beans",
     "dough",
     "cola",
     "coke",
@@ -5699,6 +6200,26 @@
     "ממליגה",
     "חצ'פורי",
     "חאצ'פורי",
+    "מוצרלה סטיקס",
+    "מוצרלה סטיק",
+    "סטיקס מוצרלה",
+    "כדורי גבינה",
+    "כרובית פריכה",
+    "כרובית קריספית",
+    "ג'נרל טסו",
+    "ג'נרל צו",
+    "כרוב ממולא",
+    "קישוא ממולא",
+    "קישואים ממולאים",
+    "פלפל ממולא",
+    "פלפלים ממולאים",
+    "עלי כרוב ממולאים",
+    "אבטיח",
+    "סלט פירות",
+    "פלטת פירות",
+    "צלחת פירות",
+    "מגש פירות",
+    "שעועית ברוטב",
     "בצק",
     "קולה",
     "קוקה קולה",
@@ -5741,7 +6262,10 @@
     "שוקו",
     "גזוז",
     "מוחיטו",
-    "ספריץ"
+    "ספריץ",
+    "אייס קפה",
+    "אייסקפה",
+    "יין פורט"
   ],
   "nonKetoDrinkBasesEn": [
     "cola",
@@ -5824,7 +6348,10 @@
     "שוקו",
     "גזוז",
     "מוחיטו",
-    "ספריץ"
+    "ספריץ",
+    "אייס קפה",
+    "אייסקפה",
+    "יין פורט"
   ],
   "optionAddOnGroupWordsEn": [
     "add a drink",
@@ -6167,6 +6694,9 @@
       "puree",
       "mash"
     ],
+    "poke": [
+      "rice"
+    ],
     "potato mash": [
       "potato",
       "potatoes"
@@ -6174,6 +6704,9 @@
     "puree": [
       "potato",
       "potatoes"
+    ],
+    "sabich": [
+      "pita"
     ],
     "sweet potato": [
       "potato",
@@ -6184,7 +6717,9 @@
       "potatoes"
     ],
     "בורגר": [
-      "צ'יפס"
+      "צ'יפס",
+      "קציצה",
+      "קציצת"
     ],
     "בטטה": [
       "תפוח אדמה",
@@ -6198,7 +6733,9 @@
       "דבש"
     ],
     "המבורגר": [
-      "צ'יפס"
+      "צ'יפס",
+      "קציצה",
+      "קציצת"
     ],
     "לחמניה": [
       "צ'יפס"
@@ -6215,6 +6752,16 @@
     "לחמנית": [
       "צ'יפס"
     ],
+    "סביח": [
+      "פיתה",
+      "פיתות",
+      "לאפה"
+    ],
+    "פוקה": [
+      "אורז",
+      "אורז יסמין",
+      "אורז מלא"
+    ],
     "פירה תפו\"א": [
       "פירה",
       "תפוח אדמה",
@@ -6226,7 +6773,9 @@
       "תפוחי אדמה"
     ],
     "צ'יזבורגר": [
-      "צ'יפס"
+      "צ'יפס",
+      "קציצה",
+      "קציצת"
     ],
     "צ'יפס": [
       "תפוח אדמה",

@@ -649,6 +649,32 @@ const String _sToastSlices =
 const String _sBeans =
     'Please leave out the beans and add steamed vegetables instead.';
 
+const String _sSabich = 'Please serve the sabich on a plate, without the pita.';
+const String _sPoke = 'Please serve the poke on green leaves instead of rice.';
+const String _sFriedFish = 'Please grill the fish, with no coating.';
+const String _sFriedCheese = 'Please grill the cheese, with no coating.';
+const String _sOrange = 'Please leave out the orange sauce; it contains sugar.';
+const String _sPomegranate =
+    'Please leave out the pomegranate sauce; it contains sugar.';
+const String _sKungPao =
+    'Please leave out the kung pao sauce; it contains sugar.';
+const String _sMongolian =
+    'Please leave out the Mongolian sauce; it contains sugar.';
+const String _sMiso =
+    'Please leave out the miso sauce; it usually contains sugar.';
+const String _sSoy =
+    'Please leave out the soy sauce; it is often cooked with sugar.';
+const String _sMeatballs =
+    'Are there breadcrumbs or flour in the meatballs? If so, I will '
+    'choose another dish.';
+const String _sKebab =
+    'Are there breadcrumbs or flour in the kebab? If so, I will '
+    'choose another dish.';
+const String _sApples = 'Please leave out the apples.';
+const String _sIcedTea = 'Iced tea with no sugar, please.';
+const String _sRedBull =
+    'Please use soda water instead of the Red Bull; it is full of sugar.';
+
 /// Carb-modifier triggers (waiter-script templates) in English, from
 /// README's 13 verbatim, plus the false-green-gap additions, the D-V3
 /// bread-carrier triggers, and the D-V4 additions (`vocabulary_spec.md`
@@ -867,6 +893,29 @@ const Map<String, String> carbModifiersEn = <String, String>{
       'in sugar.',
   'syrup': 'Please leave out the flavoured syrup.',
   'flavoured syrup': 'Please leave out the flavoured syrup.',
+  // Issue #926 (D109): dishes whose name alone says bread, a coating, a
+  // sweet sauce or a binder. The owner chose a change for these.
+  'sabich': _sSabich,
+  'poke': _sPoke,
+  'fried fish': _sFriedFish,
+  'fried cheese': _sFriedCheese,
+  'orange sauce': _sOrange,
+  'orange chicken': _sOrange,
+  'pomegranate sauce': _sPomegranate,
+  'kung pao': _sKungPao,
+  'mongolian': _sMongolian,
+  'miso glaze': _sMiso,
+  'miso glazed': _sMiso,
+  'soy glazed': _sSoy,
+  'meatball': _sMeatballs,
+  'meatballs': _sMeatballs,
+  'kebab': _sKebab,
+  'kebabs': _sKebab,
+  'kofta': _sMeatballs,
+  'with apples': _sApples,
+  'and apples': _sApples,
+  'iced tea': _sIcedTea,
+  'red bull': _sRedBull,
 };
 
 // ---------------------------------------------------------------------------
@@ -928,6 +977,23 @@ const String _sCrispyShallotHe = 'אפשר בבקשה בלי השאלוט הקר
 const String _sGranolaHe = 'אפשר בבקשה בלי הגרנולה?';
 const String _sCrumbleHe = 'אפשר בבקשה בלי הקראמבל?';
 const String _sFruitHe = 'אפשר בבקשה בלי הפרי?';
+
+const String _sSabichHe = 'אפשר בבקשה את הסביח בצלחת, בלי הפיתה?';
+const String _sPokeHe = 'אפשר בבקשה את הפוקה על עלים ירוקים במקום האורז?';
+const String _sFriedFishHe = 'אפשר בבקשה את הדג על הגריל, בלי ציפוי?';
+const String _sFriedCheeseHe = 'אפשר בבקשה את הגבינה על הגריל, בלי ציפוי?';
+const String _sOrangeHe = 'אפשר בבקשה בלי רוטב התפוזים? יש בו סוכר.';
+const String _sPomegranateHe = 'אפשר בבקשה בלי רוטב הרימונים? יש בו סוכר.';
+const String _sKungPaoHe = 'אפשר בבקשה בלי רוטב הקונג פאו? יש בו סוכר.';
+const String _sMongolianHe = 'אפשר בבקשה בלי הרוטב המונגולי? יש בו סוכר.';
+const String _sMisoHe = 'אפשר בבקשה בלי רוטב המיסו? לרוב יש בו סוכר.';
+const String _sSoyHe = 'אפשר בבקשה בלי רוטב הסויה? לרוב מבשלים אותו עם סוכר.';
+const String _sMeatballsHe =
+    'יש בקציצות פירורי לחם או קמח? אם כן, אבחר מנה אחרת.';
+const String _sKebabHe = 'יש בקבב פירורי לחם או קמח? אם כן, אבחר מנה אחרת.';
+const String _sApplesHe = 'אפשר בבקשה בלי התפוחים?';
+const String _sIcedTeaHe = 'אפשר בבקשה תה קר בלי סוכר?';
+const String _sRedBullHe = 'אפשר בבקשה סודה במקום הרד בול? יש בו הרבה סוכר.';
 
 /// Carb-modifier triggers (waiter-script templates) in Hebrew
 /// (`vocabulary_spec.md` "carbModifiers — Hebrew"). The
@@ -1183,6 +1249,40 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'קפה קר': 'אפשר בבקשה קפה קר בלי סוכר ובלי סירופ?',
   'סירופ': 'אפשר בבקשה בלי הסירופ?',
   'טוניק': 'אפשר בבקשה לשים סודה במקום הטוניק? הטוניק עתיר סוכר.',
+  // Issue #926 (D109): dishes whose name alone says bread, a coating, a
+  // sweet sauce or a binder. The owner chose a change for these.
+  'סביח': _sSabichHe,
+  'פוקה': _sPokeHe,
+  'דג מטוגן': _sFriedFishHe,
+  'דגים מטוגנים': _sFriedFishHe,
+  'גבינה מטוגנת': _sFriedCheeseHe,
+  'גבינות מטוגנות': _sFriedCheeseHe,
+  'רוטב תפוזים': _sOrangeHe,
+  'בתפוזים': _sOrangeHe,
+  'רוטב רימונים': _sPomegranateHe,
+  'ברימונים': _sPomegranateHe,
+  'קונג פאו': _sKungPaoHe,
+  'מונגולי': _sMongolianHe,
+  'מונגולית': _sMongolianHe,
+  'במיסו': _sMisoHe,
+  'רוטב מיסו': _sMisoHe,
+  'בסויה': _sSoyHe,
+  'קציצות': _sMeatballsHe,
+  'קציצה': _sMeatballsHe,
+  'קציצת': _sMeatballsHe,
+  'כדורי בשר': _sMeatballsHe,
+  'מיטבולס': _sMeatballsHe,
+  'קבב': _sKebabHe,
+  'קבבים': _sKebabHe,
+  'קבבוני': _sKebabHe,
+  'קופתה': _sMeatballsHe,
+  'ותפוחים': _sApplesHe,
+  'עם תפוחים': _sApplesHe,
+  'תפוח ירוק': _sApplesHe,
+  'ריבות': _sJamHe,
+  'תה קר': _sIcedTeaHe,
+  'רד בול': _sRedBullHe,
+  'רדבול': _sRedBullHe,
 };
 
 // ---------------------------------------------------------------------------
@@ -1314,6 +1414,27 @@ const Map<String, String> carbModifierCounterpartsEn = <String, String>{
   'tonic water': 'טוניק',
   'syrup': 'סירופ',
   'flavoured syrup': 'סירופ',
+  'sabich': 'סביח',
+  'poke': 'פוקה',
+  'fried fish': 'דג מטוגן',
+  'fried cheese': 'גבינה מטוגנת',
+  'orange sauce': 'רוטב תפוזים',
+  'orange chicken': 'רוטב תפוזים',
+  'pomegranate sauce': 'רוטב רימונים',
+  'kung pao': 'קונג פאו',
+  'mongolian': 'מונגולי',
+  'miso glaze': 'במיסו',
+  'miso glazed': 'במיסו',
+  'soy glazed': 'בסויה',
+  'meatball': 'קציצות',
+  'meatballs': 'קציצות',
+  'kebab': 'קבב',
+  'kebabs': 'קבב',
+  'kofta': 'קופתה',
+  'with apples': 'ותפוחים',
+  'and apples': 'ותפוחים',
+  'iced tea': 'תה קר',
+  'red bull': 'רד בול',
 };
 
 /// Each [carbModifiersHe] trigger's counterpart in [carbModifiersEn],
@@ -1496,6 +1617,38 @@ const Map<String, String> carbModifierCounterpartsHe = <String, String>{
   'קפה קר': 'iced coffee',
   'סירופ': 'syrup',
   'טוניק': 'tonic',
+  'סביח': 'sabich',
+  'פוקה': 'poke',
+  'דג מטוגן': 'fried fish',
+  'דגים מטוגנים': 'fried fish',
+  'גבינה מטוגנת': 'fried cheese',
+  'גבינות מטוגנות': 'fried cheese',
+  'רוטב תפוזים': 'orange sauce',
+  'בתפוזים': 'orange sauce',
+  'רוטב רימונים': 'pomegranate sauce',
+  'ברימונים': 'pomegranate sauce',
+  'קונג פאו': 'kung pao',
+  'מונגולי': 'mongolian',
+  'מונגולית': 'mongolian',
+  'במיסו': 'miso glaze',
+  'רוטב מיסו': 'miso glaze',
+  'בסויה': 'soy glazed',
+  'קציצות': 'meatballs',
+  'קציצה': 'meatballs',
+  'קציצת': 'meatballs',
+  'כדורי בשר': 'meatballs',
+  'מיטבולס': 'meatballs',
+  'קבב': 'kebab',
+  'קבבים': 'kebab',
+  'קבבוני': 'kebab',
+  'קופתה': 'kofta',
+  'ותפוחים': 'and apples',
+  'עם תפוחים': 'and apples',
+  'תפוח ירוק': 'and apples',
+  'ריבות': 'jam',
+  'תה קר': 'iced tea',
+  'רד בול': 'red bull',
+  'רדבול': 'red bull',
 };
 
 /// The drink entries of [nonKetoBasesEn] — red (#216): sugary drinks that
@@ -1714,6 +1867,12 @@ const List<String> nonKetoBasesEn = <String>[
   // the labelled data to test more). The owner's rules name all three.
   'acai', 'fried rice', 'onigiri',
 
+  // Issue #926 (D109): the coating, the rice inside or the fruit is the
+  // dish.
+  'mozzarella stick', 'cheese ball', 'crispy cauliflower', 'general tso',
+  'stuffed cabbage', 'stuffed zucchini', 'stuffed pepper', 'watermelon',
+  'fruit salad', 'fruit platter', 'baked beans',
+
   // Dough itself: see [doughBasesEn].
   ...doughBasesEn,
 
@@ -1766,6 +1925,8 @@ const List<String> nonKetoDrinkBasesHe = <String>[
   'שייק', 'שוקו', 'גזוז',
   // Cocktails that are always made with sugar or syrup (D91).
   'מוחיטו', 'ספריץ',
+  // Issue #926: made with sugar before it is ordered.
+  'אייס קפה', 'אייסקפה', 'יין פורט',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1930,6 +2091,13 @@ const List<String> nonKetoBasesHe = <String>[
   // Spellings and dishes the rules called safe (D91). The normaliser turns
   // every geresh into one, so `חצ׳פורי` is found too.
   'קרם בורלה', 'קרם ברולי', 'ממליגה', "חצ'פורי", "חאצ'פורי",
+  // Issue #926 (D109): the coating, the rice inside or the fruit is the
+  // dish.
+  'מוצרלה סטיקס', 'מוצרלה סטיק', 'סטיקס מוצרלה', 'כדורי גבינה',
+  'כרובית פריכה', 'כרובית קריספית', "ג'נרל טסו", "ג'נרל צו",
+  'כרוב ממולא', 'קישוא ממולא', 'קישואים ממולאים', 'פלפל ממולא',
+  'פלפלים ממולאים', 'עלי כרוב ממולאים', 'אבטיח', 'סלט פירות',
+  'פלטת פירות', 'צלחת פירות', 'מגש פירות', 'שעועית ברוטב',
   // Dough itself: see [doughBasesHe]. After `בצק עלים` in this list, so
   // that longer trigger keeps its own label where both start together.
   ...doughBasesHe,
@@ -2379,6 +2547,7 @@ const List<String> yellowDrinkTriggersEn = <String>[
   'iced latte',
   'cappuccino',
   'iced coffee',
+  'iced tea',
   'frappe',
   'tonic',
   'tonic water',
@@ -2391,6 +2560,7 @@ const List<String> yellowDrinkTriggersHe = <String>[
   'לאטה',
   "קפוצ'ינו",
   'קפה קר',
+  'תה קר',
   'טוניק',
 ];
 
@@ -2408,7 +2578,6 @@ const List<String> plainDrinkWordsEn = <String>[
   'americano',
   'macchiato',
   'tea',
-  'iced tea',
   'diet coke',
   'coke zero',
   'cocktail',
@@ -2436,7 +2605,6 @@ const List<String> plainDrinkWordsHe = <String>[
   'אמריקנו',
   'מקיאטו',
   'תה',
-  'תה קר',
   'קוקטייל',
   'וודקה',
   'ויסקי',
@@ -2997,6 +3165,7 @@ const List<String> carbOnlyQualifiersHe = <String>[
   'מטוגנות',
   'דק',
   'עבה',
+  'בתנור',
 ];
 
 /// Seasonings and toppings, English, that leave a starch or a bread the
@@ -3312,6 +3481,10 @@ const Map<String, GuardWords> ketoQualifierGuardsEn = <String, GuardWords>{
   ),
   // Issue #525: a mint, coriander or coconut chutney is not sweet.
   'chutney': (before: ['mint', 'coriander', 'cilantro', 'coconut'], after: []),
+  // Issue #926: pan- or air-fried fish has no coating.
+  'fried fish': (before: ['pan', 'stir', 'air'], after: []),
+  'red bull': (before: _sugarFreeWords, after: _sugarFreeWords),
+  'iced tea': (before: _sugarFreeWords, after: _sugarFreeWords),
 };
 
 /// The keto-substitute words before `noodle` and `pasta` (issue #273):
@@ -3687,6 +3860,20 @@ final Map<String, GuardWords> ketoQualifierGuardsHe = <String, GuardWords>{
   'פפסי': _hePepsiGuard,
   'פנטה': _heDrinkGuard,
   'נסטי': _heDrinkGuard,
+
+  // Issue #926. Sugar-free drinks, a port cooked into a sauce,
+  // seafood (`סלט פירות ים`), and a sabich on a plate.
+  'אייס קפה': _heDrinkGuard,
+  'אייסקפה': _heDrinkGuard,
+  'תה קר': _heDrinkGuard,
+  'יין פורט': _heGuard(const [..._heCookedInWords, 'הרוטב', 'הרדוקציית']),
+  'רד בול': _heDrinkGuard,
+  'רדבול': _heDrinkGuard,
+  'סלט פירות': _heGuard(const ['ים', 'הים']),
+  'פלטת פירות': _heGuard(const ['ים', 'הים']),
+  'צלחת פירות': _heGuard(const ['ים', 'הים']),
+  'מגש פירות': _heGuard(const ['ים', 'הים']),
+  'סביח': _heGuard(const ['בצלחת', 'צלחת', 'ללא לחם', 'בלי לחם']),
 };
 
 // ---------------------------------------------------------------------------
@@ -3867,9 +4054,14 @@ const Map<String, List<String>> triggerSuppresses = <String, List<String>>{
   'לחמניות': ["צ'יפס"],
   'לחמניית': ["צ'יפס"],
   'לחמנית': ["צ'יפס"],
-  'המבורגר': ["צ'יפס"],
-  'בורגר': ["צ'יפס"],
-  "צ'יזבורגר": ["צ'יפס"],
+  'המבורגר': ["צ'יפס", 'קציצה', 'קציצת'],
+  'בורגר': ["צ'יפס", 'קציצה', 'קציצת'],
+  "צ'יזבורגר": ["צ'יפס", 'קציצה', 'קציצת'],
+  // Issue #926: the dish's own sentence already names the bread or rice.
+  'sabich': ['pita'],
+  'poke': ['rice'],
+  'סביח': ['פיתה', 'פיתות', 'לאפה'],
+  'פוקה': ['אורז', 'אורז יסמין', 'אורז מלא'],
 };
 
 // ---------------------------------------------------------------------------
