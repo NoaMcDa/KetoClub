@@ -191,10 +191,11 @@ final class _Tiles implements MapTileService {
 }
 
 /// Fakes wired as `di.dart` wires a build with a backend: the stored-menu
-/// adapters first, over [store], and a cache holding [_kept].
-Future<FakeAppDependencies> _wired(_Store store) async {
+/// adapters first, over [store], and a cache holding [_kept], or nothing
+/// without [kept].
+Future<FakeAppDependencies> _wired(_Store store, {bool kept = true}) async {
   final cache = FlowMemoryMenuCache();
-  await cache.write(_kept());
+  if (kept) await cache.write(_kept());
   final fakes = FakeAppDependencies()
     ..backendConfigured = true
     ..restaurantMapService = store
@@ -259,6 +260,26 @@ void main() {
       expect(find.textContaining(_keptLine), findsNothing);
       expect(find.text(_en.fetchFailedUnsupportedSource), findsNothing);
       expect(find.textContaining('place/'), findsNothing);
+      expect(fakes.classifier.calls, isEmpty);
+    });
+
+    testWidgets('user opens it for the first time and the store is read once, '
+        'though its menu is a day old (#934)', (tester) async {
+      // Setup: nothing kept, and a store menu past the device's 24 hours.
+      final store = _Store();
+      final fakes = await _wired(store, kept: false);
+      await pumpApp(tester, fakes);
+      await _rest(tester);
+
+      // Act
+      await _openPinMenu(tester);
+
+      // Assert: one read, the store's menu and its own verdict.
+      expect(find.byType(MenuScreen), findsOneWidget);
+      expect(store.reads, [_pinRef]);
+      expect(find.text(_newDish), findsWidgets);
+      expect(tester.widget<Text>(find.byKey(menuHeaderTitleKey)).data, _stored);
+      expect(find.textContaining(_keptLine), findsNothing);
       expect(fakes.classifier.calls, isEmpty);
     });
 

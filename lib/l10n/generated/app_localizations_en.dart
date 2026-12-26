@@ -1057,6 +1057,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The street search could not be reached. Check your connection, then try again.';
 
   @override
+  String get placeSearchFailedSearchDown =>
+      'The street search is not working right now. Try again later.';
+
+  @override
   String get placeSearchFailedProviderChanged =>
       'The street search service answered in a way Komeet could not read. Please report this.';
 
@@ -1156,6 +1160,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get namePlaceSearchFailedBackendUnreachable =>
       'The place search could not be reached. Check your connection, then try again.';
+
+  @override
+  String get namePlaceSearchFailedSearchDown =>
+      'The place search is not working right now. Try again later.';
 
   @override
   String get namePlaceSearchFailedProviderChanged =>
@@ -2055,6 +2063,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.';
 
   @override
+  String scanScreenFailureNoDishesInPdf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No dishes could be read from these PDFs. The files may be damaged. Photograph the menu, or paste its text instead.',
+      one: 'No dishes could be read from this PDF. The file may be damaged. Photograph the menu, or paste its text instead.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get scanScreenFailureBackendUnreachable =>
       'Komeet\'s server could not be reached. Your pages are kept; try again.';
 
@@ -2587,7 +2606,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFailureBadResponse =>
-      'Komeet\'s server sent something the app cannot read.';
+      'Something went wrong on Komeet\'s server. Try again in a moment.';
 
   @override
   String get mapReadFailureTimeout =>
@@ -3046,6 +3065,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This version of Komeet has no server, so it cannot send suggestions.';
 
   @override
+  String get suggestFailureSignInUnavailable =>
+      'Suggestions need an account, and this version of Komeet has no sign-in.';
+
+  @override
   String get suggestFailureSignedOut =>
       'You were signed out. Sign in again to send a suggestion.';
 
@@ -3100,6 +3123,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mySuggestionsSettingsHint =>
       'What you suggested, and where each stands';
+
+  @override
+  String get mySuggestionsSignIn => 'Sign in to see your suggestions.';
 
   @override
   String get mySuggestionsEmpty => 'You have not suggested anything yet.';

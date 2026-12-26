@@ -178,24 +178,7 @@ const _rejected = <_Rejected>[
   _Rejected('a .local name', 'http://printer.local/menu'),
   // The website fetcher refuses every port but 80 and 443 (#283).
   _Rejected('a non-default port', 'http://cafe-noir.co.il:8080/menu'),
-  _Rejected('a Wolt short link (#283)', 'https://wolt.app.link/AbCdEf'),
   _Rejected('a mailto link', 'mailto:owner@cafe-noir.co.il'),
-  _Rejected(
-    'a wolt.com URL with no restaurant segment',
-    'https://wolt.com/en/isr/tel-aviv',
-  ),
-  _Rejected(
-    'a wolt.com URL whose restaurant segment has no slug after it',
-    'https://wolt.com/en/isr/tel-aviv/restaurant/',
-  ),
-  _Rejected(
-    'a 10bis URL with no numeric id anywhere in the path',
-    'https://www.10bis.co.il/Restaurants/Menu/',
-  ),
-  _Rejected(
-    'a 10bis URL whose id segment is non-numeric',
-    'https://www.10bis.co.il/Restaurants/Menu/abc123',
-  ),
   // Issue #169: a bare English word without a hyphen used to resolve as
   // a Wolt slug and be offered "Show the keto menu"; it now reads as
   // unrecognised so the user has to paste a real link or a hyphenated
@@ -426,6 +409,10 @@ void main() {
         VenueRef(source: MenuSource.tabit, platformId: 'abc'),
         VenueRef(source: MenuSource.ontopo, platformId: 'abc'),
         VenueRef(source: MenuSource.scan, platformId: '0badf00d'),
+        VenueRef(
+          source: MenuSource.wolt,
+          platformId: VenueRefResolver.unnamedVenueId,
+        ),
       ]) {
         expect(VenueRefResolver.nameFromLink(ref), isNull, reason: '$ref');
       }
@@ -571,16 +558,36 @@ void main() {
       expect(VenueRefResolver.isExplicitLink('Cafe Noir.'), isFalse);
     });
 
-    for (final input in const [
-      'https://wolt.com/he/isr/tel-aviv/restaurant/%E0%A4',
-      'https://www.10bis.co.il/next/restaurants/menu/delivery/%D7%A/123',
+    for (final (input, source) in const [
+      // As typed, with no scheme (issue #934).
+      ('wolt.com', MenuSource.wolt),
+      ('wolt.com/he/isr/tel-aviv', MenuSource.wolt),
+      ('www.wolt.com/he/discovery', MenuSource.wolt),
+      ('https://wolt.com/en/isr/tel-aviv/restaurant/', MenuSource.wolt),
+      ('https://wolt.app.link/AbCdEf', MenuSource.wolt),
+      ('10bis.co.il', MenuSource.tenbis),
+      ('https://www.10bis.co.il/Restaurants/Menu/abc123', MenuSource.tenbis),
+      // Never a throw for a bad percent escape.
+      ('https://wolt.com/he/isr/tel-aviv/restaurant/%E0%A4', MenuSource.wolt),
+      (
+        'https://www.10bis.co.il/next/restaurants/menu/delivery/%D7%A/123',
+        MenuSource.tenbis,
+      ),
     ]) {
-      test('is null, never a throw, for a bad percent escape: $input', () {
+      test('a platform link that names no venue is that platform, never a '
+          'website and never nothing: $input', () {
         // Act and assert
-        expect(VenueRefResolver.resolve(input), isNull);
-        expect(VenueRefResolver.isExplicitLink(input), isFalse);
+        expect(
+          VenueRefResolver.resolve(input),
+          VenueRef(source: source, platformId: VenueRefResolver.unnamedVenueId),
+        );
+        expect(VenueRefResolver.isExplicitLink(input), isTrue);
       });
     }
+
+    test('another short link is still nothing Komeet can open', () {
+      expect(VenueRefResolver.resolve('https://cafe.app.link/x'), isNull);
+    });
   });
 
   group('VenueRefResolver.isExplicitLink', () {
@@ -605,7 +612,6 @@ void main() {
         '',
         '   ',
         'a/b',
-        'https://wolt.com/en/isr/tel-aviv',
       ]) {
         expect(VenueRefResolver.isExplicitLink(input), isFalse, reason: input);
       }

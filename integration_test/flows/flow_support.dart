@@ -559,6 +559,14 @@ final class FlowFakeMenuRepository implements MenuRepository {
   }
 
   @override
+  Future<void> keepRead(MenuFetched read) async {
+    _cached[read.menu.venueRef.cacheKey] = CachedMenu(
+      menu: read.menu,
+      analysis: read.analysis,
+    );
+  }
+
+  @override
   Future<void> store(Menu menu) async {
     _cached[menu.venueRef.cacheKey] = CachedMenu(
       menu: menu,
@@ -1141,6 +1149,10 @@ final class FlowScanServer {
   final List<http.Response Function(FlowScanRequest request)> _queue =
       <http.Response Function(FlowScanRequest request)>[];
 
+  /// When set, every scan waits for it, once received, before it is
+  /// answered: a slow server.
+  Future<void>? gate;
+
   /// Every scan request, in order.
   final List<FlowScanRequest> requests = <FlowScanRequest>[];
 
@@ -1241,6 +1253,7 @@ final class FlowScanServer {
       provider: body['provider'] as String?,
     );
     requests.add(sent);
+    await gate;
     if (_queue.isEmpty) {
       return _json(503, <String, Object?>{
         'reason': 'notConfigured',

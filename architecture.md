@@ -1966,7 +1966,7 @@ languages. Collapsing reasons is a bug.
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
 | ~~`Analysis.apiKeyRejected`~~ | **removed by D32** (was: phones only, Google refused the saved key, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
 | `Analysis.offline` | router, since #845: the request to the backend got no answer (`backendUnreachable` or `timeout`) and `Connectivity` says that the device is offline. Before D32: router / client, no route: any exception sending to or reading from Google on a phone — a `ClientException`, a TLS handshake failure or a socket closed mid-body, caught as `Exception` since `services/` cannot name `dart:io` types (#278) — or on web the backend's own 502 (Gemini unreachable) | rules result + "Offline. Showing rule-based results." | retry |
-| `Analysis.timeout` | client, > 120 s for the whole call (on a phone the schema retry, which also drops `thinkingConfig`, shares that one deadline, #278), Google's own 504 to a phone, or the backend's 504 (Gemini did not answer within its own budget) | rules result + "The AI model was too slow. Showing rule-based results." | retry |
+| `Analysis.timeout` | client, past the wait for the whole call: 15 to 59 s for a keto text menu, by its dishes (`ketoAnswerWait`, D112), 120 s for a scan (on a phone the schema retry, which also drops `thinkingConfig`, shares that one deadline, #278), Google's own 504 to a phone, or the backend's 504 (Gemini did not answer within its own budget) | rules result + "The AI model was too slow. Showing rule-based results." | retry |
 | `Analysis.rateLimited` | client, 429 — on a phone, the user's own key's Gemini quota; on web, Gemini's limit or the backend's per-install limiter | rules result + "Daily AI limit reached." | wait |
 | `Analysis.backendUnreachable` | client, any exception posting to `/v1/chat`, `/v1/classify` or `/v1/scan` or reading the reply (a `ClientException`, a TLS or mid-body socket error, #278) (D11's "the call is the probe": nothing pre-checks the backend); and from `/v1/classify` or `/v1/scan`, a 400 or 404, or any other non-5xx error body naming no wire reason — a backend without the route or refusing the request did not answer it, so the fallback chain tries the device (#471) | rules result + "KetoClub's server could not be reached. Showing rule-based results." | retry |
 | `Analysis.badResponse` | client (4xx/5xx other), parser, or an unusable Gemini reply (non-`STOP` finish, no candidates, unparseable body) | rules result + "AI analysis failed ({detail}). Showing rule-based results." | retry / report |
@@ -2384,6 +2384,7 @@ request.
 | D106 | [A dish whose price was not read is still a dish](docs/decisions/D106.md) | In force; measured on drawn menus only |
 | D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off, with Gemini 3.1 Flash-Lite, the owner's choice; every copied dish says to check it. Waits for the first upload, a paid Google account, a paid test and the owner's yes. Amends D33 and D68 |
 | D108 | [A pasted menu loses no dish, and a price alone on its line marks one](docs/decisions/D108.md) | In force. Refines D18 |
+| D112 | [A scan outlives its tab, and a keto menu does not wait two minutes for a silent server](docs/decisions/D112.md) | In force. Amends D18, D25 and D34 |
 
 ---
 
@@ -2711,8 +2712,8 @@ Rules:
   `http.Client`, never for an interface this project defines.
 - **Deterministic.** No network, no real timers, no real clock, no wall-clock
   `Duration` sleeps. `Clock` is injected; `fake_async` is used where a timeout is
-  under test (the LLM client's 120-second one was tested that way; it is
-  `analysisRequestTimeout` since D34).
+  under test (the wait for the server's verdicts, `ketoAnswerWait`, D112, is
+  tested that way).
 - **Fixtures are real.** Platform JSON in `test/fixtures/` is a recorded real
   response, redacted only where a field is personal. Synthetic fixtures are labelled
   as such in a comment at the top of the file.

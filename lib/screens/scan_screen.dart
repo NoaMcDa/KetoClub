@@ -42,9 +42,13 @@ import 'package:provider/provider.dart';
 /// PDF", "Paste text", "Website" (issue #598: a restaurant's own site, on
 /// every platform) and, where the build can scan, "QR code". Each mode
 /// shows its own inputs and exactly one `FilledButton`, so one primary
-/// action is on screen at a time. Switching modes loses nothing: the pages
-/// and the pasted text live in [ScanController], the website address in
-/// this screen's state.
+/// action is on screen at a time. Switching modes, or leaving the tab,
+/// loses nothing: the mode, the pages, the pasted text and the website
+/// address live in [ScanController], which outlives this screen (D112).
+///
+/// A scan that ends while another page is in front opens nothing there:
+/// its menu opens when this screen is in front again
+/// ([ScanController.takeReadyMenu]).
 ///
 /// Pages are read on Komeet's server only (D32), so one line under
 /// Analyse pages says they go there, with a link to Settings where that
@@ -135,11 +139,22 @@ class _ScanScreenState extends State<ScanScreen> {
   /// How many files the last pick left out because they were not photos
   /// (issue #588), until the next pick.
   int _skipped = 0;
-  _ScanMode _mode = _ScanMode.pages;
 
   /// The page a Move button just moved, and which of its two buttons takes
   /// the focus in its new row (issue #627), until the frame that builds it.
   ({ScannedPage page, _MoveButton button})? _moveFocus;
+
+  /// Whether no other page, sheet or dialog is over this one.
+  bool get _isInFront => ModalRoute.isCurrentOf(context) ?? true;
+
+  @override
+  void initState() {
+    super.initState();
+    // What was kept from an earlier visit to the tab (D112).
+    final controller = context.read<ScanController>()..startVisit();
+    _field.text = controller.text;
+    _website.text = controller.website;
+  }
 
   @override
   void dispose() {
@@ -167,8 +182,8 @@ class _ScanScreenState extends State<ScanScreen> {
     PagePickFailureReason? pickFailure;
     var skipped = 0;
     try {
+      // Kept even when the person left the tab meanwhile (D112).
       final picked = await source();
-      if (!mounted) return;
       switch (picked) {
         case PagesPicked(:final pages, skipped: final left):
           skipped = left;
@@ -214,7 +229,7 @@ class _ScanScreenState extends State<ScanScreen> {
     ScanFailureRemedy.pasteText => [
       AppNoticeAction(
         label: l10n.scanScreenModePaste,
-        onPressed: () => setState(() => _mode = _ScanMode.paste),
+        onPressed: () => context.read<ScanController>().mode = ScanMode.paste,
       ),
     ],
     ScanFailureRemedy.otherPages
@@ -232,7 +247,7 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
         AppNoticeAction(
           label: l10n.scanScreenActionPasteInstead,
-          onPressed: () => setState(() => _mode = _ScanMode.paste),
+          onPressed: () => context.read<ScanController>().mode = ScanMode.paste,
         ),
       ],
     ScanFailureRemedy.retry ||
@@ -346,15 +361,21 @@ class _ScanScreenState extends State<ScanScreen> {
       }
       if (!mounted) return;
     }
-    final ref = await controller.analysePages();
-    _open(ref);
+    // [build] opens the menu once this screen is in front (D112).
+    await controller.analysePages();
   }
 
   Future<void> _analysePaste() async {
-    final ref = await context.read<ScanController>().submitPaste(
+    await context.read<ScanController>().submitPaste(
       uncategorisedName: AppLocalizations.of(context)!.sourcePasted,
     );
-    _open(ref);
+  }
+
+  /// Opens the menu a scan or a paste ended in, now that this screen is in
+  /// front: at once when the person stayed, else when they are back (D112).
+  void _openReadyMenu() {
+    if (!mounted || !_isInFront) return;
+    _open(context.read<ScanController>().takeReadyMenu());
   }
 
   Future<void> _scanQr() async {
@@ -388,6 +409,7 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _websiteInvalid = true);
       return;
     }
+    context.read<ScanController>().websiteOpened();
     _open(ref, link: VenueRefResolver.parseUrl(text)?.toString());
   }
 
@@ -396,9 +418,12 @@ class _ScanScreenState extends State<ScanScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<ScanController>();
     // A build without a camera scanner has no QR segment to stay on.
-    final mode = _mode == _ScanMode.qr && !controller.qrAvailable
-        ? _ScanMode.pages
-        : _mode;
+    final mode = controller.mode == ScanMode.qr && !controller.qrAvailable
+        ? ScanMode.pages
+        : controller.mode;
+    if (controller.hasReadyMenu && _isInFront) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openReadyMenu());
+    }
 
     return Scaffold(
       appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.scanTitle))),
@@ -406,7 +431,7 @@ class _ScanScreenState extends State<ScanScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            SegmentedButton<_ScanMode>(
+            SegmentedButton<ScanMode>(
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,
               style: SegmentedButton.styleFrom(
@@ -416,33 +441,33 @@ class _ScanScreenState extends State<ScanScreen> {
               // when one word is wider than its segment (R5 T16).
               segments: [
                 ButtonSegment(
-                  value: _ScanMode.pages,
+                  value: ScanMode.pages,
                   label: _modeLabel(l10n.scanScreenModePages),
                 ),
                 ButtonSegment(
-                  value: _ScanMode.paste,
+                  value: ScanMode.paste,
                   label: _modeLabel(l10n.scanScreenModePaste),
                 ),
                 ButtonSegment(
-                  value: _ScanMode.website,
+                  value: ScanMode.website,
                   label: _modeLabel(l10n.scanScreenModeWebsite),
                 ),
                 if (controller.qrAvailable)
                   ButtonSegment(
-                    value: _ScanMode.qr,
+                    value: ScanMode.qr,
                     label: _modeLabel(l10n.scanScreenModeQr),
                   ),
               ],
-              selected: <_ScanMode>{mode},
+              selected: <ScanMode>{mode},
               onSelectionChanged: (selection) =>
-                  setState(() => _mode = selection.single),
+                  controller.mode = selection.single,
             ),
             const SizedBox(height: 20),
             ...switch (mode) {
-              _ScanMode.pages => _pagesMode(l10n, controller),
-              _ScanMode.paste => _pasteMode(l10n, controller),
-              _ScanMode.website => _websiteMode(l10n),
-              _ScanMode.qr => _qrMode(l10n, controller),
+              ScanMode.pages => _pagesMode(l10n, controller),
+              ScanMode.paste => _pasteMode(l10n, controller),
+              ScanMode.website => _websiteMode(l10n),
+              ScanMode.qr => _qrMode(l10n, controller),
             },
           ],
         ),
@@ -618,6 +643,7 @@ class _ScanScreenState extends State<ScanScreen> {
             l10n,
             problem: controller.lastFailureProblem,
             pageCount: pages.length,
+            allPdf: pages.every((page) => page.isPdf),
           ),
           actions: _failureActions(l10n, failure, canAdd: canAdd),
         ),
@@ -703,7 +729,14 @@ class _ScanScreenState extends State<ScanScreen> {
         width: double.infinity,
         child: link != null
             ? FilledButton(
-                onPressed: () => _open(link),
+                onPressed: () {
+                  controller.pastedLinkOpened();
+                  _open(
+                    link,
+                    link: VenueRefResolver.parseUrl(controller.text)
+                        ?.toString(),
+                  );
+                },
                 child: Text(
                   link.source == MenuSource.website
                       ? l10n.scanPasteOpenSite
@@ -755,7 +788,8 @@ class _ScanScreenState extends State<ScanScreen> {
         // in the Hebrew interface it was right-aligned, with the caret
         // drawn before "www" while typing went on at the other end.
         textDirection: TextDirection.ltr,
-        onChanged: (_) {
+        onChanged: (value) {
+          context.read<ScanController>().website = value;
           if (_websiteInvalid) setState(() => _websiteInvalid = false);
         },
         onSubmitted: (_) => _openWebsite(),
@@ -838,21 +872,6 @@ class _ScanNotice extends StatelessWidget {
       actions: actions,
     ),
   );
-}
-
-/// The Scan tab's ways in (issues #247, #598), one primary action each.
-enum _ScanMode {
-  /// Photograph pages, choose photos or choose a PDF, then analyse them.
-  pages,
-
-  /// Paste a menu's text.
-  paste,
-
-  /// Open a restaurant's own website (issue #598).
-  website,
-
-  /// Scan a table's QR code (only where the build has a camera scanner).
-  qr,
 }
 
 /// One of a page row's two Move buttons (issue #627).

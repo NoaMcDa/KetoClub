@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -85,6 +84,13 @@ abstract interface class MenuRepository {
   /// is cached for the same ref. Never throws.
   Future<void> restore(CachedMenu entry, {bool pinned = false});
 
+  /// Stores what the caller has just [read] itself, the menu behind a pin
+  /// of the map (issue #934), as if [load] had fetched it: it is cached with
+  /// its analysis, and the next [load] of the same reference answers [read]
+  /// rather than asking for it a second time, however old the menu is.
+  /// Never throws.
+  Future<void> keepRead(MenuFetched read);
+
   /// Keeps or stops keeping [ref]'s cached menu past the cache window
   /// ([MenuCache.pin]). A pinned menu is served from the cache without a
   /// refetch until [load] is called with `forceRefresh`. A no-op when
@@ -109,7 +115,6 @@ abstract interface class MenuRepository {
 /// [TextNormaliser.menuFingerprint]) keeps the analysis already cached for
 /// the old menu; a refetch that changes it discards the analysis, since it
 /// described dishes no longer on the menu.
-@immutable
 final class CachedMenuRepository implements MenuRepository {
   /// Creates a repository over [adapters], caching in [cache] and
   /// stamping freshness from [clock]. [freshFor] defaults to
@@ -134,11 +139,31 @@ final class CachedMenuRepository implements MenuRepository {
   /// How long a cached menu is served without a network call.
   final Duration freshFor;
 
+  /// The menu [keepRead] was given last and when, until a [load] answers it.
+  ({MenuFetched read, DateTime at})? _justRead;
+
+  /// The menu [keepRead] was given for [ref], once, unless it waited longer
+  /// than [freshFor].
+  MenuFetched? _takeJustRead(VenueRef ref) {
+    final kept = _justRead;
+    if (kept == null || kept.read.menu.venueRef != ref) return null;
+    _justRead = null;
+    return clock.now().difference(kept.at) < freshFor ? kept.read : null;
+  }
+
+  @override
+  Future<void> keepRead(MenuFetched read) async {
+    await cache.write(CachedMenu(menu: read.menu, analysis: read.analysis));
+    _justRead = (read: read, at: clock.now());
+  }
+
   @override
   Future<MenuFetchResult> load(
     VenueRef ref, {
     bool forceRefresh = false,
   }) async {
+    final justRead = _takeJustRead(ref);
+    if (justRead != null && !forceRefresh) return justRead;
     final adapter = _adapterFor(ref);
     if (adapter == null) {
       // A scan's only source is the cache, unless an adapter reads it
@@ -221,7 +246,10 @@ final class CachedMenuRepository implements MenuRepository {
   }
 
   @override
-  Future<void> clearCache() => cache.clear();
+  Future<void> clearCache() {
+    _justRead = null;
+    return cache.clear();
+  }
 
   @override
   Future<List<CachedMenuEntry>> savedMenus() => cache.entries();
@@ -230,7 +258,10 @@ final class CachedMenuRepository implements MenuRepository {
   Future<int> cachedMenuCount() => cache.count();
 
   @override
-  Future<void> remove(VenueRef ref) => cache.remove(ref);
+  Future<void> remove(VenueRef ref) {
+    _takeJustRead(ref);
+    return cache.remove(ref);
+  }
 
   @override
   Future<void> restore(CachedMenu entry, {bool pinned = false}) async {

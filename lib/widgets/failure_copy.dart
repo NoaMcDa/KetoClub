@@ -225,6 +225,7 @@ String placeSearchFailureMessage(
   AppLocalizations l10n,
 ) => switch (reason) {
   PlaceSearchFailureReason.offline => l10n.placeSearchFailedOffline,
+  PlaceSearchFailureReason.searchDown => l10n.placeSearchFailedSearchDown,
   PlaceSearchFailureReason.timeout => l10n.placeSearchFailedTimeout,
   PlaceSearchFailureReason.rateLimited => l10n.placeSearchFailedRateLimited,
   PlaceSearchFailureReason.backendUnreachable =>
@@ -243,6 +244,7 @@ String restaurantSearchFailureMessage(
   AppLocalizations l10n,
 ) => switch (reason) {
   PlaceSearchFailureReason.offline => l10n.namePlaceSearchFailedOffline,
+  PlaceSearchFailureReason.searchDown => l10n.namePlaceSearchFailedSearchDown,
   PlaceSearchFailureReason.timeout => l10n.namePlaceSearchFailedTimeout,
   PlaceSearchFailureReason.rateLimited => l10n.namePlaceSearchFailedRateLimited,
   PlaceSearchFailureReason.backendUnreachable =>

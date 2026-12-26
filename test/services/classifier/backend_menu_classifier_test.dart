@@ -699,16 +699,38 @@ void main() {
       });
     });
 
-    test('the default timeout is the analysis request budget', () {
-      // Arrange & Act
-      final classifier = BackendMenuClassifier(
-        client: _echoServer(),
-        baseUrl: _base,
-      );
+    test('a silent server is left after the wait for a menu of its size, long '
+        'before the two minutes of a scan (#934)', () {
+      fakeAsync((async) {
+        // Arrange
+        final menu = _menu;
+        final wait = ketoAnswerWait(menu.allDishes.length);
+        MenuAnalysis? result;
+        unawaited(
+          BackendMenuClassifier(
+            client: MockClient((_) => Completer<http.Response>().future),
+            baseUrl: _base,
+          ).classify(menu).then((analysis) => result = analysis),
+        );
 
-      // Assert
-      expect(classifier.timeout, equals(analysisRequestTimeout));
-      expect(classifier.baseUrl, equals(_base));
+        // Act & assert
+        async.elapse(wait - const Duration(seconds: 1));
+        expect(result, isNull);
+        async.elapse(const Duration(seconds: 1));
+        expect(
+          result,
+          const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
+        );
+      });
+    });
+
+    test('ketoAnswerWait grows with the dishes Keton reads, and stops', () {
+      expect(ketoAnswerWait(0), const Duration(seconds: 15));
+      expect(ketoAnswerWait(10), const Duration(seconds: 19));
+      expect(ketoAnswerWait(60), const Duration(seconds: 39));
+      expect(ketoAnswerWait(110), const Duration(seconds: 59));
+      expect(ketoAnswerWait(1000), const Duration(seconds: 59));
+      expect(ketoAnswerWait(1000), lessThan(analysisRequestTimeout));
     });
   });
 

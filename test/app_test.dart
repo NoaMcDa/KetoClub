@@ -327,6 +327,48 @@ void main() {
       addTearDown(tester.view.reset);
     }
 
+    testWidgets('the Scan tab keeps its pages, its text and its way in when '
+        'another tab was open (#932)', (tester) async {
+      // Arrange
+      setWidth(tester, 600);
+      final fakes = FakeAppDependencies()..backendConfigured = true;
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      Future<void> go(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await go(_en.navScan);
+      final page = ScannedPage(
+        mimeType: ScannedPage.jpeg,
+        bytes: Uint8List.fromList(<int>[1, 2, 3]),
+      );
+      Provider.of<ScanController>(
+        tester.element(find.byType(ScanScreen)),
+        listen: false,
+      ).addPages(<ScannedPage>[page]);
+      await tester.tap(find.text(_en.scanScreenModePaste));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Grilled salmon');
+
+      // Act
+      await go(_en.navSaved);
+      expect(find.byType(ScanScreen), findsNothing);
+      await go(_en.navScan);
+
+      // Assert
+      expect(find.text('Grilled salmon'), findsOneWidget);
+      await tester.tap(find.text(_en.scanScreenModePages));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.scanScreenPageCount(1, 6)), findsOneWidget);
+    });
+
     for (final (from, to) in <(double, double)>[(600, 1000), (1000, 600)]) {
       testWidgets('the Scan tab keeps its pages and pasted text from '
           '${from.toInt()}px to ${to.toInt()}px', (tester) async {

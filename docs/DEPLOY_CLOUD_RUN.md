@@ -100,7 +100,7 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Billing | **Request-based** (`--cpu-throttling`) | "CPU is only allocated during request processing"; instances are charged "only when they process requests, when they start, and when they shut down" ([billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings)). Idle time between requests is free |
 | CPU, memory | **1 vCPU, 2 GiB** | Keton peaks at about 1.1 GiB resident and 1.8 GiB committed (`docs/KETON_HOSTING_FIT.md`, #532); more than 1 GiB needs at least 1 vCPU |
 | Concurrency | **8** requests per instance | Keton runs one menu at a time anyway (`MODEL_MAX_CONCURRENT_INFERENCES=1`) and queues the rest in the process until `KETON_DEADLINE_SECONDS` (45 s); the light routes run beside it. 8 also bounds the request bodies in memory (8 scans of 24 MiB = 192 MiB) |
-| Request timeout | **300 s** (Cloud Run's default) | Above the app's 120 s (`analysisRequestTimeout`), after which the app answers on the device |
+| Request timeout | **300 s** (Cloud Run's default) | Above the app's longest wait, 120 s (`analysisRequestTimeout`). A keto text menu waits 15 to 59 s, by its dishes (`ketoAnswerWait`, D112), and then the device answers |
 | Startup CPU boost | **On** | A faster cold start: extra CPU while the instance starts and for 10 seconds after. The bundle loads after the start (D88). It is not free: that time is billed as 2 vCPU ([CPU](https://docs.cloud.google.com/run/docs/configuring/cpu)), at the usual price. 50 starts a day of 15 s add about 37,500 vCPU-seconds a month, inside the free 180,000 |
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
@@ -271,7 +271,7 @@ kill switch are what bound the bill.
 |---|---|---|
 | More than one menu needs Keton at once | Waits up to 45 s for the one inference slot, then the rule engine's answer (200) | Shows it, labelled "rules" |
 | More than 8 requests at once on the one instance | Cloud Run holds the request briefly, then answers 429 "no available container instances" ([max instances](https://docs.cloud.google.com/run/docs/configuring/max-instances)) | Reads the non-JSON 429 as `backendUnreachable` and answers with the device's rule engine (D25, D32) |
-| No instance running (after 15 idle minutes) | A cold start. The map and the other light routes wait for the server's own start only. A menu that needs Keton also waits for the bundle to load, inside the 45 s of the first row, then gets the rule engine's answer (D88) | Waits up to 120 s, then the device's rule engine |
+| No instance running (after 15 idle minutes) | A cold start. The map and the other light routes wait for the server's own start only. A menu that needs Keton also waits for the bundle to load, inside the 45 s of the first row, then gets the rule engine's answer (D88) | Waits 15 to 59 s, by the menu's dishes (D112), then the device's rule engine |
 | The kill switch closed the service | 403 from Google, before the backend (not billed) | `backendUnreachable`: the device's rule engine for menus, the device's reader for website menus; **scans have no device fallback** and fail until the service reopens |
 | Billing disabled (the other mode) | The service is stopped | As above |
 
@@ -1119,7 +1119,11 @@ this desktop's single logical processor:
    5 s inside. At 120 the slowest quiet one took 28.31 s: 56.6 s doubled,
    past the deadline (#552's three 120-dish menus took at most 19.77 s, so
    120 passes on some menus and not on others). 130 and up fail it too.
-2. **The latest answer stays inside the app's 120 s wait.** *(Since D88 the
+2. **The latest answer stays inside the app's 120 s wait.** *(Since D112 a
+   text menu for keto waits at most 59 s, `ketoAnswerWait`: enough for a cold
+   start and a capped run, not for a place in the queue too, after which the
+   device answers. The 120 s are still the wait of a scan or a website.)*
+   *(Since D88 the
    bundle's load counts inside the 45 s, so the cold start added below is only
    the server's own start and the sums are upper bounds.)* A request that
    takes the slot just before the deadline answers at the cold start + 45
