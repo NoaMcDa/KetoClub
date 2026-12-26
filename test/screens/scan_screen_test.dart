@@ -1792,6 +1792,27 @@ void main() {
       expect(mark.top, greaterThanOrEqualTo(remove.bottom));
     });
 
+    testWidgets('a PDF with no dish read says nothing about sharp photos '
+        '(#934)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_pdf()]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_en.scanScreenFailureNoDishesInPdf(1)), findsOneWidget);
+      expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
+    });
+
     for (final (name, problem, message) in <(String, ScanReadProblem?, String)>[
       ('too small', ScanReadProblem.tooSmall, _en.scanScreenFailureTooSmall(1)),
       ('blank', ScanReadProblem.noText, _en.scanScreenFailureNoText(1)),
@@ -2674,6 +2695,27 @@ void main() {
       // Assert
       expect(pushed, ['/venue/wolt/some-venue']);
     });
+
+    for (final (typed, page) in const [
+      ('wolt.com/he/isr/tel-aviv', '/venue/wolt/-'),
+      ('10bis.co.il', '/venue/tenbis/-'),
+    ]) {
+      testWidgets('$typed, typed with no https, opens the not-read page and is '
+          'not called a wrong address (#934)', (tester) async {
+        // Arrange
+        await _pump(tester, controller, pushed: pushed);
+        await _selectMode(tester, _en.scanScreenModeWebsite);
+
+        // Act
+        await tester.enterText(find.byType(TextField), typed);
+        await tester.tap(openMenu(_en));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushed, [page]);
+        expect(find.text(_en.scanWebsiteInvalid), findsNothing);
+      });
+    }
 
     testWidgets('the address is kept when switching modes', (tester) async {
       // Arrange

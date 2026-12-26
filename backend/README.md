@@ -1083,7 +1083,8 @@ on this machine. The settings it gives (reasons in full in
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
-  ≈ 102 s, under the app's 120 s (about 112 s with four other requests
+  ≈ 102 s, under the app's 120 s for a scan or a website; a keto text
+  menu waits at most 59 s and is then judged on the device, D112 (about 112 s with four other requests
   sharing the CPU; a cap of 120 would reach 121 s there). The issue's 90
   would allow about 147 s.
   At 45 and 100, five 150-dish menus at once on one logical processor

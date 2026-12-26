@@ -22,7 +22,9 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 /// ([problem], issue #588) has its own sentence: a page too small to read, no
 /// writing on any page, or a text that is no menu (D111). [pageCount] is how
 /// many pages the scan holds, so one page is "this page" and several "these
-/// pages" (issue #587); without it the copy speaks of several.
+/// pages" (issue #587); without it the copy speaks of several. With [allPdf],
+/// every page is a PDF, and the sentence for no dish says nothing about photos
+/// (issue #934).
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its scan copy here is a compile error, never a silently collapsed
@@ -32,6 +34,7 @@ String scanFailureMessage(
   AppLocalizations l10n, {
   ScanReadProblem? problem,
   int pageCount = 2,
+  bool allPdf = false,
 }) => switch (reason) {
   MenuAnalysisFailureReason.notConfigured => l10n.scanScreenPhotosNotAvailable,
   MenuAnalysisFailureReason.offline => l10n.scanScreenFailureOffline,
@@ -40,6 +43,7 @@ String scanFailureMessage(
   MenuAnalysisFailureReason.badResponse => l10n.scanScreenFailureBadResponse,
   MenuAnalysisFailureReason.unavailable => l10n.scanScreenFailureUnavailable,
   MenuAnalysisFailureReason.noDishesFound => switch (problem) {
+    null when allPdf => l10n.scanScreenFailureNoDishesInPdf(pageCount),
     null => l10n.scanScreenFailureNoDishesFound,
     ScanReadProblem.tooSmall => l10n.scanScreenFailureTooSmall(pageCount),
     ScanReadProblem.noText => l10n.scanScreenFailureNoText(pageCount),

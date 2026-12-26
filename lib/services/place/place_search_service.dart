@@ -23,9 +23,13 @@ const int placeSearchMaxQueryLength = 120;
 /// §10 names.
 enum PlaceSearchFailureReason {
   /// No network route to the geocoder: a socket or DNS error on a direct
-  /// call, or the backend's own `502 offline` saying it could not reach
-  /// it.
+  /// call.
   offline,
+
+  /// The backend answered that it could not reach the geocoder (`502
+  /// offline`): the search is down, and the person's own connection is fine
+  /// (issue #934).
+  searchDown,
 
   /// The geocoder, or the backend on its way there, took longer than the
   /// search's time budget (a client-side timeout, or the backend's `504`).

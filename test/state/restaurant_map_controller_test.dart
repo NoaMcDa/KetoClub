@@ -590,7 +590,7 @@ void main() {
       final kept = await repository.cached(grill.ref);
       expect(kept?.menu, _menu(grill.ref));
       expect(kept?.analysis, _analysis());
-      expect(repository.restoreCalls.single.pinned, isFalse);
+      expect(repository.keptReads, hasLength(1));
     });
 
     test('a menu the device holds is opened with no read', () async {
@@ -604,7 +604,7 @@ void main() {
       // Assert
       expect(result, isA<MenuReady>());
       expect(service.reads, isEmpty);
-      expect(repository.restoreCalls, isEmpty);
+      expect(repository.keptReads, isEmpty);
     });
 
     test('a stored menu sent under another reference is kept under the '
@@ -650,7 +650,7 @@ void main() {
           (unread as MenuUnavailable).reason,
           RestaurantMapFailureReason.badResponse,
         );
-        expect(repository.restoreCalls, isEmpty);
+        expect(repository.keptReads, isEmpty);
       },
     );
   });

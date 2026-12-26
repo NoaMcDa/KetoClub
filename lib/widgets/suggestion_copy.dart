@@ -32,6 +32,8 @@ String suggestionFailureCopy(
   String? problem,
 }) => switch (reason) {
   SuggestionFailureReason.notConfigured => l10n.suggestFailureNotConfigured,
+  SuggestionFailureReason.signInUnavailable =>
+    l10n.suggestFailureSignInUnavailable,
   SuggestionFailureReason.signedOut => l10n.suggestFailureSignedOut,
   SuggestionFailureReason.backendUnreachable =>
     l10n.suggestFailureBackendUnreachable,
@@ -41,6 +43,30 @@ String suggestionFailureCopy(
   SuggestionFailureReason.rejected => suggestionProblemCopy(l10n, problem),
   SuggestionFailureReason.appNotVerified => l10n.suggestFailureAppNotVerified,
   SuggestionFailureReason.badResponse => l10n.suggestFailureBadResponse,
+};
+
+/// Why the person's own suggestions could not be read: as
+/// [suggestionFailureCopy], in words about reading, since nothing was being
+/// sent (issue #934).
+String mySuggestionsFailureCopy(
+  AppLocalizations l10n,
+  SuggestionFailureReason reason,
+) => switch (reason) {
+  SuggestionFailureReason.signedOut => l10n.mySuggestionsSignIn,
+  SuggestionFailureReason.backendUnreachable =>
+    l10n.accountFailureBackendUnreachable,
+  SuggestionFailureReason.timeout => l10n.accountFailureTimeout,
+  SuggestionFailureReason.rateLimited => l10n.accountFailureRateLimited,
+  SuggestionFailureReason.appNotVerified => l10n.accountFailureAppNotVerified,
+  SuggestionFailureReason.badResponse ||
+  // Never the answer to a read.
+  SuggestionFailureReason.notFound ||
+  SuggestionFailureReason.rejected => l10n.accountFailureBadResponse,
+  SuggestionFailureReason.notConfigured ||
+  SuggestionFailureReason.signInUnavailable => suggestionFailureCopy(
+    l10n,
+    reason,
+  ),
 };
 
 /// The rule a refused suggestion broke, named by the backend's

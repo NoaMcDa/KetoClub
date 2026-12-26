@@ -10,10 +10,10 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/facts/menu_facts_service.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/restaurant/map_name_search.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
-import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/kept_menu_fit.dart';
 import 'package:ketoclub/utils/diet_menu.dart';
@@ -121,8 +121,9 @@ final class MenuUnavailable extends MenuPreparation {
 
 /// Puts [detail]'s stored menu, with its analysis, into [repository]'s
 /// cache unless the device already holds a menu for it, so the menu
-/// screen opens it as it opens any menu: from the cache, with no fetch
-/// and no new analysis when the stored one still applies (issue #653).
+/// screen opens it with no second read, however old the menu is (issue
+/// #934), and with no new analysis when the stored one still applies
+/// (issue #653; [MenuRepository.keepRead]).
 ///
 /// The menu is kept under [as] when given (the reference the map opened
 /// it by, which for a map tile's pin may differ from the one the backend
@@ -147,7 +148,13 @@ Future<MenuPreparation> keepStoredMenu(
     return const MenuUnavailable(RestaurantMapFailureReason.badResponse);
   }
   if (await repository.cached(ref) != null) return const MenuReady();
-  await repository.restore(CachedMenu(menu: kept, analysis: detail.analysis));
+  await repository.keepRead(
+    MenuFetched(
+      menu: kept,
+      analysis: detail.analysis,
+      storedName: detail.restaurant.name,
+    ),
+  );
   return const MenuReady();
 }
 

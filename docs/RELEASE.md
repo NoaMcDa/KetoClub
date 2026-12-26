@@ -369,7 +369,7 @@ Do not copy a number from one target into another.
 | Re-opening a menu whose analysis is already in the Hive cache, on 4G | under 3 s from tap to classified dishes |
 | Decode + map of a 60-dish payload, on a phone | 16 ms (one frame at 60 Hz) |
 | Any single frame while a menu renders | 32 ms |
-| Analysis by the backend | no fixed budget (the client waits up to 120 s, `analysisRequestTimeout`), but the screen must say "Analysing the menu…" or "Applying the rules…" the whole time |
+| Analysis by the backend | no fixed budget (the client waits 15 to 59 s for a keto text menu, by its dishes, `ketoAnswerWait`, D112, and up to 120 s for a scan or a website, `analysisRequestTimeout`), but the screen must say "Analysing the menu…" or "Applying the rules…" the whole time |
 
 ### How to take each number
 

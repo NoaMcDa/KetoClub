@@ -207,7 +207,6 @@ void main() {
         '123456',
         'https://cafe.co.il\nHummus 32',
         'Hummus 32 www.cafe.co.il',
-        'https://wolt.com/he/isr/tel-aviv',
       ]) {
         test('is null for ${text.isEmpty ? 'empty text' : '"$text"'}', () {
           // Act
@@ -1477,6 +1476,142 @@ void main() {
 
       // Assert
       expect(await pending, isNull);
+    });
+  });
+
+  group('ScanController across visits to the tab (D112)', () {
+    late FakeScannedMenuClassifier classifier;
+    late FakeSettingsStore settings;
+    late ScanController controller;
+
+    final page = ScannedPage(
+      mimeType: ScannedPage.jpeg,
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+
+    setUp(() {
+      classifier = FakeScannedMenuClassifier();
+      settings = FakeSettingsStore();
+      controller = ScanController(
+        classifier: classifier,
+        repository: FakeMenuRepository(),
+        clock: FakeClock(_epoch),
+        settingsStore: settings,
+      );
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('a new visit keeps what was not sent, and the way in', () {
+      // Arrange
+      controller
+        ..addPages([page])
+        ..text = 'סלמון 89'
+        ..website = 'cafe.example'
+        ..mode = ScanMode.website
+        // Act
+        ..startVisit();
+
+      // Assert
+      expect(controller.pages, [page]);
+      expect(controller.text, 'סלמון 89');
+      expect(controller.website, 'cafe.example');
+      expect(controller.mode, ScanMode.website);
+    });
+
+    test('a menu waits to be taken, once, and only then do its pages '
+        'leave', () async {
+      // Arrange
+      controller.addPages([page]);
+
+      // Act: the scan ends while nobody looks.
+      final ref = await controller.analysePages();
+      controller.startVisit();
+
+      // Assert: the menu waits with its pages.
+      expect(ref, isNotNull);
+      expect(controller.hasReadyMenu, isTrue);
+      expect(controller.pages, [page]);
+      expect(controller.takeReadyMenu(), ref);
+      expect(controller.takeReadyMenu(), isNull);
+
+      // Act: the next visit is for another restaurant.
+      controller.startVisit();
+      expect(controller.pages, isEmpty);
+    });
+
+    test('pages changed after a menu are kept: they were not sent', () async {
+      // Arrange
+      controller.addPages([page]);
+      await controller.analysePages();
+      controller
+        ..takeReadyMenu()
+        ..addPages([page])
+        // Act
+        ..startVisit();
+
+      // Assert
+      expect(controller.pages, hasLength(2));
+    });
+
+    test('a failure and its pages are there on the next visit', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(reason: MenuAnalysisFailureReason.timeout),
+      );
+      controller.addPages([page]);
+
+      // Act
+      await controller.analysePages();
+      controller.startVisit();
+
+      // Assert
+      expect(controller.lastFailure, MenuAnalysisFailureReason.timeout);
+      expect(controller.hasReadyMenu, isFalse);
+      expect(controller.pages, [page]);
+    });
+
+    test('a text and an address that led to a menu leave, and the first way '
+        'in is shown', () async {
+      // Arrange
+      controller
+        ..mode = ScanMode.paste
+        ..text = 'סלמון 89';
+      await controller.submitPaste();
+      controller
+        ..takeReadyMenu()
+        ..website = 'cafe.example'
+        ..websiteOpened()
+        // Act
+        ..startVisit();
+
+      // Assert
+      expect(controller.text, isEmpty);
+      expect(controller.website, isEmpty);
+      expect(controller.mode, ScanMode.pages);
+    });
+
+    test('pages refused for lack of consent can be sent once it is given in '
+        'Settings', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.consentWithheld,
+        ),
+      );
+      controller.addPages([page]);
+      await controller.analysePages();
+      expect(controller.canAnalysePages, isFalse);
+      await settings.update(
+        (latest) => latest.copyWith(estimationConsentGiven: true),
+      );
+
+      // Act
+      controller.startVisit();
+      await pumpEventQueue();
+
+      // Assert
+      expect(controller.canAnalysePages, isTrue);
     });
   });
 }

@@ -7,17 +7,23 @@ import 'package:intl/intl.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/suggestion.dart';
 import 'package:ketoclub/services/community/suggestion_client.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
+import 'package:ketoclub/widgets/sign_in_sheet.dart';
 import 'package:ketoclub/widgets/suggestion_copy.dart';
+import 'package:provider/provider.dart';
 
 /// The route path of [MySuggestionsScreen] (issue #662).
 const String mySuggestionsRoutePath = '/my-suggestions';
 
 /// The signed-in person's own suggestions and where each stands (issue
 /// #662): waiting for review, approved, not accepted or removed. Read once
-/// when the page opens, again on Retry.
+/// when the page opens, again on Retry. With nobody signed in it asks for
+/// nothing and offers to sign in, and a build with no sign-in says so.
+///
+/// Reads the app-lifetime [AccountController] above it.
 class MySuggestionsScreen extends StatefulWidget {
   /// The page reading through [client].
   const new({required this.client, super.key});
@@ -36,7 +42,11 @@ class _MySuggestionsScreenState extends State<MySuggestionsScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    // After the frame: restoring the account may notify at once, and
+    // nothing may be marked for a rebuild while the tree is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_load());
+    });
   }
 
   Future<void> _load() async {
@@ -44,7 +54,23 @@ class _MySuggestionsScreenState extends State<MySuggestionsScreen> {
       _suggestions = null;
       _failure = null;
     });
-    final result = await widget.client.mine();
+    final account = context.read<AccountController>();
+    // A session kept from an earlier launch, as when the page is opened by
+    // its address.
+    await account.restore();
+    final result = !widget.client.isConfigured
+        ? const SuggestionFailed<List<MySuggestion>>(
+            SuggestionFailureReason.notConfigured,
+          )
+        : !account.isAvailable
+        ? const SuggestionFailed<List<MySuggestion>>(
+            SuggestionFailureReason.signInUnavailable,
+          )
+        : !account.isSignedIn
+        ? const SuggestionFailed<List<MySuggestion>>(
+            SuggestionFailureReason.signedOut,
+          )
+        : await widget.client.mine();
     if (!mounted) return;
     setState(() {
       switch (result) {
@@ -56,34 +82,65 @@ class _MySuggestionsScreenState extends State<MySuggestionsScreen> {
     });
   }
 
+  Future<void> _signIn() async {
+    if (await requireAccount(context) && mounted) await _load();
+  }
+
+  /// What can help after [failure]: signing in, nothing in a build that has
+  /// no server or no sign-in, else asking again.
+  List<AppNoticeAction> _actions(
+    AppLocalizations l10n,
+    SuggestionFailureReason failure,
+  ) => switch (failure) {
+    SuggestionFailureReason.notConfigured ||
+    SuggestionFailureReason.signInUnavailable => const <AppNoticeAction>[],
+    SuggestionFailureReason.signedOut => [
+      AppNoticeAction(label: l10n.accountSignInRow, onPressed: _signIn),
+    ],
+    SuggestionFailureReason.backendUnreachable ||
+    SuggestionFailureReason.timeout ||
+    SuggestionFailureReason.rateLimited ||
+    SuggestionFailureReason.notFound ||
+    SuggestionFailureReason.rejected ||
+    SuggestionFailureReason.appNotVerified ||
+    SuggestionFailureReason.badResponse => [
+      AppNoticeAction(label: l10n.actionRetry, onPressed: _load),
+    ],
+  };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final failure = _failure;
     final suggestions = _suggestions;
-    return ContentWidth(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          if (failure != null)
-            AppNotice.info(
-              icon: Icons.cloud_off_outlined,
-              message: suggestionFailureCopy(l10n, failure),
-              actions: [
-                AppNoticeAction(label: l10n.actionRetry, onPressed: _load),
-              ],
-            )
-          else if (suggestions == null)
-            KetoLoaderStrip(status: l10n.mySuggestionsTitle, talk: false)
-          else if (suggestions.isEmpty)
-            AppNotice.info(
-              icon: Icons.edit_note,
-              message: l10n.mySuggestionsEmpty,
-            )
-          else
-            for (final suggestion in suggestions)
-              _SuggestionTile(suggestion: suggestion),
-        ],
+    return Scaffold(
+      appBar: ContentAppBar(
+        appBar: AppBar(title: Text(l10n.mySuggestionsTitle)),
+      ),
+      body: ContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            if (failure != null)
+              AppNotice.info(
+                icon: failure == SuggestionFailureReason.signedOut
+                    ? Icons.person_outline
+                    : Icons.cloud_off_outlined,
+                message: mySuggestionsFailureCopy(l10n, failure),
+                actions: _actions(l10n, failure),
+              )
+            else if (suggestions == null)
+              KetoLoaderStrip(status: l10n.mySuggestionsTitle, talk: false)
+            else if (suggestions.isEmpty)
+              AppNotice.info(
+                icon: Icons.edit_note,
+                message: l10n.mySuggestionsEmpty,
+              )
+            else
+              for (final suggestion in suggestions)
+                _SuggestionTile(suggestion: suggestion),
+          ],
+        ),
       ),
     );
   }

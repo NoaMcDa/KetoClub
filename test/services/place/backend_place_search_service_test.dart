@@ -258,7 +258,7 @@ void main() {
             _error('rateLimited', 429),
             PlaceSearchFailureReason.rateLimited,
           ),
-          (502, _error('offline', 502), PlaceSearchFailureReason.offline),
+          (502, _error('offline', 502), PlaceSearchFailureReason.searchDown),
           (
             502,
             _error('providerChanged', 502),

@@ -80,12 +80,13 @@ import 'package:provider/provider.dart';
 /// the whole app with fakes.
 ///
 /// A `StatefulWidget` for exactly one reason: it owns a [LocaleController],
-/// a [ThemeModeController], the Map tab's [RestaurantMapController] and
-/// the Explore page's [VenueSearchController] for the lifetime of the
+/// a [ThemeModeController], the Map tab's [RestaurantMapController],
+/// the Explore page's [VenueSearchController] and the Scan tab's
+/// [ScanController] for the lifetime of the
 /// app, each created once in `initState` rather than rebuilt on every
-/// `build`. The last two live here, not in their routes, so Explore's field
-/// and the map's area, filters and search survive a tab switch (issues
-/// #233, #653). A
+/// `build`. The last three live here, not in their routes, so Explore's
+/// field, the map's area, filters and search, and a scan and its pages
+/// survive a tab switch (issues #233, #653, #932). A
 /// `StatelessWidget` has no such hook — `provider`'s `create` runs once per
 /// *provider*, but there would be nothing to host that provider above
 /// without a place to call `dispose` — so this mirrors why `SettingsScreen`
@@ -107,6 +108,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final ThemeModeController _themeModeController;
   late final VenueSearchController _venueSearch;
   late final RestaurantMapController _restaurantMap;
+  late final ScanController _scan;
   late final MapTileSourceController _mapTileSource;
   late final AccountController _account;
   late final PremiumController _premium;
@@ -140,6 +142,17 @@ class _KetoClubAppState extends State<KetoClubApp> {
       savedTiles: dependencies.mapFileTiles,
       nameSearch: dependencies.mapNameSearch,
       facts: dependencies.menuFacts,
+    );
+    // A scan goes on, and its unsent pages stay, while the person looks at
+    // another tab (D112). In memory only: they go when the app closes.
+    _scan = ScanController(
+      classifier: dependencies.scannedMenuClassifier,
+      repository: dependencies.menuRepository,
+      clock: dependencies.clock,
+      settingsStore: dependencies.settingsStore,
+      pagesRegistry: dependencies.scannedPages,
+      qrScanner: dependencies.qrScanner,
+      scanBudget: dependencies.scanBudget,
     );
     // The map's background (D63): the build's own source until the
     // backend names another; asked once, when the map is first drawn.
@@ -218,6 +231,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _themeModeController.dispose();
     _venueSearch.dispose();
     _restaurantMap.dispose();
+    _scan.dispose();
     _mapTileSource.dispose();
     _lifecycle?.dispose();
     _historySync?.dispose();
@@ -249,6 +263,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ChangeNotifierProvider<RestaurantMapController>.value(
           value: _restaurantMap,
         ),
+        ChangeNotifierProvider<ScanController>.value(value: _scan),
         ChangeNotifierProvider<MapTileSourceController>.value(
           value: _mapTileSource,
         ),
@@ -320,13 +335,14 @@ class _KetoClubAppState extends State<KetoClubApp> {
 /// carry the nav bar; `.design/MenuDark.dc.html` and
 /// `.design/WaiterCard.dc.html` do not.
 ///
-/// Every route but the map and Explore creates its own controller, so
+/// Every route but the map, Explore and Scan creates its own controller, so
 /// screen state does not outlive the screen and two visits to a venue
-/// start clean. Those two are the exceptions (issues #233, #653): `/`
-/// reuses the single [RestaurantMapController] and `/explore` the single
-/// [VenueSearchController] that `KetoClubApp` owns and provides above the
+/// start clean. Those three are the exceptions (issues #233, #653, #932):
+/// `/` reuses the single [RestaurantMapController], `/explore` the single
+/// [VenueSearchController] and `/scan` the single [ScanController] that
+/// `KetoClubApp` owns and provides above the
 /// navigator, so switching tabs and coming back keeps the search, the
-/// results, the filters and the view. That is a longer controller
+/// results, the filters, the view and a scan. That is a longer controller
 /// lifetime, not a `Navigator` per tab, which would have to own `/settings` as one of its
 /// children and break the direct deep link `generateRoute`'s own tests
 /// assert.
@@ -419,21 +435,11 @@ Route<void>? generateRoute(
       settings: settings,
       builder: (_) => AppShell(
         currentIndex: AppShell.scanIndex,
-        child: ChangeNotifierProvider<ScanController>(
-          create: (_) => ScanController(
-            classifier: dependencies.scannedMenuClassifier,
-            repository: dependencies.menuRepository,
-            clock: dependencies.clock,
-            settingsStore: dependencies.settingsStore,
-            pagesRegistry: dependencies.scannedPages,
-            qrScanner: dependencies.qrScanner,
-            scanBudget: dependencies.scanBudget,
-          ),
-          child: ScanScreen(
-            pagePicker: dependencies.pagePicker,
-            backendConfigured: dependencies.backendConfigured,
-            photosProvider: dependencies.photosProvider,
-          ),
+        // The app-lifetime ScanController (D112).
+        child: ScanScreen(
+          pagePicker: dependencies.pagePicker,
+          backendConfigured: dependencies.backendConfigured,
+          photosProvider: dependencies.photosProvider,
         ),
       ),
     );

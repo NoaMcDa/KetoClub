@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
@@ -86,8 +88,30 @@ enum ScanPageMark {
   unread,
 }
 
+/// The ways into a menu the Scan tab offers, one at a time (issue #598).
+enum ScanMode {
+  /// Photographs and PDFs.
+  pages,
+
+  /// The menu's own text.
+  paste,
+
+  /// The address of a restaurant's website.
+  website,
+
+  /// The QR code on the table.
+  qr,
+}
+
 /// Screen state for the Scan tab (architecture.md D15, D18; issues #82,
 /// #83): the paste field and the pages of a photographed or PDF menu.
+///
+/// **Lives as long as the app, not the screen** (D112). What a person
+/// collected and did not send is there when they come back to the tab, and a
+/// scan goes on while they are elsewhere: its failure waits in [lastFailure],
+/// and its menu until the screen, in front again, asks [takeReadyMenu].
+/// [startVisit] drops what was already read into a menu. Everything here is
+/// in memory only and goes when the app closes.
 ///
 /// **Paste.** Holds the pasted [text]; [submitPaste] turns it into a menu
 /// with [TextMenuSource], stores it through the [MenuRepository] and hands
@@ -172,13 +196,102 @@ final class ScanController extends ChangeNotifier {
   final Map<ScannedPage, ScanPageMark> _marks =
       Map<ScannedPage, ScanPageMark>.identity();
 
+  ScanMode _mode = ScanMode.pages;
+  String _website = '';
   String _text = '';
+  VenueRef? _readyMenu;
+
+  /// Whether the pages, the text and the address as they are now already led
+  /// to a menu, so that the next visit starts without them.
+  bool _pagesUsed = false;
+  bool _textUsed = false;
+  bool _websiteUsed = false;
   VenueRef? _pastedLink;
   bool _emptyPaste = false;
   bool _isSubmitting = false;
   bool _disposed = false;
   bool _qrScanning = false;
   QrTarget? _qrNotice;
+
+  /// The way into a menu the tab shows.
+  ScanMode get mode => _mode;
+
+  /// Shows another way into a menu.
+  set mode(ScanMode value) {
+    if (value == _mode) return;
+    _mode = value;
+    _notify();
+  }
+
+  /// The address in the "Website" field. No listener is told of a change: the
+  /// field shows it already.
+  String get website => _website;
+
+  set website(String value) {
+    if (value == _website) return;
+    _website = value;
+    _websiteUsed = false;
+  }
+
+  /// Remembers that [website] was opened as a menu.
+  void websiteOpened() => _websiteUsed = true;
+
+  /// Remembers that the link in [text] ([pastedLink]) was opened as a menu.
+  void pastedLinkOpened() => _textUsed = true;
+
+  /// Whether a menu is ready to open ([takeReadyMenu]).
+  bool get hasReadyMenu => _readyMenu != null;
+
+  /// The menu the last scan or paste ended in, once: the screen takes it to
+  /// open it, and only while it is the page in front, so a scan that ends
+  /// while the person is on another tab waits for them (D112).
+  VenueRef? takeReadyMenu() {
+    final ready = _readyMenu;
+    _readyMenu = null;
+    return ready;
+  }
+
+  /// Begins a visit to the tab: drops the pages, the text and the address
+  /// that already led to a menu, so the next restaurant starts clean, and
+  /// keeps the rest. A menu still waiting to be opened keeps its pages.
+  ///
+  /// Called while the screen is being built, so no listener is told, except
+  /// when analysis was allowed in Settings since the pages were refused for
+  /// it: then they can be sent again.
+  void startVisit() {
+    if (_readyMenu == null) {
+      if (_pagesUsed && !_analysing) {
+        _pages.clear();
+        _losses.clear();
+        _marks.clear();
+        _clearOutcome();
+      }
+      if (_textUsed) {
+        _text = '';
+        _pastedLink = null;
+        _textUsed = false;
+      }
+    }
+    if (_websiteUsed) website = '';
+    _qrNotice = null;
+    // A way in with nothing kept in it gives way to the first one.
+    _mode = switch (_mode) {
+      ScanMode.paste when _text.isNotEmpty => ScanMode.paste,
+      ScanMode.website when _website.isNotEmpty => ScanMode.website,
+      _ => ScanMode.pages,
+    };
+    if (_lastFailure == MenuAnalysisFailureReason.consentWithheld) {
+      unawaited(_recheckConsent());
+    }
+  }
+
+  Future<void> _recheckConsent() async {
+    final settings = await _settingsStore.read();
+    if (settings.estimationConsentGiven &&
+        _lastFailure == MenuAnalysisFailureReason.consentWithheld) {
+      clearFailure();
+    }
+  }
 
   /// The text currently in the paste field.
   String get text => _text;
@@ -189,6 +302,7 @@ final class ScanController extends ChangeNotifier {
     if (value == _text) return;
     _text = value;
     _pastedLink = _linkIn(value);
+    _textUsed = false;
     _emptyPaste = false;
     _qrNotice = null;
     notifyListeners();
@@ -225,7 +339,8 @@ final class ScanController extends ChangeNotifier {
 
   /// Parses [text] into a menu, stores it and returns its reference, or
   /// returns null and sets [emptyPaste] when no dish could be read from it
-  /// (or the text is blank). [uncategorisedName] names the category that
+  /// (or the text is blank). The menu waits in [takeReadyMenu] too.
+  /// [uncategorisedName] names the category that
   /// holds dishes before any header — see [TextMenuSource.parse].
   Future<VenueRef?> submitPaste({String? uncategorisedName}) async {
     if (!canAnalyse) return null;
@@ -243,9 +358,12 @@ final class ScanController extends ChangeNotifier {
     }
     _isSubmitting = true;
     notifyListeners();
+    final submitted = _text;
     await _repository.store(menu);
     _isSubmitting = false;
     _emptyPaste = false;
+    _textUsed = _text == submitted;
+    _readyMenu = menu.venueRef;
     _notify();
     return menu.venueRef;
   }
@@ -453,7 +571,7 @@ final class ScanController extends ChangeNotifier {
     if (added) {
       _clearOutcome();
       _qrNotice = null;
-      notifyListeners();
+      _notify();
     }
     return rejection;
   }
@@ -479,12 +597,13 @@ final class ScanController extends ChangeNotifier {
     _losses.clear();
     _marks.clear();
     _clearOutcome();
-    notifyListeners();
+    _notify();
   }
 
   /// Forgets what the last analysis answered about the pages as they
   /// were: they have changed, so it may no longer hold.
   void _clearOutcome() {
+    _pagesUsed = false;
     _lastFailure = null;
     _lastProblem = null;
     _pagesTooLarge = false;
@@ -527,7 +646,8 @@ final class ScanController extends ChangeNotifier {
 
   /// Reads every page in one [classifier] call, stores the resulting menu
   /// and its analysis and returns the [VenueRef] to open, so the menu
-  /// screen reuses the analysis instead of classifying again. The pages
+  /// screen reuses the analysis instead of classifying again. The menu waits
+  /// in [takeReadyMenu] too, for a screen that is not in front now. The pages
   /// that were read go into the pages registry under that reference, so
   /// the menu screen can offer them for checking; a failure puts nothing.
   ///
@@ -549,6 +669,7 @@ final class ScanController extends ChangeNotifier {
     _analysing = true;
     _clearOutcome();
     _marks.clear();
+    _readyMenu = null;
     // The pages as sent: the server numbers them in this order, so its
     // page numbers mark these, even if the list is edited meanwhile.
     final sent = List<ScannedPage>.of(_pages);
@@ -605,6 +726,9 @@ final class ScanController extends ChangeNotifier {
               PendingImprovement(id: improvement.id, since: _clock.now()),
             );
           }
+          // Last, so a menu that waits is one that can be opened.
+          _pagesUsed = true;
+          _readyMenu = ref;
         case ScannedMenuFailed(
           :final reason,
           :final problem,

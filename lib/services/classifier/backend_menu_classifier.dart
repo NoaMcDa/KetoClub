@@ -171,11 +171,7 @@ final class BackendMenuClassifier implements MenuClassifier {
   /// A null [baseUrl] means this build has no backend configured: every
   /// [classify] call then resolves to
   /// [MenuAnalysisFailureReason.notConfigured] without any I/O at all.
-  const new({
-    required this._client,
-    required this.baseUrl,
-    this.timeout = analysisRequestTimeout,
-  });
+  const new({required this._client, required this.baseUrl, this.timeout});
 
   /// The route this classifier posts to.
   static const String path = '/v1/classify';
@@ -183,8 +179,10 @@ final class BackendMenuClassifier implements MenuClassifier {
   /// Komeet's backend, or null when this build has none.
   final Uri? baseUrl;
 
-  /// How long the single HTTP request is given before it is abandoned.
-  final Duration timeout;
+  /// How long the single HTTP request is given before it is abandoned; null
+  /// for [ketoAnswerWait] of the menu's dishes (D112), since the device's
+  /// rules answer keto when this does not.
+  final Duration? timeout;
 
   final http.Client _client;
 
@@ -210,7 +208,7 @@ final class BackendMenuClassifier implements MenuClassifier {
               'options': backendOptionsJson(options),
             }),
           )
-          .timeout(timeout);
+          .timeout(timeout ?? ketoAnswerWait(menu.allDishes.length));
     } on TimeoutException {
       return const MenuAnalysisFailed(
         reason: MenuAnalysisFailureReason.timeout,
