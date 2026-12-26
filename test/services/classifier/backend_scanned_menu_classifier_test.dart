@@ -648,6 +648,41 @@ void main() {
       );
     });
 
+    for (final (said, problem) in <(Object?, ScanReadProblem?)>[
+      (true, ScanReadProblem.notAMenu),
+      (null, null),
+      ('yes', null),
+    ]) {
+      test(
+        '422 noDishesFound with notAMenu $said is $problem (D111)',
+        () async {
+          // Arrange
+          final classifier = _answering(
+            jsonEncode(<String, Object?>{
+              'reason': 'noDishesFound',
+              'status_code': 422,
+              'notAMenu': ?said,
+            }),
+            422,
+          );
+
+          // Act
+          final result = await _classify(classifier);
+
+          // Assert
+          expect(
+            result,
+            equals(
+              ScannedMenuFailed(
+                reason: MenuAnalysisFailureReason.noDishesFound,
+                problem: problem,
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     test('tooSmall on a status other than 422 is not a read problem: at a '
         'server error, the server is unavailable (issue #608)', () async {
       // Arrange

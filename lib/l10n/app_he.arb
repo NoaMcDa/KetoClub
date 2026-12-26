@@ -816,8 +816,12 @@
   "@scanScreenFailureTooSmall": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "scanScreenFailureNoText": "{count, plural, =1{לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.} other{לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.}}",
+  "scanScreenFailureNoText": "{count, plural, =1{לא הצלחנו לקרוא כתב בעמוד הזה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.} other{לא הצלחנו לקרוא כתב בעמודים האלה. צלמו את התפריט עצמו, ישר ובאור טוב, או הדביקו את הטקסט שלו במקום.}}",
   "@scanScreenFailureNoText": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNotAMenu": "{count, plural, =1{העמוד הזה לא נראה כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.} other{העמודים האלה לא נראים כמו תפריט. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.}}",
+  "@scanScreenFailureNotAMenu": {
     "placeholders": { "count": { "type": "int" } }
   },
   "scanScreenShrinkingPdf": "מקטינים את ה־PDF לשליחה…",

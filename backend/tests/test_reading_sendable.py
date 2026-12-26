@@ -89,6 +89,18 @@ def test_a_plain_webp_goes_and_one_that_carries_more_does_not() -> None:
 # --- the right way up, and no larger than it is looked at ---------------------------
 
 
+def test_a_photo_found_to_be_turned_is_turned() -> None:
+    """The reader saw it upside down, though its file does not say so (D111)."""
+    ready = ready_to_send(half_dark_jpeg(700, 900), ReadBudget(), 2)
+
+    assert ready is not None
+    pixels = _pixels(ready[1])
+    assert pixels.shape == (900, 700)
+    # Its dark half is at the bottom now.
+    assert abs(int(pixels[:400].mean()) - 228) < 3
+    assert abs(int(pixels[500:].mean()) - 28) < 3
+
+
 def test_a_photo_marked_as_turned_is_turned() -> None:
     lying = half_dark_jpeg(900, 700, exif_segment(6, PLACE))
 

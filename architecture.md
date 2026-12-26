@@ -2385,6 +2385,7 @@ request.
 | D107 | [A photo that is hard to read can be copied by a paid model](docs/decisions/D107.md) | Built and off, with Gemini 3.1 Flash-Lite, the owner's choice; every copied dish says to check it. Waits for the first upload, a paid Google account, a paid test and the owner's yes. Amends D33 and D68 |
 | D108 | [A pasted menu loses no dish, and a price alone on its line marks one](docs/decisions/D108.md) | In force. Refines D18 |
 | D109 | [Dishes whose name alone says bread, rice, a coating or sugar](docs/decisions/D109.md) | In force, with the owner's split. Adds words to D91's rules |
+| D111 | [A page that lies on its side is turned, and a text that is no menu says so](docs/decisions/D111.md) | In force; measured on drawn pages only. Refines D33 |
 
 ---
 

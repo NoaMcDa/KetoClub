@@ -1370,7 +1370,7 @@ void main() {
       expect(find.text(_en.scanScreenPageMarkTooSmallShort), findsNothing);
     });
 
-    testWidgets('a blank page says no writing was found', (tester) async {
+    testWidgets('a blank page says no writing could be read', (tester) async {
       // Arrange
       classifier.respondWith(
         const ScannedMenuFailed(
@@ -1795,6 +1795,7 @@ void main() {
     for (final (name, problem, message) in <(String, ScanReadProblem?, String)>[
       ('too small', ScanReadProblem.tooSmall, _en.scanScreenFailureTooSmall(1)),
       ('blank', ScanReadProblem.noText, _en.scanScreenFailureNoText(1)),
+      ('wrong', ScanReadProblem.notAMenu, _en.scanScreenFailureNotAMenu(1)),
       ('no dish', null, _en.scanScreenFailureNoDishesFound),
     ]) {
       testWidgets('a $name page offers Choose photos again and Paste text '

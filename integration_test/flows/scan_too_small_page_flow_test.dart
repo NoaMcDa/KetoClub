@@ -6,7 +6,8 @@
 // tab, where both pages are still waiting to be retaken, the small one
 // marked (#588). A lone photo too small to give any dish is the server's
 // 422 `tooSmall`, which the Scan tab says in its own words; a page nothing
-// was read from is named, and taking it again marks it too.
+// was read from is named, and taking it again marks it too. A page nothing
+// could be read from and a notice open no menu and say what to do (D111).
 //
 // The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
 // and `BackendScannedMenuClassifier`; only `POST /v1/scan` at the far end is
@@ -273,5 +274,69 @@ void main() {
         expect(find.text(_en.scanScreenPageMarkUnread), findsOneWidget);
       },
     );
+
+    for (final (name, extra, message) in <(String, bool, String)>[
+      (
+        'a page nothing could be read from',
+        false,
+        _en.scanScreenFailureNoText(1),
+      ),
+      ('a notice', true, _en.scanScreenFailureNotAMenu(1)),
+    ]) {
+      testWidgets(
+        '$name opens no menu and says how to take it again, and the new photo '
+        'opens the menu (D111)',
+        (tester) async {
+          // Setup: the server's 422, then its reading of a better photo.
+          _useTallSurface(tester);
+          final fakes = FakeAppDependencies();
+          final server = FlowScanServer()
+            ..enqueueFailure(
+              extra ? 'noDishesFound' : 'noText',
+              422,
+              extra: <String, Object?>{if (extra) 'notAMenu': true},
+            )
+            ..enqueueMenu(_readMenu(), _verdicts);
+          wireScanServer(fakes, server);
+          await pumpApp(tester, fakes);
+
+          // Act: photograph the page and analyse it.
+          await tapAndSettle(tester, navDestination(_en.navScan));
+          await tapAndSettle(tester, find.text(_en.scanScreenModePages));
+          fakes.pagePicker.photos = [
+            ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),
+          ];
+          await tapAndSettle(tester, find.text(_en.scanScreenActionTakePhoto));
+          await tapAndSettle(
+            tester,
+            find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
+          );
+
+          // Assert: what to do, and nothing opened to put on the map.
+          expect(find.text(message), findsOneWidget);
+          expect(find.byType(DishCard), findsNothing);
+          expect(find.text(_en.scanScreenPageCount(1, 6)), findsOneWidget);
+
+          // Act: take the page out, photograph the menu and analyse that.
+          await tapAndSettle(
+            tester,
+            find.byTooltip(_en.scanScreenRemovePage(1)),
+          );
+          fakes.pagePicker.photos = [
+            ScannedPage(mimeType: ScannedPage.png, bytes: blackPngBytes),
+          ];
+          await tapAndSettle(tester, find.text(_en.scanScreenActionTakePhoto));
+          expect(find.text(message), findsNothing);
+          await tapAndSettle(
+            tester,
+            find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
+          );
+
+          // Assert: the menu is open.
+          expect(server.requests, hasLength(2));
+          expect(find.byType(DishCard), findsNWidgets(2));
+        },
+      );
+    }
   });
 }

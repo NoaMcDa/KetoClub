@@ -22,8 +22,9 @@ Commands, each writing one or more JSON lines:
   characters allowed in all.
 * ``page <index> <scale>``: that page drawn in grey.
 * ``photo``: a JPEG or PNG decoded in grey and scaled up.
-* ``upright <scale>``: a JPEG or PNG turned the way it is to be seen, in grey,
-  at ``scale`` (at most 1), as a PNG after an empty JSON object (D107).
+* ``upright <scale> <turn>``: a JPEG or PNG turned the way it is to be seen, and
+  ``turn`` quarters more against the clock, in grey, at ``scale`` (at most 1),
+  as a PNG after an empty JSON object (D107).
 
 ``page`` and ``photo`` write ``{"width", "height", "scale"}`` and then the picture's
 PGM bytes; all three write ``{"none": true}`` when it cannot be drawn.
@@ -33,6 +34,8 @@ import json
 import sys
 from collections.abc import Sequence
 from typing import Any, BinaryIO, Final
+
+import numpy as np
 
 from app.reading import images, pdf, sendable
 from app.reading.words import Word
@@ -131,7 +134,7 @@ def write_photo(data: bytes, output: BinaryIO) -> None:
     _picture(output, grey, scale)
 
 
-def write_upright(data: bytes, output: BinaryIO, *, scale: float) -> None:
+def write_upright(data: bytes, output: BinaryIO, *, scale: float, turn: int) -> None:
     """The ``upright`` command."""
     wrapped = images.image_pdf(data)
     pixels = None
@@ -142,7 +145,7 @@ def write_upright(data: bytes, output: BinaryIO, *, scale: float) -> None:
     if pixels is None:
         _line(output, {"none": True})
         return
-    png = sendable.grey_png(pixels)
+    png = sendable.grey_png(np.rot90(pixels, turn))
     _line(output, {})
     output.write(png)
     output.flush()
@@ -172,8 +175,8 @@ def main(arguments: Sequence[str], data: bytes, output: BinaryIO) -> None:
             write_page(data, output, index=int(index), scale=float(scale))
         case ["photo"]:
             write_photo(data, output)
-        case ["upright", scale]:
-            write_upright(data, output, scale=float(scale))
+        case ["upright", scale, turn]:
+            write_upright(data, output, scale=float(scale), turn=int(turn))
         case _:
             raise SystemExit(2)
 

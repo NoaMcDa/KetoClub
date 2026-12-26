@@ -145,12 +145,15 @@ def photo(data: bytes, budget: ReadBudget) -> Picture | None:
     return _picture(data, budget, "photo")
 
 
-def upright(data: bytes, budget: ReadBudget, scale: float) -> bytes | None:
-    """The JPEG or PNG ``data`` turned the way it is to be seen, in grey, at
-    ``scale`` (at most 1), as a PNG (D107); ``None`` when it cannot be."""
+def upright(
+    data: bytes, budget: ReadBudget, scale: float, turn: int = 0
+) -> bytes | None:
+    """The JPEG or PNG ``data`` turned the way it is to be seen, and ``turn``
+    quarters more against the clock (D111), in grey, at ``scale`` (at most 1), as
+    a PNG (D107); ``None`` when it cannot be."""
     if budget.spent():
         return None
-    output, ended = _run(data, budget, "upright", repr(scale))
+    output, ended = _run(data, budget, "upright", repr(scale), str(turn))
     header, _, png = output.partition(b"\n")
     return png if ended and header == b"{}" else None
 

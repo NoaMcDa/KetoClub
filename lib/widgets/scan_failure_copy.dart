@@ -19,10 +19,10 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 /// are in the same language the next time.
 ///
 /// A [MenuAnalysisFailureReason.noDishesFound] the server explained
-/// ([problem], issue #588) has its own sentence: a page too small to read,
-/// or no writing on any page. [pageCount] is how many pages the scan holds,
-/// so one page is "this page" and several "these pages" (issue #587);
-/// without it the copy speaks of several.
+/// ([problem], issue #588) has its own sentence: a page too small to read, no
+/// writing on any page, or a text that is no menu (D111). [pageCount] is how
+/// many pages the scan holds, so one page is "this page" and several "these
+/// pages" (issue #587); without it the copy speaks of several.
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its scan copy here is a compile error, never a silently collapsed
@@ -43,6 +43,7 @@ String scanFailureMessage(
     null => l10n.scanScreenFailureNoDishesFound,
     ScanReadProblem.tooSmall => l10n.scanScreenFailureTooSmall(pageCount),
     ScanReadProblem.noText => l10n.scanScreenFailureNoText(pageCount),
+    ScanReadProblem.notAMenu => l10n.scanScreenFailureNotAMenu(pageCount),
   },
   MenuAnalysisFailureReason.backendUnreachable =>
     l10n.scanScreenFailureBackendUnreachable,

@@ -150,7 +150,8 @@ the launch is GitHub epic #851.
   The first upload goes without it (D95).
 - **The photo and PDF reader has been measured on real pages on one Windows desktop
   only** (D33). It still loses dishes on photographs, and says so only when the page
-  shows a sign of it (D106, measured on drawn menus and not on real ones). Its time on
+  shows a sign of it (D106, measured on drawn menus and not on real ones). Turning a
+  page and telling a notice from a menu (D111) were measured on drawn pages too. Its time on
   Cloud Run is unknown. In the container on a development machine, six photographs
   took about 12 s (`docs/DEPLOY_CLOUD_RUN.md` section 9).
 - **Hard photos copied by a paid model are built and off** (D107). The model, Gemini 3.1
