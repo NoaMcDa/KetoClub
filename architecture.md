@@ -374,6 +374,7 @@ ketoclub/
 │   │   ├── restaurant_map_view.dart      # the map itself; the ONLY file importing package:flutter_map (D44)
 │   │   ├── map_pin.dart                  # a restaurant's pin: its keto score, coloured by band (D44)
 │   │   ├── map_cluster_bubble.dart       # a zoomed-out cell's count bubble; a tap zooms in (D48)
+│   │   ├── map_overlay_layout.dart       # places the search, notice, buttons and card over the map (#933)
 │   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
 │   │   ├── map_search_results.dart       # what a name found elsewhere on the map (D101)
 │   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
