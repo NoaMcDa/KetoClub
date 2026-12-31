@@ -52,7 +52,7 @@ dependencies:
   # touches hive_flutter, so the cache is testable without a binding.
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  http: ^1.1.0
+  http: ^1.7.0
   # Pure-Dart image decode and re-encode for the Scan tab's downscaler
   # (services/platform/image_downscaler.dart): a picked photograph is
   # shrunk to about 300 KB, and the pictures of a PDF over the scan upload
