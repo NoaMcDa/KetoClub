@@ -108,7 +108,7 @@ dev_dependencies:
     sdk: flutter
   # Third-party types only, never an interface this project defines
   # (architecture.md §18.4).
-  mockito: ^5.8.1
+  mockito: ^5.9.1
   # Lint set used by analysis_options.yaml (architecture.md §18.3).
   very_good_analysis: ^11.1.0
 
